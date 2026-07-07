@@ -23,10 +23,19 @@ code changes both go here so the history is complete.
 - **Renamed "Polybar" → "Navbar"** everywhere (the OSS name clash): route
   `/admin/settings/navbar`, `NavbarTray`/`Navbar*` widgets, `lib/navbar*`, settings
   labels, and CSS classes.
+- **Series "Part N/total" is gap-proof** — the total now comes from the highest
+  authored part number, not the count of published parts, so deleting a middle part
+  (or leaving one as a draft) no longer shows "Part 8/7" (`WritingIndex.tsx`). Series
+  membership is metadata-derived and `documents` deletes cascade to comments /
+  revisions / tag links, so removing a part leaves no orphans and prev/next self-heals.
 - **Navbar tray fixes** — removed the redundant "Set a line in Settings" prompt (the
   status widget now renders nothing until a line is set, configured only in the admin
-  panel); collapsed the doubled `||` separator that the empty widget left behind; and
-  replaced the heavy `⌕` search glyph with a themed stroke magnifier (`currentColor`).
+  panel); collapsed the doubled `||` separator that the empty widget left behind.
+- **Unified navbar icon language** — replaced the mixed glyphs (◐ ● ▶ ❚❚ ↺ ‹ ⌕) with one
+  consistent stroke-SVG set (`components/navbar/icons.tsx`, all `currentColor`): moon/sun
+  appearance, play/pause/reset timers, magnifier search, animated chevron toggle. Icon
+  buttons are now uniformly circular, and timers stay muted at rest — only the running
+  timer takes the accent, so the tray no longer reads as several always-on highlights.
 
 ## 2026-07-06 — Author-defined topics (no code edit to add one)
 

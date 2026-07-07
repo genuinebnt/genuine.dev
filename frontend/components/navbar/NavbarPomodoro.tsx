@@ -2,12 +2,13 @@
 
 import { formatTimer } from "../../lib/navbar";
 import { useNavbarPomodoro } from "./NavbarProviders";
+import { PauseIcon, PlayIcon, ResetIcon } from "./icons";
 
 export function NavbarPomodoroCompact() {
   const { phase, secondsLeft, running, toggleRun } = useNavbarPomodoro();
 
   return (
-    <div className={`nav-tray-rail-cell nav-tray-pomodoro phase-${phase}`}>
+    <div className={`nav-tray-rail-cell nav-tray-pomodoro phase-${phase}${running ? " is-running" : ""}`}>
       <span className="nav-timer-display nav-tray-rail-timer">{formatTimer(secondsLeft)}</span>
       <button
         type="button"
@@ -16,7 +17,7 @@ export function NavbarPomodoroCompact() {
         title={running ? "Pause pomodoro" : "Start pomodoro"}
         aria-label={running ? "Pause pomodoro" : "Start pomodoro"}
       >
-        {running ? "❚❚" : "▶"}
+        {running ? <PauseIcon /> : <PlayIcon />}
       </button>
     </div>
   );
@@ -26,7 +27,7 @@ export default function NavbarPomodoro() {
   const { phase, secondsLeft, running, toggleRun, reset } = useNavbarPomodoro();
 
   return (
-    <div className={`nav-tray-widget nav-tray-pomodoro phase-${phase}`}>
+    <div className={`nav-tray-widget nav-tray-pomodoro phase-${phase}${running ? " is-running" : ""}`}>
       <span className="nav-timer-display" title={phase === "work" ? "Focus" : "Break"}>
         {formatTimer(secondsLeft)}
       </span>
@@ -37,10 +38,10 @@ export default function NavbarPomodoro() {
         title={running ? "Pause" : "Start"}
         aria-label={running ? "Pause pomodoro" : "Start pomodoro"}
       >
-        {running ? "❚❚" : "▶"}
+        {running ? <PauseIcon /> : <PlayIcon />}
       </button>
       <button type="button" className="ft-btn nav-tray-ic-btn" onClick={reset} title="Reset" aria-label="Reset pomodoro">
-        ↺
+        <ResetIcon />
       </button>
     </div>
   );

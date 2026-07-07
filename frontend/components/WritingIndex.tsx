@@ -68,10 +68,13 @@ export default function WritingIndex({ initialPosts }: Props) {
     return counts;
   }, [initialPosts]);
 
-  // slug → total parts, so a row can show "Part 3/8" and link to the series.
+  // slug → highest authored part number, so "Part 3/8" stays correct even when a
+  // middle part is missing (deleted, or still a draft) rather than reading "Part 8/7".
   const seriesTotals = useMemo(() => {
     const totals = new Map<string, number>();
-    groupSeries(initialPosts).forEach((s) => totals.set(s.slug, s.parts.length));
+    groupSeries(initialPosts).forEach((s) =>
+      totals.set(s.slug, s.parts.reduce((max, p) => Math.max(max, p.part), 0)),
+    );
     return totals;
   }, [initialPosts]);
 

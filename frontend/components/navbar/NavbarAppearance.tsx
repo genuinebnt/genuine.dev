@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { setSessionTheme, type ThemeKey } from "../../lib/theme";
+import { MoonIcon, SunIcon } from "./icons";
 
 function isLightTheme(): boolean {
   return document.documentElement.getAttribute("data-theme") === "light";
@@ -44,7 +45,7 @@ export function NavbarAppearanceCompact() {
         aria-pressed={light}
       >
         <span className="nav-tray-mode-ic" aria-hidden>
-          {light ? "◐" : "◑"}
+          {light ? <SunIcon /> : <MoonIcon />}
         </span>
         <span className="nav-tray-mode-lbl">{mode}</span>
       </button>
@@ -67,7 +68,7 @@ export default function NavbarAppearance() {
         aria-pressed={light}
       >
         <span className="nav-tray-mode-ic" aria-hidden>
-          {light ? "◐" : "◑"}
+          {light ? <SunIcon /> : <MoonIcon />}
         </span>
         <span className="nav-tray-mode-lbl">{mode}</span>
       </button>

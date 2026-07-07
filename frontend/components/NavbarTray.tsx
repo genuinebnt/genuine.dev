@@ -6,6 +6,7 @@ import { collapsedWidgetIds, trayWidgetIds } from "../lib/navbar";
 import { useNavbarConfig } from "../lib/useNavbarConfig";
 import { NavbarProviders } from "./navbar/NavbarProviders";
 import { renderNavbarWidget, renderNavbarWidgetCompact } from "./navbar/renderWidget";
+import { ChevronIcon } from "./navbar/icons";
 
 /** Match `.nav-tray` close transition in globals.scss */
 const TRAY_CLOSE_MS = 360;
@@ -94,8 +95,8 @@ export default function NavbarTray() {
             aria-label={open ? "Close utility tray" : "Open utility tray"}
             onClick={() => setOpen((v) => !v)}
           >
-            <span className="nav-tray-chevron" aria-hidden>
-              {open ? "›" : "‹"}
+            <span className={`nav-tray-chevron${open ? " is-open" : ""}`} aria-hidden>
+              <ChevronIcon />
             </span>
           </button>
         </div>
