@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { notFound } from "next/navigation";
 import { usePhaseAccordion } from "../../../hooks/usePhaseAccordion";
+import { isProjectHidden } from "../../../lib/features";
 import {
   PortfolioHero,
   PortfolioPageShell,
@@ -48,7 +50,7 @@ function ArchSvg() {
       <rect x="20" y="210" width="920" height="56" rx="8" fill="none" stroke="#1a3a2a" strokeWidth="1" strokeDasharray="4 3" />
       <rect x="36" y="220" width="220" height="36" rx="6" fill="rgba(0,212,164,0.07)" stroke="rgba(0,212,164,0.22)" strokeWidth="1" />
       <text x="146" y="229" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#00d4a4">enqueue-svc</text>
-      <text x="146" y="247" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">outbox · Bloom filter · idempotency</text>
+      <text x="146" y="247" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">outbox · cuckoo filter · idempotency</text>
       <line x1="256" y1="238" x2="280" y2="238" stroke="#3a4050" strokeWidth="1" markerEnd="url(#arr)" />
       <rect x="282" y="220" width="638" height="36" rx="6" fill="#13161b" stroke="#2e3540" strokeWidth="0.5" />
       <text x="601" y="229" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fill="#e2e6ee">Postgres</text>
@@ -222,7 +224,7 @@ function ErdSvg() {
 // ── Data ─────────────────────────────────────────────────────────────────────
 const SERVICES = [
   { cls: "gateway", name: "gateway-svc", owns: "owns: auth, routing, tenant resolution", tags: ["API Gateway pattern", "circuit breaker", "token bucket", "mTLS"], desc: "Single public entry point. JWT validation, per-tenant rate limiting via atomic Lua scripts in Redis, and downstream routing via gRPC. Circuit breaker implemented as a custom Tower::Layer — trips on error rate threshold, half-opens to probe recovery." },
-  { cls: "queue", name: "enqueue-svc", owns: "owns: job ingestion, outbox, idempotency", tags: ["outbox pattern", "Bloom filter", "SKIP LOCKED", "event sourcing"], desc: "Writes job + outbox row in a single transaction — no dual-write risk. Bloom filter pre-screens idempotency keys before the Redis round-trip, cutting ~80% of duplicate checks. Job state is an append-only event log, never an overwritten status column." },
+  { cls: "queue", name: "enqueue-svc", owns: "owns: job ingestion, outbox, idempotency", tags: ["outbox pattern", "cuckoo filter", "SKIP LOCKED", "event sourcing"], desc: "Writes job + outbox row in a single transaction — no dual-write risk. A cuckoo filter pre-screens idempotency keys before the Redis round-trip, cutting ~80% of duplicate checks. Job state is an append-only event log, never an overwritten status column." },
   { cls: "worker", name: "worker-svc", owns: "owns: dequeue, shard routing, fan-out", tags: ["consistent hashing", "SWIM gossip", "lock-free MPSC", "backpressure"], desc: "N instances, each a gossip node. A BTreeMap vnode ring routes notifications to shards — join/leave migrates only adjacent keys (~1/N). Lock-free MPSC channels connect the gossip, dequeue, and fan-out tasks inside each instance. No mutex on the hot path." },
   { cls: "delivery", name: "delivery-email", owns: "owns: SES delivery, email retry state", tags: ["bulkhead", "SES rate awareness", "decorrelated jitter"], desc: "Calls SES v2 with send-rate awareness — tracks quota consumption and signals backpressure upstream before hitting the SES throttle. A SES outage cannot starve SMS or webhook workers." },
   { cls: "delivery", name: "delivery-sms", owns: "owns: Twilio delivery, SMS retry state", tags: ["bulkhead", "per-tenant rate limit", "decorrelated jitter"], desc: "Twilio HTTP client with per-tenant send-rate limiting enforced via Redis token bucket. Retry uses decorrelated jitter across both transient network errors and Twilio 429s." },
@@ -286,16 +288,22 @@ const CONCEPTS: Record<TabId, { domain: string; name: string; desc: string }[]> 
   dist: [
     { domain: "dist", name: "SWIM failure detection", desc: "Direct ping → timeout → indirect ping via K random peers → suspect → dead. Epidemic dissemination of membership deltas piggybacks on outgoing pings. Full cluster converges in O(log N) rounds." },
     { domain: "dist", name: "Consistent hashing with virtual nodes", desc: "BTreeMap over a 2³² token space. 150 virtual nodes per physical worker ensures even distribution. A node leaving migrates only adjacent keys — ~1/N of total keys." },
-    { domain: "dist", name: "At-least-once delivery with idempotency", desc: "Jobs are retried on failure. A Bloom filter pre-screens idempotency keys before a Redis SET NX confirms deduplication. ~80% of duplicate checks never reach Redis." },
     { domain: "dist", name: "Partition-ordered delivery", desc: "Notifications carry a monotonically increasing sequence number scoped to (tenant_id, recipient_id). SKIP LOCKED on the sequence column ensures a recipient's notifications are always claimed in order." },
     { domain: "dist", name: "End-to-end backpressure", desc: "Delivery services signal saturation upstream via a backpressure flag in gRPC responses. worker-svc tracks this with an atomic queue depth counter and signals enqueue-svc to reject new jobs." },
     { domain: "dist", name: "Distributed lock via Postgres advisory", desc: "scheduler-svc acquires a Postgres advisory lock before firing a cron job. Only one instance fires regardless of replica count. Cheaper and more correct than Redlock for single-database deployments." },
+    { domain: "dist", name: "Raft leader election", desc: "Scheduler leadership runs on real Raft election (openraft), kept side by side with the Postgres-advisory-lock version to contrast — closing the biggest consensus gap in a naive design." },
+    { domain: "dist", name: "Fencing tokens", desc: "The elected leader carries a monotonically increasing token; downstream rejects stale tokens — preventing Kleppmann's paused-leader corruption where a stalled leader wakes after a new one is elected." },
+    { domain: "dist", name: "CRDTs — OR-Set / PN-Counter", desc: "Coordination-free convergence carried over gossip: an OR-Set for membership and a PN-Counter for the per-tenant quota — closing the 'no coordination-free data types' gap." },
+    { domain: "dist", name: "Hybrid Logical Clocks", desc: "job_events carry an HLC for causal ordering across services under bounded clock skew (CockroachDB's approach) — UUIDv7 time-ordering deepened into real causality." },
+    { domain: "dist", name: "Hinted handoff + read repair", desc: "Replication-factor-2 that means something: a live node holds writes for a down replica and hands off on recovery; read repair fixes divergence — the Dynamo resilience patterns." },
+    { domain: "dist", name: "Quorum reads/writes (R+W>N)", desc: "Tunable consistency on the replicated shards, with R+W>N chosen where read-your-writes matters." },
+    { domain: "dist", name: "Jepsen-style linearizability check", desc: "A consistency checker over the chaos suite records the operation history and verifies it is linearizable — 'no loss' turned into a near-formal correctness proof." },
   ],
   sysdes: [
     { domain: "sysdes", name: "Push + pull hybrid delivery", desc: "LISTEN/NOTIFY wakes workers with microsecond latency when a job is inserted. SKIP LOCKED handles the actual claim. Push gives low latency; pull gives correctness under failure." },
     { domain: "sysdes", name: "Atomic rate limiting in Redis", desc: "Token bucket and sliding window rate limiters are implemented as Lua scripts executed atomically in Redis. Two separate INCR + EXPIRE commands would introduce a race." },
     { domain: "sysdes", name: "Write fan-out with independent retry", desc: "One notification produces N channel jobs — one per delivery service. Each channel has its own retry budget and backpressure signal. A webhook timing out doesn't affect email delivery state." },
-    { domain: "sysdes", name: "Multi-tenant isolation at row level", desc: "Every table carries a tenant_id column. Per-tenant rate limits and backpressure thresholds are configurable. One noisy tenant sending burst traffic cannot exhaust another's delivery capacity." },
+    { domain: "sysdes", name: "Adaptive concurrency limits", desc: "Delivery concurrency is bounded by an AIMD limiter derived from measured latency (Little's Law / Netflix concurrency-limits) rather than a static pool size — the ceiling tracks a slow downstream automatically instead of being tuned by hand." },
     { domain: "sysdes", name: "Graceful degradation by design", desc: "Redis unavailability → rate limiter falls back to allow-all. SES outage → circuit trips, jobs accumulate in Postgres, delivery resumes on recovery. No single component failure causes data loss." },
     { domain: "sysdes", name: "Payload tiering to object storage", desc: "Notification payloads above a size threshold are written to S3 and referenced by key. Postgres stays fast for metadata queries; S3 handles bulk storage." },
   ],
@@ -304,24 +312,32 @@ const CONCEPTS: Record<TabId, { domain: string; name: string; desc: string }[]> 
     { domain: "rust", name: "Compile-time SQL validation", desc: "sqlx::query! macros check every SQL query against the live database schema at compile time. Schema drift that would cause a runtime panic instead causes a compile error." },
     { domain: "rust", name: "Async stream composition with pin-project", desc: "The CDC outbox reader is implemented as a self-referential async stream using pin-project. tokio::select! multiplexes the gossip probe loop and the dequeue poll loop inside each worker task." },
     { domain: "rust", name: "Atomic memory ordering", desc: "AtomicU8 encodes node liveness. The gossip task writes with Release; the routing task reads with Acquire. SeqCst would be correct but imposes a global memory fence — unnecessary here." },
-    { domain: "rust", name: "Graceful shutdown with CancellationToken", desc: "A tokio-util CancellationToken propagates through the task tree. Every task selects on the cancellation signal. On SIGTERM, in-flight jobs drain before the process exits." },
-    { domain: "rust", name: "Workspace with shared proto library", desc: "Single Cargo workspace with 8 service crates and a notiq-common library. tonic + prost generate gRPC stubs from shared .proto files. All services share the same error types and tracing setup." },
+    { domain: "rust", name: "loom model checking", desc: "The Acquire/Release orderings on the AtomicU8 liveness state are proven correct by exhaustively model-checking thread interleavings with loom — verified, not assumed." },
+    { domain: "rust", name: "Typestate job state machine", desc: "Enqueued → Claimed → Delivered is encoded in the type system with PhantomData markers, so an invalid transition won't compile — event sourcing enforced by the borrow checker." },
+    { domain: "rust", name: "Sans-IO SWIM", desc: "Gossip is a pure state machine (input events → output actions) decoupled from UDP — the quinn/quiche pattern — making it deterministically testable with no network." },
+    { domain: "rust", name: "unsafe SPSC ring buffer", desc: "The metrics hot path uses a hand-written lock-free queue (UnsafeCell + atomics) rather than crossbeam, verified with loom + miri — the real unsafe." },
+    { domain: "rust", name: "zerocopy packet parsing", desc: "UDP gossip packets parse directly into #[repr(C)] structs with no allocation or copy — the right tool for a binary wire protocol." },
+    { domain: "rust", name: "#[derive(Job)] proc-macro", desc: "A derive/attribute macro (syn + quote) generates the boilerplate for job and event types across the workspace." },
+    { domain: "rust", name: "proptest invariants", desc: "'Only ~1/N keys move on join' is asserted as a property over thousands of generated cluster shapes, not a single hand-picked example." },
   ],
   perf: [
     { domain: "perf", name: "Lock-free MPSC on the hot path", desc: "crossbeam-channel replaces a Mutex<VecDeque> between the gossip, dequeue, and fan-out tasks. Benchmarked under 10k rps: the lock-free path shows lower p99 latency and no contention spikes." },
     { domain: "perf", name: "Zero-copy payload fan-out", desc: "Notification payloads are held as bytes::Bytes — a reference-counted heap slice. Fanning out to 3 delivery channels clones the Arc pointer three times. No heap allocation per channel." },
-    { domain: "perf", name: "Bloom filter to reduce Redis round-trips", desc: "A per-process Bloom filter pre-screens idempotency keys. In duplicate-heavy workloads, ~80% of Redis SET NX calls are skipped entirely." },
+    { domain: "perf", name: "Power-of-two-choices load balancing", desc: "The worker→delivery gRPC client balances across a delivery service's replicas by choosing the less-loaded of two randomly sampled endpoints (P2C) — near-optimal balance with O(1) state and no herding, the algorithm behind Finagle and modern L7 balancers." },
     { domain: "perf", name: "tokio-console for async profiling", desc: "tokio-console surfaces task wakeup latency, poll duration, and starvation. Used to find a slow webhook delivery task starving the dequeue loop." },
-    { domain: "perf", name: "Atomic queue depth without contention", desc: "Queue depth is an Arc<AtomicUsize> incremented on enqueue and decremented on completion. The backpressure check is a single atomic load — never blocks on the hot path." },
-    { domain: "perf", name: "Connection pool sizing per service", desc: "Each service has its own sqlx PgPool sized to its query pattern. enqueue-svc runs short write transactions and needs high concurrency; admin-svc runs long analytics queries and needs fewer connections." },
   ],
   dsa: [
     { domain: "dsa", name: "BTreeMap as consistent hash ring", desc: "BTreeMap<u32, WorkerId> maps token positions to worker instances. A clockwise successor lookup is a range() call — O(log N). 150 virtual nodes per worker inserted at startup by hashing the worker ID with different seeds." },
-    { domain: "dsa", name: "Min-heap for deadline scheduling", desc: "std::collections::BinaryHeap with Reverse<Instant> holds pending jobs ordered by next_run_at. O(1) peek at the nearest deadline, O(log N) insert. The scheduler sleeps until the top entry's deadline." },
-    { domain: "dsa", name: "Bloom filter for probabilistic dedup", desc: "A Bloom filter gives constant-time membership tests with zero false negatives. An idempotency key that has never been seen is guaranteed to pass. False positive rate is a tunable tradeoff." },
+    { domain: "dsa", name: "Consistent hashing with bounded loads", desc: "Google's bounded-load variant caps any worker at (1+ε)× the mean by walking to the next slot when a shard is full — preserving the ring's minimal-migration property while eliminating the hot-shard tail that plain consistent hashing allows." },
     { domain: "dsa", name: "Decorrelated jitter backoff", desc: "sleep = min(cap, random_between(base, previous_sleep × 3)). Unlike full jitter, this breaks temporal correlation between retrying instances — consecutive sleeps are randomized relative to each other." },
     { domain: "dsa", name: "Michael-Scott lock-free queue", desc: "crossbeam-channel's internal queue is a Michael-Scott queue — a CAS-based MPSC structure with O(1) enqueue and dequeue. Understanding the ABA problem is the depth behind using the library." },
-    { domain: "dsa", name: "Sliding window vs token bucket", desc: "Token bucket allows controlled burst. Sliding window counts requests within a rolling interval with no burst allowance. Both implemented as atomic Lua scripts in Redis. The choice depends on whether burst traffic should be tolerated." },
+    { domain: "dsa", name: "Cuckoo filter for deletable dedup", desc: "The idempotency pre-screen is a cuckoo filter: constant-time membership with deletion support (a Bloom filter can't delete, but idempotency keys expire) and better cache locality from its two-bucket layout." },
+    { domain: "dsa", name: "Phi-accrual failure detector", desc: "SWIM runs a continuous suspicion level (φ) that adapts to observed network conditions instead of a binary alive/dead flag — the Cassandra/Akka detector." },
+    { domain: "dsa", name: "Merkle-tree anti-entropy", desc: "Nodes reconcile membership/state in O(log N) instead of shipping the full set — the Cassandra/DynamoDB convergence mechanism, layered on gossip." },
+    { domain: "dsa", name: "Rendezvous (HRW) hashing", desc: "Implemented alongside consistent hashing to compare key distribution and migration cost head to head — building both means the tradeoff is defended, not just named." },
+    { domain: "dsa", name: "Count-min sketch + HyperLogLog", desc: "Streaming algorithms in sub-linear memory: CMS flags heavy-hitter / noisy tenants; HLL estimates unique-recipient cardinality — without storing every ID." },
+    { domain: "dsa", name: "W-TinyLFU cache", desc: "Tenant config and templates cache in-process with O(1) eviction (hashmap + intrusive linked list). W-TinyLFU — moka/Caffeine's admission policy — beats plain LRU on hit rate." },
+    { domain: "dsa", name: "t-digest quantiles", desc: "p99/p999 latency is computed from the delivery_log without storing every sample — how real observability systems estimate quantiles at scale." },
   ],
 };
 
@@ -352,7 +368,7 @@ const STACK = [
   { crate: "fred", role: "Redis · rate limiter · worker registry" },
   { crate: "crossbeam-channel", role: "lock-free MPSC on the hot path" },
   { crate: "bytes", role: "zero-copy payload fan-out" },
-  { crate: "bloom", role: "probabilistic idempotency pre-screen" },
+  { crate: "cuckoofilter", role: "deletable idempotency pre-screen" },
   { crate: "aws-sdk-rust", role: "SES v2 · S3 · Secrets Manager" },
   { crate: "tracing-opentelemetry", role: "OTel span instrumentation per service" },
   { crate: "opentelemetry-otlp", role: "OTLP export → CloudWatch · Jaeger" },
@@ -399,6 +415,7 @@ const COMM_ROWS: [string, string, string, string, string][] = [
 
 // ── Page ─────────────────────────────────────────────────────────────────────
 export default function NotiQPage() {
+  if (isProjectHidden("notiq")) notFound();
   const { openPhases, togglePhase } = usePhaseAccordion([0]);
   const [activeTab, setActiveTab] = useState<TabId>("micro");
 

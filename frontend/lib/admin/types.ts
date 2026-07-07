@@ -66,3 +66,12 @@ export type AdminNotificationList = {
   items: AdminNotification[];
   unread: number;
 };
+
+export type AdminComment = {
+  id: string;
+  name: string;
+  body: string;
+  date: string;
+  post_slug: string;
+  post_title: string;
+};

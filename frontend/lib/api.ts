@@ -58,11 +58,16 @@ export type CommentOut = {
 export const getComments = (slug: string) => 
   get<CommentOut[]>(`/api/posts/${slug}/comments`);
 
-export async function submitComment(slug: string, name: string, body: string): Promise<CommentOut> {
+export async function submitComment(
+  slug: string,
+  name: string,
+  body: string,
+  website = "",
+): Promise<CommentOut> {
   const res = await fetch(`${API}/api/posts/${slug}/comments`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ name, body })
+    body: JSON.stringify({ name, body, website })
   });
   if (!res.ok) throw new Error(`POST /api/posts/${slug}/comments → ${res.status}`);
   return res.json();

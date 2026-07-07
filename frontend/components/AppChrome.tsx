@@ -20,7 +20,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
 
-  const isAdminList = path === "/admin";
+  const isAdminList = path === "/admin" || path === "/admin/comments";
 
   const isAdminSettings = path.startsWith("/admin/settings");
 

@@ -1,7 +1,9 @@
 "use client";
 
 import { useState } from "react";
+import { notFound } from "next/navigation";
 import { usePhaseAccordion } from "../../../hooks/usePhaseAccordion";
+import { isProjectHidden } from "../../../lib/features";
 import {
   PortfolioHero,
   PortfolioPageShell,
@@ -251,6 +253,7 @@ const DB_LABS_RAINBOW = [
 ] as const;
 
 export default function DbLabsProject() {
+  if (isProjectHidden("db-labs")) notFound();
   const { openPhases, togglePhase } = usePhaseAccordion([0]);
   const [activeTab, setActiveTab] = useState<TabId>("storage");
 

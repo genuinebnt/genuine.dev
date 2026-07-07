@@ -6,6 +6,8 @@ import { useRouter, useSearchParams } from "next/navigation";
 import type { PostItem } from "../lib/api";
 import { searchPosts } from "../lib/api";
 import { deriveTopic, topicCssClass, topicColor, TOPIC_KEYS } from "../lib/topic";
+import { postSeries } from "../lib/metadata";
+import { groupSeries, seriesSlug } from "../lib/series";
 import {
   WRITING_PAGE_SIZE,
   clampPage,
@@ -64,6 +66,13 @@ export default function WritingIndex({ initialPosts }: Props) {
       if (t) counts[t] = (counts[t] ?? 0) + 1;
     });
     return counts;
+  }, [initialPosts]);
+
+  // slug → total parts, so a row can show "Part 3/8" and link to the series.
+  const seriesTotals = useMemo(() => {
+    const totals = new Map<string, number>();
+    groupSeries(initialPosts).forEach((s) => totals.set(s.slug, s.parts.length));
+    return totals;
   }, [initialPosts]);
 
   async function onSearch(value: string) {
@@ -138,14 +147,16 @@ export default function WritingIndex({ initialPosts }: Props) {
     return [...map.entries()].sort(([a], [b]) => (sort === "newest" ? b - a : a - b));
   }, [pagedPosts, sort]);
 
+  // Curated topics keep their intended order; author-invented ones follow, sorted.
+  const orderedTopics = [
+    ...TOPIC_KEYS.filter((t) => topicCounts[t] !== undefined),
+    ...Object.keys(topicCounts)
+      .filter((t) => !TOPIC_KEYS.includes(t as (typeof TOPIC_KEYS)[number]))
+      .sort(),
+  ];
   const topicCards = [
-    { key: null as string | null, label: "all posts", count: initialPosts.length, valueClass: "" },
-    ...TOPIC_KEYS.filter((t) => topicCounts[t] !== undefined).map((t) => ({
-      key: t,
-      label: t,
-      count: topicCounts[t] ?? 0,
-      valueClass: topicCssClass(t) ? "" : "",
-    })),
+    { key: null as string | null, label: "all posts", count: initialPosts.length },
+    ...orderedTopics.map((t) => ({ key: t, label: t, count: topicCounts[t] ?? 0 })),
   ];
 
   return (
@@ -164,9 +175,6 @@ export default function WritingIndex({ initialPosts }: Props) {
                   onChange={(e) => onSearch(e.target.value)}
                 />
               </div>
-              <Link className="btn ghost" href="/series">
-                Series →
-              </Link>
             </div>
           }
         />
@@ -179,7 +187,7 @@ export default function WritingIndex({ initialPosts }: Props) {
               className={`scard clickable${activeTopic === card.key && !activeTag ? " active" : ""}`}
               onClick={() => { setActiveTopic(card.key); setActiveTag(null); }}
             >
-              <div className={`sc-val ${card.valueClass}`.trim()}>{card.count}</div>
+              <div className="sc-val">{card.count}</div>
               <div className="sc-lab">{card.label}</div>
             </button>
           ))}
@@ -294,6 +302,23 @@ export default function WritingIndex({ initialPosts }: Props) {
                               <div className="pt-title-row">
                                 <div className="pt-title">{p.title}</div>
                                 {isNew(p.date) && <span className="new-badge">new</span>}
+                                {(() => {
+                                  const series = postSeries(p.metadata as Record<string, unknown> | undefined);
+                                  if (!series) return null;
+                                  const slug = seriesSlug(series.name);
+                                  const total = seriesTotals.get(slug);
+                                  return (
+                                    <Link
+                                      href={`/series/${slug}`}
+                                      className="series-pill"
+                                      title={series.name}
+                                      onClick={(e) => e.stopPropagation()}
+                                    >
+                                      Part {series.part}
+                                      {total ? `/${total}` : ""}
+                                    </Link>
+                                  );
+                                })()}
                               </div>
                               <div className="pt-slug">{p.slug}</div>
                               {p.summary && <div className="pt-summary">{p.summary}</div>}

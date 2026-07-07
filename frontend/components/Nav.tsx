@@ -4,12 +4,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getToken } from "../lib/auth";
-import NavPolybar from "./NavPolybar";
+import NavbarTray from "./NavbarTray";
 import { TypewriterBrand } from "./TypewriterBrand";
 
 export default function Nav() {
   const path = usePathname();
   const onArticles = path.startsWith("/blog");
+  const onSeries = path.startsWith("/series");
   const onProjects = path.startsWith("/projects");
   const onAbout = path.startsWith("/about") || path === "/now" || path === "/uses";
   const onAdmin = path.startsWith("/admin");
@@ -36,6 +37,9 @@ export default function Nav() {
           <Link className={`npill${onArticles ? " active" : ""}`} href="/blog">
             Articles
           </Link>
+          <Link className={`npill${onSeries ? " active" : ""}`} href="/series">
+            Series
+          </Link>
           <Link className={`npill${onProjects ? " active" : ""}`} href="/projects">
             Projects
           </Link>
@@ -49,7 +53,7 @@ export default function Nav() {
           )}
         </div>
         <div className="nav-spacer" />
-        <NavPolybar />
+        <NavbarTray />
       </nav>
     </header>
   );

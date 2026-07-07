@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { STORAGE } from "../../lib/theme";
 
 /** Collapsed rail — active accent indicator (full swatches in expanded tray). */
-export function PolybarThemeCompact() {
+export function NavbarThemeCompact() {
   const [accent, setAccent] = useState("#00d4a4");
 
   useEffect(() => {

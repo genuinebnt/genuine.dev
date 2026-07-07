@@ -1,4 +1,5 @@
 export type {
+  AdminComment,
   AdminItem,
   DocMetadata,
   EditDoc,
@@ -8,7 +9,9 @@ export type {
 } from "./admin/types";
 
 export {
+  adminComments,
   adminDelete,
+  adminDeleteComment,
   adminDuplicate,
   adminGet,
   adminList,

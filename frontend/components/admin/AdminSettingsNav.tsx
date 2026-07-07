@@ -3,7 +3,7 @@
 import Link from "next/link";
 import AdminLogout from "../AdminLogout";
 
-export type AdminSettingsSection = "theme" | "settings" | "polybar";
+export type AdminSettingsSection = "theme" | "settings" | "navbar";
 
 const SITE_LINKS: {
   id: AdminSettingsSection | "analytics";
@@ -14,7 +14,7 @@ const SITE_LINKS: {
 }[] = [
   { id: "theme", href: "/admin/settings/theme", icon: "◑", label: "Theme" },
   { id: "settings", href: "/admin/settings", icon: "⚙", label: "Settings" },
-  { id: "polybar", href: "/admin/settings/polybar", icon: "◆", label: "Polybar" },
+  { id: "navbar", href: "/admin/settings/navbar", icon: "◆", label: "Navbar" },
   { id: "analytics", icon: "↗", label: "Analytics", disabled: true },
 ];
 

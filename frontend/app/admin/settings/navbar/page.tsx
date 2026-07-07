@@ -4,30 +4,30 @@ import { useEffect, useState } from "react";
 import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
 import UiPillToggle from "../../../../components/ui/UiPillToggle";
 import {
-  POLYBAR_PRESETS,
-  applyPolybarPreset,
-  type PolybarPresetId,
-} from "../../../../lib/polybarPresets";
+  NAVBAR_PRESETS,
+  applyNavbarPreset,
+  type NavbarPresetId,
+} from "../../../../lib/navbarPresets";
 import {
-  POLYBAR_WIDGETS,
-  defaultPolybarSettings,
-  readPolybarSettings,
-  writePolybarSettings,
-  type PolybarSettings,
-  type PolybarWidgetId,
-} from "../../../../lib/polybar";
+  NAVBAR_WIDGETS,
+  defaultNavbarSettings,
+  readNavbarSettings,
+  writeNavbarSettings,
+  type NavbarSettings,
+  type NavbarWidgetId,
+} from "../../../../lib/navbar";
 
-const ORDER: PolybarWidgetId[] = ["clock", "status", "appearance", "theme", "pomodoro", "countdown", "notifications", "search"];
+const ORDER: NavbarWidgetId[] = ["clock", "status", "appearance", "theme", "pomodoro", "countdown", "notifications", "search"];
 
-export default function PolybarSettingsPage() {
-  const [draft, setDraft] = useState<PolybarSettings>(defaultPolybarSettings);
+export default function NavbarSettingsPage() {
+  const [draft, setDraft] = useState<NavbarSettings>(defaultNavbarSettings);
   const [saved, setSaved] = useState(true);
 
   useEffect(() => {
-    setDraft(readPolybarSettings());
+    setDraft(readNavbarSettings());
   }, []);
 
-  function toggle(id: PolybarWidgetId) {
+  function toggle(id: NavbarWidgetId) {
     setDraft((d) => ({
       ...d,
       widgets: {
@@ -38,7 +38,7 @@ export default function PolybarSettingsPage() {
     setSaved(false);
   }
 
-  function toggleRail(id: PolybarWidgetId) {
+  function toggleRail(id: NavbarWidgetId) {
     setDraft((d) => ({
       ...d,
       widgets: {
@@ -49,7 +49,7 @@ export default function PolybarSettingsPage() {
     setSaved(false);
   }
 
-  function move(id: PolybarWidgetId, dir: -1 | 1) {
+  function move(id: NavbarWidgetId, dir: -1 | 1) {
     setDraft((d) => {
       const sorted = [...ORDER].sort((a, b) => d.widgets[a].order - d.widgets[b].order);
       const idx = sorted.indexOf(id);
@@ -65,43 +65,43 @@ export default function PolybarSettingsPage() {
   }
 
   function save() {
-    writePolybarSettings(draft);
+    writeNavbarSettings(draft);
     setSaved(true);
   }
 
   function resetDefaults() {
-    const defaults = defaultPolybarSettings();
+    const defaults = defaultNavbarSettings();
     setDraft(defaults);
-    writePolybarSettings(defaults);
+    writeNavbarSettings(defaults);
     setSaved(true);
   }
 
-  function applyPreset(id: PolybarPresetId) {
-    setDraft(applyPolybarPreset(id));
+  function applyPreset(id: NavbarPresetId) {
+    setDraft(applyNavbarPreset(id));
     setSaved(true);
   }
 
   const sorted = [...ORDER].sort((a, b) => draft.widgets[a].order - draft.widgets[b].order);
 
   return (
-    <AdminSettingsShell active="polybar">
-        <div className="ts-page-title">Polybar widgets</div>
+    <AdminSettingsShell active="navbar">
+        <div className="ts-page-title">Navbar widgets</div>
         <div className="ts-page-sub">
-          Enabled widgets appear in the polybar pill by default; expand for full controls. Search is a ⌕
+          Enabled widgets appear in the navbar pill by default; expand for full controls. Search is a ⌕
           circle inside the bar (⌘K shortcut only). Theme preview and light/dark toggles do not persist for
           visitors — save site theme separately.
         </div>
 
         <div className="ts-sec-h">presets</div>
-        <div className="polybar-presets">
-          {(Object.keys(POLYBAR_PRESETS) as PolybarPresetId[]).map((id) => (
+        <div className="navbar-presets">
+          {(Object.keys(NAVBAR_PRESETS) as NavbarPresetId[]).map((id) => (
             <button key={id} type="button" className="ts-btn-lg ts-ghost" onClick={() => applyPreset(id)}>
-              {POLYBAR_PRESETS[id].label}
+              {NAVBAR_PRESETS[id].label}
             </button>
           ))}
         </div>
 
-        <table className="ts-ov-table polybar-admin-table">
+        <table className="ts-ov-table navbar-admin-table">
           <thead>
             <tr>
               <th>widget</th>
@@ -113,7 +113,7 @@ export default function PolybarSettingsPage() {
           </thead>
           <tbody>
             {sorted.map((id) => {
-              const meta = POLYBAR_WIDGETS[id];
+              const meta = NAVBAR_WIDGETS[id];
               const row = draft.widgets[id];
               return (
                 <tr key={id}>
@@ -122,7 +122,7 @@ export default function PolybarSettingsPage() {
                     <div className="ts-ot-url">{meta.description}</div>
                   </td>
                   <td>
-                    <span className="ts-theme-pill">{meta.tray ? "tray" : "polybar"}</span>
+                    <span className="ts-theme-pill">{meta.tray ? "tray" : "navbar"}</span>
                   </td>
                   <td>
                     <UiPillToggle
@@ -133,7 +133,7 @@ export default function PolybarSettingsPage() {
                     />
                   </td>
                   <td>
-                    <div className="polybar-order-btns">
+                    <div className="navbar-order-btns">
                       <button type="button" className="ts-btn" onClick={() => move(id, -1)} aria-label="Move up">
                         ↑
                       </button>
@@ -161,7 +161,7 @@ export default function PolybarSettingsPage() {
             Reset defaults
           </button>
           <button type="button" className="ts-btn-lg ts-primary" onClick={save}>
-            Save polybar
+            Save navbar
           </button>
         </div>
     </AdminSettingsShell>

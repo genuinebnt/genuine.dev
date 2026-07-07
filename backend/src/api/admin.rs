@@ -355,6 +355,48 @@ fn sniff_image_extension(bytes: &[u8]) -> Option<&'static str> {
     None
 }
 
+// ── Comment moderation ──────────────────────────────────────────────────────────
+
+#[derive(Serialize)]
+pub struct AdminCommentOut {
+    id: Uuid,
+    name: String,
+    body: String,
+    date: String,
+    post_slug: String,
+    post_title: String,
+}
+
+/// Every comment across all posts, newest first (JWT-guarded).
+pub async fn list_comments(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<AdminCommentOut>>, ApiError> {
+    let comments = repo::list_all_comments(&pool).await?;
+    let out = comments
+        .into_iter()
+        .map(|c| AdminCommentOut {
+            id: c.id,
+            name: c.name,
+            body: c.body,
+            date: c.created_at.date().to_string(),
+            post_slug: c.post_slug,
+            post_title: c.post_title,
+        })
+        .collect();
+    Ok(Json(out))
+}
+
+/// Remove a comment (JWT-guarded, idempotent).
+pub async fn delete_comment(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    repo::delete_comment(&pool, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 #[cfg(test)]
 mod tests {
     use super::sniff_image_extension;

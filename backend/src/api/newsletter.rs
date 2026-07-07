@@ -1,7 +1,11 @@
 //! Newsletter: JSON subscribe + HTML confirm/unsubscribe (clicked from emails).
 
+use std::sync::Arc;
+use std::time::Duration;
+
 use axum::Json;
 use axum::extract::{Path, State};
+use axum::http::HeaderMap;
 use axum::response::Html;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -9,16 +13,35 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::app::ports::Mailer;
+use crate::infra::mailer::AppMailer;
+use crate::infra::ratelimit::{RateLimiter, client_ip};
 
 #[derive(Deserialize)]
 pub struct SubscribeReq {
     email: String,
+    /// Honeypot — hidden in the UI, so a non-empty value means a bot.
+    #[serde(default)]
+    website: String,
 }
 
 pub async fn subscribe(
     State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
     Json(body): Json<SubscribeReq>,
 ) -> Result<Json<Value>, ApiError> {
+    let confirm_msg = json!({ "message": "Check your email to confirm." });
+    // Honeypot filled → silently drop (don't reveal the trap to the bot).
+    if !body.website.trim().is_empty() {
+        return Ok(Json(confirm_msg));
+    }
+    if !limiter.allow(
+        &format!("subscribe:{}", client_ip(&headers)),
+        5,
+        Duration::from_secs(60),
+    ) {
+        return Err(ApiError::TooManyRequests);
+    }
     let email = body.email.trim().to_lowercase();
     if !email.contains('@') || email.len() < 3 {
         return Err(ApiError::BadRequest("enter a valid email".to_owned()));
@@ -28,14 +51,14 @@ pub async fn subscribe(
         return Ok(Json(json!({ "message": "You're already subscribed." })));
     }
     let link = format!("{}/newsletter/confirm/{token}", crate::config::site_url());
-    crate::infra::mailer::LogMailer
+    AppMailer::from_env()
         .send(
             &email,
             "Confirm your subscription",
             &format!("Confirm your subscription:\n{link}"),
         )
         .await?;
-    Ok(Json(json!({ "message": "Check your email to confirm." })))
+    Ok(Json(confirm_msg))
 }
 
 fn message_page(msg: &str) -> Html<String> {

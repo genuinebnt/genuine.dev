@@ -36,7 +36,20 @@ export default async function SeriesDetail({
 
   return (
     <div className="series-page">
-      <PageHeader eyebrow="Series" title={series.name} />
+      <PageHeader
+        eyebrow="Series"
+        title={series.name}
+        action={
+          <span className="series-back-row series-back-row--inline">
+            <Link href="/series" className="series-back">
+              ← all series
+            </Link>
+            <Link href="/blog" className="series-back">
+              all articles →
+            </Link>
+          </span>
+        }
+      />
 
       <div className="series-detail-meta">
         {series.topic && <span style={{ color }}>{series.topic}</span>}
@@ -59,10 +72,6 @@ export default async function SeriesDetail({
           </li>
         ))}
       </ol>
-
-      <Link href="/blog" className="series-back">
-        ← all articles
-      </Link>
     </div>
   );
 }

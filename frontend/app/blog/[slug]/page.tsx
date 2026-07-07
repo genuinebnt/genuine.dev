@@ -24,7 +24,7 @@ export async function generateMetadata({
       url: `https://genuine.dev/blog/${slug}`,
     },
     twitter: {
-      card: "summary_large_image",
+      card: "summary",
       title: doc.title,
       description,
     },

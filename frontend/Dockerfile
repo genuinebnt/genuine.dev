@@ -4,9 +4,12 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
-# Client bundle calls the API same-origin (Caddy proxies /api); "" → relative.
+# NEXT_PUBLIC_* are inlined at build time. Client calls the API same-origin (Caddy
+# proxies /api), so the URL is "" → relative. Site URL feeds canonical/OG/robots.
+ARG NEXT_PUBLIC_SITE_URL=https://genuine.dev
 ENV NEXT_TELEMETRY_DISABLED=1 \
-    NEXT_PUBLIC_API_URL=""
+    NEXT_PUBLIC_API_URL="" \
+    NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
 RUN npm run build
 
 # ---- runtime (Next.js standalone) ----

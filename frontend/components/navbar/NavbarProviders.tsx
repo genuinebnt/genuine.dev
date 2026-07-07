@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { formatTimer } from "../../lib/polybar";
+import { formatTimer } from "../../lib/navbar";
 
 const WORK_SEC = 25 * 60;
 const BREAK_SEC = 5 * 60;
@@ -29,7 +29,7 @@ type CountdownState = {
 const PomodoroCtx = createContext<PomodoroState | null>(null);
 const CountdownCtx = createContext<CountdownState | null>(null);
 
-export function PolybarProviders({ children }: { children: ReactNode }) {
+export function NavbarProviders({ children }: { children: ReactNode }) {
   return (
     <PomodoroProvider>
       <CountdownProvider>{children}</CountdownProvider>
@@ -146,14 +146,14 @@ function CountdownProvider({ children }: { children: ReactNode }) {
   return <CountdownCtx.Provider value={value}>{children}</CountdownCtx.Provider>;
 }
 
-export function usePolybarPomodoro(): PomodoroState {
+export function useNavbarPomodoro(): PomodoroState {
   const ctx = useContext(PomodoroCtx);
-  if (!ctx) throw new Error("usePolybarPomodoro requires PolybarProviders");
+  if (!ctx) throw new Error("useNavbarPomodoro requires NavbarProviders");
   return ctx;
 }
 
-export function usePolybarCountdown(): CountdownState {
+export function useNavbarCountdown(): CountdownState {
   const ctx = useContext(CountdownCtx);
-  if (!ctx) throw new Error("usePolybarCountdown requires PolybarProviders");
+  if (!ctx) throw new Error("useNavbarCountdown requires NavbarProviders");
   return ctx;
 }

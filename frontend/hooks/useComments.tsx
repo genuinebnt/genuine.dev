@@ -9,7 +9,7 @@ type CommentsContextValue = {
   count: number;
   loading: boolean;
   error: string;
-  submit: (name: string, body: string) => Promise<void>;
+  submit: (name: string, body: string, website?: string) => Promise<void>;
   submitting: boolean;
 };
 
@@ -41,11 +41,11 @@ export function CommentsProvider({ slug, children }: { slug: string; children: R
       });
   }, [slug]);
 
-  async function submit(name: string, body: string) {
+  async function submit(name: string, body: string, website = "") {
     setSubmitting(true);
     setError("");
     try {
-      const newComment = await submitComment(slug, name, body);
+      const newComment = await submitComment(slug, name, body, website);
       setComments((prev) => [...prev, newComment]);
     } catch {
       setError("Failed to submit comment.");

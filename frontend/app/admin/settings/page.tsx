@@ -23,9 +23,9 @@ const SECTIONS = [
     description: "Presets, accent color, per-page overrides, and live preview.",
   },
   {
-    href: "/admin/settings/polybar",
+    href: "/admin/settings/navbar",
     icon: "◆",
-    title: "Polybar",
+    title: "Navbar",
     description: "Nav widgets — clock, timers, appearance toggle, search, and tray order.",
   },
 ] as const;
@@ -66,14 +66,14 @@ export default function AdminSettingsPage() {
     <AdminSettingsShell active="settings">
       <div className="ts-page-title">Settings</div>
       <div className="ts-page-sub">
-        Site configuration for public pages. Theme and polybar changes preview in your browser until
+        Site configuration for public pages. Theme and navbar changes preview in your browser until
         you save.
       </div>
 
       <div className="ts-sec-h">site extras</div>
       <div className="settings-inline-form">
         <div className="settings-field">
-          <label htmlFor="status-line">Polybar status line</label>
+          <label htmlFor="status-line">Navbar status line</label>
           <input
             id="status-line"
             className="mf-input"

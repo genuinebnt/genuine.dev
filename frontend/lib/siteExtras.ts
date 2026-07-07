@@ -4,7 +4,7 @@ export const RECENT_DOCS_KEY = "recentDocs";
 export const READING_PREFS_KEY = "readingPrefs";
 export const ADMIN_PREFS_KEY = "adminPrefs";
 export const STATUS_LINE_KEY = "siteStatusLine";
-export const CLOCK_TZ_KEY = "polybarClockTz";
+export const CLOCK_TZ_KEY = "navbarClockTz";
 export const EDITOR_AUTOSAVE_PREFIX = "editor-autosave:";
 
 export type RecentDoc = {

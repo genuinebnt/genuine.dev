@@ -1,9 +1,9 @@
 "use client";
 
-import { usePolybarCountdown } from "./PolybarProviders";
+import { useNavbarCountdown } from "./NavbarProviders";
 
-export function PolybarCountdownCompact() {
-  const { minutes, running, display, toggleRun, cyclePreset } = usePolybarCountdown();
+export function NavbarCountdownCompact() {
+  const { minutes, running, display, toggleRun, cyclePreset } = useNavbarCountdown();
 
   return (
     <div className="nav-tray-rail-cell nav-tray-countdown">
@@ -30,8 +30,8 @@ export function PolybarCountdownCompact() {
   );
 }
 
-export default function PolybarCountdown() {
-  const { minutes, running, display, toggleRun, reset, cyclePreset } = usePolybarCountdown();
+export default function NavbarCountdown() {
+  const { minutes, running, display, toggleRun, reset, cyclePreset } = useNavbarCountdown();
 
   return (
     <div className="nav-tray-widget nav-tray-countdown">

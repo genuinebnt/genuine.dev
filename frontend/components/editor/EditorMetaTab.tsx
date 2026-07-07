@@ -120,6 +120,25 @@ export default function EditorMetaTab({
 
       <div className="sb-section">
         <div className="sb-h">topic</div>
+        <div className="topic-input-row">
+          <span
+            className="topic-swatch"
+            style={{ background: topic ? topicColor(topic) : "var(--border2)" }}
+            aria-hidden
+          />
+          <input
+            className="mf-input"
+            placeholder="pick or type a new topic…"
+            value={topic}
+            list="known-topics"
+            onChange={(e) => setTopic(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
+          />
+          <datalist id="known-topics">
+            {TOPIC_KEYS.map((t) => (
+              <option key={t} value={t} />
+            ))}
+          </datalist>
+        </div>
         <div className="topic-grid">
           {TOPIC_KEYS.map((t) => (
             <button
@@ -140,6 +159,9 @@ export default function EditorMetaTab({
               {t}
             </button>
           ))}
+        </div>
+        <div className="slug-preview">
+          New topics get an auto accent and appear as a filter on /blog automatically.
         </div>
       </div>
 

@@ -64,17 +64,18 @@ pub async fn list_confirmed(pool: &PgPool) -> Result<Vec<Subscriber>, AppError> 
         .collect())
 }
 
-/// Emails confirmed subscribers about a newly published post (dev: logs it).
+/// Emails confirmed subscribers about a newly published post (SMTP in prod, logs in dev).
 pub async fn notify_new_post(pool: &PgPool, title: &str, slug: &str) {
     use crate::app::ports::Mailer;
     let base = crate::config::site_url();
+    let mailer = crate::infra::mailer::AppMailer::from_env();
     let subs = list_confirmed(pool).await.unwrap_or_default();
     for s in subs {
         let body = format!(
             "New post: {title}\n{base}/blog/{slug}\n\nUnsubscribe: {base}/newsletter/unsubscribe/{}",
             s.token
         );
-        let _ = crate::infra::mailer::LogMailer
+        let _ = mailer
             .send(&s.email, &format!("New post: {title}"), &body)
             .await;
     }

@@ -33,8 +33,10 @@ auto-run `seed_missing` on startup).
 
 | Item | Status |
 |---|---|
-| Real email provider (newsletter) | LogMailer stub |
-| Comments UI | API only |
+| Real email provider (newsletter) | ✅ SMTP via `lettre` (env-selected; logs if unset) |
+| Comments UI | ✅ public thread + admin moderation (`/admin/comments`) |
+| Anti-spam (comments/newsletter) | ✅ per-IP rate limit + honeypot |
+| Production deploy | ✅ Hetzner runbook (`docs/DEPLOY.md`); distroless, 6 MB binary, mem-limited |
 | Tag landing pages | ✅ `/tags` + `/tags/:slug` (client-derived); article rail tags linked |
 | Series landing pages | ✅ `/series` + `/series/:slug` (client-derived from posts) |
 | Mermaid / KaTeX | ✅ `:::mermaid` + `:::math` render & hydrate (DocInteractive) |

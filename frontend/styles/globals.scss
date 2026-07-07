@@ -229,7 +229,7 @@ body,
 }
 .kbd:hover { color: var(--acc); border-color: var(--acc-border); }
 
-// Nav polybar — utility tray (preview widgets; persist theme in admin settings).
+// Navbar tray — utility widgets (preview only; persist theme in admin settings).
 .nav-tray-wrap {
   display: flex;
   align-items: center;
@@ -268,15 +268,17 @@ body,
   border-radius: 50%;
   border: 1px solid var(--border2);
   background: var(--surface2);
-  color: var(--text);
+  color: var(--muted);
   cursor: pointer;
-  font-family: var(--mono);
-  font-size: 24px;
   line-height: 0;
   flex-shrink: 0;
   overflow: visible;
   opacity: 0.88;
   transition: color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.nav-tray-search-ic {
+  width: 13px;
+  height: 13px;
 }
 .nav-tray-search:hover {
   color: var(--acc);
@@ -596,6 +598,13 @@ body,
   background: var(--border2);
   flex-shrink: 0;
 }
+// A widget that renders nothing (e.g. an empty status line) leaves its separator
+// orphaned; collapse doubled-up and edge separators so no "||" gap appears.
+.nav-tray-sep + .nav-tray-sep,
+.nav-tray-inner > .nav-tray-sep:first-child,
+.nav-tray-bar > .nav-tray-sep:first-child {
+  display: none;
+}
 .nav-tray-pipe {
   font-family: var(--mono);
   font-size: 11px;
@@ -718,8 +727,8 @@ body,
   letter-spacing: 0.06em;
 }
 
-.polybar-admin-table { margin-top: 18px; }
-.polybar-order-btns {
+.navbar-admin-table { margin-top: 18px; }
+.navbar-order-btns {
   display: flex;
   gap: 4px;
 }
@@ -953,6 +962,7 @@ article h1 { margin-bottom: 12px; }
   font-size: 11px;
   color: var(--muted);
 }
+.footer-nav { display: flex; flex-wrap: wrap; gap: 8px 20px; font-family: var(--mono); font-size: 12px; }
 .footer-meta-left { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
 .footer-meta-right { color: var(--muted); }
 .footer a { color: var(--muted); text-decoration: none; }
@@ -977,6 +987,8 @@ article h1 { margin-bottom: 12px; }
 }
 .subscribe button { font-family: var(--mono); font-size: 12px; background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); border-radius: var(--radius); padding: 7px 14px; cursor: pointer; }
 .sub-msg { font-size: 12px; }
+// Honeypot: kept in the DOM (so bots fill it) but off-screen and untabbable for humans.
+.hp-field { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
 .cmdk-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 100; }
 .cmdk { width: 100%; max-width: 520px; background: var(--surface); border: 1px solid var(--border2); border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4); }
@@ -1015,6 +1027,38 @@ article h1 { margin-bottom: 12px; }
 .edit-fab { position: fixed; bottom: 24px; right: var(--gutter); z-index: 30; display: inline-flex; align-items: center; gap: 7px; font-family: var(--mono); font-size: 12px; padding: 9px 16px; border-radius: 999px; border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); text-decoration: none; backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); }
 .edit-fab-icon { width: 14px; height: 14px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .edit-fab:hover { background: var(--acc); color: #04130f; }
+
+// Reader controls speed-dial (width · focus · admin edit) — article pages.
+.reading-dial-wrap { position: fixed; bottom: 24px; right: var(--gutter); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.reading-fab { width: 44px; height: 44px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); cursor: pointer; backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); transition: background 0.15s, color 0.15s; }
+.reading-fab:hover, .reading-fab.open { background: var(--acc); color: #04130f; }
+.rd-fab-icon { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.reading-fab.open .rd-fab-icon { transform: rotate(90deg); }
+
+// The vertical bar — always rendered, animates open/closed from the FAB.
+.reading-dial {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 8px; border-radius: 999px;
+  background: var(--surface); border: 1px solid var(--border2);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+  transform-origin: bottom center;
+  opacity: 0; visibility: hidden; pointer-events: none;
+  transform: translateY(12px) scale(0.9);
+  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), visibility 0.22s;
+}
+.reading-dial-wrap.is-open .reading-dial { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
+.rd-btn {
+  width: 36px; height: 36px; border-radius: 999px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--border); background: var(--surface2); color: var(--muted);
+  cursor: pointer; text-decoration: none;
+  font-family: var(--mono); font-size: 12px; font-weight: 500;
+  transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.12s;
+}
+.rd-btn:hover { color: var(--text); border-color: var(--border2); transform: scale(1.09); }
+.rd-btn.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
+.rd-icon { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.rd-sep { width: 18px; height: 1px; background: var(--border); flex-shrink: 0; margin: 1px 0; }
 
 .btn { font-family: var(--mono); font-size: 12px; padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); text-decoration: none; cursor: pointer; }
 // Button variants — used by modals (publish, confirm dialogs).
@@ -1126,6 +1170,28 @@ article h1 { margin-bottom: 12px; }
 .art-cmt-form input, .art-cmt-form textarea { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 9px 12px; color: var(--text); font-family: var(--sans); font-size: 13px; outline: none; }
 .art-cmt-form textarea { resize: vertical; min-height: 80px; }
 .art-cmt-form button { align-self: flex-start; font-family: var(--mono); font-size: 12px; background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); border-radius: var(--radius); padding: 7px 14px; cursor: pointer; }
+
+// Admin comment moderation (/admin/comments)
+.cmt-mod-list { display: flex; flex-direction: column; gap: 8px; }
+.cmt-mod {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.cmt-mod-av { width: 30px; height: 30px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.cmt-mod-main { flex: 1; min-width: 0; }
+.cmt-mod-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+.cmt-mod-name { font-weight: 500; font-size: 13px; }
+.cmt-mod-date { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.cmt-mod-on { font-size: 11px; color: var(--faint); }
+.cmt-mod-post { font-family: var(--mono); font-size: 11px; color: var(--muted); text-decoration: none; }
+.cmt-mod-post:hover { color: var(--acc); }
+.cmt-mod-text { font-size: 13px; color: var(--muted); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+.cmt-mod > .ra.del { flex-shrink: 0; }
 
 /* comments (legacy aliases — keep for any stray refs) */
 .comments { border-top: 1px solid var(--border); margin-top: 30px; padding-top: 22px; }
@@ -1509,6 +1575,10 @@ article h1 { margin-bottom: 12px; }
     .col-title { width: 46%; }
     .col-meta { width: 18%; }
   }
+  &.post-table--series {
+    .col-title { width: 52%; }
+    .col-meta { width: 16%; }
+  }
 }
 .pt-cell--bars {
   position: relative;
@@ -1611,6 +1681,9 @@ a.wri-post-row { display: flex; }
 .wpr-read { font-family: var(--mono); font-size: 10px; color: var(--faint); align-self: start; padding-top: 2px; }
 .wpr-views { font-family: var(--mono); font-size: 10px; color: var(--faint); }
 .new-badge { font-family: var(--mono); font-size: 9px; padding: 1px 6px; border-radius: 100px; background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); white-space: nowrap; }
+// Series membership pill on article rows — links to the series page.
+.series-pill { font-family: var(--mono); font-size: 9px; padding: 1px 7px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border2); color: var(--muted); white-space: nowrap; text-decoration: none; transition: color 0.12s, border-color 0.12s; }
+.series-pill:hover { color: var(--acc); border-color: var(--acc-border); }
 
 // ── post detail — TOC rail + article fills remaining panel width (mockup) ─────
 .post-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
@@ -2291,6 +2364,15 @@ select.mf-input {
   background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
   cursor: pointer;
+}
+.topic-input-row { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; }
+.topic-input-row .mf-input { flex: 1; }
+.topic-swatch {
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  border: 1px solid var(--border2);
 }
 .topic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
 .tpick { font-family: var(--mono); font-size: 10px; padding: 5px 7px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); color: var(--muted); cursor: pointer; text-align: center; }
@@ -3098,6 +3180,8 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .series-back:hover { color: var(--acc); }
 .series-back-row { display: flex; gap: 16px; }
 .series-back-row .series-back { margin-top: 0; }
+.series-back-row--inline { gap: 16px; align-items: center; }
+.series-back-row--inline .series-back { font-size: 12px; }
 
 // ── Tag cloud (/tags) ───────────────────────────────────────────────────────────
 .tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -3152,7 +3236,7 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
   font-family: var(--mono); font-size: 11px; display: flex; align-items: center; gap: 10px;
 }
 .slug-preview { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-top: 4px; word-break: break-all; }
-.polybar-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+.navbar-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
 .ts-override-modal {
   position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,.5);
   display: flex; align-items: center; justify-content: center; padding: 16px;
@@ -3164,7 +3248,7 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .reading-prefs-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 @media print {
-  .nav, .footer, .read-progress, .edit-fab, .cmdk-overlay, .nav-polybar-wrap { display: none !important; }
+  .nav, .footer, .read-progress, .edit-fab, .reading-dial-wrap, .cmdk-overlay, .navbar-wrap { display: none !important; }
   .shell, .page, .article-col, .prose { max-width: none !important; padding: 0 !important; }
   .prose a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 10px; color: #666; }
   body { background: #fff; color: #000; }
@@ -3249,7 +3333,7 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
   .portfolio-hero { padding: 28px 0 24px; }
   .portfolio-section { margin-bottom: 36px; }
   .portfolio-title { font-size: 22px; }
-  .edit-fab { right: var(--gutter); bottom: 16px; }
+  .edit-fab, .reading-dial-wrap { right: var(--gutter); bottom: 16px; }
 
   .cmdk-overlay { padding: 12vh 16px 16px; }
   .cmdk-modal { max-width: none; }

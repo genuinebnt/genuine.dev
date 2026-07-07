@@ -3,6 +3,9 @@
 # First time: copy .env.example → .env and fill in secrets.
 
 set dotenv-load := true
+# `.env` wins over any ambient vars (e.g. a global DATABASE_URL from another project),
+# so folio always talks to its own Postgres instead of a stray one.
+set dotenv-override := true
 
 DB_URL := env_var_or_default("DATABASE_URL", "postgres://folio:folio@localhost:5432/folio")
 

@@ -21,6 +21,7 @@ export function Comments() {
   const { comments, loading, error, submit, submitting } = useComments();
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
+  const [website, setWebsite] = useState(""); // honeypot — hidden; bots fill it
 
   return (
     <div className="art-comments">
@@ -55,7 +56,7 @@ export function Comments() {
           e.preventDefault();
           if (!name.trim() || !body.trim()) return;
           try {
-            await submit(name, body);
+            await submit(name, body, website);
             setName("");
             setBody("");
           } catch {
@@ -63,6 +64,16 @@ export function Comments() {
           }
         }}
       >
+        <input
+          className="hp-field"
+          type="text"
+          name="website"
+          tabIndex={-1}
+          autoComplete="off"
+          aria-hidden
+          value={website}
+          onChange={(e) => setWebsite(e.target.value)}
+        />
         <input
           type="text"
           placeholder="Name"

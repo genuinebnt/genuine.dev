@@ -14,7 +14,7 @@ pub use state::AppState;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::routing::{get, post};
+use axum::routing::{delete, get, post};
 
 /// All routes. `/api/*` is JSON; the top-level routes serve machine/email targets.
 pub fn router() -> Router<AppState> {
@@ -59,6 +59,8 @@ fn api_routes() -> Router<AppState> {
             // multipart framing; the handler enforces the real per-file limit.
             post(admin::upload).layer(DefaultBodyLimit::max(6 * 1024 * 1024)),
         )
+        .route("/admin/comments", get(admin::list_comments))
+        .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/notifications", get(notifications::list))
         .route(
             "/admin/notifications/read",

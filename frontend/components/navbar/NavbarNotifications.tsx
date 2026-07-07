@@ -84,7 +84,7 @@ function dispatchUpdated() {
 }
 
 /** Admin notification bell — compact rail control with dropdown panel. */
-export default function PolybarNotifications() {
+export default function NavbarNotifications() {
   const router = useRouter();
   const wrapRef = useRef<HTMLDivElement>(null);
   const [authed, setAuthed] = useState(false);

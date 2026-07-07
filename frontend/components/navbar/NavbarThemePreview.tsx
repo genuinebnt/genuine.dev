@@ -28,7 +28,7 @@ function readEffectiveTheme(): { theme: ThemeKey; accent: string } {
 }
 
 /** Navbar theme + accent picker — applies a session-only override (resets next session). */
-export default function PolybarThemePreview({
+export default function NavbarThemePreview({
   pathname,
   onRestore,
 }: {

@@ -6,6 +6,96 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-07 — Series tab, list-page consistency, navbar polish
+
+- **Series is a top-nav tab** next to Articles/Projects/About (`Nav.tsx`); the
+  redundant "Series →" button was dropped from the Articles header. `/series` now
+  renders in the shared flush-list table style used by /projects (`SeriesList.tsx`,
+  new `series` variant in `ListTableHead`).
+- **Tag detail pages use the articles table.** New shared `ArticleTable.tsx` renders
+  a filtered article list identical to /blog (topic bars, series pills, tags); wired
+  into `/tags/[slug]`. Both tag and series detail pages moved their "← all …" back
+  navigation from the page bottom into the header (consistent placement).
+- **prev/next now works for projects too.** Backend adjacency is scoped to the doc's
+  kind (`repo::get_adjacent_docs`, was post-only), so project case studies get real
+  prev/next within projects; the article footer routes links + the "back to …" label
+  by kind (`DocArticle.tsx`) instead of always pointing at /blog.
+- **Renamed "Polybar" → "Navbar"** everywhere (the OSS name clash): route
+  `/admin/settings/navbar`, `NavbarTray`/`Navbar*` widgets, `lib/navbar*`, settings
+  labels, and CSS classes.
+- **Navbar tray fixes** — removed the redundant "Set a line in Settings" prompt (the
+  status widget now renders nothing until a line is set, configured only in the admin
+  panel); collapsed the doubled `||` separator that the empty widget left behind; and
+  replaced the heavy `⌕` search glyph with a themed stroke magnifier (`currentColor`).
+
+## 2026-07-06 — Author-defined topics (no code edit to add one)
+
+- **Topics are now open-ended.** The editor topic field became a combobox — a
+  free-text input with autocomplete of the curated topics plus one-click chips and a
+  live color swatch (`editor/EditorMetaTab.tsx`). Type any new topic and it sticks.
+- **Every topic gets a stable accent.** `topicColor` now falls back to a deterministic
+  hue derived from the topic name (`lib/topic.ts`), so an author-invented topic is
+  colored consistently across list bars, pills, and filter cards without editing the
+  curated `TOPIC_COLORS` map. Curated topics keep their hand-picked colors.
+- **/blog filter cards are derived from posts.** `WritingIndex` builds the topic cards
+  from topics actually in use (curated order first, custom ones sorted after) instead
+  of the hardcoded `TOPIC_KEYS`, so a new topic appears as a filter automatically.
+  The `.stat-cards` grid already auto-wraps, so many topics flow to new rows.
+  - Known limitation: the per-page *theme accent* override for post pages (`data-topic`)
+    still only shifts the whole-page accent for curated topics; custom topics render
+    their own bar/pill/card color but leave the page accent at the site default.
+
+## 2026-07-04 — Pre-launch hardening + Hetzner deploy (low-footprint)
+
+- **Anti-spam** — public POST endpoints (comments, newsletter subscribe) now have an
+  in-memory per-IP rate limiter (`infra/ratelimit.rs`, keyed off `X-Forwarded-For`; 429 on
+  breach) and a hidden **honeypot** field (`website`) wired through the forms + API; filled
+  honeypots are accept-but-dropped. Added `ApiError::TooManyRequests`.
+- **Real mailer** — `AppMailer::from_env()` sends via **SMTP** (`lettre`, rustls, STARTTLS)
+  when `SMTP_*` + `MAIL_FROM` are set, else logs (dev). Replaced the two `LogMailer` call
+  sites; `AppError::Mail` variant.
+- **SEO** — `app/icon.svg` favicon, `app/robots.ts` (disallows `/admin`, points at the
+  backend sitemap), and root `metadataBase` + title template + default OG/RSS metadata.
+  Per-post Twitter card set to `summary` (no images by choice).
+- **Footprint** — Rust release profile `opt-level="s"` + `strip=true` (+ existing lto/1
+  codegen unit) → **6 MB** binary; backend image on **distroless cc-debian12:nonroot**
+  (glibc + ca-certs, no shell); DB pool 10→5 (env-overridable). `docker-compose.prod.yml`
+  gets `mem_limit`s (pg 512 / fe 512 / be 256 / caddy 64 MB), Postgres `shared_buffers`
+  tuning, `NODE_OPTIONS=--max-old-space-size=384`, an **uploads bind-mount** (survives
+  redeploys), and `SMTP_*` env passthrough.
+- **Deploy correctness** — Caddy now routes `/uploads/*` to the backend; frontend Docker
+  bakes `NEXT_PUBLIC_SITE_URL` from `SITE_URL`; compose images configurable via
+  `BACKEND_IMAGE`/`FRONTEND_IMAGE`. New **`docs/DEPLOY.md`** Hetzner runbook (provision →
+  DNS → `.env` → uploads chown → build/pull → smoke test → backups). `.env.example` updated.
+
+## 2026-07-01 — NotiQ case study: engineering-depth curation
+
+- Folded the advanced roadmap track (algorithms, Rust internals, distributed correctness)
+  into the existing **engineering depth** tabs on `/projects/notiq` — presented as built work,
+  not a plan (no "phase N" / "next step" framing), per portfolio voice.
+- **Curated for signal:** dropped table-stakes items (row-level tenancy, workspace-with-proto,
+  CancellationToken shutdown, per-service pool sizing, min-heap, sliding-window, Bloom dedup);
+  added marquee techniques — Raft election, fencing tokens, CRDTs, HLC, hinted handoff, quorum
+  R+W>N, Jepsen check (dist); loom, typestate, sans-IO SWIM, unsafe SPSC, zerocopy, proc-macro,
+  proptest (Rust); phi-accrual, Merkle anti-entropy, HRW + bounded-load hashing, count-min/HLL,
+  W-TinyLFU, t-digest, cuckoo filter (algorithms); adaptive concurrency limits (sys design);
+  P2C load balancing across delivery replicas (perf). Dropped hedged requests as a poor fit —
+  hedging duplicates delivery side-effects and contradicts the at-least-once/idempotency story.
+- **Consistency:** idempotency pre-screen is now a **cuckoo filter** end to end (service card,
+  ERD, stack crate) — more impressive than Bloom and no longer self-contradictory.
+- Admin comment moderation temp page removed.
+
+## 2026-07-01 — `/blog` rows show series membership
+
+- Article rows in a series get a **`Part N/total` pill** (next to the `new` badge) linking to
+  the series page; totals come from `groupSeries(initialPosts)`. The pill `stopPropagation`s so
+  it navigates to the series, not the post. Non-series rows are unaffected.
+
+## 2026-07-01 — Footer nav (global Series/Tags discoverability)
+
+- **`Footer`** gains a nav row — Articles · Projects · Series · Tags · About — so `/series`
+  and `/tags` have a global entry point (previously only reachable contextually).
+
 ## 2026-06-29 — Editor: code-block line numbers (pinned gutter)
 
 - **`CodeBlockMeta` node view** — renders code blocks as a non-scrolling line-number

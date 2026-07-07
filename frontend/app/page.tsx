@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { getDoc, getPosts, getProjects } from "../lib/api";
+import { visibleProjects } from "../lib/features";
 import HomePage from "../components/HomePage";
 
 export const dynamic = "force-dynamic";
@@ -13,5 +14,5 @@ export default async function Home() {
 
   if (!doc) notFound();
 
-  return <HomePage doc={doc} posts={posts} projects={projects} />;
+  return <HomePage doc={doc} posts={posts} projects={visibleProjects(projects)} />;
 }

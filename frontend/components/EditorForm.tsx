@@ -103,6 +103,10 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [showDiscard, setShowDiscard] = useState(false);
   const [selectedEl, setSelectedEl] = useState<InspectorType | null>(null);
   const [inspectorOpen, setInspectorOpen] = useState(true);
+  // Mirror the editor + selection position into state: the contextual inspector is
+  // rendered from these, and reading `editorRef.current` during render is non-reactive.
+  const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
+  const [selectionFrom, setSelectionFrom] = useState(0);
   const prevSelRef = useRef<InspectorType | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [previewHtml, setPreviewHtml] = useState("");
@@ -552,12 +556,14 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               onChange={setBody}
               onEditorReady={(ed) => {
                 editorRef.current = ed;
+                setEditorInstance(ed);
                 // Surface the selected element to the side panel (contextual inspector).
                 const syncSelection = () => {
                   const next = describeSelection(ed);
                   if (next !== prevSelRef.current) {
                     prevSelRef.current = next;
                     setSelectedEl(next);
+                    setSelectionFrom(ed.state.selection.from);
                     setInspectorOpen(next != null);
                   }
                 };
@@ -653,10 +659,10 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
         </aside>
       ) : (
         <div className="ed-sidebar">
-          {selectedEl && inspectorOpen && editorRef.current ? (
+          {selectedEl && inspectorOpen && editorInstance ? (
             <EditorInspector
-              key={`${selectedEl}-${editorRef.current.state.selection.from}`}
-              editor={editorRef.current}
+              key={`${selectedEl}-${selectionFrom}`}
+              editor={editorInstance}
               type={selectedEl}
               onBack={() => setInspectorOpen(false)}
             />

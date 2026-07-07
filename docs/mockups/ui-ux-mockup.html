@@ -389,6 +389,7 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
     <button class="stab" onclick="showScreen('cmdk', this)">Cmd-K</button>
     <button class="stab" onclick="showScreen('polybar', this)">Polybar tray</button>
     <button class="stab" onclick="showScreen('adminpolybar', this)">Admin — polybar</button>
+    <button class="stab" onclick="showScreen('adminanalytics', this)">Admin — analytics</button>
   </div>
 
   <!-- ════════════ EDITOR (WYSIWYG) ════════════ -->
@@ -2082,6 +2083,217 @@ function tsUpdateBar() {
   if (bar) bar.innerHTML = `<strong>Unsaved changes</strong> — theme: ${tsTheme.charAt(0).toUpperCase()+tsTheme.slice(1)} · accent: ${tsAcc}`;
 }
 
+/* ── ANALYTICS: sub-tabs ── */
+function ddShowTab(name, btn) {
+  document.querySelectorAll('.dd-tab-panel').forEach(p => p.style.display = 'none');
+  const panel = document.getElementById('dd-tab-' + name);
+  if (panel) panel.style.display = 'block';
+  document.querySelectorAll('.dd-subtab').forEach(b => b.classList.remove('dd-subtab-active'));
+  btn.classList.add('dd-subtab-active');
+}
+
+/* ── ANALYTICS: window / range controls ── */
+const ddRangeMeta = {
+  '1h':  { label: 'Jun 30, 2026 · 14:00–15:00', days: '1h window',  compare: 'vs prev. hour' },
+  '6h':  { label: 'Jun 30, 2026 · 09:00–15:00', days: '6h window',  compare: 'vs prev. 6h' },
+  '1d':  { label: 'Jun 30, 2026',               days: '1d window',  compare: 'vs prev. day (Jun 29)' },
+  '7d':  { label: 'Jun 24 – Jun 30, 2026',       days: '7d window',  compare: 'vs prev. 7d (Jun 17–23)' },
+  '30d': { label: 'Jun 1 – Jun 30, 2026',        days: '30d window', compare: 'vs prev. 30d (May)' },
+  '90d': { label: 'Apr 2 – Jun 30, 2026',        days: '90d window', compare: 'vs prev. 90d' },
+};
+let ddCurrentRange = '30d';
+
+function ddSetRange(key, btn) {
+  document.querySelectorAll('.dd-time-group .dd-time-btn').forEach(b => b.classList.remove('dd-sel'));
+  btn.classList.add('dd-sel');
+  ddCurrentRange = key;
+  ddResetZoom();
+  const m = ddRangeMeta[key];
+  document.getElementById('dd-window-label').textContent = m.label;
+  document.getElementById('dd-window-days').textContent = m.days;
+  document.getElementById('dd-window-compare').textContent = m.compare;
+}
+
+function ddToggleCustom() {
+  const pop = document.getElementById('dd-custom-pop');
+  pop.style.display = (pop.style.display === 'block') ? 'none' : 'block';
+}
+
+function ddFormatRange(from, to) {
+  const opts = { month: 'short', day: 'numeric', year: 'numeric' };
+  const fD = new Date(from + 'T00:00:00');
+  const tD = new Date(to + 'T00:00:00');
+  const fS = fD.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const tS = tD.toLocaleDateString('en-US', opts);
+  return fS + ' – ' + tS;
+}
+function ddDaysBetween(from, to) {
+  const fD = new Date(from + 'T00:00:00');
+  const tD = new Date(to + 'T00:00:00');
+  return Math.max(1, Math.round((tD - fD) / 86400000) + 1);
+}
+function ddApplyCustom() {
+  const from = document.getElementById('dd-date-from').value;
+  const to = document.getElementById('dd-date-to').value;
+  if (!from || !to) return;
+  document.querySelectorAll('.dd-time-group .dd-time-btn').forEach(b => b.classList.remove('dd-sel'));
+  document.getElementById('dd-btn-custom').classList.add('dd-sel');
+  document.getElementById('dd-window-label').textContent = ddFormatRange(from, to);
+  document.getElementById('dd-window-days').textContent = ddDaysBetween(from, to) + 'd window (custom)';
+  document.getElementById('dd-window-compare').textContent = 'vs prev. period';
+  document.getElementById('dd-custom-pop').style.display = 'none';
+  ddResetZoom();
+}
+
+function ddCompareChange(sel) {
+  const labelMap = {
+    prev_period: 'vs previous period',
+    prev_week:   'vs previous week',
+    prev_month:  'vs previous month',
+    yoy:         'vs year over year',
+    none:        'no comparison'
+  };
+  const suffix = labelMap[sel.value];
+  const m = ddRangeMeta[ddCurrentRange];
+  document.getElementById('dd-window-compare').textContent = sel.value === 'none' ? 'no comparison' : suffix;
+  ['dd-delta-1', 'dd-delta-2', 'dd-delta-3'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el || !el.dataset.val) return;
+    el.textContent = sel.value === 'none'
+      ? (el.dataset.arrow + ' ' + el.dataset.val)
+      : (el.dataset.arrow + ' ' + el.dataset.val + ' ' + suffix);
+  });
+}
+
+/* ── ANALYTICS: drag-to-zoom on the status-code chart ── */
+const ddDateLabels = ['Jun 16','Jun 17','Jun 18','Jun 19','Jun 20','Jun 21','Jun 22','Jun 23','Jun 24','Jun 25','Jun 26','Jun 27','Jun 28','Jun 29','Jun 30'];
+const ddColCount = ddDateLabels.length;
+let ddDragging = false, ddStartIdx = null;
+
+function ddIdxFromEvent(e, wrap) {
+  const rect = wrap.getBoundingClientRect();
+  const x = e.clientX - rect.left;
+  let idx = Math.floor(x / (rect.width / ddColCount));
+  return Math.max(0, Math.min(ddColCount - 1, idx));
+}
+function ddDragStart(e) {
+  const wrap = document.getElementById('dd-chart-zoom-wrap');
+  if (!wrap) return;
+  ddDragging = true;
+  ddStartIdx = ddIdxFromEvent(e, wrap);
+  const overlay = document.getElementById('dd-drag-overlay');
+  overlay.style.display = 'block';
+  ddUpdateOverlay(ddStartIdx, ddStartIdx);
+  document.addEventListener('mousemove', ddDragMove);
+  document.addEventListener('mouseup', ddDragEnd);
+  e.preventDefault();
+}
+function ddDragMove(e) {
+  if (!ddDragging) return;
+  const wrap = document.getElementById('dd-chart-zoom-wrap');
+  const idx = ddIdxFromEvent(e, wrap);
+  ddUpdateOverlay(ddStartIdx, idx);
+}
+function ddUpdateOverlay(a, b) {
+  const wrap = document.getElementById('dd-chart-zoom-wrap');
+  const overlay = document.getElementById('dd-drag-overlay');
+  const lo = Math.min(a, b), hi = Math.max(a, b);
+  const colW = wrap.getBoundingClientRect().width / ddColCount;
+  overlay.style.left = (lo * colW) + 'px';
+  overlay.style.width = ((hi - lo + 1) * colW) + 'px';
+  overlay.dataset.lo = lo;
+  overlay.dataset.hi = hi;
+}
+function ddDragEnd() {
+  if (!ddDragging) return;
+  ddDragging = false;
+  document.removeEventListener('mousemove', ddDragMove);
+  document.removeEventListener('mouseup', ddDragEnd);
+  const overlay = document.getElementById('dd-drag-overlay');
+  const lo = parseInt(overlay.dataset.lo, 10), hi = parseInt(overlay.dataset.hi, 10);
+  if (hi - lo < 1) { ddResetZoom(); return; }
+  ddApplyZoom(lo, hi);
+}
+function ddApplyZoom(lo, hi) {
+  document.querySelectorAll('.dd-stack-col-wrap').forEach((col, i) => {
+    col.style.opacity = (i >= lo && i <= hi) ? '1' : '0.25';
+  });
+  const chip = document.getElementById('dd-zoom-chip');
+  chip.style.display = 'inline-flex';
+  document.getElementById('dd-zoom-chip-label').textContent = ddDateLabels[lo] + ' – ' + ddDateLabels[hi];
+  document.getElementById('dd-window-label').textContent = ddDateLabels[lo] + ' – ' + ddDateLabels[hi] + ', 2026';
+  document.getElementById('dd-window-days').textContent = (hi - lo + 1) + 'd window (zoomed)';
+}
+function ddResetZoom() {
+  document.querySelectorAll('.dd-stack-col-wrap').forEach(col => { col.style.opacity = '1'; });
+  const overlay = document.getElementById('dd-drag-overlay');
+  if (overlay) overlay.style.display = 'none';
+  const chip = document.getElementById('dd-zoom-chip');
+  if (chip) chip.style.display = 'none';
+}
+
+/* ── ANALYTICS: add-widget catalog ── */
+function ddToggleAddWidget() {
+  document.getElementById('dd-addw-pop').classList.toggle('dd-open');
+}
+function ddAddWidget(catalogId, btn) {
+  const widget = document.getElementById('dd-w-cat-' + catalogId);
+  if (widget) {
+    widget.style.display = 'flex';
+    widget.style.opacity = '0';
+    requestAnimationFrame(() => { widget.style.transition = 'opacity .2s'; widget.style.opacity = '1'; });
+    const wrapId = (catalogId === 'referrers' || catalogId === 'countries') ? 'dd-w-cat-referrers-wrap' : null;
+    if (wrapId) {
+      const wrap = document.getElementById(wrapId);
+      if (wrap) wrap.style.display = 'grid';
+    }
+  }
+  btn.textContent = '✓ Added';
+  btn.disabled = true;
+  btn.classList.add('added');
+  document.getElementById('dd-addw-pop').classList.remove('dd-open');
+}
+
+/* ── ANALYTICS: generic remove-widget menu (works on every dd-w, incl. catalog ones) ── */
+document.addEventListener('click', function (e) {
+  if (e.target.classList && e.target.classList.contains('dd-w-menu')) {
+    e.stopPropagation();
+    document.querySelectorAll('.dd-w-menu-pop').forEach(p => p.remove());
+    const pop = document.createElement('div');
+    pop.className = 'dd-w-menu-pop';
+    pop.innerHTML = '<div class="dd-w-menu-item">✕ Remove widget</div>';
+    pop.querySelector('.dd-w-menu-item').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      const widget = e.target.closest('.dd-w');
+      if (widget) {
+        widget.style.transition = 'opacity .15s';
+        widget.style.opacity = '0';
+        setTimeout(() => {
+          widget.style.display = 'none';
+          const catalogId = widget.dataset.catalogId;
+          if (catalogId) {
+            const catBtn = document.getElementById('dd-cat-btn-' + catalogId);
+            if (catBtn) { catBtn.textContent = '+ Add'; catBtn.disabled = false; catBtn.classList.remove('added'); }
+          }
+        }, 150);
+      }
+      pop.remove();
+    });
+    e.target.style.position = 'relative';
+    e.target.appendChild(pop);
+  } else if (!e.target.closest('.dd-w-menu-pop')) {
+    document.querySelectorAll('.dd-w-menu-pop').forEach(p => p.remove());
+  }
+  if (!e.target.closest('.dd-addw-wrap')) {
+    const addPop = document.getElementById('dd-addw-pop');
+    if (addPop) addPop.classList.remove('dd-open');
+  }
+  if (!e.target.closest('.dd-custom-wrap')) {
+    const customPop = document.getElementById('dd-custom-pop');
+    if (customPop) customPop.style.display = 'none';
+  }
+});
+
 </script>
 
 <style>
@@ -2737,6 +2949,727 @@ function tsUpdateBar() {
             <span class="ts-btn-lg ts-ghost">Reset defaults</span>
             <span class="ts-btn-lg ts-primary">Save polybar</span>
           </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<style>
+/* ── ADMIN ANALYTICS — DATADOG-STYLE DASHBOARD ── */
+.dd-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.dd-tag { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); display: flex; gap: 4px; cursor: pointer; }
+.dd-tag b { color: var(--muted); font-weight: 400; }
+.dd-tag:hover { border-color: var(--acc-border); }
+.dd-tag-add { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 4px; border: 1px dashed var(--border2); color: var(--faint); cursor: pointer; }
+.dd-tag-add:hover { color: var(--muted); border-color: var(--muted); }
+.dd-spacer { flex: 1; }
+.dd-time-group { display: flex; }
+.dd-time-btn { font-family: var(--mono); font-size: 11px; padding: 5px 10px; border: 1px solid var(--border); border-left: none; background: var(--surface2); color: var(--muted); cursor: pointer; }
+.dd-time-btn:first-child { border-radius: 4px 0 0 4px; border-left: 1px solid var(--border); }
+.dd-time-btn:last-child { border-radius: 0 4px 4px 0; }
+.dd-time-btn.dd-sel { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); position: relative; z-index: 1; }
+.dd-live { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--green); padding: 5px 10px; border: 1px solid rgba(52,211,153,.25); background: var(--green-bg); border-radius: 4px; }
+.dd-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(52,211,153,.5); animation: dd-pulse 1.8s infinite; }
+@keyframes dd-pulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.45); } 70% { box-shadow: 0 0 0 6px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+.dd-btn { font-family: var(--mono); font-size: 11px; padding: 5px 12px; border-radius: 4px; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); cursor: pointer; }
+.dd-btn:hover { border-color: var(--acc-border); color: var(--acc); }
+.dd-btn.dd-primary { background: var(--acc); border-color: var(--acc); color: #04130f; font-weight: 500; }
+.dd-btn.dd-primary:hover { color: #04130f; opacity: .9; }
+
+.dd-status-strip { display: flex; align-items: center; gap: 14px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; flex-wrap: wrap; }
+.dd-status-item { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.dd-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.dd-status-dot.warn { background: var(--warn); }
+.dd-status-divider { width: 1px; height: 14px; background: var(--border); }
+.dd-status-time { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+
+.dd-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.dd-grid-31 { display: grid; grid-template-columns: 3fr 1fr; gap: 10px; margin-bottom: 10px; align-items: stretch; }
+.dd-grid-211 { display: grid; grid-template-columns: 2fr 1fr 1fr; gap: 10px; margin-bottom: 10px; align-items: stretch; }
+.dd-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+
+.dd-subtabs { display: flex; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.dd-subtab { font-family: var(--mono); font-size: 12px; padding: 8px 2px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--faint); cursor: pointer; }
+.dd-subtab:hover { color: var(--muted); }
+.dd-subtab.dd-subtab-active { color: var(--acc); border-bottom-color: var(--acc); }
+.dd-tab-panel { }
+
+.dd-content-head { display: flex; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+.dd-content-row { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--border); cursor: pointer; }
+.dd-content-row:last-child { border-bottom: none; }
+.dd-content-row:hover { background: var(--surface2); }
+.dd-content-rank { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 16px; flex-shrink: 0; }
+.dd-content-info { flex: 1; min-width: 0; }
+.dd-content-title { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-content-path { font-family: var(--mono); font-size: 10px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-content-views { font-family: var(--mono); font-size: 11.5px; color: var(--text); text-align: right; width: 56px; flex-shrink: 0; }
+.dd-content-time { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; width: 56px; flex-shrink: 0; }
+.dd-content-trend { font-family: var(--mono); font-size: 10px; width: 42px; text-align: right; flex-shrink: 0; }
+.dd-content-trend.up { color: var(--green); } .dd-content-trend.down { color: var(--red); }
+
+.dd-log-filter-row { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); }
+.dd-log-search { flex: 0 0 260px; font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 4px; padding: 5px 8px; color: var(--text); }
+.dd-log-search::placeholder { color: var(--faint); }
+.dd-log-chip { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 100px; border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); cursor: pointer; }
+.dd-log-chip.sel { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+
+.dd-window-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; }
+.dd-window-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dd-window-icon { color: var(--acc); font-size: 12px; }
+.dd-window-label { font-family: var(--mono); font-size: 12.5px; color: var(--text); font-weight: 500; }
+.dd-window-days { font-family: var(--mono); font-size: 10px; color: var(--faint); padding: 2px 7px; border: 1px solid var(--border2); border-radius: 100px; }
+.dd-window-compare { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.dd-zoom-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border); border-radius: 100px; padding: 3px 6px 3px 9px; }
+.dd-zoom-chip-x { cursor: pointer; opacity: .75; }
+.dd-zoom-chip-x:hover { opacity: 1; }
+.dd-compare-select { font-family: var(--mono); font-size: 11px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); cursor: pointer; }
+.dd-custom-wrap { position: relative; }
+.dd-time-btn-custom { border-radius: 0 4px 4px 0 !important; }
+.dd-custom-pop { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.35); width: 200px; }
+.dd-date-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.dd-date-row label { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.dd-date-row input[type="date"] { font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 4px; padding: 3px 6px; color: var(--text); }
+.dd-custom-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+
+.dd-drag-hint { color: var(--faint); font-style: italic; }
+.dd-chart-zoom-wrap { position: relative; cursor: crosshair; user-select: none; }
+.dd-drag-overlay { position: absolute; top: 0; bottom: 0; background: rgba(0,212,164,0.12); border-left: 1px solid var(--acc); border-right: 1px solid var(--acc); pointer-events: none; }
+
+.dd-addw-wrap { position: relative; }
+.dd-addw-pop { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 25; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); width: 260px; }
+.dd-addw-pop.dd-open { display: block; }
+.dd-addw-head { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; padding: 2px 4px 8px; }
+.dd-addw-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 4px; border-top: 1px solid var(--border); }
+.dd-addw-item:first-of-type { border-top: none; }
+.dd-addw-name { font-size: 12px; color: var(--text); }
+.dd-addw-sub { font-family: var(--mono); font-size: 9.5px; color: var(--faint); margin-top: 2px; }
+.dd-addw-btn { font-family: var(--mono); font-size: 10px; padding: 4px 9px; border-radius: 4px; border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); cursor: pointer; flex-shrink: 0; }
+.dd-addw-btn:hover { background: var(--acc); color: #04130f; }
+.dd-addw-btn.added { border-color: var(--border2); background: var(--surface2); color: var(--faint); cursor: default; }
+.dd-addw-btn.added:hover { background: var(--surface2); color: var(--faint); }
+
+.dd-w-menu-pop { position: absolute; top: 100%; right: 0; margin-top: 4px; background: var(--surface); border: 1px solid var(--border2); border-radius: 4px; padding: 4px; font-family: var(--mono); font-size: 10.5px; white-space: nowrap; z-index: 30; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+.dd-w-menu-item { padding: 5px 9px; border-radius: 3px; cursor: pointer; color: var(--red); }
+.dd-w-menu-item:hover { background: var(--red-bg); }
+
+.dd-ref-badge { width: 16px; height: 16px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--faint); font-family: var(--mono); }
+
+.dd-w { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.dd-w-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px 7px; }
+.dd-w-title { font-size: 11px; color: var(--text); font-weight: 500; flex: 1; letter-spacing: .01em; }
+.dd-w-menu { color: var(--faint); font-size: 13px; cursor: pointer; line-height: 1; }
+.dd-w-menu:hover { color: var(--muted); }
+.dd-w-query { font-family: var(--mono); font-size: 9.5px; color: var(--faint); padding: 0 12px 9px; border-bottom: 1px solid var(--border); }
+.dd-w-body { padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+/* big number widgets */
+.dd-bignum { font-family: var(--mono); font-size: 27px; font-weight: 500; color: var(--text); line-height: 1; }
+.dd-bignum.acc { color: var(--acc); } .dd-bignum.blue { color: var(--blue); }
+.dd-bignum.warn { color: var(--warn); } .dd-bignum.green { color: var(--green); }
+.dd-bignum-delta { font-family: var(--mono); font-size: 10px; margin-top: 5px; }
+.dd-bignum-delta.up { color: var(--green); } .dd-bignum-delta.down { color: var(--red); }
+.dd-spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-top: 10px; }
+.dd-spark div { flex: 1; background: var(--acc-border); border-radius: 1px 1px 0 0; }
+.dd-spark.blue div { background: rgba(96,165,250,.35); }
+.dd-spark.warn div { background: rgba(245,158,11,.4); }
+.dd-spark.green div { background: rgba(52,211,153,.35); }
+
+/* stacked bar timeseries */
+.dd-stack-chart { display: flex; align-items: flex-end; gap: 5px; height: 150px; }
+.dd-stack-col-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 6px; }
+.dd-stack-col { width: 100%; max-width: 26px; display: flex; flex-direction: column-reverse; border-radius: 2px 2px 0 0; overflow: hidden; cursor: pointer; }
+.dd-stack-seg { width: 100%; }
+.dd-stack-seg.s2xx { background: var(--green); }
+.dd-stack-seg.s3xx { background: var(--blue); }
+.dd-stack-seg.s4xx { background: var(--warn); }
+.dd-stack-seg.s5xx { background: var(--red); }
+.dd-stack-label { font-family: var(--mono); font-size: 9px; color: var(--faint); }
+.dd-leg { display: flex; gap: 14px; padding: 0 12px 10px; flex-wrap: wrap; }
+.dd-leg-item { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.dd-leg-dot { width: 7px; height: 7px; border-radius: 2px; }
+
+/* toplist */
+.dd-top-row { display: flex; align-items: center; gap: 8px; padding: 7px 12px; }
+.dd-top-rank { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 13px; flex-shrink: 0; }
+.dd-top-label { font-family: var(--mono); font-size: 10.5px; color: var(--text); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-top-bar-wrap { width: 54px; height: 5px; background: var(--surface2); border-radius: 100px; overflow: hidden; flex-shrink: 0; }
+.dd-top-bar-fill { height: 100%; background: var(--blue); border-radius: 100px; }
+.dd-top-val { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 36px; text-align: right; flex-shrink: 0; }
+
+/* heatmap */
+.dd-heatmap { display: flex; flex-direction: column; gap: 3px; }
+.dd-heat-row { display: flex; align-items: center; gap: 4px; }
+.dd-heat-daylabel { font-family: var(--mono); font-size: 9px; color: var(--faint); width: 26px; flex-shrink: 0; }
+.dd-heat-cells { display: flex; gap: 3px; flex: 1; }
+.dd-heat-cell { flex: 1; aspect-ratio: 1; border-radius: 2px; background: var(--surface2); cursor: pointer; }
+.dd-heat-cell.l0 { background: var(--surface2); }
+.dd-heat-cell.l1 { background: rgba(0,212,164,0.18); }
+.dd-heat-cell.l2 { background: rgba(0,212,164,0.4); }
+.dd-heat-cell.l3 { background: rgba(0,212,164,0.68); }
+.dd-heat-cell.l4 { background: var(--acc); }
+.dd-heat-hourlabels { display: flex; gap: 3px; padding-left: 30px; margin-top: 5px; }
+.dd-heat-hourlabels span { flex: 1; font-family: var(--mono); font-size: 8px; color: var(--faint); text-align: center; }
+.dd-heat-legend { display: flex; align-items: center; gap: 4px; margin-top: 9px; justify-content: flex-end; padding-right: 2px; }
+.dd-heat-legend-lab { font-family: var(--mono); font-size: 9px; color: var(--faint); margin: 0 3px; }
+.dd-heat-legend-cell { width: 9px; height: 9px; border-radius: 2px; }
+
+/* log stream table */
+.dd-log-head { display: flex; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+.dd-log-row { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); align-items: center; font-family: var(--mono); font-size: 11px; cursor: pointer; }
+.dd-log-row:last-child { border-bottom: none; }
+.dd-log-row:hover { background: var(--surface2); }
+.dd-log-time, .dd-log-head .dd-c-time { color: var(--faint); width: 62px; flex-shrink: 0; }
+.dd-log-method, .dd-log-head .dd-c-method { width: 40px; flex-shrink: 0; font-weight: 500; }
+.dd-log-method.get { color: var(--blue); } .dd-log-method.post { color: var(--purple); }
+.dd-log-path, .dd-log-head .dd-c-path { flex: 1; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-log-status, .dd-log-head .dd-c-status { width: 36px; flex-shrink: 0; text-align: center; }
+.dd-log-status { border-radius: 3px; font-size: 10px; padding: 1px 0; }
+.dd-log-status.s2 { background: var(--green-bg); color: var(--green); }
+.dd-log-status.s3 { background: var(--blue-bg); color: var(--blue); }
+.dd-log-status.s4 { background: var(--warn-bg); color: var(--warn); }
+.dd-log-latency, .dd-log-head .dd-c-latency { width: 52px; flex-shrink: 0; text-align: right; color: var(--muted); }
+.dd-log-ip, .dd-log-head .dd-c-ip { width: 100px; flex-shrink: 0; text-align: right; color: var(--faint); }
+</style>
+  <!-- ════════════ ADMIN — ANALYTICS (DATADOG-STYLE) ════════════ -->
+  <div class="screen" id="s-adminanalytics">
+    <div class="screen-note">
+      Analytics — <code>/admin/settings/analytics</code>. Observability-style widget dashboard over first-party
+      request logs (no third-party tracker). Tag filters + time-range/compare controls persist across three tabs:
+      <strong>Overview</strong> (status strip, stat cards, stacked status-code chart — drag across it to zoom the
+      window — plus an hourly traffic heatmap), <strong>Content</strong> (full top-content table, traffic sources,
+      devices), and <strong>Logs</strong> (filterable live-tailed request log). "Custom" opens a from/to date
+      popover; the compare-select rewrites every delta's comparison suffix. <strong>+ Widget</strong> opens a
+      catalog (Top Referrers, Top Countries, New vs Returning) that drops a widget straight into its target tab;
+      every widget's <strong>⋯</strong> menu offers Remove, which fades it out and — for catalog widgets —
+      re-enables its "+ Add" button.
+    </div>
+    <div class="win">
+      <div class="win-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="win-url">genuine.dev/admin/settings/analytics</span>
+      </div>
+      <nav class="snav">
+        <div class="logo">genuine<span>.</span>dev</div>
+        <div class="nlinks">
+          <a class="npill">Articles</a><a class="npill">Projects</a><a class="npill">About</a>
+          <a class="npill admin active">Admin ✦</a>
+        </div>
+        <div class="nspacer"></div>
+        <span class="kbd">⌘K</span>
+      </nav>
+      <div class="ts-admin-shell">
+        <div class="ts-admin-nav">
+          <div class="ts-an-section">
+            <span class="ts-an-label">content</span>
+            <div class="ts-an-item"><span>✎</span> Posts</div>
+            <div class="ts-an-item"><span>⊞</span> Projects</div>
+            <div class="ts-an-item"><span>◷</span> Scheduled</div>
+          </div>
+          <div class="ts-an-section">
+            <span class="ts-an-label">site</span>
+            <div class="ts-an-item"><span>◑</span> Theme</div>
+            <div class="ts-an-item"><span>⚙</span> Settings</div>
+            <div class="ts-an-item"><span>◆</span> Polybar</div>
+            <div class="ts-an-item ts-active"><span>↗</span> Analytics</div>
+          </div>
+        </div>
+        <div class="ts-main">
+
+          <div class="dd-toolbar">
+            <span class="dd-tag">service<b>:</b>blog</span>
+            <span class="dd-tag">env<b>:</b>prod</span>
+            <span class="dd-tag">region<b>:</b>*</span>
+            <span class="dd-tag-add">+ filter</span>
+            <div class="dd-spacer"></div>
+            <div class="dd-live"><span class="dd-live-dot"></span>Live</div>
+            <button class="dd-btn">⎘ Clone</button>
+            <div class="dd-addw-wrap">
+              <button class="dd-btn dd-primary" onclick="ddToggleAddWidget()">+ Widget</button>
+              <div class="dd-addw-pop" id="dd-addw-pop">
+                <div class="dd-addw-head">Add widget</div>
+                <div class="dd-addw-item">
+                  <div><div class="dd-addw-name">Top Referrers</div><div class="dd-addw-sub">Content tab · specific referring domains</div></div>
+                  <button class="dd-addw-btn" id="dd-cat-btn-referrers" onclick="ddAddWidget('referrers', this)">+ Add</button>
+                </div>
+                <div class="dd-addw-item">
+                  <div><div class="dd-addw-name">Top Countries</div><div class="dd-addw-sub">Content tab · visitor geography</div></div>
+                  <button class="dd-addw-btn" id="dd-cat-btn-countries" onclick="ddAddWidget('countries', this)">+ Add</button>
+                </div>
+                <div class="dd-addw-item">
+                  <div><div class="dd-addw-name">New vs Returning</div><div class="dd-addw-sub">Overview tab · visitor loyalty split</div></div>
+                  <button class="dd-addw-btn" id="dd-cat-btn-newret" onclick="ddAddWidget('newret', this)">+ Add</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dd-window-bar">
+            <div class="dd-window-main">
+              <span class="dd-window-icon">◷</span>
+              <span class="dd-window-label" id="dd-window-label">Jun 1 – Jun 30, 2026</span>
+              <span class="dd-window-days" id="dd-window-days">30d window</span>
+              <span class="dd-zoom-chip" id="dd-zoom-chip" style="display:none;">
+                <span id="dd-zoom-chip-label"></span>
+                <span class="dd-zoom-chip-x" onclick="ddResetZoom()">✕</span>
+              </span>
+            </div>
+            <span class="dd-window-compare" id="dd-window-compare">vs prev. 30d (May)</span>
+            <div class="dd-spacer"></div>
+            <select class="dd-compare-select" id="dd-compare-select" onchange="ddCompareChange(this)">
+              <option value="prev_period">compare: previous period</option>
+              <option value="prev_week">compare: previous week</option>
+              <option value="prev_month">compare: previous month</option>
+              <option value="yoy">compare: year over year</option>
+              <option value="none">compare: none</option>
+            </select>
+            <div class="dd-time-group">
+              <button class="dd-time-btn" onclick="ddSetRange('1h', this)">1h</button>
+              <button class="dd-time-btn" onclick="ddSetRange('6h', this)">6h</button>
+              <button class="dd-time-btn" onclick="ddSetRange('1d', this)">1d</button>
+              <button class="dd-time-btn" onclick="ddSetRange('7d', this)">7d</button>
+              <button class="dd-time-btn dd-sel" onclick="ddSetRange('30d', this)">30d</button>
+              <button class="dd-time-btn" onclick="ddSetRange('90d', this)">90d</button>
+              <div class="dd-custom-wrap">
+                <button class="dd-time-btn dd-time-btn-custom" id="dd-btn-custom" onclick="ddToggleCustom()">Custom ▾</button>
+                <div class="dd-custom-pop" id="dd-custom-pop">
+                  <div class="dd-date-row">
+                    <label>From</label>
+                    <input type="date" id="dd-date-from" value="2026-06-01">
+                  </div>
+                  <div class="dd-date-row">
+                    <label>To</label>
+                    <input type="date" id="dd-date-to" value="2026-06-30">
+                  </div>
+                  <div class="dd-custom-actions">
+                    <button class="dd-btn" onclick="ddToggleCustom()">Cancel</button>
+                    <button class="dd-btn dd-primary" onclick="ddApplyCustom()">Apply</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dd-subtabs">
+            <button class="dd-subtab dd-subtab-active" onclick="ddShowTab('overview', this)">Overview</button>
+            <button class="dd-subtab" onclick="ddShowTab('content', this)">Content</button>
+            <button class="dd-subtab" onclick="ddShowTab('logs', this)">Logs</button>
+          </div>
+
+          <div class="dd-tab-panel" id="dd-tab-overview">
+
+          <div class="dd-status-strip">
+            <div class="dd-status-item"><span class="dd-status-dot"></span>api — operational</div>
+            <div class="dd-status-divider"></div>
+            <div class="dd-status-item"><span class="dd-status-dot"></span>postgres — operational</div>
+            <div class="dd-status-divider"></div>
+            <div class="dd-status-item"><span class="dd-status-dot"></span>cdn — operational</div>
+            <div class="dd-status-divider"></div>
+            <div class="dd-status-item"><span class="dd-status-dot warn"></span>job queue — elevated latency</div>
+            <div class="dd-spacer"></div>
+            <span class="dd-status-time">updated 4s ago</span>
+          </div>
+
+          <div class="dd-grid-4">
+            <div class="dd-w">
+              <div class="dd-w-head"><span class="dd-w-title">REQUESTS / SEC</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">avg:requests{service:blog}.as_rate()</div>
+              <div class="dd-w-body">
+                <div class="dd-bignum acc">14.2<span style="font-size:13px;color:var(--faint);font-weight:400;"> /s</span></div>
+                <div class="dd-bignum-delta up" id="dd-delta-1" data-arrow="▲" data-val="8.1%">▲ 8.1% vs previous period</div>
+                <div class="dd-spark">
+                  <div style="height:30%;"></div><div style="height:45%;"></div><div style="height:38%;"></div><div style="height:55%;"></div><div style="height:48%;"></div><div style="height:62%;"></div><div style="height:58%;"></div><div style="height:70%;"></div><div style="height:65%;"></div><div style="height:80%;"></div><div style="height:74%;"></div><div style="height:92%;"></div><div style="height:85%;"></div><div style="height:100%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="dd-w">
+              <div class="dd-w-head"><span class="dd-w-title">P95 LATENCY</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">p95:latency{service:blog}</div>
+              <div class="dd-w-body">
+                <div class="dd-bignum blue">86<span style="font-size:13px;color:var(--faint);font-weight:400;"> ms</span></div>
+                <div class="dd-bignum-delta up" id="dd-delta-2" data-arrow="▼" data-val="12.0%">▼ 12.0% vs previous period</div>
+                <div class="dd-spark blue">
+                  <div style="height:80%;"></div><div style="height:72%;"></div><div style="height:75%;"></div><div style="height:64%;"></div><div style="height:68%;"></div><div style="height:58%;"></div><div style="height:62%;"></div><div style="height:50%;"></div><div style="height:55%;"></div><div style="height:46%;"></div><div style="height:50%;"></div><div style="height:40%;"></div><div style="height:44%;"></div><div style="height:38%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="dd-w">
+              <div class="dd-w-head"><span class="dd-w-title">ERROR RATE</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">sum:requests{status_class:4xx OR status_class:5xx} / sum:requests{*}</div>
+              <div class="dd-w-body">
+                <div class="dd-bignum warn">0.34<span style="font-size:13px;color:var(--faint);font-weight:400;"> %</span></div>
+                <div class="dd-bignum-delta down" id="dd-delta-3" data-arrow="▲" data-val="0.05pp">▲ 0.05pp vs previous period</div>
+                <div class="dd-spark warn">
+                  <div style="height:40%;"></div><div style="height:35%;"></div><div style="height:50%;"></div><div style="height:30%;"></div><div style="height:45%;"></div><div style="height:38%;"></div><div style="height:55%;"></div><div style="height:42%;"></div><div style="height:60%;"></div><div style="height:48%;"></div><div style="height:65%;"></div><div style="height:52%;"></div><div style="height:70%;"></div><div style="height:58%;"></div>
+                </div>
+              </div>
+            </div>
+            <div class="dd-w">
+              <div class="dd-w-head"><span class="dd-w-title">UPTIME (30D)</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">avg:uptime{service:blog}</div>
+              <div class="dd-w-body">
+                <div class="dd-bignum green">99.98<span style="font-size:13px;color:var(--faint);font-weight:400;"> %</span></div>
+                <div class="dd-bignum-delta up" id="dd-delta-4">0 incidents</div>
+                <div class="dd-spark green">
+                  <div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:60%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div><div style="height:100%;"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dd-grid-31">
+            <div class="dd-w">
+              <div class="dd-w-head"><span class="dd-w-title">REQUESTS BY STATUS CODE</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">sum:requests{service:blog} by {status_class}.as_count() <span class="dd-drag-hint">— drag to zoom the dashboard to a window</span></div>
+              <div class="dd-w-body">
+                <div class="dd-chart-zoom-wrap" id="dd-chart-zoom-wrap" onmousedown="ddDragStart(event)">
+                <div class="dd-stack-chart" id="dd-stack-chart">
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:59.4px;" title="412 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.2px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:1.6px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:3.4px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:54.2px;"></div>
+                </div>
+                <span class="dd-stack-label">06/16</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:71.8px;" title="498 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.7px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:2.7px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:4.5px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:64.0px;"></div>
+                </div>
+                <span class="dd-stack-label">06/17</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:54.8px;" title="380 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.2px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:1.7px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:2.3px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:50.7px;"></div>
+                </div>
+                <span class="dd-stack-label">06/18</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:88.0px;" title="610 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.4px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:2.9px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:7.1px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:77.6px;"></div>
+                </div>
+                <span class="dd-stack-label">06/19</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:80.0px;" title="555 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.4px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:2.9px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:6.2px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:70.5px;"></div>
+                </div>
+                <span class="dd-stack-label">06/20</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:99.5px;" title="690 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.5px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:3.5px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:5.3px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:90.3px;"></div>
+                </div>
+                <span class="dd-stack-label">06/21</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:75.4px;" title="523 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.2px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:3.0px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:2.7px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:69.4px;"></div>
+                </div>
+                <span class="dd-stack-label">06/22</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:107.5px;" title="745 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.7px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:2.6px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:5.9px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:98.3px;"></div>
+                </div>
+                <span class="dd-stack-label">06/23</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:98.1px;" title="680 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.6px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:2.2px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:4.3px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:91.0px;"></div>
+                </div>
+                <span class="dd-stack-label">06/24</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:117.1px;" title="812 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:1.2px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:4.1px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:8.1px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:103.6px;"></div>
+                </div>
+                <span class="dd-stack-label">06/25</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:111.1px;" title="770 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:1.1px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:3.7px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:4.1px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:102.2px;"></div>
+                </div>
+                <span class="dd-stack-label">06/26</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:150.0px;" title="1040 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:1.0px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:5.1px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:4.7px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:139.3px;"></div>
+                </div>
+                <span class="dd-stack-label">06/27</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:124.0px;" title="860 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:1.1px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:5.2px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:3.5px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:114.3px;"></div>
+                </div>
+                <span class="dd-stack-label">06/28</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:130.5px;" title="905 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:1.2px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:2.8px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:7.9px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:118.6px;"></div>
+                </div>
+                <span class="dd-stack-label">06/29</span>
+              </div>
+              <div class="dd-stack-col-wrap">
+                <div class="dd-stack-col" style="height:114.2px;" title="792 reqs">
+                  <div class="dd-stack-seg s5xx" style="height:0.6px;"></div>
+                  <div class="dd-stack-seg s4xx" style="height:2.5px;"></div>
+                  <div class="dd-stack-seg s3xx" style="height:9.3px;"></div>
+                  <div class="dd-stack-seg s2xx" style="height:101.8px;"></div>
+                </div>
+                <span class="dd-stack-label">06/30</span>
+              </div>
+                </div>
+                <div class="dd-drag-overlay" id="dd-drag-overlay" style="display:none;"></div>
+                </div>
+              </div>
+              <div class="dd-leg">
+                <div class="dd-leg-item"><span class="dd-leg-dot" style="background:var(--green);"></span>2xx</div>
+                <div class="dd-leg-item"><span class="dd-leg-dot" style="background:var(--blue);"></span>3xx</div>
+                <div class="dd-leg-item"><span class="dd-leg-dot" style="background:var(--warn);"></span>4xx</div>
+                <div class="dd-leg-item"><span class="dd-leg-dot" style="background:var(--red);"></span>5xx</div>
+              </div>
+            </div>
+            <div class="dd-w">
+              <div class="dd-w-head"><span class="dd-w-title">TOP PATHS</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">top(sum:requests{*} by {path}, 5, 'sum')</div>
+              <div style="padding-top:6px;">
+                <div class="dd-top-row"><span class="dd-top-rank">1</span><span class="dd-top-label" title="/writing/writing-a-lock-free-queue-from-scratch">lock-free-queue</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:100%;"></div></div><span class="dd-top-val">3,214</span></div>
+                <div class="dd-top-row"><span class="dd-top-rank">2</span><span class="dd-top-label" title="/writing/ssrf-to-internal-dashboards">ssrf-walkthrough</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:90%;"></div></div><span class="dd-top-val">2,890</span></div>
+                <div class="dd-top-row"><span class="dd-top-rank">3</span><span class="dd-top-label" title="/projects/notiq">notiq</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:65%;"></div></div><span class="dd-top-val">2,103</span></div>
+                <div class="dd-top-row"><span class="dd-top-rank">4</span><span class="dd-top-label" title="/writing/what-skip-locked-actually-does">skip-locked</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:58%;"></div></div><span class="dd-top-val">1,876</span></div>
+                <div class="dd-top-row"><span class="dd-top-rank">5</span><span class="dd-top-label" title="/">home</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:43%;"></div></div><span class="dd-top-val">1,402</span></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="dd-w">
+            <div class="dd-w-head"><span class="dd-w-title">TRAFFIC BY HOUR</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">sum:requests{*} by {dow, hour}.as_count() — UTC</div>
+              <div class="dd-w-body">
+                <div class="dd-heatmap">
+              <div class="dd-heat-row"><span class="dd-heat-daylabel">Mon</span><div class="dd-heat-cells"><div class="dd-heat-cell l1" title="Mon 00:00 UTC"></div><div class="dd-heat-cell l0" title="Mon 01:00 UTC"></div><div class="dd-heat-cell l1" title="Mon 02:00 UTC"></div><div class="dd-heat-cell l1" title="Mon 03:00 UTC"></div><div class="dd-heat-cell l1" title="Mon 04:00 UTC"></div><div class="dd-heat-cell l1" title="Mon 05:00 UTC"></div><div class="dd-heat-cell l1" title="Mon 06:00 UTC"></div><div class="dd-heat-cell l2" title="Mon 07:00 UTC"></div><div class="dd-heat-cell l2" title="Mon 08:00 UTC"></div><div class="dd-heat-cell l3" title="Mon 09:00 UTC"></div><div class="dd-heat-cell l3" title="Mon 10:00 UTC"></div><div class="dd-heat-cell l3" title="Mon 11:00 UTC"></div><div class="dd-heat-cell l4" title="Mon 12:00 UTC"></div><div class="dd-heat-cell l4" title="Mon 13:00 UTC"></div><div class="dd-heat-cell l4" title="Mon 14:00 UTC"></div><div class="dd-heat-cell l4" title="Mon 15:00 UTC"></div><div class="dd-heat-cell l4" title="Mon 16:00 UTC"></div><div class="dd-heat-cell l4" title="Mon 17:00 UTC"></div><div class="dd-heat-cell l3" title="Mon 18:00 UTC"></div><div class="dd-heat-cell l3" title="Mon 19:00 UTC"></div><div class="dd-heat-cell l3" title="Mon 20:00 UTC"></div><div class="dd-heat-cell l2" title="Mon 21:00 UTC"></div><div class="dd-heat-cell l2" title="Mon 22:00 UTC"></div><div class="dd-heat-cell l1" title="Mon 23:00 UTC"></div></div></div>
+              <div class="dd-heat-row"><span class="dd-heat-daylabel">Tue</span><div class="dd-heat-cells"><div class="dd-heat-cell l0" title="Tue 00:00 UTC"></div><div class="dd-heat-cell l0" title="Tue 01:00 UTC"></div><div class="dd-heat-cell l1" title="Tue 02:00 UTC"></div><div class="dd-heat-cell l1" title="Tue 03:00 UTC"></div><div class="dd-heat-cell l1" title="Tue 04:00 UTC"></div><div class="dd-heat-cell l1" title="Tue 05:00 UTC"></div><div class="dd-heat-cell l2" title="Tue 06:00 UTC"></div><div class="dd-heat-cell l2" title="Tue 07:00 UTC"></div><div class="dd-heat-cell l2" title="Tue 08:00 UTC"></div><div class="dd-heat-cell l2" title="Tue 09:00 UTC"></div><div class="dd-heat-cell l3" title="Tue 10:00 UTC"></div><div class="dd-heat-cell l4" title="Tue 11:00 UTC"></div><div class="dd-heat-cell l4" title="Tue 12:00 UTC"></div><div class="dd-heat-cell l4" title="Tue 13:00 UTC"></div><div class="dd-heat-cell l4" title="Tue 14:00 UTC"></div><div class="dd-heat-cell l4" title="Tue 15:00 UTC"></div><div class="dd-heat-cell l4" title="Tue 16:00 UTC"></div><div class="dd-heat-cell l4" title="Tue 17:00 UTC"></div><div class="dd-heat-cell l3" title="Tue 18:00 UTC"></div><div class="dd-heat-cell l3" title="Tue 19:00 UTC"></div><div class="dd-heat-cell l2" title="Tue 20:00 UTC"></div><div class="dd-heat-cell l2" title="Tue 21:00 UTC"></div><div class="dd-heat-cell l2" title="Tue 22:00 UTC"></div><div class="dd-heat-cell l1" title="Tue 23:00 UTC"></div></div></div>
+              <div class="dd-heat-row"><span class="dd-heat-daylabel">Wed</span><div class="dd-heat-cells"><div class="dd-heat-cell l1" title="Wed 00:00 UTC"></div><div class="dd-heat-cell l1" title="Wed 01:00 UTC"></div><div class="dd-heat-cell l1" title="Wed 02:00 UTC"></div><div class="dd-heat-cell l1" title="Wed 03:00 UTC"></div><div class="dd-heat-cell l1" title="Wed 04:00 UTC"></div><div class="dd-heat-cell l1" title="Wed 05:00 UTC"></div><div class="dd-heat-cell l1" title="Wed 06:00 UTC"></div><div class="dd-heat-cell l2" title="Wed 07:00 UTC"></div><div class="dd-heat-cell l2" title="Wed 08:00 UTC"></div><div class="dd-heat-cell l3" title="Wed 09:00 UTC"></div><div class="dd-heat-cell l3" title="Wed 10:00 UTC"></div><div class="dd-heat-cell l4" title="Wed 11:00 UTC"></div><div class="dd-heat-cell l4" title="Wed 12:00 UTC"></div><div class="dd-heat-cell l4" title="Wed 13:00 UTC"></div><div class="dd-heat-cell l4" title="Wed 14:00 UTC"></div><div class="dd-heat-cell l4" title="Wed 15:00 UTC"></div><div class="dd-heat-cell l4" title="Wed 16:00 UTC"></div><div class="dd-heat-cell l4" title="Wed 17:00 UTC"></div><div class="dd-heat-cell l3" title="Wed 18:00 UTC"></div><div class="dd-heat-cell l3" title="Wed 19:00 UTC"></div><div class="dd-heat-cell l2" title="Wed 20:00 UTC"></div><div class="dd-heat-cell l2" title="Wed 21:00 UTC"></div><div class="dd-heat-cell l1" title="Wed 22:00 UTC"></div><div class="dd-heat-cell l1" title="Wed 23:00 UTC"></div></div></div>
+              <div class="dd-heat-row"><span class="dd-heat-daylabel">Thu</span><div class="dd-heat-cells"><div class="dd-heat-cell l1" title="Thu 00:00 UTC"></div><div class="dd-heat-cell l1" title="Thu 01:00 UTC"></div><div class="dd-heat-cell l1" title="Thu 02:00 UTC"></div><div class="dd-heat-cell l1" title="Thu 03:00 UTC"></div><div class="dd-heat-cell l1" title="Thu 04:00 UTC"></div><div class="dd-heat-cell l1" title="Thu 05:00 UTC"></div><div class="dd-heat-cell l1" title="Thu 06:00 UTC"></div><div class="dd-heat-cell l2" title="Thu 07:00 UTC"></div><div class="dd-heat-cell l2" title="Thu 08:00 UTC"></div><div class="dd-heat-cell l3" title="Thu 09:00 UTC"></div><div class="dd-heat-cell l3" title="Thu 10:00 UTC"></div><div class="dd-heat-cell l4" title="Thu 11:00 UTC"></div><div class="dd-heat-cell l4" title="Thu 12:00 UTC"></div><div class="dd-heat-cell l4" title="Thu 13:00 UTC"></div><div class="dd-heat-cell l4" title="Thu 14:00 UTC"></div><div class="dd-heat-cell l4" title="Thu 15:00 UTC"></div><div class="dd-heat-cell l4" title="Thu 16:00 UTC"></div><div class="dd-heat-cell l4" title="Thu 17:00 UTC"></div><div class="dd-heat-cell l3" title="Thu 18:00 UTC"></div><div class="dd-heat-cell l3" title="Thu 19:00 UTC"></div><div class="dd-heat-cell l2" title="Thu 20:00 UTC"></div><div class="dd-heat-cell l2" title="Thu 21:00 UTC"></div><div class="dd-heat-cell l1" title="Thu 22:00 UTC"></div><div class="dd-heat-cell l1" title="Thu 23:00 UTC"></div></div></div>
+              <div class="dd-heat-row"><span class="dd-heat-daylabel">Fri</span><div class="dd-heat-cells"><div class="dd-heat-cell l1" title="Fri 00:00 UTC"></div><div class="dd-heat-cell l1" title="Fri 01:00 UTC"></div><div class="dd-heat-cell l1" title="Fri 02:00 UTC"></div><div class="dd-heat-cell l1" title="Fri 03:00 UTC"></div><div class="dd-heat-cell l1" title="Fri 04:00 UTC"></div><div class="dd-heat-cell l1" title="Fri 05:00 UTC"></div><div class="dd-heat-cell l1" title="Fri 06:00 UTC"></div><div class="dd-heat-cell l2" title="Fri 07:00 UTC"></div><div class="dd-heat-cell l2" title="Fri 08:00 UTC"></div><div class="dd-heat-cell l3" title="Fri 09:00 UTC"></div><div class="dd-heat-cell l3" title="Fri 10:00 UTC"></div><div class="dd-heat-cell l4" title="Fri 11:00 UTC"></div><div class="dd-heat-cell l4" title="Fri 12:00 UTC"></div><div class="dd-heat-cell l4" title="Fri 13:00 UTC"></div><div class="dd-heat-cell l4" title="Fri 14:00 UTC"></div><div class="dd-heat-cell l4" title="Fri 15:00 UTC"></div><div class="dd-heat-cell l4" title="Fri 16:00 UTC"></div><div class="dd-heat-cell l4" title="Fri 17:00 UTC"></div><div class="dd-heat-cell l3" title="Fri 18:00 UTC"></div><div class="dd-heat-cell l2" title="Fri 19:00 UTC"></div><div class="dd-heat-cell l3" title="Fri 20:00 UTC"></div><div class="dd-heat-cell l2" title="Fri 21:00 UTC"></div><div class="dd-heat-cell l2" title="Fri 22:00 UTC"></div><div class="dd-heat-cell l1" title="Fri 23:00 UTC"></div></div></div>
+              <div class="dd-heat-row"><span class="dd-heat-daylabel">Sat</span><div class="dd-heat-cells"><div class="dd-heat-cell l0" title="Sat 00:00 UTC"></div><div class="dd-heat-cell l0" title="Sat 01:00 UTC"></div><div class="dd-heat-cell l0" title="Sat 02:00 UTC"></div><div class="dd-heat-cell l1" title="Sat 03:00 UTC"></div><div class="dd-heat-cell l0" title="Sat 04:00 UTC"></div><div class="dd-heat-cell l1" title="Sat 05:00 UTC"></div><div class="dd-heat-cell l1" title="Sat 06:00 UTC"></div><div class="dd-heat-cell l1" title="Sat 07:00 UTC"></div><div class="dd-heat-cell l2" title="Sat 08:00 UTC"></div><div class="dd-heat-cell l2" title="Sat 09:00 UTC"></div><div class="dd-heat-cell l2" title="Sat 10:00 UTC"></div><div class="dd-heat-cell l3" title="Sat 11:00 UTC"></div><div class="dd-heat-cell l3" title="Sat 12:00 UTC"></div><div class="dd-heat-cell l3" title="Sat 13:00 UTC"></div><div class="dd-heat-cell l3" title="Sat 14:00 UTC"></div><div class="dd-heat-cell l4" title="Sat 15:00 UTC"></div><div class="dd-heat-cell l3" title="Sat 16:00 UTC"></div><div class="dd-heat-cell l3" title="Sat 17:00 UTC"></div><div class="dd-heat-cell l2" title="Sat 18:00 UTC"></div><div class="dd-heat-cell l2" title="Sat 19:00 UTC"></div><div class="dd-heat-cell l2" title="Sat 20:00 UTC"></div><div class="dd-heat-cell l1" title="Sat 21:00 UTC"></div><div class="dd-heat-cell l1" title="Sat 22:00 UTC"></div><div class="dd-heat-cell l1" title="Sat 23:00 UTC"></div></div></div>
+              <div class="dd-heat-row"><span class="dd-heat-daylabel">Sun</span><div class="dd-heat-cells"><div class="dd-heat-cell l1" title="Sun 00:00 UTC"></div><div class="dd-heat-cell l1" title="Sun 01:00 UTC"></div><div class="dd-heat-cell l0" title="Sun 02:00 UTC"></div><div class="dd-heat-cell l0" title="Sun 03:00 UTC"></div><div class="dd-heat-cell l1" title="Sun 04:00 UTC"></div><div class="dd-heat-cell l1" title="Sun 05:00 UTC"></div><div class="dd-heat-cell l1" title="Sun 06:00 UTC"></div><div class="dd-heat-cell l1" title="Sun 07:00 UTC"></div><div class="dd-heat-cell l2" title="Sun 08:00 UTC"></div><div class="dd-heat-cell l2" title="Sun 09:00 UTC"></div><div class="dd-heat-cell l3" title="Sun 10:00 UTC"></div><div class="dd-heat-cell l3" title="Sun 11:00 UTC"></div><div class="dd-heat-cell l3" title="Sun 12:00 UTC"></div><div class="dd-heat-cell l3" title="Sun 13:00 UTC"></div><div class="dd-heat-cell l4" title="Sun 14:00 UTC"></div><div class="dd-heat-cell l4" title="Sun 15:00 UTC"></div><div class="dd-heat-cell l4" title="Sun 16:00 UTC"></div><div class="dd-heat-cell l3" title="Sun 17:00 UTC"></div><div class="dd-heat-cell l2" title="Sun 18:00 UTC"></div><div class="dd-heat-cell l2" title="Sun 19:00 UTC"></div><div class="dd-heat-cell l2" title="Sun 20:00 UTC"></div><div class="dd-heat-cell l2" title="Sun 21:00 UTC"></div><div class="dd-heat-cell l1" title="Sun 22:00 UTC"></div><div class="dd-heat-cell l1" title="Sun 23:00 UTC"></div></div></div>
+                </div>
+                <div class="dd-heat-hourlabels"><span>00</span><span>03</span><span>06</span><span>09</span><span>12</span><span>15</span><span>18</span><span>21</span></div>
+                <div class="dd-heat-legend">
+                  <span class="dd-heat-legend-lab">less</span>
+                  <span class="dd-heat-legend-cell" style="background:var(--surface2);"></span>
+                  <span class="dd-heat-legend-cell" style="background:rgba(0,212,164,0.18);"></span>
+                  <span class="dd-heat-legend-cell" style="background:rgba(0,212,164,0.4);"></span>
+                  <span class="dd-heat-legend-cell" style="background:rgba(0,212,164,0.68);"></span>
+                  <span class="dd-heat-legend-cell" style="background:var(--acc);"></span>
+                  <span class="dd-heat-legend-lab">more</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="dd-w" id="dd-w-cat-newret" data-catalog-id="newret" style="display:none; margin-top:10px;">
+              <div class="dd-w-head"><span class="dd-w-title">NEW VS RETURNING</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">sum:visitors{*} by {visitor_type}</div>
+              <div style="padding:6px 12px 12px;">
+                <div class="dd-top-row"><span class="dd-top-label">New visitors</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:100%;background:var(--blue);"></div></div><span class="dd-top-val">62%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">Returning</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:61%;background:var(--acc);"></div></div><span class="dd-top-val">38%</span></div>
+              </div>
+            </div>
+
+          </div>
+          <!-- /end overview tab -->
+
+          <div class="dd-tab-panel" id="dd-tab-content" style="display:none;">
+
+            <div class="dd-w" style="margin-bottom:10px;">
+              <div class="dd-w-head"><span class="dd-w-title">TOP CONTENT</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">top(sum:requests{*} by {path}, 10, 'sum') · avg:read_time{*} by {path}</div>
+              <div class="dd-content-head">
+                <span style="width:16px;flex-shrink:0;"></span>
+                <span style="flex:1;">page</span>
+                <span style="width:56px;text-align:right;flex-shrink:0;">views</span>
+                <span style="width:56px;text-align:right;flex-shrink:0;">avg. time</span>
+                <span style="width:42px;text-align:right;flex-shrink:0;">trend</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">1</span>
+                <div class="dd-content-info"><div class="dd-content-title">Writing a lock-free queue from scratch</div><div class="dd-content-path">/writing/writing-a-lock-free-queue-from-scratch</div></div>
+                <span class="dd-content-views">3,214</span><span class="dd-content-time">4m 02s</span><span class="dd-content-trend up">▲ 18%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">2</span>
+                <div class="dd-content-info"><div class="dd-content-title">SSRF to internal dashboards: a bug-bounty walkthrough</div><div class="dd-content-path">/writing/ssrf-to-internal-dashboards</div></div>
+                <span class="dd-content-views">2,890</span><span class="dd-content-time">3m 41s</span><span class="dd-content-trend up">▲ 9%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">3</span>
+                <div class="dd-content-info"><div class="dd-content-title">NotiQ — distributed notification platform</div><div class="dd-content-path">/projects/notiq</div></div>
+                <span class="dd-content-views">2,103</span><span class="dd-content-time">2m 58s</span><span class="dd-content-trend up">▲ 31%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">4</span>
+                <div class="dd-content-info"><div class="dd-content-title">What SKIP LOCKED actually does</div><div class="dd-content-path">/writing/what-skip-locked-actually-does</div></div>
+                <span class="dd-content-views">1,876</span><span class="dd-content-time">2m 20s</span><span class="dd-content-trend down">▼ 4%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">5</span>
+                <div class="dd-content-info"><div class="dd-content-title">Reclaiming memory: hazard pointers vs epochs</div><div class="dd-content-path">/writing/reclaiming-memory-hazard-pointers-vs-epochs</div></div>
+                <span class="dd-content-views">1,402</span><span class="dd-content-time">3m 15s</span><span class="dd-content-trend up">▲ 6%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">6</span>
+                <div class="dd-content-info"><div class="dd-content-title">Home</div><div class="dd-content-path">/</div></div>
+                <span class="dd-content-views">1,180</span><span class="dd-content-time">0m 48s</span><span class="dd-content-trend up">▲ 3%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">7</span>
+                <div class="dd-content-info"><div class="dd-content-title">genuine-folio: building this site</div><div class="dd-content-path">/writing/genuine-folio-building-this-site</div></div>
+                <span class="dd-content-views">480</span><span class="dd-content-time">3m 30s</span><span class="dd-content-trend up">▲ 22%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">8</span>
+                <div class="dd-content-info"><div class="dd-content-title">Projects index</div><div class="dd-content-path">/projects</div></div>
+                <span class="dd-content-views">512</span><span class="dd-content-time">1m 10s</span><span class="dd-content-trend up">▲ 11%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">9</span>
+                <div class="dd-content-info"><div class="dd-content-title">About</div><div class="dd-content-path">/about</div></div>
+                <span class="dd-content-views">640</span><span class="dd-content-time">0m 55s</span><span class="dd-content-trend down">▼ 2%</span>
+              </div>
+              <div class="dd-content-row">
+                <span class="dd-content-rank">10</span>
+                <div class="dd-content-info"><div class="dd-content-title">/uses</div><div class="dd-content-path">/uses</div></div>
+                <span class="dd-content-views">310</span><span class="dd-content-time">0m 40s</span><span class="dd-content-trend up">▲ 1%</span>
+              </div>
+            </div>
+
+            <div class="dd-grid-2">
+            <div class="dd-w">
+              <div class="dd-w-head"><span class="dd-w-title">TRAFFIC SOURCES</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">sum:requests{*} by {referrer_class}</div>
+              <div style="padding-top:6px;">
+                <div class="dd-top-row"><span class="dd-top-label">Direct</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:100%;background:var(--purple);"></div></div><span class="dd-top-val">38%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">Google</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:71%;background:var(--purple);"></div></div><span class="dd-top-val">27%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">Hacker News</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:42%;background:var(--purple);"></div></div><span class="dd-top-val">16%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">X / Twitter</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:29%;background:var(--purple);"></div></div><span class="dd-top-val">11%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">GitHub</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:21%;background:var(--purple);"></div></div><span class="dd-top-val">8%</span></div>
+              </div>
+            </div>
+            <div class="dd-w">
+              <div class="dd-w-head"><span class="dd-w-title">DEVICES</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">sum:requests{*} by {device_type}</div>
+              <div style="padding-top:6px;">
+                <div class="dd-top-row"><span class="dd-top-label">Desktop</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:100%;"></div></div><span class="dd-top-val">71%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">Mobile</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:34%;"></div></div><span class="dd-top-val">24%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">Tablet</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:7%;"></div></div><span class="dd-top-val">5%</span></div>
+              </div>
+            </div>
+            </div>
+
+            <div class="dd-grid-2" id="dd-w-cat-referrers-wrap" style="margin-top:0; display:none;">
+            <div class="dd-w" id="dd-w-cat-referrers" data-catalog-id="referrers" style="display:none;">
+              <div class="dd-w-head"><span class="dd-w-title">TOP REFERRERS</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">top(sum:requests{referrer:*} by {referrer_domain}, 5)</div>
+              <div style="padding-top:6px;">
+                <div class="dd-top-row"><span class="dd-ref-badge">Y</span><span class="dd-top-label">news.ycombinator.com</span><span class="dd-top-val" style="width:auto;">1,480</span></div>
+                <div class="dd-top-row"><span class="dd-ref-badge">G</span><span class="dd-top-label">google.com</span><span class="dd-top-val" style="width:auto;">1,210</span></div>
+                <div class="dd-top-row"><span class="dd-ref-badge">⌥</span><span class="dd-top-label">github.com</span><span class="dd-top-val" style="width:auto;">640</span></div>
+                <div class="dd-top-row"><span class="dd-ref-badge">X</span><span class="dd-top-label">x.com</span><span class="dd-top-val" style="width:auto;">510</span></div>
+                <div class="dd-top-row"><span class="dd-ref-badge">r/</span><span class="dd-top-label">reddit.com</span><span class="dd-top-val" style="width:auto;">290</span></div>
+              </div>
+            </div>
+            <div class="dd-w" id="dd-w-cat-countries" data-catalog-id="countries" style="display:none;">
+              <div class="dd-w-head"><span class="dd-w-title">TOP COUNTRIES</span><span class="dd-w-menu">⋯</span></div>
+              <div class="dd-w-query">sum:requests{*} by {country}</div>
+              <div style="padding-top:6px;">
+                <div class="dd-top-row"><span class="dd-top-label">🇮🇳 India</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:100%;background:var(--purple);"></div></div><span class="dd-top-val">34%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">🇺🇸 United States</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:76%;background:var(--purple);"></div></div><span class="dd-top-val">26%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">🇬🇧 United Kingdom</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:29%;background:var(--purple);"></div></div><span class="dd-top-val">10%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">🇩🇪 Germany</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:21%;background:var(--purple);"></div></div><span class="dd-top-val">7%</span></div>
+                <div class="dd-top-row"><span class="dd-top-label">🇨🇦 Canada</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:15%;background:var(--purple);"></div></div><span class="dd-top-val">5%</span></div>
+              </div>
+            </div>
+            </div>
+
+          </div>
+          <!-- /end content tab -->
+
+          <div class="dd-tab-panel" id="dd-tab-logs" style="display:none;">
+          <div class="dd-w">
+            <div class="dd-log-filter-row">
+              <input class="dd-log-search" type="text" placeholder="Search logs… e.g. status:429 path:/api/*">
+              <span class="dd-log-chip">2xx</span><span class="dd-log-chip">3xx</span><span class="dd-log-chip sel">4xx</span><span class="dd-log-chip">5xx</span>
+              <div class="dd-spacer"></div>
+              <span class="dd-status-time">tailing…</span>
+            </div>
+            <div class="dd-w-head"><span class="dd-w-title">LIVE REQUEST LOG</span><span class="dd-w-menu">⋯</span></div>
+            <div class="dd-w-query">logs: service:blog status:* | tail -f</div>
+            <div class="dd-log-head">
+              <span class="dd-c-time">time</span><span class="dd-c-method">method</span><span class="dd-c-path">path</span><span class="dd-c-status">status</span><span class="dd-c-latency">latency</span><span class="dd-c-ip">ip</span>
+            </div>
+            <div class="dd-log-row">
+              <span class="dd-log-time">14:32:08</span><span class="dd-log-method get">GET</span><span class="dd-log-path">/writing/writing-a-lock-free-queue-from-scratch</span><span class="dd-log-status s2">200</span><span class="dd-log-latency">42ms</span><span class="dd-log-ip">49.36.x.x</span>
+            </div>
+            <div class="dd-log-row">
+              <span class="dd-log-time">14:32:05</span><span class="dd-log-method get">GET</span><span class="dd-log-path">/projects/notiq</span><span class="dd-log-status s2">200</span><span class="dd-log-latency">38ms</span><span class="dd-log-ip">104.28.x.x</span>
+            </div>
+            <div class="dd-log-row">
+              <span class="dd-log-time">14:31:59</span><span class="dd-log-method post">POST</span><span class="dd-log-path">/api/comments</span><span class="dd-log-status s4">429</span><span class="dd-log-latency">11ms</span><span class="dd-log-ip">203.0.x.x</span>
+            </div>
+            <div class="dd-log-row">
+              <span class="dd-log-time">14:31:54</span><span class="dd-log-method get">GET</span><span class="dd-log-path">/writing/ssrf-to-internal-dashboards</span><span class="dd-log-status s2">200</span><span class="dd-log-latency">51ms</span><span class="dd-log-ip">66.249.x.x</span>
+            </div>
+            <div class="dd-log-row">
+              <span class="dd-log-time">14:31:47</span><span class="dd-log-method get">GET</span><span class="dd-log-path">/writing/some-deleted-slug</span><span class="dd-log-status s4">404</span><span class="dd-log-latency">9ms</span><span class="dd-log-ip">157.55.x.x</span>
+            </div>
+            <div class="dd-log-row">
+              <span class="dd-log-time">14:31:40</span><span class="dd-log-method get">GET</span><span class="dd-log-path">/writing/what-skip-locked-actually-does</span><span class="dd-log-status s3">304</span><span class="dd-log-latency">6ms</span><span class="dd-log-ip">40.77.x.x</span>
+            </div>
+          </div>
+          </div>
+          <!-- /end logs tab -->
+
         </div>
       </div>
     </div>

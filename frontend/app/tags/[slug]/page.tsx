@@ -3,8 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getPosts } from "../../../lib/api";
 import { postsForTag } from "../../../lib/tags";
-import { deriveTopic, topicColor } from "../../../lib/topic";
 import { PageHeader } from "../../../components/ui/PageHeader";
+import ArticleTable from "../../../components/ArticleTable";
 
 export const dynamic = "force-dynamic";
 
@@ -30,50 +30,25 @@ export default async function TagDetail({
   if (tagged.length === 0) notFound();
 
   return (
-    <div className="series-page">
-      <PageHeader eyebrow="Tag" title={`#${tag}`} />
-
-      <div className="series-detail-meta">
-        <span>
-          {tagged.length} {tagged.length === 1 ? "post" : "posts"}
-        </span>
-      </div>
-
-      <ul className="series-parts">
-        {tagged.map((post) => {
-          const topic = deriveTopic(post.metadata);
-          const color = topicColor(topic);
-          return (
-            <li key={post.slug}>
-              <Link href={`/blog/${post.slug}`} className="series-part">
-                <span className="series-part-bar" style={{ background: color }} aria-hidden />
-                {topic && (
-                  <span className="series-part-num" style={{ color }}>
-                    {topic}
-                  </span>
-                )}
-                <span className="series-part-body">
-                  <span className="series-part-title">{post.title}</span>
-                  {post.summary && <span className="series-part-summary">{post.summary}</span>}
-                </span>
-                <span className="series-part-read">
-                  {post.date ? `${post.date} · ` : ""}
-                  {post.reading_min} min
-                </span>
+    <div className="projects-shell">
+      <div className="list-page-top">
+        <PageHeader
+          eyebrow="Tag"
+          title={`#${tag}`}
+          action={
+            <span className="series-back-row series-back-row--inline">
+              <Link href="/tags" className="series-back">
+                ← all tags
               </Link>
-            </li>
-          );
-        })}
-      </ul>
-
-      <div className="series-back-row">
-        <Link href="/tags" className="series-back">
-          ← all tags
-        </Link>
-        <Link href="/blog" className="series-back">
-          all articles →
-        </Link>
+              <Link href="/blog" className="series-back">
+                all articles →
+              </Link>
+            </span>
+          }
+        />
       </div>
+
+      <ArticleTable posts={tagged} />
     </div>
   );
 }

@@ -8,8 +8,21 @@ export const TOPIC_COLORS: Record<string, string> = {
   compilers: "#e0a92e",
 };
 
-/** Canonical topic keys — use everywhere instead of duplicating arrays. */
+/** Curated topics that ship with hand-picked accents; suggested first in the UI. */
 export const TOPIC_KEYS = Object.keys(TOPIC_COLORS) as (keyof typeof TOPIC_COLORS)[];
+
+/**
+ * Stable hue for a topic with no curated color, so an author can invent a topic
+ * in the editor and it still gets a consistent accent everywhere (list bars,
+ * pills, filter cards) without touching this file.
+ */
+function autoTopicHue(topic: string): number {
+  let hash = 0;
+  for (let i = 0; i < topic.length; i += 1) {
+    hash = (hash * 31 + topic.charCodeAt(i)) >>> 0;
+  }
+  return hash % 360;
+}
 
 export const TOPIC_CSS_CLASSES: Record<string, string> = {
   rust: "t-rust",
@@ -31,7 +44,9 @@ export function deriveTopic(metadata?: Record<string, unknown>): string {
 }
 
 export function topicColor(topic?: string): string {
-  return TOPIC_COLORS[topic?.toLowerCase() ?? ""] ?? "var(--acc)";
+  const key = topic?.toLowerCase() ?? "";
+  if (!key) return "var(--acc)";
+  return TOPIC_COLORS[key] ?? `hsl(${autoTopicHue(key)} 68% 62%)`;
 }
 
 export function topicCssClass(topic?: string): string {

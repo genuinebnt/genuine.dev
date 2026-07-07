@@ -2,7 +2,7 @@ import type { PostDetail } from "../lib/api";
 import { DocInteractive } from "./DocInteractive";
 import { Comments, CommentMeta, PostCommentsProvider } from "./PostComments";
 import { SeriesBanner } from "./SeriesBanner";
-import { EditButton } from "./EditButton";
+import { ReadingTools } from "./ReadingTools";
 import { ReadingProgress } from "./ReadingProgress";
 import { PostTopicAccent } from "./PostTopicAccent";
 import Link from "next/link";
@@ -58,6 +58,11 @@ export default function DocArticle({
   const series = postSeries(doc.metadata);
   const eyebrow = [topic, ...tags.filter((t) => t !== topic)].filter(Boolean).join(" · ");
 
+  // Prev/next and the "back" link route within the doc's own section.
+  const isProject = doc.kind === "project";
+  const listBase = isProject ? "/projects" : "/blog";
+  const indexLabel = isProject ? "Back to projects" : "Back to articles";
+
   if (!meta) {
     // Solo layout for CMS-backed project pages (no post TOC sidebar).
     return (
@@ -75,7 +80,7 @@ export default function DocArticle({
         </article>
         <DocInteractive />
         </div>
-        <EditButton slug={doc.slug} />
+        <ReadingTools slug={doc.slug} />
       </>
     );
   }
@@ -196,18 +201,18 @@ export default function DocArticle({
 
           <div className="art-prevnext">
             {doc.prev ? (
-              <Link href={`/blog/${doc.prev.slug}`} className="art-pn">
+              <Link href={`${listBase}/${doc.prev.slug}`} className="art-pn">
                 <div className="art-pn-dir">← prev</div>
                 <div className="art-pn-title">{doc.prev.title}</div>
               </Link>
             ) : (
-              <Link href="/blog" className="art-pn">
+              <Link href={listBase} className="art-pn">
                 <div className="art-pn-dir">← index</div>
-                <div className="art-pn-title">Back to articles</div>
+                <div className="art-pn-title">{indexLabel}</div>
               </Link>
             )}
             {doc.next && (
-              <Link href={`/blog/${doc.next.slug}`} className="art-pn art-pn-right">
+              <Link href={`${listBase}/${doc.next.slug}`} className="art-pn art-pn-right">
                 <div className="art-pn-dir">next →</div>
                 <div className="art-pn-title">{doc.next.title}</div>
               </Link>
@@ -220,7 +225,7 @@ export default function DocArticle({
       </div>
 
       <DocInteractive />
-      <EditButton slug={doc.slug} />
+      <ReadingTools slug={doc.slug} />
     </>
   );
 }

@@ -2,20 +2,20 @@
 
 import { usePathname } from "next/navigation";
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
-import { collapsedWidgetIds, trayWidgetIds } from "../lib/polybar";
-import { usePolybarConfig } from "../lib/usePolybarConfig";
-import { PolybarProviders } from "./nav-polybar/PolybarProviders";
-import { renderPolybarWidget, renderPolybarWidgetCompact } from "./nav-polybar/renderWidget";
+import { collapsedWidgetIds, trayWidgetIds } from "../lib/navbar";
+import { useNavbarConfig } from "../lib/useNavbarConfig";
+import { NavbarProviders } from "./navbar/NavbarProviders";
+import { renderNavbarWidget, renderNavbarWidgetCompact } from "./navbar/renderWidget";
 
 /** Match `.nav-tray` close transition in globals.scss */
 const TRAY_CLOSE_MS = 360;
 
 /**
- * Polybar utility tray — admin-configurable widgets in a single nav pill.
+ * Navbar utility tray — admin-configurable widgets in a single nav pill.
  */
-export default function NavPolybar() {
+export default function NavbarTray() {
   const pathname = usePathname();
-  const settings = usePolybarConfig();
+  const settings = useNavbarConfig();
   const wrapRef = useRef<HTMLDivElement>(null);
   const wasOpenRef = useRef(false);
   const [open, setOpen] = useState(false);
@@ -63,7 +63,7 @@ export default function NavPolybar() {
   if (pathname.startsWith("/admin")) return null;
 
   return (
-    <PolybarProviders>
+    <NavbarProviders>
       <div className="nav-tray-wrap" ref={wrapRef}>
         <div className={`nav-tray${open ? " is-open" : ""}`} aria-hidden={!open}>
           <div className="nav-tray-inner">
@@ -73,7 +73,7 @@ export default function NavPolybar() {
               widgets.map((id, i) => (
                 <Fragment key={id}>
                   {i > 0 && <span className="nav-tray-sep" aria-hidden />}
-                  {renderPolybarWidget(id, pathname)}
+                  {renderNavbarWidget(id, pathname)}
                 </Fragment>
               ))
             )}
@@ -83,7 +83,7 @@ export default function NavPolybar() {
           {barCells.map((id, i) => (
             <Fragment key={id}>
               {i > 0 && <span className="nav-tray-sep" aria-hidden />}
-              {renderPolybarWidgetCompact(id)}
+              {renderNavbarWidgetCompact(id)}
             </Fragment>
           ))}
           {barCells.length > 0 && <span className="nav-tray-sep" aria-hidden />}
@@ -100,6 +100,6 @@ export default function NavPolybar() {
           </button>
         </div>
       </div>
-    </PolybarProviders>
+    </NavbarProviders>
   );
 }

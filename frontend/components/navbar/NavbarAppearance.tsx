@@ -30,7 +30,7 @@ function useAppearanceMode() {
   return { light, mode: light ? "light" : "dark", toggle };
 }
 
-export function PolybarAppearanceCompact() {
+export function NavbarAppearanceCompact() {
   const { light, mode, toggle } = useAppearanceMode();
 
   return (
@@ -53,7 +53,7 @@ export function PolybarAppearanceCompact() {
 }
 
 /** Preview-only light/dark flip — persist via admin theme settings. */
-export default function PolybarAppearance() {
+export default function NavbarAppearance() {
   const { light, mode, toggle } = useAppearanceMode();
 
   return (

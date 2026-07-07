@@ -1,5 +1,9 @@
-# Production stack: postgres + Rust API (backend) + Next.js (frontend) + Caddy (TLS).
-# Host `.env`: POSTGRES_PASSWORD, SITE_URL, DOMAIN, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD.
+# Production stack: postgres + Rust API (backend) + Next.js (frontend) + Caddy (TLS)
+# on one small VPS. Host `.env` (next to this file):
+#   Required: POSTGRES_PASSWORD, SITE_URL, DOMAIN, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD
+#   Optional: SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, MAIL_FROM (else emails log)
+#   Optional: BACKEND_IMAGE, FRONTEND_IMAGE (GHCR paths when pulling instead of building)
+# mem_limit values target a 2 vCPU / 4 GB box (e.g. Hetzner CX22).
 services:
   postgres:
     image: postgres:17-alpine
@@ -7,6 +11,12 @@ services:
       POSTGRES_USER: folio
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: folio
+    command:
+      - postgres
+      - -c
+      - shared_buffers=128MB
+      - -c
+      - max_connections=20
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -14,12 +24,13 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+    mem_limit: 512m
     restart: unless-stopped
 
   backend:
     build:
       context: ./backend
-    image: ghcr.io/OWNER/genuine-dev-backend:latest
+    image: ${BACKEND_IMAGE:-genuine-dev-backend:local}
     environment:
       DATABASE_URL: postgres://folio:${POSTGRES_PASSWORD}@postgres:5432/folio
       SITE_URL: ${SITE_URL}
@@ -28,19 +39,36 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       BIND_ADDR: 0.0.0.0:3001
       RUST_LOG: info
+      UPLOAD_DIR: /app/uploads
+      # Newsletter email — leave blank to log emails instead of sending (dev-style).
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USERNAME: ${SMTP_USERNAME:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      MAIL_FROM: ${MAIL_FROM:-}
+    volumes:
+      # Host bind-mount so uploads survive redeploys. On the host:
+      #   mkdir -p uploads && sudo chown -R 65532:65532 uploads   (distroless nonroot)
+      - ./uploads:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
+    mem_limit: 256m
     restart: unless-stopped
 
   frontend:
     build:
       context: ./frontend
-    image: ghcr.io/OWNER/genuine-dev-frontend:latest
+      args:
+        # NEXT_PUBLIC_* are inlined at build time — the domain must be known here.
+        NEXT_PUBLIC_SITE_URL: ${SITE_URL}
+    image: ${FRONTEND_IMAGE:-genuine-dev-frontend:local}
     environment:
       API_INTERNAL_URL: http://backend:3001 # server-side (SSR) reaches the API directly
+      NODE_OPTIONS: --max-old-space-size=384
     depends_on:
       - backend
+    mem_limit: 512m
     restart: unless-stopped
 
   caddy:
@@ -57,6 +85,7 @@ services:
     depends_on:
       - frontend
       - backend
+    mem_limit: 64m
     restart: unless-stopped
 
 volumes:

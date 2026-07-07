@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { searchPosts, getProjects, getPosts, type PostItem } from "../lib/api";
+import { visibleProjects } from "../lib/features";
 import { getToken } from "../lib/auth";
 import { docMetadata } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
@@ -23,6 +24,8 @@ type IndexedItem = PaletteItem & { index: number };
 const STATIC_ACTIONS: Action[] = [
   { kind: "action", id: "theme", label: "Toggle theme", icon: "◑" },
   { kind: "action", id: "focus", label: "Toggle focus mode", icon: "◎" },
+  { kind: "action", id: "width-narrow", label: "Reading width: narrow", icon: "▯" },
+  { kind: "action", id: "width-wide", label: "Reading width: wide", icon: "▭" },
   { kind: "action", id: "copy-url", label: "Copy current URL", icon: "⎘" },
   { kind: "action", id: "shortcuts", label: "Keyboard shortcuts", icon: "?" },
   { kind: "action", id: "blog", label: "Go to Articles", icon: "✎" },
@@ -143,7 +146,7 @@ export default function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    getProjects().then(setProjects).catch(() => {});
+    getProjects().then((p) => setProjects(visibleProjects(p))).catch(() => {});
     getPosts().then(setAllPosts).catch(() => {});
   }, []);
 
@@ -276,6 +279,14 @@ export default function CommandPalette() {
     if (item.id === "focus") {
       const prefs = readReadingPrefs();
       writeReadingPrefs({ focusMode: !prefs.focusMode });
+      return;
+    }
+    if (item.id === "width-narrow") {
+      writeReadingPrefs({ proseWidth: "narrow" });
+      return;
+    }
+    if (item.id === "width-wide") {
+      writeReadingPrefs({ proseWidth: "wide" });
       return;
     }
     if (item.id === "copy-url") {

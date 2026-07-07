@@ -1,0 +1,99 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import type { Series } from "../lib/series";
+import { totalReadingMin } from "../lib/series";
+import { topicColor } from "../lib/topic";
+import ContentRowBars from "./ui/ContentRowBars";
+import ListTableHead from "./ui/ListTableHead";
+import { PageHeader } from "./ui/PageHeader";
+
+interface Props {
+  series: Series[];
+}
+
+/** Series index rendered in the shared flush-list table style used by /projects. */
+export default function SeriesList({ series }: Props) {
+  const router = useRouter();
+
+  return (
+    <div className="projects-shell">
+      <div className="list-page-top">
+        <PageHeader eyebrow="Series" title="Multi-part deep dives" />
+      </div>
+
+      <div className="post-col">
+        <div className="pc-header">
+          <span className="pc-count">
+            <span>{series.length}</span> {series.length === 1 ? "series" : "series"}
+          </span>
+        </div>
+
+        <div className="post-list">
+          <div className="table-scroll table-scroll--flush">
+            <table className="post-table post-table--public post-table--series">
+              <colgroup>
+                <col className="col-title" />
+                <col className="col-meta" />
+                <col className="col-meta" />
+                <col className="col-meta" />
+              </colgroup>
+              <ListTableHead variant="series" />
+              <tbody>
+                {series.map((s) => {
+                  const color = topicColor(s.topic);
+                  const href = `/series/${s.slug}`;
+                  return (
+                    <tr
+                      key={s.slug}
+                      className="public-table-row"
+                      onClick={() => router.push(href)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" || e.key === " ") {
+                          e.preventDefault();
+                          router.push(href);
+                        }
+                      }}
+                      tabIndex={0}
+                      role="link"
+                      aria-label={`Open ${s.name} series`}
+                    >
+                      <td className="pt-cell pt-cell--bars">
+                        <ContentRowBars status="muted" topicColor={color} />
+                        <div className="pt-cell-inner">
+                          <div className="pt-title">{s.name}</div>
+                          <div className="pt-slug">{s.slug}</div>
+                          {s.parts[0]?.summary && (
+                            <div className="pt-summary">{s.parts[0].summary}</div>
+                          )}
+                        </div>
+                      </td>
+                      <td className="col-meta">
+                        {s.topic ? (
+                          <span className="admin-topic" style={{ color }}>
+                            {s.topic}
+                          </span>
+                        ) : (
+                          <span className="admin-topic empty">—</span>
+                        )}
+                      </td>
+                      <td className="col-meta">
+                        <span className="admin-date">{s.parts.length} parts</span>
+                      </td>
+                      <td className="col-meta col-meta--end">
+                        <span className="admin-date">{totalReadingMin(s)} min</span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {series.length === 0 && (
+            <p className="projects-empty">No series yet.</p>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

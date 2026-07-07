@@ -1,8 +1,8 @@
-/** Admin-controlled polybar widget registry (persisted in localStorage). */
+/** Admin-controlled navbar widget registry (persisted in localStorage). */
 
-export const POLYBAR_STORAGE_KEY = "polybarSettings";
+export const NAVBAR_STORAGE_KEY = "navbarSettings";
 
-export const POLYBAR_WIDGETS = {
+export const NAVBAR_WIDGETS = {
   clock: {
     label: "Clock",
     description: "Live time and date (timezone in Settings)",
@@ -45,20 +45,20 @@ export const POLYBAR_WIDGETS = {
   },
 } as const;
 
-export type PolybarWidgetId = keyof typeof POLYBAR_WIDGETS;
+export type NavbarWidgetId = keyof typeof NAVBAR_WIDGETS;
 
-export type PolybarWidgetConfig = {
+export type NavbarWidgetConfig = {
   enabled: boolean;
   order: number;
   /** Show compact control in the collapsed nav rail (default on when enabled). */
   showCollapsed: boolean;
 };
 
-export type PolybarSettings = {
-  widgets: Record<PolybarWidgetId, PolybarWidgetConfig>;
+export type NavbarSettings = {
+  widgets: Record<NavbarWidgetId, NavbarWidgetConfig>;
 };
 
-const DEFAULT_ORDER: PolybarWidgetId[] = [
+const DEFAULT_ORDER: NavbarWidgetId[] = [
   "clock",
   "status",
   "appearance",
@@ -69,21 +69,21 @@ const DEFAULT_ORDER: PolybarWidgetId[] = [
   "search",
 ];
 
-export function defaultPolybarSettings(): PolybarSettings {
-  const widgets = {} as Record<PolybarWidgetId, PolybarWidgetConfig>;
+export function defaultNavbarSettings(): NavbarSettings {
+  const widgets = {} as Record<NavbarWidgetId, NavbarWidgetConfig>;
   DEFAULT_ORDER.forEach((id, order) => {
     widgets[id] = { enabled: true, order, showCollapsed: true };
   });
   return { widgets };
 }
 
-export function readPolybarSettings(): PolybarSettings {
-  if (typeof window === "undefined") return defaultPolybarSettings();
+export function readNavbarSettings(): NavbarSettings {
+  if (typeof window === "undefined") return defaultNavbarSettings();
   try {
-    const raw = localStorage.getItem(POLYBAR_STORAGE_KEY);
-    if (!raw) return defaultPolybarSettings();
-    const parsed = JSON.parse(raw) as Partial<PolybarSettings>;
-    const base = defaultPolybarSettings();
+    const raw = localStorage.getItem(NAVBAR_STORAGE_KEY);
+    if (!raw) return defaultNavbarSettings();
+    const parsed = JSON.parse(raw) as Partial<NavbarSettings>;
+    const base = defaultNavbarSettings();
     for (const id of DEFAULT_ORDER) {
       const row = parsed.widgets?.[id];
       if (row) {
@@ -96,26 +96,26 @@ export function readPolybarSettings(): PolybarSettings {
     }
     return base;
   } catch {
-    return defaultPolybarSettings();
+    return defaultNavbarSettings();
   }
 }
 
-export function writePolybarSettings(settings: PolybarSettings) {
-  localStorage.setItem(POLYBAR_STORAGE_KEY, JSON.stringify(settings));
-  window.dispatchEvent(new Event("polybar-config-updated"));
+export function writeNavbarSettings(settings: NavbarSettings) {
+  localStorage.setItem(NAVBAR_STORAGE_KEY, JSON.stringify(settings));
+  window.dispatchEvent(new Event("navbar-config-updated"));
 }
 
-export function trayWidgetIds(settings: PolybarSettings): PolybarWidgetId[] {
+export function trayWidgetIds(settings: NavbarSettings): NavbarWidgetId[] {
   return DEFAULT_ORDER.filter(
-    (id) => POLYBAR_WIDGETS[id].tray && settings.widgets[id]?.enabled,
+    (id) => NAVBAR_WIDGETS[id].tray && settings.widgets[id]?.enabled,
   ).sort((a, b) => settings.widgets[a].order - settings.widgets[b].order);
 }
 
-export function collapsedWidgetIds(settings: PolybarSettings): PolybarWidgetId[] {
+export function collapsedWidgetIds(settings: NavbarSettings): NavbarWidgetId[] {
   return DEFAULT_ORDER.filter((id) => {
     const row = settings.widgets[id];
     if (!row?.enabled || row.showCollapsed === false) return false;
-    return POLYBAR_WIDGETS[id].tray || id === "search" || id === "notifications";
+    return NAVBAR_WIDGETS[id].tray || id === "search" || id === "notifications";
   }).sort((a, b) => settings.widgets[a].order - settings.widgets[b].order);
 }
 

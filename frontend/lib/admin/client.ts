@@ -1,6 +1,7 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
 import type {
+  AdminComment,
   AdminItem,
   AdminNotificationList,
   EditDoc,
@@ -46,6 +47,12 @@ export async function adminPreview(body: string): Promise<string> {
 
 export const adminDelete = (slug: string) =>
   authed(`/api/admin/docs/${slug}`, { method: "DELETE" });
+
+export const adminComments = async (): Promise<AdminComment[]> =>
+  (await authed("/api/admin/comments")).json();
+
+export const adminDeleteComment = (id: string) =>
+  authed(`/api/admin/comments/${id}`, { method: "DELETE" });
 
 export const adminDuplicate = async (slug: string): Promise<{ slug: string }> =>
   (await authed(`/api/admin/docs/${slug}/duplicate`, { method: "POST" })).json();

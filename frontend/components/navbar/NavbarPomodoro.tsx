@@ -1,10 +1,10 @@
 "use client";
 
-import { formatTimer } from "../../lib/polybar";
-import { usePolybarPomodoro } from "./PolybarProviders";
+import { formatTimer } from "../../lib/navbar";
+import { useNavbarPomodoro } from "./NavbarProviders";
 
-export function PolybarPomodoroCompact() {
-  const { phase, secondsLeft, running, toggleRun } = usePolybarPomodoro();
+export function NavbarPomodoroCompact() {
+  const { phase, secondsLeft, running, toggleRun } = useNavbarPomodoro();
 
   return (
     <div className={`nav-tray-rail-cell nav-tray-pomodoro phase-${phase}`}>
@@ -22,8 +22,8 @@ export function PolybarPomodoroCompact() {
   );
 }
 
-export default function PolybarPomodoro() {
-  const { phase, secondsLeft, running, toggleRun, reset } = usePolybarPomodoro();
+export default function NavbarPomodoro() {
+  const { phase, secondsLeft, running, toggleRun, reset } = useNavbarPomodoro();
 
   return (
     <div className={`nav-tray-widget nav-tray-pomodoro phase-${phase}`}>

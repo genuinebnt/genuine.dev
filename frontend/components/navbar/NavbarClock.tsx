@@ -60,7 +60,7 @@ function formatDate(now: Date, tz: string) {
 }
 
 /** Collapsed toggle hint — time only. */
-export function PolybarClockCompact() {
+export function NavbarClockCompact() {
   const { mounted, now, tz } = useLiveClock(30_000);
 
   if (!mounted || !now) {
@@ -79,7 +79,7 @@ export function PolybarClockCompact() {
 }
 
 /** Expanded tray cell — time row + date/tz meta row. */
-export default function PolybarClock() {
+export default function NavbarClock() {
   const { mounted, now, tz } = useLiveClock();
 
   if (!mounted || !now) {

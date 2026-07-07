@@ -1,7 +1,11 @@
 //! Public content endpoints (posts, projects, pages, search, comments).
 
+use std::sync::Arc;
+use std::time::Duration;
+
 use axum::Json;
 use axum::extract::{Path, Query, State};
+use axum::http::HeaderMap;
 use serde::{Deserialize, Serialize};
 use serde_json::Value as JsonValue;
 use sqlx::PgPool;
@@ -10,6 +14,7 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::app::ports::ContentRepository;
 use crate::domain::Document;
+use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{self, AdjacentPost, PgContentRepository};
 
 fn content_repo(pool: &PgPool) -> PgContentRepository {
@@ -122,14 +127,20 @@ pub async fn get_doc(
 ) -> Result<Json<PostDetail>, ApiError> {
     let doc = published_doc(&pool, &slug).await?;
 
-    // Adjacent navigation is only meaningful for posts.
-    let (prev, next, related, series_prev, series_next) = if doc.kind == crate::domain::Kind::Post {
-        let (prev, next) = repo::get_adjacent_posts(&pool, &slug).await?;
+    // Posts and projects both get prev/next within their own kind; related posts
+    // and series links stay post-only. Pages have no adjacency.
+    let (prev, next) = match doc.kind {
+        crate::domain::Kind::Post | crate::domain::Kind::Project => {
+            repo::get_adjacent_docs(&pool, &slug, doc.kind.as_str()).await?
+        }
+        _ => (None, None),
+    };
+    let (related, series_prev, series_next) = if doc.kind == crate::domain::Kind::Post {
         let related = repo::get_related_posts(&pool, &slug, 4).await?;
         let (series_prev, series_next) = repo::get_series_neighbors(&pool, &slug).await?;
-        (prev, next, related, series_prev, series_next)
+        (related, series_prev, series_next)
     } else {
-        (None, None, vec![], None, None)
+        (vec![], None, None)
     };
 
     Ok(Json(detail(
@@ -169,6 +180,9 @@ pub struct CommentOut {
 pub struct CommentIn {
     name: String,
     body: String,
+    /// Honeypot — hidden in the UI, so a non-empty value means a bot.
+    #[serde(default)]
+    website: String,
 }
 
 pub async fn list_comments(
@@ -192,9 +206,27 @@ pub async fn list_comments(
 
 pub async fn create_comment(
     State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
     Path(slug): Path<String>,
+    headers: HeaderMap,
     Json(body): Json<CommentIn>,
 ) -> Result<Json<CommentOut>, ApiError> {
+    // Honeypot filled → accept-but-drop, so the bot doesn't learn it was caught.
+    if !body.website.trim().is_empty() {
+        return Ok(Json(CommentOut {
+            id: Uuid::now_v7(),
+            name: body.name.trim().to_owned(),
+            body: body.body.trim().to_owned(),
+            date: time::OffsetDateTime::now_utc().date().to_string(),
+        }));
+    }
+    if !limiter.allow(
+        &format!("comment:{}", client_ip(&headers)),
+        10,
+        Duration::from_secs(60),
+    ) {
+        return Err(ApiError::TooManyRequests);
+    }
     // Basic validation — keep it simple, no auth required.
     if body.name.trim().is_empty() || body.body.trim().is_empty() {
         return Err(ApiError::BadRequest("name and body are required".into()));

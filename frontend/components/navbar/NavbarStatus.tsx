@@ -1,10 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { readStatusLine } from "../../lib/siteExtras";
 
-export function PolybarStatusCompact() {
+export function NavbarStatusCompact() {
   const [line, setLine] = useState("");
 
   useEffect(() => {
@@ -16,13 +15,13 @@ export function PolybarStatusCompact() {
 
   if (!line) return null;
   return (
-    <span className="nav-tray-status-compact" title={line}>
+    <span className="nav-tray-rail-cell nav-tray-status nav-tray-status-compact" title={line}>
       {line.length > 24 ? `${line.slice(0, 22)}…` : line}
     </span>
   );
 }
 
-export default function PolybarStatus() {
+export default function NavbarStatus() {
   const [line, setLine] = useState("");
 
   useEffect(() => {
@@ -32,18 +31,8 @@ export default function PolybarStatus() {
     return () => window.removeEventListener("status-line-updated", sync);
   }, []);
 
-  if (!line) {
-    return (
-      <div className="nav-tray-widget nav-tray-status nav-tray-status-empty">
-        <span className="nav-status-hint">
-          Set a line in{" "}
-          <Link href="/admin/settings" className="nav-status-link">
-            Settings
-          </Link>
-        </span>
-      </div>
-    );
-  }
+  // Configured from the admin Settings panel; render nothing until set (no inline prompt).
+  if (!line) return null;
 
   return (
     <div className="nav-tray-widget nav-tray-status" title={line}>

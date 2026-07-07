@@ -8,9 +8,22 @@ import ThemeBootScript from "../components/ThemeBootScript";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://genuine.dev";
+const description = "Writing on Rust, systems, and security.";
+
 export const metadata: Metadata = {
-  title: "genuine.dev",
-  description: "Writing on Rust, systems, and security.",
+  metadataBase: new URL(siteUrl),
+  title: { default: "genuine.dev", template: "%s · genuine.dev" },
+  description,
+  openGraph: {
+    siteName: "genuine.dev",
+    type: "website",
+    url: siteUrl,
+    title: "genuine.dev",
+    description,
+  },
+  twitter: { card: "summary", title: "genuine.dev", description },
+  alternates: { types: { "application/rss+xml": "/feed.xml" } },
 };
 
 export default function RootLayout({
@@ -19,7 +32,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link

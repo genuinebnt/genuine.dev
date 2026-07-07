@@ -206,30 +206,35 @@ pub struct AdjacentPost {
     pub title: String,
 }
 
-/// Returns (prev, next) published posts adjacent by date to the given slug.
-/// `prev` is the most recently published post before this one; `next` is the
-/// oldest published post after this one. Both are `None` if there is no neighbour.
-pub async fn get_adjacent_posts(
+/// Returns (prev, next) published documents of the same `kind`, adjacent by date
+/// to the given slug. `prev` is the most recently published before this one;
+/// `next` is the oldest published after it. Both are `None` if there is no
+/// neighbour. Scoping by kind keeps post navigation within posts and project
+/// navigation within projects.
+pub async fn get_adjacent_docs(
     pool: &PgPool,
     slug: &str,
+    kind: &str,
 ) -> Result<(Option<AdjacentPost>, Option<AdjacentPost>), AppError> {
     let prev = sqlx::query_as::<_, AdjacentPost>(
         "select slug, title from documents \
-         where status = 'published' and kind = 'post' \
+         where status = 'published' and kind = $2 \
            and published_at < (select published_at from documents where slug = $1 and status = 'published') \
          order by published_at desc limit 1",
     )
     .bind(slug)
+    .bind(kind)
     .fetch_optional(pool)
     .await?;
 
     let next = sqlx::query_as::<_, AdjacentPost>(
         "select slug, title from documents \
-         where status = 'published' and kind = 'post' \
+         where status = 'published' and kind = $2 \
            and published_at > (select published_at from documents where slug = $1 and status = 'published') \
          order by published_at asc limit 1",
     )
     .bind(slug)
+    .bind(kind)
     .fetch_optional(pool)
     .await?;
 
@@ -358,6 +363,58 @@ pub async fn insert_comment(
         body: body.to_owned(),
         created_at: now,
     })
+}
+
+/// A comment joined with its post's slug + title — for the admin moderation view.
+pub struct AdminComment {
+    pub id: Uuid,
+    pub name: String,
+    pub body: String,
+    pub created_at: OffsetDateTime,
+    pub post_slug: String,
+    pub post_title: String,
+}
+
+#[derive(sqlx::FromRow)]
+struct AdminCommentRow {
+    id: Uuid,
+    name: String,
+    body: String,
+    created_at: OffsetDateTime,
+    post_slug: String,
+    post_title: String,
+}
+
+/// Every comment across all posts, newest first.
+pub async fn list_all_comments(pool: &PgPool) -> Result<Vec<AdminComment>, AppError> {
+    let rows = sqlx::query_as::<_, AdminCommentRow>(
+        "select c.id, c.name, c.body, c.created_at, \
+                d.slug as post_slug, d.title as post_title \
+         from comments c join documents d on d.id = c.document_id \
+         order by c.created_at desc",
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .map(|r| AdminComment {
+            id: r.id,
+            name: r.name,
+            body: r.body,
+            created_at: r.created_at,
+            post_slug: r.post_slug,
+            post_title: r.post_title,
+        })
+        .collect())
+}
+
+/// Delete a comment by id (idempotent — deleting a missing id is not an error).
+pub async fn delete_comment(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
+    sqlx::query("delete from comments where id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
 }
 
 // ── Document revisions ──────────────────────────────────────────────────────────

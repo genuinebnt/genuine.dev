@@ -24,7 +24,7 @@ describe("calendar", () => {
   });
 
   it("calendarGrid pads to six weeks", () => {
-    expect(calendarGrid(2026, 6, 1)).toHaveLength(42);
+    expect(calendarGrid(2026, 6)).toHaveLength(42);
   });
 
   it("formatScheduleDisplay includes time", () => {

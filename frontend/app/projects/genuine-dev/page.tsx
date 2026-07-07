@@ -150,6 +150,15 @@ const PHASES = [
       { t: "Integration tests over compile-time SQL", p: "sqlx runtime queries + testcontainers for repo correctness. Avoids query! coupling builds to a live DB (ADR-011) while still catching broken SQL in CI." },
     ],
   },
+  {
+    num: "06", cls: "pink", title: "Launch hardening", sub: "anti-spam · moderation · real email · tiny footprint",
+    decisions: [
+      { t: "Rate limit + honeypot on public writes", p: "Comments and newsletter-subscribe are unauthenticated, so each has a per-IP fixed-window limiter (keyed off X-Forwarded-For, 429 on breach) and a hidden honeypot field — filled honeypots are accept-but-dropped so bots learn nothing." },
+      { t: "Comment moderation, not just capture", p: "Admins get /admin/comments — every comment across posts, newest first, with one-click delete. The public thread still needs no login to read or post." },
+      { t: "Env-selected SMTP mailer", p: "AppMailer::from_env() sends real mail via lettre (rustls STARTTLS) when SMTP_* is set, and falls back to logging in dev — the Mailer port stays the seam, the impl is swapped by config, not code." },
+      { t: "Low-footprint deploy", p: "opt-level=s + strip → a 6 MB API binary on a distroless (nonroot, no shell) image; memory-limited compose services and a 5-connection pool fit comfortably on a 2 vCPU / 4 GB VPS. Uploads persist on a bind-mount; Caddy fronts TLS." },
+    ],
+  },
 ];
 
 type TabId = "arch" | "render" | "content" | "frontend" | "ops";
@@ -173,6 +182,7 @@ const CONCEPTS: Record<TabId, { domain: string; name: string; desc: string }[]> 
   render: [
     { domain: "rust", name: "comrak + custom extensions", desc: "Standard markdown via comrak with a pre-processing pass for ::: directives and attributed code fences before HTML emission." },
     { domain: "perf", name: "syntect highlighting", desc: "Code fences carry language, optional filename, and highlight line ranges. Theme matches site dark palette; output cached in body_html on publish." },
+    { domain: "sysdes", name: "Mermaid + KaTeX directives", desc: ":::mermaid and :::math emit placeholder nodes server-side; DocInteractive hydrates them client-side into diagrams and typeset math, and inline $…$ in prose is rendered too — no build step, no external service." },
     { domain: "micro", name: "Directive registry", desc: "Each directive type maps to a parser + HTML emitter. Adding a block means one registry entry — not a fork of the markdown parser." },
     { domain: "sysdes", name: "Lossless round-trip", desc: "Editor stores directive source verbatim. WYSIWYG forms edit structured fields but serialize back to ::: source — the data contract never becomes HTML." },
     { domain: "rust", name: "RenderDocument use case", desc: "Orchestrates Renderer port + optional cache read. Same entry point for publish, preview, and RSS body extraction." },
@@ -183,8 +193,9 @@ const CONCEPTS: Record<TabId, { domain: string; name: string; desc: string }[]> 
     { domain: "dist", name: "Slug uniqueness", desc: "Enforced at publish via repository query. Prev/next navigation computed in ListPublished ordering — adjacent posts returned in PostDetail API response." },
     { domain: "micro", name: "Featured + topic metadata", desc: "featured flag drives home grid. topic + tags drive per-topic accent colors and writing index filters — all in jsonb metadata, no join tables for MVP." },
     { domain: "sysdes", name: "Series support", desc: "series name + part number in metadata. SeriesBanner component renders on post detail when present — editorial grouping without a separate series table." },
-    { domain: "dist", name: "Comments (public)", desc: "comments table keyed to document_id. Moderation is post-MVP; MVP stores author + body with created_at. Rendered below article prose." },
-    { domain: "sysdes", name: "Newsletter subscribers", desc: "Double-opt-in flow: subscribe → confirmation email → confirmed_at set. Port abstracts email provider; lettre for MVP." },
+    { domain: "dist", name: "Comments + moderation", desc: "comments table keyed to document_id, posted without login (rate-limited + honeypot). Admins moderate at /admin/comments — every comment newest-first with one-click delete." },
+    { domain: "sysdes", name: "Newsletter subscribers", desc: "Double-opt-in flow: subscribe → confirmation email → confirmed_at set. The Mailer port sends via real SMTP (lettre) when configured, else logs in dev." },
+    { domain: "micro", name: "Series & tag pages", desc: "Series (name+part) and tags live in jsonb metadata — grouped client-side into /series and /tags landing pages with no extra tables. Posts show a Part N/total pill and a series banner." },
   ],
   frontend: [
     { domain: "micro", name: "Panel shell layouts", desc: "Writing, post, projects, about/now/uses use full-viewport two-column shells — sidebar rail + scrollable body — matching ui-ux-mockup.html." },
@@ -192,10 +203,14 @@ const CONCEPTS: Record<TabId, { domain: string; name: string; desc: string }[]> 
     { domain: "rust", name: "TipTap directive nodes", desc: "Custom TipTap extensions for each directive type. Toolbar inserts ::: templates; sidebar forms edit structured fields on selected blocks." },
     { domain: "perf", name: "CSS-variable theming", desc: "Five presets in SCSS maps. Per-page overrides + per-topic accents via data attributes. No runtime CSS-in-JS — zero hydration cost for theme." },
     { domain: "micro", name: "Cmd-K palette", desc: "Grouped search across posts, projects, and actions. Topic dot colors per result. Keyboard nav with ↑↓/↵/esc — opens via nav badge or keyboard shortcut." },
-    { domain: "sysdes", name: "Reading progress bar", desc: "Fixed accent bar tracks scroll within panel scroll containers (not window) — GPU transform with rAF smoothing." },
+    { domain: "sysdes", name: "Reading progress + nested TOC", desc: "Fixed accent bar tracks scroll within the panel container (not window); the post rail builds a nested TOC (h3s under their h2) with scroll-spy from the rendered headings." },
+    { domain: "micro", name: "Reader controls FAB", desc: "A collapsible speed-dial on posts sets reading width (narrow/wide) and focus mode, plus an inline Edit for admins — persisted to localStorage and mirrored as ⌘K actions." },
+    { domain: "rust", name: "Code-block line numbers", desc: "The TipTap editor renders a ProseMirror node view with a pinned line-number gutter beside a horizontally-scrolling code area, coexisting with lowlight highlighting." },
   ],
   ops: [
-    { domain: "cloud", name: "VPS + Docker Compose", desc: "MVP target: single VPS with compose stack — Postgres, Rust API, Next.js. NotiQ showcases multi-service ECS; this site showcases operational simplicity." },
+    { domain: "cloud", name: "VPS + Docker Compose", desc: "One small VPS with a compose stack — Postgres, Rust API, Next.js, Caddy (auto-TLS). NotiQ showcases multi-service ECS; this site showcases operational simplicity." },
+    { domain: "cloud", name: "Distroless, tiny footprint", desc: "opt-level=s + strip → a 6 MB API binary on a distroless nonroot image (no shell); memory-limited services and a 5-connection pool run comfortably on 2 vCPU / 4 GB." },
+    { domain: "dist", name: "Anti-spam on public writes", desc: "Per-IP fixed-window rate limiting (X-Forwarded-For, 429 on breach) plus a hidden honeypot on the comment and subscribe forms — accept-but-drop, no captcha." },
     { domain: "cloud", name: "sqlx migrations", desc: "Versioned migrations in /migrations. Applied at startup via refinery or sqlx migrate. Schema changes require a migration — no manual console edits." },
     { domain: "cloud", name: "figment config", desc: "Typed Config: defaults → file → env. DATABASE_URL, JWT_SECRET, media path — all validated on boot. Fail fast on misconfiguration." },
     { domain: "dist", name: "tracing + structured logs", desc: "tracing spans per request and use case. JSON logs in production; pretty logs in dev. Error mapping at web edge preserves internal detail in logs only." },
@@ -210,7 +225,8 @@ const COVERAGE = [
   { svc: "Docker Compose", impl: "Postgres + API + frontend on one VPS. env file for secrets. Health-checked startup order." },
   { svc: "JWT admin auth", impl: "Argon2 passphrase hash. Short-lived tokens. Admin-only mutating routes. Public reads unauthenticated." },
   { svc: "RSS + sitemap", impl: "Generated from published documents. /feed.xml and /sitemap.xml at web edge — no build-step file generation." },
-  { svc: "Newsletter (lettre)", impl: "Double-opt-in subscribers. EmailProvider port with lettre impl now; SES/SendGrid swap later." },
+  { svc: "Newsletter (SMTP)", impl: "Double-opt-in subscribers. Mailer port sends via lettre SMTP when SMTP_* is set, else logs — swap providers by config, not code." },
+  { svc: "Comment moderation", impl: "Public thread (no login) with per-IP rate limit + honeypot; admins delete from /admin/comments." },
   { svc: "Theme system", impl: "SCSS token maps, inline boot script, admin theme settings, per-page overrides, per-topic post accents." },
   { svc: "Search / Cmd-K", impl: "Postgres FTS for MVP. SearchBackend port defined — Meilisearch as planned second impl." },
   { svc: "GitHub Actions CI", impl: "fmt + clippy + test on every push. testcontainers for repo integration tests — no live DB required for compile." },
@@ -225,8 +241,8 @@ const STACK = [
   { crate: "argon2 + jsonwebtoken", role: "admin auth — hash + JWT issue/verify" },
   { crate: "thiserror + tracing", role: "typed errors per layer, structured spans" },
   { crate: "testcontainers", role: "Postgres in integration tests for repos" },
-  { crate: "lettre", role: "newsletter email — MVP provider" },
-  { crate: "Next.js 15", role: "App Router SSR, admin pages, API client" },
+  { crate: "lettre", role: "newsletter email over SMTP (rustls)" },
+  { crate: "Next.js 16", role: "App Router SSR, admin pages, API client" },
   { crate: "React + TipTap", role: "WYSIWYG editor, directive node extensions" },
   { crate: "SCSS modules", role: "NotiQ design tokens, panel layouts, themes" },
   { crate: "TypeScript", role: "typed API client, admin forms, Cmd-K palette" },
