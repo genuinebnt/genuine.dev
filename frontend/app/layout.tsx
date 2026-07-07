@@ -7,6 +7,7 @@ import ThemeRoute from "../components/ThemeRoute";
 import ThemeBootScript from "../components/ThemeBootScript";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
+import Analytics from "../components/Analytics";
 
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://genuine.dev";
 const description = "Writing on Rust, systems, and security.";
@@ -48,6 +49,7 @@ export default function RootLayout({
         <AppChrome>{children}</AppChrome>
         <CommandPalette />
         <KeyboardShortcuts />
+        <Analytics />
       </body>
     </html>
   );

@@ -189,6 +189,26 @@ erDiagram
         jsonb metadata "snapshot"
         timestamptz created_at
     }
+    request_logs {
+        bigserial id PK
+        timestamptz occurred_at
+        text method
+        text path
+        smallint status
+        int latency_ms
+        text ip_masked "coarsened, not identifying"
+    }
+    page_views {
+        bigserial id PK
+        timestamptz occurred_at
+        text path
+        text referrer_class
+        text referrer_host
+        text device
+        text country
+        text visitor_hash "daily, non-identifying"
+        int read_ms
+    }
 ```
 
 `users` is the single-owner admin (Phase 2.5). `subscribers` powers the MVP

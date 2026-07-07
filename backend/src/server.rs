@@ -45,6 +45,11 @@ pub async fn run() -> Result<(), BoxError> {
 fn build_router(state: AppState, upload_dir: String) -> Router {
     crate::api::router()
         .nest_service("/uploads", ServeDir::new(upload_dir))
+        // First-party request metrics for the analytics dashboard (off the hot path).
+        .layer(axum::middleware::from_fn_with_state(
+            state.request_log.clone(),
+            crate::infra::analytics::capture,
+        ))
         .layer(TraceLayer::new_for_http())
         // Dev: allow the frontend dev server. Tighten for production.
         .layer(CorsLayer::permissive())
@@ -64,6 +69,7 @@ async fn seed_dev_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
     {
         crate::infra::seed::seed_if_empty(pool).await?;
         crate::infra::seed::seed_missing(pool).await?;
+        crate::infra::seed_analytics::seed_if_empty(pool).await?;
     }
     Ok(())
 }

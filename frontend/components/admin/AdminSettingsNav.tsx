@@ -3,10 +3,10 @@
 import Link from "next/link";
 import AdminLogout from "../AdminLogout";
 
-export type AdminSettingsSection = "theme" | "settings" | "navbar";
+export type AdminSettingsSection = "theme" | "settings" | "navbar" | "analytics";
 
 const SITE_LINKS: {
-  id: AdminSettingsSection | "analytics";
+  id: AdminSettingsSection;
   href?: string;
   icon: string;
   label: string;
@@ -15,7 +15,7 @@ const SITE_LINKS: {
   { id: "theme", href: "/admin/settings/theme", icon: "◑", label: "Theme" },
   { id: "settings", href: "/admin/settings", icon: "⚙", label: "Settings" },
   { id: "navbar", href: "/admin/settings/navbar", icon: "◆", label: "Navbar" },
-  { id: "analytics", icon: "↗", label: "Analytics", disabled: true },
+  { id: "analytics", href: "/admin/settings/analytics", icon: "↗", label: "Analytics" },
 ];
 
 function itemClass(active: boolean, extra?: string) {

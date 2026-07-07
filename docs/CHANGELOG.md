@@ -6,6 +6,46 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-07 — Fix: article reading-width flash (FOUC)
+
+- Articles briefly rendered at the default column width then snapped to the reader's
+  saved width. Moved the reading width/focus application into the pre-paint boot
+  script (`lib/theme.ts`, alongside the theme boot), so `data-prose-width` is set on
+  `<html>` before first paint — no more wide→narrow jump.
+
+## 2026-07-07 — Analytics dashboard (first-party, Datadog-style) [branch `feat/analytics-dashboard`]
+
+A full observability-style analytics dashboard over first-party data — no third-party
+tracker. Built in phases:
+- **Capture (migration 0007).** `request_logs` — server metrics recorded by an axum
+  middleware off the request hot path (a background writer task; masked IPs, 90-day
+  retention). `page_views` — first-party page-view beacons the frontend posts on
+  page-hide (`components/Analytics.tsx` → `POST /api/analytics/collect`), enriched
+  server-side with referrer class, device (from UA), and a non-identifying daily
+  visitor hash. No IP is stored for page views. Dev seed generates ~60 days of
+  representative data (`infra/seed_analytics.rs`, debug-only).
+- **Query API (JWT-guarded).** `/api/admin/analytics` assembles the dashboard payload
+  (stat cards with deltas + sparklines, status-code timeseries, top paths, traffic
+  heatmap, new-vs-returning, top content with read-time + trend, sources, devices,
+  referrers, countries) honoring range + compare params; `/logs` (filterable tail);
+  `/health` (real component status). Infra widgets are derived from real request logs
+  (p95 via `percentile_cont`, error rate, uptime), not decorative gauges.
+- **Dashboard UI** at `/admin/settings/analytics` (Analytics nav card enabled): the
+  toolbar, window/range + compare controls, and three tabs (Overview / Content / Logs)
+  styled to the mockup.
+- **Interactions.** Live-tailing logs; a **+Widget** catalog (Top Referrers/Countries,
+  New vs Returning) with a per-widget **⋯ menu** (Remove + **iOS-style discrete size
+  presets** — each widget only offers the sizes that fit its content, no free resize);
+  an **Auto-arrange** button; **drag-to-rearrange** with vertical auto-compaction; and
+  **drag-to-zoom** on the status chart. Built on **react-grid-layout 2.x** (the
+  React-19-ready rewrite that drops `findDOMNode`); layout persists to localStorage.
+  Charts/heatmap scale to fill their tile; data tables scroll; the grid measures the
+  full container width (no right gap). Distribution widgets (sources / devices /
+  countries) render as **donut charts with hover** (label + % in the centre) and toggle
+  to a **list** view; both fold a long tail into an "Others" bucket.
+- **Status strip** shows the real stack (API, Postgres via `select 1`, mailer config),
+  not the mockup's fictional CDN/job-queue.
+
 ## 2026-07-07 — Series tab, list-page consistency, navbar polish
 
 - **Series is a top-nav tab** next to Articles/Projects/About (`Nav.tsx`); the

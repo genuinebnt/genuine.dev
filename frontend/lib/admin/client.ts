@@ -10,7 +10,7 @@ import type {
   SaveReq,
 } from "./types";
 
-async function authed(path: string, opts: RequestInit = {}): Promise<Response> {
+export async function authed(path: string, opts: RequestInit = {}): Promise<Response> {
   const headers: Record<string, string> = {
     authorization: `Bearer ${getToken() ?? ""}`,
   };

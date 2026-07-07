@@ -1,5 +1,6 @@
 //! Outbound adapters (implement the application's ports against real systems).
 
+pub mod analytics;
 pub mod auth;
 pub mod db;
 pub mod mailer;
@@ -9,5 +10,7 @@ pub mod render;
 pub mod repo;
 pub mod scheduler;
 pub mod seed;
+#[cfg(debug_assertions)]
+pub mod seed_analytics;
 pub mod storage;
 pub mod subscribers;

@@ -28,6 +28,12 @@ const SECTIONS = [
     title: "Navbar",
     description: "Nav widgets — clock, timers, appearance toggle, search, and tray order.",
   },
+  {
+    href: "/admin/settings/analytics",
+    icon: "↗",
+    title: "Analytics",
+    description: "First-party traffic dashboard — requests, top content, sources, devices, logs.",
+  },
 ] as const;
 
 const TZ_OPTIONS = [
@@ -137,13 +143,6 @@ export default function AdminSettingsPage() {
             <span className="ts-settings-card-desc">{section.description}</span>
           </Link>
         ))}
-        <div className="ts-settings-card ts-settings-card-disabled">
-          <span className="ts-settings-card-icon" aria-hidden>
-            ↗
-          </span>
-          <span className="ts-settings-card-title">Analytics</span>
-          <span className="ts-settings-card-desc">Visitor stats and newsletter metrics — coming soon.</span>
-        </div>
       </div>
     </AdminSettingsShell>
   );

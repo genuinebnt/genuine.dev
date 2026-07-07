@@ -564,3 +564,286 @@ pub async fn get_revision(
     .await?;
     Ok(row.map(Revision::from))
 }
+
+// ── Analytics ───────────────────────────────────────────────────────────────────
+
+/// Record a first-party page view (from the frontend beacon). No IP is stored;
+/// `visitor_hash` is a non-identifying daily bucket for new-vs-returning.
+pub async fn insert_page_view(
+    pool: &PgPool,
+    path: &str,
+    referrer_class: &str,
+    referrer_host: Option<&str>,
+    device: &str,
+    visitor_hash: &str,
+    read_ms: Option<i32>,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "insert into page_views \
+         (path, referrer_class, referrer_host, device, visitor_hash, read_ms) \
+         values ($1, $2, $3, $4, $5, $6)",
+    )
+    .bind(path)
+    .bind(referrer_class)
+    .bind(referrer_host)
+    .bind(device)
+    .bind(visitor_hash)
+    .bind(read_ms)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// Aggregate request metrics over a window (infra stat cards).
+#[derive(sqlx::FromRow)]
+pub struct RequestMetrics {
+    pub count: i64,
+    pub error_count: i64,
+    pub server_error_count: i64,
+    pub p95_ms: f64,
+    pub avg_latency: f64,
+}
+
+pub async fn request_metrics(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+) -> Result<RequestMetrics, AppError> {
+    let row = sqlx::query_as::<_, RequestMetrics>(
+        "select \
+            count(*)::int8 as count, \
+            count(*) filter (where status >= 400)::int8 as error_count, \
+            count(*) filter (where status >= 500)::int8 as server_error_count, \
+            coalesce(percentile_cont(0.95) within group (order by latency_ms), 0)::float8 as p95_ms, \
+            coalesce(avg(latency_ms), 0)::float8 as avg_latency \
+         from request_logs where occurred_at >= $1 and occurred_at < $2",
+    )
+    .bind(start)
+    .bind(end)
+    .fetch_one(pool)
+    .await?;
+    Ok(row)
+}
+
+/// Per-bucket request counts by status class (+ avg latency) for the stacked chart
+/// and the card sparklines. `trunc` is a `date_trunc` unit: `hour` or `day`.
+#[derive(sqlx::FromRow)]
+pub struct StatusBucket {
+    pub bucket: OffsetDateTime,
+    pub s2: i64,
+    pub s3: i64,
+    pub s4: i64,
+    pub s5: i64,
+    pub avg_latency: f64,
+}
+
+pub async fn status_timeseries(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+    trunc: &str,
+) -> Result<Vec<StatusBucket>, AppError> {
+    let rows = sqlx::query_as::<_, StatusBucket>(
+        "select date_trunc($3, occurred_at) as bucket, \
+            count(*) filter (where status >= 200 and status < 300)::int8 as s2, \
+            count(*) filter (where status >= 300 and status < 400)::int8 as s3, \
+            count(*) filter (where status >= 400 and status < 500)::int8 as s4, \
+            count(*) filter (where status >= 500)::int8 as s5, \
+            coalesce(avg(latency_ms), 0)::float8 as avg_latency \
+         from request_logs where occurred_at >= $1 and occurred_at < $2 \
+         group by 1 order by 1",
+    )
+    .bind(start)
+    .bind(end)
+    .bind(trunc)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// Page-view counts grouped by a single text column, most first. Used for top
+/// paths / sources / devices / countries / referrers.
+async fn page_view_breakdown(
+    pool: &PgPool,
+    column: &str,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+    limit: i64,
+) -> Result<Vec<(String, i64)>, AppError> {
+    // `column` is a fixed internal identifier (never user input), safe to interpolate.
+    let sql = format!(
+        "select {column} as label, count(*)::int8 as views from page_views \
+         where occurred_at >= $1 and occurred_at < $2 and {column} is not null \
+         group by 1 order by views desc limit $3"
+    );
+    let rows = sqlx::query_as::<_, (String, i64)>(&sql)
+        .bind(start)
+        .bind(end)
+        .bind(limit)
+        .fetch_all(pool)
+        .await?;
+    Ok(rows)
+}
+
+pub async fn top_paths(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+    limit: i64,
+) -> Result<Vec<(String, i64)>, AppError> {
+    page_view_breakdown(pool, "path", start, end, limit).await
+}
+
+pub async fn traffic_sources(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+) -> Result<Vec<(String, i64)>, AppError> {
+    page_view_breakdown(pool, "referrer_class", start, end, 8).await
+}
+
+pub async fn device_breakdown(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+) -> Result<Vec<(String, i64)>, AppError> {
+    page_view_breakdown(pool, "device", start, end, 5).await
+}
+
+pub async fn top_countries(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+) -> Result<Vec<(String, i64)>, AppError> {
+    page_view_breakdown(pool, "country", start, end, 8).await
+}
+
+pub async fn top_referrers(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+) -> Result<Vec<(String, i64)>, AppError> {
+    page_view_breakdown(pool, "referrer_host", start, end, 6).await
+}
+
+/// Content pages with views + average read time, most-viewed first.
+#[derive(sqlx::FromRow)]
+pub struct ContentStat {
+    pub path: String,
+    pub views: i64,
+    pub avg_read_ms: f64,
+}
+
+pub async fn top_content(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+    limit: i64,
+) -> Result<Vec<ContentStat>, AppError> {
+    let rows = sqlx::query_as::<_, ContentStat>(
+        "select path, count(*)::int8 as views, coalesce(avg(read_ms), 0)::float8 as avg_read_ms \
+         from page_views where occurred_at >= $1 and occurred_at < $2 \
+         group by path order by views desc limit $3",
+    )
+    .bind(start)
+    .bind(end)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// Path → view count over a window (used to compute per-path trend vs a prior window).
+pub async fn path_view_counts(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+) -> Result<Vec<(String, i64)>, AppError> {
+    let rows = sqlx::query_as::<_, (String, i64)>(
+        "select path, count(*)::int8 from page_views \
+         where occurred_at >= $1 and occurred_at < $2 group by path",
+    )
+    .bind(start)
+    .bind(end)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// (new, returning) visitor counts: returning = seen more than once in the window.
+pub async fn new_vs_returning(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+) -> Result<(i64, i64), AppError> {
+    let row = sqlx::query_as::<_, (i64, i64)>(
+        "select \
+            count(*) filter (where views = 1)::int8, \
+            count(*) filter (where views > 1)::int8 \
+         from (select visitor_hash, count(*) as views from page_views \
+               where occurred_at >= $1 and occurred_at < $2 and visitor_hash is not null \
+               group by visitor_hash) t",
+    )
+    .bind(start)
+    .bind(end)
+    .fetch_one(pool)
+    .await?;
+    Ok(row)
+}
+
+/// Visits per (day-of-week, hour) for the traffic heatmap. `dow` is 0=Sunday.
+pub async fn traffic_heatmap(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+) -> Result<Vec<(i32, i32, i64)>, AppError> {
+    let rows = sqlx::query_as::<_, (i32, i32, i64)>(
+        "select extract(dow from occurred_at)::int4 as dow, \
+                extract(hour from occurred_at)::int4 as hour, \
+                count(*)::int8 as views \
+         from page_views where occurred_at >= $1 and occurred_at < $2 group by 1, 2",
+    )
+    .bind(start)
+    .bind(end)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// Recent request log rows for the Logs tab (newest first), within the window.
+#[derive(sqlx::FromRow)]
+pub struct LogRow {
+    pub occurred_at: OffsetDateTime,
+    pub method: String,
+    pub path: String,
+    pub status: i16,
+    pub latency_ms: i32,
+    pub ip_masked: Option<String>,
+}
+
+pub async fn recent_logs(
+    pool: &PgPool,
+    start: OffsetDateTime,
+    end: OffsetDateTime,
+    limit: i64,
+) -> Result<Vec<LogRow>, AppError> {
+    let rows = sqlx::query_as::<_, LogRow>(
+        "select occurred_at, method, path, status, latency_ms, ip_masked \
+         from request_logs where occurred_at >= $1 and occurred_at < $2 \
+         order by occurred_at desc limit $3",
+    )
+    .bind(start)
+    .bind(end)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// Cheap liveness probe for the status strip.
+pub async fn ping(pool: &PgPool) -> bool {
+    sqlx::query_scalar::<_, i32>("select 1")
+        .fetch_one(pool)
+        .await
+        .is_ok()
+}

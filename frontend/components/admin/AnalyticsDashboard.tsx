@@ -1,0 +1,733 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import GridLayout, {
+  verticalCompactor,
+  type Layout,
+  type LayoutItem,
+} from "react-grid-layout";
+import "react-grid-layout/css/styles.css";
+import {
+  getAnalytics,
+  getAnalyticsHealth,
+  getAnalyticsLogs,
+  type Card,
+  type CompareMode,
+  type ContentRow,
+  type Dashboard,
+  type Health,
+  type Heatmap,
+  type LogRow,
+  type Portion,
+  type Ranked,
+  type StatusPoint,
+} from "../../lib/admin/analytics";
+
+const RANGES = ["1h", "6h", "1d", "7d", "30d", "90d"] as const;
+const COMPARES: { value: CompareMode; label: string }[] = [
+  { value: "prev_period", label: "compare: previous period" },
+  { value: "prev_week", label: "compare: previous week" },
+  { value: "prev_month", label: "compare: previous month" },
+  { value: "yoy", label: "compare: year over year" },
+  { value: "none", label: "compare: none" },
+];
+const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const STATUS_CHIPS = ["2xx", "3xx", "4xx", "5xx"] as const;
+
+type Tab = "overview" | "content" | "logs";
+type GridTab = "overview" | "content";
+type WId =
+  | "status" | "toppaths" | "heatmap" | "newret"
+  | "topcontent" | "sources" | "devices" | "referrers" | "countries";
+
+const WMETA: Record<WId, { tab: GridTab; title: string; query: string }> = {
+  status: { tab: "overview", title: "REQUESTS BY STATUS CODE", query: "sum:requests{service:blog} by {status_class}.as_count()" },
+  toppaths: { tab: "overview", title: "TOP PATHS", query: "top(sum:requests{*} by {path}, 5, 'sum')" },
+  heatmap: { tab: "overview", title: "TRAFFIC BY HOUR", query: "sum:visitors{*} by {dow, hour} — UTC" },
+  newret: { tab: "overview", title: "NEW VS RETURNING", query: "sum:visitors{*} by {visitor_type}" },
+  topcontent: { tab: "content", title: "TOP CONTENT", query: "top(sum:visitors{*} by {path}, 10) · avg:read_time{*}" },
+  sources: { tab: "content", title: "TRAFFIC SOURCES", query: "sum:visitors{*} by {referrer_class}" },
+  devices: { tab: "content", title: "DEVICES", query: "sum:visitors{*} by {device_type}" },
+  referrers: { tab: "content", title: "TOP REFERRERS", query: "top(sum:visitors{referrer:*} by {referrer_domain}, 6)" },
+  countries: { tab: "content", title: "TOP COUNTRIES", query: "sum:visitors{*} by {country}" },
+};
+const CATALOG: WId[] = ["newret", "referrers", "countries"];
+// Widgets that support a donut ⇄ list view toggle.
+const DIST = new Set<WId>(["sources", "devices", "countries"]);
+
+// iOS-style: each widget offers only the sizes that make sense for its content
+// (no free resize). First entry is the default. Heights are chosen to fit content.
+type WSize = { label: string; w: number; h: number };
+const SIZES: Record<WId, WSize[]> = {
+  status: [{ label: "Wide", w: 3, h: 5 }, { label: "Full", w: 4, h: 6 }, { label: "Half", w: 2, h: 5 }],
+  toppaths: [{ label: "Tall", w: 1, h: 5 }, { label: "Wide", w: 2, h: 5 }],
+  heatmap: [{ label: "Full", w: 4, h: 6 }, { label: "Half", w: 2, h: 6 }],
+  newret: [{ label: "Small", w: 1, h: 4 }, { label: "Wide", w: 2, h: 4 }],
+  topcontent: [{ label: "Full", w: 4, h: 8 }, { label: "Half", w: 2, h: 8 }],
+  sources: [{ label: "Small", w: 1, h: 5 }, { label: "Wide", w: 2, h: 5 }],
+  devices: [{ label: "Small", w: 1, h: 4 }, { label: "Wide", w: 2, h: 4 }],
+  referrers: [{ label: "Small", w: 1, h: 4 }, { label: "Wide", w: 2, h: 4 }],
+  countries: [{ label: "Small", w: 1, h: 5 }, { label: "Wide", w: 2, h: 5 }],
+};
+
+const DEFAULT_LAYOUTS: Record<GridTab, LayoutItem[]> = {
+  overview: [
+    { i: "status", x: 0, y: 0, w: 3, h: 5, minW: 2, minH: 4 },
+    { i: "toppaths", x: 3, y: 0, w: 1, h: 5, minW: 1, minH: 3 },
+    { i: "heatmap", x: 0, y: 5, w: 4, h: 6, minW: 2, minH: 5 },
+  ],
+  content: [
+    { i: "topcontent", x: 0, y: 0, w: 4, h: 8, minW: 2, minH: 4 },
+    { i: "sources", x: 0, y: 8, w: 2, h: 5, minW: 1, minH: 3 },
+    { i: "devices", x: 2, y: 8, w: 2, h: 4, minW: 1, minH: 3 },
+  ],
+};
+const CATALOG_ITEM: Record<WId, LayoutItem> = {
+  newret: { i: "newret", x: 3, y: 99, w: 1, h: 5, minW: 1, minH: 4 },
+  referrers: { i: "referrers", x: 0, y: 99, w: 2, h: 4, minW: 1, minH: 3 },
+  countries: { i: "countries", x: 2, y: 99, w: 2, h: 4, minW: 1, minH: 3 },
+  status: DEFAULT_LAYOUTS.overview[0],
+  toppaths: DEFAULT_LAYOUTS.overview[1],
+  heatmap: DEFAULT_LAYOUTS.overview[2],
+  topcontent: DEFAULT_LAYOUTS.content[0],
+  sources: DEFAULT_LAYOUTS.content[1],
+  devices: DEFAULT_LAYOUTS.content[2],
+};
+const LAYOUT_KEY = "analyticsLayoutV2";
+
+function loadLayouts(): Record<GridTab, LayoutItem[]> {
+  if (typeof window === "undefined") return DEFAULT_LAYOUTS;
+  try {
+    const raw = localStorage.getItem(LAYOUT_KEY);
+    if (!raw) return DEFAULT_LAYOUTS;
+    const parsed = JSON.parse(raw) as Partial<Record<GridTab, LayoutItem[]>>;
+    const pick = (tab: GridTab) =>
+      Array.isArray(parsed[tab]) && parsed[tab]!.length ? parsed[tab]! : DEFAULT_LAYOUTS[tab];
+    return { overview: pick("overview"), content: pick("content") };
+  } catch {
+    return DEFAULT_LAYOUTS;
+  }
+}
+
+function fmt(value: number, decimals: number): string {
+  return value.toLocaleString(undefined, {
+    minimumFractionDigits: decimals,
+    maximumFractionDigits: decimals,
+  });
+}
+
+export default function AnalyticsDashboard({ initialTab = "overview" }: { initialTab?: Tab }) {
+  const [range, setRange] = useState("30d");
+  const [compare, setCompare] = useState<CompareMode>("prev_period");
+  const [custom, setCustom] = useState<{ from: string; to: string } | null>(null);
+  const [customOpen, setCustomOpen] = useState(false);
+  const [draftFrom, setDraftFrom] = useState("");
+  const [draftTo, setDraftTo] = useState("");
+
+  const [tab, setTab] = useState<Tab>(initialTab);
+  const [data, setData] = useState<Dashboard | null>(null);
+  const [health, setHealth] = useState<Health | null>(null);
+  const [logs, setLogs] = useState<LogRow[] | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [ago, setAgo] = useState(0);
+
+  const [layouts, setLayouts] = useState<Record<GridTab, LayoutItem[]>>(DEFAULT_LAYOUTS);
+  const [addOpen, setAddOpen] = useState(false);
+  const [menuFor, setMenuFor] = useState<WId | null>(null);
+  const [distView, setDistView] = useState<Record<string, "donut" | "list">>({});
+  const editingRef = useRef(false);
+  const roRef = useRef<ResizeObserver | null>(null);
+  const [width, setWidth] = useState(0);
+
+  // Callback ref: measures whenever the grid container mounts (which only happens
+  // after data loads), so the grid always gets the real container width.
+  const setContainer = useCallback((el: HTMLDivElement | null) => {
+    roRef.current?.disconnect();
+    if (!el) return;
+    setWidth(el.clientWidth);
+    const ro = new ResizeObserver(() => setWidth(el.clientWidth));
+    ro.observe(el);
+    roRef.current = ro;
+  }, []);
+
+  useEffect(() => setLayouts(loadLayouts()), []);
+  const persist = useCallback((next: Record<GridTab, LayoutItem[]>) => {
+    setLayouts(next);
+    try {
+      localStorage.setItem(LAYOUT_KEY, JSON.stringify(next));
+    } catch {
+      /* ignore quota */
+    }
+  }, []);
+
+  const params = useMemo(
+    () => (custom ? { from: custom.from, to: custom.to, compare } : { range, compare }),
+    [custom, range, compare],
+  );
+
+  useEffect(() => {
+    let live = true;
+    getAnalytics(params)
+      .then((d) => live && (setData(d), setError(null)))
+      .catch((e) => live && setError(String(e)));
+    return () => { live = false; };
+  }, [params]);
+
+  useEffect(() => {
+    let live = true;
+    const load = () => getAnalyticsHealth().then((h) => live && (setHealth(h), setAgo(0))).catch(() => {});
+    load();
+    const poll = setInterval(load, 12000);
+    const tick = setInterval(() => live && setAgo((s) => s + 1), 1000);
+    return () => { live = false; clearInterval(poll); clearInterval(tick); };
+  }, []);
+
+  useEffect(() => {
+    if (tab !== "logs") return;
+    let live = true;
+    const load = () => getAnalyticsLogs({ ...params, limit: 100 }).then((l) => live && setLogs(l)).catch(() => {});
+    load();
+    const poll = setInterval(load, 5000);
+    return () => { live = false; clearInterval(poll); };
+  }, [tab, params]);
+
+  const pickRange = useCallback((r: string) => {
+    setCustom(null);
+    setCustomOpen(false);
+    setRange(r);
+  }, []);
+
+  function applyCustom() {
+    if (draftFrom && draftTo) {
+      setCustom({ from: draftFrom, to: draftTo });
+      setRange("custom");
+    }
+    setCustomOpen(false);
+  }
+  function zoomTo(from: string, to: string) {
+    setCustom({ from, to });
+    setRange("custom");
+  }
+
+  function onLayoutChange(next: Layout) {
+    if (tab === "logs") return;
+    const key = tab as GridTab;
+    // Ignore RGL's initial synthetic call; only persist real drag/resize edits.
+    if (!editingRef.current) return;
+    editingRef.current = false;
+    persist({ ...layouts, [key]: [...next] });
+  }
+
+  function removeWidget(id: WId) {
+    const key = WMETA[id].tab;
+    persist({ ...layouts, [key]: layouts[key].filter((it) => it.i !== id) });
+    setMenuFor(null);
+  }
+  function resizeWidget(id: WId, w: number, h: number) {
+    const key = WMETA[id].tab;
+    editingRef.current = true; // let compaction persist through onLayoutChange
+    persist({ ...layouts, [key]: layouts[key].map((it) => (it.i === id ? { ...it, w, h } : it)) });
+    setMenuFor(null);
+  }
+  function addWidget(id: WId) {
+    const key = WMETA[id].tab;
+    if (!layouts[key].some((it) => it.i === id)) {
+      persist({ ...layouts, [key]: [...layouts[key], { ...CATALOG_ITEM[id], y: 99 }] });
+    }
+    setAddOpen(false);
+  }
+
+  if (error) {
+    return (<><div className="ts-page-title">Analytics</div><div className="dd-error">Couldn’t load analytics — {error}</div></>);
+  }
+  if (!data) {
+    return (<><div className="ts-page-title">Analytics</div><div className="dd-loading">Loading dashboard…</div></>);
+  }
+
+  const currentTab: GridTab | null = tab === "logs" ? null : (tab as GridTab);
+  const available = CATALOG.filter(
+    (id) => currentTab && WMETA[id].tab === currentTab && !layouts[currentTab].some((it) => it.i === id),
+  );
+
+  const renderBody = (id: WId) => {
+    switch (id) {
+      case "status": return (<><StatusChart series={data.status_series} onZoom={zoomTo} /><Legend /></>);
+      case "toppaths": return <RankedList rows={data.top_paths} />;
+      case "heatmap": return <HeatmapView heatmap={data.heatmap} />;
+      case "newret": return <NewReturning rows={data.new_returning} />;
+      case "topcontent": return <ContentTable rows={data.top_content} />;
+      case "sources": return <Distribution rows={data.sources} view={distView.sources ?? "donut"} />;
+      case "devices": return <Distribution rows={data.devices} view={distView.devices ?? "donut"} />;
+      case "referrers": return <RankedList rows={data.referrers} />;
+      case "countries": return <Distribution rows={data.countries} view={distView.countries ?? "donut"} />;
+    }
+  };
+
+  return (
+    <div className="dd-root" onClick={() => { if (menuFor) setMenuFor(null); if (addOpen) setAddOpen(false); }}>
+      <div className="dd-toolbar">
+        <span className="dd-tag">service<b>:</b>blog</span>
+        <span className="dd-tag">env<b>:</b>prod</span>
+        <span className="dd-tag">region<b>:</b>*</span>
+        <div className="dd-spacer" />
+        <div className="dd-live" style={(health?.components.every((c) => c.ok) ?? true) ? undefined : { color: "var(--warn)" }}>
+          <span className="dd-live-dot" /> Live · {ago}s ago
+        </div>
+        {currentTab && (
+          <button type="button" className="dd-btn" title="Reset widgets to a tidy default layout" onClick={(e) => { e.stopPropagation(); persist(DEFAULT_LAYOUTS); }}>⤢ Auto-arrange</button>
+        )}
+        {currentTab && (
+          <div className="dd-addw-wrap" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="dd-btn dd-primary" onClick={() => setAddOpen((o) => !o)}>+ Widget</button>
+            {addOpen && (
+              <div className="dd-addw-pop dd-open">
+                <div className="dd-addw-head">Add widget</div>
+                {available.length === 0 && <div className="dd-addw-empty">All widgets are on this tab.</div>}
+                {available.map((id) => (
+                  <div className="dd-addw-item" key={id}>
+                    <div>
+                      <div className="dd-addw-name">{WMETA[id].title.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase())}</div>
+                      <div className="dd-addw-sub">{WMETA[id].tab} tab</div>
+                    </div>
+                    <button type="button" className="dd-addw-btn" onClick={() => addWidget(id)}>+ Add</button>
+                  </div>
+                ))}
+                <div className="dd-addw-reset" onClick={() => { persist(DEFAULT_LAYOUTS); setAddOpen(false); }}>↺ Reset layout</div>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="dd-window-bar">
+        <div className="dd-window-main">
+          <span className="dd-window-icon" aria-hidden>◷</span>
+          <span className="dd-window-label">{data.window.label}</span>
+          <span className="dd-window-days">{data.window.days}</span>
+          {custom && (<span className="dd-zoom-chip">zoomed<span className="dd-zoom-chip-x" onClick={() => pickRange("30d")}>✕</span></span>)}
+        </div>
+        {data.window.compare_label && <span className="dd-window-compare">{data.window.compare_label}</span>}
+        <div className="dd-spacer" />
+        <select className="dd-compare-select" value={compare} onChange={(e) => setCompare(e.target.value as CompareMode)}>
+          {COMPARES.map((c) => (<option key={c.value} value={c.value}>{c.label}</option>))}
+        </select>
+        <div className="dd-time-group">
+          {RANGES.map((r) => (
+            <button key={r} type="button" className={`dd-time-btn${range === r && !custom ? " dd-sel" : ""}`} onClick={() => pickRange(r)}>{r}</button>
+          ))}
+          <div className="dd-custom-wrap" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className={`dd-time-btn dd-time-btn-custom${custom ? " dd-sel" : ""}`} onClick={() => setCustomOpen((o) => !o)}>Custom ▾</button>
+            {customOpen && (
+              <div className="dd-custom-pop dd-open">
+                <div className="dd-date-row"><label>From</label><input type="date" value={draftFrom} onChange={(e) => setDraftFrom(e.target.value)} /></div>
+                <div className="dd-date-row"><label>To</label><input type="date" value={draftTo} onChange={(e) => setDraftTo(e.target.value)} /></div>
+                <div className="dd-custom-actions">
+                  <button type="button" className="dd-btn" onClick={() => setCustomOpen(false)}>Cancel</button>
+                  <button type="button" className="dd-btn dd-primary" onClick={applyCustom}>Apply</button>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <div className="dd-subtabs">
+        {(["overview", "content", "logs"] as Tab[]).map((t) => (
+          <button key={t} type="button" className={`dd-subtab${tab === t ? " dd-subtab-active" : ""}`} onClick={() => setTab(t)}>
+            {t[0].toUpperCase() + t.slice(1)}
+          </button>
+        ))}
+      </div>
+
+      {tab === "overview" && (
+        <div className="dd-grid-4">{data.cards.map((c) => (<StatCard key={c.key} card={c} />))}</div>
+      )}
+
+      {currentTab && (
+        <div ref={setContainer} className="dd-rgl-wrap">
+          {width > 0 && (
+            <GridLayout
+              key={currentTab}
+              className="dd-rgl"
+              width={width}
+              layout={layouts[currentTab]}
+              gridConfig={{ cols: 4, rowHeight: 54, margin: [10, 10], containerPadding: [0, 0] }}
+              dragConfig={{ handle: ".dd-w-drag", cancel: ".dd-w-menu,.dd-w-menu-pop,.dd-view-toggle" }}
+              resizeConfig={{ enabled: true, handles: ["se"] }}
+              compactor={verticalCompactor}
+              onDragStart={() => { editingRef.current = true; }}
+              onResizeStart={() => { editingRef.current = true; }}
+              onLayoutChange={onLayoutChange}
+            >
+              {layouts[currentTab].map((item) => {
+                const id = item.i as WId;
+                return (
+                  <div key={id} className={`dd-w${menuFor === id ? " dd-menu-open" : ""}`}>
+                    <div className="dd-w-head dd-w-drag" title="Drag to move · resize from the corner">
+                      <span className="dd-w-grip" aria-hidden>⠿</span>
+                      <span className="dd-w-title">{WMETA[id].title}</span>
+                      {DIST.has(id) && (
+                        <span className="dd-view-toggle" onClick={(e) => e.stopPropagation()}>
+                          {(["donut", "list"] as const).map((v) => (
+                            <button
+                              key={v}
+                              type="button"
+                              className={(distView[id] ?? "donut") === v ? "sel" : ""}
+                              onClick={() => setDistView((prev) => ({ ...prev, [id]: v }))}
+                            >
+                              {v === "donut" ? "pie" : "list"}
+                            </button>
+                          ))}
+                        </span>
+                      )}
+                      <span className="dd-w-menu" onClick={(e) => { e.stopPropagation(); setMenuFor(menuFor === id ? null : id); }} role="button" tabIndex={0}>⋯</span>
+                      {menuFor === id && (
+                        <div className="dd-w-menu-pop" onClick={(e) => e.stopPropagation()}>
+                          {SIZES[id].length > 1 && (
+                            <>
+                              <div className="dd-w-menu-label">size</div>
+                              <div className="dd-w-sizes">
+                                {SIZES[id].map((s) => (
+                                  <button
+                                    key={s.label}
+                                    type="button"
+                                    className={`dd-w-size${item.w === s.w && item.h === s.h ? " sel" : ""}`}
+                                    onClick={() => resizeWidget(id, s.w, s.h)}
+                                  >
+                                    {s.label}
+                                  </button>
+                                ))}
+                              </div>
+                            </>
+                          )}
+                          <div className="dd-w-menu-item" onClick={() => removeWidget(id)}>Remove</div>
+                        </div>
+                      )}
+                    </div>
+                    <div className="dd-w-query">{WMETA[id].query}</div>
+                    <div className={`dd-w-body${id === "topcontent" ? " dd-w-body-scroll" : ""}`}>{renderBody(id)}</div>
+                  </div>
+                );
+              })}
+            </GridLayout>
+          )}
+        </div>
+      )}
+
+      {tab === "logs" && <LogsTab logs={logs} />}
+
+      {tab === "overview" && <StatusStripFooter health={health} ago={ago} />}
+    </div>
+  );
+}
+
+function LogsTab({ logs }: { logs: LogRow[] | null }) {
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState<string | null>(null);
+  const filtered = (logs ?? []).filter((row) => {
+    if (statusFilter && `${Math.floor(row.status / 100)}xx` !== statusFilter) return false;
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      if (!row.path.toLowerCase().includes(q) && !`${row.status}`.includes(q)) return false;
+    }
+    return true;
+  });
+  return (
+    <div className="dd-w">
+      <div className="dd-log-filter-row">
+        <input className="dd-log-search" placeholder="Search logs… e.g. 429 or /api/" value={search} onChange={(e) => setSearch(e.target.value)} />
+        {STATUS_CHIPS.map((chip) => (
+          <span key={chip} className={`dd-log-chip${statusFilter === chip ? " sel" : ""}`} onClick={() => setStatusFilter((s) => (s === chip ? null : chip))} role="button" tabIndex={0}>{chip}</span>
+        ))}
+        <div className="dd-spacer" />
+        <span className="dd-status-time">{logs ? `${filtered.length} shown · tailing` : "loading…"}</span>
+      </div>
+      <div className="dd-w-head"><span className="dd-w-title">LIVE REQUEST LOG</span></div>
+      <div className="dd-w-query">logs: service:blog status:* | tail -f</div>
+      <div className="dd-log-head">
+        <span className="dd-c-time">time</span><span className="dd-c-method">method</span>
+        <span className="dd-c-path">path</span><span className="dd-c-status">status</span>
+        <span className="dd-c-latency">latency</span><span className="dd-c-ip">ip</span>
+      </div>
+      {filtered.map((row, i) => (
+        <div className="dd-log-row" key={i}>
+          <span className="dd-log-time">{row.time}</span>
+          <span className={`dd-log-method ${row.method.toLowerCase()}`}>{row.method}</span>
+          <span className="dd-log-path">{row.path}</span>
+          <span className={`dd-log-status s${Math.floor(row.status / 100)}`}>{row.status}</span>
+          <span className="dd-log-latency">{row.latency_ms}ms</span>
+          <span className="dd-log-ip">{row.ip ?? "—"}</span>
+        </div>
+      ))}
+      {logs && filtered.length === 0 && <div className="dd-empty">No matching requests.</div>}
+    </div>
+  );
+}
+
+function StatusStripFooter({ health, ago }: { health: Health | null; ago: number }) {
+  const components = health?.components ?? [];
+  return (
+    <div className="dd-status-strip dd-status-footer">
+      {components.map((c, i) => (
+        <span key={c.label} style={{ display: "contents" }}>
+          {i > 0 && <span className="dd-status-divider" />}
+          <span className="dd-status-item"><span className={`dd-status-dot${c.ok ? "" : " warn"}`} />{c.label} — {c.detail}</span>
+        </span>
+      ))}
+      <div className="dd-spacer" />
+      <span className="dd-status-time">updated {ago}s ago</span>
+    </div>
+  );
+}
+
+function StatCard({ card }: { card: Card }) {
+  const good = card.delta ? (card.delta.direction === "up") === card.good_up : true;
+  const arrow = card.delta?.direction === "up" ? "▲" : "▼";
+  return (
+    <div className="dd-w">
+      <div className="dd-w-head"><span className="dd-w-title">{card.label}</span></div>
+      <div className="dd-w-body">
+        <div className={`dd-bignum ${card.tone}`}>{fmt(card.value, card.decimals)}{card.unit && <span className="dd-bignum-unit"> {card.unit}</span>}</div>
+        <div className={`dd-bignum-delta ${good ? "up" : "down"}`}>{card.delta ? `${arrow} ${fmt(card.delta.pct, 1)}%` : (card.note ?? "no comparison")}</div>
+        <Spark values={card.spark} tone={card.tone} />
+      </div>
+    </div>
+  );
+}
+
+function Spark({ values, tone }: { values: number[]; tone: string }) {
+  const max = Math.max(...values, 1);
+  return (<div className={`dd-spark ${tone}`}>{values.map((v, i) => (<div key={i} style={{ height: `${Math.max(6, (v / max) * 100)}%` }} />))}</div>);
+}
+
+function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from: string, to: string) => void }) {
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
+  const maxTotal = Math.max(...series.map((p) => p.total), 1);
+  const step = Math.ceil(series.length / 16);
+  const colAt = (clientX: number): number => {
+    const el = wrapRef.current;
+    if (!el) return 0;
+    const rect = el.getBoundingClientRect();
+    return Math.min(series.length - 1, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * series.length)));
+  };
+  const overlay = sel && sel.a !== sel.b ? (() => {
+    const [lo, hi] = [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)];
+    return { left: `${(lo / series.length) * 100}%`, width: `${((hi - lo + 1) / series.length) * 100}%` };
+  })() : null;
+  return (
+    <div
+      className="dd-chart-zoom-wrap"
+      ref={wrapRef}
+      onMouseDown={(e) => { e.stopPropagation(); setSel({ a: colAt(e.clientX), b: colAt(e.clientX) }); }}
+      onMouseMove={(e) => sel && setSel({ a: sel.a, b: colAt(e.clientX) })}
+      onMouseUp={() => { if (sel) { const [lo, hi] = [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)]; if (hi > lo) onZoom(series[lo].iso, series[hi].iso); } setSel(null); }}
+      onMouseLeave={() => setSel(null)}
+    >
+      <div className="dd-stack-chart">
+        {series.map((p, i) => (
+          <div className="dd-stack-col-wrap" key={i}>
+            <div className="dd-stack-col" style={{ height: `${(p.total / maxTotal) * 100}%` }} title={`${p.label}: ${p.total} reqs`}>
+              {p.total > 0 && ([["s5xx", p.s5], ["s4xx", p.s4], ["s3xx", p.s3], ["s2xx", p.s2]] as const).map(([cls, val]) => val > 0 && <div key={cls} className={`dd-stack-seg ${cls}`} style={{ height: `${(val / p.total) * 100}%`, minHeight: "2px" }} />)}
+            </div>
+            <span className="dd-stack-label">{i % step === 0 ? p.label : " "}</span>
+          </div>
+        ))}
+      </div>
+      {overlay && <div className="dd-drag-overlay" style={overlay} />}
+    </div>
+  );
+}
+
+function Legend() {
+  const items = [["2xx", "var(--green)"], ["3xx", "var(--blue)"], ["4xx", "var(--warn)"], ["5xx", "var(--red)"]] as const;
+  return (<div className="dd-leg">{items.map(([label, color]) => (<div className="dd-leg-item" key={label}><span className="dd-leg-dot" style={{ background: color }} />{label}</div>))}</div>);
+}
+
+function RankedList({ rows }: { rows: Ranked[] }) {
+  const max = Math.max(...rows.map((r) => r.value), 1);
+  return (
+    <div className="dd-toplist">
+      {rows.map((r, i) => (
+        <div className="dd-top-row" key={i}>
+          <span className="dd-top-rank">{i + 1}</span>
+          <span className="dd-top-label" title={r.sub ?? r.label}>{r.label}</span>
+          <div className="dd-top-bar-wrap"><div className="dd-top-bar-fill" style={{ width: `${(r.value / max) * 100}%` }} /></div>
+          <span className="dd-top-val">{r.value.toLocaleString()}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+const DONUT_PALETTE = [
+  "var(--acc)", "var(--blue)", "var(--purple)", "var(--warn)",
+  "var(--green)", "var(--red)", "#d957d4", "#e0a92e",
+];
+
+/** Donut (pie) chart. Hover a slice to reveal its label + % in the centre; at rest
+ *  the centre shows the total. No legend — the chart carries the text itself. */
+function DonutChart({ rows }: { rows: Portion[] }) {
+  const [active, setActive] = useState<number | null>(null);
+  const r = 42;
+  const c = 2 * Math.PI * r;
+  const total = rows.reduce((s, d) => s + d.value, 0) || 1;
+  const slices = rows.map((d, i) => {
+    const dash = (d.value / total) * c;
+    const prior = rows.slice(0, i).reduce((s, x) => s + (x.value / total) * c, 0);
+    return { i, label: d.label, pct: d.pct, color: DONUT_PALETTE[i % DONUT_PALETTE.length], dash, offset: -prior };
+  });
+  const shown = active != null ? rows[active] : null;
+
+  return (
+    <div className="dd-donut-wrap">
+      <div className="dd-donut">
+        <svg viewBox="0 0 120 120" role="img" aria-label="distribution">
+          <g transform="rotate(-90 60 60)">
+            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--surface2)" strokeWidth="16" />
+            {slices.map((s) => (
+              <circle
+                key={s.i}
+                cx="60"
+                cy="60"
+                r={r}
+                fill="none"
+                stroke={s.color}
+                strokeWidth={active === s.i ? 20 : 16}
+                strokeDasharray={`${s.dash} ${c - s.dash}`}
+                strokeDashoffset={s.offset}
+                style={{
+                  opacity: active == null || active === s.i ? 1 : 0.28,
+                  cursor: "pointer",
+                  transition: "opacity .12s ease, stroke-width .12s ease",
+                }}
+                onMouseEnter={() => setActive(s.i)}
+                onMouseLeave={() => setActive(null)}
+              />
+            ))}
+          </g>
+          <text x="60" y="57" className="dd-donut-num">
+            {shown ? `${Math.round(shown.pct)}%` : total.toLocaleString()}
+          </text>
+          <text x="60" y="72" className="dd-donut-lab">{shown ? shown.label : "total"}</text>
+        </svg>
+      </div>
+    </div>
+  );
+}
+
+/** Cap a distribution to `maxN` rows, folding the tail into an "Others" bucket. */
+function withOthers(rows: Portion[], maxN: number): Portion[] {
+  if (rows.length <= maxN) return rows;
+  const head = rows.slice(0, maxN - 1);
+  const tail = rows.slice(maxN - 1);
+  return [
+    ...head,
+    {
+      label: "Others",
+      value: tail.reduce((s, r) => s + r.value, 0),
+      pct: tail.reduce((s, r) => s + r.pct, 0),
+    },
+  ];
+}
+
+function PortionList({ rows }: { rows: Portion[] }) {
+  const max = Math.max(...rows.map((r) => r.pct), 1);
+  return (
+    <div className="dd-toplist">
+      {rows.map((r, i) => {
+        const color = DONUT_PALETTE[i % DONUT_PALETTE.length];
+        return (
+          <div className="dd-top-row" key={i}>
+            <span className="dd-top-label">{r.label}</span>
+            <div className="dd-top-bar-wrap"><div className="dd-top-bar-fill" style={{ width: `${(r.pct / max) * 100}%`, background: color }} /></div>
+            <span className="dd-top-val">{Math.round(r.pct)}%</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/** A distribution widget shown as a donut or a list; both fold extras into "Others". */
+function Distribution({ rows, view }: { rows: Portion[]; view: "donut" | "list" }) {
+  const capped = withOthers(rows, 6);
+  return view === "list" ? <PortionList rows={capped} /> : <DonutChart rows={capped} />;
+}
+
+function NewReturning({ rows }: { rows: Portion[] }) {
+  const total = rows.reduce((s, r) => s + r.value, 0);
+  const fresh = rows.find((r) => r.label.toLowerCase().startsWith("new"));
+  const back = rows.find((r) => r.label.toLowerCase().startsWith("return"));
+  return (
+    <div className="dd-nr">
+      <div className="dd-nr-total">
+        <span className="dd-nr-num">{total.toLocaleString()}</span>
+        <span className="dd-nr-lab">unique visitors</span>
+      </div>
+      <div className="dd-nr-bar">
+        <div className="dd-nr-seg new" style={{ width: `${fresh?.pct ?? 0}%` }} />
+        <div className="dd-nr-seg ret" style={{ width: `${back?.pct ?? 0}%` }} />
+      </div>
+      <div className="dd-nr-legend">
+        <div className="dd-nr-leg">
+          <span className="dd-nr-dot new" /> New
+          <b>{Math.round(fresh?.pct ?? 0)}%</b>
+          <span className="dd-nr-cnt">{(fresh?.value ?? 0).toLocaleString()}</span>
+        </div>
+        <div className="dd-nr-leg">
+          <span className="dd-nr-dot ret" /> Returning
+          <b>{Math.round(back?.pct ?? 0)}%</b>
+          <span className="dd-nr-cnt">{(back?.value ?? 0).toLocaleString()}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function HeatmapView({ heatmap }: { heatmap: Heatmap }) {
+  return (
+    <div className="dd-heatmap-wrap">
+      <div className="dd-heatmap">
+        {heatmap.rows.map((row, r) => (
+          <div className="dd-heat-row" key={r}>
+            <span className="dd-heat-daylabel">{DAY_LABELS[r]}</span>
+            <div className="dd-heat-cells">{row.map((level, h) => (<div className={`dd-heat-cell l${level}`} key={h} title={`${DAY_LABELS[r]} ${String(h).padStart(2, "0")}:00 UTC`} />))}</div>
+          </div>
+        ))}
+      </div>
+      <div className="dd-heat-hourlabels">{["00", "03", "06", "09", "12", "15", "18", "21"].map((h) => (<span key={h}>{h}</span>))}</div>
+      <div className="dd-heat-legend">
+        <span className="dd-heat-legend-lab">less</span>
+        {[0, 1, 2, 3, 4].map((l) => (<span key={l} className={`dd-heat-legend-cell dd-heat-cell l${l}`} />))}
+        <span className="dd-heat-legend-lab">more</span>
+      </div>
+    </div>
+  );
+}
+
+function ContentTable({ rows }: { rows: ContentRow[] }) {
+  return (
+    <div className="dd-content-table">
+      <div className="dd-content-head">
+        <span style={{ width: 16, flexShrink: 0 }} />
+        <span style={{ flex: 1 }}>page</span>
+        <span style={{ width: 56, textAlign: "right", flexShrink: 0 }}>views</span>
+        <span style={{ width: 56, textAlign: "right", flexShrink: 0 }}>avg. time</span>
+        <span style={{ width: 42, textAlign: "right", flexShrink: 0 }}>trend</span>
+      </div>
+      {rows.map((row) => {
+        const up = row.trend?.direction === "up";
+        return (
+          <div className="dd-content-row" key={row.path}>
+            <span className="dd-content-rank">{row.rank}</span>
+            <div className="dd-content-info"><div className="dd-content-title">{row.title}</div><div className="dd-content-path">{row.path}</div></div>
+            <span className="dd-content-views">{row.views.toLocaleString()}</span>
+            <span className="dd-content-time">{row.avg_time}</span>
+            <span className={`dd-content-trend ${up ? "up" : "down"}`}>{row.trend ? `${up ? "▲" : "▼"} ${Math.round(row.trend.pct)}%` : "—"}</span>
+          </div>
+        );
+      })}
+    </div>
+  );
+}

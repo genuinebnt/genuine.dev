@@ -5,6 +5,7 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use sqlx::PgPool;
 
+use crate::infra::analytics::RequestLogWriter;
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
 
@@ -13,15 +14,24 @@ pub struct AppState {
     pub pool: PgPool,
     pub notifications: NotificationHub,
     pub rate_limiter: Arc<RateLimiter>,
+    pub request_log: RequestLogWriter,
 }
 
 impl AppState {
     pub fn new(pool: PgPool) -> Self {
+        let request_log = RequestLogWriter::spawn(pool.clone());
         Self {
             pool,
             notifications: NotificationHub::new(),
             rate_limiter: Arc::new(RateLimiter::new()),
+            request_log,
         }
+    }
+}
+
+impl FromRef<AppState> for RequestLogWriter {
+    fn from_ref(state: &AppState) -> RequestLogWriter {
+        state.request_log.clone()
     }
 }
 

@@ -324,5 +324,7 @@ function __applyRouteTheme(path){
 }
 window.__a=__a;window.__setTheme=__setTheme;window.__setAccent=__setAccent;window.__resetAccent=__resetAccent;window.__applyRouteTheme=__applyRouteTheme;
 try{__applyRouteTheme(location.pathname);}catch(e){}
+// Reading width/focus before first paint, so articles don't flash a wider column.
+try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');document.documentElement.dataset.proseWidth=__rp.proseWidth||'default';if(__rp.focusMode)document.documentElement.classList.add('focus-mode');}catch(e){}
 })();`;
 }
