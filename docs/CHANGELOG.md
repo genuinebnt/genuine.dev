@@ -16,6 +16,17 @@ code changes both go here so the history is complete.
   stable `reactorId` in localStorage.
 - **Prev/next post cards** refreshed: surface cards with direction arrows that
   slide on hover, uppercase mono direction labels, hover lift, 2-line title clamp.
+- **Editor code-block inspector** gained `wrap` + line-number toggles. New fence
+  attrs `wrap="true"`/`linenos="false"` round-trip TipTap → markdown → comrak,
+  which emits `.code.wrap`/`.code.nolines`; the editor node view mirrors them live.
+
+## 2026-07-08 — Global motion + interaction system [branch `feat/engagement-extras`]
+
+- A shared motion vocabulary (`--ease-out`, `--ease-spring`, `--dur-1/2/3`) plus a
+  global interaction layer: one accent `:focus-visible` ring, subtle press feedback
+  on interactive controls, opacity-only route-entrance fades (keyed by path, so
+  fixed chrome keeps its containing block), and staggered card-grid reveals — all
+  behind a `prefers-reduced-motion` kill-switch. Adds polish without changing style.
 
 ## 2026-07-08 — Feeds + security hardening (roadmap)
 
