@@ -132,6 +132,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [treeCollapsed, setTreeCollapsed] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [zen, setZen] = useState(false);
+  const [splitDir, setSplitDir] = useState<"v" | "h">("v");
   const editorRef = useRef<Editor | null>(null);
   const autosaveKey = initial.slug || TAB_NEW;
 
@@ -360,7 +361,16 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setTreeCollapsed(localStorage.getItem("editorTreeCollapsed") === "1");
     setSidebarCollapsed(localStorage.getItem("editorSidebarCollapsed") === "1");
     setZen(localStorage.getItem("editorZen") === "1");
+    setSplitDir(localStorage.getItem("editorSplitDir") === "h" ? "h" : "v");
   }, []);
+
+  function toggleSplitDir() {
+    setSplitDir((d) => {
+      const next = d === "v" ? "h" : "v";
+      localStorage.setItem("editorSplitDir", next);
+      return next;
+    });
+  }
 
   /** Zen mode — remove both side panels entirely for distraction-free writing.
    *  Toggled from the status bar and the ⌘K command palette. */
@@ -595,7 +605,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
           </div>
         )}
 
-        <div className={`editor-content-area${showPreview ? " split" : ""}`}>
+        <div className={`editor-content-area${showPreview ? " split" : ""}${showPreview && splitDir === "h" ? " split-h" : ""}`}>
           <div className="editor-write-pane">
             <input
               className="editor-title-input"
@@ -663,6 +673,24 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
           {isDirty && <span style={{ color: "var(--warn)" }}>● unsaved</span>}
           <button
             type="button"
+            className={`preview-btn${!treeCollapsed && !zen ? " active" : ""}`}
+            onClick={toggleTree}
+            disabled={zen}
+            title="Toggle file tree (left panel)"
+          >
+            ⊟ files
+          </button>
+          <button
+            type="button"
+            className={`preview-btn${!sidebarCollapsed && !zen ? " active" : ""}`}
+            onClick={toggleSidebar}
+            disabled={zen}
+            title="Toggle metadata panel (right panel)"
+          >
+            panel ⊟
+          </button>
+          <button
+            type="button"
             className={`preview-btn${zen ? " active" : ""}`}
             onClick={toggleZen}
             title="Zen mode — remove both side panels (⌘K → Zen)"
@@ -687,6 +715,16 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
           >
             {showPreview ? "single" : "split"}
           </button>
+          {showPreview && (
+            <button
+              type="button"
+              className="preview-btn"
+              onClick={toggleSplitDir}
+              title={splitDir === "v" ? "Switch to horizontal split" : "Switch to vertical split"}
+            >
+              {splitDir === "v" ? "⬍ stack" : "⬌ side"}
+            </button>
+          )}
           <button type="button" className="save-btn" onClick={() => void handleSaveDraft()} disabled={saving}>
             {saving ? "Saving…" : "Save draft"}
           </button>

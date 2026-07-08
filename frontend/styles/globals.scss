@@ -1944,10 +1944,12 @@ a.wri-post-row { display: flex; }
   width: 100%;
 }
 .editor-shell { display: grid; grid-template-columns: 220px 1fr 280px; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
-// Collapsed editor rails reclaim space — a thin strip with a reopen chevron.
-.editor-shell.left-collapsed { grid-template-columns: 38px 1fr 280px; }
-.editor-shell.right-collapsed { grid-template-columns: 220px 1fr 38px; }
-.editor-shell.left-collapsed.right-collapsed { grid-template-columns: 38px 1fr 38px; }
+// Collapsed panels are removed entirely (no thin rail) — reopen from the status bar.
+.editor-shell.left-collapsed { grid-template-columns: 0 1fr 280px; }
+.editor-shell.right-collapsed { grid-template-columns: 220px 1fr 0; }
+.editor-shell.left-collapsed.right-collapsed { grid-template-columns: 0 1fr 0; }
+.editor-shell.left-collapsed .file-tree { display: none; }
+.editor-shell.right-collapsed .ed-sidebar { display: none; }
 /* Zen mode — both side panels removed entirely (distraction-free writing). */
 .editor-shell.zen { grid-template-columns: 0 1fr 0; }
 .editor-shell.zen .file-tree, .editor-shell.zen .ed-sidebar { display: none; }
@@ -1987,8 +1989,12 @@ a.wri-post-row { display: flex; }
 .slash-empty { font-size: 12px; color: var(--muted); padding: 8px 10px; }
 .editor-shell .editor-main { display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 .editor-shell .editor-content-area { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
-// split view: write pane + preview pane side by side
+// split view: write pane + preview pane side by side (vertical) or stacked (horizontal)
 .editor-shell .editor-content-area.split { flex-direction: row; }
+.editor-shell .editor-content-area.split.split-h { flex-direction: column; }
+.editor-shell .editor-content-area.split.split-h .editor-write-pane,
+.editor-shell .editor-content-area.split.split-h .editor-preview-pane { min-height: 0; }
+.editor-shell .editor-content-area.split.split-h .editor-preview-pane { border-left: none; border-top: 1px solid var(--border); }
 .editor-write-pane { display: flex; flex-direction: column; flex: 1; overflow: hidden; min-width: 0; }
 .editor-write-pane .tt-editor { flex: 1; display: flex; flex-direction: column; border: none; border-radius: 0; background: var(--bg); overflow: hidden; }
 .editor-write-pane .tt-content { flex: 1; overflow: auto; padding: 16px 22px; min-height: unset; }
