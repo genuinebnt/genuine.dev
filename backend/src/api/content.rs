@@ -245,3 +245,68 @@ pub async fn create_comment(
         date: comment.created_at.date().to_string(),
     }))
 }
+
+// ── Reactions ─────────────────────────────────────────────────────────────────
+
+const REACTION_KINDS: &[&str] = &["👍", "❤️", "🎉", "🚀", "👀"];
+
+#[derive(Serialize)]
+pub struct ReactionSummary {
+    counts: std::collections::HashMap<String, i64>,
+    mine: Vec<String>,
+}
+
+fn reaction_summary(counts: Vec<(String, i64)>, mine: Vec<String>) -> ReactionSummary {
+    ReactionSummary {
+        counts: counts.into_iter().collect(),
+        mine,
+    }
+}
+
+#[derive(Deserialize)]
+pub struct ReactorQ {
+    reactor: Option<String>,
+}
+
+pub async fn list_reactions(
+    State(pool): State<PgPool>,
+    Path(slug): Path<String>,
+    Query(q): Query<ReactorQ>,
+) -> Result<Json<ReactionSummary>, ApiError> {
+    let (counts, mine) =
+        repo::reaction_summary(&pool, &slug, q.reactor.as_deref().unwrap_or("")).await?;
+    Ok(Json(reaction_summary(counts, mine)))
+}
+
+#[derive(Deserialize)]
+pub struct ReactionReq {
+    kind: String,
+    reactor: String,
+}
+
+pub async fn create_reaction(
+    State(pool): State<PgPool>,
+    State(limiter): State<std::sync::Arc<RateLimiter>>,
+    Path(slug): Path<String>,
+    headers: HeaderMap,
+    Json(req): Json<ReactionReq>,
+) -> Result<Json<ReactionSummary>, ApiError> {
+    if !REACTION_KINDS.contains(&req.kind.as_str()) {
+        return Err(ApiError::BadRequest("unknown reaction".to_owned()));
+    }
+    if req.reactor.trim().is_empty() || req.reactor.len() > 100 {
+        return Err(ApiError::BadRequest("invalid reactor".to_owned()));
+    }
+    let ip = client_ip(&headers);
+    if !limiter.allow(&format!("react:{ip}"), 60, Duration::from_secs(60)) {
+        return Err(ApiError::TooManyRequests);
+    }
+    if repo::toggle_reaction(&pool, &slug, &req.kind, &req.reactor)
+        .await?
+        .is_none()
+    {
+        return Err(ApiError::NotFound);
+    }
+    let (counts, mine) = repo::reaction_summary(&pool, &slug, &req.reactor).await?;
+    Ok(Json(reaction_summary(counts, mine)))
+}
