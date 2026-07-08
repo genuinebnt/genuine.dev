@@ -2018,7 +2018,14 @@ a.wri-post-row { display: flex; }
 }
 // non-split fallback: tt-editor fills all
 .editor-shell .tt-editor { flex: 1; display: flex; flex-direction: column; border: none; border-radius: 0; background: var(--bg); overflow: hidden; }
-.editor-shell .tt-content { flex: 1; overflow: auto; padding: 16px 22px; min-height: unset; }
+.editor-shell .tt-content { flex: 1; overflow: auto; padding: 16px 22px; min-height: unset; overscroll-behavior: contain; }
+// The editable fills the scroll area (whole pane is a click target) so there's no
+// dead space to scroll into; a thin scrollbar only appears when content overflows.
+.editor-shell .tt-content .ProseMirror { min-height: 100%; }
+.editor-shell .tt-content { scrollbar-width: thin; }
+.editor-shell .tt-content::-webkit-scrollbar { width: 8px; }
+.editor-shell .tt-content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 8px; }
+.editor-shell .tt-content::-webkit-scrollbar-track { background: transparent; }
 
 .file-tree { border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
 .ft-header { padding: 11px 14px 7px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
