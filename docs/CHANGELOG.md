@@ -6,13 +6,16 @@ code changes both go here so the history is complete.
 
 ---
 
-## 2026-07-08 — Post reactions [branch `feat/engagement-extras`]
+## 2026-07-08 — Post likes + prev/next polish [branch `feat/engagement-extras`]
 
-- Anonymous emoji reactions (👍 ❤️ 🎉 🚀 👀) on posts. Backend: `reactions` table
-  (migration 0008), unique per `document/kind/reactor` so a reaction is a per-reactor
-  toggle; `GET`/`POST /api/posts/:slug/reactions` (rate-limited, kind allow-list, no
-  IP stored). Frontend: a reactions bar under each article with optimistic toggle,
-  keyed off a stable `reactorId` in localStorage.
+- Anonymous per-visitor **like** on posts. Backend: `reactions` table (migration
+  0008), unique per `document/kind/reactor` so a like is a toggle; `GET`/`POST
+  /api/posts/:slug/reactions` (rate-limited, kind allow-list `["like"]`, no IP
+  stored). Frontend: a floating bottom-left heart FAB (balances the reading dial
+  on the right) with optimistic toggle + a 6-heart burst on like, keyed off a
+  stable `reactorId` in localStorage.
+- **Prev/next post cards** refreshed: surface cards with direction arrows that
+  slide on hover, uppercase mono direction labels, hover lift, 2-line title clamp.
 
 ## 2026-07-08 — Feeds + security hardening (roadmap)
 

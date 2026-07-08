@@ -200,25 +200,34 @@ export default function DocArticle({
             </section>
           )}
 
-          <div className="art-prevnext">
+          <nav className="art-prevnext" aria-label="More posts">
             {doc.prev ? (
               <Link href={`${listBase}/${doc.prev.slug}`} className="art-pn">
-                <div className="art-pn-dir">← prev</div>
-                <div className="art-pn-title">{doc.prev.title}</div>
+                <span className="art-pn-arrow" aria-hidden="true">←</span>
+                <span className="art-pn-body">
+                  <span className="art-pn-dir">Previous</span>
+                  <span className="art-pn-title">{doc.prev.title}</span>
+                </span>
               </Link>
             ) : (
               <Link href={listBase} className="art-pn">
-                <div className="art-pn-dir">← index</div>
-                <div className="art-pn-title">{indexLabel}</div>
+                <span className="art-pn-arrow" aria-hidden="true">←</span>
+                <span className="art-pn-body">
+                  <span className="art-pn-dir">Index</span>
+                  <span className="art-pn-title">{indexLabel}</span>
+                </span>
               </Link>
             )}
             {doc.next && (
               <Link href={`${listBase}/${doc.next.slug}`} className="art-pn art-pn-right">
-                <div className="art-pn-dir">next →</div>
-                <div className="art-pn-title">{doc.next.title}</div>
+                <span className="art-pn-body">
+                  <span className="art-pn-dir">Next</span>
+                  <span className="art-pn-title">{doc.next.title}</span>
+                </span>
+                <span className="art-pn-arrow" aria-hidden="true">→</span>
               </Link>
             )}
-          </div>
+          </nav>
 
           <Comments />
         </PostCommentsProvider>
