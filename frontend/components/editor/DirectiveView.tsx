@@ -6,6 +6,8 @@ import {
   parseDirective,
   serializeDirective,
   CALLOUT_VARIANTS,
+  CARD_COLORS,
+  CONCEPT_DOMAINS,
   type Directive,
 } from "../../lib/directives";
 
@@ -131,14 +133,27 @@ function DirectiveForm({
           onChange={(cards) => commit({ ...model, cards })}
           render={(card, set) => (
             <>
-              <div className="tt-row">
-                <Field label="Color" width="120px">
-                  <input value={card.color} onChange={(e) => set({ ...card, color: e.target.value })} />
-                </Field>
-                <Field label="Name" grow>
-                  <input value={card.name} onChange={(e) => set({ ...card, name: e.target.value })} />
-                </Field>
-              </div>
+              <Field label="Accent (role)">
+                <div className="tt-variant-row" role="radiogroup" aria-label="Card accent">
+                  {CARD_COLORS.map((c) => (
+                    <button
+                      key={c.key}
+                      type="button"
+                      role="radio"
+                      aria-checked={card.color === c.key}
+                      className={`tt-swatch${card.color === c.key ? " active" : ""}`}
+                      onClick={() => set({ ...card, color: c.key })}
+                      onMouseDown={(e) => e.preventDefault()}
+                    >
+                      <span className="tt-swatch-dot" style={{ background: c.color }} />
+                      {c.key}
+                    </button>
+                  ))}
+                </div>
+              </Field>
+              <Field label="Name">
+                <input value={card.name} onChange={(e) => set({ ...card, name: e.target.value })} />
+              </Field>
               <Field label="Owns">
                 <input value={card.owns} onChange={(e) => set({ ...card, owns: e.target.value })} />
               </Field>
@@ -239,14 +254,27 @@ function DirectiveForm({
                 onChange={(concepts) => setTab({ ...tab, concepts })}
                 render={(c, set) => (
                   <>
-                    <div className="tt-row">
-                      <Field label="Domain" width="110px">
-                        <input value={c.domain} onChange={(e) => set({ ...c, domain: e.target.value })} />
-                      </Field>
-                      <Field label="Name" grow>
-                        <input value={c.name} onChange={(e) => set({ ...c, name: e.target.value })} />
-                      </Field>
-                    </div>
+                    <Field label="Domain">
+                      <div className="tt-variant-row" role="radiogroup" aria-label="Concept domain">
+                        {CONCEPT_DOMAINS.map((d) => (
+                          <button
+                            key={d.key}
+                            type="button"
+                            role="radio"
+                            aria-checked={c.domain === d.key}
+                            className={`tt-swatch${c.domain === d.key ? " active" : ""}`}
+                            onClick={() => set({ ...c, domain: d.key })}
+                            onMouseDown={(e) => e.preventDefault()}
+                          >
+                            <span className="tt-swatch-dot" style={{ background: d.color }} />
+                            {d.key}
+                          </button>
+                        ))}
+                      </div>
+                    </Field>
+                    <Field label="Name">
+                      <input value={c.name} onChange={(e) => set({ ...c, name: e.target.value })} />
+                    </Field>
                     <Field label="Body">
                       <textarea rows={2} value={c.body} onChange={(e) => set({ ...c, body: e.target.value })} />
                     </Field>

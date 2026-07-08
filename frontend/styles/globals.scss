@@ -1522,8 +1522,12 @@ article h1 { margin-bottom: 12px; }
 .tt-dir-badge { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--acc); }
 .tt-dir-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .tt-row { display: flex; gap: 10px; flex-wrap: wrap; }
-// Callout variant picker: small color-swatch pills in the inline directive form.
+// Directive pickers: small pills in the inline directive form.
 .tt-variant-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.tt-swatch { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--muted); cursor: pointer; transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.tt-swatch:hover { border-color: var(--muted); }
+.tt-swatch.active { color: var(--text); border-color: var(--muted); background: var(--surface2); }
+.tt-swatch-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
 .tt-variant { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; text-transform: capitalize; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--muted); cursor: pointer; transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
 .tt-variant:hover { border-color: var(--muted); }
 .tt-variant.active { color: var(--text); border-width: 1px; }
@@ -2906,7 +2910,9 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 .svc-card.delivery { border-left: 2px solid var(--purple); }
 .svc-card.scheduler{ border-left: 2px solid var(--warn); }
 .svc-card.admin-s  { border-left: 2px solid #e879f9; }
+.svc-card.admin    { border-left: 2px solid var(--pink); }
 .svc-name { font-family: var(--mono); font-size: 13px; font-weight: 500; margin-bottom: 4px; }
+.svc-card.admin .svc-name { color: var(--pink); }
 .svc-card.gateway .svc-name  { color: var(--blue); }
 .svc-card.queue .svc-name    { color: var(--acc); }
 .svc-card.worker .svc-name   { color: var(--green); }
