@@ -5,6 +5,7 @@ import { useMemo } from "react";
 import {
   parseDirective,
   serializeDirective,
+  CALLOUT_VARIANTS,
   type Directive,
 } from "../../lib/directives";
 
@@ -55,15 +56,41 @@ function DirectiveForm({
   onRaw: (s: string) => void;
 }) {
   switch (model.kind) {
-    case "callout":
+    case "callout": {
+      return (
+        <>
+          <Field label="Style">
+            <div className="tt-variant-row" role="radiogroup" aria-label="Callout style">
+              {CALLOUT_VARIANTS.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={model.variant === v}
+                  className={`tt-variant callout-${v}${model.variant === v ? " active" : ""}`}
+                  onClick={() => commit({ ...model, variant: v })}
+                  onMouseDown={(e) => e.preventDefault()}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field label="Title">
+            <input value={model.title} onChange={(e) => commit({ ...model, title: e.target.value })} />
+          </Field>
+          <Field label="Body (markdown)">
+            <textarea rows={3} value={model.body} onChange={(e) => commit({ ...model, body: e.target.value })} />
+          </Field>
+        </>
+      );
+    }
     case "aside": {
-      const iconKey = model.kind === "callout" ? "icon" : "emoji";
-      const icon = model.kind === "callout" ? model.icon : model.emoji;
       return (
         <>
           <div className="tt-row">
-            <Field label={model.kind === "callout" ? "Icon" : "Emoji"} width="64px">
-              <input value={icon} onChange={(e) => commit({ ...model, [iconKey]: e.target.value } as Directive)} />
+            <Field label="Emoji" width="64px">
+              <input value={model.emoji} onChange={(e) => commit({ ...model, emoji: e.target.value })} />
             </Field>
             <Field label="Title" grow>
               <input value={model.title} onChange={(e) => commit({ ...model, title: e.target.value })} />

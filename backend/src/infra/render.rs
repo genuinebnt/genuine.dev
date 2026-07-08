@@ -173,13 +173,26 @@ fn render_aside(arg: &str, body: &str) -> String {
     )
 }
 
-/// `:::callout ⚠ "Gotcha"` or `:::callout ℹ Note`
+/// `:::callout "Gotcha"` or, with a color family, `:::callout info "Heads up"`.
+/// A leading variant keyword picks the accent colour (the only signal — no icon,
+/// no label); absent → `warn` (the historical amber look).
 fn render_callout(arg: &str, body: &str) -> String {
-    let (icon, title) = arg.split_once(' ').unwrap_or(("ℹ", arg));
-    let title = title.trim_matches('"');
+    const VARIANTS: [&str; 6] = ["note", "info", "tip", "warn", "danger", "success"];
+    let arg = arg.trim();
+    let (variant, rest) = match arg.split_once(' ') {
+        Some((first, tail)) if VARIANTS.contains(&first) => (first, tail.trim()),
+        _ if VARIANTS.contains(&arg) => (arg, ""),
+        _ => ("warn", arg),
+    };
+    // Title is the quoted remainder; tolerate a legacy leading icon token before it.
+    let title = match rest.find('"') {
+        Some(i) => rest[i..].trim_matches('"'),
+        None => rest,
+    };
     let escaped_body = escape_html(body);
     format!(
-        r#"<div class="callout"><div class="ctitle">{icon} {title}</div><p>{escaped_body}</p></div>"#
+        r#"<div class="callout callout-{variant}"><div class="ctitle">{title}</div><p>{escaped_body}</p></div>"#,
+        title = escape_html(title),
     )
 }
 
@@ -845,10 +858,30 @@ if ready.load(Ordering::Acquire) {
 
     #[test]
     fn callout_directive_renders_callout() {
-        let md = ":::callout ⚠ Gotcha\nPointers are tricky.\n:::";
+        let md = ":::callout \"Gotcha\"\nPointers are tricky.\n:::";
         let out = MarkdownRenderer::new().render(md);
-        assert!(out.html.contains("class=\"callout\""));
-        assert!(out.html.contains("Gotcha"));
+        // No variant keyword → historical warn look.
+        assert!(out.html.contains(r#"class="callout callout-warn""#));
+        assert!(out.html.contains(">Gotcha<"));
+    }
+
+    #[test]
+    fn callout_variant_keyword_sets_family_class() {
+        let md = ":::callout info \"Heads up\"\nContext here.\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"class="callout callout-info""#));
+        assert!(out.html.contains(">Heads up<"));
+        // The keyword must not leak into the visible title.
+        assert!(!out.html.contains("info Heads up"));
+    }
+
+    #[test]
+    fn callout_tolerates_legacy_leading_icon() {
+        // Old content authored as `:::callout ⚠ "Gotcha"` must not show the icon.
+        let md = ":::callout ⚠ \"Gotcha\"\nbody\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(">Gotcha<"));
+        assert!(!out.html.contains("⚠"));
     }
 
     #[test]

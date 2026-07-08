@@ -5,7 +5,12 @@
  * directive markdown so content round-trips losslessly.
  */
 
-export type Callout = { kind: "callout"; icon: string; title: string; body: string };
+/** Callout color families. `warn` is the historical default (amber) so existing
+ *  `:::callout` blocks with no keyword keep their look. The color carries the
+ *  meaning — no icons, matching the site's minimal/mono style. */
+export const CALLOUT_VARIANTS = ["note", "info", "tip", "warn", "danger", "success"] as const;
+export type CalloutVariant = (typeof CALLOUT_VARIANTS)[number];
+export type Callout = { kind: "callout"; variant: CalloutVariant; title: string; body: string };
 export type Aside = { kind: "aside"; emoji: string; title: string; body: string };
 export type TimelineItem = { year: string; title: string; desc: string };
 export type Timeline = { kind: "timeline"; items: TimelineItem[] };
@@ -109,10 +114,19 @@ export function parseDirective(name: string, source: string): Directive {
   switch (name) {
     case "callout": {
       const { args, body } = argsAndBody(source);
-      const sp = args.indexOf(" ");
-      const icon = sp === -1 ? "ℹ" : args.slice(0, sp);
-      const title = stripQuotes(sp === -1 ? args : args.slice(sp + 1));
-      return { kind: "callout", icon, title, body };
+      // Optional leading variant keyword: `:::callout info "Title"`. Absent → warn.
+      let rest = args.trim();
+      let variant: CalloutVariant = "warn";
+      const firstSp = rest.indexOf(" ");
+      const firstTok = firstSp === -1 ? rest : rest.slice(0, firstSp);
+      if ((CALLOUT_VARIANTS as readonly string[]).includes(firstTok)) {
+        variant = firstTok as CalloutVariant;
+        rest = firstSp === -1 ? "" : rest.slice(firstSp + 1).trim();
+      }
+      // Title is the quoted remainder; tolerate a legacy leading icon token before it.
+      const q = rest.indexOf('"');
+      const title = q === -1 ? rest : stripQuotes(rest.slice(q));
+      return { kind: "callout", variant, title, body };
     }
     case "aside": {
       const { args, body } = argsAndBody(source);
@@ -218,8 +232,11 @@ function parseTabs(body: string): Tab[] {
 
 export function serializeDirective(d: Directive): string {
   switch (d.kind) {
-    case "callout":
-      return `:::callout ${d.icon} "${d.title}"\n${d.body}\n:::`;
+    case "callout": {
+      // Omit the keyword for the default (warn) so legacy content diffs stay clean.
+      const prefix = d.variant === "warn" ? "" : `${d.variant} `;
+      return `:::callout ${prefix}"${d.title}"\n${d.body}\n:::`;
+    }
     case "aside":
       return `:::aside ${d.emoji} "${d.title}"\n${d.body}\n:::`;
     case "timeline":

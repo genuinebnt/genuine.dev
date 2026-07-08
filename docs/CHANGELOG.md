@@ -20,6 +20,15 @@ code changes both go here so the history is complete.
   attrs `wrap="true"`/`linenos="false"` round-trip TipTap → markdown → comrak,
   which emits `.code.wrap`/`.code.nolines`; the editor node view mirrors them live.
 
+## 2026-07-08 — Callout color variants [branch `feat/engagement-extras`]
+
+- `:::callout` gained color families — `note` / `info` / `tip` / `warn` / `danger`
+  / `success` — via an optional leading keyword (`:::callout info "…"`). The color
+  is the only signal (no icons, no labels — matching the mono/minimal UI); absent
+  keyword = the historical amber `warn` look, so existing callouts are unchanged.
+  Backend emits `.callout.callout-<variant>` (tested, tolerant of legacy icons);
+  the inline directive editor picks the family with colored swatch pills.
+
 ## 2026-07-08 — Global motion + interaction system [branch `feat/engagement-extras`]
 
 - A shared motion vocabulary (`--ease-out`, `--ease-spring`, `--dur-1/2/3`) plus a

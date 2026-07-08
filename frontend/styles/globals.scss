@@ -1209,6 +1209,17 @@ article h1 { margin-bottom: 12px; }
 .callout { border: 1px solid var(--warn); border-left-width: 3px; background: var(--warn-bg); border-radius: var(--radius); padding: 12px 16px; margin: 20px 0; }
 .callout .ctitle { font-family: var(--mono); font-size: 11px; color: var(--warn); font-weight: 500; margin-bottom: 5px; display: flex; gap: 7px; align-items: center; }
 .callout p { margin: 0; font-size: 13px; color: var(--text); opacity: 0.88; }
+/* Color families (base = warn). Each recolors the accent border + title. */
+.callout-info { border-color: var(--blue); background: var(--blue-bg); }
+.callout-info .ctitle { color: var(--blue); }
+.callout-tip { border-color: var(--acc); background: var(--acc-bg); }
+.callout-tip .ctitle { color: var(--acc); }
+.callout-success { border-color: var(--green); background: var(--green-bg); }
+.callout-success .ctitle { color: var(--green); }
+.callout-danger { border-color: var(--red); background: var(--red-bg); }
+.callout-danger .ctitle { color: var(--red); }
+.callout-note { border-color: var(--border2); background: var(--surface2); }
+.callout-note .ctitle { color: var(--muted); }
 
 /* prevnext */
 .prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 30px 0; }
@@ -1511,6 +1522,17 @@ article h1 { margin-bottom: 12px; }
 .tt-dir-badge { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--acc); }
 .tt-dir-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .tt-row { display: flex; gap: 10px; flex-wrap: wrap; }
+// Callout variant picker: small color-swatch pills in the inline directive form.
+.tt-variant-row { display: flex; flex-wrap: wrap; gap: 5px; }
+.tt-variant { display: inline-flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; text-transform: capitalize; padding: 4px 9px; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--muted); cursor: pointer; transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out); }
+.tt-variant:hover { border-color: var(--muted); }
+.tt-variant.active { color: var(--text); border-width: 1px; }
+.tt-variant.callout-info.active { border-color: var(--blue); background: var(--blue-bg); color: var(--blue); }
+.tt-variant.callout-tip.active { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); }
+.tt-variant.callout-warn.active { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+.tt-variant.callout-success.active { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+.tt-variant.callout-danger.active { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+.tt-variant.callout-note.active { border-color: var(--border2); background: var(--surface2); color: var(--text); }
 .tt-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .tt-field-label { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--faint); }
 .tt-field input, .tt-field textarea { background: var(--surface); border: 1px solid var(--border2); border-radius: 5px; padding: 6px 9px; color: var(--text); font-family: var(--sans); font-size: 13px; outline: none; width: 100%; }
