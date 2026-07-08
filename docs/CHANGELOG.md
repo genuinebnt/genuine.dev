@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-08 — Feeds + security hardening (roadmap)
+
+- **JSON Feed + per-tag RSS** — new `/feed.json` (JSON Feed 1.1) alongside the RSS
+  feed; both accept `?tag=` to scope to one tag, and the RSS items now carry
+  description + `pubDate`. Autodiscovery `<link>`s added (site-wide JSON feed;
+  per-tag RSS on `/tags/:tag`).
+- **Security hardening** — `/.well-known/security.txt` (RFC 9116); a **report-only
+  CSP** + `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options`,
+  `Permissions-Policy` via `next.config`; a backend `/api/csp-report` sink that logs
+  violations (so the policy can be tuned before enforcing); and **`cargo audit` +
+  `npm audit`** added to CI (also fixed the CI `push` trigger — it was on `main`, repo
+  is `master`).
+- Verified copy-code buttons are already emitted on every code block (renderer
+  `.ccopy` + `DocInteractive`), with a test — roadmap "verify" satisfied.
+
 ## 2026-07-08 — Editor authoring improvements
 
 - **Series + tag pickers** — the series name autocompletes from existing series and

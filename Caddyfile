@@ -9,7 +9,7 @@
 	}
 
 	# Backend-served routes: JSON API, uploaded images, feeds, newsletter links, health.
-	@backend path /api/* /uploads/* /feed.xml /sitemap.xml /newsletter/* /healthz
+	@backend path /api/* /uploads/* /feed.xml /feed.json /sitemap.xml /newsletter/* /healthz
 	reverse_proxy @backend backend:3001
 
 	# Everything else → Next.js frontend.

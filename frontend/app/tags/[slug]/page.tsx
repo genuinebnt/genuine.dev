@@ -15,7 +15,12 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const tag = decodeURIComponent(slug);
-  return { title: `#${tag}`, description: `Posts tagged ${tag}.` };
+  const feed = `/feed.xml?tag=${encodeURIComponent(tag)}`;
+  return {
+    title: `#${tag}`,
+    description: `Posts tagged ${tag}.`,
+    alternates: { types: { "application/rss+xml": feed } },
+  };
 }
 
 export default async function TagDetail({

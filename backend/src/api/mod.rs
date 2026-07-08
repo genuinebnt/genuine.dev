@@ -22,6 +22,7 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/healthz", get(feeds::healthz))
         .route("/feed.xml", get(feeds::feed))
+        .route("/feed.json", get(feeds::feed_json))
         .route("/sitemap.xml", get(feeds::sitemap))
         .route("/newsletter/confirm/{token}", get(newsletter::confirm))
         .route(
@@ -44,6 +45,7 @@ fn api_routes() -> Router<AppState> {
         .route("/pages/{slug}", get(content::get_doc))
         .route("/search", get(content::search))
         .route("/analytics/collect", post(analytics::collect))
+        .route("/csp-report", post(feeds::csp_report))
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
         .route("/admin/docs", get(admin::list).post(admin::save))

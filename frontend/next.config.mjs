@@ -8,5 +8,35 @@ const nextConfig = {
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001";
     return [{ source: "/uploads/:path*", destination: `${api}/uploads/:path*` }];
   },
+  async headers() {
+    const dev = process.env.NODE_ENV !== "production";
+    // Report-Only for now: the inline theme-boot script needs 'unsafe-inline' until
+    // it's migrated to a nonce, so we observe violations before enforcing.
+    const csp = [
+      "default-src 'self'",
+      "script-src 'self' 'unsafe-inline'",
+      "style-src 'self' 'unsafe-inline'",
+      "img-src 'self' data: https:",
+      "font-src 'self' data:",
+      `connect-src 'self' ws: wss:${dev ? " http://127.0.0.1:3001 ws://127.0.0.1:3001" : ""}`,
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "object-src 'none'",
+      "report-uri /api/csp-report",
+    ].join("; ");
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "Content-Security-Policy-Report-Only", value: csp },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+    ];
+  },
 };
 export default nextConfig;

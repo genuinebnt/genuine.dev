@@ -24,7 +24,12 @@ export const metadata: Metadata = {
     description,
   },
   twitter: { card: "summary", title: "genuine.dev", description },
-  alternates: { types: { "application/rss+xml": "/feed.xml" } },
+  alternates: {
+    types: {
+      "application/rss+xml": "/feed.xml",
+      "application/feed+json": "/feed.json",
+    },
+  },
 };
 
 export default function RootLayout({
