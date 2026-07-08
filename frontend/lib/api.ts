@@ -63,7 +63,8 @@ export interface ReactionSummary {
   mine: string[];
 }
 
-export const REACTION_KINDS = ["👍", "❤️", "🎉", "🚀", "👀"] as const;
+/** A single like reaction — kept as a named kind so the backend stays generic. */
+export const LIKE_KIND = "like";
 
 export const getReactions = (slug: string, reactor: string) =>
   get<ReactionSummary>(`/api/posts/${slug}/reactions?reactor=${encodeURIComponent(reactor)}`);
