@@ -180,7 +180,7 @@ export default function DocArticle({
               className="read-measure"
               style={{ marginBottom: "24px", borderRadius: "var(--radius)", overflow: "hidden" }}
             >
-              <img src={doc.cover_image} alt="Cover" style={{ width: "100%", height: "auto", display: "block" }} />
+              <img src={doc.cover_image} alt={(doc.metadata?.coverAlt as string) || doc.title} style={{ width: "100%", height: "auto", display: "block" }} />
             </div>
           )}
 

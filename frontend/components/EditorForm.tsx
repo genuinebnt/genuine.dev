@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import type { Editor } from "@tiptap/react";
@@ -45,6 +45,7 @@ import { EditorInspector, describeSelection, type InspectorType } from "./editor
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import EditorFileTree, { groupEditorDocs } from "./editor/EditorFileTree";
 import EditorMetaTab from "./editor/EditorMetaTab";
+import { adminMetadata, postSeries, postTags } from "../lib/metadata";
 import EditorOutlineTab from "./editor/EditorOutlineTab";
 import PublishModal from "./editor/PublishModal";
 import {
@@ -65,6 +66,7 @@ function fieldSnapshot(state: {
   status: string;
   body: string;
   coverImage: string | null;
+  coverAlt: string;
   featured: boolean;
   tags: string;
   tech: string;
@@ -72,6 +74,10 @@ function fieldSnapshot(state: {
   seriesName: string;
   seriesPart: string;
   scheduleAt: string;
+  metaDescription: string;
+  ogImage: string;
+  canonical: string;
+  noindex: boolean;
 }): EditorFields {
   return state;
 }
@@ -88,7 +94,12 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [status, setStatus] = useState(baseline.status);
   const [body, setBody] = useState(baseline.body);
   const [coverImage, setCoverImage] = useState(baseline.coverImage);
+  const [coverAlt, setCoverAlt] = useState(baseline.coverAlt);
   const [featured, setFeatured] = useState(baseline.featured);
+  const [metaDescription, setMetaDescription] = useState(baseline.metaDescription);
+  const [ogImage, setOgImage] = useState(baseline.ogImage);
+  const [canonical, setCanonical] = useState(baseline.canonical);
+  const [noindex, setNoindex] = useState(baseline.noindex);
   const [seriesName, setSeriesName] = useState(baseline.seriesName);
   const [seriesPart, setSeriesPart] = useState(baseline.seriesPart);
   const [tags, setTags] = useState(baseline.tags);
@@ -120,6 +131,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [publishScheduleDate, setPublishScheduleDate] = useState("");
   const [treeCollapsed, setTreeCollapsed] = useState(false);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [zen, setZen] = useState(false);
   const editorRef = useRef<Editor | null>(null);
   const autosaveKey = initial.slug || TAB_NEW;
 
@@ -131,6 +143,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     status,
     body,
     coverImage,
+    coverAlt,
     featured,
     tags,
     tech,
@@ -138,6 +151,10 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     seriesName,
     seriesPart,
     scheduleAt,
+    metaDescription,
+    ogImage,
+    canonical,
+    noindex,
   });
 
   const isDirty = isEditorDirty(initial, currentFields);
@@ -148,14 +165,36 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const outlineBlocks = useMemo(() => parseOutlineBlocks(body), [body]);
   const grouped = useMemo(() => groupEditorDocs(docs, ftFilter), [docs, ftFilter]);
   const knownSlugs = useMemo(() => new Set(docs.map((d) => d.slug)), [docs]);
+  // Existing series (name → highest part) and tags, so the meta panel can offer
+  // autocomplete and next-part suggestions instead of free-typing (avoids typos
+  // that silently fragment a series or duplicate/skip a part number).
+  const knownSeries = useMemo(() => {
+    const parts = new Map<string, number>();
+    docs.forEach((d) => {
+      const s = postSeries(adminMetadata(d));
+      if (s) parts.set(s.name, Math.max(parts.get(s.name) ?? 0, s.part));
+    });
+    return [...parts.entries()]
+      .map(([name, maxPart]) => ({ name, maxPart }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [docs]);
+  const knownTags = useMemo(() => {
+    const set = new Set<string>();
+    docs.forEach((d) => postTags(adminMetadata(d)).forEach((t) => set.add(t)));
+    return [...set].sort();
+  }, [docs]);
   const slugTaken = useMemo(
     () => Boolean(slug.trim() && slug !== initial.slug && knownSlugs.has(slug.trim())),
     [slug, initial.slug, knownSlugs],
   );
 
   const metaFields = useMemo(
-    () => ({ featured, topic, seriesName, seriesPart, tags, tech, kind, scheduleAt }),
-    [featured, topic, seriesName, seriesPart, tags, tech, kind, scheduleAt],
+    () => ({
+      featured, topic, seriesName, seriesPart, tags, tech, kind, scheduleAt,
+      coverAlt, metaDescription, ogImage, canonical, noindex,
+    }),
+    [featured, topic, seriesName, seriesPart, tags, tech, kind, scheduleAt,
+     coverAlt, metaDescription, ogImage, canonical, noindex],
   );
 
   const diags = useMemo(
@@ -320,7 +359,23 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   useEffect(() => {
     setTreeCollapsed(localStorage.getItem("editorTreeCollapsed") === "1");
     setSidebarCollapsed(localStorage.getItem("editorSidebarCollapsed") === "1");
+    setZen(localStorage.getItem("editorZen") === "1");
   }, []);
+
+  /** Zen mode — remove both side panels entirely for distraction-free writing.
+   *  Toggled from the status bar and the ⌘K command palette. */
+  const toggleZen = useCallback(() => {
+    setZen((z) => {
+      const next = !z;
+      localStorage.setItem("editorZen", next ? "1" : "0");
+      return next;
+    });
+  }, []);
+  useEffect(() => {
+    const onZen = () => toggleZen();
+    window.addEventListener("editor-toggle-zen", onZen);
+    return () => window.removeEventListener("editor-toggle-zen", onZen);
+  }, [toggleZen]);
 
   function toggleTree() {
     setTreeCollapsed((c) => {
@@ -335,14 +390,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
       localStorage.setItem("editorSidebarCollapsed", next ? "1" : "0");
       return next;
     });
-  }
-  /** Focus mode — collapse both rails (or restore both if already collapsed). */
-  function toggleFocus() {
-    const collapse = !(treeCollapsed && sidebarCollapsed);
-    setTreeCollapsed(collapse);
-    setSidebarCollapsed(collapse);
-    localStorage.setItem("editorTreeCollapsed", collapse ? "1" : "0");
-    localStorage.setItem("editorSidebarCollapsed", collapse ? "1" : "0");
   }
 
   function performCancel() {
@@ -393,12 +440,17 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setTitle(f.title);
     setSummary(f.summary);
     setCoverImage(f.coverImage);
+    setCoverAlt(f.coverAlt);
     setFeatured(f.featured);
     setSeriesName(f.seriesName);
     setSeriesPart(f.seriesPart);
     setTags(f.tags);
     setTech(f.tech);
     setTopic(f.topic);
+    setMetaDescription(f.metaDescription);
+    setOgImage(f.ogImage);
+    setCanonical(f.canonical);
+    setNoindex(f.noindex);
     setBody(f.body);
     editorRef.current?.commands.setContent(rev.body_markdown);
     setSideTab("meta");
@@ -490,7 +542,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     <div
       className={`editor-shell${treeCollapsed ? " left-collapsed" : ""}${
         sidebarCollapsed ? " right-collapsed" : ""
-      }`}
+      }${zen ? " zen" : ""}`}
     >
       <EditorFileTree
         docs={docs}
@@ -611,11 +663,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
           {isDirty && <span style={{ color: "var(--warn)" }}>● unsaved</span>}
           <button
             type="button"
-            className="preview-btn"
-            onClick={toggleFocus}
-            title="Toggle focus mode — hide both side panels"
+            className={`preview-btn${zen ? " active" : ""}`}
+            onClick={toggleZen}
+            title="Zen mode — remove both side panels (⌘K → Zen)"
           >
-            {treeCollapsed && sidebarCollapsed ? "exit focus" : "focus"}
+            {zen ? "exit zen" : "zen"}
           </button>
           <button type="button" className="cancel-btn" onClick={handleCancel}>
             Cancel
@@ -691,6 +743,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
         <div className="sb-body">
           {sideTab === "meta" && (
             <EditorMetaTab
+              title={title}
               slug={slug}
               setSlug={setSlug}
               summary={summary}
@@ -713,9 +766,21 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               setSeriesName={setSeriesName}
               seriesPart={seriesPart}
               setSeriesPart={setSeriesPart}
+              knownSeries={knownSeries}
+              knownTags={knownTags}
               coverImage={coverImage}
               setCoverImage={setCoverImage}
+              coverAlt={coverAlt}
+              setCoverAlt={setCoverAlt}
               onCover={onCover}
+              metaDescription={metaDescription}
+              setMetaDescription={setMetaDescription}
+              ogImage={ogImage}
+              setOgImage={setOgImage}
+              canonical={canonical}
+              setCanonical={setCanonical}
+              noindex={noindex}
+              setNoindex={setNoindex}
               words={words}
               readMin={readMin}
             />

@@ -5,7 +5,15 @@ import { TOPIC_KEYS, topicColor } from "../../lib/topic";
 import UiCheckbox from "../ui/UiCheckbox";
 import ScheduleDateTimeInput from "../ui/ScheduleDateTimeInput";
 
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}
+
 export type MetaTabProps = {
+  title: string;
   slug: string;
   setSlug: (v: string) => void;
   summary: string;
@@ -28,14 +36,27 @@ export type MetaTabProps = {
   setSeriesName: (v: string) => void;
   seriesPart: string;
   setSeriesPart: (v: string) => void;
+  knownSeries: { name: string; maxPart: number }[];
+  knownTags: string[];
   coverImage: string | null;
   setCoverImage: (v: string | null) => void;
+  coverAlt: string;
+  setCoverAlt: (v: string) => void;
   onCover: (e: React.ChangeEvent<HTMLInputElement>) => void;
+  metaDescription: string;
+  setMetaDescription: (v: string) => void;
+  ogImage: string;
+  setOgImage: (v: string) => void;
+  canonical: string;
+  setCanonical: (v: string) => void;
+  noindex: boolean;
+  setNoindex: (v: boolean) => void;
   words: number;
   readMin: number;
 };
 
 export default function EditorMetaTab({
+  title,
   slug,
   setSlug,
   summary,
@@ -58,9 +79,21 @@ export default function EditorMetaTab({
   setSeriesName,
   seriesPart,
   setSeriesPart,
+  knownSeries,
+  knownTags,
   coverImage,
   setCoverImage,
+  coverAlt,
+  setCoverAlt,
   onCover,
+  metaDescription,
+  setMetaDescription,
+  ogImage,
+  setOgImage,
+  canonical,
+  setCanonical,
+  noindex,
+  setNoindex,
   words,
   readMin,
 }: MetaTabProps) {
@@ -68,12 +101,40 @@ export default function EditorMetaTab({
     ? "Shows as scheduled in admin until published"
     : "Leave empty to save as a plain draft";
 
+  const matchedSeries = knownSeries.find(
+    (s) => s.name.trim().toLowerCase() === seriesName.trim().toLowerCase(),
+  );
+  const suggestedPart = String((matchedSeries?.maxPart ?? 0) + 1);
+
+  const currentTags = new Set(
+    tags.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean),
+  );
+  const addTag = (tag: string) => {
+    const list = tags.split(",").map((t) => t.trim()).filter(Boolean);
+    if (!list.some((t) => t.toLowerCase() === tag.toLowerCase())) {
+      setTags([...list, tag].join(", "));
+    }
+  };
+  const tagSuggestions = knownTags.filter((t) => !currentTags.has(t.toLowerCase()));
+
   return (
     <>
       <div className="sb-section">
         <div className="sb-h">metadata</div>
         <div className="meta-field">
-          <div className="mf-label">slug</div>
+          <div className="mf-label">
+            slug
+            {title.trim() && (
+              <button
+                type="button"
+                className="mf-link"
+                style={{ marginLeft: "6px", fontSize: "10px" }}
+                onClick={() => setSlug(slugify(title))}
+              >
+                ↻ from title
+              </button>
+            )}
+          </div>
           <input
             className="mf-input"
             placeholder="from title"
@@ -173,6 +234,15 @@ export default function EditorMetaTab({
           value={tags}
           onChange={(e) => setTags(e.target.value)}
         />
+        {tagSuggestions.length > 0 && (
+          <div className="tag-suggest">
+            {tagSuggestions.slice(0, 14).map((t) => (
+              <button key={t} type="button" className="tag-suggest-chip" onClick={() => addTag(t)}>
+                + {t}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {kind === "project" && (
@@ -187,6 +257,7 @@ export default function EditorMetaTab({
         </div>
       )}
 
+      {kind === "post" && (
       <div className="sb-section">
         <div className="sb-h">series</div>
         <div style={{ display: "flex", gap: "6px" }}>
@@ -194,9 +265,15 @@ export default function EditorMetaTab({
             className="mf-input"
             placeholder="Series name"
             value={seriesName}
+            list="known-series"
             onChange={(e) => setSeriesName(e.target.value)}
             style={{ flex: 1 }}
           />
+          <datalist id="known-series">
+            {knownSeries.map((s) => (
+              <option key={s.name} value={s.name} />
+            ))}
+          </datalist>
           <input
             className="mf-input"
             type="number"
@@ -206,7 +283,23 @@ export default function EditorMetaTab({
             style={{ width: "52px" }}
           />
         </div>
+        {seriesName.trim() && (
+          <div className="slug-preview">
+            {matchedSeries
+              ? `“${matchedSeries.name}” · ${matchedSeries.maxPart} part${matchedSeries.maxPart === 1 ? "" : "s"} so far`
+              : "New series"}
+            {seriesPart !== suggestedPart && (
+              <>
+                {" · "}
+                <button type="button" className="mf-link" onClick={() => setSeriesPart(suggestedPart)}>
+                  use part {suggestedPart}
+                </button>
+              </>
+            )}
+          </div>
+        )}
       </div>
+      )}
 
       <div className="sb-section">
         <div className="sb-h">options</div>
@@ -233,6 +326,48 @@ export default function EditorMetaTab({
             </button>
           )}
         </div>
+        {coverImage && (
+          <input
+            className="mf-input"
+            style={{ marginTop: "6px" }}
+            placeholder="Alt text (accessibility + SEO)"
+            value={coverAlt}
+            onChange={(e) => setCoverAlt(e.target.value)}
+          />
+        )}
+      </div>
+
+      <div className="sb-section">
+        <div className="sb-h">seo</div>
+        <div className="meta-field">
+          <div className="mf-label">meta description</div>
+          <textarea
+            className="mf-input"
+            rows={2}
+            placeholder="Falls back to the summary"
+            value={metaDescription}
+            onChange={(e) => setMetaDescription(e.target.value)}
+          />
+        </div>
+        <div className="meta-field">
+          <div className="mf-label">social image (OG)</div>
+          <input
+            className="mf-input"
+            placeholder="Falls back to the cover image"
+            value={ogImage}
+            onChange={(e) => setOgImage(e.target.value)}
+          />
+        </div>
+        <div className="meta-field">
+          <div className="mf-label">canonical URL</div>
+          <input
+            className="mf-input"
+            placeholder="Only for cross-posts"
+            value={canonical}
+            onChange={(e) => setCanonical(e.target.value)}
+          />
+        </div>
+        <UiCheckbox checked={noindex} onChange={setNoindex} label="Hide from search engines (noindex)" />
       </div>
 
       <div className="sb-section">

@@ -37,6 +37,7 @@ export type EditorFields = {
   status: string;
   body: string;
   coverImage: string | null;
+  coverAlt: string;
   featured: boolean;
   tags: string;
   tech: string;
@@ -44,11 +45,18 @@ export type EditorFields = {
   seriesName: string;
   seriesPart: string;
   scheduleAt: string;
+  metaDescription: string;
+  ogImage: string;
+  canonical: string;
+  noindex: boolean;
 };
+
+type SeoMeta = { description?: string; image?: string; canonical?: string; noindex?: boolean };
 
 export function fieldsFromDoc(doc: EditDoc): EditorFields {
   const md = doc.metadata ?? {};
   const series = (md.series ?? null) as { name: string; part: number } | null;
+  const seo = (md.seo ?? {}) as SeoMeta;
   return {
     title: doc.title,
     slug: doc.slug,
@@ -57,6 +65,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     status: doc.status,
     body: doc.body_markdown,
     coverImage: doc.cover_image,
+    coverAlt: (md.coverAlt as string | undefined) ?? "",
     featured: Boolean(md.featured),
     tags: csv(md.tags),
     tech: csv(md.tech),
@@ -64,6 +73,10 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     seriesName: series?.name ?? "",
     seriesPart: String(series?.part ?? 1),
     scheduleAt: scheduleInputFromMetadata(md),
+    metaDescription: seo.description ?? "",
+    ogImage: seo.image ?? "",
+    canonical: seo.canonical ?? "",
+    noindex: Boolean(seo.noindex),
   };
 }
 
@@ -71,7 +84,8 @@ export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    "featured" | "topic" | "seriesName" | "seriesPart" | "tags" | "tech" | "kind" | "scheduleAt"
+    | "featured" | "topic" | "seriesName" | "seriesPart" | "tags" | "tech" | "kind" | "scheduleAt"
+    | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
   >,
 ): DocMetadata {
   let next: DocMetadata = { ...base };
@@ -85,6 +99,17 @@ export function buildDocMetadata(
   else delete next.tags;
   if (fields.kind === "project" && toList(fields.tech).length) next.tech = toList(fields.tech);
   else delete next.tech;
+  if (fields.coverAlt.trim()) next.coverAlt = fields.coverAlt.trim();
+  else delete next.coverAlt;
+
+  const seo: SeoMeta = {};
+  if (fields.metaDescription.trim()) seo.description = fields.metaDescription.trim();
+  if (fields.ogImage.trim()) seo.image = fields.ogImage.trim();
+  if (fields.canonical.trim()) seo.canonical = fields.canonical.trim();
+  if (fields.noindex) seo.noindex = true;
+  if (Object.keys(seo).length) next.seo = seo;
+  else delete next.seo;
+
   next = applyScheduledMetadata(next, fields.scheduleAt);
   return next;
 }
@@ -110,12 +135,17 @@ export function isEditorDirty(initial: EditDoc, current: EditorFields): boolean 
     current.status !== baseline.status ||
     current.body !== baseline.body ||
     current.coverImage !== baseline.coverImage ||
+    current.coverAlt !== baseline.coverAlt ||
     current.featured !== baseline.featured ||
     current.tags !== baseline.tags ||
     current.tech !== baseline.tech ||
     current.topic !== baseline.topic ||
     current.seriesName !== baseline.seriesName ||
     current.seriesPart !== baseline.seriesPart ||
-    current.scheduleAt !== baseline.scheduleAt
+    current.scheduleAt !== baseline.scheduleAt ||
+    current.metaDescription !== baseline.metaDescription ||
+    current.ogImage !== baseline.ogImage ||
+    current.canonical !== baseline.canonical ||
+    current.noindex !== baseline.noindex
   );
 }

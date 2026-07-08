@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { searchPosts, getProjects, getPosts, type PostItem } from "../lib/api";
 import { visibleProjects } from "../lib/features";
 import { getToken } from "../lib/auth";
@@ -24,6 +24,7 @@ type IndexedItem = PaletteItem & { index: number };
 const STATIC_ACTIONS: Action[] = [
   { kind: "action", id: "theme", label: "Toggle theme", icon: "◑" },
   { kind: "action", id: "focus", label: "Toggle focus mode", icon: "◎" },
+  { kind: "action", id: "zen", label: "Zen mode (editor)", icon: "◱" },
   { kind: "action", id: "width-narrow", label: "Reading width: narrow", icon: "▯" },
   { kind: "action", id: "width-wide", label: "Reading width: wide", icon: "▭" },
   { kind: "action", id: "copy-url", label: "Copy current URL", icon: "⎘" },
@@ -136,6 +137,7 @@ function CmdkItemRow({
 
 export default function CommandPalette() {
   const router = useRouter();
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [posts, setPosts] = useState<PostItem[]>([]);
@@ -216,11 +218,14 @@ export default function CommandPalette() {
   }, [q, projects]);
 
   const filteredActions = useMemo(() => {
-    const base = STATIC_ACTIONS.filter((a) => a.id !== "admin" || getToken());
+    const onEditor = pathname.startsWith("/admin/edit") || pathname === "/admin/new";
+    const base = STATIC_ACTIONS.filter(
+      (a) => (a.id !== "admin" || getToken()) && (a.id !== "zen" || onEditor),
+    );
     if (!q.trim()) return base;
     const lower = q.toLowerCase();
     return base.filter((a) => a.label.toLowerCase().includes(lower));
-  }, [q]);
+  }, [q, pathname]);
 
   const filteredRecent = useMemo(() => (q.trim() ? [] : recent.slice(0, 6)), [q, recent]);
 
@@ -279,6 +284,10 @@ export default function CommandPalette() {
     if (item.id === "focus") {
       const prefs = readReadingPrefs();
       writeReadingPrefs({ focusMode: !prefs.focusMode });
+      return;
+    }
+    if (item.id === "zen") {
+      window.dispatchEvent(new Event("editor-toggle-zen"));
       return;
     }
     if (item.id === "width-narrow") {

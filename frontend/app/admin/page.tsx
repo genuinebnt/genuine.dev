@@ -355,6 +355,9 @@ export default function Admin() {
               <span style={{ color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "12px" }}>⌕</span>
               <input placeholder="search content…" value={search} onChange={(e) => setSearch(e.target.value)} />
             </div>
+            <Link className="btn" href="/admin/series">
+              ⊟ Series
+            </Link>
             <Link className="btn" href="/admin/comments">
               ✉ Comments
             </Link>

@@ -13,20 +13,35 @@ export async function generateMetadata({
   const { slug } = await params;
   const doc = await getDoc("posts", slug);
   if (!doc) return { title: "Not found" };
-  const description = doc.summary ?? `${doc.reading_min} min read on genuine.dev`;
+
+  const md = (doc.metadata ?? {}) as Record<string, unknown>;
+  const seo = (md.seo ?? {}) as {
+    description?: string;
+    image?: string;
+    canonical?: string;
+    noindex?: boolean;
+  };
+  const description = seo.description || doc.summary || `${doc.reading_min} min read on genuine.dev`;
+  const image = seo.image || doc.cover_image || undefined;
+  const url = `https://genuine.dev/blog/${slug}`;
+
   return {
     title: doc.title,
     description,
+    ...(seo.noindex ? { robots: { index: false, follow: false } } : {}),
+    alternates: { canonical: seo.canonical || url },
     openGraph: {
       title: doc.title,
       description,
       type: "article",
-      url: `https://genuine.dev/blog/${slug}`,
+      url,
+      ...(image ? { images: [{ url: image }] } : {}),
     },
     twitter: {
-      card: "summary",
+      card: image ? "summary_large_image" : "summary",
       title: doc.title,
       description,
+      ...(image ? { images: [image] } : {}),
     },
   };
 }

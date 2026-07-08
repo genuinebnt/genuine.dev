@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-08 — Editor authoring improvements
+
+- **Series + tag pickers** — the series name autocompletes from existing series and
+  suggests the next part number (no typos that split a series, no dup/skip parts);
+  tags offer one-click chips of your existing tags.
+- **SEO block** — per-post meta description, social (OG) image, canonical URL, and a
+  noindex toggle, wired into the post page's `generateMetadata` (falls back to
+  summary/cover). Plus **cover-image alt text** (accessibility + SEO).
+- **Zen mode** — a distraction-free toggle that removes *both* editor side panels
+  (status-bar button + ⌘K → "Zen mode"), replacing the old per-panel focus collapse.
+- **Small wins** — the series field is scoped to posts; a "↻ from title" link
+  regenerates the slug.
+- **Series admin view** (`/admin/series`) — every series grouped with its part list +
+  status and **gap / duplicate-part warnings**; each part links to its editor.
+
 ## 2026-07-07 — Fix: article reading-width flash (FOUC)
 
 - Articles briefly rendered at the default column width then snapped to the reader's

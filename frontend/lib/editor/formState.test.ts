@@ -62,6 +62,11 @@ describe("buildDocMetadata", () => {
       tech: "",
       kind: "post",
       scheduleAt: "",
+      coverAlt: "",
+      metaDescription: "",
+      ogImage: "",
+      canonical: "",
+      noindex: false,
     });
     expect(md.topic).toBeUndefined();
     expect(md.tags).toBeUndefined();
@@ -78,6 +83,11 @@ describe("buildDocMetadata", () => {
       tech: "rust, axum",
       kind: "project",
       scheduleAt: "",
+      coverAlt: "",
+      metaDescription: "",
+      ogImage: "",
+      canonical: "",
+      noindex: false,
     });
     expect(md.tech).toEqual(["rust", "axum"]);
   });
@@ -93,6 +103,11 @@ describe("buildDocMetadataForPublish", () => {
     tech: "",
     kind: "post" as const,
     scheduleAt: "2026-08-01T09:00",
+    coverAlt: "",
+    metaDescription: "",
+    ogImage: "",
+    canonical: "",
+    noindex: false,
   };
 
   it("clears schedule when publishing now", () => {
