@@ -3696,3 +3696,14 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .series-mod-status.s-published { background: var(--green-bg); color: var(--green); }
 .series-mod-status.s-draft { background: var(--surface2); color: var(--faint); }
 .series-mod-status.s-scheduled { background: var(--blue-bg); color: var(--blue); }
+
+/* ── Post reactions ────────────────────────────────────────────────────────── */
+.reactions { display: flex; flex-direction: column; gap: 10px; margin: 32px 0; padding: 18px 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+.reactions-label { font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.reactions-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.reaction { display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 100px; border: 1px solid var(--border2); background: var(--surface); cursor: pointer; transition: border-color .12s ease, background .12s ease, transform .1s ease; }
+.reaction:hover { border-color: var(--acc-border); background: var(--surface2); transform: translateY(-1px); }
+.reaction.reacted { border-color: var(--acc-border); background: var(--acc-bg); }
+.reaction-emoji { font-size: 15px; line-height: 1; }
+.reaction-count { font-family: var(--mono); font-size: 11px; color: var(--muted); min-width: 8px; }
+.reaction.reacted .reaction-count { color: var(--acc); }

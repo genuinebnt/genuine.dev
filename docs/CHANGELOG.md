@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-08 — Post reactions [branch `feat/engagement-extras`]
+
+- Anonymous emoji reactions (👍 ❤️ 🎉 🚀 👀) on posts. Backend: `reactions` table
+  (migration 0008), unique per `document/kind/reactor` so a reaction is a per-reactor
+  toggle; `GET`/`POST /api/posts/:slug/reactions` (rate-limited, kind allow-list, no
+  IP stored). Frontend: a reactions bar under each article with optimistic toggle,
+  keyed off a stable `reactorId` in localStorage.
+
 ## 2026-07-08 — Feeds + security hardening (roadmap)
 
 - **JSON Feed + per-tag RSS** — new `/feed.json` (JSON Feed 1.1) alongside the RSS

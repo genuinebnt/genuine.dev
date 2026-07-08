@@ -55,8 +55,32 @@ export type CommentOut = {
   date: string;
 };
 
-export const getComments = (slug: string) => 
+export const getComments = (slug: string) =>
   get<CommentOut[]>(`/api/posts/${slug}/comments`);
+
+export interface ReactionSummary {
+  counts: Record<string, number>;
+  mine: string[];
+}
+
+export const REACTION_KINDS = ["👍", "❤️", "🎉", "🚀", "👀"] as const;
+
+export const getReactions = (slug: string, reactor: string) =>
+  get<ReactionSummary>(`/api/posts/${slug}/reactions?reactor=${encodeURIComponent(reactor)}`);
+
+export async function toggleReaction(
+  slug: string,
+  kind: string,
+  reactor: string,
+): Promise<ReactionSummary> {
+  const res = await fetch(`${API}/api/posts/${slug}/reactions`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ kind, reactor }),
+  });
+  if (!res.ok) throw new Error(`POST /api/posts/${slug}/reactions → ${res.status}`);
+  return res.json();
+}
 
 export async function submitComment(
   slug: string,

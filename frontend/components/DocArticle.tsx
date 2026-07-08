@@ -1,6 +1,7 @@
 import type { PostDetail } from "../lib/api";
 import { DocInteractive } from "./DocInteractive";
 import { Comments, CommentMeta, PostCommentsProvider } from "./PostComments";
+import Reactions from "./Reactions";
 import { SeriesBanner } from "./SeriesBanner";
 import { ReadingTools } from "./ReadingTools";
 import { ReadingProgress } from "./ReadingProgress";
@@ -198,6 +199,8 @@ export default function DocArticle({
               </div>
             </section>
           )}
+
+          {!isProject && <Reactions slug={doc.slug} />}
 
           <div className="art-prevnext">
             {doc.prev ? (
