@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/react";
 import { CODE_LANGUAGES } from "./CodeBlockMeta";
 import { uploadImage } from "../../lib/auth";
 import UiSelect from "../ui/UiSelect";
+import UiCheckbox from "../ui/UiCheckbox";
 
 export type InspectorType = "image" | "codeBlock" | "link";
 
@@ -119,6 +120,8 @@ function CodeInspector({ editor }: { editor: Editor }) {
   const [language, setLanguage] = useState<string>(attrs.language ?? "plaintext");
   const [filename, setFilename] = useState<string>(attrs.filename ?? "");
   const [highlight, setHighlight] = useState<string>(attrs.highlight ?? "");
+  const [wrap, setWrap] = useState<boolean>(attrs.wrap ?? false);
+  const [lineNumbers, setLineNumbers] = useState<boolean>(attrs.lineNumbers ?? true);
 
   const update = (patch: Record<string, unknown>) =>
     editor.chain().focus(undefined, { scrollIntoView: false }).updateAttributes("codeBlock", patch).run();
@@ -160,6 +163,24 @@ function CodeInspector({ editor }: { editor: Editor }) {
           }}
         />
       </Field>
+      <div className="insp-toggles">
+        <UiCheckbox
+          checked={lineNumbers}
+          onChange={(v) => {
+            setLineNumbers(v);
+            update({ lineNumbers: v });
+          }}
+          label="Line numbers"
+        />
+        <UiCheckbox
+          checked={wrap}
+          onChange={(v) => {
+            setWrap(v);
+            update({ wrap: v });
+          }}
+          label="Wrap long lines"
+        />
+      </div>
     </>
   );
 }

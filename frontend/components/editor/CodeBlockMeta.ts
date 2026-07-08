@@ -37,7 +37,6 @@ export const CodeBlockMeta = CodeBlockLowlight.extend({
   addNodeView() {
     return ({ node }) => {
       const dom = document.createElement("div");
-      dom.className = "cb-wrap";
 
       const gutter = document.createElement("div");
       gutter.className = "cb-gutter";
@@ -52,6 +51,16 @@ export const CodeBlockMeta = CodeBlockLowlight.extend({
 
       dom.append(gutter, scroll);
 
+      // Reflect the presentation attrs live so the editor preview matches the
+      // published output (gutter hidden when line numbers off, soft-wrap when wrap on).
+      const applyFlags = (n: ProseMirrorNode) => {
+        const classes = ["cb-wrap"];
+        if (n.attrs.wrap) classes.push("cb-softwrap");
+        if (n.attrs.lineNumbers === false) classes.push("cb-nolines");
+        dom.className = classes.join(" ");
+      };
+      applyFlags(node);
+
       const renderGutter = (n: ProseMirrorNode) => {
         const count = lineCount(n);
         gutter.textContent = Array.from({ length: count }, (_, i) => String(i + 1)).join("\n");
@@ -63,6 +72,7 @@ export const CodeBlockMeta = CodeBlockLowlight.extend({
         contentDOM: code,
         update: (updated: ProseMirrorNode) => {
           if (updated.type.name !== node.type.name) return false;
+          applyFlags(updated);
           renderGutter(updated);
           return true;
         },
@@ -85,6 +95,16 @@ export const CodeBlockMeta = CodeBlockLowlight.extend({
         parseHTML: (el) => el.getAttribute("data-highlight"),
         renderHTML: (attrs) => (attrs.highlight ? { "data-highlight": attrs.highlight } : {}),
       },
+      wrap: {
+        default: false,
+        parseHTML: (el) => el.getAttribute("data-wrap") === "true",
+        renderHTML: (attrs) => (attrs.wrap ? { "data-wrap": "true" } : {}),
+      },
+      lineNumbers: {
+        default: true,
+        parseHTML: (el) => el.getAttribute("data-linenos") !== "false",
+        renderHTML: (attrs) => (attrs.lineNumbers === false ? { "data-linenos": "false" } : {}),
+      },
     };
   },
 
@@ -96,6 +116,8 @@ export const CodeBlockMeta = CodeBlockLowlight.extend({
           let info = language;
           if (node.attrs.filename) info += ` filename="${node.attrs.filename}"`;
           if (node.attrs.highlight) info += ` highlight="${node.attrs.highlight}"`;
+          if (node.attrs.wrap) info += ` wrap="true"`;
+          if (node.attrs.lineNumbers === false) info += ` linenos="false"`;
           state.write("```" + info + "\n");
           state.text(node.textContent, false);
           state.ensureNewLine();
@@ -116,10 +138,14 @@ export const CodeBlockMeta = CodeBlockLowlight.extend({
               const html = defaultFence(tokens, idx, options, env, self);
               const filename = info.match(/filename="([^"]*)"/)?.[1];
               const highlight = info.match(/highlight="([^"]*)"/)?.[1];
-              if (!filename && !highlight) return html;
+              const wrap = /wrap="true"/.test(info);
+              const noLines = /linenos="false"/.test(info);
+              if (!filename && !highlight && !wrap && !noLines) return html;
               const attrs = [
                 filename ? `data-filename="${filename}"` : "",
                 highlight ? `data-highlight="${highlight}"` : "",
+                wrap ? `data-wrap="true"` : "",
+                noLines ? `data-linenos="false"` : "",
               ]
                 .filter(Boolean)
                 .join(" ");

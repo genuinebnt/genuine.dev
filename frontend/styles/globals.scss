@@ -1151,6 +1151,10 @@ article h1 { margin-bottom: 12px; }
 .code .code-line .code-txt { flex: 1; min-width: 0; white-space: pre; overflow-x: auto; }
 .code .code-line.hl { display: flex; background: color-mix(in srgb, var(--acc) 12%, transparent); box-shadow: inset 2px 0 0 var(--acc); }
 .code .ln { color: var(--faint); user-select: none; }
+/* Fence flags (`wrap="true"` / `linenos="false"`) — soft-wrap long lines / drop the gutter. */
+.code.wrap .code-line .code-txt { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; }
+.code.nolines pre { --code-ln-col: 0ch; }
+.code.nolines .code-line .ln { display: none; }
 .prose .code pre { padding: 14px 0; margin: 0; background: transparent; border: none; }
 .kw { color: var(--purple); } .fn { color: var(--blue); } .str { color: var(--green); } .num { color: var(--warn); } .com { color: var(--faint); } .pn { color: var(--muted); }
 
@@ -1435,6 +1439,10 @@ article h1 { margin-bottom: 12px; }
   font-size: 12.5px;
   line-height: var(--cb-line);
 }
+// Presentation flags mirrored from the inspector (round-trip via fence attrs).
+.tt-content .ProseMirror .cb-nolines .cb-gutter { display: none; }
+.tt-content .ProseMirror .cb-softwrap .cb-scroll { overflow-x: hidden; }
+.tt-content .ProseMirror .cb-softwrap .cb-scroll pre code { white-space: pre-wrap; overflow-wrap: anywhere; }
 .tt-content .ProseMirror pre code .hljs-keyword { color: var(--purple); }
 .tt-content .ProseMirror pre code .hljs-built_in,
 .tt-content .ProseMirror pre code .hljs-type { color: var(--blue); }
@@ -1985,6 +1993,7 @@ a.wri-post-row { display: flex; }
 .insp-preview { width: 100%; border-radius: var(--radius); border: 1px solid var(--border); display: block; }
 .insp-body .tt-field input, .insp-body .tt-field select { width: 100%; }
 .insp-body .btn-sm { align-self: flex-start; }
+.insp-toggles { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
 
 // Slash (/) command menu.
 .slash-popover { position: fixed; z-index: 200; }

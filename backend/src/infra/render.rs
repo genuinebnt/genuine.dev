@@ -601,6 +601,8 @@ impl MarkdownRenderer {
             language,
             filename,
             highlight,
+            wrap,
+            line_numbers,
         } = parse_code_fence(info);
 
         let syntax = self
@@ -653,10 +655,21 @@ impl MarkdownRenderer {
         let pre = pre.trim_end_matches('\n');
 
         let label = filename.unwrap_or(language);
+        // Presentation flags carried by the fence attrs (`wrap`, `linenos`) become
+        // classes the frontend CSS reacts to: `.wrap` soft-wraps long lines, `.nolines`
+        // hides the gutter.
+        let mut classes = String::from("code");
+        if wrap {
+            classes.push_str(" wrap");
+        }
+        if !line_numbers {
+            classes.push_str(" nolines");
+        }
         // Raw source lives in `data-copy` so the copy button never grabs line numbers.
         // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
         format!(
-            r#"<div class="code"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+            r#"<div class="{classes}"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+            classes = classes,
             label = escape_html(&label),
             copy = encode_attr_value(code),
             ln_width = ln_width,
@@ -668,9 +681,11 @@ struct CodeFence {
     language: String,
     filename: Option<String>,
     highlight: HashSet<usize>,
+    wrap: bool,
+    line_numbers: bool,
 }
 
-/// Parse a fence info string: `rust filename="queue.rs" highlight="1,3-5"`.
+/// Parse a fence info string: `rust filename="queue.rs" highlight="1,3-5" wrap="true" linenos="false"`.
 fn parse_code_fence(info: &str) -> CodeFence {
     let language = info
         .split_whitespace()
@@ -685,6 +700,9 @@ fn parse_code_fence(info: &str) -> CodeFence {
         highlight: fence_attr(info, "highlight")
             .map(|h| parse_line_ranges(&h))
             .unwrap_or_default(),
+        wrap: fence_attr(info, "wrap").as_deref() == Some("true"),
+        // Line numbers are on by default; only an explicit `linenos="false"` hides them.
+        line_numbers: fence_attr(info, "linenos").as_deref() != Some("false"),
     }
 }
 
@@ -789,6 +807,17 @@ if ready.load(Ordering::Acquire) {
         assert!(!out.html.contains("</div></p>"));
         assert!(out.html.contains("Ordering::Acquire"));
         assert!(out.html.contains("code-line hl"));
+    }
+
+    #[test]
+    fn code_fence_wrap_and_nolines_flags_set_classes() {
+        let md = "```rust wrap=\"true\" linenos=\"false\"\nlet a = 1;\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"class="code wrap nolines""#));
+        // Defaults: neither flag → plain `.code`.
+        let plain = MarkdownRenderer::new().render("```rust\nlet a = 1;\n```");
+        assert!(plain.html.contains(r#"class="code""#));
+        assert!(!plain.html.contains("nolines"));
     }
 
     #[test]
