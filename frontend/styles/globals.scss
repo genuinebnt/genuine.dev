@@ -3697,12 +3697,26 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .series-mod-status.s-draft { background: var(--surface2); color: var(--faint); }
 .series-mod-status.s-scheduled { background: var(--blue-bg); color: var(--blue); }
 
-/* ── Post like ─────────────────────────────────────────────────────────────── */
-.reactions { display: flex; justify-content: center; margin: 44px 0; }
-.like { display: inline-flex; align-items: center; gap: 9px; padding: 9px 20px; border-radius: 100px; border: 1px solid var(--border2); background: var(--surface); color: var(--muted); font-size: 13px; cursor: pointer; transition: color .14s ease, border-color .14s ease, background .14s ease; }
-.like:hover { color: var(--acc); border-color: var(--acc-border); background: var(--surface2); }
-.like.liked { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
-.like svg { display: block; }
-.like.liked svg path { animation: like-pop .22s ease; }
-.like-count { font-family: var(--mono); font-size: 12px; min-width: 8px; text-align: left; }
-@keyframes like-pop { 0% { transform: scale(1); } 45% { transform: scale(1.28); } 100% { transform: scale(1); } }
+/* ── Floating like ─────────────────────────────────────────────────────────── */
+/* Bottom-left FAB (the reading dial owns bottom-right). Heart fills + bursts on like. */
+.like-fab-wrap { position: fixed; bottom: 24px; left: var(--gutter); z-index: 30; }
+.like-fab { position: relative; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 16px; border-radius: 999px; border: 1px solid var(--border2); background: var(--surface); color: var(--muted); cursor: pointer; backdrop-filter: blur(8px); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.25); transition: color .15s ease, border-color .15s ease, background .15s ease, transform .15s ease; }
+.like-fab:hover { color: var(--acc); border-color: var(--acc-border); background: var(--surface2); transform: translateY(-1px); }
+.like-fab.liked { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
+.like-fab svg { display: block; }
+.like-fab.liked > svg path { animation: like-pop .28s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.like-fab-count { font-family: var(--mono); font-size: 13px; min-width: 8px; }
+@keyframes like-pop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* Heart-burst: six little hearts fan out and fade on each new like. */
+.like-burst { position: absolute; inset: 0; display: block; pointer-events: none; color: var(--acc); }
+.like-burst svg { position: absolute; top: 10px; left: 14px; width: 14px; height: 14px; opacity: 0; transform-origin: center; animation: heart-burst .7s ease-out forwards; }
+@keyframes heart-burst {
+  0%   { opacity: 1; transform: rotate(calc(var(--i) * 60deg)) translateY(0) scale(.4); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-34px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .like-fab.liked > svg path, .like-burst svg { animation: none; }
+  .like-burst { display: none; }
+}

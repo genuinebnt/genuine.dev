@@ -200,8 +200,6 @@ export default function DocArticle({
             </section>
           )}
 
-          {!isProject && <Reactions slug={doc.slug} />}
-
           <div className="art-prevnext">
             {doc.prev ? (
               <Link href={`${listBase}/${doc.prev.slug}`} className="art-pn">
@@ -229,6 +227,7 @@ export default function DocArticle({
 
       <DocInteractive />
       <ReadingTools slug={doc.slug} />
+      {!isProject && <Reactions slug={doc.slug} />}
     </>
   );
 }
