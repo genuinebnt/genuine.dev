@@ -1948,11 +1948,13 @@ a.wri-post-row { display: flex; }
 .editor-shell.left-collapsed { grid-template-columns: 0 1fr 280px; }
 .editor-shell.right-collapsed { grid-template-columns: 220px 1fr 0; }
 .editor-shell.left-collapsed.right-collapsed { grid-template-columns: 0 1fr 0; }
-.editor-shell.left-collapsed .file-tree { display: none; }
-.editor-shell.right-collapsed .ed-sidebar { display: none; }
+/* Clip the collapsed panel to its 0-width column (keep it a grid item so the
+   editor-main stays in the middle column — display:none would shift it away). */
+.editor-shell.left-collapsed .file-tree,
+.editor-shell.right-collapsed .ed-sidebar { overflow: hidden; border: none; }
 /* Zen mode — both side panels removed entirely (distraction-free writing). */
 .editor-shell.zen { grid-template-columns: 0 1fr 0; }
-.editor-shell.zen .file-tree, .editor-shell.zen .ed-sidebar { display: none; }
+.editor-shell.zen .file-tree, .editor-shell.zen .ed-sidebar { overflow: hidden; border: none; }
 .editor-shell.zen .editor-write-pane { max-width: 820px; margin: 0 auto; width: 100%; }
 .file-tree.rail-collapsed, .ed-sidebar.rail-collapsed { align-items: center; padding-top: 8px; }
 .rail-reopen { width: 26px; height: 26px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--border2); border-radius: var(--radius); background: var(--surface2); color: var(--muted); font-family: var(--mono); font-size: 14px; cursor: pointer; }
