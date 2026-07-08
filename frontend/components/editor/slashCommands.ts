@@ -17,7 +17,13 @@ const insertDirective = (source: string) => (editor: Editor, range: Range) =>
     .chain()
     .focus()
     .deleteRange(range)
-    .insertContent({ type: "directive", attrs: directiveAttrsFromSource(source) })
+    // Directive is an atom: inserting it alone leaves it NodeSelection-selected, so the
+    // next insert would replace it. Append a paragraph so the cursor lands after the
+    // block as a text cursor and further blocks can be added back-to-back.
+    .insertContent([
+      { type: "directive", attrs: directiveAttrsFromSource(source) },
+      { type: "paragraph" },
+    ])
     .run();
 
 const COMMANDS: SlashItem[] = [

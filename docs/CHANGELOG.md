@@ -20,6 +20,16 @@ code changes both go here so the history is complete.
   attrs `wrap="true"`/`linenos="false"` round-trip TipTap → markdown → comrak,
   which emits `.code.wrap`/`.code.nolines`; the editor node view mirrors them live.
 
+## 2026-07-08 — Editor fixes: back-to-back blocks + directive pickers [branch `feat/engagement-extras`]
+
+- **Fixed:** couldn't insert the same/any directive block twice in a row. The atom
+  node was left NodeSelection-selected, so the next insert replaced it; now each
+  insert appends a trailing paragraph so the cursor lands after the block.
+- **Directive pickers:** the `cards` "color" and `tabs` "domain" fields were
+  free-text mapping to CSS classes (no hint of valid values). Both are now colored
+  swatch-pill pickers (gateway/queue/worker/delivery/scheduler/admin;
+  dist/sysdes/micro/rust/perf/dsa); the `admin` card role is now fully styled.
+
 ## 2026-07-08 — Callout color variants [branch `feat/engagement-extras`]
 
 - `:::callout` gained color families — `note` / `info` / `tip` / `warn` / `danger`
