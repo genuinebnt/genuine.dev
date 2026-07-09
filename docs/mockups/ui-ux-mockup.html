@@ -1644,11 +1644,11 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
 .art-cfile { font-family: var(--mono); font-size: 11px; color: var(--muted); }
 .art-ccopy { font-family: var(--mono); font-size: 10px; color: var(--faint); border: 1px solid var(--border2); border-radius: 4px; padding: 2px 7px; cursor: pointer; }
 .art-ccopy:hover { color: var(--acc); border-color: var(--acc-border); }
-.art-cpre { padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 1.7; }
-.art-ln { color: var(--faint); user-select: none; margin-right: 14px; }
+.art-cpre { padding: 12px 14px; overflow-x: auto; font-family: var(--mono); font-size: 12px; line-height: 1.7; white-space: pre; }
+.art-ln { display: inline-block; width: 1.6em; text-align: right; color: var(--faint); user-select: none; margin-right: 14px; }
 .art-hl { background: var(--acc-bg); display: block; margin: 0 -14px; padding: 0 14px; border-left: 2px solid var(--acc); }
 .art-kw { color: var(--c-kw); } .art-fn { color: var(--c-fn); } .art-str { color: var(--c-str); }
-.art-num { color: var(--c-num); } .art-com { color: var(--c-com); } .art-pn { color: var(--c-punct); }
+.art-num { color: var(--c-num); } .art-com { color: var(--c-com); } .art-cpn { color: var(--c-punct); }
 .art-aside { display: flex; gap: 12px; background: var(--purple-bg); border: 1px solid var(--purple); border-left-width: 3px; border-radius: 0; padding: 12px 14px; margin: 16px 0; }
 .art-av { width: 34px; height: 34px; border-radius: 7px; background: var(--surface2); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
 .art-who { font-family: var(--mono); font-size: 10px; color: var(--purple); font-weight: 500; margin-bottom: 3px; }
@@ -1896,13 +1896,13 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
           <p class="art-p">A compare-and-swap only checks that a pointer's <em>value</em> is unchanged — not that it hasn't been changed and changed back. That gap is the ABA problem, and it's the reason a naive lock-free stack corrupts under contention.</p>
           <div class="art-code">
             <div class="art-chead"><span class="art-cfile">queue.rs</span><span class="art-ccopy">copy</span></div>
-            <div class="art-cpre"><span class="art-ln">1</span><span class="art-kw">loop</span> <span class="art-pn">{</span>
-<span class="art-ln">2</span>    <span class="art-kw">let</span> head <span class="art-pn">=</span> self<span class="art-pn">.</span>head<span class="art-pn">.</span><span class="art-fn">load</span><span class="art-pn">(</span>Ordering<span class="art-pn">::</span>Acquire<span class="art-pn">);</span>
-<span class="art-hl"><span class="art-ln">3</span>    <span class="art-kw">let</span> next <span class="art-pn">=</span> <span class="art-kw">unsafe</span> <span class="art-pn">{ (*</span>head<span class="art-pn">).</span>next <span class="art-pn">};</span>  <span class="art-com">// danger lives here</span></span>
-<span class="art-ln">4</span>    <span class="art-kw">if</span> self<span class="art-pn">.</span>head<span class="art-pn">.</span><span class="art-fn">compare_exchange</span><span class="art-pn">(</span>head<span class="art-pn">,</span> next<span class="art-pn">,</span> <span class="art-num">/* ... */</span><span class="art-pn">).</span><span class="art-fn">is_ok</span><span class="art-pn">() {</span>
-<span class="art-ln">5</span>        <span class="art-kw">break</span><span class="art-pn">;</span>
-<span class="art-ln">6</span>    <span class="art-pn">}</span>
-<span class="art-ln">7</span><span class="art-pn">}</span></div>
+            <div class="art-cpre"><span class="art-ln">1</span><span class="art-kw">loop</span> <span class="art-cpn">{</span>
+<span class="art-ln">2</span>    <span class="art-kw">let</span> head <span class="art-cpn">=</span> self<span class="art-cpn">.</span>head<span class="art-cpn">.</span><span class="art-fn">load</span><span class="art-cpn">(</span>Ordering<span class="art-cpn">::</span>Acquire<span class="art-cpn">);</span>
+<span class="art-hl"><span class="art-ln">3</span>    <span class="art-kw">let</span> next <span class="art-cpn">=</span> <span class="art-kw">unsafe</span> <span class="art-cpn">{ (*</span>head<span class="art-cpn">).</span>next <span class="art-cpn">};</span>  <span class="art-com">// danger lives here</span></span>
+<span class="art-ln">4</span>    <span class="art-kw">if</span> self<span class="art-cpn">.</span>head<span class="art-cpn">.</span><span class="art-fn">compare_exchange</span><span class="art-cpn">(</span>head<span class="art-cpn">,</span> next<span class="art-cpn">,</span> <span class="art-num">/* ... */</span><span class="art-cpn">).</span><span class="art-fn">is_ok</span><span class="art-cpn">() {</span>
+<span class="art-ln">5</span>        <span class="art-kw">break</span><span class="art-cpn">;</span>
+<span class="art-ln">6</span>    <span class="art-cpn">}</span>
+<span class="art-ln">7</span><span class="art-cpn">}</span></div>
           </div>
           <div class="art-aside">
             <div class="art-av">🦀</div>
