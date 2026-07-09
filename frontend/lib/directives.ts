@@ -19,7 +19,7 @@ export type Timeline = { kind: "timeline"; items: TimelineItem[] };
  *  gateway/queue/worker/delivery/scheduler/admin — still render for old content.) */
 export const CARD_COLORS = [
   { key: "blue", color: "var(--blue)" },
-  { key: "teal", color: "var(--acc)" },
+  { key: "teal", color: "var(--teal)" },
   { key: "green", color: "var(--green)" },
   { key: "purple", color: "var(--purple)" },
   { key: "amber", color: "var(--warn)" },
@@ -29,12 +29,14 @@ export type Card = { color: string; name: string; owns: string; tags: string[]; 
 /** Concept-card domains (in the `tabs` directive) → swatch colour. */
 export const CONCEPT_DOMAINS = [
   { key: "dist", color: "var(--blue)" },
-  { key: "sysdes", color: "var(--acc)" },
+  { key: "sysdes", color: "var(--teal)" },
   { key: "micro", color: "var(--purple)" },
   { key: "rust", color: "var(--warn)" },
   { key: "perf", color: "#e879f9" },
   { key: "dsa", color: "var(--green)" },
 ] as const;
+export type Quote = { kind: "quote"; attribution: string; body: string };
+export type Details = { kind: "details"; summary: string; body: string };
 export type Cards = { kind: "cards"; cards: Card[] };
 export type GridItem = { service: string; body: string };
 export type Grid = { kind: "grid"; items: GridItem[] };
@@ -57,6 +59,8 @@ export type Raw = { kind: "raw"; name: string; source: string };
 export type Directive =
   | Callout
   | Aside
+  | Quote
+  | Details
   | Timeline
   | Cards
   | Grid
@@ -69,6 +73,8 @@ export type Directive =
 export const STRUCTURED = new Set([
   "callout",
   "aside",
+  "quote",
+  "details",
   "timeline",
   "cards",
   "grid",
@@ -154,6 +160,14 @@ export function parseDirective(name: string, source: string): Directive {
       const emoji = sp === -1 ? "🦀" : args.slice(0, sp);
       const title = stripQuotes(sp === -1 ? args : args.slice(sp + 1));
       return { kind: "aside", emoji, title, body };
+    }
+    case "quote": {
+      const { args, body } = argsAndBody(source);
+      return { kind: "quote", attribution: stripQuotes(args.trim()), body };
+    }
+    case "details": {
+      const { args, body } = argsAndBody(source);
+      return { kind: "details", summary: stripQuotes(args.trim()), body };
     }
     case "timeline": {
       const { body } = argsAndBody(source);
@@ -259,6 +273,10 @@ export function serializeDirective(d: Directive): string {
     }
     case "aside":
       return `:::aside ${d.emoji} "${d.title}"\n${d.body}\n:::`;
+    case "quote":
+      return `:::quote "${d.attribution}"\n${d.body}\n:::`;
+    case "details":
+      return `:::details "${d.summary}"\n${d.body}\n:::`;
     case "timeline":
       return `:::timeline\n${d.items
         .map((i) => `${i.year} ${i.title} — ${i.desc}`)

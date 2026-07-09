@@ -30,6 +30,8 @@ const CALLOUT_ACCENTS: Record<string, string> = {
 function directiveAccent(model: Directive): string {
   if (model.kind === "callout") return CALLOUT_ACCENTS[model.variant] ?? "var(--acc)";
   if (model.kind === "aside") return "var(--purple)";
+  if (model.kind === "quote") return "var(--blue)";
+  if (model.kind === "details") return "var(--muted)";
   return "var(--acc)";
 }
 
@@ -122,6 +124,30 @@ function DirectiveForm({
           </div>
           <Field label="Body (markdown)">
             <textarea rows={3} value={model.body} onChange={(e) => commit({ ...model, body: e.target.value })} />
+          </Field>
+        </>
+      );
+    }
+    case "quote": {
+      return (
+        <>
+          <Field label="Quote (markdown)">
+            <textarea rows={3} value={model.body} onChange={(e) => commit({ ...model, body: e.target.value })} />
+          </Field>
+          <Field label="Attribution (optional)">
+            <input placeholder="Ada Lovelace — Notes, 1843" value={model.attribution} onChange={(e) => commit({ ...model, attribution: e.target.value })} />
+          </Field>
+        </>
+      );
+    }
+    case "details": {
+      return (
+        <>
+          <Field label="Summary (click to expand)">
+            <input placeholder="Show the solution" value={model.summary} onChange={(e) => commit({ ...model, summary: e.target.value })} />
+          </Field>
+          <Field label="Body (markdown, hidden until opened)">
+            <textarea rows={4} value={model.body} onChange={(e) => commit({ ...model, body: e.target.value })} />
           </Field>
         </>
       );

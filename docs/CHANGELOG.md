@@ -30,6 +30,19 @@ code changes both go here so the history is complete.
   swatch-pill pickers (gateway/queue/worker/delivery/scheduler/admin;
   dist/sysdes/micro/rust/perf/dsa); the `admin` card role is now fully styled.
 
+## 2026-07-09 — Editor blocks + fixes [branch `feat/engagement-extras`]
+
+- New directive blocks: **Pull quote** (`:::quote "attrib"`) and **Details / spoiler**
+  (`:::details "summary"`, native `<details>` — also the primitive for CTF spoilers).
+  Full round-trip (render + tested), structured editor forms, insert-menu entries.
+- Directive editing cards now preview their accent colour live (callout variant /
+  aside purple / quote blue), fixing "block colours don't change" in the editor.
+- Card accent picker uses **colour names** (blue/teal/green/purple/amber/pink) matching
+  their swatches; active swatch fills with its colour. Added a stable `--teal` token so
+  a "teal" swatch never inherits the topic accent (which was showing orange on rust posts).
+- Blocks can be inserted back-to-back (trailing paragraph after atom insert).
+- Scrollbars hidden everywhere except the editor typing pane; fixes sidebar width jump.
+
 ## 2026-07-08 — Callout color variants [branch `feat/engagement-extras`]
 
 - `:::callout` gained color families — `note` / `info` / `tip` / `warn` / `danger`

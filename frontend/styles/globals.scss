@@ -43,6 +43,9 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 
 :root {
   @include theme-vars(map.get($themes, dark));
+  // Stable palette colours that must NOT follow the topic accent (--acc is
+  // overridden per topic). A picker labelled "teal" must always read teal.
+  --teal: #00d4a4;
   --mono: 'IBM Plex Mono', ui-monospace, monospace;
   --sans: 'Inter', system-ui, sans-serif;
   --radius: 6px;
@@ -1221,6 +1224,21 @@ article h1 { margin-bottom: 12px; }
 .callout-danger .ctitle { color: var(--red); }
 .callout-note { border-color: var(--border2); background: var(--surface2); }
 .callout-note .ctitle { color: var(--muted); }
+/* Pull quote */
+.pullquote { margin: 26px 0; padding: 4px 0 4px 22px; border-left: 3px solid var(--acc); }
+.pullquote blockquote { margin: 0; border: none; padding: 0; }
+.pullquote blockquote p { font-size: 19px; line-height: 1.5; font-weight: 500; color: var(--text); font-style: italic; margin: 0; }
+.pullquote-cite { margin-top: 10px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
+.pullquote-cite::before { content: "— "; color: var(--faint); }
+/* Details / spoiler (native disclosure) */
+.details { margin: 20px 0; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.details > summary { cursor: pointer; list-style: none; padding: 11px 15px; font-family: var(--mono); font-size: 12px; color: var(--text); display: flex; align-items: center; gap: 9px; user-select: none; transition: background .12s var(--ease-out); }
+.details > summary::-webkit-details-marker { display: none; }
+.details > summary::before { content: "▸"; color: var(--acc); font-size: 11px; transition: transform .18s var(--ease-spring); }
+.details[open] > summary::before { transform: rotate(90deg); }
+.details > summary:hover { background: var(--surface2); }
+.details-body { padding: 4px 16px 14px; border-top: 1px solid var(--border); }
+.details-body > *:first-child { margin-top: 12px; }
 
 /* prevnext */
 .prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 30px 0; }
@@ -1381,7 +1399,7 @@ article h1 { margin-bottom: 12px; }
 .concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
 .concept-domain { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 100px; display: inline-block; margin-bottom: 6px; background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
 .concept-domain.dist { background: var(--blue-bg); color: var(--blue); border-color: rgba(96,165,250,0.25); }
-.concept-domain.sysdes { background: var(--acc-bg); color: var(--acc); border-color: var(--acc-border); }
+.concept-domain.sysdes { background: color-mix(in srgb, var(--teal) 8%, transparent); color: var(--teal); border-color: color-mix(in srgb, var(--teal) 25%, transparent); }
 .concept-domain.micro { background: var(--purple-bg); color: var(--purple); border-color: rgba(167,139,250,0.25); }
 .concept-name { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 6px; }
 .concept-desc { font-size: 12px; color: var(--muted); line-height: 1.6; }
@@ -2927,7 +2945,7 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 /* Colour-named accents — the editor's card picker uses these so the label matches
    the swatch (the role names above stay for legacy NotiQ content). */
 .svc-card.blue   { border-left: 2px solid var(--blue); }   .svc-card.blue .svc-name   { color: var(--blue); }
-.svc-card.teal   { border-left: 2px solid var(--acc); }    .svc-card.teal .svc-name   { color: var(--acc); }
+.svc-card.teal   { border-left: 2px solid var(--teal); }   .svc-card.teal .svc-name   { color: var(--teal); }
 .svc-card.green  { border-left: 2px solid var(--green); }  .svc-card.green .svc-name  { color: var(--green); }
 .svc-card.purple { border-left: 2px solid var(--purple); }.svc-card.purple .svc-name { color: var(--purple); }
 .svc-card.amber  { border-left: 2px solid var(--warn); }   .svc-card.amber .svc-name  { color: var(--warn); }
@@ -2964,7 +2982,7 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 .concept-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
 .concept-domain { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 100px; display: inline-block; margin-bottom: 6px; }
 .concept-domain.dist   { background: var(--blue-bg);   color: var(--blue);   border: 1px solid rgba(96,165,250,0.25); }
-.concept-domain.sysdes { background: var(--acc-bg);    color: var(--acc);    border: 1px solid var(--acc-border); }
+.concept-domain.sysdes { background: color-mix(in srgb, var(--teal) 8%, transparent); color: var(--teal); border: 1px solid color-mix(in srgb, var(--teal) 25%, transparent); }
 .concept-domain.micro  { background: var(--purple-bg); color: var(--purple); border: 1px solid rgba(167,139,250,0.25); }
 .concept-domain.rust   { background: var(--warn-bg);   color: var(--warn);   border: 1px solid rgba(245,158,11,0.25); }
 .concept-domain.perf   { background: rgba(232,121,249,0.07); color: #e879f9; border: 1px solid rgba(232,121,249,0.25); }

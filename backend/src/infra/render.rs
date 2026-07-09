@@ -125,6 +125,8 @@ fn render_directive(name: &str, arg: &str, body: &str) -> String {
     match name {
         "aside" => render_aside(arg, body),
         "callout" => render_callout(arg, body),
+        "quote" => render_quote(arg, body),
+        "details" => render_details(arg, body),
         "cards" => render_cards(body),
         "matrix" => render_matrix(body),
         "accordion" => render_accordion(arg, body),
@@ -193,6 +195,37 @@ fn render_callout(arg: &str, body: &str) -> String {
     format!(
         r#"<div class="callout callout-{variant}"><div class="ctitle">{title}</div><p>{escaped_body}</p></div>"#,
         title = escape_html(title),
+    )
+}
+
+/// `:::quote "Ada Lovelace — Notes, 1843"` — pull quote with optional attribution.
+/// Body is rendered as markdown so emphasis/links work inside the quote.
+fn render_quote(arg: &str, body: &str) -> String {
+    let attribution = arg.trim().trim_matches('"');
+    let inner = markdown_to_html(body.trim(), &Options::default());
+    let cite = if attribution.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<figcaption class="pullquote-cite">{}</figcaption>"#,
+            escape_html(attribution)
+        )
+    };
+    format!(r#"<figure class="pullquote"><blockquote>{inner}</blockquote>{cite}</figure>"#)
+}
+
+/// `:::details "Show the exploit"` — native `<details>` disclosure (no JS needed).
+/// Body is markdown; doubles as the spoiler primitive for CTF write-ups.
+fn render_details(arg: &str, body: &str) -> String {
+    let summary = arg.trim().trim_matches('"');
+    let summary = if summary.is_empty() { "Details" } else { summary };
+    let mut options = Options::default();
+    options.extension.table = true;
+    options.extension.strikethrough = true;
+    let inner = markdown_to_html(body.trim(), &options);
+    format!(
+        r#"<details class="details"><summary>{}</summary><div class="details-body">{inner}</div></details>"#,
+        escape_html(summary)
     )
 }
 
@@ -873,6 +906,23 @@ if ready.load(Ordering::Acquire) {
         assert!(out.html.contains(">Heads up<"));
         // The keyword must not leak into the visible title.
         assert!(!out.html.contains("info Heads up"));
+    }
+
+    #[test]
+    fn quote_directive_renders_pullquote_with_attribution() {
+        let md = ":::quote \"Ada Lovelace\"\nThe *Analytical Engine* weaves algebraic patterns.\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"<figure class="pullquote">"#));
+        assert!(out.html.contains("<em>Analytical Engine</em>"));
+        assert!(out.html.contains(r#"class="pullquote-cite">Ada Lovelace</figcaption>"#));
+    }
+
+    #[test]
+    fn details_directive_renders_native_disclosure() {
+        let md = ":::details \"Show the flag\"\nThe flag is `CTF{...}`.\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"<details class="details"><summary>Show the flag</summary>"#));
+        assert!(out.html.contains("<code>CTF{...}</code>"));
     }
 
     #[test]
