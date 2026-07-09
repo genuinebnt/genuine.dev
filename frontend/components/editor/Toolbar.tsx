@@ -17,7 +17,17 @@ export function Toolbar({ editor }: { editor: Editor }) {
   const [uploading, setUploading] = useState(false);
 
   const insertDirective = (source: string) => {
-    editor.chain().focus().insertContent({ type: "directive", attrs: directiveAttrsFromSource(source) }).run();
+    // Append a paragraph after the atom directive so the cursor lands after it as a
+    // text cursor — otherwise the block stays NodeSelection-selected and the next
+    // insert replaces it (can't add blocks back-to-back).
+    editor
+      .chain()
+      .focus()
+      .insertContent([
+        { type: "directive", attrs: directiveAttrsFromSource(source) },
+        { type: "paragraph" },
+      ])
+      .run();
     setMenuOpen(false);
   };
 

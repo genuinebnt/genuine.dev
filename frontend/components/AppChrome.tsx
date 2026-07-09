@@ -43,13 +43,19 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   if (isPanelPage || isAdminSettings) {
     return (
       <main className="panel-fullbleed">
-        <div className="panel-stage">{children}</div>
+        {/* key={path} replays the entrance fade on each route change (opacity only —
+            a transform here would break position:fixed chrome). */}
+        <div key={path} className="panel-stage route-fade">{children}</div>
       </main>
     );
   }
 
   if (isAdminList) {
-    return <main className="shell page">{children}</main>;
+    return (
+      <main className="shell page">
+        <div key={path} className="route-fade">{children}</div>
+      </main>
+    );
   }
 
   if (isAuth) {
@@ -58,7 +64,9 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <main className="shell page">{children}</main>
+      <main className="shell page">
+        <div key={path} className="route-fade">{children}</div>
+      </main>
       <Footer />
     </>
   );

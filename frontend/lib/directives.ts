@@ -5,11 +5,38 @@
  * directive markdown so content round-trips losslessly.
  */
 
-export type Callout = { kind: "callout"; icon: string; title: string; body: string };
+/** Callout color families. `warn` is the historical default (amber) so existing
+ *  `:::callout` blocks with no keyword keep their look. The color carries the
+ *  meaning — no icons, matching the site's minimal/mono style. */
+export const CALLOUT_VARIANTS = ["note", "info", "tip", "warn", "danger", "success"] as const;
+export type CalloutVariant = (typeof CALLOUT_VARIANTS)[number];
+export type Callout = { kind: "callout"; variant: CalloutVariant; title: string; body: string };
 export type Aside = { kind: "aside"; emoji: string; title: string; body: string };
 export type TimelineItem = { year: string; title: string; desc: string };
 export type Timeline = { kind: "timeline"; items: TimelineItem[] };
+/** Service-card accent colours. Colour-named so the picker label matches the swatch;
+ *  the backend maps the key to `.svc-card.<key>` styling. (Legacy role names —
+ *  gateway/queue/worker/delivery/scheduler/admin — still render for old content.) */
+export const CARD_COLORS = [
+  { key: "blue", color: "var(--blue)" },
+  { key: "teal", color: "var(--teal)" },
+  { key: "green", color: "var(--green)" },
+  { key: "purple", color: "var(--purple)" },
+  { key: "amber", color: "var(--warn)" },
+  { key: "pink", color: "var(--pink)" },
+] as const;
 export type Card = { color: string; name: string; owns: string; tags: string[]; details: string };
+/** Concept-card domains (in the `tabs` directive) → swatch colour. */
+export const CONCEPT_DOMAINS = [
+  { key: "dist", color: "var(--blue)" },
+  { key: "sysdes", color: "var(--teal)" },
+  { key: "micro", color: "var(--purple)" },
+  { key: "rust", color: "var(--warn)" },
+  { key: "perf", color: "#e879f9" },
+  { key: "dsa", color: "var(--green)" },
+] as const;
+export type Quote = { kind: "quote"; attribution: string; body: string };
+export type Details = { kind: "details"; summary: string; body: string };
 export type Cards = { kind: "cards"; cards: Card[] };
 export type GridItem = { service: string; body: string };
 export type Grid = { kind: "grid"; items: GridItem[] };
@@ -32,6 +59,8 @@ export type Raw = { kind: "raw"; name: string; source: string };
 export type Directive =
   | Callout
   | Aside
+  | Quote
+  | Details
   | Timeline
   | Cards
   | Grid
@@ -44,6 +73,8 @@ export type Directive =
 export const STRUCTURED = new Set([
   "callout",
   "aside",
+  "quote",
+  "details",
   "timeline",
   "cards",
   "grid",
@@ -109,10 +140,19 @@ export function parseDirective(name: string, source: string): Directive {
   switch (name) {
     case "callout": {
       const { args, body } = argsAndBody(source);
-      const sp = args.indexOf(" ");
-      const icon = sp === -1 ? "ℹ" : args.slice(0, sp);
-      const title = stripQuotes(sp === -1 ? args : args.slice(sp + 1));
-      return { kind: "callout", icon, title, body };
+      // Optional leading variant keyword: `:::callout info "Title"`. Absent → warn.
+      let rest = args.trim();
+      let variant: CalloutVariant = "warn";
+      const firstSp = rest.indexOf(" ");
+      const firstTok = firstSp === -1 ? rest : rest.slice(0, firstSp);
+      if ((CALLOUT_VARIANTS as readonly string[]).includes(firstTok)) {
+        variant = firstTok as CalloutVariant;
+        rest = firstSp === -1 ? "" : rest.slice(firstSp + 1).trim();
+      }
+      // Title is the quoted remainder; tolerate a legacy leading icon token before it.
+      const q = rest.indexOf('"');
+      const title = q === -1 ? rest : stripQuotes(rest.slice(q));
+      return { kind: "callout", variant, title, body };
     }
     case "aside": {
       const { args, body } = argsAndBody(source);
@@ -120,6 +160,14 @@ export function parseDirective(name: string, source: string): Directive {
       const emoji = sp === -1 ? "🦀" : args.slice(0, sp);
       const title = stripQuotes(sp === -1 ? args : args.slice(sp + 1));
       return { kind: "aside", emoji, title, body };
+    }
+    case "quote": {
+      const { args, body } = argsAndBody(source);
+      return { kind: "quote", attribution: stripQuotes(args.trim()), body };
+    }
+    case "details": {
+      const { args, body } = argsAndBody(source);
+      return { kind: "details", summary: stripQuotes(args.trim()), body };
     }
     case "timeline": {
       const { body } = argsAndBody(source);
@@ -218,10 +266,17 @@ function parseTabs(body: string): Tab[] {
 
 export function serializeDirective(d: Directive): string {
   switch (d.kind) {
-    case "callout":
-      return `:::callout ${d.icon} "${d.title}"\n${d.body}\n:::`;
+    case "callout": {
+      // Omit the keyword for the default (warn) so legacy content diffs stay clean.
+      const prefix = d.variant === "warn" ? "" : `${d.variant} `;
+      return `:::callout ${prefix}"${d.title}"\n${d.body}\n:::`;
+    }
     case "aside":
       return `:::aside ${d.emoji} "${d.title}"\n${d.body}\n:::`;
+    case "quote":
+      return `:::quote "${d.attribution}"\n${d.body}\n:::`;
+    case "details":
+      return `:::details "${d.summary}"\n${d.body}\n:::`;
     case "timeline":
       return `:::timeline\n${d.items
         .map((i) => `${i.year} ${i.title} — ${i.desc}`)

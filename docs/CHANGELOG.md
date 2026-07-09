@@ -6,6 +6,81 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-08 — Post likes + prev/next polish [branch `feat/engagement-extras`]
+
+- Anonymous per-visitor **like** on posts. Backend: `reactions` table (migration
+  0008), unique per `document/kind/reactor` so a like is a toggle; `GET`/`POST
+  /api/posts/:slug/reactions` (rate-limited, kind allow-list `["like"]`, no IP
+  stored). Frontend: a floating bottom-left heart FAB (balances the reading dial
+  on the right) with optimistic toggle + a 6-heart burst on like, keyed off a
+  stable `reactorId` in localStorage.
+- **Prev/next post cards** refreshed: surface cards with direction arrows that
+  slide on hover, uppercase mono direction labels, hover lift, 2-line title clamp.
+- **Editor code-block inspector** gained `wrap` + line-number toggles. New fence
+  attrs `wrap="true"`/`linenos="false"` round-trip TipTap → markdown → comrak,
+  which emits `.code.wrap`/`.code.nolines`; the editor node view mirrors them live.
+
+## 2026-07-08 — Editor fixes: back-to-back blocks + directive pickers [branch `feat/engagement-extras`]
+
+- **Fixed:** couldn't insert the same/any directive block twice in a row. The atom
+  node was left NodeSelection-selected, so the next insert replaced it; now each
+  insert appends a trailing paragraph so the cursor lands after the block.
+- **Directive pickers:** the `cards` "color" and `tabs` "domain" fields were
+  free-text mapping to CSS classes (no hint of valid values). Both are now colored
+  swatch-pill pickers (gateway/queue/worker/delivery/scheduler/admin;
+  dist/sysdes/micro/rust/perf/dsa); the `admin` card role is now fully styled.
+
+## 2026-07-09 — Diagram theming [branch `feat/engagement-extras`]
+
+- **Mermaid** refined toward the hand-SVG look (flowchart config + SVG-internal CSS:
+  soft-square nodes, thin borders, mono labels, smooth edges, muted arrowheads).
+- **Portfolio hand-SVGs** (NotiQ arch + ERD, db-labs, genuine-dev) made theme-adaptive:
+  every hardcoded hex/rgba moved into inline `style` with `var()`/`color-mix`, so the
+  diagrams follow light/dark/sepia instead of rendering dark boxes on light themes.
+
+## 2026-07-09 — Reading polish + theming fixes [branch `feat/engagement-extras`]
+
+- **Mermaid diagrams** now render in the app's own palette + mono font (driven from
+  CSS vars via `theme: base` + `themeVariables`) instead of Mermaid's default theme,
+  so they blend into posts; container reset (no code-block chrome), centered, accented actors.
+- **Reading experience**: styled blockquotes, h3/h4, `<hr>`, list markers, table headers,
+  quiet accent link-underline on hover, on-brand text selection.
+- **Theme-aware `color-scheme`** so native date/time pickers + controls match the active
+  theme everywhere (was hardcoded dark → wrong on light/sepia); datetime-local covered.
+- **Timeline** redesigned with a vertical rail + hover dots.
+- **Admin content rows** are click-to-edit (interactive cells stopPropagation).
+- Slash-menu scrollbar hidden (consistency when pressing `/`).
+
+## 2026-07-09 — Editor blocks + fixes [branch `feat/engagement-extras`]
+
+- New directive blocks: **Pull quote** (`:::quote "attrib"`) and **Details / spoiler**
+  (`:::details "summary"`, native `<details>` — also the primitive for CTF spoilers).
+  Full round-trip (render + tested), structured editor forms, insert-menu entries.
+- Directive editing cards now preview their accent colour live (callout variant /
+  aside purple / quote blue), fixing "block colours don't change" in the editor.
+- Card accent picker uses **colour names** (blue/teal/green/purple/amber/pink) matching
+  their swatches; active swatch fills with its colour. Added a stable `--teal` token so
+  a "teal" swatch never inherits the topic accent (which was showing orange on rust posts).
+- Blocks can be inserted back-to-back (trailing paragraph after atom insert).
+- Scrollbars hidden everywhere except the editor typing pane; fixes sidebar width jump.
+
+## 2026-07-08 — Callout color variants [branch `feat/engagement-extras`]
+
+- `:::callout` gained color families — `note` / `info` / `tip` / `warn` / `danger`
+  / `success` — via an optional leading keyword (`:::callout info "…"`). The color
+  is the only signal (no icons, no labels — matching the mono/minimal UI); absent
+  keyword = the historical amber `warn` look, so existing callouts are unchanged.
+  Backend emits `.callout.callout-<variant>` (tested, tolerant of legacy icons);
+  the inline directive editor picks the family with colored swatch pills.
+
+## 2026-07-08 — Global motion + interaction system [branch `feat/engagement-extras`]
+
+- A shared motion vocabulary (`--ease-out`, `--ease-spring`, `--dur-1/2/3`) plus a
+  global interaction layer: one accent `:focus-visible` ring, subtle press feedback
+  on interactive controls, opacity-only route-entrance fades (keyed by path, so
+  fixed chrome keeps its containing block), and staggered card-grid reveals — all
+  behind a `prefers-reduced-motion` kill-switch. Adds polish without changing style.
+
 ## 2026-07-08 — Feeds + security hardening (roadmap)
 
 - **JSON Feed + per-tag RSS** — new `/feed.json` (JSON Feed 1.1) alongside the RSS

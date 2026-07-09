@@ -2,11 +2,19 @@
 export const DIRECTIVE_TEMPLATES: { label: string; source: string }[] = [
   {
     label: "Callout",
-    source: ':::callout ⚠ "Heads up"\nSomething worth flagging.\n:::',
+    source: ':::callout "Heads up"\nSomething worth flagging.\n:::',
   },
   {
     label: "Character aside",
     source: ":::aside 🦀 \"Ferris' hot tip\"\nA personal note from the mascot.\n:::",
+  },
+  {
+    label: "Pull quote",
+    source: ':::quote "Ada Lovelace — Notes, 1843"\nThe Analytical Engine weaves algebraic patterns.\n:::',
+  },
+  {
+    label: "Details / spoiler",
+    source: ':::details "Show the solution"\nThe hidden content goes here — collapsed until the reader opens it.\n:::',
   },
   {
     label: "Timeline",

@@ -28,30 +28,30 @@ function ArchSvg() {
       <title>db-labs disk-oriented architecture</title>
       <defs>
         <marker id="dbl-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M2 1L8 5L2 9" fill="none" stroke="#3a4050" strokeWidth="1.5" />
+          <path d="M2 1L8 5L2 9" style={{fill:"none",stroke:"var(--faint)"}} strokeWidth="1.5" />
         </marker>
       </defs>
-      <rect x="340" y="16" width="200" height="36" rx="6" fill="#1a1e25" stroke="#2e3540" />
-      <text x="440" y="38" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fill="#60a5fa">SQL / CLI client</text>
-      <line x1="440" y1="52" x2="440" y2="76" stroke="#3a4050" markerEnd="url(#dbl-arr)" />
-      <rect x="260" y="84" width="360" height="48" rx="8" fill="rgba(167,139,250,0.07)" stroke="rgba(167,139,250,0.28)" strokeDasharray="4 3" />
-      <text x="440" y="104" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#a78bfa">Parser · Binder · Planner</text>
-      <text x="440" y="122" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">P3+ — relational algebra → physical plan</text>
-      <line x1="440" y1="132" x2="440" y2="156" stroke="#3a4050" markerEnd="url(#dbl-arr)" />
-      <rect x="260" y="164" width="360" height="48" rx="8" fill="rgba(245,158,11,0.07)" stroke="rgba(245,158,11,0.28)" strokeDasharray="4 3" />
-      <text x="440" y="184" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#f59e0b">Volcano executors</text>
-      <text x="440" y="202" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">P3 — scan · filter · join · aggregate</text>
-      <line x1="440" y1="212" x2="440" y2="236" stroke="#3a4050" markerEnd="url(#dbl-arr)" />
-      <rect x="180" y="244" width="520" height="48" rx="8" fill="rgba(0,212,164,0.07)" stroke="rgba(0,212,164,0.28)" />
-      <text x="440" y="264" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="13" fontWeight="500" fill="#00d4a4">Buffer Pool Manager</text>
-      <text x="440" y="282" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">P1 — ARC replacer · page guards · disk scheduler · 8 KB frames</text>
-      <line x1="440" y1="292" x2="440" y2="316" stroke="#3a4050" markerEnd="url(#dbl-arr)" />
-      <rect x="300" y="320" width="280" height="16" rx="4" fill="#13161b" stroke="#232830" />
-      <text x="440" y="332" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">Disk Manager · heap / slotted pages · WAL (later)</text>
-      <rect x="20" y="244" width="140" height="48" rx="8" fill="rgba(96,165,250,0.07)" stroke="rgba(96,165,250,0.28)" strokeDasharray="4 3" />
-      <text x="90" y="264" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" fill="#60a5fa">B+Tree index</text>
-      <text x="90" y="282" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">P2 · latch crabbing</text>
-      <line x1="160" y1="268" x2="180" y2="268" stroke="#3a4050" strokeDasharray="3 2" markerEnd="url(#dbl-arr)" />
+      <rect x="340" y="16" width="200" height="36" rx="6" style={{fill:"var(--surface2)",stroke:"var(--border2)"}} />
+      <text x="440" y="38" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" style={{fill:"var(--blue)"}}>SQL / CLI client</text>
+      <line x1="440" y1="52" x2="440" y2="76" style={{stroke:"var(--faint)"}} markerEnd="url(#dbl-arr)" />
+      <rect x="260" y="84" width="360" height="48" rx="8" style={{fill:"color-mix(in srgb, var(--purple) 7%, transparent)",stroke:"color-mix(in srgb, var(--purple) 28%, transparent)"}} strokeDasharray="4 3" />
+      <text x="440" y="104" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--purple)"}}>Parser · Binder · Planner</text>
+      <text x="440" y="122" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>P3+ — relational algebra → physical plan</text>
+      <line x1="440" y1="132" x2="440" y2="156" style={{stroke:"var(--faint)"}} markerEnd="url(#dbl-arr)" />
+      <rect x="260" y="164" width="360" height="48" rx="8" style={{fill:"color-mix(in srgb, var(--warn) 7%, transparent)",stroke:"color-mix(in srgb, var(--warn) 28%, transparent)"}} strokeDasharray="4 3" />
+      <text x="440" y="184" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--warn)"}}>Volcano executors</text>
+      <text x="440" y="202" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>P3 — scan · filter · join · aggregate</text>
+      <line x1="440" y1="212" x2="440" y2="236" style={{stroke:"var(--faint)"}} markerEnd="url(#dbl-arr)" />
+      <rect x="180" y="244" width="520" height="48" rx="8" style={{fill:"color-mix(in srgb, var(--teal) 7%, transparent)",stroke:"color-mix(in srgb, var(--teal) 28%, transparent)"}} />
+      <text x="440" y="264" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="13" fontWeight="500" style={{fill:"var(--teal)"}}>Buffer Pool Manager</text>
+      <text x="440" y="282" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>P1 — ARC replacer · page guards · disk scheduler · 8 KB frames</text>
+      <line x1="440" y1="292" x2="440" y2="316" style={{stroke:"var(--faint)"}} markerEnd="url(#dbl-arr)" />
+      <rect x="300" y="320" width="280" height="16" rx="4" style={{fill:"var(--surface)",stroke:"var(--border)"}} />
+      <text x="440" y="332" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>Disk Manager · heap / slotted pages · WAL (later)</text>
+      <rect x="20" y="244" width="140" height="48" rx="8" style={{fill:"color-mix(in srgb, var(--blue) 7%, transparent)",stroke:"color-mix(in srgb, var(--blue) 28%, transparent)"}} strokeDasharray="4 3" />
+      <text x="90" y="264" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" style={{fill:"var(--blue)"}}>B+Tree index</text>
+      <text x="90" y="282" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>P2 · latch crabbing</text>
+      <line x1="160" y1="268" x2="180" y2="268" style={{stroke:"var(--faint)"}} strokeDasharray="3 2" markerEnd="url(#dbl-arr)" />
     </svg>
   );
 }
@@ -62,25 +62,25 @@ function PageLayoutSvg() {
       <svg width="100%" viewBox="0 0 720 280" style={{ display: "block", minWidth: "560px" }}>
         <title>8 KB page layout</title>
         {[
-          { x: 20, title: "page header", color: "#60a5fa", fields: [["page_id", "u32"], ["lsn", "u64"], ["free_space", "u16"], ["slot_count", "u16"]] },
-          { x: 240, title: "slot directory", color: "#a78bfa", fields: [["offset", "u16"], ["length", "u16"], [" tombstone", "flag"], ["…", "per tuple"]] },
-          { x: 460, title: "tuple heap (tail)", color: "#00d4a4", fields: [["null bitmap", "header"], ["fixed attrs", "inline"], ["var attrs", "offset+len"], ["packed from", "page end"]] },
+          { x: 20, title: "page header", color: "var(--blue)", fields: [["page_id", "u32"], ["lsn", "u64"], ["free_space", "u16"], ["slot_count", "u16"]] },
+          { x: 240, title: "slot directory", color: "var(--purple)", fields: [["offset", "u16"], ["length", "u16"], [" tombstone", "flag"], ["…", "per tuple"]] },
+          { x: 460, title: "tuple heap (tail)", color: "var(--teal)", fields: [["null bitmap", "header"], ["fixed attrs", "inline"], ["var attrs", "offset+len"], ["packed from", "page end"]] },
         ].map((t) => (
           <g key={t.title}>
-            <rect x={t.x} y="20" width="200" height={38 + t.fields.length * 22} rx="6" fill="#1a1e25" stroke={`${t.color}55`} strokeWidth="1.5" />
+            <rect x={t.x} y="20" width="200" height={38 + t.fields.length * 22} rx="6" style={{fill:"var(--surface2)"}} stroke={`${t.color}55`} strokeWidth="1.5" />
             <rect x={t.x} y="20" width="200" height="28" rx="6" fill={`${t.color}18`} stroke={`${t.color}55`} strokeWidth="1.5" />
-            <text x={t.x + 100} y="38" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" fill={t.color}>{t.title}</text>
+            <text x={t.x + 100} y="38" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" style={{fill:t.color}}>{t.title}</text>
             {t.fields.map(([k, v], i) => (
               <g key={k}>
-                <text x={t.x + 14} y={66 + i * 22} fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">{k}</text>
-                <text x={t.x + 186} y={66 + i * 22} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">{v}</text>
+                <text x={t.x + 14} y={66 + i * 22} fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>{k}</text>
+                <text x={t.x + 186} y={66 + i * 22} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>{v}</text>
               </g>
             ))}
           </g>
         ))}
-        <line x1="220" y1="100" x2="240" y2="100" stroke="#3a4050" />
-        <line x1="440" y1="100" x2="460" y2="100" stroke="#3a4050" />
-        <text x="360" y="200" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="10" fill="#6b7280">BusTub page size: 8 KB · slotted-page layout from L03–L05</text>
+        <line x1="220" y1="100" x2="240" y2="100" style={{stroke:"var(--faint)"}} />
+        <line x1="440" y1="100" x2="460" y2="100" style={{stroke:"var(--faint)"}} />
+        <text x="360" y="200" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:"var(--muted)"}}>BusTub page size: 8 KB · slotted-page layout from L03–L05</text>
       </svg>
     </div>
   );

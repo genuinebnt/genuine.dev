@@ -40,6 +40,10 @@ fn api_routes() -> Router<AppState> {
             "/posts/{slug}/comments",
             get(content::list_comments).post(content::create_comment),
         )
+        .route(
+            "/posts/{slug}/reactions",
+            get(content::list_reactions).post(content::create_reaction),
+        )
         .route("/projects", get(content::list_projects))
         .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))

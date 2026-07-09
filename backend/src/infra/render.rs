@@ -125,6 +125,9 @@ fn render_directive(name: &str, arg: &str, body: &str) -> String {
     match name {
         "aside" => render_aside(arg, body),
         "callout" => render_callout(arg, body),
+        "quote" => render_quote(arg, body),
+        "details" => render_details(arg, body),
+        "diagram" | "svg" => render_diagram(body),
         "cards" => render_cards(body),
         "matrix" => render_matrix(body),
         "accordion" => render_accordion(arg, body),
@@ -173,14 +176,76 @@ fn render_aside(arg: &str, body: &str) -> String {
     )
 }
 
-/// `:::callout ⚠ "Gotcha"` or `:::callout ℹ Note`
+/// `:::callout "Gotcha"` or, with a color family, `:::callout info "Heads up"`.
+/// A leading variant keyword picks the accent colour (the only signal — no icon,
+/// no label); absent → `warn` (the historical amber look).
 fn render_callout(arg: &str, body: &str) -> String {
-    let (icon, title) = arg.split_once(' ').unwrap_or(("ℹ", arg));
-    let title = title.trim_matches('"');
+    const VARIANTS: [&str; 6] = ["note", "info", "tip", "warn", "danger", "success"];
+    let arg = arg.trim();
+    let (variant, rest) = match arg.split_once(' ') {
+        Some((first, tail)) if VARIANTS.contains(&first) => (first, tail.trim()),
+        _ if VARIANTS.contains(&arg) => (arg, ""),
+        _ => ("warn", arg),
+    };
+    // Title is the quoted remainder; tolerate a legacy leading icon token before it.
+    let title = match rest.find('"') {
+        Some(i) => rest[i..].trim_matches('"'),
+        None => rest,
+    };
     let escaped_body = escape_html(body);
     format!(
-        r#"<div class="callout"><div class="ctitle">{icon} {title}</div><p>{escaped_body}</p></div>"#
+        r#"<div class="callout callout-{variant}"><div class="ctitle">{title}</div><p>{escaped_body}</p></div>"#,
+        title = escape_html(title),
     )
+}
+
+/// `:::quote "Ada Lovelace — Notes, 1843"` — pull quote with optional attribution.
+/// Body is rendered as markdown so emphasis/links work inside the quote.
+fn render_quote(arg: &str, body: &str) -> String {
+    let attribution = arg.trim().trim_matches('"');
+    let inner = markdown_to_html(body.trim(), &Options::default());
+    let cite = if attribution.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<figcaption class="pullquote-cite">{}</figcaption>"#,
+            escape_html(attribution)
+        )
+    };
+    format!(r#"<figure class="pullquote"><blockquote>{inner}</blockquote>{cite}</figure>"#)
+}
+
+/// `:::details "Show the exploit"` — native `<details>` disclosure (no JS needed).
+/// Body is markdown; doubles as the spoiler primitive for CTF write-ups.
+fn render_details(arg: &str, body: &str) -> String {
+    let summary = arg.trim().trim_matches('"');
+    let summary = if summary.is_empty() { "Details" } else { summary };
+    let mut options = Options::default();
+    options.extension.table = true;
+    options.extension.strikethrough = true;
+    let inner = markdown_to_html(body.trim(), &options);
+    format!(
+        r#"<details class="details"><summary>{}</summary><div class="details-body">{inner}</div></details>"#,
+        escape_html(summary)
+    )
+}
+
+/// `:::diagram` / `:::svg` — passthrough for hand-authored inline SVG, framed like
+/// the other block figures. Authors use CSS vars (`var(--acc)`, `var(--mono)`, …),
+/// which resolve inside SVG presentation attributes, so diagrams are theme-adaptive.
+///
+/// Blank lines inside the SVG are stripped so comrak keeps it as a single raw-HTML
+/// block (a blank line would otherwise terminate the block and mangle the rest).
+/// Content is owner-authored — the same trust level as the raw HTML the renderer
+/// already passes through — so the SVG is not otherwise altered.
+fn render_diagram(body: &str) -> String {
+    let compact = body
+        .trim()
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!(r#"<div class="diagram-wrap">{compact}</div>"#)
 }
 
 /// `:::cards` — service / bounded-context card grid.
@@ -601,6 +666,8 @@ impl MarkdownRenderer {
             language,
             filename,
             highlight,
+            wrap,
+            line_numbers,
         } = parse_code_fence(info);
 
         let syntax = self
@@ -653,10 +720,21 @@ impl MarkdownRenderer {
         let pre = pre.trim_end_matches('\n');
 
         let label = filename.unwrap_or(language);
+        // Presentation flags carried by the fence attrs (`wrap`, `linenos`) become
+        // classes the frontend CSS reacts to: `.wrap` soft-wraps long lines, `.nolines`
+        // hides the gutter.
+        let mut classes = String::from("code");
+        if wrap {
+            classes.push_str(" wrap");
+        }
+        if !line_numbers {
+            classes.push_str(" nolines");
+        }
         // Raw source lives in `data-copy` so the copy button never grabs line numbers.
         // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
         format!(
-            r#"<div class="code"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+            r#"<div class="{classes}"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+            classes = classes,
             label = escape_html(&label),
             copy = encode_attr_value(code),
             ln_width = ln_width,
@@ -668,9 +746,11 @@ struct CodeFence {
     language: String,
     filename: Option<String>,
     highlight: HashSet<usize>,
+    wrap: bool,
+    line_numbers: bool,
 }
 
-/// Parse a fence info string: `rust filename="queue.rs" highlight="1,3-5"`.
+/// Parse a fence info string: `rust filename="queue.rs" highlight="1,3-5" wrap="true" linenos="false"`.
 fn parse_code_fence(info: &str) -> CodeFence {
     let language = info
         .split_whitespace()
@@ -685,6 +765,9 @@ fn parse_code_fence(info: &str) -> CodeFence {
         highlight: fence_attr(info, "highlight")
             .map(|h| parse_line_ranges(&h))
             .unwrap_or_default(),
+        wrap: fence_attr(info, "wrap").as_deref() == Some("true"),
+        // Line numbers are on by default; only an explicit `linenos="false"` hides them.
+        line_numbers: fence_attr(info, "linenos").as_deref() != Some("false"),
     }
 }
 
@@ -792,6 +875,17 @@ if ready.load(Ordering::Acquire) {
     }
 
     #[test]
+    fn code_fence_wrap_and_nolines_flags_set_classes() {
+        let md = "```rust wrap=\"true\" linenos=\"false\"\nlet a = 1;\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"class="code wrap nolines""#));
+        // Defaults: neither flag → plain `.code`.
+        let plain = MarkdownRenderer::new().render("```rust\nlet a = 1;\n```");
+        assert!(plain.html.contains(r#"class="code""#));
+        assert!(!plain.html.contains("nolines"));
+    }
+
+    #[test]
     fn parse_line_ranges_expands_spans() {
         let lines = parse_line_ranges("1,3-5");
         assert_eq!(lines, HashSet::from([1, 3, 4, 5]));
@@ -816,10 +910,59 @@ if ready.load(Ordering::Acquire) {
 
     #[test]
     fn callout_directive_renders_callout() {
-        let md = ":::callout ⚠ Gotcha\nPointers are tricky.\n:::";
+        let md = ":::callout \"Gotcha\"\nPointers are tricky.\n:::";
         let out = MarkdownRenderer::new().render(md);
-        assert!(out.html.contains("class=\"callout\""));
-        assert!(out.html.contains("Gotcha"));
+        // No variant keyword → historical warn look.
+        assert!(out.html.contains(r#"class="callout callout-warn""#));
+        assert!(out.html.contains(">Gotcha<"));
+    }
+
+    #[test]
+    fn callout_variant_keyword_sets_family_class() {
+        let md = ":::callout info \"Heads up\"\nContext here.\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"class="callout callout-info""#));
+        assert!(out.html.contains(">Heads up<"));
+        // The keyword must not leak into the visible title.
+        assert!(!out.html.contains("info Heads up"));
+    }
+
+    #[test]
+    fn quote_directive_renders_pullquote_with_attribution() {
+        let md = ":::quote \"Ada Lovelace\"\nThe *Analytical Engine* weaves algebraic patterns.\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"<figure class="pullquote">"#));
+        assert!(out.html.contains("<em>Analytical Engine</em>"));
+        assert!(out.html.contains(r#"class="pullquote-cite">Ada Lovelace</figcaption>"#));
+    }
+
+    #[test]
+    fn details_directive_renders_native_disclosure() {
+        let md = ":::details \"Show the flag\"\nThe flag is `CTF{...}`.\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"<details class="details"><summary>Show the flag</summary>"#));
+        assert!(out.html.contains("<code>CTF{...}</code>"));
+    }
+
+    #[test]
+    fn diagram_directive_passes_svg_through_theme_adaptive() {
+        let md = ":::diagram\n<svg viewBox=\"0 0 10 10\">\n\n<rect fill=\"var(--acc)\"/>\n</svg>\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"<div class="diagram-wrap">"#));
+        // SVG + CSS-var colours pass through unescaped (not a blockquote fallback).
+        assert!(out.html.contains(r#"<rect fill="var(--acc)"/>"#));
+        assert!(!out.html.contains("<blockquote"));
+        // Blank line inside the SVG must be removed so it stays one HTML block.
+        assert!(!out.html.contains("\n\n<rect"));
+    }
+
+    #[test]
+    fn callout_tolerates_legacy_leading_icon() {
+        // Old content authored as `:::callout ⚠ "Gotcha"` must not show the icon.
+        let md = ":::callout ⚠ \"Gotcha\"\nbody\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(">Gotcha<"));
+        assert!(!out.html.contains("⚠"));
     }
 
     #[test]

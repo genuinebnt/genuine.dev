@@ -76,17 +76,21 @@ export default function AdminSeriesPage() {
         </p>
       ) : (
         <div className="series-mod-list">
-          {groups.map((g) => (
-            <div key={g.name} className="series-mod">
+          {groups.map((g) => {
+            const hasIssue = g.gaps.length > 0 || g.dupes.length > 0;
+            return (
+            <div key={g.name} className={`series-mod${hasIssue ? " has-issue" : ""}`}>
               <div className="series-mod-head">
                 <span className="series-mod-name">{g.name}</span>
                 <span className="series-mod-count">{g.parts.length}/{g.max} parts</span>
+                <span className="series-mod-spacer" />
                 {g.gaps.length > 0 && (
-                  <span className="series-mod-warn">⚠ missing part{g.gaps.length > 1 ? "s" : ""} {g.gaps.join(", ")}</span>
+                  <span className="series-mod-warn">missing {g.gaps.join(", ")}</span>
                 )}
                 {g.dupes.length > 0 && (
-                  <span className="series-mod-warn">⚠ duplicate part{g.dupes.length > 1 ? "s" : ""} {[...new Set(g.dupes)].join(", ")}</span>
+                  <span className="series-mod-warn">duplicate {[...new Set(g.dupes)].join(", ")}</span>
                 )}
+                {!hasIssue && <span className="series-mod-ok">complete</span>}
               </div>
               <div className="series-mod-parts">
                 {g.parts.map((p) => (
@@ -98,7 +102,8 @@ export default function AdminSeriesPage() {
                 ))}
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

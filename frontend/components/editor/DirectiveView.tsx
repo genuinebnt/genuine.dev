@@ -5,6 +5,9 @@ import { useMemo } from "react";
 import {
   parseDirective,
   serializeDirective,
+  CALLOUT_VARIANTS,
+  CARD_COLORS,
+  CONCEPT_DOMAINS,
   type Directive,
 } from "../../lib/directives";
 
@@ -13,16 +16,40 @@ import {
  * families with a dedicated editor, and a raw-source textarea for the rest.
  * Every edit re-serializes to directive markdown stored on the node.
  */
+/** Callout family → accent colour, so the editing card previews the chosen colour live. */
+const CALLOUT_ACCENTS: Record<string, string> = {
+  note: "var(--muted)",
+  info: "var(--blue)",
+  tip: "var(--acc)",
+  warn: "var(--warn)",
+  danger: "var(--red)",
+  success: "var(--green)",
+};
+
+/** Accent for a directive block: callout by variant, aside purple, everything else acc. */
+function directiveAccent(model: Directive): string {
+  if (model.kind === "callout") return CALLOUT_ACCENTS[model.variant] ?? "var(--acc)";
+  if (model.kind === "aside") return "var(--purple)";
+  if (model.kind === "quote") return "var(--blue)";
+  if (model.kind === "details") return "var(--muted)";
+  return "var(--acc)";
+}
+
 export function DirectiveView({ node, updateAttributes, deleteNode, selected }: any) {
   const name: string = node.attrs.name || "block";
   const source: string = node.attrs.source || "";
   const model = useMemo(() => parseDirective(name, source), [name, source]);
+  const accent = directiveAccent(model);
 
   const commit = (next: Directive) =>
     updateAttributes({ source: serializeDirective(next), name });
 
   return (
-    <NodeViewWrapper className={`tt-dir${selected ? " tt-dir-selected" : ""}`} data-name={name}>
+    <NodeViewWrapper
+      className={`tt-dir${selected ? " tt-dir-selected" : ""}`}
+      data-name={name}
+      style={{ "--dir-accent": accent } as React.CSSProperties}
+    >
       <div className="tt-dir-head">
         <span className="tt-dir-badge">{name}</span>
         <span className="tt-dir-spacer" />
@@ -55,15 +82,41 @@ function DirectiveForm({
   onRaw: (s: string) => void;
 }) {
   switch (model.kind) {
-    case "callout":
+    case "callout": {
+      return (
+        <>
+          <Field label="Style">
+            <div className="tt-variant-row" role="radiogroup" aria-label="Callout style">
+              {CALLOUT_VARIANTS.map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  role="radio"
+                  aria-checked={model.variant === v}
+                  className={`tt-variant callout-${v}${model.variant === v ? " active" : ""}`}
+                  onClick={() => commit({ ...model, variant: v })}
+                  onMouseDown={(e) => e.preventDefault()}
+                >
+                  {v}
+                </button>
+              ))}
+            </div>
+          </Field>
+          <Field label="Title">
+            <input value={model.title} onChange={(e) => commit({ ...model, title: e.target.value })} />
+          </Field>
+          <Field label="Body (markdown)">
+            <textarea rows={3} value={model.body} onChange={(e) => commit({ ...model, body: e.target.value })} />
+          </Field>
+        </>
+      );
+    }
     case "aside": {
-      const iconKey = model.kind === "callout" ? "icon" : "emoji";
-      const icon = model.kind === "callout" ? model.icon : model.emoji;
       return (
         <>
           <div className="tt-row">
-            <Field label={model.kind === "callout" ? "Icon" : "Emoji"} width="64px">
-              <input value={icon} onChange={(e) => commit({ ...model, [iconKey]: e.target.value } as Directive)} />
+            <Field label="Emoji" width="64px">
+              <input value={model.emoji} onChange={(e) => commit({ ...model, emoji: e.target.value })} />
             </Field>
             <Field label="Title" grow>
               <input value={model.title} onChange={(e) => commit({ ...model, title: e.target.value })} />
@@ -71,6 +124,30 @@ function DirectiveForm({
           </div>
           <Field label="Body (markdown)">
             <textarea rows={3} value={model.body} onChange={(e) => commit({ ...model, body: e.target.value })} />
+          </Field>
+        </>
+      );
+    }
+    case "quote": {
+      return (
+        <>
+          <Field label="Quote (markdown)">
+            <textarea rows={3} value={model.body} onChange={(e) => commit({ ...model, body: e.target.value })} />
+          </Field>
+          <Field label="Attribution (optional)">
+            <input placeholder="Ada Lovelace — Notes, 1843" value={model.attribution} onChange={(e) => commit({ ...model, attribution: e.target.value })} />
+          </Field>
+        </>
+      );
+    }
+    case "details": {
+      return (
+        <>
+          <Field label="Summary (click to expand)">
+            <input placeholder="Show the solution" value={model.summary} onChange={(e) => commit({ ...model, summary: e.target.value })} />
+          </Field>
+          <Field label="Body (markdown, hidden until opened)">
+            <textarea rows={4} value={model.body} onChange={(e) => commit({ ...model, body: e.target.value })} />
           </Field>
         </>
       );
@@ -100,18 +177,16 @@ function DirectiveForm({
       return (
         <ListEditor
           items={model.cards}
-          blank={{ color: "gateway", name: "", owns: "", tags: [], details: "" }}
+          blank={{ color: "blue", name: "", owns: "", tags: [], details: "" }}
           onChange={(cards) => commit({ ...model, cards })}
           render={(card, set) => (
             <>
-              <div className="tt-row">
-                <Field label="Color" width="120px">
-                  <input value={card.color} onChange={(e) => set({ ...card, color: e.target.value })} />
-                </Field>
-                <Field label="Name" grow>
-                  <input value={card.name} onChange={(e) => set({ ...card, name: e.target.value })} />
-                </Field>
-              </div>
+              <Field label="Accent colour">
+                <SwatchRow options={CARD_COLORS} value={card.color} onChange={(k) => set({ ...card, color: k })} ariaLabel="Card accent colour" />
+              </Field>
+              <Field label="Name">
+                <input value={card.name} onChange={(e) => set({ ...card, name: e.target.value })} />
+              </Field>
               <Field label="Owns">
                 <input value={card.owns} onChange={(e) => set({ ...card, owns: e.target.value })} />
               </Field>
@@ -212,14 +287,12 @@ function DirectiveForm({
                 onChange={(concepts) => setTab({ ...tab, concepts })}
                 render={(c, set) => (
                   <>
-                    <div className="tt-row">
-                      <Field label="Domain" width="110px">
-                        <input value={c.domain} onChange={(e) => set({ ...c, domain: e.target.value })} />
-                      </Field>
-                      <Field label="Name" grow>
-                        <input value={c.name} onChange={(e) => set({ ...c, name: e.target.value })} />
-                      </Field>
-                    </div>
+                    <Field label="Domain">
+                      <SwatchRow options={CONCEPT_DOMAINS} value={c.domain} onChange={(k) => set({ ...c, domain: k })} ariaLabel="Concept domain" />
+                    </Field>
+                    <Field label="Name">
+                      <input value={c.name} onChange={(e) => set({ ...c, name: e.target.value })} />
+                    </Field>
                     <Field label="Body">
                       <textarea rows={2} value={c.body} onChange={(e) => set({ ...c, body: e.target.value })} />
                     </Field>
@@ -243,6 +316,42 @@ function DirectiveForm({
         </Field>
       );
   }
+}
+
+/** Colour swatch-pill picker; the selected pill fills with its own colour. */
+function SwatchRow({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: readonly { key: string; color: string }[];
+  value: string;
+  onChange: (key: string) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <div className="tt-variant-row" role="radiogroup" aria-label={ariaLabel}>
+      {options.map((o) => {
+        const active = value === o.key;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            className={`tt-swatch${active ? " active" : ""}`}
+            style={active ? { borderColor: o.color, background: `color-mix(in srgb, ${o.color} 14%, transparent)`, color: o.color } : undefined}
+            onClick={() => onChange(o.key)}
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <span className="tt-swatch-dot" style={{ background: o.color }} />
+            {o.key}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function Field({

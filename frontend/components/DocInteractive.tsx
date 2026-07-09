@@ -6,18 +6,76 @@ import katex from "katex";
 import "katex/dist/katex.min.css";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 
-let mermaidReady = false;
+/**
+ * Configure Mermaid to render in the app's own palette + mono font instead of its
+ * default theme, so diagrams blend into posts. Re-read on every render so the current
+ * theme + per-post topic accent are picked up (e.g. after client-side navigation).
+ */
+function configureMermaid() {
+  const css = getComputedStyle(document.documentElement);
+  const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  const bg = v("--bg", "#0d0f12");
+  const surface = v("--surface", "#13161b");
+  const surface2 = v("--surface2", "#1a1e25");
+  const border = v("--border2", "#2e3540");
+  const text = v("--text", "#e2e6ee");
+  const muted = v("--muted", "#6b7280");
+  const acc = v("--acc", "#00d4a4");
+  const mono = v("--mono", "ui-monospace, monospace");
 
-function ensureMermaid() {
-  if (mermaidReady) return;
-  mermaid.initialize({ startOnLoad: false, theme: "dark", securityLevel: "strict" });
-  mermaidReady = true;
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: "strict",
+    theme: "base",
+    fontFamily: mono,
+    // Layout tuned to match the hand-drawn portfolio SVGs: generous spacing, smooth edges.
+    flowchart: { curve: "basis", padding: 12, nodeSpacing: 46, rankSpacing: 52, useMaxWidth: true },
+    sequence: { useMaxWidth: true, mirrorActors: false },
+    themeVariables: {
+      fontFamily: mono,
+      fontSize: "13px",
+      background: bg,
+      // Flowchart nodes
+      primaryColor: surface,
+      primaryBorderColor: border,
+      primaryTextColor: text,
+      secondaryColor: surface2,
+      secondaryBorderColor: border,
+      secondaryTextColor: text,
+      tertiaryColor: surface2,
+      tertiaryBorderColor: border,
+      tertiaryTextColor: text,
+      mainBkg: surface,
+      nodeBorder: border,
+      nodeTextColor: text,
+      lineColor: muted,
+      textColor: text,
+      titleColor: text,
+      edgeLabelBackground: bg,
+      clusterBkg: surface2,
+      clusterBorder: border,
+      // Sequence diagrams — accent the actors to tie into the brand
+      actorBkg: surface,
+      actorBorder: acc,
+      actorTextColor: text,
+      actorLineColor: muted,
+      signalColor: text,
+      signalTextColor: muted,
+      labelBoxBkgColor: surface2,
+      labelBoxBorderColor: border,
+      labelTextColor: text,
+      loopTextColor: muted,
+      noteBkgColor: surface2,
+      noteBorderColor: border,
+      noteTextColor: text,
+    },
+  });
 }
 
 async function renderMermaidBlocks(root: ParentNode) {
   const blocks = root.querySelectorAll<HTMLElement>("pre.mermaid");
   if (blocks.length === 0) return;
-  ensureMermaid();
+  configureMermaid();
   try {
     await mermaid.run({ nodes: Array.from(blocks) });
   } catch (err) {

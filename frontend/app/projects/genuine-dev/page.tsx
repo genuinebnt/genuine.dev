@@ -26,28 +26,28 @@ function ArchSvg() {
       <title>genuine.dev architecture</title>
       <defs>
         <marker id="folio-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M2 1L8 5L2 9" fill="none" stroke="#3a4050" strokeWidth="1.5" />
+          <path d="M2 1L8 5L2 9" style={{fill:"none",stroke:"var(--faint)"}} strokeWidth="1.5" />
         </marker>
       </defs>
-      <rect x="340" y="20" width="200" height="40" rx="6" fill="#1a1e25" stroke="#2e3540" />
-      <text x="440" y="44" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fill="#60a5fa">Browser</text>
-      <line x1="440" y1="60" x2="440" y2="88" stroke="#3a4050" markerEnd="url(#folio-arr)" />
-      <rect x="20" y="96" width="400" height="72" rx="8" fill="rgba(96,165,250,0.07)" stroke="rgba(96,165,250,0.3)" />
-      <text x="220" y="122" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="13" fontWeight="500" fill="#60a5fa">Next.js frontend</text>
-      <text x="220" y="144" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">SSR · admin editor · TipTap → markdown</text>
-      <line x1="420" y1="132" x2="448" y2="132" stroke="#3a4050" markerEnd="url(#folio-arr)" />
-      <text x="430" y="124" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">JSON</text>
-      <rect x="460" y="96" width="400" height="72" rx="8" fill="rgba(0,212,164,0.07)" stroke="rgba(0,212,164,0.28)" />
-      <text x="660" y="122" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="13" fontWeight="500" fill="#00d4a4">Rust API (axum)</text>
-      <text x="660" y="144" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">hexagonal · ports &amp; adapters · JWT admin</text>
-      <line x1="660" y1="168" x2="660" y2="196" stroke="#3a4050" markerEnd="url(#folio-arr)" />
-      <rect x="520" y="204" width="280" height="56" rx="8" fill="#13161b" stroke="#232830" />
-      <text x="660" y="228" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fill="#e2e6ee">Postgres</text>
-      <text x="660" y="246" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">documents · comments · subscribers</text>
-      <rect x="20" y="204" width="420" height="56" rx="8" fill="rgba(167,139,250,0.07)" stroke="rgba(167,139,250,0.25)" />
-      <text x="230" y="228" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#a78bfa">Renderer pipeline</text>
-      <text x="230" y="246" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">comrak · syntect · ::: directives</text>
-      <line x1="440" y1="168" x2="230" y2="204" stroke="#3a4050" strokeDasharray="4 3" />
+      <rect x="340" y="20" width="200" height="40" rx="6" style={{fill:"var(--surface2)",stroke:"var(--border2)"}} />
+      <text x="440" y="44" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" style={{fill:"var(--blue)"}}>Browser</text>
+      <line x1="440" y1="60" x2="440" y2="88" style={{stroke:"var(--faint)"}} markerEnd="url(#folio-arr)" />
+      <rect x="20" y="96" width="400" height="72" rx="8" style={{fill:"color-mix(in srgb, var(--blue) 7%, transparent)",stroke:"color-mix(in srgb, var(--blue) 30%, transparent)"}} />
+      <text x="220" y="122" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="13" fontWeight="500" style={{fill:"var(--blue)"}}>Next.js frontend</text>
+      <text x="220" y="144" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>SSR · admin editor · TipTap → markdown</text>
+      <line x1="420" y1="132" x2="448" y2="132" style={{stroke:"var(--faint)"}} markerEnd="url(#folio-arr)" />
+      <text x="430" y="124" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>JSON</text>
+      <rect x="460" y="96" width="400" height="72" rx="8" style={{fill:"color-mix(in srgb, var(--teal) 7%, transparent)",stroke:"color-mix(in srgb, var(--teal) 28%, transparent)"}} />
+      <text x="660" y="122" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="13" fontWeight="500" style={{fill:"var(--teal)"}}>Rust API (axum)</text>
+      <text x="660" y="144" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>hexagonal · ports &amp; adapters · JWT admin</text>
+      <line x1="660" y1="168" x2="660" y2="196" style={{stroke:"var(--faint)"}} markerEnd="url(#folio-arr)" />
+      <rect x="520" y="204" width="280" height="56" rx="8" style={{fill:"var(--surface)",stroke:"var(--border)"}} />
+      <text x="660" y="228" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" style={{fill:"var(--text)"}}>Postgres</text>
+      <text x="660" y="246" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>documents · comments · subscribers</text>
+      <rect x="20" y="204" width="420" height="56" rx="8" style={{fill:"color-mix(in srgb, var(--purple) 7%, transparent)",stroke:"color-mix(in srgb, var(--purple) 25%, transparent)"}} />
+      <text x="230" y="228" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--purple)"}}>Renderer pipeline</text>
+      <text x="230" y="246" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>comrak · syntect · ::: directives</text>
+      <line x1="440" y1="168" x2="230" y2="204" style={{stroke:"var(--faint)"}} strokeDasharray="4 3" />
     </svg>
   );
 }
@@ -58,26 +58,26 @@ function SchemaSvg() {
       <svg width="100%" viewBox="0 0 920 420" style={{ display: "block", minWidth: "640px" }}>
         <title>genuine.dev content schema</title>
         {[
-          { x: 20, title: "documents", color: "#00d4a4", fields: [["id", "uuid PK"], ["slug", "text UNIQUE"], ["kind", "post|project|page"], ["title", "text"], ["body_md", "text"], ["body_html", "text"], ["metadata", "jsonb"], ["published_at", "timestamptz?"]] },
-          { x: 240, title: "comments", color: "#60a5fa", fields: [["id", "uuid PK"], ["document_id", "uuid FK"], ["author", "text"], ["body", "text"], ["created_at", "timestamptz"]] },
-          { x: 460, title: "subscribers", color: "#a78bfa", fields: [["id", "uuid PK"], ["email", "text UNIQUE"], ["token", "text"], ["confirmed_at", "timestamptz?"], ["created_at", "timestamptz"]] },
-          { x: 680, title: "media", color: "#f59e0b", fields: [["id", "uuid PK"], ["path", "text"], ["mime", "text"], ["size_bytes", "bigint"], ["uploaded_at", "timestamptz"]] },
+          { x: 20, title: "documents", color: "var(--teal)", fields: [["id", "uuid PK"], ["slug", "text UNIQUE"], ["kind", "post|project|page"], ["title", "text"], ["body_md", "text"], ["body_html", "text"], ["metadata", "jsonb"], ["published_at", "timestamptz?"]] },
+          { x: 240, title: "comments", color: "var(--blue)", fields: [["id", "uuid PK"], ["document_id", "uuid FK"], ["author", "text"], ["body", "text"], ["created_at", "timestamptz"]] },
+          { x: 460, title: "subscribers", color: "var(--purple)", fields: [["id", "uuid PK"], ["email", "text UNIQUE"], ["token", "text"], ["confirmed_at", "timestamptz?"], ["created_at", "timestamptz"]] },
+          { x: 680, title: "media", color: "var(--warn)", fields: [["id", "uuid PK"], ["path", "text"], ["mime", "text"], ["size_bytes", "bigint"], ["uploaded_at", "timestamptz"]] },
         ].map((t) => (
           <g key={t.title}>
-            <rect x={t.x} y="20" width="200" height={38 + t.fields.length * 22} rx="6" fill="#1a1e25" stroke={`${t.color}55`} strokeWidth="1.5" />
+            <rect x={t.x} y="20" width="200" height={38 + t.fields.length * 22} rx="6" style={{fill:"var(--surface2)"}} stroke={`${t.color}55`} strokeWidth="1.5" />
             <rect x={t.x} y="20" width="200" height="28" rx="6" fill={`${t.color}18`} stroke={`${t.color}55`} strokeWidth="1.5" />
-            <text x={t.x + 100} y="38" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" fill={t.color}>{t.title}</text>
+            <text x={t.x + 100} y="38" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" style={{fill:t.color}}>{t.title}</text>
             <line x1={t.x} y1="48" x2={t.x + 200} y2="48" stroke={`${t.color}33`} strokeWidth="0.5" />
             {t.fields.map(([k, v], i) => (
               <g key={k}>
-                <text x={t.x + 14} y={66 + i * 22} fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">{k}</text>
-                <text x={t.x + 186} y={66 + i * 22} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">{v}</text>
+                <text x={t.x + 14} y={66 + i * 22} fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>{k}</text>
+                <text x={t.x + 186} y={66 + i * 22} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>{v}</text>
               </g>
             ))}
           </g>
         ))}
-        <line x1="220" y1="120" x2="240" y2="120" stroke="#3a4050" strokeWidth="1" markerEnd="url(#folio-arr)" />
-        <text x="230" y="112" fontFamily="IBM Plex Mono,monospace" fontSize="8" fill="#3a4050">FK</text>
+        <line x1="220" y1="120" x2="240" y2="120" style={{stroke:"var(--faint)"}} strokeWidth="1" markerEnd="url(#folio-arr)" />
+        <text x="230" y="112" fontFamily="IBM Plex Mono,monospace" fontSize="8" style={{fill:"var(--faint)"}}>FK</text>
       </svg>
     </div>
   );

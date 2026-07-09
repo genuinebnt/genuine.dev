@@ -847,3 +847,68 @@ pub async fn ping(pool: &PgPool) -> bool {
         .await
         .is_ok()
 }
+
+// ── Reactions ───────────────────────────────────────────────────────────────────
+
+/// Toggle a reactor's `kind` reaction on a published post. Returns whether the
+/// reaction is now present (true = added, false = removed). Errors if no such post.
+pub async fn toggle_reaction(
+    pool: &PgPool,
+    slug: &str,
+    kind: &str,
+    reactor: &str,
+) -> Result<Option<bool>, AppError> {
+    let doc_id: Option<Uuid> =
+        sqlx::query_scalar("select id from documents where slug = $1 and status = 'published'")
+            .bind(slug)
+            .fetch_optional(pool)
+            .await?;
+    let Some(doc_id) = doc_id else {
+        return Ok(None);
+    };
+
+    let deleted = sqlx::query(
+        "delete from reactions where document_id = $1 and kind = $2 and reactor = $3",
+    )
+    .bind(doc_id)
+    .bind(kind)
+    .bind(reactor)
+    .execute(pool)
+    .await?;
+    if deleted.rows_affected() > 0 {
+        return Ok(Some(false));
+    }
+
+    sqlx::query("insert into reactions (document_id, kind, reactor) values ($1, $2, $3)")
+        .bind(doc_id)
+        .bind(kind)
+        .bind(reactor)
+        .execute(pool)
+        .await?;
+    Ok(Some(true))
+}
+
+/// Per-kind counts for a post, plus the kinds this `reactor` has already picked.
+pub async fn reaction_summary(
+    pool: &PgPool,
+    slug: &str,
+    reactor: &str,
+) -> Result<(Vec<(String, i64)>, Vec<String>), AppError> {
+    let counts = sqlx::query_as::<_, (String, i64)>(
+        "select r.kind, count(*)::int8 from reactions r \
+         join documents d on d.id = r.document_id \
+         where d.slug = $1 group by r.kind",
+    )
+    .bind(slug)
+    .fetch_all(pool)
+    .await?;
+    let mine = sqlx::query_scalar::<_, String>(
+        "select r.kind from reactions r join documents d on d.id = r.document_id \
+         where d.slug = $1 and r.reactor = $2",
+    )
+    .bind(slug)
+    .bind(reactor)
+    .fetch_all(pool)
+    .await?;
+    Ok((counts, mine))
+}
