@@ -3796,11 +3796,16 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 
 /* ── Admin: series management overview ─────────────────────────────────────── */
 .series-mod-list { display: flex; flex-direction: column; gap: 10px; }
-.series-mod { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+// Accent bar: teal when the series is contiguous, amber when it has gaps/dupes.
+.series-mod { border: 1px solid var(--border); border-left: 3px solid var(--teal); border-radius: var(--radius); background: var(--surface); overflow: hidden; transition: border-color .14s var(--ease-out), background .14s var(--ease-out), transform .14s var(--ease-out), box-shadow .14s var(--ease-out); }
+.series-mod:hover { background: var(--surface2); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.16); }
+.series-mod.has-issue { border-left-color: var(--warn); }
 .series-mod-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
 .series-mod-name { font-size: 13px; color: var(--text); font-weight: 500; }
 .series-mod-count { font-family: var(--mono); font-size: 10px; color: var(--faint); padding: 2px 7px; border: 1px solid var(--border2); border-radius: 100px; }
-.series-mod-warn { font-family: var(--mono); font-size: 10px; color: var(--warn); }
+.series-mod-spacer { flex: 1; }
+.series-mod-warn { font-family: var(--mono); font-size: 10px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 100px; padding: 2px 8px; }
+.series-mod-ok { font-family: var(--mono); font-size: 10px; color: var(--teal); border: 1px solid color-mix(in srgb, var(--teal) 28%, transparent); border-radius: 100px; padding: 2px 8px; }
 .series-mod-parts { display: flex; flex-direction: column; }
 .series-mod-part { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--border); text-decoration: none; }
 .series-mod-part:last-child { border-bottom: none; }
