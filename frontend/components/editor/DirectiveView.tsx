@@ -16,16 +16,38 @@ import {
  * families with a dedicated editor, and a raw-source textarea for the rest.
  * Every edit re-serializes to directive markdown stored on the node.
  */
+/** Callout family → accent colour, so the editing card previews the chosen colour live. */
+const CALLOUT_ACCENTS: Record<string, string> = {
+  note: "var(--muted)",
+  info: "var(--blue)",
+  tip: "var(--acc)",
+  warn: "var(--warn)",
+  danger: "var(--red)",
+  success: "var(--green)",
+};
+
+/** Accent for a directive block: callout by variant, aside purple, everything else acc. */
+function directiveAccent(model: Directive): string {
+  if (model.kind === "callout") return CALLOUT_ACCENTS[model.variant] ?? "var(--acc)";
+  if (model.kind === "aside") return "var(--purple)";
+  return "var(--acc)";
+}
+
 export function DirectiveView({ node, updateAttributes, deleteNode, selected }: any) {
   const name: string = node.attrs.name || "block";
   const source: string = node.attrs.source || "";
   const model = useMemo(() => parseDirective(name, source), [name, source]);
+  const accent = directiveAccent(model);
 
   const commit = (next: Directive) =>
     updateAttributes({ source: serializeDirective(next), name });
 
   return (
-    <NodeViewWrapper className={`tt-dir${selected ? " tt-dir-selected" : ""}`} data-name={name}>
+    <NodeViewWrapper
+      className={`tt-dir${selected ? " tt-dir-selected" : ""}`}
+      data-name={name}
+      style={{ "--dir-accent": accent } as React.CSSProperties}
+    >
       <div className="tt-dir-head">
         <span className="tt-dir-badge">{name}</span>
         <span className="tt-dir-spacer" />

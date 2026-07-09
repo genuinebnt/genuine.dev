@@ -1513,13 +1513,15 @@ article h1 { margin-bottom: 12px; }
 .tt-content .ProseMirror a { color: var(--acc); }
 
 /* directive node view */
-.tt-dir { border: 1px solid var(--acc-border); border-radius: var(--radius); background: var(--acc-bg); margin: 6px 0; overflow: hidden; }
-.tt-dir-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--acc) 8%, transparent); }
+// `--dir-accent` is set per block by DirectiveView (callout variant / aside purple / acc),
+// so the editing card previews its colour live instead of always reading as accent-green.
+.tt-dir { --dir-accent: var(--acc); border: 1px solid color-mix(in srgb, var(--dir-accent) 30%, transparent); border-left: 3px solid var(--dir-accent); border-radius: var(--radius); background: color-mix(in srgb, var(--dir-accent) 6%, transparent); margin: 6px 0; overflow: hidden; transition: border-color .15s var(--ease-out), background .15s var(--ease-out); }
+.tt-dir-head { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--dir-accent) 9%, transparent); }
 .tt-dir-spacer { flex: 1; }
-.tt-dir-remove { font-family: var(--mono); font-size: 10px; color: var(--faint); background: transparent; border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
-.tt-dir-remove:hover { color: #ef5350; border-color: #ef5350; }
-.tt-dir-selected { outline: 2px solid var(--acc-border); }
-.tt-dir-badge { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--acc); }
+.tt-dir-remove { font-family: var(--mono); font-size: 10px; color: var(--faint); background: transparent; border: 1px solid var(--border); border-radius: 4px; padding: 2px 8px; cursor: pointer; transition: color .12s, border-color .12s; }
+.tt-dir-remove:hover { color: var(--red); border-color: var(--red); }
+.tt-dir-selected { outline: 2px solid color-mix(in srgb, var(--dir-accent) 45%, transparent); outline-offset: 1px; }
+.tt-dir-badge { font-family: var(--mono); font-size: 10px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--dir-accent); }
 .tt-dir-body { padding: 12px; display: flex; flex-direction: column; gap: 10px; }
 .tt-row { display: flex; gap: 10px; flex-wrap: wrap; }
 // Directive pickers: small pills in the inline directive form.
