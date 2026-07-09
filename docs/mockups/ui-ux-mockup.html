@@ -74,7 +74,7 @@ code, .mono { font-family: var(--mono); }
 .screen-note { font-size: 12px; color: var(--muted); margin-bottom: 14px; padding-left: 12px; border-left: 2px solid var(--acc); line-height: 1.7; }
 
 /* ─── FAUX BROWSER ─── */
-.win { border: 1px solid var(--border2); border-radius: 10px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow); }
+.win { position: relative; border: 1px solid var(--border2); border-radius: 10px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow); }
 .win-bar { background: var(--surface2); border-bottom: 1px solid var(--border); padding: 9px 14px; display: flex; align-items: center; gap: 8px; }
 .dot { width: 11px; height: 11px; border-radius: 50%; }
 .dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
@@ -219,6 +219,8 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
 .sb-pill { padding: 2px 8px; border-radius: 100px; background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); }
 .sb-warn { padding: 2px 8px; border-radius: 100px; background: var(--warn-bg); color: var(--warn); }
 .sb-spacer { flex: 1; }
+.sb-toggle { font-family: var(--mono); font-size: 10px; color: var(--muted); background: transparent; border: 1px solid var(--border2); border-radius: 5px; padding: 2px 8px; cursor: pointer; transition: color .12s, border-color .12s, background .12s; }
+.sb-toggle:hover { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
 
 /* ─── OUTLINE / DIAG ─── */
 .outline-item { display: flex; align-items: center; gap: 6px; padding: 5px 0; border-bottom: 1px solid var(--border); cursor: pointer; }
@@ -364,7 +366,7 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
 <!-- ── DOC CHROME ── -->
 <div class="docbar">
   <div class="brand">genuine<span>·</span>folio</div>
-  <div class="docsub">UI reference — 15 screens · synced with shipped app (2026-06-28)</div>
+  <div class="docsub">UI reference — 18 screens · synced with shipped app (2026-07-09)</div>
   <div class="spacer"></div>
   <span class="grp-label">theme</span>
   <button class="theme-toggle" onclick="toggleTheme()"><span id="tt-ic">◑</span> <span id="tt-label">Dark</span></button>
@@ -396,8 +398,8 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
   <div class="screen active" id="s-editor">
     <div class="screen-note">
       Main editor — three-column shell: file tree | TipTap WYSIWYG (single pane, no markdown source) | meta / outline / diag sidebar.
-      Toolbar: formatting + directives. Publish opens checklist modal; schedule stores <code>metadata.scheduled_for</code> on draft rows.
-      Status bar: draft · warnings · line count · unsaved indicator.
+      Toolbar: formatting + directives. Meta tab now carries series (autocomplete + next-part), SEO (meta description, OG image, canonical, noindex) and tag suggestions.
+      Bottom bar replaces the old ‹ › collapse with toggles: files · panel · split direction (⬍/⬌) · zen mode (also ⌘K). Selecting an image / code block / link / callout swaps the sidebar for a contextual inspector (code wrap + line-number toggles; callout colour family + card/concept swatch pickers). Publish opens checklist modal.
     </div>
     <div class="win">
       <div class="win-bar">
@@ -508,9 +510,14 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
             <span class="sb-pill">draft</span>
             <span class="sb-warn">⚠ 1 warning</span>
             <span>142 lines</span>
-            <span class="sb-spacer"></span>
             <span>~12 min read</span>
             <span style="color:var(--warn);">unsaved</span>
+            <span class="sb-spacer"></span>
+            <!-- Panel/zen/split toggles replaced the old ‹ › collapse arrows -->
+            <button class="sb-toggle" title="Toggle file tree">⊟ files</button>
+            <button class="sb-toggle" title="Toggle side panel">panel ⊟</button>
+            <button class="sb-toggle" title="Split preview direction">⬌ side</button>
+            <button class="sb-toggle" title="Zen mode (⌘K)">zen</button>
           </div>
         </div>
 
@@ -556,6 +563,36 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
                 <div class="chip-edit">dsa<span>×</span></div>
                 <div class="chip-add">+ add</div>
               </div>
+              <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">
+                <span style="font-family:var(--mono);font-size:9px;color:var(--faint);">suggest:</span>
+                <span class="chip-add">+ concurrency</span>
+                <span class="chip-add">+ atomics</span>
+              </div>
+            </div>
+            <div class="sb-section">
+              <div class="sb-h">series</div>
+              <div class="meta-field">
+                <div class="mf-label">name (autocomplete)</div>
+                <input class="mf-input" style="font-size:11px;padding:5px 8px;" value="Lock-free data structures" list="mock-series">
+              </div>
+              <div style="display:flex;gap:8px;">
+                <div class="meta-field" style="flex:1;"><div class="mf-label">part</div><input class="mf-input" style="font-size:11px;padding:5px 8px;" value="2"></div>
+                <a class="chip-add" style="align-self:flex-end;margin-bottom:2px;">use part 3 →</a>
+              </div>
+            </div>
+            <div class="sb-section">
+              <div class="sb-h">SEO</div>
+              <div class="meta-field">
+                <div class="mf-label">meta description</div>
+                <textarea class="mf-input" style="font-size:11px;padding:5px 8px;resize:none;" rows="2">The ABA problem and how generation-tagged pointers fix lock-free queues in Rust.</textarea>
+              </div>
+              <div class="meta-field">
+                <div class="mf-label">OG image · canonical URL</div>
+                <input class="mf-input" style="font-size:11px;padding:5px 8px;" placeholder="/og/lock-free.png">
+              </div>
+              <label style="display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted);margin-top:2px;">
+                <span style="width:14px;height:14px;border:1px solid var(--border2);border-radius:3px;display:inline-block;"></span> noindex this page
+              </label>
             </div>
             <div class="sb-section">
               <div class="sb-h">stats</div>
@@ -1614,15 +1651,38 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
 .art-av { width: 34px; height: 34px; border-radius: 7px; background: var(--surface2); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
 .art-who { font-family: var(--mono); font-size: 10px; color: var(--purple); font-weight: 500; margin-bottom: 3px; }
 .art-say { font-size: 12.5px; color: var(--text); opacity: .9; line-height: 1.6; }
-.art-callout { border: 1px solid var(--warn); border-left-width: 3px; background: var(--warn-bg); border-radius: 0; padding: 11px 14px; margin: 16px 0; }
+/* Callout: colour is the only signal (no icon/label). Default = warn (amber). */
+.art-callout { border: 1px solid var(--warn); border-left-width: 3px; background: var(--warn-bg); border-radius: var(--radius); padding: 11px 14px; margin: 16px 0; }
 .art-ct { font-family: var(--mono); font-size: 11px; color: var(--warn); font-weight: 500; margin-bottom: 5px; }
 .art-cb { font-size: 13px; color: var(--text); opacity: .88; }
-.art-prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 24px 0 20px; }
-.art-pn { border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 13px; cursor: pointer; }
-.art-pn:hover { border-color: var(--acc-border); }
-.art-pn-dir { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-bottom: 4px; }
+.art-callout.info { border-color: var(--blue); background: var(--blue-bg); } .art-callout.info .art-ct { color: var(--blue); }
+.art-callout.tip { border-color: var(--acc); background: var(--acc-bg); } .art-callout.tip .art-ct { color: var(--acc); }
+.art-callout.success { border-color: var(--green); background: var(--green-bg); } .art-callout.success .art-ct { color: var(--green); }
+.art-callout.danger { border-color: var(--red); background: var(--red-bg); } .art-callout.danger .art-ct { color: var(--red); }
+.art-callout.note { border-color: var(--border2); background: var(--surface2); } .art-callout.note .art-ct { color: var(--muted); }
+/* Related posts — cards above prev/next */
+.art-related { border-top: 1px solid var(--border); padding-top: 18px; margin: 24px 0 4px; }
+.art-related-h { font-family: var(--mono); font-size: 10px; letter-spacing: .12em; text-transform: uppercase; color: var(--faint); margin-bottom: 10px; }
+.art-related-card { display: block; border: 1px solid var(--border); border-radius: var(--radius); padding: 11px 14px; margin-bottom: 8px; font-size: 13px; font-weight: 500; background: var(--surface); transition: border-color .14s, background .14s, transform .14s; }
+.art-related-card:hover { border-color: var(--acc-border); background: var(--surface2); transform: translateY(-1px); }
+/* Prev/next — surface cards with sliding arrows + uppercase direction labels */
+.art-prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 12px 0 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.art-pn { display: flex; align-items: center; gap: 12px; border: 1px solid var(--border); border-radius: var(--radius); padding: 13px 15px; cursor: pointer; background: var(--surface); transition: border-color .14s, background .14s, transform .14s, box-shadow .14s; }
+.art-pn:hover { border-color: var(--acc-border); background: var(--surface2); transform: translateY(-2px); box-shadow: 0 6px 18px rgba(0,0,0,.18); }
+.art-pn-arrow { font-size: 16px; color: var(--faint); transition: color .14s, transform .18s cubic-bezier(0.34,1.56,0.64,1); }
+.art-pn:hover .art-pn-arrow { color: var(--acc); }
+.art-pn:not(.art-next):hover .art-pn-arrow { transform: translateX(-3px); }
+.art-pn.art-next:hover .art-pn-arrow { transform: translateX(3px); }
+.art-pn-dir { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); margin-bottom: 3px; }
+.art-pn:hover .art-pn-dir { color: var(--acc); }
 .art-pn-title { font-size: 13px; font-weight: 500; }
-.art-pn.art-next { text-align: right; }
+.art-pn.art-next { justify-content: flex-end; text-align: right; }
+/* Floating like — heart FAB bottom-left (balances the reading dial on the right) */
+.like-fab { position: absolute; bottom: 18px; left: 18px; z-index: 5; display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 15px; border-radius: 999px; border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); font-size: 13px; cursor: pointer; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+.like-fab svg { width: 17px; height: 17px; }
+.like-fab .lf-count { font-family: var(--mono); font-size: 12px; }
+/* Reading dial — FAB bottom-right */
+.read-dial { position: absolute; bottom: 18px; right: 18px; z-index: 5; width: 40px; height: 40px; border-radius: 999px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); box-shadow: 0 6px 20px rgba(0,0,0,.25); }
 .art-comments { border-top: 1px solid var(--border); padding-top: 20px; }
 .art-cmth { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 14px; }
 .art-cmt { display: flex; gap: 10px; margin-bottom: 14px; }
@@ -1836,12 +1896,21 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
           <h2 class="art-h2">Why tagging works</h2>
           <p class="art-p art-dim">crossbeam attaches a generation counter to each pointer. The CAS now compares (pointer, tag) together, so a recycled address with a bumped tag fails the swap — exactly what we want.</p>
           <div class="art-callout">
-            <div class="art-ct">⚠ Gotcha</div>
+            <div class="art-ct">Gotcha</div>
             <div class="art-cb">Tagging needs spare bits in the pointer (alignment) or a double-width CAS. On 64-bit with 8-byte alignment you get 3 low bits for free — usually enough.</div>
           </div>
+          <div class="art-callout info">
+            <div class="art-ct">Heads up</div>
+            <div class="art-cb">Callouts now come in colour families — <code style="font-family:var(--mono);font-size:11px;">:::callout info "…"</code> — note · info · tip · warn · danger · success. The colour is the only signal (no icons), matching the mono UI.</div>
+          </div>
+          <div class="art-related">
+            <div class="art-related-h">Related</div>
+            <a class="art-related-card">Reclaiming memory: hazard pointers vs epochs</a>
+            <a class="art-related-card">What SKIP LOCKED actually does under contention</a>
+          </div>
           <div class="art-prevnext">
-            <div class="art-pn"><div class="art-pn-dir">← previous</div><div class="art-pn-title">What SKIP LOCKED actually does</div></div>
-            <div class="art-pn art-next"><div class="art-pn-dir">next →</div><div class="art-pn-title">Reclaiming memory: hazard pointers vs epochs</div></div>
+            <div class="art-pn"><span class="art-pn-arrow">←</span><span><div class="art-pn-dir">Previous</div><div class="art-pn-title">What SKIP LOCKED actually does</div></span></div>
+            <div class="art-pn art-next"><span><div class="art-pn-dir">Next</div><div class="art-pn-title">Reclaiming memory: hazard pointers vs epochs</div></span><span class="art-pn-arrow">→</span></div>
           </div>
           <div class="art-comments">
             <div class="art-cmth">4 comments</div>
@@ -1850,6 +1919,8 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
           </div>
         </div>
       </div>
+      <button class="like-fab"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M12 20.5 4.2 12.9a4.6 4.6 0 0 1 6.5-6.5l1.3 1.3 1.3-1.3a4.6 4.6 0 0 1 6.5 6.5L12 20.5Z"/></svg><span>Like</span><span class="lf-count">18</span></button>
+      <div class="read-dial"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
     </div>
   </div>
 
