@@ -28,62 +28,62 @@ function ArchSvg() {
       <title>NotiQ microservices architecture</title>
       <defs>
         <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-          <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+          <path d="M2 1L8 5L2 9" style={{fill:"none"}} stroke="context-stroke" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
         </marker>
       </defs>
-      <rect x="400" y="16" width="160" height="34" rx="6" fill="#1a1e25" stroke="#2e3540" strokeWidth="0.5" />
-      <text x="480" y="33" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fill="#60a5fa">Client</text>
-      <line x1="480" y1="50" x2="480" y2="78" stroke="#3a4050" strokeWidth="1" markerEnd="url(#arr)" />
-      <text x="494" y="68" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">HTTPS</text>
-      <text x="480" y="92" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050" letterSpacing="0.1em">PUBLIC</text>
-      <rect x="20" y="100" width="920" height="64" rx="8" fill="none" stroke="#1e3a5f" strokeWidth="1" strokeDasharray="4 3" />
-      <rect x="36" y="112" width="148" height="40" rx="6" fill="#13161b" stroke="#2e3540" strokeWidth="0.5" />
-      <text x="110" y="123" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" fill="#6b7280">Route 53 · ALB</text>
-      <text x="110" y="141" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">ACM TLS</text>
-      <line x1="184" y1="132" x2="208" y2="132" stroke="#3a4050" strokeWidth="1" markerEnd="url(#arr)" />
-      <rect x="210" y="108" width="710" height="48" rx="6" fill="rgba(96,165,250,0.07)" stroke="rgba(96,165,250,0.3)" strokeWidth="1" />
-      <text x="565" y="123" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="13" fontWeight="500" fill="#60a5fa">gateway-svc</text>
-      <text x="565" y="141" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">auth · rate limit · circuit breaker · tenant routing</text>
-      <line x1="480" y1="164" x2="480" y2="188" stroke="#3a4050" strokeWidth="1" markerEnd="url(#arr)" />
-      <text x="494" y="180" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">gRPC</text>
-      <text x="480" y="202" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050" letterSpacing="0.1em">WRITE PATH</text>
-      <rect x="20" y="210" width="920" height="56" rx="8" fill="none" stroke="#1a3a2a" strokeWidth="1" strokeDasharray="4 3" />
-      <rect x="36" y="220" width="220" height="36" rx="6" fill="rgba(0,212,164,0.07)" stroke="rgba(0,212,164,0.22)" strokeWidth="1" />
-      <text x="146" y="229" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#00d4a4">enqueue-svc</text>
-      <text x="146" y="247" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">outbox · cuckoo filter · idempotency</text>
-      <line x1="256" y1="238" x2="280" y2="238" stroke="#3a4050" strokeWidth="1" markerEnd="url(#arr)" />
-      <rect x="282" y="220" width="638" height="36" rx="6" fill="#13161b" stroke="#2e3540" strokeWidth="0.5" />
-      <text x="601" y="229" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fill="#e2e6ee">Postgres</text>
-      <text x="601" y="247" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">jobs · outbox · job_events · delivery_log · dead_letter</text>
-      <line x1="480" y1="266" x2="480" y2="292" stroke="#3a4050" strokeWidth="1" markerEnd="url(#arr)" />
-      <text x="494" y="283" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">LISTEN/NOTIFY · SKIP LOCKED</text>
-      <text x="480" y="307" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050" letterSpacing="0.1em">WORKER TIER</text>
-      <rect x="20" y="314" width="920" height="90" rx="8" fill="none" stroke="#1a3a2a" strokeWidth="1" strokeDasharray="4 3" />
-      <rect x="36" y="326" width="252" height="40" rx="6" fill="rgba(52,211,153,0.07)" stroke="rgba(52,211,153,0.25)" strokeWidth="1" />
-      <text x="162" y="337" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#34d399">worker-svc [N]</text>
-      <text x="162" y="355" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">consistent hash · gossip · lock-free MPSC</text>
-      <text x="162" y="382" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">↔ UDP gossip between instances</text>
-      <line x1="288" y1="346" x2="312" y2="346" stroke="#3a4050" strokeWidth="1" markerEnd="url(#arr)" />
-      <text x="300" y="338" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">gRPC</text>
-      <rect x="314" y="326" width="194" height="40" rx="6" fill="rgba(167,139,250,0.07)" stroke="rgba(167,139,250,0.25)" strokeWidth="1" />
-      <text x="411" y="337" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" fill="#a78bfa">delivery-email</text>
-      <text x="411" y="355" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">SES · retry · bulkhead</text>
-      <rect x="521" y="326" width="194" height="40" rx="6" fill="rgba(167,139,250,0.07)" stroke="rgba(167,139,250,0.25)" strokeWidth="1" />
-      <text x="618" y="337" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" fill="#a78bfa">delivery-sms</text>
-      <text x="618" y="355" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">Twilio · retry · bulkhead</text>
-      <rect x="728" y="326" width="192" height="40" rx="6" fill="rgba(167,139,250,0.07)" stroke="rgba(167,139,250,0.25)" strokeWidth="1" />
-      <text x="824" y="337" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" fill="#a78bfa">delivery-webhook</text>
-      <text x="824" y="355" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">HMAC · retry · bulkhead</text>
-      <line x1="480" y1="404" x2="480" y2="418" stroke="#3a4050" strokeWidth="1" markerEnd="url(#arr)" />
-      <text x="494" y="415" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">gRPC</text>
-      <rect x="20" y="438" width="470" height="46" rx="8" fill="rgba(245,158,11,0.07)" stroke="rgba(245,158,11,0.25)" strokeWidth="1" />
-      <text x="255" y="452" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#f59e0b">scheduler-svc</text>
-      <text x="255" y="470" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">min-heap · cron · delayed jobs · saga orchestration</text>
-      <rect x="500" y="438" width="440" height="46" rx="8" fill="rgba(232,121,249,0.07)" stroke="rgba(232,121,249,0.25)" strokeWidth="1" />
-      <text x="720" y="452" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#e879f9">admin-svc</text>
-      <text x="720" y="470" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">CQRS read model · tenant ops · dead-letter</text>
-      <text x="480" y="498" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050" letterSpacing="0.1em">CROSS-CUTTING</text>
-      <rect x="20" y="506" width="920" height="122" rx="8" fill="#13161b" stroke="#232830" strokeWidth="0.5" />
+      <rect x="400" y="16" width="160" height="34" rx="6" style={{fill:"var(--surface2)",stroke:"var(--border2)"}} strokeWidth="0.5" />
+      <text x="480" y="33" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" style={{fill:"var(--blue)"}}>Client</text>
+      <line x1="480" y1="50" x2="480" y2="78" style={{stroke:"var(--faint)"}} strokeWidth="1" markerEnd="url(#arr)" />
+      <text x="494" y="68" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>HTTPS</text>
+      <text x="480" y="92" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}} letterSpacing="0.1em">PUBLIC</text>
+      <rect x="20" y="100" width="920" height="64" rx="8" style={{fill:"none",stroke:"color-mix(in srgb, var(--blue) 32%, transparent)"}} strokeWidth="1" strokeDasharray="4 3" />
+      <rect x="36" y="112" width="148" height="40" rx="6" style={{fill:"var(--surface)",stroke:"var(--border2)"}} strokeWidth="0.5" />
+      <text x="110" y="123" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" style={{fill:"var(--muted)"}}>Route 53 · ALB</text>
+      <text x="110" y="141" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>ACM TLS</text>
+      <line x1="184" y1="132" x2="208" y2="132" style={{stroke:"var(--faint)"}} strokeWidth="1" markerEnd="url(#arr)" />
+      <rect x="210" y="108" width="710" height="48" rx="6" style={{fill:"color-mix(in srgb, var(--blue) 7%, transparent)",stroke:"color-mix(in srgb, var(--blue) 30%, transparent)"}} strokeWidth="1" />
+      <text x="565" y="123" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="13" fontWeight="500" style={{fill:"var(--blue)"}}>gateway-svc</text>
+      <text x="565" y="141" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>auth · rate limit · circuit breaker · tenant routing</text>
+      <line x1="480" y1="164" x2="480" y2="188" style={{stroke:"var(--faint)"}} strokeWidth="1" markerEnd="url(#arr)" />
+      <text x="494" y="180" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>gRPC</text>
+      <text x="480" y="202" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}} letterSpacing="0.1em">WRITE PATH</text>
+      <rect x="20" y="210" width="920" height="56" rx="8" style={{fill:"none",stroke:"color-mix(in srgb, var(--green) 32%, transparent)"}} strokeWidth="1" strokeDasharray="4 3" />
+      <rect x="36" y="220" width="220" height="36" rx="6" style={{fill:"color-mix(in srgb, var(--teal) 7%, transparent)",stroke:"color-mix(in srgb, var(--teal) 22%, transparent)"}} strokeWidth="1" />
+      <text x="146" y="229" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--teal)"}}>enqueue-svc</text>
+      <text x="146" y="247" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>outbox · cuckoo filter · idempotency</text>
+      <line x1="256" y1="238" x2="280" y2="238" style={{stroke:"var(--faint)"}} strokeWidth="1" markerEnd="url(#arr)" />
+      <rect x="282" y="220" width="638" height="36" rx="6" style={{fill:"var(--surface)",stroke:"var(--border2)"}} strokeWidth="0.5" />
+      <text x="601" y="229" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" style={{fill:"var(--text)"}}>Postgres</text>
+      <text x="601" y="247" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>jobs · outbox · job_events · delivery_log · dead_letter</text>
+      <line x1="480" y1="266" x2="480" y2="292" style={{stroke:"var(--faint)"}} strokeWidth="1" markerEnd="url(#arr)" />
+      <text x="494" y="283" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>LISTEN/NOTIFY · SKIP LOCKED</text>
+      <text x="480" y="307" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}} letterSpacing="0.1em">WORKER TIER</text>
+      <rect x="20" y="314" width="920" height="90" rx="8" style={{fill:"none",stroke:"color-mix(in srgb, var(--green) 32%, transparent)"}} strokeWidth="1" strokeDasharray="4 3" />
+      <rect x="36" y="326" width="252" height="40" rx="6" style={{fill:"color-mix(in srgb, var(--green) 7%, transparent)",stroke:"color-mix(in srgb, var(--green) 25%, transparent)"}} strokeWidth="1" />
+      <text x="162" y="337" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--green)"}}>worker-svc [N]</text>
+      <text x="162" y="355" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>consistent hash · gossip · lock-free MPSC</text>
+      <text x="162" y="382" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>↔ UDP gossip between instances</text>
+      <line x1="288" y1="346" x2="312" y2="346" style={{stroke:"var(--faint)"}} strokeWidth="1" markerEnd="url(#arr)" />
+      <text x="300" y="338" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>gRPC</text>
+      <rect x="314" y="326" width="194" height="40" rx="6" style={{fill:"color-mix(in srgb, var(--purple) 7%, transparent)",stroke:"color-mix(in srgb, var(--purple) 25%, transparent)"}} strokeWidth="1" />
+      <text x="411" y="337" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" style={{fill:"var(--purple)"}}>delivery-email</text>
+      <text x="411" y="355" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>SES · retry · bulkhead</text>
+      <rect x="521" y="326" width="194" height="40" rx="6" style={{fill:"color-mix(in srgb, var(--purple) 7%, transparent)",stroke:"color-mix(in srgb, var(--purple) 25%, transparent)"}} strokeWidth="1" />
+      <text x="618" y="337" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" style={{fill:"var(--purple)"}}>delivery-sms</text>
+      <text x="618" y="355" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>Twilio · retry · bulkhead</text>
+      <rect x="728" y="326" width="192" height="40" rx="6" style={{fill:"color-mix(in srgb, var(--purple) 7%, transparent)",stroke:"color-mix(in srgb, var(--purple) 25%, transparent)"}} strokeWidth="1" />
+      <text x="824" y="337" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" fontWeight="500" style={{fill:"var(--purple)"}}>delivery-webhook</text>
+      <text x="824" y="355" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>HMAC · retry · bulkhead</text>
+      <line x1="480" y1="404" x2="480" y2="418" style={{stroke:"var(--faint)"}} strokeWidth="1" markerEnd="url(#arr)" />
+      <text x="494" y="415" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>gRPC</text>
+      <rect x="20" y="438" width="470" height="46" rx="8" style={{fill:"color-mix(in srgb, var(--warn) 7%, transparent)",stroke:"color-mix(in srgb, var(--warn) 25%, transparent)"}} strokeWidth="1" />
+      <text x="255" y="452" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--warn)"}}>scheduler-svc</text>
+      <text x="255" y="470" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>min-heap · cron · delayed jobs · saga orchestration</text>
+      <rect x="500" y="438" width="440" height="46" rx="8" style={{fill:"color-mix(in srgb, var(--pink) 7%, transparent)",stroke:"color-mix(in srgb, var(--pink) 25%, transparent)"}} strokeWidth="1" />
+      <text x="720" y="452" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--pink)"}}>admin-svc</text>
+      <text x="720" y="470" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>CQRS read model · tenant ops · dead-letter</text>
+      <text x="480" y="498" textAnchor="middle" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}} letterSpacing="0.1em">CROSS-CUTTING</text>
+      <rect x="20" y="506" width="920" height="122" rx="8" style={{fill:"var(--surface)",stroke:"var(--border)"}} strokeWidth="0.5" />
       {[
         { x: 36, label: "Redis", sub1: "rate limit", sub2: "idempotency · registry" },
         { x: 214, label: "S3", sub1: "payloads · audit log", sub2: "pg_dump backups" },
@@ -92,10 +92,10 @@ function ArchSvg() {
         { x: 748, label: "KMS", sub1: "RDS + S3", sub2: "at-rest enc." },
       ].map((b) => (
         <g key={b.x}>
-          <rect x={b.x} y="520" width="168" height="94" rx="6" fill="#1a1e25" stroke="#2e3540" strokeWidth="0.5" />
-          <text x={b.x + 84} y="549" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" fill="#e2e6ee">{b.label}</text>
-          <text x={b.x + 84} y="567" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">{b.sub1}</text>
-          <text x={b.x + 84} y="585" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#6b7280">{b.sub2}</text>
+          <rect x={b.x} y="520" width="168" height="94" rx="6" style={{fill:"var(--surface2)",stroke:"var(--border2)"}} strokeWidth="0.5" />
+          <text x={b.x + 84} y="549" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="11" style={{fill:"var(--text)"}}>{b.label}</text>
+          <text x={b.x + 84} y="567" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>{b.sub1}</text>
+          <text x={b.x + 84} y="585" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--muted)"}}>{b.sub2}</text>
         </g>
       ))}
     </svg>
@@ -109,113 +109,113 @@ function ErdSvg() {
       <svg width="100%" viewBox="0 0 940 640" style={{ display: "block", minWidth: "700px" }}>
         {/* tenants */}
         <g>
-          <rect x="20" y="20" width="200" height="178" rx="6" fill="#1a1e25" stroke="rgba(0,212,164,0.35)" strokeWidth="1.5" />
-          <rect x="20" y="20" width="200" height="30" rx="6" fill="rgba(0,212,164,0.12)" stroke="rgba(0,212,164,0.35)" strokeWidth="1.5" />
-          <rect x="20" y="43" width="200" height="7" rx="0" fill="rgba(0,212,164,0.12)" stroke="none" />
-          <text x="120" y="40" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#00d4a4">tenants</text>
-          <line x1="20" y1="50" x2="220" y2="50" stroke="rgba(0,212,164,0.2)" strokeWidth="0.5" />
-          {[["id","uuid PK","#f59e0b"],["name","text","#3a4050"],["api_key_hash","text","#3a4050"],["rate_limit_rps","int","#3a4050"],["schema","text","#3a4050"],["created_at","timestamptz","#3a4050"]].map(([k,v,c],i)=>(
-            <g key={k}><text x="36" y={68+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" fill="#6b7280">{k}</text><text x="184" y={68+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" fill={c}>{v}</text></g>
+          <rect x="20" y="20" width="200" height="178" rx="6" style={{fill:"var(--surface2)",stroke:"color-mix(in srgb, var(--teal) 35%, transparent)"}} strokeWidth="1.5" />
+          <rect x="20" y="20" width="200" height="30" rx="6" style={{fill:"color-mix(in srgb, var(--teal) 12%, transparent)",stroke:"color-mix(in srgb, var(--teal) 35%, transparent)"}} strokeWidth="1.5" />
+          <rect x="20" y="43" width="200" height="7" rx="0" style={{fill:"color-mix(in srgb, var(--teal) 12%, transparent)",stroke:"none"}} />
+          <text x="120" y="40" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--teal)"}}>tenants</text>
+          <line x1="20" y1="50" x2="220" y2="50" style={{stroke:"color-mix(in srgb, var(--teal) 20%, transparent)"}} strokeWidth="0.5" />
+          {[["id","uuid PK","var(--warn)"],["name","text","var(--faint)"],["api_key_hash","text","var(--faint)"],["rate_limit_rps","int","var(--faint)"],["schema","text","var(--faint)"],["created_at","timestamptz","var(--faint)"]].map(([k,v,c],i)=>(
+            <g key={k}><text x="36" y={68+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:"var(--muted)"}}>{k}</text><text x="184" y={68+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:c}}>{v}</text></g>
           ))}
-          <line x1="20" y1="178" x2="220" y2="178" stroke="#232830" strokeWidth="0.5" />
-          <text x="36" y="193" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">enqueue schema</text>
+          <line x1="20" y1="178" x2="220" y2="178" style={{stroke:"var(--border)"}} strokeWidth="0.5" />
+          <text x="36" y="193" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>enqueue schema</text>
         </g>
         {/* jobs */}
         <g>
-          <rect x="260" y="20" width="220" height="258" rx="6" fill="#1a1e25" stroke="rgba(0,212,164,0.35)" strokeWidth="1.5" />
-          <rect x="260" y="20" width="220" height="30" rx="6" fill="rgba(0,212,164,0.12)" stroke="rgba(0,212,164,0.35)" strokeWidth="1.5" />
-          <text x="370" y="40" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#00d4a4">jobs</text>
-          <line x1="260" y1="50" x2="480" y2="50" stroke="rgba(0,212,164,0.2)" strokeWidth="0.5" />
-          {[["id","uuid PK","#f59e0b"],["tenant_id","uuid FK","#60a5fa"],["status","text","#3a4050"],["priority","smallint","#3a4050"],["payload","jsonb","#3a4050"],["payload_s3_key","text?","#3a4050"],["idempotency_key","text","#3a4050"],["attempts","int","#3a4050"],["run_at","timestamptz","#3a4050"],["created_at","timestamptz","#3a4050"]].map(([k,v,c],i)=>(
-            <g key={k}><text x="276" y={68+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" fill="#6b7280">{k}</text><text x="464" y={68+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" fill={c}>{v}</text></g>
+          <rect x="260" y="20" width="220" height="258" rx="6" style={{fill:"var(--surface2)",stroke:"color-mix(in srgb, var(--teal) 35%, transparent)"}} strokeWidth="1.5" />
+          <rect x="260" y="20" width="220" height="30" rx="6" style={{fill:"color-mix(in srgb, var(--teal) 12%, transparent)",stroke:"color-mix(in srgb, var(--teal) 35%, transparent)"}} strokeWidth="1.5" />
+          <text x="370" y="40" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--teal)"}}>jobs</text>
+          <line x1="260" y1="50" x2="480" y2="50" style={{stroke:"color-mix(in srgb, var(--teal) 20%, transparent)"}} strokeWidth="0.5" />
+          {[["id","uuid PK","var(--warn)"],["tenant_id","uuid FK","var(--blue)"],["status","text","var(--faint)"],["priority","smallint","var(--faint)"],["payload","jsonb","var(--faint)"],["payload_s3_key","text?","var(--faint)"],["idempotency_key","text","var(--faint)"],["attempts","int","var(--faint)"],["run_at","timestamptz","var(--faint)"],["created_at","timestamptz","var(--faint)"]].map(([k,v,c],i)=>(
+            <g key={k}><text x="276" y={68+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:"var(--muted)"}}>{k}</text><text x="464" y={68+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:c}}>{v}</text></g>
           ))}
-          <line x1="260" y1="258" x2="480" y2="258" stroke="#232830" strokeWidth="0.5" />
-          <text x="276" y="272" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">enqueue schema</text>
+          <line x1="260" y1="258" x2="480" y2="258" style={{stroke:"var(--border)"}} strokeWidth="0.5" />
+          <text x="276" y="272" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>enqueue schema</text>
         </g>
         {/* job_events */}
         <g>
-          <rect x="540" y="20" width="200" height="198" rx="6" fill="#1a1e25" stroke="rgba(96,165,250,0.35)" strokeWidth="1.5" />
-          <rect x="540" y="20" width="200" height="30" rx="6" fill="rgba(96,165,250,0.1)" stroke="rgba(96,165,250,0.35)" strokeWidth="1.5" />
-          <text x="640" y="40" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#60a5fa">job_events</text>
-          <line x1="540" y1="50" x2="740" y2="50" stroke="rgba(96,165,250,0.2)" strokeWidth="0.5" />
-          {[["id","bigserial PK","#f59e0b"],["job_id","uuid FK","#60a5fa"],["event","text","#3a4050"],["worker_id","text","#3a4050"],["detail","jsonb","#3a4050"],["created_at","timestamptz","#3a4050"]].map(([k,v,c],i)=>(
-            <g key={k}><text x="556" y={68+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" fill="#6b7280">{k}</text><text x="724" y={68+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" fill={c}>{v}</text></g>
+          <rect x="540" y="20" width="200" height="198" rx="6" style={{fill:"var(--surface2)",stroke:"color-mix(in srgb, var(--blue) 35%, transparent)"}} strokeWidth="1.5" />
+          <rect x="540" y="20" width="200" height="30" rx="6" style={{fill:"color-mix(in srgb, var(--blue) 10%, transparent)",stroke:"color-mix(in srgb, var(--blue) 35%, transparent)"}} strokeWidth="1.5" />
+          <text x="640" y="40" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--blue)"}}>job_events</text>
+          <line x1="540" y1="50" x2="740" y2="50" style={{stroke:"color-mix(in srgb, var(--blue) 20%, transparent)"}} strokeWidth="0.5" />
+          {[["id","bigserial PK","var(--warn)"],["job_id","uuid FK","var(--blue)"],["event","text","var(--faint)"],["worker_id","text","var(--faint)"],["detail","jsonb","var(--faint)"],["created_at","timestamptz","var(--faint)"]].map(([k,v,c],i)=>(
+            <g key={k}><text x="556" y={68+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:"var(--muted)"}}>{k}</text><text x="724" y={68+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:c}}>{v}</text></g>
           ))}
-          <line x1="540" y1="178" x2="740" y2="178" stroke="#232830" strokeWidth="0.5" />
-          <text x="556" y="193" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">enqueue schema</text>
+          <line x1="540" y1="178" x2="740" y2="178" style={{stroke:"var(--border)"}} strokeWidth="0.5" />
+          <text x="556" y="193" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>enqueue schema</text>
         </g>
         {/* outbox */}
         <g>
-          <rect x="760" y="20" width="160" height="158" rx="6" fill="#1a1e25" stroke="rgba(96,165,250,0.35)" strokeWidth="1.5" />
-          <rect x="760" y="20" width="160" height="30" rx="6" fill="rgba(96,165,250,0.1)" stroke="rgba(96,165,250,0.35)" strokeWidth="1.5" />
-          <text x="840" y="40" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#60a5fa">outbox</text>
-          <line x1="760" y1="50" x2="920" y2="50" stroke="rgba(96,165,250,0.2)" strokeWidth="0.5" />
-          {[["id","uuid PK","#f59e0b"],["job_id","uuid FK","#60a5fa"],["payload","text","#3a4050"],["processed","bool","#3a4050"],["created_at","timestamptz","#3a4050"]].map(([k,v,c],i)=>(
-            <g key={k}><text x="776" y={68+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" fill="#6b7280">{k}</text><text x="904" y={68+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" fill={c}>{v}</text></g>
+          <rect x="760" y="20" width="160" height="158" rx="6" style={{fill:"var(--surface2)",stroke:"color-mix(in srgb, var(--blue) 35%, transparent)"}} strokeWidth="1.5" />
+          <rect x="760" y="20" width="160" height="30" rx="6" style={{fill:"color-mix(in srgb, var(--blue) 10%, transparent)",stroke:"color-mix(in srgb, var(--blue) 35%, transparent)"}} strokeWidth="1.5" />
+          <text x="840" y="40" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--blue)"}}>outbox</text>
+          <line x1="760" y1="50" x2="920" y2="50" style={{stroke:"color-mix(in srgb, var(--blue) 20%, transparent)"}} strokeWidth="0.5" />
+          {[["id","uuid PK","var(--warn)"],["job_id","uuid FK","var(--blue)"],["payload","text","var(--faint)"],["processed","bool","var(--faint)"],["created_at","timestamptz","var(--faint)"]].map(([k,v,c],i)=>(
+            <g key={k}><text x="776" y={68+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:"var(--muted)"}}>{k}</text><text x="904" y={68+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:c}}>{v}</text></g>
           ))}
-          <line x1="760" y1="158" x2="920" y2="158" stroke="#232830" strokeWidth="0.5" />
-          <text x="776" y="173" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">enqueue schema</text>
+          <line x1="760" y1="158" x2="920" y2="158" style={{stroke:"var(--border)"}} strokeWidth="0.5" />
+          <text x="776" y="173" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>enqueue schema</text>
         </g>
         {/* notifications */}
         <g>
-          <rect x="20" y="360" width="220" height="218" rx="6" fill="#1a1e25" stroke="rgba(167,139,250,0.35)" strokeWidth="1.5" />
-          <rect x="20" y="360" width="220" height="30" rx="6" fill="rgba(167,139,250,0.1)" stroke="rgba(167,139,250,0.35)" strokeWidth="1.5" />
-          <text x="130" y="380" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#a78bfa">notifications</text>
-          <line x1="20" y1="390" x2="240" y2="390" stroke="rgba(167,139,250,0.2)" strokeWidth="0.5" />
-          {[["id","uuid PK","#f59e0b"],["tenant_id","uuid FK","#60a5fa"],["recipient_id","text","#3a4050"],["seq","bigint","#3a4050"],["channels","text[]","#3a4050"],["template","text","#3a4050"],["vars","jsonb","#3a4050"],["created_at","timestamptz","#3a4050"]].map(([k,v,c],i)=>(
-            <g key={k}><text x="36" y={408+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" fill="#6b7280">{k}</text><text x="224" y={408+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" fill={c}>{v}</text></g>
+          <rect x="20" y="360" width="220" height="218" rx="6" style={{fill:"var(--surface2)",stroke:"color-mix(in srgb, var(--purple) 35%, transparent)"}} strokeWidth="1.5" />
+          <rect x="20" y="360" width="220" height="30" rx="6" style={{fill:"color-mix(in srgb, var(--purple) 10%, transparent)",stroke:"color-mix(in srgb, var(--purple) 35%, transparent)"}} strokeWidth="1.5" />
+          <text x="130" y="380" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--purple)"}}>notifications</text>
+          <line x1="20" y1="390" x2="240" y2="390" style={{stroke:"color-mix(in srgb, var(--purple) 20%, transparent)"}} strokeWidth="0.5" />
+          {[["id","uuid PK","var(--warn)"],["tenant_id","uuid FK","var(--blue)"],["recipient_id","text","var(--faint)"],["seq","bigint","var(--faint)"],["channels","text[]","var(--faint)"],["template","text","var(--faint)"],["vars","jsonb","var(--faint)"],["created_at","timestamptz","var(--faint)"]].map(([k,v,c],i)=>(
+            <g key={k}><text x="36" y={408+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:"var(--muted)"}}>{k}</text><text x="224" y={408+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:c}}>{v}</text></g>
           ))}
-          <line x1="20" y1="558" x2="240" y2="558" stroke="#232830" strokeWidth="0.5" />
-          <text x="36" y="573" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">worker schema</text>
+          <line x1="20" y1="558" x2="240" y2="558" style={{stroke:"var(--border)"}} strokeWidth="0.5" />
+          <text x="36" y="573" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>worker schema</text>
         </g>
         {/* delivery_log */}
         <g>
-          <rect x="300" y="360" width="220" height="218" rx="6" fill="#1a1e25" stroke="rgba(167,139,250,0.35)" strokeWidth="1.5" />
-          <rect x="300" y="360" width="220" height="30" rx="6" fill="rgba(167,139,250,0.1)" stroke="rgba(167,139,250,0.35)" strokeWidth="1.5" />
-          <text x="410" y="380" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#a78bfa">delivery_log</text>
-          <line x1="300" y1="390" x2="520" y2="390" stroke="rgba(167,139,250,0.2)" strokeWidth="0.5" />
-          {[["id","bigserial PK","#f59e0b"],["notification_id","uuid FK","#60a5fa"],["channel","text","#3a4050"],["status","text","#3a4050"],["attempt","int","#3a4050"],["latency_ms","int","#3a4050"],["error","text?","#3a4050"],["created_at","timestamptz","#3a4050"]].map(([k,v,c],i)=>(
-            <g key={k}><text x="316" y={408+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" fill="#6b7280">{k}</text><text x="504" y={408+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" fill={c}>{v}</text></g>
+          <rect x="300" y="360" width="220" height="218" rx="6" style={{fill:"var(--surface2)",stroke:"color-mix(in srgb, var(--purple) 35%, transparent)"}} strokeWidth="1.5" />
+          <rect x="300" y="360" width="220" height="30" rx="6" style={{fill:"color-mix(in srgb, var(--purple) 10%, transparent)",stroke:"color-mix(in srgb, var(--purple) 35%, transparent)"}} strokeWidth="1.5" />
+          <text x="410" y="380" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--purple)"}}>delivery_log</text>
+          <line x1="300" y1="390" x2="520" y2="390" style={{stroke:"color-mix(in srgb, var(--purple) 20%, transparent)"}} strokeWidth="0.5" />
+          {[["id","bigserial PK","var(--warn)"],["notification_id","uuid FK","var(--blue)"],["channel","text","var(--faint)"],["status","text","var(--faint)"],["attempt","int","var(--faint)"],["latency_ms","int","var(--faint)"],["error","text?","var(--faint)"],["created_at","timestamptz","var(--faint)"]].map(([k,v,c],i)=>(
+            <g key={k}><text x="316" y={408+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:"var(--muted)"}}>{k}</text><text x="504" y={408+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:c}}>{v}</text></g>
           ))}
-          <line x1="300" y1="558" x2="520" y2="558" stroke="#232830" strokeWidth="0.5" />
-          <text x="316" y="573" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">admin schema</text>
+          <line x1="300" y1="558" x2="520" y2="558" style={{stroke:"var(--border)"}} strokeWidth="0.5" />
+          <text x="316" y="573" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>admin schema</text>
         </g>
         {/* dead_letter */}
         <g>
-          <rect x="580" y="360" width="200" height="198" rx="6" fill="#1a1e25" stroke="rgba(58,64,80,0.8)" strokeWidth="1.5" />
-          <rect x="580" y="360" width="200" height="30" rx="6" fill="rgba(58,64,80,0.3)" stroke="rgba(58,64,80,0.8)" strokeWidth="1.5" />
-          <text x="680" y="380" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" fill="#9ca3af">dead_letter</text>
-          <line x1="580" y1="390" x2="780" y2="390" stroke="rgba(58,64,80,0.5)" strokeWidth="0.5" />
-          {[["id","uuid PK","#f59e0b"],["original_job_id","uuid","#3a4050"],["tenant_id","uuid FK","#60a5fa"],["last_error","text","#3a4050"],["payload","jsonb","#3a4050"],["failed_at","timestamptz","#3a4050"]].map(([k,v,c],i)=>(
-            <g key={k}><text x="596" y={408+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" fill="#6b7280">{k}</text><text x="764" y={408+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" fill={c}>{v}</text></g>
+          <rect x="580" y="360" width="200" height="198" rx="6" style={{fill:"var(--surface2)",stroke:"color-mix(in srgb, var(--faint) 80%, transparent)"}} strokeWidth="1.5" />
+          <rect x="580" y="360" width="200" height="30" rx="6" style={{fill:"color-mix(in srgb, var(--faint) 30%, transparent)",stroke:"color-mix(in srgb, var(--faint) 80%, transparent)"}} strokeWidth="1.5" />
+          <text x="680" y="380" textAnchor="middle" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="12" fontWeight="500" style={{fill:"var(--muted)"}}>dead_letter</text>
+          <line x1="580" y1="390" x2="780" y2="390" style={{stroke:"color-mix(in srgb, var(--faint) 50%, transparent)"}} strokeWidth="0.5" />
+          {[["id","uuid PK","var(--warn)"],["original_job_id","uuid","var(--faint)"],["tenant_id","uuid FK","var(--blue)"],["last_error","text","var(--faint)"],["payload","jsonb","var(--faint)"],["failed_at","timestamptz","var(--faint)"]].map(([k,v,c],i)=>(
+            <g key={k}><text x="596" y={408+i*20} fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:"var(--muted)"}}>{k}</text><text x="764" y={408+i*20} textAnchor="end" fontFamily="IBM Plex Mono,monospace" fontSize="10" style={{fill:c}}>{v}</text></g>
           ))}
-          <line x1="580" y1="518" x2="780" y2="518" stroke="#232830" strokeWidth="0.5" />
-          <text x="596" y="533" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">admin schema</text>
+          <line x1="580" y1="518" x2="780" y2="518" style={{stroke:"var(--border)"}} strokeWidth="0.5" />
+          <text x="596" y="533" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>admin schema</text>
         </g>
         {/* relationships */}
-        <line x1="220" y1="88" x2="260" y2="88" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="120" y1="198" x2="120" y2="340" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="120" y1="340" x2="130" y2="340" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="130" y1="340" x2="130" y2="360" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="480" y1="88" x2="540" y2="88" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="480" y1="128" x2="520" y2="128" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="520" y1="128" x2="520" y2="70" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="520" y1="70" x2="760" y2="70" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <line x1="240" y1="428" x2="300" y2="428" stroke="#3a4050" strokeWidth="1" strokeDasharray="4 3" />
-        <text x="240" y="84" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">1:N</text>
-        <text x="490" y="84" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">1:N</text>
-        <text x="244" y="428" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">1:N</text>
+        <line x1="220" y1="88" x2="260" y2="88" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="120" y1="198" x2="120" y2="340" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="120" y1="340" x2="130" y2="340" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="130" y1="340" x2="130" y2="360" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="480" y1="88" x2="540" y2="88" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="480" y1="128" x2="520" y2="128" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="520" y1="128" x2="520" y2="70" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="520" y1="70" x2="760" y2="70" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <line x1="240" y1="428" x2="300" y2="428" style={{stroke:"var(--faint)"}} strokeWidth="1" strokeDasharray="4 3" />
+        <text x="240" y="84" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>1:N</text>
+        <text x="490" y="84" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>1:N</text>
+        <text x="244" y="428" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>1:N</text>
         {/* legend */}
-        <rect x="20" y="608" width="8" height="8" rx="2" fill="rgba(0,212,164,0.5)" />
-        <text x="32" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">enqueue schema</text>
-        <rect x="150" y="608" width="8" height="8" rx="2" fill="rgba(96,165,250,0.5)" />
-        <text x="162" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">worker / event schema</text>
-        <rect x="320" y="608" width="8" height="8" rx="2" fill="rgba(167,139,250,0.5)" />
-        <text x="332" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">admin schema</text>
-        <text x="600" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#f59e0b">PK</text>
-        <text x="624" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">·</text>
-        <text x="632" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#60a5fa">FK</text>
-        <text x="652" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" fill="#3a4050">· --- relation</text>
+        <rect x="20" y="608" width="8" height="8" rx="2" style={{fill:"color-mix(in srgb, var(--teal) 50%, transparent)"}} />
+        <text x="32" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>enqueue schema</text>
+        <rect x="150" y="608" width="8" height="8" rx="2" style={{fill:"color-mix(in srgb, var(--blue) 50%, transparent)"}} />
+        <text x="162" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>worker / event schema</text>
+        <rect x="320" y="608" width="8" height="8" rx="2" style={{fill:"color-mix(in srgb, var(--purple) 50%, transparent)"}} />
+        <text x="332" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>admin schema</text>
+        <text x="600" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--warn)"}}>PK</text>
+        <text x="624" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>·</text>
+        <text x="632" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--blue)"}}>FK</text>
+        <text x="652" y="616" dominantBaseline="central" fontFamily="IBM Plex Mono,monospace" fontSize="9" style={{fill:"var(--faint)"}}>· --- relation</text>
       </svg>
     </div>
   );
