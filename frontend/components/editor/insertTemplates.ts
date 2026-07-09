@@ -48,6 +48,10 @@ export const DIRECTIVE_TEMPLATES: { label: string; source: string }[] = [
     source: ":::matrix\n| From → To | Protocol | Notes |\n|---|---|---|\n| a → b | gRPC | note |\n:::",
   },
   {
+    label: "Section label",
+    source: ":::section system architecture\n:::",
+  },
+  {
     label: "Tech stack grid",
     source: ":::stack\naxum | HTTP API + middleware\ntokio | async runtime\nsqlx | Postgres · runtime-checked queries\n:::",
   },

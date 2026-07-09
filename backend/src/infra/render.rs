@@ -129,6 +129,7 @@ fn render_directive(name: &str, arg: &str, body: &str) -> String {
         "details" => render_details(arg, body),
         "diagram" | "svg" => render_diagram(body),
         "stack" => render_stack(body),
+        "section" => format!(r#"<div class="section-label">{}</div>"#, escape_html(arg)),
         "cards" => render_cards(body),
         "matrix" => render_matrix(body),
         "accordion" => render_accordion(arg, body),
