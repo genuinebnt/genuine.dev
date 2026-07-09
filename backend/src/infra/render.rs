@@ -128,6 +128,7 @@ fn render_directive(name: &str, arg: &str, body: &str) -> String {
         "quote" => render_quote(arg, body),
         "details" => render_details(arg, body),
         "diagram" | "svg" => render_diagram(body),
+        "stack" => render_stack(body),
         "cards" => render_cards(body),
         "matrix" => render_matrix(body),
         "accordion" => render_accordion(arg, body),
@@ -246,6 +247,28 @@ fn render_diagram(body: &str) -> String {
         .collect::<Vec<_>>()
         .join("\n");
     format!(r#"<div class="diagram-wrap">{compact}</div>"#)
+}
+
+/// `:::stack` — tech-stack grid (reuses the portfolio `.stack-grid` styling).
+/// Body lines: `name | role`.
+fn render_stack(body: &str) -> String {
+    let mut items = String::new();
+    for line in body.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let (name, role) = line
+            .split_once('|')
+            .map(|(a, b)| (a.trim(), b.trim()))
+            .unwrap_or((line, ""));
+        items.push_str(&format!(
+            r#"<div class="stack-item"><div class="stack-crate">{}</div><div class="stack-role">{}</div></div>"#,
+            escape_html(name),
+            escape_html(role),
+        ));
+    }
+    format!(r#"<div class="stack-grid">{items}</div>"#)
 }
 
 /// `:::cards` — service / bounded-context card grid.
@@ -942,6 +965,14 @@ if ready.load(Ordering::Acquire) {
         let out = MarkdownRenderer::new().render(md);
         assert!(out.html.contains(r#"<details class="details"><summary>Show the flag</summary>"#));
         assert!(out.html.contains("<code>CTF{...}</code>"));
+    }
+
+    #[test]
+    fn stack_directive_renders_crate_role_grid() {
+        let md = ":::stack\naxum | HTTP API\ntokio | async runtime\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"<div class="stack-grid">"#));
+        assert!(out.html.contains(r#"<div class="stack-crate">axum</div><div class="stack-role">HTTP API</div>"#));
     }
 
     #[test]
