@@ -30,6 +30,19 @@ code changes both go here so the history is complete.
   swatch-pill pickers (gateway/queue/worker/delivery/scheduler/admin;
   dist/sysdes/micro/rust/perf/dsa); the `admin` card role is now fully styled.
 
+## 2026-07-09 — Reading polish + theming fixes [branch `feat/engagement-extras`]
+
+- **Mermaid diagrams** now render in the app's own palette + mono font (driven from
+  CSS vars via `theme: base` + `themeVariables`) instead of Mermaid's default theme,
+  so they blend into posts; container reset (no code-block chrome), centered, accented actors.
+- **Reading experience**: styled blockquotes, h3/h4, `<hr>`, list markers, table headers,
+  quiet accent link-underline on hover, on-brand text selection.
+- **Theme-aware `color-scheme`** so native date/time pickers + controls match the active
+  theme everywhere (was hardcoded dark → wrong on light/sepia); datetime-local covered.
+- **Timeline** redesigned with a vertical rail + hover dots.
+- **Admin content rows** are click-to-edit (interactive cells stopPropagation).
+- Slash-menu scrollbar hidden (consistency when pressing `/`).
+
 ## 2026-07-09 — Editor blocks + fixes [branch `feat/engagement-extras`]
 
 - New directive blocks: **Pull quote** (`:::quote "attrib"`) and **Details / spoiler**

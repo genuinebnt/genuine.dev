@@ -234,9 +234,26 @@ export default function Admin() {
               const staticRow = isStaticCaseStudyRow(r);
               const editable = isAdminEditable(r);
               const live = publicDocPath(r);
+              const openRow = () => {
+                if (editable) router.push(`/admin/edit/${r.slug}`);
+                else if (live) window.open(live, "_blank");
+              };
               return (
-                <tr key={r.slug} className={selected.has(r.slug) ? "row-selected" : undefined}>
-                  <td className="post-table-check">
+                <tr
+                  key={r.slug}
+                  className={`admin-content-row${selected.has(r.slug) ? " row-selected" : ""}`}
+                  onClick={openRow}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      openRow();
+                    }
+                  }}
+                  tabIndex={0}
+                  role="link"
+                  aria-label={editable ? `Edit ${r.title}` : `View ${r.title}`}
+                >
+                  <td className="post-table-check" onClick={(e) => e.stopPropagation()}>
                     <UiCheckbox
                       checked={selected.has(r.slug)}
                       onChange={() => toggleSelect(r.slug)}
@@ -260,7 +277,10 @@ export default function Admin() {
                               key={t}
                               type="button"
                               className={`pt-tag clickable${activeTag === t ? " active" : ""}`}
-                              onClick={() => setActiveTag(activeTag === t ? null : t)}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setActiveTag(activeTag === t ? null : t);
+                              }}
                             >
                               {t}
                             </button>
@@ -288,7 +308,7 @@ export default function Admin() {
                   <td>
                     <span className={`admin-date ${date.tone}`}>{date.label}</span>
                   </td>
-                  <td>
+                  <td onClick={(e) => e.stopPropagation()}>
                     <div className="row-actions">
                       {editable && (
                         <Link className="ra" href={`/admin/edit/${r.slug}`}>

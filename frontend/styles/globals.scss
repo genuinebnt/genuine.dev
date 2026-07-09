@@ -78,6 +78,10 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 @each $name, $t in $themes {
   [data-theme="#{$name}"] { @include theme-vars($t); }
 }
+// `color-scheme` makes native controls (date/time pickers, native scrollbars,
+// form widgets) match the active theme everywhere — no more dark popup on a light page.
+:root, [data-theme="dark"], [data-theme="midnight"], [data-theme="matrix"] { color-scheme: dark; }
+[data-theme="light"], [data-theme="sepia"] { color-scheme: light; }
 @each $name, $acc in $topics {
   [data-topic="#{$name}"] {
     --acc: #{$acc};
@@ -1000,16 +1004,30 @@ h1 span { color: var(--acc); }
 article .ameta { font-family: var(--mono); font-size: 11px; color: var(--faint); display: flex; gap: 12px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--border); }
 article h1 { margin-bottom: 12px; }
 .prose { color: var(--text); opacity: 0.95; line-height: 1.78; }
-.prose h2 { font-size: 19px; font-weight: 500; margin: 30px 0 12px; }
+.prose h2 { font-size: 19px; font-weight: 500; margin: 30px 0 12px; letter-spacing: -0.01em; }
+.prose h3 { font-size: 16px; font-weight: 600; margin: 26px 0 10px; }
+.prose h4 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; color: var(--muted); text-transform: none; }
 .prose p { margin: 0 0 16px; }
-.prose a { color: var(--acc); }
+// Reading-comfort links: quiet accent underline that strengthens on hover.
+.prose a { color: var(--acc); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--acc) 32%, transparent); transition: text-decoration-color .14s var(--ease-out); }
+.prose a:hover { text-decoration-color: var(--acc); }
 .prose ul, .prose ol { margin: 0 0 16px 22px; }
-.prose img { max-width: 100%; height: auto; border-radius: var(--radius); }
+.prose li { margin: 4px 0; padding-left: 3px; }
+.prose li::marker { color: var(--faint); }
+.prose li > ul, .prose li > ol { margin-top: 4px; margin-bottom: 4px; }
+.prose strong { font-weight: 600; color: var(--text); }
+.prose blockquote { margin: 20px 0; padding: 2px 0 2px 18px; border-left: 3px solid var(--border2); color: var(--muted); font-style: italic; }
+.prose blockquote p:last-child { margin-bottom: 0; }
+.prose hr { border: none; border-top: 1px solid var(--border); margin: 34px 0; }
+.prose img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 22px auto; }
 .prose pre { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; margin: 18px 0; font-size: 13px; }
 .prose :not(pre) > code { font-family: var(--mono); font-size: 0.88em; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
 .prose pre code { font-family: var(--mono); }
-.prose table { border-collapse: collapse; width: 100%; margin: 18px 0; }
+.prose table { border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 13.5px; }
 .prose th, .prose td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
+.prose th { background: var(--surface2); font-weight: 600; }
+// A calm, on-brand text selection while reading.
+.prose ::selection { background: color-mix(in srgb, var(--acc) 22%, transparent); }
 
 .footer { border-top: 1px solid var(--border); margin-top: 40px; }
 .footer-inner {
@@ -1344,10 +1362,18 @@ article h1 { margin-bottom: 12px; }
 .about-sidebar .section-label { font-size: var(--panel-rail-section); }
 .about-right { min-width: 0; max-width: var(--read-w); }
 .avatar-lg { width: 96px; height: 96px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 42px; margin-bottom: 16px; }
-.timeline .tl { display: flex; gap: 14px; padding: 10px 0; }
-.timeline .ty { font-family: var(--mono); font-size: 11px; color: var(--acc); width: 54px; flex-shrink: 0; }
-.timeline .tt { font-size: 13px; }
-.timeline .tt b { font-weight: 500; } .timeline .tt span { color: var(--muted); }
+// A proper timeline: a vertical rail with a dot per entry, year + text to the right.
+.timeline { position: relative; margin: 12px 0; padding-left: 22px; }
+.timeline::before { content: ""; position: absolute; left: 4px; top: 12px; bottom: 12px; width: 1px; background: var(--border); }
+.timeline .tl { position: relative; display: flex; gap: 14px; padding: 9px 0; }
+.timeline .tl::before {
+  content: ""; position: absolute; left: -21px; top: 13px; width: 7px; height: 7px; border-radius: 50%;
+  background: var(--acc); box-shadow: 0 0 0 3px var(--bg); transition: transform .14s var(--ease-spring), box-shadow .14s var(--ease-out);
+}
+.timeline .tl:hover::before { transform: scale(1.4); box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--acc-border); }
+.timeline .ty { font-family: var(--mono); font-size: 11px; color: var(--acc); width: 48px; flex-shrink: 0; padding-top: 1px; }
+.timeline .tt { font-size: 13px; line-height: 1.55; }
+.timeline .tt b { font-weight: 500; color: var(--text); } .timeline .tt span { color: var(--muted); }
 
 /* directives: tabs */
 .tabs-wrap { margin: 24px 0; }
@@ -2010,6 +2036,10 @@ a.wri-post-row { display: flex; }
 .pt-cell-inner { padding: 10px 10px 10px 14px; }
 .post-table tr:last-child td { border-bottom: none; }
 .post-table tr:hover td { background: var(--surface2); }
+// Admin content rows navigate to the editor on click (interactive cells stopPropagation).
+.admin-content-row { cursor: pointer; }
+.admin-content-row:hover .pt-title { color: var(--acc); }
+.admin-content-row:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 .pt-title { font-size: 13px; font-weight: 500; color: var(--text); margin-bottom: 3px; }
 .pt-slug { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-top: -1px; margin-bottom: 4px; }
 .pt-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
@@ -2086,7 +2116,7 @@ a.wri-post-row { display: flex; }
 
 // Slash (/) command menu.
 .slash-popover { position: fixed; z-index: 200; }
-.slash-menu { width: 240px; max-height: 320px; overflow-y: auto; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4); padding: 5px; }
+.slash-menu { width: 240px; max-height: 320px; overflow-y: auto; @include ui-scrollbar-hidden; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4); padding: 5px; }
 .slash-item { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; padding: 7px 10px; border: none; background: transparent; border-radius: var(--radius); cursor: pointer; }
 .slash-item.active { background: var(--acc-bg); }
 .slash-title { font-size: 13px; color: var(--text); }
@@ -2461,11 +2491,15 @@ a.wri-post-row { display: flex; }
   &:hover { color: var(--text); }
 }
 .dt-picker-done { color: var(--acc); &:hover { color: var(--acc); text-decoration: underline; } }
+input[type="date"],
+input[type="time"],
+input[type="datetime-local"],
 input[type="date"].mf-input,
-input[type="time"].mf-input {
+input[type="time"].mf-input,
+input[type="datetime-local"].mf-input {
   min-height: 28px;
   line-height: 1.35;
-  color-scheme: dark;
+  // color-scheme now inherits from the themed root, so the popup matches the theme.
   &::-webkit-datetime-edit { font-family: var(--mono); padding: 0; }
   &::-webkit-datetime-edit-fields-wrapper { padding: 0; }
   &::-webkit-datetime-edit-text,
@@ -2481,20 +2515,12 @@ input[type="time"].mf-input {
     padding: 0 1px;
   }
   &::-webkit-calendar-picker-indicator {
+    // Icon colour follows the themed color-scheme now — no per-theme invert hack.
     cursor: pointer;
-    opacity: 0.55;
-    filter: invert(0.85);
+    opacity: 0.6;
     padding: 2px;
     border-radius: 3px;
-    &:hover { opacity: 0.9; }
-  }
-}
-[data-theme="light"],
-[data-theme="sepia"] {
-  input[type="date"].mf-input,
-  input[type="time"].mf-input {
-    color-scheme: light;
-    &::-webkit-calendar-picker-indicator { filter: none; }
+    &:hover { opacity: 1; }
   }
 }
 select.mf-input {
@@ -3263,7 +3289,13 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .prose .service-grid { margin: 16px 0 20px; }
 .prose .svc-details { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
 
-.mermaid-wrap { margin: 16px 0; padding: 12px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow-x: auto; }
+.mermaid-wrap { margin: 22px 0; padding: 20px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
+// The inner <pre class="mermaid"> would otherwise inherit code-block chrome from `.prose pre`.
+.prose pre.mermaid, .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: inline-block; }
+.mermaid-wrap svg { max-width: 100%; height: auto; }
+// Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
+.mermaid-wrap text, .mermaid-wrap .nodeLabel, .mermaid-wrap .edgeLabel, .mermaid-wrap span.nodeLabel, .mermaid-wrap .label { font-family: var(--mono) !important; }
+.mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel p { background: var(--bg) !important; color: var(--muted) !important; }
 .math-block { margin: 16px 0; overflow-x: auto; }
 
 .series-banner {
