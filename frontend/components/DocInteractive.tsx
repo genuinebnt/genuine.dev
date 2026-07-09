@@ -28,6 +28,9 @@ function configureMermaid() {
     securityLevel: "strict",
     theme: "base",
     fontFamily: mono,
+    // Layout tuned to match the hand-drawn portfolio SVGs: generous spacing, smooth edges.
+    flowchart: { curve: "basis", padding: 12, nodeSpacing: 46, rankSpacing: 52, useMaxWidth: true },
+    sequence: { useMaxWidth: true, mirrorActors: false },
     themeVariables: {
       fontFamily: mono,
       fontSize: "13px",
