@@ -3293,6 +3293,9 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 // The inner <pre class="mermaid"> would otherwise inherit code-block chrome from `.prose pre`.
 .prose pre.mermaid, .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: inline-block; }
 .mermaid-wrap svg { max-width: 100%; height: auto; }
+// `:::diagram` — hand-authored inline SVG, framed like mermaid but rendered verbatim.
+.diagram-wrap { margin: 22px 0; padding: 20px 16px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
+.diagram-wrap svg { max-width: 100%; height: auto; }
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
 .mermaid-wrap text, .mermaid-wrap .nodeLabel, .mermaid-wrap .edgeLabel, .mermaid-wrap span.nodeLabel, .mermaid-wrap .label { font-family: var(--mono) !important; }
 .mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel p { background: var(--bg) !important; color: var(--muted) !important; font-size: 11px !important; }

@@ -127,6 +127,7 @@ fn render_directive(name: &str, arg: &str, body: &str) -> String {
         "callout" => render_callout(arg, body),
         "quote" => render_quote(arg, body),
         "details" => render_details(arg, body),
+        "diagram" | "svg" => render_diagram(body),
         "cards" => render_cards(body),
         "matrix" => render_matrix(body),
         "accordion" => render_accordion(arg, body),
@@ -227,6 +228,24 @@ fn render_details(arg: &str, body: &str) -> String {
         r#"<details class="details"><summary>{}</summary><div class="details-body">{inner}</div></details>"#,
         escape_html(summary)
     )
+}
+
+/// `:::diagram` / `:::svg` — passthrough for hand-authored inline SVG, framed like
+/// the other block figures. Authors use CSS vars (`var(--acc)`, `var(--mono)`, …),
+/// which resolve inside SVG presentation attributes, so diagrams are theme-adaptive.
+///
+/// Blank lines inside the SVG are stripped so comrak keeps it as a single raw-HTML
+/// block (a blank line would otherwise terminate the block and mangle the rest).
+/// Content is owner-authored — the same trust level as the raw HTML the renderer
+/// already passes through — so the SVG is not otherwise altered.
+fn render_diagram(body: &str) -> String {
+    let compact = body
+        .trim()
+        .lines()
+        .filter(|line| !line.trim().is_empty())
+        .collect::<Vec<_>>()
+        .join("\n");
+    format!(r#"<div class="diagram-wrap">{compact}</div>"#)
 }
 
 /// `:::cards` — service / bounded-context card grid.
@@ -923,6 +942,18 @@ if ready.load(Ordering::Acquire) {
         let out = MarkdownRenderer::new().render(md);
         assert!(out.html.contains(r#"<details class="details"><summary>Show the flag</summary>"#));
         assert!(out.html.contains("<code>CTF{...}</code>"));
+    }
+
+    #[test]
+    fn diagram_directive_passes_svg_through_theme_adaptive() {
+        let md = ":::diagram\n<svg viewBox=\"0 0 10 10\">\n\n<rect fill=\"var(--acc)\"/>\n</svg>\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"<div class="diagram-wrap">"#));
+        // SVG + CSS-var colours pass through unescaped (not a blockquote fallback).
+        assert!(out.html.contains(r#"<rect fill="var(--acc)"/>"#));
+        assert!(!out.html.contains("<blockquote"));
+        // Blank line inside the SVG must be removed so it stays one HTML block.
+        assert!(!out.html.contains("\n\n<rect"));
     }
 
     #[test]
