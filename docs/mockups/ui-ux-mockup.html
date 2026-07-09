@@ -358,6 +358,30 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
 .editor-wysiwyg h1 { font-size: 22px; font-weight: 500; margin-bottom: 12px; }
 .editor-wysiwyg p { font-size: 14px; line-height: 1.75; color: var(--text); opacity: .9; margin-bottom: 10px; }
 .editor-wysiwyg h2 { font-size: 15px; font-weight: 500; margin: 16px 0 8px; }
+/* WYSIWYG pane inside the split (code-pane cell handles the scroll) */
+.ew-in { flex: none; overflow: visible; }
+/* Inline directive editing card (callout / aside / cards etc.) */
+.ed-dir { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface); margin: 14px 0; overflow: hidden; }
+.ed-dir-head { display: flex; align-items: center; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface2); }
+.ed-dir-badge { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border); border-radius: 100px; padding: 2px 8px; }
+.ed-dir-remove { font-family: var(--mono); font-size: 10px; color: var(--faint); cursor: pointer; }
+.ed-dir-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+.ed-fld-label { font-family: var(--mono); font-size: 9px; text-transform: uppercase; letter-spacing: .08em; color: var(--faint); }
+.ed-fld-input { font-size: 12px; color: var(--text); background: var(--surface2); border: 1px solid var(--border2); border-radius: 5px; padding: 5px 9px; }
+.ed-fld-area { min-height: 34px; color: var(--muted); }
+.ed-variants { display: flex; flex-wrap: wrap; gap: 5px; }
+.ed-variant { font-family: var(--mono); font-size: 10px; text-transform: capitalize; padding: 3px 9px; border-radius: 100px; border: 1px solid var(--border2); background: var(--surface); color: var(--muted); cursor: pointer; }
+.ed-variant.info.active { border-color: var(--blue); background: var(--blue-bg); color: var(--blue); }
+.ed-variant.tip.active { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); }
+.ed-variant.warn.active { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+.ed-variant.danger.active { border-color: var(--red); background: var(--red-bg); color: var(--red); }
+.ed-variant.success.active { border-color: var(--green); background: var(--green-bg); color: var(--green); }
+.ed-variant.note.active { border-color: var(--border2); background: var(--surface2); color: var(--text); }
+/* Inline code block in the WYSIWYG pane */
+.ew-codeblock { border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface2); margin: 14px 0; overflow: hidden; }
+.ewc-head { display: flex; justify-content: space-between; padding: 5px 11px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.ewc-flags { color: var(--faint); }
+.ewc-body { padding: 10px 12px; font-family: var(--mono); font-size: 12px; color: var(--text); white-space: pre-wrap; }
 .publish-btn { font-family: var(--mono); font-size: 11px; padding: 4px 12px; border-radius: var(--radius); border: 1px solid var(--blue); background: var(--blue-bg); color: var(--blue); cursor: pointer; }
 </style>
 </head>
@@ -494,26 +518,60 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
             </div>
           </div>
 
-          <div class="editor-area editor-wysiwyg">
-            <h1>Writing a lock-free queue from scratch</h1>
-            <p>A compare-and-swap only checks that a pointer's <em>value</em> is unchanged — not that it hasn't been changed and changed back. That gap is the ABA problem.</p>
-            <h2>The ABA problem</h2>
-            <div class="prev-aside">
-              <div class="av">🦀</div>
-              <div>
-                <div class="who">Ferris' hot tip</div>
-                <div class="say">If you free that node between the load and the compare_exchange, another thread can reuse it.</div>
+          <div class="editor-area">
+            <!-- Left: WYSIWYG authoring pane (TipTap — rich, not raw markdown) -->
+            <div class="code-pane">
+              <div class="pane-header"><span class="ph-label">editor</span><span class="ph-lang">wysiwyg</span><span class="ph-spacer"></span><span class="ph-action">/ slash · ⌘K</span></div>
+              <div class="editor-wysiwyg ew-in">
+                <h1>Writing a lock-free queue from scratch</h1>
+                <p>A compare-and-swap only checks that a pointer's <em>value</em> is unchanged — not that it hasn't been changed and changed back. That gap is the ABA problem.</p>
+                <h2>The ABA problem</h2>
+                <!-- Directive blocks edit inline as structured cards. Callout shows the colour-family picker. -->
+                <div class="ed-dir">
+                  <div class="ed-dir-head"><span class="ed-dir-badge">callout</span><span class="ph-spacer"></span><span class="ed-dir-remove">Remove</span></div>
+                  <div class="ed-dir-body">
+                    <div class="ed-fld-label">Style</div>
+                    <div class="ed-variants">
+                      <span class="ed-variant note">note</span>
+                      <span class="ed-variant info active">info</span>
+                      <span class="ed-variant tip">tip</span>
+                      <span class="ed-variant warn">warn</span>
+                      <span class="ed-variant danger">danger</span>
+                      <span class="ed-variant success">success</span>
+                    </div>
+                    <div class="ed-fld-label">Title</div>
+                    <div class="ed-fld-input">Heads up</div>
+                    <div class="ed-fld-label">Body (markdown)</div>
+                    <div class="ed-fld-input ed-fld-area">Tagging needs spare bits in the pointer (alignment) or a double-width CAS.</div>
+                  </div>
+                </div>
+                <div class="ew-codeblock">
+                  <div class="ewc-head"><span>queue.rs</span><span class="ewc-flags">wrap · line #</span></div>
+                  <div class="ewc-body"><span class="art-cpn">loop</span> { <span class="art-kw">let</span> head = self.head.<span class="art-fn">load</span>(Acquire); … }</div>
+                </div>
               </div>
             </div>
-            <p style="font-family:var(--mono);font-size:12px;background:var(--surface2);padding:10px 12px;border-radius:var(--radius);border:1px solid var(--border);">loop { let head = self.head.load(Acquire); … }</p>
+            <!-- Right: live rendered preview (backend comrak — final HTML) -->
+            <div class="preview-pane">
+              <div class="pane-header"><span class="ph-label">preview</span><span class="ph-spacer"></span><span class="ph-action">↗ full page</span></div>
+              <div class="preview-body">
+                <div class="prev-eyebrow">rust · concurrency</div>
+                <h1 class="prev-h1">Writing a lock-free queue from scratch</h1>
+                <div class="prev-meta"><span>draft</span><span>~12 min read</span></div>
+                <p class="prev-p">A compare-and-swap only checks that a pointer's <em>value</em> is unchanged — not that it hasn't been changed and changed back. That gap is the ABA problem.</p>
+                <div class="art-callout info" style="margin:12px 0;"><div class="art-ct">Heads up</div><div class="art-cb">Tagging needs spare bits in the pointer (alignment) or a double-width CAS.</div></div>
+                <div class="prev-chips"><span class="prev-chip">rust</span><span class="prev-chip">concurrency</span><span class="prev-chip">dsa</span></div>
+              </div>
+            </div>
           </div>
 
           <div class="status-bar">
             <span class="sb-pill">draft</span>
             <span class="sb-warn">⚠ 1 warning</span>
-            <span>142 lines</span>
+            <span>Ln 8 · Col 42</span>
+            <span>312 words</span>
             <span>~12 min read</span>
-            <span style="color:var(--warn);">unsaved</span>
+            <span style="color:var(--warn);">● unsaved</span>
             <span class="sb-spacer"></span>
             <!-- Panel/zen/split toggles replaced the old ‹ › collapse arrows -->
             <button class="sb-toggle" title="Toggle file tree">⊟ files</button>
