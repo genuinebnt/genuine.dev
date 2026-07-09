@@ -366,7 +366,7 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
 <!-- ── DOC CHROME ── -->
 <div class="docbar">
   <div class="brand">genuine<span>·</span>folio</div>
-  <div class="docsub">UI reference — 18 screens · synced with shipped app (2026-07-09)</div>
+  <div class="docsub">UI reference — 20 screens · synced with shipped app (2026-07-09)</div>
   <div class="spacer"></div>
   <span class="grp-label">theme</span>
   <button class="theme-toggle" onclick="toggleTheme()"><span id="tt-ic">◑</span> <span id="tt-label">Dark</span></button>
@@ -379,10 +379,12 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
     <button class="stab" onclick="showScreen('diag', this)">Sidebar — diagnostics</button>
     <button class="stab" onclick="showScreen('publish', this)">Publish modal</button>
     <button class="stab" onclick="showScreen('admin', this)">Admin — content</button>
+    <button class="stab" onclick="showScreen('admincomments', this)">Admin — comments</button>
     <button class="stab" onclick="showScreen('writing', this)">Writing index</button>
     <button class="stab" onclick="showScreen('home', this)">Home</button>
     <button class="stab" onclick="showScreen('post', this)">Post detail</button>
     <button class="stab" onclick="showScreen('projects', this)">Projects</button>
+    <button class="stab" onclick="showScreen('series', this)">Series</button>
     <button class="stab" onclick="showScreen('theme', this)">Admin — theme</button>
     <button class="stab" onclick="showScreen('login', this)">Login</button>
     <button class="stab" onclick="showScreen('404', this)">404</button>
@@ -1725,6 +1727,22 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
 .pc-links { display: flex; gap: 10px; font-family: var(--mono); font-size: 11px; }
 .pc-links a { color: var(--faint); text-decoration: none; }
 .pc-links a:hover { color: var(--acc); }
+/* Series parts (series index cards) */
+.series-parts { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.series-part { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: var(--radius); font-size: 12.5px; color: var(--text); text-decoration: none; border: 1px solid transparent; transition: background .12s, border-color .12s; }
+.series-part:hover { background: var(--surface2); border-color: var(--border); }
+.series-part .sp-n { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.series-part.more { font-family: var(--mono); font-size: 11px; color: var(--acc); }
+/* Comment moderation table */
+.cmt-author { display: block; font-weight: 500; font-size: 12.5px; }
+.cmt-mail { display: block; font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.cmt-body-cell { color: var(--muted); font-size: 12.5px; max-width: 320px; }
+.cmt-post { font-family: var(--mono); font-size: 11px; color: var(--blue); text-decoration: none; }
+.cmt-when { font-family: var(--mono); font-size: 11px; color: var(--faint); white-space: nowrap; }
+.cmt-pending { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 100px; background: var(--warn-bg); color: var(--warn); margin-right: 6px; }
+.cmt-approved { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 100px; background: var(--acc-bg); color: var(--acc); margin-right: 6px; }
+.pg-btn.ok { border-color: var(--acc-border); color: var(--acc); background: var(--acc-bg); }
+.pg-btn.danger { border-color: rgba(239,68,68,0.3); color: var(--red); background: var(--red-bg); }
 </style>
 
   <!-- ════════════ HOME ════════════ -->
@@ -2048,6 +2066,136 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
             </div>
           </div>
         </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ SERIES ════════════ -->
+  <div class="screen" id="s-series">
+    <div class="screen-note">
+      Series index — <code>/series</code>. A list like Projects: each card is a multi-part series with its ordered parts. Series is a top-nav tab; the admin variant flags part gaps / duplicates.
+    </div>
+    <div class="win">
+      <div class="win-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="win-url">genuine.dev/series</span>
+      </div>
+      <nav class="snav">
+        <div class="logo">genuine<span>.</span>dev</div>
+        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill active">Series</a><a class="npill">About</a></div>
+        <div class="nspacer"></div>
+        <span class="kbd">⌘K</span>
+      </nav>
+      <div class="projects-shell">
+        <div class="proj-filter">
+          <div class="pf-header">
+            <div class="pf-eyebrow">Series</div>
+            <div class="pf-title">Multi-part deep dives</div>
+          </div>
+          <div class="pf-section">
+            <div class="pf-h">topic</div>
+            <div class="pf-item pf-sel"><span class="pf-dot" style="background:var(--muted);"></span><span class="pf-label">all</span><span class="pf-count">3</span></div>
+            <div class="pf-item"><span class="pf-dot" style="background:#f0703c;"></span><span class="pf-label">rust</span><span class="pf-count">2</span></div>
+            <div class="pf-item"><span class="pf-dot" style="background:var(--acc);"></span><span class="pf-label">infosec</span><span class="pf-count">1</span></div>
+          </div>
+        </div>
+        <div class="projects-body">
+          <div class="projects-list">
+            <div class="project-card">
+              <div class="pc-bar" style="background:#f0703c;"></div>
+              <div class="pc-inner">
+                <div class="pc-top"><div class="pc-name">Crafting a parser</div><span class="pc-badge">8 parts</span></div>
+                <div class="pc-desc">Building a language front-end from source text to a typed AST, one incremental pass at a time.</div>
+                <div class="series-parts">
+                  <a class="series-part"><span class="sp-n">01</span> From source to tokens</a>
+                  <a class="series-part"><span class="sp-n">02</span> Pratt parsing expressions</a>
+                  <a class="series-part"><span class="sp-n">03</span> Statements and blocks</a>
+                  <a class="series-part more">+ 5 more parts →</a>
+                </div>
+              </div>
+            </div>
+            <div class="project-card">
+              <div class="pc-bar" style="background:var(--acc);"></div>
+              <div class="pc-inner">
+                <div class="pc-top"><div class="pc-name">Lock-free data structures</div><span class="pc-badge">3 parts</span></div>
+                <div class="pc-desc">Atomics, memory ordering, and the reclamation problem — with real Rust you can run.</div>
+                <div class="series-parts">
+                  <a class="series-part"><span class="sp-n">01</span> Atomics from first principles</a>
+                  <a class="series-part"><span class="sp-n">02</span> Writing a lock-free queue from scratch</a>
+                  <a class="series-part"><span class="sp-n">03</span> Reclaiming memory: hazard pointers vs epochs</a>
+                </div>
+              </div>
+            </div>
+            <div class="project-card">
+              <div class="pc-bar" style="background:var(--acc);"></div>
+              <div class="pc-inner">
+                <div class="pc-top"><div class="pc-name">SSRF deep dives</div><span class="pc-badge">2 parts</span></div>
+                <div class="pc-desc">From a blind callback to internal dashboards — a practical SSRF escalation walkthrough.</div>
+                <div class="series-parts">
+                  <a class="series-part"><span class="sp-n">01</span> Blind SSRF: proving impact</a>
+                  <a class="series-part"><span class="sp-n">02</span> SSRF to internal dashboards</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════ ADMIN COMMENTS ════════════ -->
+  <div class="screen" id="s-admincomments">
+    <div class="screen-note">
+      Comment moderation — <code>/admin/comments</code>. Clickable stat cards filter by state. Newest-first table: author · comment body · which post · when · approve / delete. Pending comments are held until approved.
+    </div>
+    <div class="win">
+      <div class="win-bar">
+        <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
+        <span class="win-url">genuine.dev/admin/comments</span>
+      </div>
+      <nav class="snav">
+        <div class="logo">genuine<span>.</span>dev</div>
+        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill">About</a><a class="npill admin">Admin ✦</a></div>
+      </nav>
+      <div class="admin-page">
+        <div class="page-header">
+          <div><div class="page-eyebrow">Admin</div><h1>Comments</h1></div>
+          <div class="ph-spacer"></div>
+          <div class="searchbar"><span style="color:var(--faint);font-family:var(--mono);font-size:12px;">⌕</span><input placeholder="search comments…"></div>
+        </div>
+        <div class="stat-cards">
+          <div class="scard clickable"><div class="sc-val warn">2</div><div class="sc-lab">pending</div></div>
+          <div class="scard clickable active"><div class="sc-val acc">34</div><div class="sc-lab">approved</div></div>
+          <div class="scard clickable"><div class="sc-val">36</div><div class="sc-lab">total</div></div>
+        </div>
+        <table class="post-table">
+          <thead>
+            <tr><th>author</th><th>comment</th><th>on post</th><th>when</th><th style="text-align:right;">actions</th></tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><span class="cmt-author">mara</span><span class="cmt-mail">mara@…</span></td>
+              <td class="cmt-body-cell">Finally an ABA explanation that clicks — the generation counter framing is great.</td>
+              <td><a class="cmt-post">writing-a-lock-free-queue…</a></td>
+              <td class="cmt-when">2h ago</td>
+              <td style="text-align:right;"><span class="cmt-pending">pending</span> <button class="pg-btn ok">Approve</button> <button class="pg-btn danger">Delete</button></td>
+            </tr>
+            <tr>
+              <td><span class="cmt-author">d_sys</span><span class="cmt-mail">—</span></td>
+              <td class="cmt-body-cell">Would love a benchmark against Mutex&lt;VecDeque&gt; under real contention.</td>
+              <td><a class="cmt-post">writing-a-lock-free-queue…</a></td>
+              <td class="cmt-when">1d ago</td>
+              <td style="text-align:right;"><span class="cmt-pending">pending</span> <button class="pg-btn ok">Approve</button> <button class="pg-btn danger">Delete</button></td>
+            </tr>
+            <tr>
+              <td><span class="cmt-author">hannah</span><span class="cmt-mail">hannah@…</span></td>
+              <td class="cmt-body-cell">Linked this to my study group, thank you for writing it up.</td>
+              <td><a class="cmt-post">ssrf-to-internal-dashboards</a></td>
+              <td class="cmt-when">3d ago</td>
+              <td style="text-align:right;"><span class="cmt-approved">approved</span> <button class="pg-btn danger">Delete</button></td>
+            </tr>
+          </tbody>
+        </table>
       </div>
     </div>
   </div>
