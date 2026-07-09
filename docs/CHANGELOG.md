@@ -30,6 +30,14 @@ code changes both go here so the history is complete.
   swatch-pill pickers (gateway/queue/worker/delivery/scheduler/admin;
   dist/sysdes/micro/rust/perf/dsa); the `admin` card role is now fully styled.
 
+## 2026-07-09 — Diagram theming [branch `feat/engagement-extras`]
+
+- **Mermaid** refined toward the hand-SVG look (flowchart config + SVG-internal CSS:
+  soft-square nodes, thin borders, mono labels, smooth edges, muted arrowheads).
+- **Portfolio hand-SVGs** (NotiQ arch + ERD, db-labs, genuine-dev) made theme-adaptive:
+  every hardcoded hex/rgba moved into inline `style` with `var()`/`color-mix`, so the
+  diagrams follow light/dark/sepia instead of rendering dark boxes on light themes.
+
 ## 2026-07-09 — Reading polish + theming fixes [branch `feat/engagement-extras`]
 
 - **Mermaid diagrams** now render in the app's own palette + mono font (driven from
