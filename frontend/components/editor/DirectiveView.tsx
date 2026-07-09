@@ -151,27 +151,12 @@ function DirectiveForm({
       return (
         <ListEditor
           items={model.cards}
-          blank={{ color: "gateway", name: "", owns: "", tags: [], details: "" }}
+          blank={{ color: "blue", name: "", owns: "", tags: [], details: "" }}
           onChange={(cards) => commit({ ...model, cards })}
           render={(card, set) => (
             <>
-              <Field label="Accent (role)">
-                <div className="tt-variant-row" role="radiogroup" aria-label="Card accent">
-                  {CARD_COLORS.map((c) => (
-                    <button
-                      key={c.key}
-                      type="button"
-                      role="radio"
-                      aria-checked={card.color === c.key}
-                      className={`tt-swatch${card.color === c.key ? " active" : ""}`}
-                      onClick={() => set({ ...card, color: c.key })}
-                      onMouseDown={(e) => e.preventDefault()}
-                    >
-                      <span className="tt-swatch-dot" style={{ background: c.color }} />
-                      {c.key}
-                    </button>
-                  ))}
-                </div>
+              <Field label="Accent colour">
+                <SwatchRow options={CARD_COLORS} value={card.color} onChange={(k) => set({ ...card, color: k })} ariaLabel="Card accent colour" />
               </Field>
               <Field label="Name">
                 <input value={card.name} onChange={(e) => set({ ...card, name: e.target.value })} />
@@ -277,22 +262,7 @@ function DirectiveForm({
                 render={(c, set) => (
                   <>
                     <Field label="Domain">
-                      <div className="tt-variant-row" role="radiogroup" aria-label="Concept domain">
-                        {CONCEPT_DOMAINS.map((d) => (
-                          <button
-                            key={d.key}
-                            type="button"
-                            role="radio"
-                            aria-checked={c.domain === d.key}
-                            className={`tt-swatch${c.domain === d.key ? " active" : ""}`}
-                            onClick={() => set({ ...c, domain: d.key })}
-                            onMouseDown={(e) => e.preventDefault()}
-                          >
-                            <span className="tt-swatch-dot" style={{ background: d.color }} />
-                            {d.key}
-                          </button>
-                        ))}
-                      </div>
+                      <SwatchRow options={CONCEPT_DOMAINS} value={c.domain} onChange={(k) => set({ ...c, domain: k })} ariaLabel="Concept domain" />
                     </Field>
                     <Field label="Name">
                       <input value={c.name} onChange={(e) => set({ ...c, name: e.target.value })} />
@@ -320,6 +290,42 @@ function DirectiveForm({
         </Field>
       );
   }
+}
+
+/** Colour swatch-pill picker; the selected pill fills with its own colour. */
+function SwatchRow({
+  options,
+  value,
+  onChange,
+  ariaLabel,
+}: {
+  options: readonly { key: string; color: string }[];
+  value: string;
+  onChange: (key: string) => void;
+  ariaLabel: string;
+}) {
+  return (
+    <div className="tt-variant-row" role="radiogroup" aria-label={ariaLabel}>
+      {options.map((o) => {
+        const active = value === o.key;
+        return (
+          <button
+            key={o.key}
+            type="button"
+            role="radio"
+            aria-checked={active}
+            className={`tt-swatch${active ? " active" : ""}`}
+            style={active ? { borderColor: o.color, background: `color-mix(in srgb, ${o.color} 14%, transparent)`, color: o.color } : undefined}
+            onClick={() => onChange(o.key)}
+            onMouseDown={(e) => e.preventDefault()}
+          >
+            <span className="tt-swatch-dot" style={{ background: o.color }} />
+            {o.key}
+          </button>
+        );
+      })}
+    </div>
+  );
 }
 
 function Field({

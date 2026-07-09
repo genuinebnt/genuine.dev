@@ -2059,7 +2059,7 @@ a.wri-post-row { display: flex; }
 .insp-back { font-family: var(--mono); font-size: 11px; color: var(--muted); background: transparent; border: 1px solid var(--border2); border-radius: var(--radius); padding: 3px 8px; cursor: pointer; }
 .insp-back:hover { color: var(--acc); border-color: var(--acc-border); }
 .insp-title { font-size: 12px; font-weight: 500; color: var(--text); }
-.insp-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.insp-body { flex: 1; overflow-y: auto; scrollbar-gutter: stable; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .insp-preview { width: 100%; border-radius: var(--radius); border: 1px solid var(--border); display: block; }
 .insp-body .tt-field input, .insp-body .tt-field select { width: 100%; }
 .insp-body .btn-sm { align-self: flex-start; }
@@ -2195,7 +2195,9 @@ a.wri-post-row { display: flex; }
 .sbt:last-child { border-right: none; }
 .sbt:hover { color: var(--text); background: var(--surface2); }
 .sbt.active { color: var(--acc); background: var(--acc-bg); border-bottom: 2px solid var(--acc); }
-.sb-body { flex: 1; overflow-y: auto; padding: 10px 12px; }
+// `scrollbar-gutter: stable` reserves the scrollbar track on every tab so the panel
+// width doesn't jump when switching meta (scrolls) ↔ outline (fits).
+.sb-body { flex: 1; overflow-y: auto; scrollbar-gutter: stable; padding: 10px 12px; }
 .sb-h { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
 .sb-section { margin-bottom: 16px; }
 .meta-field { margin-bottom: 10px; }
@@ -2921,6 +2923,14 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 .svc-card.delivery .svc-name { color: var(--purple); }
 .svc-card.scheduler .svc-name{ color: var(--warn); }
 .svc-card.admin-s .svc-name  { color: #e879f9; }
+/* Colour-named accents — the editor's card picker uses these so the label matches
+   the swatch (the role names above stay for legacy NotiQ content). */
+.svc-card.blue   { border-left: 2px solid var(--blue); }   .svc-card.blue .svc-name   { color: var(--blue); }
+.svc-card.teal   { border-left: 2px solid var(--acc); }    .svc-card.teal .svc-name   { color: var(--acc); }
+.svc-card.green  { border-left: 2px solid var(--green); }  .svc-card.green .svc-name  { color: var(--green); }
+.svc-card.purple { border-left: 2px solid var(--purple); }.svc-card.purple .svc-name { color: var(--purple); }
+.svc-card.amber  { border-left: 2px solid var(--warn); }   .svc-card.amber .svc-name  { color: var(--warn); }
+.svc-card.pink   { border-left: 2px solid var(--pink); }   .svc-card.pink .svc-name   { color: var(--pink); }
 .svc-owns { font-size: 11px; color: var(--muted); margin-bottom: 10px; font-style: italic; }
 .svc-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 10px; }
 .svc-tag  { font-family: var(--mono); font-size: 10px; padding: 2px 7px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border2); color: var(--muted); }

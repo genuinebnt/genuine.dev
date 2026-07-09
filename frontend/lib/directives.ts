@@ -14,15 +14,16 @@ export type Callout = { kind: "callout"; variant: CalloutVariant; title: string;
 export type Aside = { kind: "aside"; emoji: string; title: string; body: string };
 export type TimelineItem = { year: string; title: string; desc: string };
 export type Timeline = { kind: "timeline"; items: TimelineItem[] };
-/** Service-card accent roles → their swatch colour. The `color` field on a card is
- *  one of these keywords; the backend maps it to `.svc-card.<key>` styling. */
+/** Service-card accent colours. Colour-named so the picker label matches the swatch;
+ *  the backend maps the key to `.svc-card.<key>` styling. (Legacy role names —
+ *  gateway/queue/worker/delivery/scheduler/admin — still render for old content.) */
 export const CARD_COLORS = [
-  { key: "gateway", color: "var(--blue)" },
-  { key: "queue", color: "var(--acc)" },
-  { key: "worker", color: "var(--green)" },
-  { key: "delivery", color: "var(--purple)" },
-  { key: "scheduler", color: "var(--warn)" },
-  { key: "admin", color: "var(--pink)" },
+  { key: "blue", color: "var(--blue)" },
+  { key: "teal", color: "var(--acc)" },
+  { key: "green", color: "var(--green)" },
+  { key: "purple", color: "var(--purple)" },
+  { key: "amber", color: "var(--warn)" },
+  { key: "pink", color: "var(--pink)" },
 ] as const;
 export type Card = { color: string; name: string; owns: string; tags: string[]; details: string };
 /** Concept-card domains (in the `tabs` directive) → swatch colour. */
