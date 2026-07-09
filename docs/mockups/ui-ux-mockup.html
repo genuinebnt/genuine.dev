@@ -91,6 +91,13 @@ code, .mono { font-family: var(--mono); }
 .npill.admin { background: var(--warn-bg); border-color: var(--warn-border); color: var(--warn); }
 .nspacer { flex: 1; }
 .kbd { font-family: var(--mono); font-size: 10px; color: var(--muted); border: 1px solid var(--border2); border-radius: 5px; padding: 3px 8px; background: var(--surface2); }
+/* Navbar utility tray (collapsed bar: search + ⌘K + chevron toggle) */
+.nav-tray-mini { display: inline-flex; align-items: center; gap: 9px; padding: 4px 8px 4px 10px; border: 1px solid var(--border2); border-radius: 100px; background: var(--surface2); color: var(--muted); }
+.nav-tray-mini:hover { border-color: var(--acc-border); }
+.ntm-ic { width: 15px; height: 15px; color: var(--muted); }
+.ntm-ic:hover { color: var(--acc); }
+.nav-tray-mini .kbd { border: none; background: none; padding: 0; }
+.ntm-chev { width: 13px; height: 13px; color: var(--faint); }
 
 /* ─── EDITOR SHELL ─── */
 .editor-shell { display: grid; grid-template-columns: 220px 1fr 260px; height: 680px; }
@@ -436,13 +443,14 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
         <div class="nlinks">
-          <a class="npill">Writing</a>
+          <a class="npill">Articles</a>
+          <a class="npill">Series</a>
           <a class="npill">Projects</a>
           <a class="npill">About</a>
           <a class="npill admin">Admin ✦</a>
         </div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
 
       <div class="editor-shell">
@@ -864,7 +872,7 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
         <div class="nlinks">
-          <a class="npill">Writing</a><a class="npill">Projects</a><a class="npill">About</a>
+          <a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a>
           <a class="npill admin">Admin ✦</a>
         </div>
       </nav>
@@ -948,7 +956,7 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
         <div class="nlinks">
-          <a class="npill">Writing</a><a class="npill">Projects</a><a class="npill">About</a>
+          <a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a>
           <a class="npill admin">Admin ✦</a>
         </div>
       </nav>
@@ -1174,12 +1182,13 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
         <div class="nlinks">
-          <a class="npill active">Writing</a>
+          <a class="npill active">Articles</a>
+          <a class="npill">Series</a>
           <a class="npill">Projects</a>
           <a class="npill">About</a>
         </div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
 
       <div class="wri-shell">
@@ -1463,11 +1472,11 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
         <div class="nlinks">
-          <a class="npill">Writing</a><a class="npill">Projects</a><a class="npill">About</a>
+          <a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a>
           <a class="npill admin">Admin ✦</a>
         </div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="ts-admin-shell">
         <div class="ts-admin-nav">
@@ -1815,9 +1824,9 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill">About</a></div>
+        <div class="nlinks"><a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a></div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
         <span style="font-family:var(--mono);font-size:11px;color:var(--muted);border:1px solid var(--border);border-radius:100px;padding:4px 10px;background:var(--surface);cursor:pointer;">◑ theme</span>
       </nav>
       <div class="home-body">
@@ -1908,9 +1917,9 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill active">Writing</a><a class="npill">Projects</a><a class="npill">About</a></div>
+        <div class="nlinks"><a class="npill active">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a></div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="post-shell">
         <div class="toc-col">
@@ -2012,9 +2021,9 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill">Writing</a><a class="npill active">Projects</a><a class="npill">About</a></div>
+        <div class="nlinks"><a class="npill">Articles</a><a class="npill">Series</a><a class="npill active">Projects</a><a class="npill">About</a></div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="projects-shell">
         <div class="proj-filter">
@@ -2140,9 +2149,9 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill active">Series</a><a class="npill">About</a></div>
+        <div class="nlinks"><a class="npill">Articles</a><a class="npill active">Series</a><a class="npill">Projects</a><a class="npill">About</a></div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="projects-shell">
         <div class="proj-filter">
@@ -2213,7 +2222,7 @@ pre.code-editor { padding: 14px 0; font-family: var(--mono); font-size: 12px; li
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill">About</a><a class="npill admin">Admin ✦</a></div>
+        <div class="nlinks"><a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a><a class="npill admin">Admin ✦</a></div>
       </nav>
       <div class="admin-page">
         <div class="page-header">
@@ -2749,8 +2758,8 @@ document.addEventListener('click', function (e) {
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill">About</a></div>
-        <div class="nsp"></div><span class="kbd">⌘K</span>
+        <div class="nlinks"><a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a></div>
+        <div class="nsp"></div><span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="e404-shell">
         <div class="e404-inner">
@@ -2798,8 +2807,8 @@ document.addEventListener('click', function (e) {
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill active">About</a></div>
-        <div class="nsp"></div><span class="kbd">⌘K</span>
+        <div class="nlinks"><a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill active">About</a></div>
+        <div class="nsp"></div><span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="now-shell">
         <div class="now-toc">
@@ -2879,8 +2888,8 @@ document.addEventListener('click', function (e) {
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill active">About</a></div>
-        <div class="nsp"></div><span class="kbd">⌘K</span>
+        <div class="nlinks"><a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill active">About</a></div>
+        <div class="nsp"></div><span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="uses-shell">
         <div class="now-toc">
@@ -2936,8 +2945,8 @@ document.addEventListener('click', function (e) {
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill">Writing</a><a class="npill">Projects</a><a class="npill">About</a></div>
-        <div class="nsp"></div><span class="kbd">⌘K</span>
+        <div class="nlinks"><a class="npill">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a></div>
+        <div class="nsp"></div><span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="cmdk-overlay">
         <div class="cmdk-modal">
@@ -3060,7 +3069,7 @@ document.addEventListener('click', function (e) {
       </div>
       <nav class="snav">
         <div class="logo">genuine<span>.</span>dev</div>
-        <div class="nlinks"><a class="npill active">Articles</a><a class="npill">Projects</a><a class="npill">About</a></div>
+        <div class="nlinks"><a class="npill active">Articles</a><a class="npill">Series</a><a class="npill">Projects</a><a class="npill">About</a></div>
         <div class="nspacer"></div>
         <div class="pbm-rail">
           <span class="pbm-cell pbm-clock">21:04</span>
@@ -3133,7 +3142,7 @@ document.addEventListener('click', function (e) {
           <a class="npill admin active">Admin ✦</a>
         </div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="ts-admin-shell">
         <div class="ts-admin-nav">
@@ -3432,7 +3441,7 @@ document.addEventListener('click', function (e) {
           <a class="npill admin active">Admin ✦</a>
         </div>
         <div class="nspacer"></div>
-        <span class="kbd">⌘K</span>
+        <span class="nav-tray-mini"><svg viewBox="0 0 24 24" class="ntm-ic" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg><span class="kbd">⌘K</span><svg viewBox="0 0 24 24" class="ntm-chev" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></span>
       </nav>
       <div class="ts-admin-shell">
         <div class="ts-admin-nav">
