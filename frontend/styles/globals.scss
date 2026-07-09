@@ -173,12 +173,14 @@ a { color: inherit; }
   }
 }
 
-html { @include ui-scrollbar; }
-
+// House rule: the only visible scrollbar is the editor typing pane (`.tt-content`).
+// Everything else — the page itself and every panel/rail — scrolls by wheel/trackpad
+// with the bar hidden, for a clean chromeless look.
+html,
 body,
 .editor-preview-pane .preview-body,
-.tt-content,
 .ed-sidebar .sb-body,
+.insp-body,
 .file-list,
 .table-scroll,
 .panel-stage,
@@ -190,17 +192,16 @@ body,
 .post-list,
 .projects-scroll,
 .cmdk-results,
-.cmdk-sections {
-  @include ui-scrollbar;
-}
-
-// Side rails scroll independently of the main column. Hide their scrollbar so it
-// isn't an ugly second bar sitting right next to the main content's scrollbar —
-// the rails are short and stay reachable by wheel/trackpad.
+.cmdk-sections,
 .about-sidebar,
 .toc-col,
 .filter-col .fc-body {
   @include ui-scrollbar-hidden;
+}
+
+// The one place a scrollbar belongs: the pane you actually type in.
+.tt-content {
+  @include ui-scrollbar;
 }
 
 .shell { width: 100%; padding: 0 var(--gutter); }
@@ -2059,7 +2060,7 @@ a.wri-post-row { display: flex; }
 .insp-back { font-family: var(--mono); font-size: 11px; color: var(--muted); background: transparent; border: 1px solid var(--border2); border-radius: var(--radius); padding: 3px 8px; cursor: pointer; }
 .insp-back:hover { color: var(--acc); border-color: var(--acc-border); }
 .insp-title { font-size: 12px; font-weight: 500; color: var(--text); }
-.insp-body { flex: 1; overflow-y: auto; scrollbar-gutter: stable; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
+.insp-body { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; }
 .insp-preview { width: 100%; border-radius: var(--radius); border: 1px solid var(--border); display: block; }
 .insp-body .tt-field input, .insp-body .tt-field select { width: 100%; }
 .insp-body .btn-sm { align-self: flex-start; }
@@ -2195,9 +2196,9 @@ a.wri-post-row { display: flex; }
 .sbt:last-child { border-right: none; }
 .sbt:hover { color: var(--text); background: var(--surface2); }
 .sbt.active { color: var(--acc); background: var(--acc-bg); border-bottom: 2px solid var(--acc); }
-// `scrollbar-gutter: stable` reserves the scrollbar track on every tab so the panel
-// width doesn't jump when switching meta (scrolls) ↔ outline (fits).
-.sb-body { flex: 1; overflow-y: auto; scrollbar-gutter: stable; padding: 10px 12px; }
+// Scrollbar is hidden here (house rule), so the panel width no longer jumps when
+// switching meta (scrolls) ↔ outline (fits).
+.sb-body { flex: 1; overflow-y: auto; padding: 10px 12px; }
 .sb-h { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
 .sb-section { margin-bottom: 16px; }
 .meta-field { margin-bottom: 10px; }
