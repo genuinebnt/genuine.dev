@@ -1,6 +1,8 @@
 import { saveSiteTheme } from "./siteTheme";
 
-export const THEME_PRESETS = ["dark", "light", "midnight", "sepia", "matrix"] as const;
+export const THEME_PRESETS = [
+  "dark", "light", "midnight", "sepia", "matrix", "nord", "gruvbox", "dracula", "rose",
+] as const;
 export type ThemeKey = (typeof THEME_PRESETS)[number];
 
 export type PageOverrideKey = "home" | "writing" | "projects" | "about" | "posts";
@@ -81,6 +83,10 @@ const THEME_LABELS: Record<ThemeKey, string> = {
   midnight: "Midnight",
   sepia: "Sepia",
   matrix: "Matrix",
+  nord: "Nord",
+  gruvbox: "Gruvbox",
+  dracula: "Dracula",
+  rose: "Rosé Pine",
 };
 
 export function themeLabel(key: ThemeKey): string {

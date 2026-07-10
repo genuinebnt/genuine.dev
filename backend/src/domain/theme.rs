@@ -10,7 +10,9 @@ use crate::error::AppError;
 
 /// Palettes defined in the stylesheet. A key outside this set would leave the page
 /// with `data-theme` pointing at a palette that doesn't exist.
-pub const THEME_KEYS: [&str; 5] = ["dark", "light", "midnight", "sepia", "matrix"];
+pub const THEME_KEYS: [&str; 9] = [
+    "dark", "light", "midnight", "sepia", "matrix", "nord", "gruvbox", "dracula", "rose",
+];
 
 /// Pages that can override the site theme or accent.
 pub const PAGE_KEYS: [&str; 5] = ["home", "writing", "projects", "about", "posts"];

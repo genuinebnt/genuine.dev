@@ -79,6 +79,50 @@ const THEMES = [
     acc: "#22e06a",
     dots: ["#22e06a", "#22c8e0", "#7ce022"],
   },
+  {
+    key: "nord" as const,
+    name: "Nord",
+    bg: "#2e3440",
+    surface: "#3b4252",
+    border: "#4c566a",
+    text: "#eceff4",
+    muted: "#a7b0c0",
+    acc: "#88c0d0",
+    dots: ["#88c0d0", "#81a1c1", "#b48ead"],
+  },
+  {
+    key: "gruvbox" as const,
+    name: "Gruvbox",
+    bg: "#282828",
+    surface: "#32302f",
+    border: "#504945",
+    text: "#ebdbb2",
+    muted: "#a89984",
+    acc: "#fabd2f",
+    dots: ["#fabd2f", "#83a598", "#fe8019"],
+  },
+  {
+    key: "dracula" as const,
+    name: "Dracula",
+    bg: "#282a36",
+    surface: "#343746",
+    border: "#44475a",
+    text: "#f8f8f2",
+    muted: "#a6a8bd",
+    acc: "#bd93f9",
+    dots: ["#bd93f9", "#ff79c6", "#50fa7b"],
+  },
+  {
+    key: "rose" as const,
+    name: "Rosé Pine",
+    bg: "#191724",
+    surface: "#1f1d2e",
+    border: "#403d52",
+    text: "#e0def4",
+    muted: "#908caa",
+    acc: "#ebbcba",
+    dots: ["#ebbcba", "#c4a7e7", "#eb6f92"],
+  },
 ];
 
 const ACCENT_PRESETS = [
@@ -156,6 +200,14 @@ export default function ThemeSettingsPage() {
     setSelectedTheme(key);
     setSaved(false);
     applyThemePreview(key);
+    // Adopt the theme's signature accent so each theme reads as itself — without this,
+    // Matrix and Midnight looked identical because both kept the previously-set accent.
+    // The accent stays freely customisable afterward.
+    const theme = THEMES.find((t) => t.key === key);
+    if (theme) {
+      setAccent(theme.acc);
+      applyAccentPreview(theme.acc);
+    }
   }
 
   function pickAccent(hex: string) {

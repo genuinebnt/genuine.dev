@@ -6,6 +6,18 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Four more themes + per-theme accent [`master`]
+
+- **Added Nord, Gruvbox, Dracula and Rosé Pine** (five themes → nine), wired through every
+  place a theme lives: the CSS `$themes` map, `color-scheme`, backend `THEME_KEYS`
+  validation, `THEME_PRESETS`/`THEME_LABELS`, and the settings-panel swatches. The navbar
+  picker maps `THEME_PRESETS`, so it lists them automatically.
+- **Picking a theme adopts its signature accent.** Matrix and Midnight looked identical in
+  the live preview because the accent-driven parts (eyebrow, pills, highlight) kept the
+  previously-set accent regardless of theme. Now each theme reads as itself; the accent is
+  still freely customisable afterward. Verified in-browser: all nine render with distinct
+  background *and* accent, and setting `nord` site-wide paints the live homepage nord.
+
 ## 2026-07-10 — Theming precedence + settings-preview contrast [`master`]
 
 - **A visitor's navbar theme pick now wins over a per-page override.** The precedence was

@@ -12,6 +12,10 @@ $themes: (
   midnight: (bg:#0b0c1a, surface:#12132a, surface2:#1a1c3a, border:#242648, border2:#33365e, text:#e6e7f5, muted:#7a7da6, faint:#44476e, acc:#7c8cff, blue:#5e9bff, purple:#b08cff, pink:#ff7bd5, green:#4fd6a3, warn:#f5b942),
   sepia: (bg:#f4ecd8, surface:#fbf5e6, surface2:#efe5cc, border:#e0d4b4, border2:#cdbf99, text:#3a2f1d, muted:#7a6a4f, faint:#a89a78, acc:#9c6b1f, blue:#3f6ea5, purple:#7a5aa0, pink:#a8497e, green:#5f7d3a, warn:#b06a14),
   matrix: (bg:#040806, surface:#0a120c, surface2:#0f1a12, border:#16271a, border2:#1f3a26, text:#c8f5d4, muted:#4f8a63, faint:#2a4a33, acc:#22e06a, blue:#22c8e0, purple:#7ce022, pink:#22e0a0, green:#22e06a, warn:#c8e022),
+  nord: (bg:#2e3440, surface:#3b4252, surface2:#434c5e, border:#4c566a, border2:#616e88, text:#eceff4, muted:#a7b0c0, faint:#727c8f, acc:#88c0d0, blue:#81a1c1, purple:#b48ead, pink:#bf616a, green:#a3be8c, warn:#ebcb8b),
+  gruvbox: (bg:#282828, surface:#32302f, surface2:#3c3836, border:#504945, border2:#665c54, text:#ebdbb2, muted:#a89984, faint:#7c6f64, acc:#fabd2f, blue:#83a598, purple:#d3869b, pink:#fb4934, green:#b8bb26, warn:#fe8019),
+  dracula: (bg:#282a36, surface:#343746, surface2:#3f4256, border:#44475a, border2:#565a72, text:#f8f8f2, muted:#a6a8bd, faint:#6272a4, acc:#bd93f9, blue:#8be9fd, purple:#bd93f9, pink:#ff79c6, green:#50fa7b, warn:#ffb86c),
+  rose: (bg:#191724, surface:#1f1d2e, surface2:#26233a, border:#403d52, border2:#524f67, text:#e0def4, muted:#908caa, faint:#6e6a86, acc:#ebbcba, blue:#9ccfd8, purple:#c4a7e7, pink:#eb6f92, green:#9ccfd8, warn:#f6c177),
 );
 $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d4, ctf:#ef5350, systems:#9270e0, compilers:#e0a92e);
 
@@ -113,7 +117,8 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 }
 // `color-scheme` makes native controls (date/time pickers, native scrollbars,
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
-:root, [data-theme="dark"], [data-theme="midnight"], [data-theme="matrix"] { color-scheme: dark; }
+:root, [data-theme="dark"], [data-theme="midnight"], [data-theme="matrix"],
+[data-theme="nord"], [data-theme="gruvbox"], [data-theme="dracula"], [data-theme="rose"] { color-scheme: dark; }
 [data-theme="light"], [data-theme="sepia"] { color-scheme: light; }
 @each $name, $acc in $topics {
   [data-topic="#{$name}"] {
