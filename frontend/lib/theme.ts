@@ -128,28 +128,63 @@ export function resolveThemeForPath(pathname: string): {
   accent: string | null;
   perTopic: boolean;
 } {
-  // Base = session override (navbar picker) → site default (database) → system.
   const site = siteTheme();
-  const sessionTheme = (typeof window !== "undefined"
-    ? sessionStorage.getItem(STORAGE.sessionTheme)
-    : null) as ThemeKey | null;
-  const siteAccent =
-    (typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionAccent) : null) ??
-    site.accent;
-  const fallbackTheme: ThemeKey =
-    sessionTheme && isThemeKey(sessionTheme) ? sessionTheme : resolveAuto(site.theme);
-
   const pageKey = matchPageKey(pathname);
-  if (!pageKey) {
-    return { theme: fallbackTheme, accent: siteAccent, perTopic: false };
+  return resolveTheme({
+    site,
+    override: pageKey ? effectiveOverride(pageKey) : undefined,
+    sessionTheme:
+      typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionTheme) : null,
+    sessionAccent:
+      typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionAccent) : null,
+    systemPrefersLight:
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-color-scheme: light)").matches,
+  });
+}
+
+export interface ThemeInputs {
+  site: SiteTheme;
+  override: PageOverride | undefined;
+  sessionTheme: string | null;
+  sessionAccent: string | null;
+  systemPrefersLight: boolean;
+}
+
+/**
+ * The theming precedence, as a pure function so it can be tested and reviewed in one
+ * place: a visitor's explicit navbar choice for this session wins over the owner's
+ * per-page override, which wins over the site default, which resolves `auto` against the
+ * system preference. The inline boot script (`__applyRouteTheme`) MUST mirror this — the
+ * two run at different times (pre-paint vs. hydration) and a mismatch flashes the theme.
+ */
+export function resolveTheme(input: ThemeInputs): {
+  theme: ThemeKey;
+  accent: string | null;
+  perTopic: boolean;
+} {
+  const base: ThemeKey = input.systemPrefersLight
+    ? input.site.theme === "auto"
+      ? "light"
+      : input.site.theme
+    : input.site.theme === "auto"
+      ? "dark"
+      : input.site.theme;
+
+  const theme: ThemeKey =
+    input.sessionTheme && isThemeKey(input.sessionTheme)
+      ? input.sessionTheme
+      : (input.override?.theme ?? base);
+
+  // A session accent is always a real colour (the navbar sets a hex), so it never means
+  // per-topic; only an unshadowed page-override accent of "per-topic" does.
+  if (input.sessionAccent) {
+    return { theme, accent: input.sessionAccent, perTopic: false };
   }
-
-  const override = effectiveOverride(pageKey);
-  const theme = override?.theme ?? fallbackTheme;
-  const perTopic = override?.accent === "per-topic";
-  const accent = perTopic ? null : (override?.accent ?? siteAccent);
-
-  return { theme, accent, perTopic };
+  if (input.override?.accent === "per-topic") {
+    return { theme, accent: null, perTopic: true };
+  }
+  return { theme, accent: input.override?.accent ?? input.site.accent, perTopic: false };
 }
 
 declare global {
@@ -188,6 +223,9 @@ export function applyPostTopic(topic: string) {
   if (typeof window === "undefined") return;
   const pageKey = matchPageKey(window.location.pathname);
   if (pageKey !== "posts") return;
+
+  // A session accent (navbar pick) outranks per-topic tinting, same as everywhere else.
+  if (sessionStorage.getItem(STORAGE.sessionAccent)) return;
 
   const override = effectiveOverride("posts");
   const perTopic = !override?.accent || override.accent === "per-topic";
@@ -346,20 +384,23 @@ function __readOverrides(){
 }
 function __applyRouteTheme(path){
   if(path.indexOf('/admin')===0)return;
+  // Precedence mirrors resolveThemeForPath: session override > page override > site
+  // default > system. Keep the two in lockstep or the theme flips after hydration.
   var base=__site.theme==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):__site.theme;
-  var siteTheme=sessionStorage.getItem('themeSession')||base;
-  var siteAccent=sessionStorage.getItem('accentSession')||__site.accent;
+  var sessionTheme=sessionStorage.getItem('themeSession');
+  var sessionAccent=sessionStorage.getItem('accentSession');
   var key=__matchPageKey(path);
   var ov=key?__readOverrides()[key]:null;
-  var theme=(ov&&ov.theme)?ov.theme:siteTheme;
-  document.documentElement.setAttribute('data-theme',theme);
+  document.documentElement.setAttribute('data-theme', sessionTheme || (ov&&ov.theme) || base);
   document.documentElement.removeAttribute('data-topic');
-  if(ov&&ov.accent==='per-topic'){
+  if(sessionAccent){
+    __setAccent(sessionAccent);
+  }else if(ov&&ov.accent==='per-topic'){
     __resetAccent();
   }else if(ov&&ov.accent){
     __setAccent(ov.accent);
-  }else if(siteAccent){
-    __setAccent(siteAccent);
+  }else if(__site.accent){
+    __setAccent(__site.accent);
   }else{
     __resetAccent();
   }

@@ -30,6 +30,8 @@ const THEMES = [
     bg: "#0d0f12",
     surface: "#13161b",
     border: "#232830",
+    text: "#e2e6ee",
+    muted: "#6b7280",
     acc: "#00d4a4",
     dots: ["#00d4a4", "#60a5fa", "#a78bfa"],
   },
@@ -39,6 +41,8 @@ const THEMES = [
     bg: "#f6f7f9",
     surface: "#ffffff",
     border: "#e4e8ee",
+    text: "#1a1e25",
+    muted: "#5b6573",
     acc: "#008f6f",
     dots: ["#008f6f", "#2563eb", "#7c3aed"],
   },
@@ -48,6 +52,8 @@ const THEMES = [
     bg: "#0b0c1a",
     surface: "#12132a",
     border: "#242648",
+    text: "#dfe2f2",
+    muted: "#6f7398",
     acc: "#7c8cff",
     dots: ["#7c8cff", "#5e9bff", "#b08cff"],
   },
@@ -57,6 +63,8 @@ const THEMES = [
     bg: "#f4ecd8",
     surface: "#fbf5e6",
     border: "#e0d4b4",
+    text: "#3a2f1c",
+    muted: "#7a6b4f",
     acc: "#9c6b1f",
     dots: ["#9c6b1f", "#3f6ea5", "#7a5aa0"],
   },
@@ -66,6 +74,8 @@ const THEMES = [
     bg: "#040806",
     surface: "#0a120c",
     border: "#16271a",
+    text: "#c8f0d4",
+    muted: "#5a7a63",
     acc: "#22e06a",
     dots: ["#22e06a", "#22c8e0", "#7ce022"],
   },
@@ -348,7 +358,7 @@ export default function ThemeSettingsPage() {
                 className="ts-pb-pill"
                 style={{
                   borderColor: "transparent",
-                  color: themeObj.bg === "#f6f7f9" ? "#5b6573" : "#6b7280",
+                  color: themeObj.muted,
                 }}
               >
                 Projects
@@ -357,7 +367,7 @@ export default function ThemeSettingsPage() {
                 className="ts-pb-pill"
                 style={{
                   borderColor: "transparent",
-                  color: themeObj.bg === "#f6f7f9" ? "#5b6573" : "#6b7280",
+                  color: themeObj.muted,
                 }}
               >
                 About
@@ -368,13 +378,13 @@ export default function ThemeSettingsPage() {
             </div>
             <div
               className="ts-pb-h1"
-              style={{ color: themeObj.bg === "#f6f7f9" ? "#1a1e25" : "#e2e6ee" }}
+              style={{ color: themeObj.text }}
             >
               I build <span style={{ color: accent }}>systems</span> and write about how they break.
             </div>
             <div
               className="ts-pb-lead"
-              style={{ color: themeObj.bg === "#f6f7f9" ? "#5b6573" : "#6b7280" }}
+              style={{ color: themeObj.muted }}
             >
               Backend and distributed systems engineer working mostly in Rust.
             </div>
@@ -390,7 +400,7 @@ export default function ThemeSettingsPage() {
                 style={{
                   background: themeObj.surface,
                   borderColor: themeObj.border,
-                  color: themeObj.bg === "#f6f7f9" ? "#5b6573" : "#6b7280",
+                  color: themeObj.muted,
                 }}
               >
                 Rust

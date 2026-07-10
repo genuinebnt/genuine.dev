@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Theming precedence + settings-preview contrast [`master`]
+
+- **A visitor's navbar theme pick now wins over a per-page override.** The precedence was
+  `page override → session`, so the navbar picker did nothing on pages that had an
+  override (projects, posts). It's `session → page override → site default → system` now,
+  for both theme and accent. `applyPostTopic` also yields to a session accent.
+- **The precedence lived in two copies** — the pre-paint boot script and
+  `resolveThemeForPath` — which could drift and flash the theme on hydration. Extracted
+  the shared logic into a pure `resolveTheme`, tested across all seven precedence cases;
+  the boot script mirrors it exactly.
+- **Theme-settings live preview** derived light-vs-dark text from `bg === "#f6f7f9"`, so
+  every non-`light` theme got dark text — sepia rendered dark text on its light
+  background. Each theme now carries explicit `text`/`muted` colours. Verified in-browser
+  across all five themes.
+
 ## 2026-07-10 — Portfolio case studies are CMS documents [`master`]
 
 All three case studies (`notiq`, `db-labs`, `genuine-dev`) are now editable drafts, and
