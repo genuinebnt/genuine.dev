@@ -3309,17 +3309,25 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel p { background: var(--bg) !important; color: var(--muted) !important; font-size: 11px !important; }
 // Match the hand-drawn portfolio SVGs: soft-square nodes, thin crisp borders,
 // weighted mono labels, dashed grouping boxes, thin muted connectors + arrowheads.
+// Colour override: mermaid's own theme is unreliable (init races), so we force the
+// app palette here with `!important` — deterministic and theme-adaptive regardless.
 .mermaid-wrap .node rect,
 .mermaid-wrap .node polygon,
 .mermaid-wrap .node circle,
-.mermaid-wrap .node path { rx: 6px; ry: 6px; stroke-width: 1px; }
-.mermaid-wrap .node .label, .mermaid-wrap .nodeLabel { font-weight: 500; }
-.mermaid-wrap .cluster rect { rx: 8px; stroke-dasharray: 4 3; stroke-width: 1px; }
-.mermaid-wrap .edgePath .path, .mermaid-wrap .flowchart-link, .mermaid-wrap line { stroke-width: 1px; }
-.mermaid-wrap .marker, .mermaid-wrap marker path, .mermaid-wrap .arrowMarkerPath { fill: var(--muted) !important; stroke: var(--muted) !important; }
+.mermaid-wrap .node path,
+.mermaid-wrap .basic.label-container { fill: var(--surface) !important; stroke: var(--border2) !important; rx: 6px; ry: 6px; stroke-width: 1px; }
+.mermaid-wrap .node .label, .mermaid-wrap .nodeLabel, .mermaid-wrap .nodeLabel p, .mermaid-wrap text.nodeLabel { fill: var(--text) !important; color: var(--text) !important; font-weight: 500; }
+.mermaid-wrap .cluster rect { fill: var(--surface2) !important; stroke: var(--border2) !important; rx: 8px; stroke-dasharray: 4 3; stroke-width: 1px; }
+.mermaid-wrap .edgePath .path, .mermaid-wrap .flowchart-link, .mermaid-wrap line.edge, .mermaid-wrap .edge-thickness-normal { stroke: var(--muted) !important; stroke-width: 1px !important; fill: none !important; }
+.mermaid-wrap .marker, .mermaid-wrap marker path, .mermaid-wrap .arrowMarkerPath, .mermaid-wrap defs marker path { fill: var(--muted) !important; stroke: var(--muted) !important; }
+.mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel rect, .mermaid-wrap .edgeLabel foreignObject > div, .mermaid-wrap .labelBkg { background: var(--bg) !important; fill: var(--bg) !important; color: var(--muted) !important; }
 // Sequence diagrams: crisp actor boxes + thin lifelines.
-.mermaid-wrap .actor { stroke-width: 1px; rx: 6px; ry: 6px; }
+.mermaid-wrap .actor { fill: var(--surface) !important; stroke: var(--border2) !important; stroke-width: 1px; rx: 6px; ry: 6px; }
+.mermaid-wrap text.actor, .mermaid-wrap .actor tspan { fill: var(--text) !important; }
 .mermaid-wrap .actor-line { stroke: var(--border2) !important; stroke-width: 1px; }
+.mermaid-wrap .messageText, .mermaid-wrap .loopText, .mermaid-wrap .noteText { fill: var(--muted) !important; }
+.mermaid-wrap .messageLine0, .mermaid-wrap .messageLine1 { stroke: var(--muted) !important; }
+.mermaid-wrap .note { fill: var(--surface2) !important; stroke: var(--border2) !important; }
 .math-block { margin: 16px 0; overflow-x: auto; }
 
 .series-banner {

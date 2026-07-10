@@ -200,29 +200,32 @@ export function DocInteractive() {
     };
     copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
 
-    const tabs = document.querySelectorAll<HTMLButtonElement>(".tab");
-    const handleTabClick = (e: Event) => {
-      const btn = e.currentTarget as HTMLButtonElement;
-      const wrap = btn.closest(".tabs-wrap");
-      if (!wrap) return;
-      const allTabs = Array.from(wrap.querySelectorAll(".tab"));
-      const index = allTabs.indexOf(btn);
-      if (index === -1) return;
-      allTabs.forEach((t) => t.classList.remove("active"));
-      btn.classList.add("active");
-      const panels = wrap.querySelectorAll(".tab-panel");
-      panels.forEach((p) => p.classList.remove("active"));
-      if (panels[index]) panels[index].classList.add("active");
+    // Delegated interactivity for server-rendered directive blocks (accordion phases,
+    // concept tabs). One document listener survives async render + React re-mounts,
+    // where per-element handlers can miss nodes or get detached.
+    const handleDirectiveClick = (e: Event) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const header = target.closest(".phase-header");
+      if (header) {
+        header.closest(".phase")?.classList.toggle("open");
+        return;
+      }
+      const tab = target.closest<HTMLElement>(".tab");
+      if (tab) {
+        const wrap = tab.closest(".tabs-wrap");
+        if (!wrap) return;
+        const allTabs = Array.from(wrap.querySelectorAll(".tab"));
+        const index = allTabs.indexOf(tab);
+        if (index === -1) return;
+        allTabs.forEach((t) => t.classList.remove("active"));
+        tab.classList.add("active");
+        const panels = wrap.querySelectorAll(".tab-panel");
+        panels.forEach((p) => p.classList.remove("active"));
+        panels[index]?.classList.add("active");
+      }
     };
-    tabs.forEach((tab) => tab.addEventListener("click", handleTabClick));
-
-    const phases = document.querySelectorAll<HTMLDivElement>(".phase-header");
-    const handlePhaseClick = (e: Event) => {
-      const header = e.currentTarget as HTMLDivElement;
-      const phase = header.closest(".phase");
-      if (phase) phase.classList.toggle("open");
-    };
-    phases.forEach((phase) => phase.addEventListener("click", handlePhaseClick));
+    document.addEventListener("click", handleDirectiveClick);
 
     const readingTarget = document.getElementById("reading-target");
     const proseRoot = readingTarget ?? document.querySelector<HTMLElement>(
@@ -243,8 +246,7 @@ export function DocInteractive() {
     if (!proseRoot) {
       return () => {
         copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
-        tabs.forEach((tab) => tab.removeEventListener("click", handleTabClick));
-        phases.forEach((phase) => phase.removeEventListener("click", handlePhaseClick));
+        document.removeEventListener("click", handleDirectiveClick);
         window.removeEventListener("hashchange", onHash);
       };
     }
@@ -293,8 +295,7 @@ export function DocInteractive() {
 
     return () => {
       copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
-      tabs.forEach((tab) => tab.removeEventListener("click", handleTabClick));
-      phases.forEach((phase) => phase.removeEventListener("click", handlePhaseClick));
+      document.removeEventListener("click", handleDirectiveClick);
       tocLinks.forEach((link) => link.removeEventListener("click", handleTocClick));
       observer.disconnect();
       window.removeEventListener("hashchange", onHash);
