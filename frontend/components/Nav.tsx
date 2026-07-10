@@ -5,7 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getToken } from "../lib/auth";
 import NavbarTray from "./NavbarTray";
-import { type MobileNavLink } from "./MobileNav";
+import MobileNav, { type MobileNavLink } from "./MobileNav";
 import { TypewriterBrand } from "./TypewriterBrand";
 import { useHideNavOnScroll } from "../hooks/useHideNavOnScroll";
 
@@ -57,6 +57,7 @@ export default function Nav() {
         </div>
         <div className="nav-spacer" />
         <NavbarTray />
+        <MobileNav links={links} />
       </nav>
     </header>
   );

@@ -2122,6 +2122,21 @@ a.wri-post-row { display: flex; }
   max-height: calc(100dvh - var(--nav-h));
   overflow: hidden;
 }
+// A flex item's automatic minimum size is its min-content width, so one wide
+// descendant (the 640px `.post-table`) propagates up every column in the panel chain
+// and drags the whole page sideways on phones. Each column must be free to shrink;
+// the wide element then scrolls inside `.table-scroll` where it belongs.
+.panel-fullbleed,
+.panel-stage,
+.wri-shell,
+.projects-shell,
+.post-col,
+.post-list,
+.table-scroll,
+.list-page-top {
+  min-width: 0;
+}
+
 // Panel pages: edge-to-edge below the nav (mockup `.win` content — no outer inset).
 .panel-fullbleed > .panel-stage {
   flex: 1 1 auto;
@@ -3569,16 +3584,14 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 }
 
 // ── mobile: single column; panels stack and scroll naturally ─────────────────
-// Reader-sized screens: pull the widget tray out of the bar — it was wrapping onto a
-// cramped second row (the reported "navbar looks weird below on smaller screens").
-//
-// The burger + sheet (`MobileNav`) are implemented and verified from ~500px up, but
-// below that the button refuses to paint even with `display: flex !important` — the
-// cause isn't understood yet, so it stays hidden rather than ship a phone with no
-// navigation at all. Pills remain reachable meanwhile.
+// Reader-sized screens: the pill row + widget tray move into the burger sheet. The
+// tray was wrapping onto a cramped second row; the pills overflowed the bar.
+// Scoped under `.nav` so specificity (not source order) decides the override.
 @media (max-width: 1024px) {
-  .nav .nav-tray-wrap { display: none; }
-  .nav .nav-links { flex-wrap: wrap; }
+  .nav .nav-links, .nav .nav-tray-wrap { display: none; }
+  // `margin-left: auto` + `flex: none` pin the burger to the right edge; a shrinkable
+  // logo keeps a long brand from crowding it on narrow phones.
+  .nav .mobile-nav { display: flex; align-items: center; flex: none; margin-left: auto; }
   .nav .logo { min-width: 0; overflow: hidden; }
 }
 
