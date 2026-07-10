@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { getToken } from "../lib/auth";
 import { readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
+import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 
 const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string; glyph: string }[] = [
   { id: "narrow", label: "Narrow", glyph: "N" },
@@ -35,6 +36,29 @@ function EditIcon() {
     </svg>
   );
 }
+function ListIcon() {
+  return (
+    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+    </svg>
+  );
+}
+
+type TocItem = { id: string; text: string; sub: boolean };
+
+/** Read the article's headings straight from the rendered DOM (comrak puts the id on
+ *  an inner anchor, so prefer that over the heading's own id). */
+function readToc(): TocItem[] {
+  const root = document.getElementById("reading-target");
+  if (!root) return [];
+  return Array.from(root.querySelectorAll<HTMLElement>(".prose h2, .prose h3"))
+    .map((h) => {
+      const id = h.querySelector("a[id]")?.id ?? h.id;
+      const text = h.textContent?.replace(/#$/, "").trim() ?? "";
+      return { id, text, sub: h.tagName === "H3" };
+    })
+    .filter((item) => item.id && item.text);
+}
 
 /**
  * Floating reader controls on article pages: a speed-dial that opens a vertical
@@ -45,7 +69,37 @@ export function ReadingTools({ slug }: { slug: string }) {
   const [open, setOpen] = useState(false);
   const [authed, setAuthed] = useState(false);
   const [prefs, setPrefs] = useState<ReadingPrefs | null>(null);
+  const [tocOpen, setTocOpen] = useState(false);
+  const [toc, setToc] = useState<TocItem[]>([]);
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  // The side rail is hidden below the panel breakpoint, so this sheet is the only
+  // way to reach the outline on a phone. Read headings when it's opened, after
+  // DocInteractive has already added the anchors.
+  function openToc() {
+    setToc(readToc());
+    setTocOpen(true);
+    setOpen(false);
+  }
+
+  function jumpTo(id: string) {
+    setTocOpen(false);
+    const target = document.getElementById(id);
+    if (!target) return;
+    const root = findScrollRoot(target);
+    scrollToHashTarget(root, target);
+  }
+
+  useEffect(() => {
+    if (!tocOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTocOpen(false);
+    document.body.classList.add("nav-sheet-open");
+    window.addEventListener("keydown", onKey);
+    return () => {
+      document.body.classList.remove("nav-sheet-open");
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [tocOpen]);
 
   useEffect(() => {
     setAuthed(!!getToken());
@@ -72,8 +126,54 @@ export function ReadingTools({ slug }: { slug: string }) {
   if (!prefs) return null;
 
   return (
-    <div className={`reading-dial-wrap${open ? " is-open" : ""}`} ref={wrapRef}>
+    <>
+      <div
+        className={`toc-scrim${tocOpen ? " is-open" : ""}`}
+        onClick={() => setTocOpen(false)}
+        aria-hidden
+      />
+      <div
+        className={`toc-sheet${tocOpen ? " is-open" : ""}`}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Table of contents"
+      >
+        <div className="toc-sheet-head">
+          <span>On this page</span>
+          <button type="button" className="toc-sheet-close" onClick={() => setTocOpen(false)} aria-label="Close">
+            ✕
+          </button>
+        </div>
+        <nav className="toc-sheet-list">
+          {toc.length === 0 ? (
+            <p className="toc-sheet-empty">No sections in this article.</p>
+          ) : (
+            toc.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                className={`toc-sheet-link${item.sub ? " sub" : ""}`}
+                onClick={() => jumpTo(item.id)}
+              >
+                {item.text}
+              </button>
+            ))
+          )}
+        </nav>
+      </div>
+
+      <div className={`reading-dial-wrap${open ? " is-open" : ""}`} ref={wrapRef}>
       <div className="reading-dial" role="menu" aria-hidden={!open}>
+        <button
+          type="button"
+          className="rd-btn rd-toc"
+          role="menuitem"
+          title="Contents"
+          tabIndex={open ? 0 : -1}
+          onClick={openToc}
+        >
+          <ListIcon />
+        </button>
         {authed && (
           <Link
             href={`/admin/edit/${slug}`}
@@ -121,6 +221,7 @@ export function ReadingTools({ slug }: { slug: string }) {
       >
         <SlidersIcon />
       </button>
-    </div>
+      </div>
+    </>
   );
 }
