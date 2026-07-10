@@ -30,6 +30,13 @@ code changes both go here so the history is complete.
   swatch-pill pickers (gateway/queue/worker/delivery/scheduler/admin;
   dist/sysdes/micro/rust/perf/dsa); the `admin` card role is now fully styled.
 
+## 2026-07-10 — Footnotes as Tufte sidenotes
+
+- Markdown footnotes (`[^n]`) now render as **sidenotes**: comrak's footnote refs are
+  hoisted client-side into numbered markers plus a note that floats into the reading
+  column's right margin on wide screens, and expands inline (click the marker) on
+  narrow screens / solo layouts. The bottom `<section class="footnotes">` is removed.
+
 ## 2026-07-09 — Diagram theming [branch `feat/engagement-extras`]
 
 - **Mermaid** refined toward the hand-SVG look (flowchart config + SVG-internal CSS:

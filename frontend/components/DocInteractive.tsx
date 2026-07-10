@@ -118,6 +118,59 @@ function renderMathBlocks(root: ParentNode) {
   });
 }
 
+/**
+ * Turn comrak's footnotes into Tufte-style sidenotes: each `[^n]` reference becomes a
+ * numbered marker plus a note that sits in the reading column's right margin (wide
+ * screens) or expands inline when the marker is clicked (narrow). The bottom
+ * `<section class="footnotes">` is removed once its content has been hoisted.
+ */
+function transformFootnotesToSidenotes(root: HTMLElement) {
+  const section = root.querySelector<HTMLElement>("section.footnotes");
+  if (!section) return;
+
+  // Note bodies keyed by their `fn-*` id, minus the back-reference arrow.
+  const notes = new Map<string, string>();
+  section.querySelectorAll<HTMLLIElement>("li[id]").forEach((li) => {
+    const clone = li.cloneNode(true) as HTMLElement;
+    clone.querySelectorAll("a.footnote-backref").forEach((a) => a.remove());
+    // A sidenote is inline content, so unwrap the single wrapping <p>.
+    const paragraph = clone.querySelector("p");
+    notes.set(li.id, (paragraph ?? clone).innerHTML.trim());
+  });
+
+  let converted = 0;
+  root.querySelectorAll<HTMLElement>("sup.footnote-ref").forEach((sup) => {
+    const href = sup.querySelector("a")?.getAttribute("href") ?? "";
+    const body = notes.get(href.replace(/^#/, ""));
+    if (!body) return;
+    converted += 1;
+    const number = converted;
+    const id = `sn-${number}`;
+
+    const marker = document.createElement("label");
+    marker.className = "sn-ref";
+    marker.setAttribute("for", id);
+    marker.textContent = String(number);
+
+    const toggle = document.createElement("input");
+    toggle.type = "checkbox";
+    toggle.id = id;
+    toggle.className = "sn-toggle";
+
+    const note = document.createElement("span");
+    note.className = "sidenote";
+    note.innerHTML = `<span class="sn-num">${number}</span>${body}`;
+
+    const fragment = document.createDocumentFragment();
+    fragment.append(marker, toggle, note);
+    sup.replaceWith(fragment);
+  });
+
+  if (converted === 0) return;
+  section.remove();
+  root.classList.add("has-sidenotes");
+}
+
 function attachHeadingAnchors(proseRoot: HTMLElement) {
   const headings = proseRoot.querySelectorAll<HTMLElement>("h2, h3, h4");
   headings.forEach((h) => {
@@ -233,6 +286,7 @@ export function DocInteractive() {
     );
 
     if (proseRoot) {
+      transformFootnotesToSidenotes(proseRoot);
       attachHeadingAnchors(proseRoot);
       attachImageLightbox(proseRoot);
       void renderMermaidBlocks(proseRoot);

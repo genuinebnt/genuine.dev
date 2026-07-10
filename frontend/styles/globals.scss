@@ -3328,6 +3328,35 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .mermaid-wrap .messageText, .mermaid-wrap .loopText, .mermaid-wrap .noteText { fill: var(--muted) !important; }
 .mermaid-wrap .messageLine0, .mermaid-wrap .messageLine1 { stroke: var(--muted) !important; }
 .mermaid-wrap .note { fill: var(--surface2) !important; stroke: var(--border2) !important; }
+// ── Footnotes rendered as Tufte sidenotes ────────────────────────────────────
+// Default (narrow screens, solo layouts): the marker expands the note inline.
+// Wide reading columns open a right margin and the note floats into it.
+.sn-ref { font-family: var(--mono); font-size: 0.7em; vertical-align: super; line-height: 0; color: var(--acc); cursor: pointer; padding: 0 2px; }
+.sn-ref:hover { text-decoration: underline; }
+.sn-toggle { display: none; }
+.sn-num { font-family: var(--mono); font-size: 10px; color: var(--acc); margin-right: 6px; vertical-align: super; line-height: 0; }
+.sidenote { display: none; font-size: 12.5px; line-height: 1.6; color: var(--muted); text-align: left; }
+.sn-toggle:checked + .sidenote {
+  display: block; margin: 10px 0; padding: 10px 13px;
+  background: var(--surface2); border-left: 2px solid var(--acc);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+@media (min-width: 1241px) {
+  .article-col.has-sidenotes { --sn-margin: 250px; }
+  // Every column child shares the same padded box so their text edges stay aligned.
+  .article-col.has-sidenotes > * {
+    max-width: calc(var(--read-measure, 760px) + var(--sn-margin));
+    padding-right: var(--sn-margin);
+  }
+  .article-col.has-sidenotes .sidenote,
+  .article-col.has-sidenotes .sn-toggle:checked + .sidenote {
+    display: block; float: right; clear: right;
+    width: calc(var(--sn-margin) - 42px);
+    margin: 4px calc(-1 * var(--sn-margin) + 14px) 16px 0;
+    padding: 0; background: none; border: none;
+  }
+}
+
 .math-block { margin: 16px 0; overflow-x: auto; }
 
 .series-banner {
