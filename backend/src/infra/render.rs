@@ -151,6 +151,10 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         }
         "eyebrow" => format!(r#"<div class="eyebrow">{}</div>"#, escape_html(arg)),
         "meta-pills" => render_meta_pills(body),
+        "hero" => render_hero(block, diagnostics),
+        "rainbow" => render_rainbow(),
+        "signal-list" => render_signal_list(block, diagnostics),
+        "comm-table" => render_comm_table(block, diagnostics),
         "home-divider" => render_home_divider(),
         "featured-articles" => render_featured_slot("articles", arg, "featured articles"),
         "featured-projects" => render_featured_slot("projects", arg, "selected projects"),
@@ -176,6 +180,137 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
             )
         }
     }
+}
+
+/// `:::hero "Eyebrow" "Title"` with a body of `lead` prose, then `label | value` pill
+/// lines after a `---` separator. Mirrors the `PortfolioHero` component exactly, so a
+/// project page authored in the editor is indistinguishable from the hand-built one.
+fn render_hero(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let eyebrow = escape_html(args.text(0));
+    // `[[…]]` in the title paints that run in the accent colour, matching the hand-built
+    // hero where the second half of the project name is highlighted.
+    let title = accent_highlight(args.text(1));
+
+    let (lead_lines, pill_lines) = match block.body.split_once("\n---") {
+        Some((lead, pills)) => (lead, pills),
+        None => (block.body.as_str(), ""),
+    };
+    let lead = escape_html(lead_lines.trim());
+
+    let mut pills = String::new();
+    for line in pill_lines.lines() {
+        let line = line.trim().trim_start_matches('-').trim();
+        if line.is_empty() {
+            continue;
+        }
+        let (label, value) = line.split_once('|').unwrap_or((line, ""));
+        pills.push_str(&format!(
+            r#"<span class="portfolio-pill"><strong>{}</strong> {}</span>"#,
+            escape_html(label.trim()),
+            escape_html(value.trim()),
+        ));
+    }
+
+    format!(
+        r#"<header class="portfolio-hero"><div class="now-eyebrow">{eyebrow}</div><h1 class="portfolio-title">{title}</h1><p class="portfolio-lead">{lead}</p><div class="portfolio-meta">{pills}</div></header>"#
+    )
+}
+
+/// Escape a hero title, turning `[[run]]` into an accent-coloured span.
+fn accent_highlight(title: &str) -> String {
+    let mut out = String::with_capacity(title.len());
+    let mut rest = title;
+    while let Some(start) = rest.find("[[") {
+        let Some(end) = rest[start + 2..].find("]]") else {
+            break;
+        };
+        out.push_str(&escape_html(&rest[..start]));
+        out.push_str(&format!(
+            r#"<span style="color:var(--acc)">{}</span>"#,
+            escape_html(&rest[start + 2..start + 2 + end])
+        ));
+        rest = &rest[start + 2 + end + 2..];
+    }
+    out.push_str(&escape_html(rest));
+    out
+}
+
+/// `:::rainbow` — the five-band portfolio divider.
+fn render_rainbow() -> String {
+    const COLORS: [&str; 5] = [
+        "var(--warn)",
+        "var(--purple)",
+        "var(--blue)",
+        "var(--acc)",
+        "var(--faint)",
+    ];
+    let bands: String = COLORS
+        .iter()
+        .map(|c| format!(r#"<div style="background:{c}"></div>"#))
+        .collect();
+    format!(r#"<div class="divider5 portfolio-rainbow">{bands}</div>"#)
+}
+
+/// `:::signal-list` containing `:::sig tag class` blocks — the portfolio's tagged
+/// design-signal list. Distinct from `:::signals`, which is the decision grid.
+fn render_signal_list(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let inner = render_children(block, "sig", diagnostics, render_sig_item);
+    format!(r#"<div class="signal-list">{inner}</div>"#)
+}
+
+fn render_sig_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    // `tag class` — e.g. `storage db`.
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let tag = escape_html(args.text(0));
+    let class = escape_html(args.text(1));
+    let text = escape_html(block.body.trim());
+    format!(
+        r#"<div class="signal-item"><span class="signal-tag {class}">{tag}</span><div class="signal-text">{text}</div></div>"#
+    )
+}
+
+/// `:::comm-table` — service communication table. One row per line:
+/// `call | protocol | protocol-class | pattern | failure handling`.
+fn render_comm_table(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let mut rows = String::new();
+    for (offset, raw) in block.body.lines().enumerate() {
+        let line = raw.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
+        // A short row would silently shift every column left of it.
+        let Ok([call, protocol, class, pattern, failure]) = <[&str; 5]>::try_from(cells.as_slice())
+        else {
+            diagnostics.push(Diagnostic {
+                line: block.line + offset + 1,
+                message: format!(
+                    "comm-table row needs 5 fields separated by `|` (call, protocol, class, pattern, failure), found {}",
+                    cells.len()
+                ),
+            });
+            continue;
+        };
+        let protocol_cell = if class.is_empty() {
+            escape_html(protocol)
+        } else {
+            format!(
+                r#"<span class="tag-{}">{}</span>"#,
+                escape_html(class),
+                escape_html(protocol)
+            )
+        };
+        rows.push_str(&format!(
+            r#"<tr><td>{}</td><td>{protocol_cell}</td><td>{}</td><td>{}</td></tr>"#,
+            escape_html(call),
+            escape_html(pattern),
+            escape_html(failure),
+        ));
+    }
+    format!(
+        r#"<div class="table-scroll-wide"><table class="comm-table"><thead><tr><th>call</th><th>protocol</th><th>pattern</th><th>failure handling</th></tr></thead><tbody>{rows}</tbody></table></div>"#
+    )
 }
 
 /// `:::aside 🦀 "Ferris' hot tip"`
@@ -351,11 +486,15 @@ fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
     let num: u32 = args.word(0).and_then(|w| w.parse().ok()).unwrap_or(0);
     let title = args.quoted(1).unwrap_or("Phase");
     let subtitle = args.quoted(2).unwrap_or_default();
+    // A trailing `open` renders the phase expanded, as the hand-built portfolio pages do
+    // for their first phase. `DocInteractive` toggles the same class on click.
+    let expanded = (0..args.len()).any(|i| args.word(i) == Some("open"));
+    let open = if expanded { " open" } else { "" };
 
     let inner = render_children(block, "decision", diagnostics, render_decision_item);
     // Interactivity (toggling `.open`) is attached client-side by `DocInteractive`.
     format!(
-        r#"<div class="phase"><div class="phase-header"><div class="phase-num">{num:02}</div><div><div class="phase-title">{title}</div><div class="phase-sub">{subtitle}</div></div></div><div class="phase-body"><div class="decision-grid">{inner}</div></div></div>"#
+        r#"<div class="phase{open}"><div class="phase-header"><div class="phase-num">{num:02}</div><div><div class="phase-title">{title}</div><div class="phase-sub">{subtitle}</div></div></div><div class="phase-body"><div class="decision-grid">{inner}</div></div></div>"#
     )
 }
 
@@ -1274,5 +1413,152 @@ mod diagnostic_tests {
         let out = MarkdownRenderer::new()
             .render(":::timeline\n2026 <script>alert(1)</script> — x\n:::\n");
         assert!(!out.html.contains("<script>"), "{}", out.html);
+    }
+}
+
+#[cfg(test)]
+mod portfolio_directive_tests {
+    use super::*;
+
+    fn html(md: &str) -> String {
+        MarkdownRenderer::new().render(md).html
+    }
+
+    #[test]
+    fn hero_matches_the_portfolio_hero_component() {
+        let out = html(
+            ":::hero \"Rust · Distributed\" \"NotiQ\"\nA notification platform.\n---\nrole | sole engineer\nscale | 8 services\n:::\n",
+        );
+        assert!(out.contains(r#"<header class="portfolio-hero">"#), "{out}");
+        assert!(
+            out.contains(r#"<div class="now-eyebrow">Rust · Distributed</div>"#),
+            "{out}"
+        );
+        assert!(
+            out.contains(r#"<h1 class="portfolio-title">NotiQ</h1>"#),
+            "{out}"
+        );
+        assert!(
+            out.contains(r#"<p class="portfolio-lead">A notification platform.</p>"#),
+            "{out}"
+        );
+        assert!(
+            out.contains(
+                r#"<span class="portfolio-pill"><strong>role</strong> sole engineer</span>"#
+            ),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn a_hero_without_pills_still_renders_its_lead() {
+        let out = html(":::hero \"eyebrow\" \"Title\"\nJust a lead.\n:::\n");
+        assert!(
+            out.contains(r#"<p class="portfolio-lead">Just a lead.</p>"#),
+            "{out}"
+        );
+        assert!(
+            out.contains(r#"<div class="portfolio-meta"></div>"#),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn signal_list_carries_its_tag_and_class() {
+        let out = html(
+            ":::signal-list\n:::sig storage db\nSKIP LOCKED gives lock-free rows.\n:::\n:::\n",
+        );
+        assert!(out.contains(r#"<div class="signal-list">"#), "{out}");
+        assert!(
+            out.contains(r#"<span class="signal-tag db">storage</span>"#),
+            "{out}"
+        );
+        assert!(
+            out.contains(r#"<div class="signal-text">SKIP LOCKED gives lock-free rows.</div>"#),
+            "{out}"
+        );
+    }
+
+    #[test]
+    fn comm_table_tags_the_protocol_cell() {
+        let out =
+            html(":::comm-table\ngateway → enqueue | gRPC | grpc | sync | breaker trips\n:::\n");
+        assert!(
+            out.contains(r#"<div class="table-scroll-wide"><table class="comm-table">"#),
+            "{out}"
+        );
+        assert!(
+            out.contains(r#"<span class="tag-grpc">gRPC</span>"#),
+            "{out}"
+        );
+        assert!(out.contains("<td>breaker trips</td>"), "{out}");
+        // The class column is a style hint, not a visible cell.
+        assert!(!out.contains("<td>grpc</td>"), "{out}");
+    }
+
+    #[test]
+    fn a_comm_row_with_too_few_cells_is_skipped_rather_than_shifting_columns() {
+        let out = html(":::comm-table\nonly | two\n:::\n");
+        assert!(out.contains("<tbody></tbody>"), "{out}");
+    }
+
+    #[test]
+    fn rainbow_emits_the_five_portfolio_bands() {
+        let out = html(":::rainbow\n:::\n");
+        assert!(
+            out.contains(r#"<div class="divider5 portfolio-rainbow">"#),
+            "{out}"
+        );
+        assert_eq!(out.matches("<div style=\"background:").count(), 5, "{out}");
+    }
+}
+
+#[cfg(test)]
+mod hero_title_tests {
+    use super::accent_highlight;
+
+    #[test]
+    fn plain_titles_are_escaped_and_unchanged() {
+        assert_eq!(accent_highlight("NotiQ & co"), "NotiQ &amp; co");
+    }
+
+    #[test]
+    fn a_bracketed_run_becomes_an_accent_span() {
+        assert_eq!(
+            accent_highlight("NotiQ — [[Distributed Platform]]"),
+            r#"NotiQ — <span style="color:var(--acc)">Distributed Platform</span>"#
+        );
+    }
+
+    #[test]
+    fn an_unclosed_bracket_is_left_as_text_rather_than_swallowing_the_title() {
+        assert_eq!(accent_highlight("NotiQ [[oops"), "NotiQ [[oops");
+    }
+
+    #[test]
+    fn the_highlighted_run_is_escaped_too() {
+        assert!(accent_highlight("[[<script>]]").contains("&lt;script&gt;"));
+    }
+}
+
+#[cfg(test)]
+mod accordion_open_tests {
+    use super::MarkdownRenderer;
+    use crate::app::ports::Renderer;
+
+    #[test]
+    fn a_phase_is_closed_by_default() {
+        let out = MarkdownRenderer::new().render(":::accordion 1 \"T\" \"s\"\n:::\n");
+        assert!(out.html.contains(r#"<div class="phase">"#), "{}", out.html);
+    }
+
+    #[test]
+    fn a_trailing_open_expands_the_phase() {
+        let out = MarkdownRenderer::new().render(":::accordion 1 \"T\" \"s\" open\n:::\n");
+        assert!(
+            out.html.contains(r#"<div class="phase open">"#),
+            "{}",
+            out.html
+        );
     }
 }

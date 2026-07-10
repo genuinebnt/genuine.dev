@@ -6,6 +6,28 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Portfolio blocks as directives; NotiQ editable [`master`]
+
+Audited every hand-built portfolio block against its directive. Five already matched
+(`cards`, `grid`, `stack`, `concept`, `accordion`); four had no faithful equivalent, so
+converting a page would have silently changed it. Added them rather than approximating:
+
+- `:::hero "eyebrow" "Title"` + lead + `label | value` pills after `---`, emitting the
+  exact `PortfolioHero` markup. `[[run]]` in the title paints it in the accent colour.
+- `:::rainbow` — the five-band `.divider5.portfolio-rainbow` divider.
+- `:::signal-list` + `:::sig tag class` — the tagged signal list (distinct from
+  `:::signals`, which is the decision grid).
+- `:::comm-table` — `.table-scroll-wide > .comm-table`, with the protocol cell tagged.
+  A row with the wrong number of `|` fields is reported, not silently column-shifted.
+- `:::accordion … open` renders a phase expanded, as the portfolio pages do for the first.
+
+**NotiQ is now an editable draft** (`kind=project`, `status=draft`), converted from
+`app/projects/notiq/page.tsx`. Verified structurally against the live page: identical
+counts for every content class (8 `svc-card`, 27 `svc-tag`, 5 `phase`, 20 `decision`,
+14 `cov-item`, 25 `stack-item`, 13 `signal-item`, 6 `portfolio-pill`) and both inline
+SVGs byte-for-byte (168 `<text>`, 38 `<rect>`). The static route still shadows the CMS
+one, so nothing changes until it's published.
+
 ## 2026-07-10 — One grammar for directive arguments [`master`]
 
 Each directive parsed its own argument line — `splitn(3, '"')`, `splitn(4, '"')`,
