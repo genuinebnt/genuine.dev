@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Diagnostic line numbers were off by every code fence [`master`]
+
+Directives are parsed *after* fenced code is replaced by highlighted HTML, which collapses
+many source lines into one — so every diagnostic after the first code block pointed at the
+wrong line (the showcase post reported 171 for a problem on line 177). `preprocess_code_blocks`
+now returns a line map, and diagnostics are translated back into the author's coordinates.
+
+Verified in a real browser: clicking the diagnostic now selects the timeline block it names.
+Outline block rows (callouts, asides, code) jump correctly too — those had been dead since
+they shipped, because `jumpToLine` only ever resolved headings.
+
+**Headless note:** the Next *dev* server never hydrates React under headless Chrome (Turbopack's
+HMR socket fails and its client uses `eval`, which the report-only CSP flags). A production
+build hydrates fine. Verify interactive behaviour against `next build && next start`, not `dev`.
+
 ## 2026-07-10 — Directive AST: one parser, no silent drops [`master`]
 
 `:::` blocks are now parsed into a tree (`infra/directive.rs`) before rendering, rather

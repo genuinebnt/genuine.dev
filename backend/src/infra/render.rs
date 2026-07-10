@@ -52,9 +52,16 @@ impl Renderer for MarkdownRenderer {
     fn render(&self, markdown: &str) -> Rendered {
         // Code fences are highlighted first (so their `filename=`/`highlight=`
         // attributes survive), then `:::` directives, then the markdown body.
-        let with_code = self.preprocess_code_blocks(markdown);
+        let (with_code, source_lines) = self.preprocess_code_blocks(markdown);
         let (nodes, mut diagnostics) = directive::parse(&with_code);
         let preprocessed = render_nodes(&nodes, &mut diagnostics);
+        // Diagnostics are found in the code-preprocessed text; report them against the
+        // markdown the author actually wrote.
+        for diagnostic in &mut diagnostics {
+            if let Some(&line) = source_lines.get(diagnostic.line - 1) {
+                diagnostic.line = line;
+            }
+        }
 
         let mut options = Options::default();
         options.extension.table = true;
@@ -662,28 +669,40 @@ fn render_featured_slot(slot: &str, arg: &str, default_label: &str) -> String {
 impl MarkdownRenderer {
     /// Replace ```` ```lang filename="…" highlight="…" ```` fences with the themed
     /// `.code` layout, syntax-highlighted line by line via syntect.
-    fn preprocess_code_blocks(&self, src: &str) -> String {
+    /// Replace fenced code with highlighted HTML, and return a map from each output
+    /// line to the source line it came from.
+    ///
+    /// A fence collapses many source lines into a block of HTML, so without this map
+    /// every diagnostic after the first code block would point at the wrong line.
+    fn preprocess_code_blocks(&self, src: &str) -> (String, Vec<usize>) {
         let mut out = String::with_capacity(src.len());
-        let mut lines = src.lines();
+        let mut source_line_of_output_line: Vec<usize> = Vec::new();
+        let mut lines = src.lines().enumerate();
 
-        while let Some(line) = lines.next() {
+        while let Some((index, line)) = lines.next() {
+            let source_line = index + 1;
             let Some(info) = line.trim_start().strip_prefix("```") else {
                 out.push_str(line);
                 out.push('\n');
+                source_line_of_output_line.push(source_line);
                 continue;
             };
 
             let mut body: Vec<&str> = Vec::new();
-            for l in lines.by_ref() {
+            for (_, l) in lines.by_ref() {
                 if l.trim_start().starts_with("```") {
                     break;
                 }
                 body.push(l);
             }
-            out.push_str(&self.render_code_block(info.trim(), &body.join("\n")));
+            let html = self.render_code_block(info.trim(), &body.join("\n"));
+            // Every line the fence emits points back at its opening line.
+            let emitted = html.matches('\n').count() + 1;
+            out.push_str(&html);
             out.push('\n');
+            source_line_of_output_line.extend(std::iter::repeat_n(source_line, emitted));
         }
-        out
+        (out, source_line_of_output_line)
     }
 
     fn render_code_block(&self, info: &str, code: &str) -> String {
@@ -1187,6 +1206,20 @@ mod diagnostic_tests {
         assert!(out.html.contains("service-grid"), "{}", out.html);
         assert!(out.html.contains("A"), "{}", out.html);
         assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn diagnostics_point_at_the_authors_line_not_the_preprocessed_one() {
+        // Code fences are replaced by a block of HTML before directives are parsed, so
+        // a naive line number drifts by however many lines the fence collapsed.
+        let md = "intro\n\n```rust\nlet a = 1;\nlet b = 2;\nlet c = 3;\n```\n\n:::callou\nx\n:::\n";
+        let diagnostics = diagnose(md);
+        assert_eq!(diagnostics.len(), 1);
+        let authored_line = md.lines().position(|l| l == ":::callou").unwrap() + 1;
+        assert_eq!(
+            diagnostics[0].line, authored_line,
+            "line drifted past the code fence"
+        );
     }
 
     #[test]
