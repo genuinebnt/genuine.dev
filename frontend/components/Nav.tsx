@@ -5,10 +5,13 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getToken } from "../lib/auth";
 import NavbarTray from "./NavbarTray";
+import { type MobileNavLink } from "./MobileNav";
 import { TypewriterBrand } from "./TypewriterBrand";
+import { useHideNavOnScroll } from "../hooks/useHideNavOnScroll";
 
 export default function Nav() {
   const path = usePathname();
+  useHideNavOnScroll(path);
   const onArticles = path.startsWith("/blog");
   const onSeries = path.startsWith("/series");
   const onProjects = path.startsWith("/projects");
@@ -27,6 +30,14 @@ export default function Nav() {
     };
   }, [path]);
 
+  const links: MobileNavLink[] = [
+    { href: "/blog", label: "Articles", active: onArticles },
+    { href: "/series", label: "Series", active: onSeries },
+    { href: "/projects", label: "Projects", active: onProjects },
+    { href: "/about", label: "About", active: onAbout },
+    ...(isAdmin ? [{ href: "/admin", label: "Admin ✦", active: onAdmin, admin: true }] : []),
+  ];
+
   return (
     <header className="nav">
       <nav className="nav-inner">
@@ -34,23 +45,15 @@ export default function Nav() {
           <TypewriterBrand />
         </Link>
         <div className="nav-links">
-          <Link className={`npill${onArticles ? " active" : ""}`} href="/blog">
-            Articles
-          </Link>
-          <Link className={`npill${onSeries ? " active" : ""}`} href="/series">
-            Series
-          </Link>
-          <Link className={`npill${onProjects ? " active" : ""}`} href="/projects">
-            Projects
-          </Link>
-          <Link className={`npill${onAbout ? " active" : ""}`} href="/about">
-            About
-          </Link>
-          {isAdmin && (
-            <Link className={`npill admin${onAdmin ? " active" : ""}`} href="/admin">
-              Admin ✦
+          {links.map((link) => (
+            <Link
+              key={link.href}
+              className={`npill${link.admin ? " admin" : ""}${link.active ? " active" : ""}`}
+              href={link.href}
+            >
+              {link.label}
             </Link>
-          )}
+          ))}
         </div>
         <div className="nav-spacer" />
         <NavbarTray />

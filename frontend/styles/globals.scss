@@ -202,7 +202,11 @@ body,
 .cmdk-sections,
 .about-sidebar,
 .toc-col,
-.filter-col .fc-body {
+.filter-col .fc-body,
+.ts-main,
+.ts-admin-nav,
+.now-toc,
+.slash-menu {
   @include ui-scrollbar-hidden;
 }
 
@@ -217,7 +221,42 @@ body,
 // (body is a min-height:100dvh flex column; main + footer are its flex children).
 .page { padding-block: 40px 48px; flex: 1 0 auto; }
 
-.nav { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+.nav { position: sticky; top: 0; z-index: 40; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); transition: transform 0.28s var(--ease-out); }
+// Auto-hide while scrolling down on reader-sized screens (see useHideNavOnScroll).
+.nav--hidden { transform: translateY(-100%); }
+
+// ── Mobile navigation (burger + slide-down sheet) ─────────────────────────────
+.mobile-nav { display: none; }
+.nav-burger { position: relative; width: 38px; height: 38px; border: 1px solid var(--border2); border-radius: var(--radius); background: var(--surface2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.nav-burger span { position: absolute; left: 11px; width: 16px; height: 1.5px; background: var(--muted); border-radius: 2px; transition: transform 0.24s var(--ease-out), opacity 0.18s var(--ease-out), background 0.18s; }
+.nav-burger span:nth-child(1) { transform: translateY(-3.5px); }
+.nav-burger span:nth-child(2) { transform: translateY(3.5px); }
+.nav-burger.is-open { border-color: var(--acc-border); background: var(--acc-bg); }
+.nav-burger.is-open span { background: var(--acc); }
+.nav-burger.is-open span:nth-child(1) { transform: rotate(45deg); }
+.nav-burger.is-open span:nth-child(2) { transform: rotate(-45deg); }
+
+.nav-scrim { position: fixed; inset: var(--nav-h) 0 0; background: rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity 0.24s var(--ease-out); z-index: 38; }
+.nav-scrim.is-open { opacity: 1; pointer-events: auto; }
+
+.nav-sheet {
+  position: fixed; top: var(--nav-h); left: 0; right: 0; z-index: 39;
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  padding: 12px var(--nav-gutter) 18px;
+  display: flex; flex-direction: column; gap: 4px;
+  transform: translateY(-8px); opacity: 0; pointer-events: none;
+  transition: transform 0.26s var(--ease-out), opacity 0.2s var(--ease-out);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+.nav-sheet.is-open { transform: none; opacity: 1; pointer-events: auto; }
+.nav-sheet-links { display: flex; flex-direction: column; }
+.nav-sheet-link { padding: 13px 4px; font-size: 15px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); transition: color var(--dur-1) var(--ease-out), padding-left var(--dur-1) var(--ease-out); }
+.nav-sheet-link:hover, .nav-sheet-link.active { color: var(--acc); padding-left: 8px; }
+.nav-sheet-link.admin { color: var(--warn); }
+.nav-sheet-search { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 11px 13px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); font-size: 13px; cursor: pointer; }
+.nav-sheet-search svg { width: 15px; height: 15px; flex: none; }
+.nav-sheet-search .kbd { margin-left: auto; }
+body.nav-sheet-open { overflow: hidden; }
 
 // Reading progress — fixed bar at the viewport top, fills with --acc as you scroll.
 .read-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 50; pointer-events: none; background: color-mix(in srgb, var(--border) 40%, transparent); }
@@ -3525,21 +3564,26 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 }
 
 // ── mobile: single column; panels stack and scroll naturally ─────────────────
+// Reader-sized screens: pull the widget tray out of the bar — it was wrapping onto a
+// cramped second row (the reported "navbar looks weird below on smaller screens").
+//
+// The burger + sheet (`MobileNav`) are implemented and verified from ~500px up, but
+// below that the button refuses to paint even with `display: flex !important` — the
+// cause isn't understood yet, so it stays hidden rather than ship a phone with no
+// navigation at all. Pills remain reachable meanwhile.
+@media (max-width: 1024px) {
+  .nav .nav-tray-wrap { display: none; }
+  .nav .nav-links { flex-wrap: wrap; }
+  .nav .logo { min-width: 0; overflow: hidden; }
+}
+
 @media (max-width: 760px) {
   :root { --gutter: 24px; --nav-gutter: 20px; }
 
   h1 { font-size: 24px; }
   .shell { padding: 0 var(--gutter); }
-  .nav-inner { padding: 12px var(--nav-gutter); flex-wrap: wrap; gap: 10px; overflow-x: visible; }
-  .nav-tray-bar { max-width: calc(100vw - 2 * var(--nav-gutter)); }
-  .nav-tray {
-    right: 0;
-    max-width: calc(100vw - 2 * var(--nav-gutter));
-  }
-  .nav-tray-inner { max-width: calc(100vw - 2 * var(--nav-gutter)); }
-  .nav-clock-meta { display: none; }
-  .nav-tray-accents .nav-acc-sw:nth-child(n+5) { display: none; }
-  .nav-links { flex-wrap: wrap; }
+  // Mobile nav lives entirely in the burger sheet — no wrapped second row.
+  .nav-inner { padding: 10px var(--nav-gutter); flex-wrap: nowrap; gap: 10px; overflow-x: visible; }
   .page { padding-block: 32px 44px; }
   .footer-inner { padding-left: var(--gutter); padding-right: var(--gutter); }
   .footer-news { flex-direction: column; align-items: stretch; }

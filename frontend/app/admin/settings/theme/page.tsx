@@ -130,8 +130,10 @@ export default function ThemeSettingsPage() {
     setAccent(storedAccent);
     setPageDraft(overrides);
     setSavedSnapshot({ theme, accent: storedAccent, overrides });
-    applyThemePreview(theme);
-    applyAccentPreview(storedAccent);
+    // Deliberately no preview on mount: the persisted theme is already applied, and
+    // previewing here would visibly switch the theme just by opening this page.
+    // Leaving without saving reverts any preview back to what's persisted.
+    return () => applyThemeForPath(window.location.pathname);
   }, []);
 
   function pickTheme(key: ThemeKey) {
