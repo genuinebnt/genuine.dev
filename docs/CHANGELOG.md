@@ -30,6 +30,14 @@ code changes both go here so the history is complete.
   swatch-pill pickers (gateway/queue/worker/delivery/scheduler/admin;
   dist/sysdes/micro/rust/perf/dsa); the `admin` card role is now fully styled.
 
+## 2026-07-10 — PWA (installable + offline)
+
+- Web app manifest (`/manifest.webmanifest`), brand icons (192/512/maskable/apple),
+  theme-color, and an `/offline` fallback page.
+- Service worker: network-first for navigations (a blog must never serve stale posts),
+  cache-first for content-hashed `/_next/static` + icons, and API/admin never cached.
+  Registered in production only so it doesn't fight Next's HMR in dev.
+
 ## 2026-07-10 — Footnotes as Tufte sidenotes
 
 - Markdown footnotes (`[^n]`) now render as **sidenotes**: comrak's footnote refs are
