@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import GridLayout, {
   verticalCompactor,
   type Layout,
@@ -566,7 +566,7 @@ function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from:
         {series.map((p, i) => (
           <div className="dd-stack-col-wrap" key={i}>
             <div className="dd-stack-plot">
-              <div className="dd-stack-col" style={{ height: `${(p.total / axisMax) * 100}%` }} title={`${p.label}: ${p.total} reqs`}>
+              <div className="dd-stack-col" style={{ height: `${(p.total / axisMax) * 100}%`, "--i": i } as CSSProperties} title={`${p.label}: ${p.total} reqs`}>
                 {p.total > 0 && ([["s5xx", p.s5], ["s4xx", p.s4], ["s3xx", p.s3], ["s2xx", p.s2]] as const).map(([cls, val]) => val > 0 && <div key={cls} className={`dd-stack-seg ${cls}`} style={{ height: `${(val / p.total) * 100}%`, minHeight: "2px" }} />)}
               </div>
             </div>

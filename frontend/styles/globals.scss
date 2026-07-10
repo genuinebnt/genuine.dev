@@ -3802,7 +3802,17 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .dd-stack-chart { display: flex; align-items: flex-end; gap: 5px; height: 150px; width: 100%; }
 .dd-stack-col-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
 .dd-stack-plot { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.dd-stack-col { width: 100%; max-width: 26px; display: flex; flex-direction: column-reverse; border-radius: 2px 2px 0 0; overflow: hidden; cursor: pointer; }
+.dd-stack-col {
+  width: 100%; max-width: 26px; display: flex; flex-direction: column-reverse;
+  border-radius: 2px 2px 0 0; overflow: hidden; cursor: pointer;
+  // Rise from the baseline, swept left-to-right. The stagger is capped so a 90-day
+  // range doesn't take a second and a half to finish drawing.
+  transform-origin: bottom;
+  animation: bar-rise var(--dur-3) var(--ease-out) both;
+  animation-delay: min(calc(var(--i, 0) * 14ms), 320ms);
+}
+.dd-stack-col:hover { filter: brightness(1.12); }
+@keyframes bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
 .dd-stack-seg { width: 100%; }
 .dd-stack-seg.s2xx { background: var(--green); }
 .dd-stack-seg.s3xx { background: var(--blue); }
@@ -3833,7 +3843,11 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .dd-heat-row { display: flex; align-items: center; gap: 4px; }
 .dd-heat-daylabel { font-family: var(--mono); font-size: 9px; color: var(--faint); width: 26px; flex-shrink: 0; }
 .dd-heat-cells { display: flex; gap: 3px; flex: 1; }
-.dd-heat-cell { flex: 1; aspect-ratio: 1; border-radius: 2px; background: var(--surface2); }
+.dd-heat-cell {
+  flex: 1; aspect-ratio: 1; border-radius: 2px; background: var(--surface2);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.dd-heat-cells .dd-heat-cell:hover { transform: scale(1.35); position: relative; z-index: 1; }
 .dd-heat-cell.l0 { background: var(--surface2); }
 .dd-heat-cell.l1 { background: rgba(0,212,164,0.18); }
 .dd-heat-cell.l2 { background: rgba(0,212,164,0.4); }
@@ -4003,8 +4017,11 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .dd-nr-num { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--text); line-height: 1; }
 .dd-nr-lab { font-family: var(--mono); font-size: 11px; color: var(--faint); }
 .dd-nr-bar { display: flex; height: 12px; border-radius: 100px; overflow: hidden; background: var(--surface2); }
+// Segments sweep out from the left on mount, and ease between widths when the range changes.
+.dd-nr-seg { animation: nr-fill var(--dur-3) var(--ease-out) both; transition: width var(--dur-3) var(--ease-out); }
 .dd-nr-seg.new { background: var(--blue); }
-.dd-nr-seg.ret { background: var(--acc); }
+.dd-nr-seg.ret { background: var(--acc); animation-delay: 90ms; }
+@keyframes nr-fill { from { transform: scaleX(0); transform-origin: left; } to { transform: scaleX(1); transform-origin: left; } }
 .dd-nr-legend { display: flex; flex-direction: column; gap: 9px; }
 .dd-nr-leg { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
 .dd-nr-leg b { color: var(--text); font-weight: 500; }
