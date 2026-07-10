@@ -58,6 +58,11 @@ describe("buildDocMetadata", () => {
       topic: "",
       seriesName: "",
       seriesPart: "1",
+      ctfEvent: "",
+      ctfCategory: "",
+      ctfDifficulty: "",
+      ctfPlatform: "",
+      ctfPoints: "",
       tags: "",
       tech: "",
       kind: "post",
@@ -79,6 +84,11 @@ describe("buildDocMetadata", () => {
       topic: "",
       seriesName: "",
       seriesPart: "1",
+      ctfEvent: "",
+      ctfCategory: "",
+      ctfDifficulty: "",
+      ctfPlatform: "",
+      ctfPoints: "",
       tags: "api",
       tech: "rust, axum",
       kind: "project",
@@ -99,6 +109,11 @@ describe("buildDocMetadataForPublish", () => {
     topic: "rust",
     seriesName: "",
     seriesPart: "1",
+    ctfEvent: "",
+    ctfCategory: "",
+    ctfDifficulty: "",
+    ctfPlatform: "",
+    ctfPoints: "",
     tags: "rust",
     tech: "",
     kind: "post" as const,
@@ -135,5 +150,53 @@ describe("BLANK_DOC", () => {
       status: "draft",
       scheduleAt: "",
     });
+  });
+});
+
+describe("ctf metadata", () => {
+  const blank = {
+      featured: false,
+      topic: "",
+      seriesName: "",
+      seriesPart: "1",
+      ctfEvent: "",
+      ctfCategory: "",
+      ctfDifficulty: "",
+      ctfPlatform: "",
+      ctfPoints: "",
+      tags: "",
+      tech: "",
+      kind: "post",
+      scheduleAt: "",
+      coverAlt: "",
+      metaDescription: "",
+      ogImage: "",
+      canonical: "",
+      noindex: false,
+  };
+
+  it("stores a ctf block only when event and category are both present", () => {
+    const complete = buildDocMetadata({}, { ...blank, ctfEvent: "picoCTF 2026", ctfCategory: "pwn" });
+    expect(complete.ctf).toEqual({ event: "picoCTF 2026", category: "pwn" });
+
+    const halfFilled = buildDocMetadata({}, { ...blank, ctfEvent: "picoCTF 2026" });
+    expect(halfFilled.ctf).toBeUndefined();
+  });
+
+  it("drops a ctf block when the fields are cleared", () => {
+    const existing = { ctf: { event: "old", category: "web" } };
+    expect(buildDocMetadata(existing, blank).ctf).toBeUndefined();
+  });
+
+  it("omits points when the field is blank rather than storing NaN", () => {
+    const md = buildDocMetadata({}, { ...blank, ctfEvent: "e", ctfCategory: "web", ctfPoints: "" });
+    expect(md.ctf).toEqual({ event: "e", category: "web" });
+  });
+
+  it("keeps numeric points and the difficulty rung", () => {
+    const md = buildDocMetadata({}, {
+      ...blank, ctfEvent: "e", ctfCategory: "web", ctfPoints: "500", ctfDifficulty: "hard",
+    });
+    expect(md.ctf).toEqual({ event: "e", category: "web", points: 500, difficulty: "hard" });
   });
 });

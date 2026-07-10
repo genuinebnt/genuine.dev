@@ -41,3 +41,53 @@ export function postSeries(
   if (typeof name !== "string" || typeof part !== "number") return undefined;
   return { name, part };
 }
+
+/** Difficulty rungs a CTF challenge can sit on, easiest first. */
+export const CTF_DIFFICULTIES = ["easy", "medium", "hard", "insane"] as const;
+export type CtfDifficulty = (typeof CTF_DIFFICULTIES)[number];
+
+/** Challenge facts for a CTF write-up. Only `event` and `category` are required. */
+export interface CtfMeta {
+  event: string;
+  category: string;
+  difficulty?: CtfDifficulty;
+  platform?: string;
+  points?: number;
+  solvedAt?: string;
+}
+
+function optionalString(value: unknown): string | undefined {
+  return typeof value === "string" && value.trim() !== "" ? value.trim() : undefined;
+}
+
+/**
+ * Parse the `ctf` metadata block, or `undefined` when the post isn't a write-up.
+ * Metadata is free-form JSON written by the editor, so every field is validated here
+ * rather than trusted — a malformed block degrades to "not a CTF post", never a crash.
+ */
+export function postCtf(metadata?: Record<string, unknown>): CtfMeta | undefined {
+  const ctf = metadata?.ctf;
+  if (!ctf || typeof ctf !== "object") return undefined;
+
+  const raw = ctf as Record<string, unknown>;
+  const event = optionalString(raw.event);
+  const category = optionalString(raw.category);
+  if (!event || !category) return undefined;
+
+  const difficulty = CTF_DIFFICULTIES.find((d) => d === raw.difficulty);
+  const points = typeof raw.points === "number" && Number.isFinite(raw.points) ? raw.points : undefined;
+
+  return {
+    event,
+    category,
+    difficulty,
+    platform: optionalString(raw.platform),
+    points,
+    solvedAt: optionalString(raw.solved_at) ?? optionalString(raw.solvedAt),
+  };
+}
+
+/** True when the post carries a valid CTF challenge block. */
+export function isCtfWriteup(metadata?: Record<string, unknown>): boolean {
+  return postCtf(metadata) !== undefined;
+}

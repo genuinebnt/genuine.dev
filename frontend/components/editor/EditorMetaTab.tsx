@@ -2,8 +2,14 @@
 
 import { publicDocPath } from "../../lib/cmsPages";
 import { TOPIC_KEYS, topicColor } from "../../lib/topic";
+import { CTF_DIFFICULTIES } from "../../lib/metadata";
 import UiCheckbox from "../ui/UiCheckbox";
 import ScheduleDateTimeInput from "../ui/ScheduleDateTimeInput";
+
+/** Common CTF categories offered as autocomplete; the field stays free-text. */
+const CTF_CATEGORY_SUGGESTIONS = [
+  "pwn", "web", "crypto", "reversing", "forensics", "misc", "osint", "hardware",
+];
 
 function slugify(text: string): string {
   return text
@@ -36,6 +42,16 @@ export type MetaTabProps = {
   setSeriesName: (v: string) => void;
   seriesPart: string;
   setSeriesPart: (v: string) => void;
+  ctfEvent: string;
+  setCtfEvent: (v: string) => void;
+  ctfCategory: string;
+  setCtfCategory: (v: string) => void;
+  ctfDifficulty: string;
+  setCtfDifficulty: (v: string) => void;
+  ctfPlatform: string;
+  setCtfPlatform: (v: string) => void;
+  ctfPoints: string;
+  setCtfPoints: (v: string) => void;
   knownSeries: { name: string; maxPart: number }[];
   knownTags: string[];
   coverImage: string | null;
@@ -79,6 +95,16 @@ export default function EditorMetaTab({
   setSeriesName,
   seriesPart,
   setSeriesPart,
+  ctfEvent,
+  setCtfEvent,
+  ctfCategory,
+  setCtfCategory,
+  ctfDifficulty,
+  setCtfDifficulty,
+  ctfPlatform,
+  setCtfPlatform,
+  ctfPoints,
+  setCtfPoints,
   knownSeries,
   knownTags,
   coverImage,
@@ -298,6 +324,69 @@ export default function EditorMetaTab({
             )}
           </div>
         )}
+      </div>
+      )}
+
+      {kind === "post" && (
+      <div className="sb-section">
+        <div className="sb-h">ctf write-up</div>
+        <input
+          className="mf-input"
+          placeholder="Event (e.g. picoCTF 2026)"
+          value={ctfEvent}
+          onChange={(e) => setCtfEvent(e.target.value)}
+        />
+        <div style={{ display: "flex", gap: "6px", marginTop: "6px" }}>
+          <input
+            className="mf-input"
+            placeholder="Category"
+            value={ctfCategory}
+            list="ctf-categories"
+            onChange={(e) => setCtfCategory(e.target.value)}
+            style={{ flex: 1 }}
+          />
+          <datalist id="ctf-categories">
+            {CTF_CATEGORY_SUGGESTIONS.map((c) => (
+              <option key={c} value={c} />
+            ))}
+          </datalist>
+          <input
+            className="mf-input"
+            type="number"
+            min={0}
+            placeholder="pts"
+            value={ctfPoints}
+            onChange={(e) => setCtfPoints(e.target.value)}
+            style={{ width: "68px" }}
+          />
+        </div>
+        <div style={{ display: "flex", gap: "6px", marginTop: "6px" }}>
+          <select
+            className="mf-input"
+            value={ctfDifficulty}
+            onChange={(e) => setCtfDifficulty(e.target.value)}
+            style={{ flex: 1 }}
+          >
+            <option value="">difficulty…</option>
+            {CTF_DIFFICULTIES.map((d) => (
+              <option key={d} value={d}>
+                {d}
+              </option>
+            ))}
+          </select>
+          <input
+            className="mf-input"
+            placeholder="Platform"
+            value={ctfPlatform}
+            onChange={(e) => setCtfPlatform(e.target.value)}
+            style={{ flex: 1 }}
+          />
+        </div>
+        <div className="slug-preview">
+          {ctfEvent.trim() && ctfCategory.trim()
+            ? "Renders a challenge card above the write-up."
+            : "Event + category required to mark this a write-up."}
+        </div>
       </div>
       )}
 

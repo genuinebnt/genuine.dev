@@ -59,27 +59,8 @@ import {
 } from "./editor/editorTabs";
 import { RichEditor, editorMarkdown } from "./editor/RichEditor";
 
-function fieldSnapshot(state: {
-  title: string;
-  slug: string;
-  summary: string;
-  kind: string;
-  status: string;
-  body: string;
-  coverImage: string | null;
-  coverAlt: string;
-  featured: boolean;
-  tags: string;
-  tech: string;
-  topic: string;
-  seriesName: string;
-  seriesPart: string;
-  scheduleAt: string;
-  metaDescription: string;
-  ogImage: string;
-  canonical: string;
-  noindex: boolean;
-}): EditorFields {
+/** Names the object literal below as `EditorFields`, so a missing field is a type error. */
+function fieldSnapshot(state: EditorFields): EditorFields {
   return state;
 }
 
@@ -102,6 +83,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [canonical, setCanonical] = useState(baseline.canonical);
   const [noindex, setNoindex] = useState(baseline.noindex);
   const [seriesName, setSeriesName] = useState(baseline.seriesName);
+  const [ctfEvent, setCtfEvent] = useState(baseline.ctfEvent);
+  const [ctfCategory, setCtfCategory] = useState(baseline.ctfCategory);
+  const [ctfDifficulty, setCtfDifficulty] = useState(baseline.ctfDifficulty);
+  const [ctfPlatform, setCtfPlatform] = useState(baseline.ctfPlatform);
+  const [ctfPoints, setCtfPoints] = useState(baseline.ctfPoints);
   const [seriesPart, setSeriesPart] = useState(baseline.seriesPart);
   const [tags, setTags] = useState(baseline.tags);
   const [tech, setTech] = useState(baseline.tech);
@@ -153,6 +139,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     topic,
     seriesName,
     seriesPart,
+    ctfEvent,
+    ctfCategory,
+    ctfDifficulty,
+    ctfPlatform,
+    ctfPoints,
     scheduleAt,
     metaDescription,
     ogImage,
@@ -195,9 +186,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     () => ({
       featured, topic, seriesName, seriesPart, tags, tech, kind, scheduleAt,
       coverAlt, metaDescription, ogImage, canonical, noindex,
+      ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints,
     }),
     [featured, topic, seriesName, seriesPart, tags, tech, kind, scheduleAt,
-     coverAlt, metaDescription, ogImage, canonical, noindex],
+     coverAlt, metaDescription, ogImage, canonical, noindex,
+     ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints],
   );
 
   const diags = useMemo(
@@ -455,6 +448,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setCoverAlt(f.coverAlt);
     setFeatured(f.featured);
     setSeriesName(f.seriesName);
+    setCtfEvent(f.ctfEvent);
+    setCtfCategory(f.ctfCategory);
+    setCtfDifficulty(f.ctfDifficulty);
+    setCtfPlatform(f.ctfPlatform);
+    setCtfPoints(f.ctfPoints);
     setSeriesPart(f.seriesPart);
     setTags(f.tags);
     setTech(f.tech);
@@ -812,6 +810,16 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               setTech={setTech}
               topic={topic}
               setTopic={setTopic}
+              ctfEvent={ctfEvent}
+              setCtfEvent={setCtfEvent}
+              ctfCategory={ctfCategory}
+              setCtfCategory={setCtfCategory}
+              ctfDifficulty={ctfDifficulty}
+              setCtfDifficulty={setCtfDifficulty}
+              ctfPlatform={ctfPlatform}
+              setCtfPlatform={setCtfPlatform}
+              ctfPoints={ctfPoints}
+              setCtfPoints={setCtfPoints}
               seriesName={seriesName}
               setSeriesName={setSeriesName}
               seriesPart={seriesPart}

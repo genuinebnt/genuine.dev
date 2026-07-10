@@ -8,7 +8,8 @@ import { ReadingProgress } from "./ReadingProgress";
 import { PostTopicAccent } from "./PostTopicAccent";
 import Link from "next/link";
 import { deriveTopic, topicColor } from "../lib/topic";
-import { postSeries, postTags } from "../lib/metadata";
+import { postCtf, postSeries, postTags } from "../lib/metadata";
+import { CtfBanner } from "./CtfBanner";
 
 // comrak renders headings as `<h2><a ... id="slug"></a>Heading text</h2>`,
 // so the id lives on the inner anchor, not the heading element.
@@ -57,6 +58,7 @@ export default function DocArticle({
   const topicClr = topicColor(topic);
   const tags = postTags(doc.metadata);
   const series = postSeries(doc.metadata);
+  const ctf = postCtf(doc.metadata);
   const eyebrow = [topic, ...tags.filter((t) => t !== topic)].filter(Boolean).join(" · ");
 
   // Prev/next and the "back" link route within the doc's own section.
@@ -77,6 +79,7 @@ export default function DocArticle({
           <h1 className="art-h1" style={{ fontSize: "32px", lineHeight: 1.15, marginBottom: "16px" }}>
             {doc.title}
           </h1>
+          {ctf && <CtfBanner ctf={ctf} />}
           <div className="prose" dangerouslySetInnerHTML={{ __html: doc.body_html }} />
         </article>
         <DocInteractive />
@@ -156,6 +159,8 @@ export default function DocArticle({
         {eyebrow && <div className="art-eyebrow">{eyebrow}</div>}
 
         <h1 className="art-h1">{doc.title}</h1>
+
+        {ctf && <CtfBanner ctf={ctf} />}
 
         <PostCommentsProvider slug={doc.slug}>
           <div className="art-meta">

@@ -6,6 +6,7 @@
  * so the status-bar unsaved indicator stays accurate.
  */
 import type { DocMetadata, EditDoc } from "../admin/types";
+import { postCtf } from "../metadata";
 import {
   applyScheduledMetadata,
   clearScheduledMetadata,
@@ -44,6 +45,11 @@ export type EditorFields = {
   topic: string;
   seriesName: string;
   seriesPart: string;
+  ctfEvent: string;
+  ctfCategory: string;
+  ctfDifficulty: string;
+  ctfPlatform: string;
+  ctfPoints: string;
   scheduleAt: string;
   metaDescription: string;
   ogImage: string;
@@ -57,6 +63,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
   const md = doc.metadata ?? {};
   const series = (md.series ?? null) as { name: string; part: number } | null;
   const seo = (md.seo ?? {}) as SeoMeta;
+  const ctf = postCtf(md as Record<string, unknown>);
   return {
     title: doc.title,
     slug: doc.slug,
@@ -72,6 +79,11 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     topic: (md.topic as string | undefined) ?? "",
     seriesName: series?.name ?? "",
     seriesPart: String(series?.part ?? 1),
+    ctfEvent: ctf?.event ?? "",
+    ctfCategory: ctf?.category ?? "",
+    ctfDifficulty: ctf?.difficulty ?? "",
+    ctfPlatform: ctf?.platform ?? "",
+    ctfPoints: ctf?.points !== undefined ? String(ctf.points) : "",
     scheduleAt: scheduleInputFromMetadata(md),
     metaDescription: seo.description ?? "",
     ogImage: seo.image ?? "",
@@ -86,6 +98,7 @@ export function buildDocMetadata(
     EditorFields,
     | "featured" | "topic" | "seriesName" | "seriesPart" | "tags" | "tech" | "kind" | "scheduleAt"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
+    | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
   >,
 ): DocMetadata {
   let next: DocMetadata = { ...base };
@@ -95,6 +108,21 @@ export function buildDocMetadata(
   if (fields.seriesName.trim()) {
     next.series = { name: fields.seriesName.trim(), part: Number(fields.seriesPart) || 1 };
   } else delete next.series;
+
+  // `postCtf` treats a block without both event and category as "not a write-up", so
+  // don't persist a half-filled one — it would round-trip as an empty form anyway.
+  const ctfEvent = fields.ctfEvent.trim();
+  const ctfCategory = fields.ctfCategory.trim();
+  if (ctfEvent && ctfCategory) {
+    const points = Number(fields.ctfPoints);
+    next.ctf = {
+      event: ctfEvent,
+      category: ctfCategory,
+      ...(fields.ctfDifficulty ? { difficulty: fields.ctfDifficulty } : {}),
+      ...(fields.ctfPlatform.trim() ? { platform: fields.ctfPlatform.trim() } : {}),
+      ...(fields.ctfPoints.trim() && Number.isFinite(points) ? { points } : {}),
+    };
+  } else delete next.ctf;
   if (toList(fields.tags).length) next.tags = toList(fields.tags);
   else delete next.tags;
   if (fields.kind === "project" && toList(fields.tech).length) next.tech = toList(fields.tech);
