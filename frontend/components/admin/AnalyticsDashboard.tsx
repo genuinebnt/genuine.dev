@@ -34,7 +34,7 @@ const COMPARES: { value: CompareMode; label: string }[] = [
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const STATUS_CHIPS = ["2xx", "3xx", "4xx", "5xx"] as const;
 
-type Tab = "overview" | "content" | "logs";
+export type Tab = "overview" | "content" | "logs";
 type GridTab = "overview" | "content";
 type WId =
   | "status" | "toppaths" | "heatmap" | "newret"
@@ -560,22 +560,33 @@ function RankedList({ rows }: { rows: Ranked[] }) {
   );
 }
 
+/**
+ * Categorical palette, ordered so neighbouring slices never share a hue family.
+ * `--teal` (not `--acc`) because the accent follows the topic and could collide with
+ * `--green`, which previously made slices 1 and 5 read as the same colour.
+ */
 const DONUT_PALETTE = [
-  "var(--acc)", "var(--blue)", "var(--purple)", "var(--warn)",
-  "var(--green)", "var(--red)", "#d957d4", "#e0a92e",
+  "var(--teal)", "var(--blue)", "var(--warn)", "var(--purple)",
+  "var(--red)", "#22c8e0", "#d957d4", "var(--green)",
 ];
 
-/** Donut (pie) chart. Hover a slice to reveal its label + % in the centre; at rest
- *  the centre shows the total. No legend — the chart carries the text itself. */
+/**
+ * Donut chart paired with a linked legend. Hovering either a slice or a legend row
+ * highlights both and swaps the centre to that slice's share; at rest the centre
+ * shows the total. The legend uses the width a lone donut left empty, and means the
+ * values are readable without hovering at all.
+ */
 function DonutChart({ rows }: { rows: Portion[] }) {
   const [active, setActive] = useState<number | null>(null);
   const r = 42;
   const c = 2 * Math.PI * r;
+  // A hairline gap between slices reads as separate wedges rather than one ring.
+  const GAP = 1.2;
   const total = rows.reduce((s, d) => s + d.value, 0) || 1;
   const slices = rows.map((d, i) => {
     const dash = (d.value / total) * c;
     const prior = rows.slice(0, i).reduce((s, x) => s + (x.value / total) * c, 0);
-    return { i, label: d.label, pct: d.pct, color: DONUT_PALETTE[i % DONUT_PALETTE.length], dash, offset: -prior };
+    return { i, color: DONUT_PALETTE[i % DONUT_PALETTE.length], dash, offset: -prior };
   });
   const shown = active != null ? rows[active] : null;
 
@@ -584,7 +595,7 @@ function DonutChart({ rows }: { rows: Portion[] }) {
       <div className="dd-donut">
         <svg viewBox="0 0 120 120" role="img" aria-label="distribution">
           <g transform="rotate(-90 60 60)">
-            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--surface2)" strokeWidth="16" />
+            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--surface2)" strokeWidth="15" />
             {slices.map((s) => (
               <circle
                 key={s.i}
@@ -593,11 +604,12 @@ function DonutChart({ rows }: { rows: Portion[] }) {
                 r={r}
                 fill="none"
                 stroke={s.color}
-                strokeWidth={active === s.i ? 20 : 16}
-                strokeDasharray={`${s.dash} ${c - s.dash}`}
+                strokeWidth={active === s.i ? 19 : 15}
+                strokeDasharray={`${Math.max(s.dash - GAP, 0.5)} ${c - Math.max(s.dash - GAP, 0.5)}`}
                 strokeDashoffset={s.offset}
+                strokeLinecap="round"
                 style={{
-                  opacity: active == null || active === s.i ? 1 : 0.28,
+                  opacity: active == null || active === s.i ? 1 : 0.25,
                   cursor: "pointer",
                   transition: "opacity .12s ease, stroke-width .12s ease",
                 }}
@@ -612,6 +624,21 @@ function DonutChart({ rows }: { rows: Portion[] }) {
           <text x="60" y="72" className="dd-donut-lab">{shown ? shown.label : "total"}</text>
         </svg>
       </div>
+      <ul className="dd-donut-legend">
+        {rows.map((row, i) => (
+          <li
+            key={row.label}
+            className={`dd-dl-row${active === i ? " active" : ""}${active != null && active !== i ? " dim" : ""}`}
+            onMouseEnter={() => setActive(i)}
+            onMouseLeave={() => setActive(null)}
+          >
+            <span className="dd-dl-dot" style={{ background: DONUT_PALETTE[i % DONUT_PALETTE.length] }} />
+            <span className="dd-dl-label" title={row.label}>{row.label}</span>
+            <span className="dd-dl-pct">{Math.round(row.pct)}%</span>
+            <span className="dd-dl-val">{row.value.toLocaleString()}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
