@@ -18,6 +18,9 @@ function formatListDate(dateStr: string | null): string {
   }
 }
 
+/** Tags rendered inline per row; the rest collapse into a "+N" chip. */
+const ROW_TAG_LIMIT = 4;
+
 /**
  * Flat article list in the shared flush-table style used by /blog — so tag pages
  * and other filtered views read identically to the main articles index.
@@ -90,11 +93,19 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
                         {p.summary && <div className="pt-summary">{p.summary}</div>}
                         {tags.length > 0 && (
                           <div className="pt-tags">
-                            {tags.map((t) => (
+                            {tags.slice(0, ROW_TAG_LIMIT).map((t) => (
                               <span key={t} className="pt-tag">
                                 {t}
                               </span>
                             ))}
+                            {tags.length > ROW_TAG_LIMIT && (
+                              <span
+                                className="pt-tag pt-tag-more"
+                                title={tags.slice(ROW_TAG_LIMIT).join(", ")}
+                              >
+                                +{tags.length - ROW_TAG_LIMIT}
+                              </span>
+                            )}
                           </div>
                         )}
                       </div>

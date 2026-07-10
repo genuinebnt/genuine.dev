@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { RailToggle } from "../ui/RailToggle";
+import { TagChipRow } from "../ui/TagChipRow";
 import type { AdminFilter } from "../../lib/adminDocs";
 
 export type AdminStats = {
@@ -87,20 +89,11 @@ function TopRowFilters({
         ))}
       </div>
 
-      {tagsInUse.length > 0 && (
-        <div className="admin-filter-row">
-          {tagsInUse.map((t) => (
-            <button
-              key={t}
-              type="button"
-              className={`chip clickable${activeTag === t ? " active" : ""}`}
-              onClick={() => onTagChange(activeTag === t ? null : t)}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      )}
+      <TagChipRow
+        tags={tagsInUse.map((tag) => ({ tag }))}
+        active={activeTag}
+        onToggle={onTagChange}
+      />
     </>
   );
 }
@@ -170,30 +163,60 @@ function SidebarFilters({
           ))}
         </div>
 
-        {tagsInUse.length > 0 && (
-          <div className="filter-section">
-            <div className="fs-h">tags</div>
-            {tagsInUse.map((tag) => (
-              <div
-                key={tag}
-                className={`filter-item${activeTag === tag ? " wri-active" : ""}`}
-                onClick={() => onTagChange(activeTag === tag ? null : tag)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onTagChange(activeTag === tag ? null : tag);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                <span className="fi-dot" style={{ background: "var(--faint)" }} />
-                <span className="fi-label">{tag}</span>
-              </div>
-            ))}
-          </div>
-        )}
+        <SidebarTags tagsInUse={tagsInUse} activeTag={activeTag} onTagChange={onTagChange} />
       </div>
+    </div>
+  );
+}
+
+/** Tags shown in the rail before the list collapses behind a "show all" row. */
+const SIDEBAR_TAG_LIMIT = 10;
+
+/**
+ * The rail's tag list. Bounded, because an author with a hundred tags would otherwise
+ * bury the status and kind sections under an endless scroll.
+ */
+function SidebarTags({
+  tagsInUse,
+  activeTag,
+  onTagChange,
+}: Pick<Props, "tagsInUse" | "activeTag" | "onTagChange">) {
+  const [showAll, setShowAll] = useState(false);
+
+  if (tagsInUse.length === 0) return null;
+
+  const hidden = tagsInUse.length - SIDEBAR_TAG_LIMIT;
+  const head = tagsInUse.slice(0, SIDEBAR_TAG_LIMIT);
+  // Keep the active tag reachable even when it lives in the collapsed tail.
+  const pinned = activeTag && tagsInUse.includes(activeTag) && !head.includes(activeTag) ? [activeTag] : [];
+  const visible = showAll || hidden <= 0 ? tagsInUse : [...head, ...pinned];
+
+  return (
+    <div className="filter-section">
+      <div className="fs-h">tags</div>
+      {visible.map((tag) => (
+        <div
+          key={tag}
+          className={`filter-item${activeTag === tag ? " wri-active" : ""}`}
+          onClick={() => onTagChange(activeTag === tag ? null : tag)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              onTagChange(activeTag === tag ? null : tag);
+            }
+          }}
+          role="button"
+          tabIndex={0}
+        >
+          <span className="fi-dot" style={{ background: "var(--faint)" }} />
+          <span className="fi-label">{tag}</span>
+        </div>
+      ))}
+      {hidden > 0 && (
+        <button type="button" className="fi-more" aria-expanded={showAll} onClick={() => setShowAll((v) => !v)}>
+          {showAll ? "show less" : `show all ${tagsInUse.length}`}
+        </button>
+      )}
     </div>
   );
 }
