@@ -4307,3 +4307,12 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 
 .diag-jumpable { cursor: pointer; transition: background var(--dur-1) var(--ease-out); }
 .diag-jumpable:hover { background: color-mix(in srgb, var(--acc) 8%, transparent); }
+
+// ── Admin draft preview banner ──────────────────────────────────────────────────
+.draft-preview-banner {
+  position: sticky; top: var(--nav-h); z-index: 20;
+  padding: 8px 16px; text-align: center;
+  font-family: var(--mono); font-size: 11px; color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 12%, var(--bg));
+  border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
+}

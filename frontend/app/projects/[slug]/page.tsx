@@ -1,7 +1,8 @@
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getDoc } from "../../../lib/api";
 import { portfolioRedirectPath } from "../../../lib/projects";
 import DocArticle from "../../../components/DocArticle";
+import AdminDraftDoc from "../../../components/AdminDraftDoc";
 
 export const dynamic = "force-dynamic";
 
@@ -15,7 +16,8 @@ export default async function Project({
   if (redirectTo) redirect(redirectTo);
 
   const doc = await getDoc("projects", slug);
-  if (!doc) notFound();
+  // A draft 404s for the public; an admin previews it in place via AdminDraftDoc.
+  if (!doc) return <AdminDraftDoc slug={slug} kind="projects" />;
   // Projects have no post TOC rail; a converted case study brings its own hero.
   return <DocArticle doc={doc} meta={false} />;
 }

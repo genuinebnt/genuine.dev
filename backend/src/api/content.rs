@@ -126,31 +126,42 @@ pub async fn get_doc(
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
     let doc = published_doc(&pool, &slug).await?;
+    Ok(Json(assemble_detail(&pool, doc).await?))
+}
 
+/// Rendered detail for a doc of any status — the admin draft preview. Guarded by
+/// `AuthUser`, so a draft is never reachable without a valid session.
+pub async fn get_doc_admin(
+    _user: crate::api::auth::AuthUser,
+    State(pool): State<PgPool>,
+    Path(slug): Path<String>,
+) -> Result<Json<PostDetail>, ApiError> {
+    let doc = content_repo(&pool)
+        .get_by_slug(&slug)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    Ok(Json(assemble_detail(&pool, doc).await?))
+}
+
+/// Attach adjacency/related/series links and build the response. Shared so the public
+/// and admin-preview endpoints render a doc identically.
+async fn assemble_detail(pool: &PgPool, doc: Document) -> Result<PostDetail, ApiError> {
     // Posts and projects both get prev/next within their own kind; related posts
     // and series links stay post-only. Pages have no adjacency.
     let (prev, next) = match doc.kind {
         crate::domain::Kind::Post | crate::domain::Kind::Project => {
-            repo::get_adjacent_docs(&pool, &slug, doc.kind.as_str()).await?
+            repo::get_adjacent_docs(pool, &doc.slug, doc.kind.as_str()).await?
         }
         _ => (None, None),
     };
     let (related, series_prev, series_next) = if doc.kind == crate::domain::Kind::Post {
-        let related = repo::get_related_posts(&pool, &slug, 4).await?;
-        let (series_prev, series_next) = repo::get_series_neighbors(&pool, &slug).await?;
+        let related = repo::get_related_posts(pool, &doc.slug, 4).await?;
+        let (series_prev, series_next) = repo::get_series_neighbors(pool, &doc.slug).await?;
         (related, series_prev, series_next)
     } else {
         (vec![], None, None)
     };
-
-    Ok(Json(detail(
-        doc,
-        prev,
-        next,
-        related,
-        series_prev,
-        series_next,
-    )))
+    Ok(detail(doc, prev, next, related, series_prev, series_next))
 }
 
 #[derive(Deserialize)]
