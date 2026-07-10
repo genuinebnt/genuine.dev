@@ -24,7 +24,7 @@ use syntect::highlighting::{Theme, ThemeSet};
 use syntect::parsing::SyntaxSet;
 use syntect::util::LinesWithEndings;
 
-use crate::app::ports::{Rendered, Renderer};
+use crate::app::ports::{Diagnostic, Rendered, Renderer};
 
 pub struct MarkdownRenderer {
     syntax_set: SyntaxSet,
@@ -52,7 +52,8 @@ impl Renderer for MarkdownRenderer {
         // Code fences are highlighted first (so their `filename=`/`highlight=`
         // attributes survive), then `:::` directives, then the markdown body.
         let with_code = self.preprocess_code_blocks(markdown);
-        let preprocessed = preprocess_directives(&with_code);
+        let mut diagnostics = Vec::new();
+        let preprocessed = preprocess_directives(&with_code, &mut diagnostics);
 
         let mut options = Options::default();
         options.extension.table = true;
@@ -68,6 +69,7 @@ impl Renderer for MarkdownRenderer {
         Rendered {
             html: markdown_to_html(&preprocessed, &options),
             reading_min: reading_time(markdown),
+            diagnostics,
         }
     }
 }
@@ -76,12 +78,16 @@ impl Renderer for MarkdownRenderer {
 
 /// Scan the markdown for `:::name …` fences and replace them with raw HTML.
 /// Everything between `:::name` and the closing `:::` is the fence body.
-fn preprocess_directives(src: &str) -> String {
+///
+/// Malformed input is never fatal — the block still renders, and anything the author
+/// probably didn't mean is reported through `diagnostics`.
+fn preprocess_directives(src: &str, diagnostics: &mut Vec<Diagnostic>) -> String {
     let mut out = String::with_capacity(src.len());
-    let mut lines = src.lines().peekable();
+    let mut lines = src.lines().enumerate().peekable();
 
-    while let Some(line) = lines.next() {
+    while let Some((index, line)) = lines.next() {
         if let Some(rest) = line.trim_start().strip_prefix(":::") {
+            let open_line = index + 1;
             // rest = "directive-name optional args"
             let mut parts = rest.splitn(2, ' ');
             let name = parts.next().unwrap_or("").trim();
@@ -92,7 +98,7 @@ fn preprocess_directives(src: &str) -> String {
             // must track depth — a bare `:::` only closes the block at depth 0.
             let mut body_lines: Vec<&str> = Vec::new();
             let mut depth = 1usize;
-            while let Some(&l) = lines.peek() {
+            while let Some(&(_, l)) = lines.peek() {
                 let trimmed = l.trim();
                 if trimmed == ":::" {
                     lines.next();
@@ -105,12 +111,22 @@ fn preprocess_directives(src: &str) -> String {
                     if trimmed.starts_with(":::") {
                         depth += 1;
                     }
-                    body_lines.push(lines.next().unwrap());
+                    body_lines.push(lines.next().unwrap().1);
                 }
+            }
+            // Depth never returned to zero: the block ran to the end of the document,
+            // silently swallowing everything after it.
+            if depth > 0 {
+                diagnostics.push(Diagnostic {
+                    line: open_line,
+                    message: format!(
+                        "`:::{name}` is never closed — it swallows the rest of the document. Add a closing `:::`."
+                    ),
+                });
             }
             let body = body_lines.join("\n");
 
-            let html = render_directive(name, arg, &body);
+            let html = render_directive(name, arg, &body, open_line, diagnostics);
             out.push_str(&html);
             out.push('\n');
         } else {
@@ -121,7 +137,13 @@ fn preprocess_directives(src: &str) -> String {
     out
 }
 
-fn render_directive(name: &str, arg: &str, body: &str) -> String {
+fn render_directive(
+    name: &str,
+    arg: &str,
+    body: &str,
+    line: usize,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> String {
     match name {
         "aside" => render_aside(arg, body),
         "callout" => render_callout(arg, body),
@@ -136,7 +158,7 @@ fn render_directive(name: &str, arg: &str, body: &str) -> String {
         "grid" => render_grid(body),
         "signals" => render_signals(body),
         "tabs" => render_tabs(arg, body),
-        "timeline" => render_timeline(body),
+        "timeline" => render_timeline(body, line, diagnostics),
         "uses-section" => render_uses_section(arg, body),
         "now-status" => render_now_status(body),
         "now-progress" => render_now_progress(body),
@@ -160,8 +182,17 @@ fn render_directive(name: &str, arg: &str, body: &str) -> String {
             escape_html(body.trim())
         ),
         _ => {
-            // Unknown directive — pass through as a blockquote so nothing is lost.
-            format!("<blockquote><p><strong>{name}</strong>: {body}</p></blockquote>")
+            // Unknown directive — pass through as a blockquote so nothing is lost, but
+            // say so: a typo like `:::callou` otherwise renders as a silent blockquote.
+            diagnostics.push(Diagnostic {
+                line,
+                message: format!("unknown directive `:::{name}` — rendered as a blockquote"),
+            });
+            format!(
+                "<blockquote><p><strong>{}</strong>: {}</p></blockquote>",
+                escape_html(name),
+                escape_html(body)
+            )
         }
     }
 }
@@ -411,18 +442,58 @@ fn render_concept_card(arg: &str, body: &str) -> String {
 
 /// `:::timeline` — chronological entries.
 /// Each line: `YEAR Title — description`
-fn render_timeline(body: &str) -> String {
+/// Separators accepted between a timeline entry's title and its description.
+/// The em dash is the canonical form, but it is hard to type — accepting the hyphen
+/// and en dash means the common typo renders correctly instead of silently dropping
+/// the description into the title.
+const TIMELINE_SEPARATORS: [&str; 3] = [" — ", " – ", " - "];
+
+/// `:::timeline` — one entry per line: `2026 genuine.dev — built this site`.
+fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnostic>) -> String {
     let mut items = String::new();
-    for line in body.lines() {
-        let line = line.trim();
-        if line.is_empty() {
+    for (offset, raw) in body.lines().enumerate() {
+        let entry = raw.trim();
+        if entry.is_empty() {
             continue;
         }
-        // Format: `2026 genuine.dev — built this site`
-        let (year, rest) = line.split_once(' ').unwrap_or(("", line));
-        let (title, desc) = rest.split_once(" — ").unwrap_or((rest, ""));
+        // Entries start on the line after the opening `:::timeline`.
+        let line = open_line + offset + 1;
+
+        let Some((year, rest)) = entry.split_once(' ') else {
+            diagnostics.push(Diagnostic {
+                line,
+                message: format!(
+                    "timeline entry `{entry}` needs a year and a title, e.g. `2026 genuine.dev — built this site`"
+                ),
+            });
+            continue;
+        };
+
+        let split = TIMELINE_SEPARATORS
+            .iter()
+            .find_map(|sep| rest.split_once(sep));
+        let (title, desc) = match split {
+            Some(pair) => pair,
+            None => {
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!(
+                        "timeline entry `{entry}` has no description — separate it with an em dash, e.g. `{year} {rest} — what happened`"
+                    ),
+                });
+                (rest, "")
+            }
+        };
+
         items.push_str(&format!(
-            r#"<div class="tl"><div class="ty">{year}</div><div class="tt"><b>{title}</b> <span>— {desc}</span></div></div>"#
+            r#"<div class="tl"><div class="ty">{year}</div><div class="tt"><b>{title}</b>{desc}</div></div>"#,
+            year = escape_html(year),
+            title = escape_html(title.trim()),
+            desc = if desc.trim().is_empty() {
+                String::new()
+            } else {
+                format!(r#" <span>— {}</span>"#, escape_html(desc.trim()))
+            }
         ));
     }
     format!(r#"<div class="section-label">timeline</div><div class="timeline">{items}</div>"#)
@@ -1092,5 +1163,74 @@ if ready.load(Ordering::Acquire) {
         let out = MarkdownRenderer::new().render(md);
         assert!(out.html.contains("now-reading-list"));
         assert_eq!(out.html.matches("class=\"now-reading\"").count(), 2);
+    }
+}
+
+#[cfg(test)]
+mod diagnostic_tests {
+    use super::*;
+
+    fn diagnose(markdown: &str) -> Vec<Diagnostic> {
+        MarkdownRenderer::new().render(markdown).diagnostics
+    }
+
+    #[test]
+    fn a_well_formed_document_reports_nothing() {
+        let md = "# Title\n\n:::timeline\n2026 genuine.dev — built this site\n:::\n";
+        assert_eq!(diagnose(md), vec![]);
+    }
+
+    #[test]
+    fn timeline_accepts_a_hyphen_and_still_renders_the_description() {
+        // The em dash is near-impossible to type; a hyphen used to leave the whole
+        // line as the title and silently drop the description.
+        let out =
+            MarkdownRenderer::new().render(":::timeline\n2026 genuine.dev - built this\n:::\n");
+        assert!(out.html.contains("<b>genuine.dev</b>"), "{}", out.html);
+        assert!(out.html.contains("built this"), "{}", out.html);
+    }
+
+    #[test]
+    fn timeline_entry_without_a_separator_is_reported_with_its_line() {
+        let md = "intro\n\n:::timeline\n2026 genuine.dev built this site\n:::\n";
+        let diagnostics = diagnose(md);
+        assert_eq!(diagnostics.len(), 1);
+        assert_eq!(diagnostics[0].line, 4, "points at the offending entry");
+        assert!(diagnostics[0].message.contains("no description"));
+    }
+
+    #[test]
+    fn timeline_entry_without_a_title_is_reported() {
+        let diagnostics = diagnose(":::timeline\n2026\n:::\n");
+        assert_eq!(diagnostics.len(), 1);
+        assert!(diagnostics[0].message.contains("needs a year and a title"));
+    }
+
+    #[test]
+    fn an_unknown_directive_is_reported_rather_than_silently_becoming_a_blockquote() {
+        let diagnostics = diagnose(":::callou\nheads up\n:::\n");
+        assert_eq!(diagnostics.len(), 1);
+        assert_eq!(diagnostics[0].line, 1);
+        assert!(
+            diagnostics[0]
+                .message
+                .contains("unknown directive `:::callou`")
+        );
+    }
+
+    #[test]
+    fn an_unclosed_directive_is_reported() {
+        // Without a closing fence the block eats the rest of the document.
+        let diagnostics = diagnose("intro\n\n:::callout\nbody text\n\nmore prose\n");
+        assert_eq!(diagnostics.len(), 1);
+        assert_eq!(diagnostics[0].line, 3);
+        assert!(diagnostics[0].message.contains("never closed"));
+    }
+
+    #[test]
+    fn timeline_escapes_author_html() {
+        let out = MarkdownRenderer::new()
+            .render(":::timeline\n2026 <script>alert(1)</script> — x\n:::\n");
+        assert!(!out.html.contains("<script>"), "{}", out.html);
     }
 }

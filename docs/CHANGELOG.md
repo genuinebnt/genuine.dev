@@ -6,6 +6,22 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Directive diagnostics [`master`]
+
+The `:::directive` language had no error path: every parser ended in `.unwrap_or(…)`,
+so malformed input rendered *something* and the author got no signal. `Rendered` now
+carries `Vec<Diagnostic>` (1-based source line + message), surfaced in the editor's
+preview pane. Never fatal — the block still renders.
+
+- **`:::timeline` silently ate descriptions.** It split on a literal em dash, so
+  `2026 site - built this` (hyphen) made the whole line the title and dropped the
+  description. It now accepts `—`, `–` and `-`, and reports an entry with no separator
+  at all rather than emitting a dangling `—`.
+- **`:::timeline` interpolated author text unescaped** while every neighbouring
+  directive escaped it. Now escaped.
+- **Unknown directives** (e.g. a `:::callou` typo) became a silent blockquote; reported.
+- **An unclosed directive** swallowed the rest of the document with no warning; reported.
+
 ## 2026-07-10 — DB-backed site theme [`master`]
 
 - **The site theme lived in the admin's own `localStorage`**, so the "site default" only

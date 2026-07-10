@@ -36,13 +36,24 @@ export const adminGet = async (slug: string): Promise<EditDoc> =>
 export const adminSave = async (req: SaveReq): Promise<{ slug: string }> =>
   (await authed("/api/admin/docs", { method: "POST", body: JSON.stringify(req) })).json();
 
-export async function adminPreview(body: string): Promise<string> {
+/** A directive the renderer understood but the author probably mis-typed. */
+export interface RenderDiagnostic {
+  line: number;
+  message: string;
+}
+
+export async function adminPreview(
+  body: string,
+): Promise<{ html: string; diagnostics: RenderDiagnostic[] }> {
   const res = await authed("/api/admin/preview", {
     method: "POST",
     body: JSON.stringify({ body }),
   });
-  const { html } = (await res.json()) as { html: string };
-  return html;
+  const { html, diagnostics } = (await res.json()) as {
+    html: string;
+    diagnostics?: RenderDiagnostic[];
+  };
+  return { html, diagnostics: diagnostics ?? [] };
 }
 
 export const adminDelete = (slug: string) =>

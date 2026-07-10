@@ -10,7 +10,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{ContentRepository, Renderer, StorageBackend};
+use crate::app::ports::{ContentRepository, Diagnostic, Renderer, StorageBackend};
 use crate::domain::{Document, Kind, Slug, Status};
 use crate::infra::render::MarkdownRenderer;
 use crate::infra::repo::{self, PgContentRepository};
@@ -105,6 +105,8 @@ pub struct PreviewReq {
 #[derive(Serialize)]
 pub struct PreviewOut {
     html: String,
+    /// Directive problems the author should see; empty for a clean document.
+    diagnostics: Vec<Diagnostic>,
 }
 
 /// Renders markdown through the same pipeline as publish — preview parity for the admin editor.
@@ -115,6 +117,7 @@ pub async fn preview(
     let rendered = MarkdownRenderer::new().render(&req.body);
     Ok(Json(PreviewOut {
         html: rendered.html,
+        diagnostics: rendered.diagnostics,
     }))
 }
 

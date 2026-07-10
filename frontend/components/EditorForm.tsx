@@ -8,6 +8,7 @@ import {
   adminDuplicate,
   adminList,
   adminPreview,
+  type RenderDiagnostic,
   adminSave,
   uploadImage,
   type AdminItem,
@@ -108,6 +109,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const prevSelRef = useRef<InspectorType | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [previewHtml, setPreviewHtml] = useState("");
+  const [renderDiags, setRenderDiags] = useState<RenderDiagnostic[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -491,6 +493,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     const markdown = currentBody();
     if (!markdown.trim()) {
       setPreviewHtml("");
+      setRenderDiags([]);
       setPreviewError(null);
       setPreviewLoading(false);
       return;
@@ -499,8 +502,9 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setPreviewError(null);
     const timer = window.setTimeout(() => {
       adminPreview(markdown)
-        .then((html) => {
+        .then(({ html, diagnostics }) => {
           setPreviewHtml(html);
+          setRenderDiags(diagnostics);
           setPreviewError(null);
         })
         .catch(() => setPreviewError("Preview failed — check login and API."))
@@ -655,6 +659,20 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
                   full page
                 </Link>
               </div>
+              {/* Directives always render, so without this the author never learns a
+                  block was mis-typed — the page just looks subtly wrong. */}
+              {renderDiags.length > 0 && !previewError && (
+                <div className="render-diags" role="status">
+                  {renderDiags.map((diag, i) => (
+                    // Not clickable: the rich editor has no line→position mapping, and a
+                    // button that silently does nothing is worse than plain text.
+                    <div key={`${diag.line}-${i}`} className="render-diag">
+                      <span className="rd-line">line {diag.line}</span>
+                      {diag.message}
+                    </div>
+                  ))}
+                </div>
+              )}
               <div className="preview-body prose article" data-topic={topic || undefined}>
                 {previewError ? (
                   <p className="dim">{previewError}</p>

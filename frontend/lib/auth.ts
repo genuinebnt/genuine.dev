@@ -22,5 +22,6 @@ export {
   adminSetStatus,
   uploadImage,
 } from "./admin/client";
+export type { RenderDiagnostic } from "./admin/client";
 
 export { clearToken, getToken, login, logout, setToken } from "./auth/session";

@@ -4289,3 +4289,13 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .media-rm:hover { color: var(--red); border-color: var(--red); }
 .media-confirm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(3px); }
 .media-confirm-btn { font-size: 11px; padding: 5px 10px; }
+
+// ── Directive diagnostics (editor preview) ──────────────────────────────────────
+// Warnings, never errors: the block rendered, it just probably isn't what was meant.
+.render-diags { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+.render-diag {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 4px 6px; border-radius: 4px;
+  font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text);
+}
+.rd-line { flex: none; color: var(--warn); }

@@ -3,10 +3,22 @@
 use crate::domain::Document;
 use crate::error::AppError;
 
+/// Something the renderer understood well enough to render, but not the way the
+/// author probably meant. Directives have no error path of their own: a malformed
+/// block still produces HTML, so without these the author gets no signal at all.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
+pub struct Diagnostic {
+    /// 1-based line in the source markdown.
+    pub line: usize,
+    pub message: String,
+}
+
 /// Output of rendering markdown.
 pub struct Rendered {
     pub html: String,
     pub reading_min: i32,
+    /// Empty when the document is clean. Never fatal — always rendered anyway.
+    pub diagnostics: Vec<Diagnostic>,
 }
 
 /// Renders markdown to HTML. The registry of rich blocks/directives grows here.
