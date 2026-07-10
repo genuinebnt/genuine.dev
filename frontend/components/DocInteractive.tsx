@@ -231,76 +231,91 @@ function highlightCodeLineFromHash() {
 }
 
 /**
+ * Activate every JS-driven enhancement over a container of backend-rendered HTML:
+ * mermaid diagrams, KaTeX math, footnote→sidenote hoisting, code copy buttons,
+ * accordion/tab directives, heading anchors and the image lightbox.
+ *
+ * Scoped to `root` (never the whole document) and returns a cleanup, so it can be
+ * re-run safely each time the HTML is replaced — which is what the admin editor's
+ * live preview pane needs on every debounced re-render.
+ */
+export function activateRenderedDoc(root: HTMLElement): () => void {
+  const copyBtns = root.querySelectorAll<HTMLButtonElement>(".ccopy");
+  const handleCopy = async (e: Event) => {
+    const btn = e.currentTarget as HTMLButtonElement;
+    const code = btn.getAttribute("data-copy") ?? "";
+    if (!code) return;
+    try {
+      await navigator.clipboard.writeText(code);
+      const originalText = btn.innerText;
+      btn.innerText = "copied!";
+      setTimeout(() => {
+        btn.innerText = originalText;
+      }, 2000);
+    } catch (err) {
+      console.error("Failed to copy", err);
+    }
+  };
+  copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
+
+  // Delegated interactivity for directive blocks (accordion phases, concept tabs).
+  // One listener on the root survives async render, and stays isolated from any
+  // other activated container on the page.
+  const handleDirectiveClick = (e: Event) => {
+    const target = e.target as HTMLElement | null;
+    if (!target) return;
+    const header = target.closest(".phase-header");
+    if (header) {
+      header.closest(".phase")?.classList.toggle("open");
+      return;
+    }
+    const tab = target.closest<HTMLElement>(".tab");
+    if (tab) {
+      const wrap = tab.closest(".tabs-wrap");
+      if (!wrap) return;
+      const allTabs = Array.from(wrap.querySelectorAll(".tab"));
+      const index = allTabs.indexOf(tab);
+      if (index === -1) return;
+      allTabs.forEach((t) => t.classList.remove("active"));
+      tab.classList.add("active");
+      const panels = wrap.querySelectorAll(".tab-panel");
+      panels.forEach((p) => p.classList.remove("active"));
+      panels[index]?.classList.add("active");
+    }
+  };
+  root.addEventListener("click", handleDirectiveClick);
+
+  transformFootnotesToSidenotes(root);
+  attachHeadingAnchors(root);
+  attachImageLightbox(root);
+  void renderMermaidBlocks(root);
+  renderMathBlocks(root);
+
+  return () => {
+    copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
+    root.removeEventListener("click", handleDirectiveClick);
+  };
+}
+
+/**
  * Attaches client-side interactivity to server-rendered markdown HTML.
  */
 export function DocInteractive() {
   useEffect(() => {
-    const copyBtns = document.querySelectorAll<HTMLButtonElement>(".ccopy");
-    const handleCopy = async (e: Event) => {
-      const btn = e.currentTarget as HTMLButtonElement;
-      const code = btn.getAttribute("data-copy") ?? "";
-      if (!code) return;
-      try {
-        await navigator.clipboard.writeText(code);
-        const originalText = btn.innerText;
-        btn.innerText = "copied!";
-        setTimeout(() => {
-          btn.innerText = originalText;
-        }, 2000);
-      } catch (err) {
-        console.error("Failed to copy", err);
-      }
-    };
-    copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
-
-    // Delegated interactivity for server-rendered directive blocks (accordion phases,
-    // concept tabs). One document listener survives async render + React re-mounts,
-    // where per-element handlers can miss nodes or get detached.
-    const handleDirectiveClick = (e: Event) => {
-      const target = e.target as HTMLElement | null;
-      if (!target) return;
-      const header = target.closest(".phase-header");
-      if (header) {
-        header.closest(".phase")?.classList.toggle("open");
-        return;
-      }
-      const tab = target.closest<HTMLElement>(".tab");
-      if (tab) {
-        const wrap = tab.closest(".tabs-wrap");
-        if (!wrap) return;
-        const allTabs = Array.from(wrap.querySelectorAll(".tab"));
-        const index = allTabs.indexOf(tab);
-        if (index === -1) return;
-        allTabs.forEach((t) => t.classList.remove("active"));
-        tab.classList.add("active");
-        const panels = wrap.querySelectorAll(".tab-panel");
-        panels.forEach((p) => p.classList.remove("active"));
-        panels[index]?.classList.add("active");
-      }
-    };
-    document.addEventListener("click", handleDirectiveClick);
-
     const readingTarget = document.getElementById("reading-target");
     const proseRoot = readingTarget ?? document.querySelector<HTMLElement>(
       ".article-col, .about-body, .uses-body, .now-body, .article, .article-solo .article",
     );
 
-    if (proseRoot) {
-      transformFootnotesToSidenotes(proseRoot);
-      attachHeadingAnchors(proseRoot);
-      attachImageLightbox(proseRoot);
-      void renderMermaidBlocks(proseRoot);
-      renderMathBlocks(proseRoot);
-      highlightCodeLineFromHash();
-    }
+    const deactivate = proseRoot ? activateRenderedDoc(proseRoot) : undefined;
+    if (proseRoot) highlightCodeLineFromHash();
 
     const onHash = () => highlightCodeLineFromHash();
     window.addEventListener("hashchange", onHash);
 
     if (!proseRoot) {
       return () => {
-        copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
-        document.removeEventListener("click", handleDirectiveClick);
+        deactivate?.();
         window.removeEventListener("hashchange", onHash);
       };
     }
@@ -348,8 +363,7 @@ export function DocInteractive() {
     headings.forEach((h) => observer.observe(h));
 
     return () => {
-      copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
-      document.removeEventListener("click", handleDirectiveClick);
+      deactivate?.();
       tocLinks.forEach((link) => link.removeEventListener("click", handleTocClick));
       observer.disconnect();
       window.removeEventListener("hashchange", onHash);

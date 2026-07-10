@@ -39,6 +39,7 @@ import {
   writeReadingPrefs,
   readReadingPrefs,
 } from "../lib/siteExtras";
+import { activateRenderedDoc } from "./DocInteractive";
 import EditorDiagTab from "./editor/EditorDiagTab";
 import EditorHistoryTab from "./editor/EditorHistoryTab";
 import { EditorInspector, describeSelection, type InspectorType } from "./editor/EditorInspector";
@@ -123,6 +124,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [previewHtml, setPreviewHtml] = useState("");
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
+  const previewRef = useRef<HTMLDivElement>(null);
   const [docs, setDocs] = useState<AdminItem[]>([]);
   const [ftFilter, setFtFilter] = useState("");
   const [recovery, setRecovery] = useState<ReturnType<typeof readEditorAutosave>>(null);
@@ -510,6 +512,16 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [body, showPreview, topic]);
 
+  // The preview pane holds backend-rendered HTML, which needs the same client-side
+  // activation the public post page gets (mermaid, KaTeX, footnote sidenotes, code
+  // copy, accordion/tab toggles). Re-runs whenever the debounced preview HTML is
+  // replaced, and tears the previous activation down first.
+  useEffect(() => {
+    const root = previewRef.current;
+    if (!showPreview || !previewHtml || !root) return;
+    return activateRenderedDoc(root);
+  }, [previewHtml, showPreview]);
+
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!isDirty && !title && !body) return;
@@ -651,7 +663,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
                 ) : previewLoading && !previewHtml ? (
                   <p className="dim">Rendering preview…</p>
                 ) : (
-                  <div dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  <div ref={previewRef} dangerouslySetInnerHTML={{ __html: previewHtml }} />
                 )}
               </div>
             </div>
