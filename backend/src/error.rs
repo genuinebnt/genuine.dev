@@ -18,4 +18,8 @@ pub enum AppError {
 
     #[error("mail error: {0}")]
     Mail(String),
+
+    /// Caller-supplied input the domain rejects. Maps to 4xx at the web edge, never 500.
+    #[error("invalid input: {0}")]
+    Validation(String),
 }

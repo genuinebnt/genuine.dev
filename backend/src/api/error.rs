@@ -38,7 +38,14 @@ impl IntoResponse for ApiError {
 
 impl From<AppError> for ApiError {
     fn from(err: AppError) -> Self {
-        tracing::error!(error = %err, "internal error");
-        ApiError::Internal
+        match err {
+            // A rejected input is the caller's fault: answer 4xx and don't log it as
+            // an internal error.
+            AppError::Validation(message) => ApiError::BadRequest(message),
+            _ => {
+                tracing::error!(error = %err, "internal error");
+                ApiError::Internal
+            }
+        }
     }
 }

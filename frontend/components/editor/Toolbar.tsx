@@ -5,6 +5,7 @@ import type { Editor } from "@tiptap/react";
 import { directiveAttrsFromSource } from "./Directive";
 import { DIRECTIVE_TEMPLATES } from "./insertTemplates";
 import { uploadImage } from "../../lib/auth";
+import MediaLibrary from "../admin/MediaLibrary";
 
 const ASIDE_SRC = ':::aside 🦀 "Ferris\' hot tip"\nA personal note from the mascot.\n:::';
 const CALLOUT_SRC = ':::callout ⚠ "Heads up"\nSomething worth flagging.\n:::';
@@ -15,6 +16,7 @@ const CALLOUT_SRC = ':::callout ⚠ "Heads up"\nSomething worth flagging.\n:::';
 export function Toolbar({ editor }: { editor: Editor }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [libraryOpen, setLibraryOpen] = useState(false);
 
   const insertDirective = (source: string) => {
     // Append a paragraph after the atom directive so the cursor lands after it as a
@@ -29,6 +31,11 @@ export function Toolbar({ editor }: { editor: Editor }) {
       ])
       .run();
     setMenuOpen(false);
+  };
+
+  const insertFromLibrary = (url: string) => {
+    editor.chain().focus().setImage({ src: url }).run();
+    setLibraryOpen(false);
   };
 
   const onPickImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -100,6 +107,15 @@ export function Toolbar({ editor }: { editor: Editor }) {
           {uploading ? "…" : "⊞ img"}
           <input type="file" accept="image/*" hidden onChange={onPickImage} disabled={uploading} />
         </label>
+        <button
+          type="button"
+          className="tb-btn action"
+          title="Media library"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setLibraryOpen(true)}
+        >
+          ⊟ media
+        </button>
       </div>
       <span className="tb-sep" />
       <div className="tb-menu">
@@ -117,6 +133,9 @@ export function Toolbar({ editor }: { editor: Editor }) {
         )}
       </div>
 
+      {libraryOpen && (
+        <MediaLibrary onPick={insertFromLibrary} onClose={() => setLibraryOpen(false)} />
+      )}
     </div>
   );
 }

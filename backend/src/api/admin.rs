@@ -1,10 +1,11 @@
 //! Admin content CRUD (JWT-guarded via the `AuthUser` extractor).
 
 use axum::Json;
-use axum::extract::{Multipart, Path, State};
+use axum::extract::{Multipart, Path, Query, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::api::ApiError;
@@ -302,9 +303,11 @@ pub struct UploadOut {
 }
 
 /// Accepts a single multipart file field, validates it is a supported image by
-/// sniffing its magic bytes, and stores it via the `StorageBackend` port.
+/// sniffing its magic bytes, stores it via the `StorageBackend` port, and records
+/// it in the media library.
 pub async fn upload(
     _user: AuthUser,
+    State(pool): State<PgPool>,
     mut multipart: Multipart,
 ) -> Result<Json<UploadOut>, ApiError> {
     let field = multipart
@@ -312,6 +315,12 @@ pub async fn upload(
         .await
         .map_err(|_| ApiError::BadRequest("invalid multipart body".to_owned()))?
         .ok_or_else(|| ApiError::BadRequest("no file field in request".to_owned()))?;
+
+    // `bytes()` consumes the field, so take the client-supplied name first.
+    let original_name = field
+        .file_name()
+        .map(sanitize_upload_name)
+        .unwrap_or_else(|| "untitled".to_owned());
 
     let data = field
         .bytes()
@@ -328,7 +337,79 @@ pub async fn upload(
 
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
     let url = storage.put(&data, extension).await?;
+    repo::insert_media(
+        &pool,
+        &url,
+        &original_name,
+        &format!("image/{extension}"),
+        data.len() as i64,
+    )
+    .await?;
     Ok(Json(UploadOut { url }))
+}
+
+/// The client controls this string, so keep only the file's own name and cap it.
+/// It is display-only metadata; the stored filename is always a random uuid.
+fn sanitize_upload_name(raw: &str) -> String {
+    let base = raw.rsplit(['/', '\\']).next().unwrap_or(raw).trim();
+    let cleaned: String = base.chars().filter(|c| !c.is_control()).take(120).collect();
+    if cleaned.is_empty() {
+        "untitled".to_owned()
+    } else {
+        cleaned
+    }
+}
+
+// ── Media library ───────────────────────────────────────────────────────────────
+
+#[derive(Serialize)]
+pub struct MediaOut {
+    url: String,
+    original_name: String,
+    mime: String,
+    byte_size: i64,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+pub async fn media_list(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<MediaOut>>, ApiError> {
+    let assets = repo::list_media(&pool).await?;
+    Ok(Json(
+        assets
+            .into_iter()
+            .map(|a| MediaOut {
+                url: a.url,
+                original_name: a.original_name,
+                mime: a.mime,
+                byte_size: a.byte_size,
+                created_at: a.created_at,
+            })
+            .collect(),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct MediaDeleteQuery {
+    url: String,
+}
+
+/// Deletes the row and then the file. Row first: if unlinking fails we'd rather
+/// leak a file on disk than keep a library entry pointing at nothing.
+pub async fn media_delete(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<MediaDeleteQuery>,
+) -> Result<StatusCode, ApiError> {
+    if !repo::delete_media(&pool, &query.url).await? {
+        return Err(ApiError::NotFound);
+    }
+    LocalDiskStorage::new(crate::config::upload_dir())
+        .delete(&query.url)
+        .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// Identify a supported image from its leading bytes; `None` rejects the upload.

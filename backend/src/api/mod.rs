@@ -67,6 +67,10 @@ fn api_routes() -> Router<AppState> {
             // multipart framing; the handler enforces the real per-file limit.
             post(admin::upload).layer(DefaultBodyLimit::max(6 * 1024 * 1024)),
         )
+        .route(
+            "/admin/media",
+            get(admin::media_list).delete(admin::media_delete),
+        )
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics", get(analytics::dashboard))

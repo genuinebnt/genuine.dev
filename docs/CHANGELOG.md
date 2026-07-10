@@ -6,6 +6,34 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — CTF write-ups, media library, liquid-glass chrome [`master`]
+
+- **CTF write-up system.** Challenge facts live in the free-form `ctf` metadata block
+  (no migration). `postCtf()` validates rather than trusts it: a malformed block degrades
+  to "not a write-up" instead of crashing the page, and an unknown difficulty drops just
+  that field. `CtfBanner` renders event/platform/category/difficulty/points above the
+  prose, difficulty colour-coded off the semantic tokens. Editor meta panel gains a CTF
+  section; the block is only persisted when event + category are both set.
+- **Media library** (migration 0009). Uploaded filenames are random uuids, so the disk
+  can't say what a file was — a `media` table now records url, original name, mime and
+  size, and `/api/admin/media` lists and deletes. `StorageBackend` gained `delete`, with
+  a path-traversal guard (`upload_file_name`) so a caller-supplied url can never escape
+  the upload root. Deletion removes the row first, then the file: better to leak a file
+  on disk than keep a library entry pointing at nothing. New `MediaLibrary` modal doubles
+  as the editor's image picker (toolbar → "⊟ media").
+- **`AppError::Validation`** added and mapped to 4xx at the web edge — previously every
+  `AppError` became a 500 and got logged as an internal error.
+- **Liquid-glass material** for floating chrome (nav, sheets, command palette, modal,
+  FABs). Replaces four hand-rolled `blur(8px)` + hardcoded `rgba(0,0,0,.25)` shadows —
+  a black shadow that was wrong in the light/sepia themes — with one `liquid-glass`
+  mixin over theme-aware tokens. Author `backdrop-filter` unprefixed only: hand-writing
+  `-webkit-` made lightningcss drop the standard property, silently leaving Firefox with
+  an unblurred translucent pane that the `@supports` fallback wouldn't catch.
+- **Motion pass.** `.reveal`/`.reveal-stagger` existed but were never applied; page
+  headers and public list rows now use them. Chart bars rise staggered, nav pills and
+  chips lift, the copy button confirms with a pop. All covered by the existing global
+  `prefers-reduced-motion` blanket.
+
 ## 2026-07-10 — Analytics chart correctness + scale-proof tag row [`master`]
 
 - **Status chart y-axis fixed.** Bars were sized against the full chart box while the

@@ -848,6 +848,59 @@ pub async fn ping(pool: &PgPool) -> bool {
         .is_ok()
 }
 
+// ── Media library ───────────────────────────────────────────────────────────────
+
+/// A stored asset. Uploaded filenames are random, so the original name, type and
+/// size only exist here — the disk can't answer "what was this file?".
+#[derive(sqlx::FromRow)]
+pub struct MediaAsset {
+    pub url: String,
+    pub original_name: String,
+    pub mime: String,
+    pub byte_size: i64,
+    pub created_at: OffsetDateTime,
+}
+
+pub async fn insert_media(
+    pool: &PgPool,
+    url: &str,
+    original_name: &str,
+    mime: &str,
+    byte_size: i64,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "insert into media (id, url, original_name, mime, byte_size) \
+         values ($1, $2, $3, $4, $5)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(url)
+    .bind(original_name)
+    .bind(mime)
+    .bind(byte_size)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+pub async fn list_media(pool: &PgPool) -> Result<Vec<MediaAsset>, AppError> {
+    let rows = sqlx::query_as::<_, MediaAsset>(
+        "select url, original_name, mime, byte_size, created_at \
+         from media order by created_at desc",
+    )
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
+/// Removes the row, reporting whether one existed so the caller can answer 404.
+pub async fn delete_media(pool: &PgPool, url: &str) -> Result<bool, AppError> {
+    let result = sqlx::query("delete from media where url = $1")
+        .bind(url)
+        .execute(pool)
+        .await?;
+    Ok(result.rows_affected() > 0)
+}
+
 // ── Reactions ───────────────────────────────────────────────────────────────────
 
 /// Toggle a reactor's `kind` reaction on a published post. Returns whether the

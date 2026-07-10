@@ -25,6 +25,10 @@ pub trait Mailer: Send + Sync {
 pub trait StorageBackend: Send + Sync {
     /// Persist `bytes` and return the public URL path (e.g. `/uploads/<name>.<ext>`).
     async fn put(&self, bytes: &[u8], extension: &str) -> Result<String, AppError>;
+
+    /// Remove the asset at a public URL path previously returned by `put`.
+    /// Succeeds when the asset is already gone — deletion is idempotent.
+    async fn delete(&self, url: &str) -> Result<(), AppError>;
 }
 
 /// Persistence for content. Swappable (read replica / cache) behind this port.
