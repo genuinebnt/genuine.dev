@@ -727,11 +727,23 @@ function NewReturning({ rows }: { rows: Portion[] }) {
   const total = rows.reduce((s, r) => s + r.value, 0);
   const fresh = rows.find((r) => r.label.toLowerCase().startsWith("new"));
   const back = rows.find((r) => r.label.toLowerCase().startsWith("return"));
+  if (total === 0) {
+    return <div className="dd-nr dd-nr-empty">No visitors in this window yet.</div>;
+  }
+
+  const returningPct = Math.round(back?.pct ?? 0);
   return (
     <div className="dd-nr">
-      <div className="dd-nr-total">
-        <span className="dd-nr-num">{total.toLocaleString()}</span>
-        <span className="dd-nr-lab">unique visitors</span>
+      <div className="dd-nr-heads">
+        <div className="dd-nr-total">
+          <span className="dd-nr-num">{total.toLocaleString()}</span>
+          <span className="dd-nr-lab">unique visitors</span>
+        </div>
+        {/* Loyalty is the reason to look at this widget at all — lead with it. */}
+        <div className="dd-nr-total dd-nr-rate">
+          <span className="dd-nr-num">{returningPct}%</span>
+          <span className="dd-nr-lab">came back</span>
+        </div>
       </div>
       <div className="dd-nr-bar">
         <div className="dd-nr-seg new" style={{ width: `${fresh?.pct ?? 0}%` }} />
@@ -745,7 +757,7 @@ function NewReturning({ rows }: { rows: Portion[] }) {
         </div>
         <div className="dd-nr-leg">
           <span className="dd-nr-dot ret" /> Returning
-          <b>{Math.round(back?.pct ?? 0)}%</b>
+          <b>{returningPct}%</b>
           <span className="dd-nr-cnt">{(back?.value ?? 0).toLocaleString()}</span>
         </div>
       </div>
@@ -753,14 +765,68 @@ function NewReturning({ rows }: { rows: Portion[] }) {
   );
 }
 
+const hourLabel = (hour: number) => `${String(hour).padStart(2, "0")}:00`;
+
+/** Busiest (day, hour) slot, or null when nothing has been recorded yet. */
+function peakSlot(counts: number[][]): { day: number; hour: number; value: number } | null {
+  let best: { day: number; hour: number; value: number } | null = null;
+  for (let day = 0; day < counts.length; day += 1) {
+    for (let hour = 0; hour < counts[day].length; hour += 1) {
+      const value = counts[day][hour];
+      if (value > 0 && (best === null || value > best.value)) best = { day, hour, value };
+    }
+  }
+  return best;
+}
+
 function HeatmapView({ heatmap }: { heatmap: Heatmap }) {
+  const counts = heatmap.counts ?? [];
+  const total = counts.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0);
+  const peak = peakSlot(counts);
+
+  // Which hours the traffic actually lands in — the grid alone makes a reader count
+  // columns to answer that.
+  const busiestHour = useMemo(() => {
+    const byHour = Array.from({ length: 24 }, (_, h) => counts.reduce((s, row) => s + (row[h] ?? 0), 0));
+    const max = Math.max(...byHour, 0);
+    return max > 0 ? { hour: byHour.indexOf(max), value: max } : null;
+  }, [counts]);
+
   return (
     <div className="dd-heatmap-wrap">
+      <div className="dd-heat-summary">
+        {peak ? (
+          <>
+            <span className="dd-heat-stat">
+              <b>{DAY_LABELS[peak.day]} {hourLabel(peak.hour)}</b> busiest slot · {peak.value.toLocaleString()} visits
+            </span>
+            {busiestHour && (
+              <span className="dd-heat-stat dim">
+                peak hour <b>{hourLabel(busiestHour.hour)}</b> · {total.toLocaleString()} visits total
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="dd-heat-stat dim">No visits recorded in this window yet.</span>
+        )}
+      </div>
       <div className="dd-heatmap">
         {heatmap.rows.map((row, r) => (
           <div className="dd-heat-row" key={r}>
             <span className="dd-heat-daylabel">{DAY_LABELS[r]}</span>
-            <div className="dd-heat-cells">{row.map((level, h) => (<div className={`dd-heat-cell l${level}`} key={h} title={`${DAY_LABELS[r]} ${String(h).padStart(2, "0")}:00 UTC`} />))}</div>
+            <div className="dd-heat-cells">
+              {row.map((level, h) => {
+                const value = counts[r]?.[h] ?? 0;
+                const isPeak = peak !== null && peak.day === r && peak.hour === h;
+                return (
+                  <div
+                    className={`dd-heat-cell l${level}${isPeak ? " is-peak" : ""}`}
+                    key={h}
+                    title={`${DAY_LABELS[r]} ${hourLabel(h)} UTC — ${value.toLocaleString()} ${value === 1 ? "visit" : "visits"}`}
+                  />
+                );
+              })}
+            </div>
           </div>
         ))}
       </div>

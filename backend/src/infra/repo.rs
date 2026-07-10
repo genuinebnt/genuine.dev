@@ -867,14 +867,13 @@ pub async fn toggle_reaction(
         return Ok(None);
     };
 
-    let deleted = sqlx::query(
-        "delete from reactions where document_id = $1 and kind = $2 and reactor = $3",
-    )
-    .bind(doc_id)
-    .bind(kind)
-    .bind(reactor)
-    .execute(pool)
-    .await?;
+    let deleted =
+        sqlx::query("delete from reactions where document_id = $1 and kind = $2 and reactor = $3")
+            .bind(doc_id)
+            .bind(kind)
+            .bind(reactor)
+            .execute(pool)
+            .await?;
     if deleted.rows_affected() > 0 {
         return Ok(Some(false));
     }

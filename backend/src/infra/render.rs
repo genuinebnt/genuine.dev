@@ -221,7 +221,11 @@ fn render_quote(arg: &str, body: &str) -> String {
 /// Body is markdown; doubles as the spoiler primitive for CTF write-ups.
 fn render_details(arg: &str, body: &str) -> String {
     let summary = arg.trim().trim_matches('"');
-    let summary = if summary.is_empty() { "Details" } else { summary };
+    let summary = if summary.is_empty() {
+        "Details"
+    } else {
+        summary
+    };
     let mut options = Options::default();
     options.extension.table = true;
     options.extension.strikethrough = true;
@@ -953,18 +957,25 @@ if ready.load(Ordering::Acquire) {
 
     #[test]
     fn quote_directive_renders_pullquote_with_attribution() {
-        let md = ":::quote \"Ada Lovelace\"\nThe *Analytical Engine* weaves algebraic patterns.\n:::";
+        let md =
+            ":::quote \"Ada Lovelace\"\nThe *Analytical Engine* weaves algebraic patterns.\n:::";
         let out = MarkdownRenderer::new().render(md);
         assert!(out.html.contains(r#"<figure class="pullquote">"#));
         assert!(out.html.contains("<em>Analytical Engine</em>"));
-        assert!(out.html.contains(r#"class="pullquote-cite">Ada Lovelace</figcaption>"#));
+        assert!(
+            out.html
+                .contains(r#"class="pullquote-cite">Ada Lovelace</figcaption>"#)
+        );
     }
 
     #[test]
     fn details_directive_renders_native_disclosure() {
         let md = ":::details \"Show the flag\"\nThe flag is `CTF{...}`.\n:::";
         let out = MarkdownRenderer::new().render(md);
-        assert!(out.html.contains(r#"<details class="details"><summary>Show the flag</summary>"#));
+        assert!(
+            out.html
+                .contains(r#"<details class="details"><summary>Show the flag</summary>"#)
+        );
         assert!(out.html.contains("<code>CTF{...}</code>"));
     }
 
@@ -973,12 +984,15 @@ if ready.load(Ordering::Acquire) {
         let md = ":::stack\naxum | HTTP API\ntokio | async runtime\n:::";
         let out = MarkdownRenderer::new().render(md);
         assert!(out.html.contains(r#"<div class="stack-grid">"#));
-        assert!(out.html.contains(r#"<div class="stack-crate">axum</div><div class="stack-role">HTTP API</div>"#));
+        assert!(out.html.contains(
+            r#"<div class="stack-crate">axum</div><div class="stack-role">HTTP API</div>"#
+        ));
     }
 
     #[test]
     fn diagram_directive_passes_svg_through_theme_adaptive() {
-        let md = ":::diagram\n<svg viewBox=\"0 0 10 10\">\n\n<rect fill=\"var(--acc)\"/>\n</svg>\n:::";
+        let md =
+            ":::diagram\n<svg viewBox=\"0 0 10 10\">\n\n<rect fill=\"var(--acc)\"/>\n</svg>\n:::";
         let out = MarkdownRenderer::new().render(md);
         assert!(out.html.contains(r#"<div class="diagram-wrap">"#));
         // SVG + CSS-var colours pass through unescaped (not a blockquote fallback).

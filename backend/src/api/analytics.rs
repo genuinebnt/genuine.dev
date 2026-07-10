@@ -289,6 +289,9 @@ struct ContentRow {
 struct Heatmap {
     /// 7 rows Mon..Sun, each 24 levels (0..=4) relative to the busiest cell.
     rows: Vec<Vec<u8>>,
+    /// Same shape as `rows`, carrying the raw visit counts the levels were derived from,
+    /// so the UI can label cells and name the busiest slot rather than only shade them.
+    counts: Vec<Vec<i64>>,
     peak: i64,
 }
 
@@ -564,7 +567,8 @@ fn build_heatmap(cells: Vec<(i32, i32, i64)>) -> Heatmap {
         .iter()
         .map(|row| row.iter().map(|&c| level(c, peak)).collect())
         .collect();
-    Heatmap { rows, peak }
+    let counts = grid.iter().map(|row| row.to_vec()).collect();
+    Heatmap { rows, counts, peak }
 }
 
 fn level(count: i64, peak: i64) -> u8 {
@@ -768,4 +772,32 @@ pub async fn health(_user: AuthUser, State(pool): State<PgPool>) -> Json<Health>
             },
         ],
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn heatmap_maps_postgres_sunday_to_the_last_row() {
+        // Postgres `dow` is 0=Sunday; the grid rows read Mon..Sun.
+        let heatmap = build_heatmap(vec![(0, 5, 7), (1, 5, 3)]);
+
+        assert_eq!(heatmap.counts[6][5], 7, "Sunday belongs in the last row");
+        assert_eq!(heatmap.counts[0][5], 3, "Monday belongs in the first row");
+    }
+
+    #[test]
+    fn heatmap_counts_agree_with_the_levels_they_produced() {
+        let heatmap = build_heatmap(vec![(1, 0, 100), (2, 3, 20), (3, 4, 0)]);
+
+        assert_eq!(heatmap.peak, 100);
+        assert_eq!(heatmap.counts[0][0], 100);
+        assert_eq!(heatmap.rows[0][0], 4, "the busiest cell is the darkest");
+        assert_eq!(
+            heatmap.rows[1][3], 1,
+            "20% of peak lands in the lightest shade"
+        );
+        assert_eq!(heatmap.rows[2][4], 0, "no visits means no shading");
+    }
 }

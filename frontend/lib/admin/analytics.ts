@@ -44,7 +44,10 @@ export interface ContentRow {
   trend: Delta | null;
 }
 export interface Heatmap {
+  /** 7 rows Mon..Sun × 24 shading levels (0..4). */
   rows: number[][];
+  /** Same shape as `rows`, holding the raw visit counts. */
+  counts: number[][];
   peak: number;
 }
 export interface WindowMeta {
