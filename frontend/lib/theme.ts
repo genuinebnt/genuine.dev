@@ -1,3 +1,5 @@
+import { saveSiteTheme } from "./siteTheme";
+
 export const THEME_PRESETS = ["dark", "light", "midnight", "sepia", "matrix"] as const;
 export type ThemeKey = (typeof THEME_PRESETS)[number];
 
@@ -31,16 +33,47 @@ export const PAGE_OVERRIDE_DEFS: Array<{
   },
 ];
 
+/**
+ * The site default, stored in Postgres and served to every visitor. It used to live
+ * in the admin's own localStorage, which meant the "site default" only ever applied
+ * to the browser that set it.
+ *
+ * A page key present in `page_overrides` wins — including an empty `{}`, which means
+ * "no override for this page", so the owner can switch off a built-in default.
+ */
+export interface SiteTheme {
+  /** A palette, or `auto` to follow the visitor's `prefers-color-scheme`. */
+  theme: ThemeKey | "auto";
+  accent: string;
+  page_overrides: Partial<Record<PageOverrideKey, PageOverride>>;
+}
+
+export const SITE_THEME_FALLBACK: SiteTheme = {
+  theme: "auto",
+  accent: "#00d4a4",
+  page_overrides: {},
+};
+
+/** Resolve `auto` against the visitor's system preference. */
+export function resolveAuto(theme: ThemeKey | "auto"): ThemeKey {
+  if (theme !== "auto") return theme;
+  const light =
+    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
+  return light ? "light" : "dark";
+}
+
 export const STORAGE = {
-  // Permanent site default — set by admin theme settings (localStorage).
-  theme: "theme",
-  accent: "accent",
-  pageOverrides: "pageThemeOverrides",
   // Per-session visitor override — set by the navbar theme picker
   // (sessionStorage; survives reloads within the tab, gone on a new session).
   sessionTheme: "themeSession",
   sessionAccent: "accentSession",
 } as const;
+
+/** Site default published by the boot script, so client code reads what SSR rendered. */
+function siteTheme(): SiteTheme {
+  if (typeof window === "undefined") return SITE_THEME_FALLBACK;
+  return window.__siteTheme ?? SITE_THEME_FALLBACK;
+}
 
 const THEME_LABELS: Record<ThemeKey, string> = {
   dark: "Dark",
@@ -67,25 +100,14 @@ export function matchPageKey(pathname: string): PageOverrideKey | null {
   return null;
 }
 
-function readStoredOverrides(): Partial<Record<PageOverrideKey, PageOverride | null>> {
-  if (typeof window === "undefined") return {};
-  try {
-    const raw = localStorage.getItem(STORAGE.pageOverrides);
-    if (!raw) return {};
-    return JSON.parse(raw) as Partial<Record<PageOverrideKey, PageOverride | null>>;
-  } catch {
-    return {};
-  }
-}
-
-/** Merged view for the admin UI — stored values win; unset keys fall back to code defaults. */
+/** Merged view for the admin UI — saved values win; unset keys fall back to code defaults. */
 export function readPageOverrides(): Partial<Record<PageOverrideKey, PageOverride>> {
-  const stored = readStoredOverrides();
+  const saved = siteTheme().page_overrides;
   const out: Partial<Record<PageOverrideKey, PageOverride>> = {};
   for (const def of PAGE_OVERRIDE_DEFS) {
-    if (def.key in stored) {
-      const val = stored[def.key];
-      if (val) out[def.key] = val;
+    if (def.key in saved) {
+      const value = saved[def.key];
+      if (value) out[def.key] = value;
     } else if (def.defaultOverride) {
       out[def.key] = def.defaultOverride;
     }
@@ -93,16 +115,11 @@ export function readPageOverrides(): Partial<Record<PageOverrideKey, PageOverrid
   return out;
 }
 
-export function writePageOverrides(overrides: Partial<Record<PageOverrideKey, PageOverride | null>>) {
-  localStorage.setItem(STORAGE.pageOverrides, JSON.stringify(overrides));
-}
-
 export function effectiveOverride(key: PageOverrideKey): PageOverride | undefined {
-  const stored = readStoredOverrides();
-  if (key in stored) {
-    const val = stored[key];
-    return val ?? undefined;
-  }
+  const saved = siteTheme().page_overrides;
+  // An explicit entry wins even when empty — that's how the owner switches off a
+  // built-in default rather than merely leaving it unset.
+  if (key in saved) return saved[key];
   return PAGE_OVERRIDE_DEFS.find((d) => d.key === key)?.defaultOverride;
 }
 
@@ -111,20 +128,16 @@ export function resolveThemeForPath(pathname: string): {
   accent: string | null;
   perTopic: boolean;
 } {
-  // Base = session override (navbar picker) → permanent default (admin) → system.
-  const siteTheme = (typeof window !== "undefined"
-    ? sessionStorage.getItem(STORAGE.sessionTheme) ?? localStorage.getItem(STORAGE.theme)
+  // Base = session override (navbar picker) → site default (database) → system.
+  const site = siteTheme();
+  const sessionTheme = (typeof window !== "undefined"
+    ? sessionStorage.getItem(STORAGE.sessionTheme)
     : null) as ThemeKey | null;
   const siteAccent =
-    typeof window !== "undefined"
-      ? sessionStorage.getItem(STORAGE.sessionAccent) ?? localStorage.getItem(STORAGE.accent)
-      : null;
+    (typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionAccent) : null) ??
+    site.accent;
   const fallbackTheme: ThemeKey =
-    siteTheme && isThemeKey(siteTheme)
-      ? siteTheme
-      : typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches
-        ? "light"
-        : "dark";
+    sessionTheme && isThemeKey(sessionTheme) ? sessionTheme : resolveAuto(site.theme);
 
   const pageKey = matchPageKey(pathname);
   if (!pageKey) {
@@ -146,6 +159,8 @@ declare global {
     __setAccent?: (hex: string) => void;
     __resetAccent?: () => void;
     __applyRouteTheme?: (pathname?: string) => void;
+    /** Site default, published by the boot script from server-rendered data. */
+    __siteTheme?: SiteTheme;
   }
 }
 
@@ -208,15 +223,24 @@ export function previewAccent(hex: string) {
   root.style.setProperty("--acc-border", accentAlpha(hex, 0.25));
 }
 
-/** Persist site theme + accent to localStorage and the DOM (public chrome).
- * Admin save is authoritative: it clears any per-session navbar override so the
- * new permanent default takes effect immediately. */
-export function persistSiteTheme(theme: ThemeKey, accent: string) {
-  localStorage.setItem(STORAGE.theme, theme);
-  localStorage.setItem(STORAGE.accent, accent);
+/**
+ * Save the site default to the server, then apply it here. Admin save is authoritative:
+ * it clears any per-session navbar override so the new default takes effect immediately.
+ * The DOM is only updated once the write succeeds, so a failed save can't leave the page
+ * showing a theme nobody stored.
+ */
+export async function persistSiteTheme(
+  theme: SiteTheme["theme"],
+  accent: string,
+  pageOverrides: Partial<Record<PageOverrideKey, PageOverride>> = {},
+): Promise<void> {
+  const next: SiteTheme = { theme, accent, page_overrides: pageOverrides };
+  await saveSiteTheme(next);
+
+  window.__siteTheme = next;
   sessionStorage.removeItem(STORAGE.sessionTheme);
   sessionStorage.removeItem(STORAGE.sessionAccent);
-  window.__setTheme?.(theme);
+  window.__setTheme?.(resolveAuto(theme));
   window.__setAccent?.(accent);
 }
 
@@ -251,29 +275,55 @@ export function hasSessionTheme(): boolean {
 
 export type ThemeBundle = {
   version: 1;
-  theme: ThemeKey;
+  theme: SiteTheme["theme"];
   accent: string;
-  pageOverrides: Partial<Record<PageOverrideKey, PageOverride | null>>;
+  pageOverrides: Partial<Record<PageOverrideKey, PageOverride>>;
 };
 
 export function exportThemeBundle(): ThemeBundle {
+  const site = siteTheme();
   return {
     version: 1,
-    theme: (localStorage.getItem(STORAGE.theme) as ThemeKey) || "dark",
-    accent: localStorage.getItem(STORAGE.accent) ?? "#00d4a4",
-    pageOverrides: readStoredOverrides(),
+    theme: site.theme,
+    accent: site.accent,
+    pageOverrides: site.page_overrides,
   };
 }
 
-export function importThemeBundle(bundle: ThemeBundle) {
-  if (!isThemeKey(bundle.theme)) throw new Error("Invalid theme in bundle");
-  persistSiteTheme(bundle.theme, bundle.accent);
-  writePageOverrides(bundle.pageOverrides ?? {});
+export async function importThemeBundle(bundle: ThemeBundle): Promise<void> {
+  if (bundle.theme !== "auto" && !isThemeKey(bundle.theme)) {
+    throw new Error("Invalid theme in bundle");
+  }
+  await persistSiteTheme(bundle.theme, bundle.accent, bundle.pageOverrides ?? {});
 }
 
-/** Inline boot script — keeps theme/accent/page overrides in sync before first paint. */
-export function themeBootScript(): string {
+/**
+ * Serialize for embedding inside an inline `<script>`. JSON is not script-safe on its
+ * own: a `</script>` sequence inside a string would close the tag early. The backend
+ * validates every field, so this is belt-and-braces rather than the only guard.
+ */
+function scriptSafeJson(value: unknown): string {
+  return JSON.stringify(value)
+    .replace(/</g, "\\u003c")
+    .replace(/\u2028/g, "\\u2028")
+    .replace(/\u2029/g, "\\u2029");
+}
+
+/**
+ * Inline boot script — applies theme/accent/page overrides before first paint.
+ *
+ * `site` is rendered by the server, so a visitor's very first paint uses the owner's
+ * configured theme. Precedence: page override → this tab's navbar override → site
+ * default → the visitor's system preference (when the default is `auto`).
+ */
+export function themeBootScript(site: SiteTheme): string {
+  const defaults = Object.fromEntries(
+    PAGE_OVERRIDE_DEFS.filter((d) => d.defaultOverride).map((d) => [d.key, d.defaultOverride]),
+  );
   return `(function(){
+var __site=${scriptSafeJson(site)};
+var __defs=${scriptSafeJson(defaults)};
+window.__siteTheme=__site;
 function __a(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'}
 function __setTheme(t){document.documentElement.setAttribute('data-theme',t);}
 function __setAccent(h){var d=document.documentElement;d.style.setProperty('--acc',h);d.style.setProperty('--acc-bg',__a(h,0.08));d.style.setProperty('--acc-border',__a(h,0.25));}
@@ -287,26 +337,18 @@ function __matchPageKey(p){
   return null;
 }
 function __readOverrides(){
-  try{
-    var raw=localStorage.getItem('pageThemeOverrides');
-    if(!raw){
-      return {projects:{accent:'#7c8cff'},posts:{accent:'per-topic'}};
-    }
-    var stored=JSON.parse(raw);
-    var defs={projects:{accent:'#7c8cff'},posts:{accent:'per-topic'}};
-    var out={};
-    for(var k in defs){if(defs.hasOwnProperty(k))out[k]=defs[k];}
-    for(var k2 in stored){
-      if(!stored.hasOwnProperty(k2))continue;
-      if(stored[k2]===null){delete out[k2];}else{out[k2]=stored[k2];}
-    }
-    return out;
-  }catch(e){return {projects:{accent:'#7c8cff'},posts:{accent:'per-topic'}};}
+  var out={};
+  for(var k in __defs){if(Object.prototype.hasOwnProperty.call(__defs,k))out[k]=__defs[k];}
+  var saved=__site.page_overrides||{};
+  // A saved key wins even when empty — that's how a built-in default is switched off.
+  for(var k2 in saved){if(Object.prototype.hasOwnProperty.call(saved,k2))out[k2]=saved[k2];}
+  return out;
 }
 function __applyRouteTheme(path){
   if(path.indexOf('/admin')===0)return;
-  var siteTheme=sessionStorage.getItem('themeSession')||localStorage.getItem('theme')||(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark');
-  var siteAccent=sessionStorage.getItem('accentSession')||localStorage.getItem('accent');
+  var base=__site.theme==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):__site.theme;
+  var siteTheme=sessionStorage.getItem('themeSession')||base;
+  var siteAccent=sessionStorage.getItem('accentSession')||__site.accent;
   var key=__matchPageKey(path);
   var ov=key?__readOverrides()[key]:null;
   var theme=(ov&&ov.theme)?ov.theme:siteTheme;

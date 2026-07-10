@@ -848,6 +848,30 @@ pub async fn ping(pool: &PgPool) -> bool {
         .is_ok()
 }
 
+// ── Site settings ───────────────────────────────────────────────────────────────
+
+/// Reads a settings blob, or `None` when the owner has never saved one.
+pub async fn get_setting(pool: &PgPool, key: &str) -> Result<Option<JsonValue>, AppError> {
+    let value =
+        sqlx::query_scalar::<_, JsonValue>("select value from site_settings where key = $1")
+            .bind(key)
+            .fetch_optional(pool)
+            .await?;
+    Ok(value)
+}
+
+pub async fn put_setting(pool: &PgPool, key: &str, value: &JsonValue) -> Result<(), AppError> {
+    sqlx::query(
+        "insert into site_settings (key, value) values ($1, $2) \
+         on conflict (key) do update set value = excluded.value, updated_at = now()",
+    )
+    .bind(key)
+    .bind(value)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 // ── Media library ───────────────────────────────────────────────────────────────
 
 /// A stored asset. Uploaded filenames are random, so the original name, type and

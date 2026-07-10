@@ -9,13 +9,14 @@ mod feeds;
 mod newsletter;
 mod notifications;
 mod state;
+mod theme;
 
 pub use error::ApiError;
 pub use state::AppState;
 
 use axum::Router;
 use axum::extract::DefaultBodyLimit;
-use axum::routing::{delete, get, post};
+use axum::routing::{delete, get, post, put};
 
 /// All routes. `/api/*` is JSON; the top-level routes serve machine/email targets.
 pub fn router() -> Router<AppState> {
@@ -34,6 +35,7 @@ pub fn router() -> Router<AppState> {
 
 fn api_routes() -> Router<AppState> {
     Router::new()
+        .route("/theme", get(theme::get))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
         .route(
@@ -71,6 +73,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/media",
             get(admin::media_list).delete(admin::media_delete),
         )
+        .route("/admin/theme", put(theme::put))
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics", get(analytics::dashboard))

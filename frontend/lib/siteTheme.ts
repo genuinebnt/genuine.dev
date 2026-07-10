@@ -1,0 +1,33 @@
+import { API } from "./api";
+import { getToken } from "./auth/session";
+import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
+
+/**
+ * The site default, read from the server. Used by the root layout before first paint,
+ * so every visitor renders the owner's theme rather than the browser's own copy.
+ *
+ * A theme is never worth failing a page render over: if the API is unreachable, serve
+ * the built-in default.
+ */
+export async function fetchSiteTheme(): Promise<SiteTheme> {
+  try {
+    const res = await fetch(`${API}/api/theme`, { cache: "no-store" });
+    if (!res.ok) return SITE_THEME_FALLBACK;
+    return (await res.json()) as SiteTheme;
+  } catch {
+    return SITE_THEME_FALLBACK;
+  }
+}
+
+/** Admin save. Rejects on a non-2xx so the caller can surface the failure. */
+export async function saveSiteTheme(theme: SiteTheme): Promise<void> {
+  const res = await fetch(`${API}/api/admin/theme`, {
+    method: "PUT",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${getToken() ?? ""}`,
+    },
+    body: JSON.stringify(theme),
+  });
+  if (!res.ok) throw new Error(`saving theme → ${res.status}`);
+}

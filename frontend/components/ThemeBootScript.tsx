@@ -1,13 +1,13 @@
 import Script from "next/script";
-import { themeBootScript } from "../lib/theme";
+import { themeBootScript, type SiteTheme } from "../lib/theme";
 
 /** Blocking theme boot — must run before first paint (no flash). */
-export default function ThemeBootScript() {
+export default function ThemeBootScript({ siteTheme }: { siteTheme: SiteTheme }) {
   return (
     <Script
       id="theme-boot"
       strategy="beforeInteractive"
-      dangerouslySetInnerHTML={{ __html: themeBootScript() }}
+      dangerouslySetInnerHTML={{ __html: themeBootScript(siteTheme) }}
     />
   );
 }

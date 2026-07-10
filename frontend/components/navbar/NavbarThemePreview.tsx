@@ -8,6 +8,8 @@ import {
   clearSessionTheme,
   hasSessionTheme,
   isThemeKey,
+  resolveAuto,
+  SITE_THEME_FALLBACK,
   setSessionAccent,
   setSessionTheme,
   type ThemeKey,
@@ -15,15 +17,12 @@ import {
 
 const ACCENT_PRESETS = ["#00d4a4", "#f0703c", "#60a5fa", "#a78bfa", "#ef5350", "#f59e0b"] as const;
 
-/** Effective theme/accent = session override (navbar) → permanent (admin) → default. */
+/** Effective theme/accent = session override (navbar) → site default (database). */
 function readEffectiveTheme(): { theme: ThemeKey; accent: string } {
-  const stored =
-    sessionStorage.getItem(STORAGE.sessionTheme) ?? localStorage.getItem(STORAGE.theme);
-  const theme: ThemeKey = stored && isThemeKey(stored) ? stored : "dark";
-  const accent =
-    sessionStorage.getItem(STORAGE.sessionAccent) ??
-    localStorage.getItem(STORAGE.accent) ??
-    "#00d4a4";
+  const site = window.__siteTheme ?? SITE_THEME_FALLBACK;
+  const stored = sessionStorage.getItem(STORAGE.sessionTheme);
+  const theme: ThemeKey = stored && isThemeKey(stored) ? stored : resolveAuto(site.theme);
+  const accent = sessionStorage.getItem(STORAGE.sessionAccent) ?? site.accent;
   return { theme, accent };
 }
 

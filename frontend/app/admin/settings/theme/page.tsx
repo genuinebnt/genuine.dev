@@ -4,18 +4,18 @@ import { useEffect, useState } from "react";
 import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
 import {
   PAGE_OVERRIDE_DEFS,
-  STORAGE,
   type PageOverride,
   type PageOverrideKey,
   type ThemeKey,
   applyThemeForPath,
   isThemeKey,
   persistSiteTheme,
+  resolveAuto,
+  SITE_THEME_FALLBACK,
   previewAccent,
   previewTheme,
   readPageOverrides,
   themeLabel,
-  writePageOverrides,
   exportThemeBundle,
   importThemeBundle,
   type ThemeBundle,
@@ -95,13 +95,19 @@ type SavedSnapshot = {
   overrides: Partial<Record<PageOverrideKey, PageOverride | null>>;
 };
 
-function readStoredOverridesRaw(): Partial<Record<PageOverrideKey, PageOverride | null>> {
-  try {
-    const raw = localStorage.getItem(STORAGE.pageOverrides);
-    return raw ? (JSON.parse(raw) as Partial<Record<PageOverrideKey, PageOverride | null>>) : {};
-  } catch {
-    return {};
+/**
+ * The draft uses `null` for "this page has no override" (switching off a built-in
+ * default). The server has no nulls: an empty object carries the same meaning, and an
+ * absent key means "fall back to the code default".
+ */
+function toServerOverrides(
+  draft: Partial<Record<PageOverrideKey, PageOverride | null>>,
+): Partial<Record<PageOverrideKey, PageOverride>> {
+  const out: Partial<Record<PageOverrideKey, PageOverride>> = {};
+  for (const [key, value] of Object.entries(draft) as [PageOverrideKey, PageOverride | null][]) {
+    out[key] = value ?? {};
   }
+  return out;
 }
 
 function displayOverride(key: PageOverrideKey, draft: Partial<Record<PageOverrideKey, PageOverride | null>>) {
@@ -120,16 +126,16 @@ export default function ThemeSettingsPage() {
   const [savedSnapshot, setSavedSnapshot] = useState<SavedSnapshot | null>(null);
   const [saved, setSaved] = useState(false);
   const [editingOverride, setEditingOverride] = useState<PageOverrideKey | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
-    const storedTheme = localStorage.getItem(STORAGE.theme) ?? "dark";
-    const storedAccent = localStorage.getItem(STORAGE.accent) ?? "#00d4a4";
-    const overrides = readStoredOverridesRaw();
-    const theme: ThemeKey = isThemeKey(storedTheme) ? storedTheme : "dark";
+    const site = window.__siteTheme ?? SITE_THEME_FALLBACK;
+    const theme: ThemeKey = resolveAuto(site.theme);
+    const overrides = site.page_overrides as Partial<Record<PageOverrideKey, PageOverride | null>>;
     setSelectedTheme(theme);
-    setAccent(storedAccent);
+    setAccent(site.accent);
     setPageDraft(overrides);
-    setSavedSnapshot({ theme, accent: storedAccent, overrides });
+    setSavedSnapshot({ theme, accent: site.accent, overrides });
     // Deliberately no preview on mount: the persisted theme is already applied, and
     // previewing here would visibly switch the theme just by opening this page.
     // Leaving without saving reverts any preview back to what's persisted.
@@ -162,9 +168,15 @@ export default function ThemeSettingsPage() {
     setSaved(false);
   }
 
-  function save() {
-    persistSiteTheme(selectedTheme, accent);
-    writePageOverrides(pageDraft);
+  async function save() {
+    setSaveError(null);
+    try {
+      await persistSiteTheme(selectedTheme, accent, toServerOverrides(pageDraft));
+    } catch (err) {
+      // Leave the preview as-is so the owner can retry without losing their edits.
+      setSaveError(String(err));
+      return;
+    }
     setSavedSnapshot({ theme: selectedTheme, accent, overrides: pageDraft });
     applyThemeForPath(window.location.pathname);
     window.dispatchEvent(new Event("theme-updated"));
@@ -173,11 +185,11 @@ export default function ThemeSettingsPage() {
 
   function discard() {
     if (!savedSnapshot) return;
+    setSaveError(null);
     setSelectedTheme(savedSnapshot.theme);
     setAccent(savedSnapshot.accent);
     setPageDraft(savedSnapshot.overrides);
-    persistSiteTheme(savedSnapshot.theme, savedSnapshot.accent);
-    writePageOverrides(savedSnapshot.overrides);
+    // Nothing was written to the server, so discarding is a pure local revert.
     applyThemePreview(savedSnapshot.theme);
     applyAccentPreview(savedSnapshot.accent);
     applyThemeForPath(window.location.pathname);

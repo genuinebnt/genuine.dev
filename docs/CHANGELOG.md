@@ -6,6 +6,29 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — DB-backed site theme [`master`]
+
+- **The site theme lived in the admin's own `localStorage`**, so the "site default" only
+  ever applied to the browser that set it — every visitor got the built-in default. It
+  now lives in Postgres (`site_settings`, migration 0010), served by a public
+  `GET /api/theme` and written by `PUT /api/admin/theme`.
+- The root layout fetches it server-side and inlines it into the pre-paint boot script,
+  so a visitor's *first* paint uses the owner's theme (no flash, no client-side swap).
+  Precedence: page override → this tab's navbar override → site default → system.
+- **`SiteTheme` validates on the domain side**, because the value is interpolated into an
+  inline `<script>` and into CSS custom properties. A theme must be a shipped palette, an
+  accent must be `#rrggbb`. Tests cover the injection shapes (`</style><script>`,
+  `url(javascript:…)`, named colours, short hex). Verified live: every hostile payload is
+  a 400, not a 500.
+- **New `auto` theme sentinel** so "follow the visitor's system preference" is an explicit,
+  storable choice — otherwise moving the default into the database would have silently
+  dropped `prefers-color-scheme` support for fresh installs. Valid as the site default
+  only; a page override must name a real palette.
+- `page_overrides`: a present-but-empty `{}` means "no override for this page", which is
+  how the owner switches off a built-in default; an absent key falls back to it.
+- Admin theme page saves to the server and only touches the DOM once the write succeeds,
+  so a failed save can't leave the page showing a theme nobody stored.
+
 ## 2026-07-10 — CTF write-ups, media library, liquid-glass chrome [`master`]
 
 - **CTF write-up system.** Challenge facts live in the free-form `ctf` metadata block

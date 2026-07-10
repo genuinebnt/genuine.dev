@@ -6,6 +6,7 @@ import AppChrome from "../components/AppChrome";
 import CommandPalette from "../components/CommandPalette";
 import ThemeRoute from "../components/ThemeRoute";
 import ThemeBootScript from "../components/ThemeBootScript";
+import { fetchSiteTheme } from "../lib/siteTheme";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import Analytics from "../components/Analytics";
@@ -50,11 +51,14 @@ export const viewport: Viewport = {
   ],
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  // Server-rendered so a visitor's first paint uses the owner's theme, not a default
+  // that a client-side effect then swaps out.
+  const siteTheme = await fetchSiteTheme();
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
@@ -65,7 +69,7 @@ export default function RootLayout({
         />
       </head>
       <body>
-        <ThemeBootScript />
+        <ThemeBootScript siteTheme={siteTheme} />
         <ThemeRoute />
         <SiteEnhancements />
         <Nav />

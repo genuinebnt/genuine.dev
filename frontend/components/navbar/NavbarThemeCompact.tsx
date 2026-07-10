@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { STORAGE } from "../../lib/theme";
+import { SITE_THEME_FALLBACK } from "../../lib/theme";
 
 /** Collapsed rail — active accent indicator (full swatches in expanded tray). */
 export function NavbarThemeCompact() {
@@ -10,8 +10,8 @@ export function NavbarThemeCompact() {
   useEffect(() => {
     const sync = () => {
       const css = getComputedStyle(document.documentElement).getPropertyValue("--acc").trim();
-      const stored = localStorage.getItem(STORAGE.accent);
-      setAccent(css || stored || "#00d4a4");
+      const site = window.__siteTheme ?? SITE_THEME_FALLBACK;
+      setAccent(css || site.accent);
     };
     sync();
     window.addEventListener("storage", sync);
