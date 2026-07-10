@@ -3592,7 +3592,10 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
   // `margin-left: auto` + `flex: none` pin the burger to the right edge; a shrinkable
   // logo keeps a long brand from crowding it on narrow phones.
   .nav .mobile-nav { display: flex; align-items: center; flex: none; margin-left: auto; }
-  .nav .logo { min-width: 0; overflow: hidden; }
+  // The logo is a flex item: letting it shrink (min-width:0) collapsed it to zero
+  // width on narrow bars, making the home link untappable. Pin its intrinsic size —
+  // `.nav-spacer` already absorbs the slack.
+  .nav .logo { flex: 0 0 auto; }
 }
 
 @media (max-width: 760px) {
@@ -3605,7 +3608,10 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
   .page { padding-block: 32px 44px; }
   .footer-inner { padding-left: var(--gutter); padding-right: var(--gutter); }
   .footer-news { flex-direction: column; align-items: stretch; }
-  .subscribe { max-width: none; width: 100%; }
+  // `.subscribe` sets `flex: 1 1 240px` for the desktop row. Once `.footer-news`
+  // becomes a column that basis lands on the *vertical* axis, giving the field and
+  // button a 240px-tall flex-basis. Size it by content instead.
+  .subscribe { flex: 0 0 auto; max-width: none; width: 100%; }
   .footer-meta { flex-direction: column; align-items: flex-start; }
 
   .page-header { flex-direction: column; align-items: flex-start; }
