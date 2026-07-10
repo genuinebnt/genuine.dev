@@ -249,8 +249,10 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
       await navigator.clipboard.writeText(code);
       const originalText = btn.innerText;
       btn.innerText = "copied!";
+      btn.classList.add("is-copied");
       setTimeout(() => {
         btn.innerText = originalText;
+        btn.classList.remove("is-copied");
       }, 2000);
     } catch (err) {
       console.error("Failed to copy", err);

@@ -127,6 +127,13 @@ a { color: inherit; }
   .reveal-stagger > *:nth-child(#{$i}) { animation-delay: #{($i - 1) * 0.045}s; }
 }
 
+// Public list rows cascade in rather than all landing at once. The per-row delay is
+// small and stops at the page size, so the last row is never left waiting.
+.post-table--public tbody tr { animation: reveal-up var(--dur-3) var(--ease-out) both; }
+@for $i from 1 through 20 {
+  .post-table--public tbody tr:nth-child(#{$i}) { animation-delay: #{($i - 1) * 0.028}s; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
@@ -331,8 +338,13 @@ body.nav-sheet-open { overflow: hidden; }
   .brand-cursor { display: none; }
 }
 .nav-links { display: flex; gap: 4px; }
-.npill { font-family: var(--mono); font-size: 11px; padding: 5px 13px; border-radius: var(--radius); border: 1px solid transparent; color: var(--muted); text-decoration: none; transition: all 0.15s; }
-.npill:hover { color: var(--text); border-color: var(--border2); }
+.npill {
+  font-family: var(--mono); font-size: 11px; padding: 5px 13px; border-radius: var(--radius);
+  border: 1px solid transparent; color: var(--muted); text-decoration: none;
+  transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+              background var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.npill:hover { color: var(--text); border-color: var(--border2); transform: translateY(-1px); }
 .npill.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
 .nav-spacer { flex: 1; }
 .kbd {
@@ -1279,7 +1291,10 @@ article h1 { margin-bottom: 12px; }
 .code { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin: 18px 0; overflow: hidden; }
 .code .chead { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; border-bottom: 1px solid var(--border); background: var(--surface2); }
 .code .cfile { font-family: var(--mono); font-size: 11px; color: var(--muted); }
-.code .ccopy { font-family: var(--mono); font-size: 10px; color: var(--faint); border: 1px solid var(--border2); border-radius: 5px; padding: 2px 8px; cursor: pointer; background: transparent; }
+.code .ccopy { font-family: var(--mono); font-size: 10px; color: var(--faint); border: 1px solid var(--border2); border-radius: 5px; padding: 2px 8px; cursor: pointer; background: transparent; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
+// Confirming the copy landed: the label turns accent and gives one small pop.
+.code .ccopy.is-copied { color: var(--acc); border-color: var(--acc-border); animation: copy-pop var(--dur-2) var(--ease-spring); }
+@keyframes copy-pop { from { transform: scale(0.9); } to { transform: scale(1); } }
 .code pre { --code-ln-col: 2ch; padding: 14px 0; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.75; margin: 0; border: none; border-radius: 0; white-space: normal; }
 .code .code-line { display: flex; align-items: flex-start; padding: 0 16px; line-height: 1.75; font-size: 12.5px; }
 .code .code-line .ln { flex: 0 0 var(--code-ln-col); text-align: right; padding-right: 14px; color: var(--faint); user-select: none; font-size: 11px; line-height: 1.75; padding-top: 1px; }
@@ -1331,8 +1346,17 @@ article h1 { margin-bottom: 12px; }
 
 /* prevnext */
 .prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 30px 0; }
-.pn-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; cursor: pointer; text-decoration: none; }
-.pn-card:hover { border-color: var(--acc-border); }
+.pn-card {
+  border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px;
+  cursor: pointer; text-decoration: none;
+  transition: border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out),
+              box-shadow var(--dur-2) var(--ease-out);
+}
+.pn-card:hover {
+  border-color: var(--acc-border);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--acc) 45%, transparent);
+}
 .pn-card .dir { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-bottom: 5px; }
 .pn-card .t { font-size: 13px; font-weight: 500; }
 .pn-card.next { text-align: right; }
@@ -1706,8 +1730,18 @@ article h1 { margin-bottom: 12px; }
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--grid-min)), 1fr));
   gap: var(--grid-gap);
 }
-.feat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; display: flex; flex-direction: column; text-decoration: none; color: inherit; transition: border-color 0.15s; }
-.feat-card:hover { border-color: var(--border2); }
+.feat-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  overflow: hidden; cursor: pointer; display: flex; flex-direction: column;
+  text-decoration: none; color: inherit;
+  transition: border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out),
+              box-shadow var(--dur-2) var(--ease-out);
+}
+.feat-card:hover {
+  border-color: var(--acc-border);
+  transform: translateY(-2px);
+  box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--acc) 45%, transparent);
+}
 .feat-card:hover .fc-title { color: var(--acc); }
 .fc-bar { height: 3px; width: 100%; flex-shrink: 0; }
 .feat-card .fc-body { padding: 13px 14px; flex: 1; display: flex; flex-direction: column; }
@@ -2028,9 +2062,10 @@ a.wri-post-row { display: flex; }
   cursor: pointer;
   appearance: none;
   font: inherit;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out),
+              color var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-spring);
 }
-.chip.clickable:hover { border-color: var(--border2); color: var(--text); }
+.chip.clickable:hover { border-color: var(--border2); color: var(--text); transform: translateY(-1px); }
 .chip.clickable.active { border-color: var(--acc); color: var(--acc); background: var(--acc-dim); }
 .chip-count { margin-left: 5px; color: var(--faint); font-size: 9px; }
 .chip.clickable.active .chip-count { color: var(--acc); opacity: 0.7; }
