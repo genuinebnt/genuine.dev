@@ -8,7 +8,6 @@ import { useScrollSpy } from "../hooks/useScrollSpy";
 import { scrollToHashTarget } from "../lib/scrollRoot";
 import { DocInteractive } from "./DocInteractive";
 import { EditButton } from "./EditButton";
-import { RailToggle } from "./ui/RailToggle";
 
 const SKILLS = [
   "Rust",
@@ -36,14 +35,19 @@ export default function AboutDocPage({ doc }: { doc: PostDetail }) {
   return (
     <>
       <div className="about-page">
-        <div className="about-shell" data-rail-shell>
+        <div className="about-shell">
           <aside className="about-sidebar">
-            <RailToggle storageKey="rail-about" label="profile" />
+            {/* Monogram mark rather than an emoji — matches the app icon + mono aesthetic. */}
             <div className="avatar-lg" aria-hidden>
-              🦀
+              <span className="avatar-mark">g.</span>
             </div>
             <h1 className="about-name">{doc.title}</h1>
             <p className="about-tagline">{doc.summary ?? "Systems engineer · Rust · Infosec"}</p>
+
+            <div className="about-status" title="Currently open to interesting problems">
+              <span className="about-status-dot" aria-hidden />
+              open to interesting problems
+            </div>
 
             <div className="about-nav-links">
               <Link href="/now" className="about-link-pill">

@@ -1355,13 +1355,32 @@ article h1 { margin-bottom: 12px; }
 .about-name { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 8px; overflow-wrap: break-word; min-width: 0; }
 .about-tagline { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
 .about-nav-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.about-link-pill { font-family: var(--mono); font-size: var(--panel-rail-label); padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); color: var(--muted); text-decoration: none; }
-.about-link-pill:hover { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
-.about-sidebar .chip { font-size: var(--panel-rail-meta); padding: 3px 10px; }
+.about-link-pill { font-family: var(--mono); font-size: var(--panel-rail-label); padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); color: var(--muted); text-decoration: none; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
+.about-link-pill:hover { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); transform: translateY(-1px); }
+.about-sidebar .chip { font-size: var(--panel-rail-meta); padding: 3px 10px; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
+.about-sidebar .chip:hover { color: var(--text); border-color: var(--border2); }
 .about-sidebar .meta-pill { font-size: var(--panel-rail-label); }
 .about-sidebar .section-label { font-size: var(--panel-rail-section); }
 .about-right { min-width: 0; max-width: var(--read-w); }
-.avatar-lg { width: 96px; height: 96px; border-radius: 14px; background: var(--surface2); border: 1px solid var(--border2); display: flex; align-items: center; justify-content: center; font-size: 42px; margin-bottom: 16px; }
+// Monogram mark: accent ring + soft inner glow, echoing the installed-app icon.
+.avatar-lg {
+  position: relative; width: 96px; height: 96px; border-radius: 18px;
+  background: radial-gradient(120% 120% at 30% 20%, color-mix(in srgb, var(--acc) 14%, transparent), transparent 60%), var(--surface2);
+  border: 1px solid var(--acc-border);
+  display: flex; align-items: center; justify-content: center; margin-bottom: 16px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 8%, transparent), 0 10px 30px rgba(0, 0, 0, 0.28);
+  transition: transform var(--dur-2) var(--ease-spring), box-shadow var(--dur-2) var(--ease-out);
+}
+.avatar-lg:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--acc-border), 0 14px 34px rgba(0, 0, 0, 0.36); }
+.avatar-mark { font-family: var(--mono); font-size: 40px; font-weight: 500; color: var(--acc); letter-spacing: -0.02em; }
+// Live status: a dot that breathes rather than blinks.
+.about-status { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 16px; }
+.about-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent); animation: status-breathe 2.6s var(--ease-out) infinite; }
+@keyframes status-breathe {
+  0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 55%, transparent); }
+  70%  { box-shadow: 0 0 0 6px color-mix(in srgb, var(--green) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 0%, transparent); }
+}
 // A proper timeline: a vertical rail with a dot per entry, year + text to the right.
 .timeline { position: relative; margin: 12px 0; padding-left: 22px; }
 .timeline::before { content: ""; position: absolute; left: 4px; top: 12px; bottom: 12px; width: 1px; background: var(--border); }
