@@ -3896,19 +3896,20 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 
 // `--dd-axis-h` is the x-axis strip (label height + its gap). The bars' plot area, the
 // gridlines and the drag overlay all subtract it, so `bottom: 100%` is exactly the top
-// of the tallest bar rather than 18px above it.
-.dd-chart-zoom-wrap { --dd-axis-h: 18px; position: relative; cursor: crosshair; user-select: none; width: 100%; }
+// of the tallest bar rather than 18px above it. `--dd-axis-w` is the y-axis gutter the
+// tick values live in, kept outside the plot so they never overlap a column.
+// Gutter fits the widest label compactNumber emits (e.g. "112.5k") at 9.5px mono.
+.dd-chart-zoom-wrap { --dd-axis-h: 18px; --dd-axis-w: 44px; padding-left: var(--dd-axis-w); cursor: crosshair; user-select: none; width: 100%; }
+// Drag-to-zoom maps columns against this box, so it must span exactly the bars.
+.dd-chart-body { position: relative; width: 100%; height: 100%; }
 .dd-drag-overlay { position: absolute; top: 0; bottom: var(--dd-axis-h); background: rgba(0,212,164,0.12); border-left: 1px solid var(--acc); border-right: 1px solid var(--acc); pointer-events: none; }
-// Gridlines sit *under* the bars; the value chips sit *over* them so they stay readable
-// where a tall column reaches the right edge. (No padding on the wrapper — that would
-// skew the drag-to-zoom column mapping, which measures the wrapper's width.)
 .dd-chart-grid { position: absolute; inset: 0 0 var(--dd-axis-h) 0; pointer-events: none; }
 .dd-grid-line { position: absolute; left: 0; right: 0; z-index: 0; border-top: 1px dashed color-mix(in srgb, var(--border2) 70%, transparent); }
+// Sits in the gutter to the left of the plot, vertically centred on its own line.
 .dd-grid-tick {
-  position: absolute; right: 2px; top: -1px; z-index: 2; transform: translateY(-50%);
-  padding: 1px 5px; border-radius: 3px;
-  background: color-mix(in srgb, var(--surface) 92%, transparent);
-  font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+  position: absolute; right: calc(100% + 6px); top: -1px; transform: translateY(-50%);
+  font-family: var(--mono); font-size: 9.5px; color: var(--faint);
+  white-space: nowrap; line-height: 1;
 }
 .dd-chart-zoom-wrap .dd-stack-chart { position: relative; z-index: 1; }
 .dd-zoom-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border); border-radius: 100px; padding: 3px 6px 3px 9px; }
@@ -3961,6 +3962,7 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 
 /* Status chart scales to the widget height instead of a fixed 150px */
 .dd-rgl .dd-chart-zoom-wrap { flex: 1; display: flex; min-height: 0; }
+.dd-rgl .dd-chart-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .dd-rgl .dd-stack-chart { flex: 1; height: auto; min-height: 0; }
 
 /* Top-lists keep natural row height but center as a block, so a widget sized a

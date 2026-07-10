@@ -527,13 +527,15 @@ function niceAxisMax(value: number, divisions = 4): number {
 }
 
 function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from: string, to: string) => void }) {
-  const wrapRef = useRef<HTMLDivElement>(null);
+  // Columns are mapped against the plot body, not the wrapper — the wrapper carries the
+  // y-axis gutter, and measuring that would offset every drag-to-zoom selection.
+  const bodyRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
   const maxTotal = Math.max(...series.map((p) => p.total), 1);
   const axisMax = niceAxisMax(maxTotal);
   const step = Math.ceil(series.length / 16);
   const colAt = (clientX: number): number => {
-    const el = wrapRef.current;
+    const el = bodyRef.current;
     if (!el) return 0;
     const rect = el.getBoundingClientRect();
     return Math.min(series.length - 1, Math.max(0, Math.floor(((clientX - rect.left) / rect.width) * series.length)));
@@ -545,12 +547,12 @@ function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from:
   return (
     <div
       className="dd-chart-zoom-wrap"
-      ref={wrapRef}
       onMouseDown={(e) => { e.stopPropagation(); setSel({ a: colAt(e.clientX), b: colAt(e.clientX) }); }}
       onMouseMove={(e) => sel && setSel({ a: sel.a, b: colAt(e.clientX) })}
       onMouseUp={() => { if (sel) { const [lo, hi] = [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)]; if (hi > lo) onZoom(series[lo].iso, series[hi].iso); } setSel(null); }}
       onMouseLeave={() => setSel(null)}
     >
+      <div className="dd-chart-body" ref={bodyRef}>
       {/* Gridlines give the space above the bars a meaning — without a scale a couple
           of spikes make every other column unreadable and the widget look empty. */}
       <div className="dd-chart-grid" aria-hidden>
@@ -573,6 +575,7 @@ function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from:
         ))}
       </div>
       {overlay && <div className="dd-drag-overlay" style={overlay} />}
+      </div>
     </div>
   );
 }
