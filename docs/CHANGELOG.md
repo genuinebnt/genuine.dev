@@ -6,6 +6,23 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Directive AST: one parser, no silent drops [`master`]
+
+`:::` blocks are now parsed into a tree (`infra/directive.rs`) before rendering, rather
+than scanned inline. There were **two** copies of the depth-tracking scanner: the
+top-level preprocessor and `collect_blocks`, used for nested children. The nested one
+carried no line numbers and kept only the child name it was looking for — so a typo like
+`:::car` inside `:::cards` deleted the block *and its content*, with no warning.
+
+- `directive::parse` returns `(Vec<Node>, Vec<Diagnostic>)` and never fails.
+- Nested children carry absolute source lines, so a diagnostic points at the real line.
+- Containers declare the children they accept; anything else is reported, not dropped.
+- A stray closing `:::` is reported instead of being ignored.
+- `render.rs` lost 72 lines and both scanners; renderers now walk the tree.
+
+Verified output-identical: a corpus exercising every directive renders byte-for-byte the
+same HTML as before the refactor (15,677 chars).
+
 ## 2026-07-10 — Directive diagnostics [`master`]
 
 The `:::directive` language had no error path: every parser ended in `.unwrap_or(…)`,

@@ -25,6 +25,7 @@ use syntect::parsing::SyntaxSet;
 use syntect::util::LinesWithEndings;
 
 use crate::app::ports::{Diagnostic, Rendered, Renderer};
+use crate::infra::directive::{self, Block, Node};
 
 pub struct MarkdownRenderer {
     syntax_set: SyntaxSet,
@@ -52,8 +53,8 @@ impl Renderer for MarkdownRenderer {
         // Code fences are highlighted first (so their `filename=`/`highlight=`
         // attributes survive), then `:::` directives, then the markdown body.
         let with_code = self.preprocess_code_blocks(markdown);
-        let mut diagnostics = Vec::new();
-        let preprocessed = preprocess_directives(&with_code, &mut diagnostics);
+        let (nodes, mut diagnostics) = directive::parse(&with_code);
+        let preprocessed = render_nodes(&nodes, &mut diagnostics);
 
         let mut options = Options::default();
         options.extension.table = true;
@@ -76,74 +77,46 @@ impl Renderer for MarkdownRenderer {
 
 // ── Directive preprocessor ────────────────────────────────────────────────────
 
-/// Scan the markdown for `:::name …` fences and replace them with raw HTML.
-/// Everything between `:::name` and the closing `:::` is the fence body.
-///
-/// Malformed input is never fatal — the block still renders, and anything the author
-/// probably didn't mean is reported through `diagnostics`.
-fn preprocess_directives(src: &str, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let mut out = String::with_capacity(src.len());
-    let mut lines = src.lines().enumerate().peekable();
-
-    while let Some((index, line)) = lines.next() {
-        if let Some(rest) = line.trim_start().strip_prefix(":::") {
-            let open_line = index + 1;
-            // rest = "directive-name optional args"
-            let mut parts = rest.splitn(2, ' ');
-            let name = parts.next().unwrap_or("").trim();
-            let arg = parts.next().unwrap_or("").trim();
-
-            // Collect everything until the *matching* closing `:::`. Container
-            // directives (cards, accordion, tabs, …) nest sub-directives, so this
-            // must track depth — a bare `:::` only closes the block at depth 0.
-            let mut body_lines: Vec<&str> = Vec::new();
-            let mut depth = 1usize;
-            while let Some(&(_, l)) = lines.peek() {
-                let trimmed = l.trim();
-                if trimmed == ":::" {
-                    lines.next();
-                    depth -= 1;
-                    if depth == 0 {
-                        break;
-                    }
-                    body_lines.push(l); // keep the nested closer for sub-parsing
-                } else {
-                    if trimmed.starts_with(":::") {
-                        depth += 1;
-                    }
-                    body_lines.push(lines.next().unwrap().1);
-                }
+/// Emit HTML for a parsed document. Text passes through untouched; directives are
+/// rendered from the tree, so nesting is resolved once, by the parser.
+fn render_nodes(nodes: &[Node], diagnostics: &mut Vec<Diagnostic>) -> String {
+    let mut out = String::new();
+    for node in nodes {
+        match node {
+            Node::Text(text) => out.push_str(text),
+            Node::Directive(block) => {
+                out.push_str(&render_directive(block, diagnostics));
+                out.push('\n');
             }
-            // Depth never returned to zero: the block ran to the end of the document,
-            // silently swallowing everything after it.
-            if depth > 0 {
-                diagnostics.push(Diagnostic {
-                    line: open_line,
-                    message: format!(
-                        "`:::{name}` is never closed — it swallows the rest of the document. Add a closing `:::`."
-                    ),
-                });
-            }
-            let body = body_lines.join("\n");
-
-            let html = render_directive(name, arg, &body, open_line, diagnostics);
-            out.push_str(&html);
-            out.push('\n');
-        } else {
-            out.push_str(line);
-            out.push('\n');
         }
     }
     out
 }
 
-fn render_directive(
-    name: &str,
-    arg: &str,
-    body: &str,
-    line: usize,
+/// Render a container's children, reporting any child it doesn't understand.
+fn render_children<F>(
+    block: &Block,
+    child: &str,
     diagnostics: &mut Vec<Diagnostic>,
-) -> String {
+    render_item: F,
+) -> String
+where
+    F: Fn(&str, &str) -> String,
+{
+    block.diagnose_unexpected_children(&[child], diagnostics);
+    block
+        .children_named(child)
+        .map(|c| render_item(&c.arg, &c.body))
+        .collect()
+}
+
+fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let (name, arg, body, line) = (
+        block.name.as_str(),
+        block.arg.as_str(),
+        block.body.as_str(),
+        block.line,
+    );
     match name {
         "aside" => render_aside(arg, body),
         "callout" => render_callout(arg, body),
@@ -152,12 +125,12 @@ fn render_directive(
         "diagram" | "svg" => render_diagram(body),
         "stack" => render_stack(body),
         "section" => format!(r#"<div class="section-label">{}</div>"#, escape_html(arg)),
-        "cards" => render_cards(body),
+        "cards" => render_cards(block, diagnostics),
         "matrix" => render_matrix(body),
-        "accordion" => render_accordion(arg, body),
-        "grid" => render_grid(body),
-        "signals" => render_signals(body),
-        "tabs" => render_tabs(arg, body),
+        "accordion" => render_accordion(block, diagnostics),
+        "grid" => render_grid(block, diagnostics),
+        "signals" => render_signals(block, diagnostics),
+        "tabs" => render_tabs(block, diagnostics),
         "timeline" => render_timeline(body, line, diagnostics),
         "uses-section" => render_uses_section(arg, body),
         "now-status" => render_now_status(body),
@@ -309,8 +282,8 @@ fn render_stack(body: &str) -> String {
 
 /// `:::cards` — service / bounded-context card grid.
 /// Inner body may contain `:::card color "Name" "Owns" "tags..."` sub-directives.
-fn render_cards(body: &str) -> String {
-    let inner = preprocess_sub_directives(body, "card", render_card_item);
+fn render_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let inner = render_children(block, "card", diagnostics, render_card_item);
     format!(r#"<div class="service-grid">{inner}</div>"#)
 }
 
@@ -361,7 +334,8 @@ fn render_matrix(body: &str) -> String {
 }
 
 /// `:::accordion 1 "Phase title" "subtitle"`
-fn render_accordion(arg: &str, body: &str) -> String {
+fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let arg = block.arg.as_str();
     // arg = `1 "Phase title" "subtitle"`
     let mut parts = arg.splitn(4, '"');
     let num_raw = parts.next().unwrap_or("").trim();
@@ -370,7 +344,7 @@ fn render_accordion(arg: &str, body: &str) -> String {
     let subtitle = parts.next().unwrap_or("").trim().trim_matches('"');
     let num: u32 = num_raw.parse().unwrap_or(0);
 
-    let inner = preprocess_sub_directives(body, "decision", render_decision_item);
+    let inner = render_children(block, "decision", diagnostics, render_decision_item);
     // Interactivity (toggling `.open`) is attached client-side by `DocInteractive`.
     format!(
         r#"<div class="phase"><div class="phase-header"><div class="phase-num">{num:02}</div><div><div class="phase-title">{title}</div><div class="phase-sub">{subtitle}</div></div></div><div class="phase-body"><div class="decision-grid">{inner}</div></div></div>"#
@@ -385,8 +359,8 @@ fn render_decision_item(arg: &str, body: &str) -> String {
 }
 
 /// `:::grid` — infra / coverage grid.
-fn render_grid(body: &str) -> String {
-    let inner = preprocess_sub_directives(body, "gitem", render_grid_item);
+fn render_grid(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let inner = render_children(block, "gitem", diagnostics, render_grid_item);
     format!(r#"<div class="coverage-grid">{inner}</div>"#)
 }
 
@@ -398,8 +372,8 @@ fn render_grid_item(arg: &str, body: &str) -> String {
 }
 
 /// `:::signals` — design-decision signals grid.
-fn render_signals(body: &str) -> String {
-    let inner = preprocess_sub_directives(body, "signal", render_signal_item);
+fn render_signals(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let inner = render_children(block, "signal", diagnostics, render_signal_item);
     format!(r#"<div class="decision-grid">{inner}</div>"#)
 }
 
@@ -409,18 +383,19 @@ fn render_signal_item(arg: &str, body: &str) -> String {
 
 /// `:::tabs` — engineering-depth tabs with concept-card panels.
 /// Inner body: `:::tab "Label" … :::` blocks, each containing concept cards.
-fn render_tabs(_default_tab: &str, body: &str) -> String {
+fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     let mut buttons = String::new();
     let mut panels = String::new();
 
+    block.diagnose_unexpected_children(&["tab"], diagnostics);
     // Tab switching is wired client-side by `DocInteractive` (index-based), so the
     // buttons carry no inline handler.
-    for (i, (label_arg, tab_body)) in collect_blocks(body, "tab").iter().enumerate() {
-        let label = label_arg.trim().trim_matches('"');
+    for (i, tab) in block.children_named("tab").enumerate() {
+        let label = tab.arg.trim().trim_matches('"');
         let id = slug_id(label);
         let active = if i == 0 { " active" } else { "" };
         buttons.push_str(&format!(r#"<button class="tab{active}">{label}</button>"#));
-        let cards = preprocess_sub_directives(tab_body, "concept", render_concept_card);
+        let cards = render_children(tab, "concept", diagnostics, render_concept_card);
         panels.push_str(&format!(
             r#"<div class="tab-panel{active}" id="tab-{id}"><div class="concept-grid">{cards}</div></div>"#
         ));
@@ -681,55 +656,6 @@ fn render_featured_slot(slot: &str, arg: &str, default_label: &str) -> String {
 }
 
 // ── Sub-directive helper ──────────────────────────────────────────────────────
-
-/// Render each `:::name arg … :::` sub-block found in `src` via `render_fn`.
-fn preprocess_sub_directives<F>(src: &str, name: &str, render_fn: F) -> String
-where
-    F: Fn(&str, &str) -> String,
-{
-    collect_blocks(src, name)
-        .iter()
-        .map(|(arg, body)| render_fn(arg, body))
-        .collect()
-}
-
-/// Collect every top-level `:::name arg … :::` block in `src` as `(arg, body)`.
-/// Depth-aware, so a block's body may itself contain nested directives.
-fn collect_blocks(src: &str, name: &str) -> Vec<(String, String)> {
-    let open_bare = format!(":::{name}");
-    let open_prefixed = format!(":::{name} ");
-    let mut out = Vec::new();
-    let mut lines = src.lines().peekable();
-
-    while let Some(line) = lines.next() {
-        let trimmed = line.trim_start();
-        if trimmed != open_bare && !trimmed.starts_with(&open_prefixed) {
-            continue;
-        }
-        let arg = trimmed[open_bare.len()..].trim().to_owned();
-
-        let mut body_lines: Vec<&str> = Vec::new();
-        let mut depth = 1usize;
-        while let Some(&l) = lines.peek() {
-            let lt = l.trim();
-            if lt == ":::" {
-                lines.next();
-                depth -= 1;
-                if depth == 0 {
-                    break;
-                }
-                body_lines.push(l);
-            } else {
-                if lt.starts_with(":::") {
-                    depth += 1;
-                }
-                body_lines.push(lines.next().unwrap());
-            }
-        }
-        out.push((arg, body_lines.join("\n")));
-    }
-    out
-}
 
 // ── Fenced code blocks (syntect) ──────────────────────────────────────────────
 
@@ -1225,6 +1151,42 @@ mod diagnostic_tests {
         assert_eq!(diagnostics.len(), 1);
         assert_eq!(diagnostics[0].line, 3);
         assert!(diagnostics[0].message.contains("never closed"));
+    }
+
+    #[test]
+    fn an_unexpected_child_is_reported_instead_of_vanishing() {
+        // The old nested collector kept only the child name it was looking for, so a
+        // typo deleted the block and its content with no warning at all.
+        let diagnostics = diagnose(":::cards\n:::car \"Typo\"\ngone\n:::\n:::\n");
+        assert_eq!(diagnostics.len(), 1);
+        assert_eq!(diagnostics[0].line, 2);
+        assert!(
+            diagnostics[0]
+                .message
+                .contains("not valid inside `:::cards`")
+        );
+    }
+
+    #[test]
+    fn a_nested_child_reports_its_absolute_line() {
+        let diagnostics = diagnose("pad\npad\npad\n:::cards\n:::gitem wrong\nx\n:::\n:::\n");
+        assert_eq!(diagnostics[0].line, 5, "not relative to the parent block");
+    }
+
+    #[test]
+    fn a_stray_closing_fence_is_reported() {
+        let diagnostics = diagnose("text\n:::\nmore\n");
+        assert_eq!(diagnostics.len(), 1);
+        assert!(diagnostics[0].message.contains("stray closing"));
+    }
+
+    #[test]
+    fn containers_still_render_their_valid_children() {
+        let out =
+            MarkdownRenderer::new().render(":::cards\n:::card blue \"A\" \"B\"\n- tag\n:::\n:::\n");
+        assert!(out.html.contains("service-grid"), "{}", out.html);
+        assert!(out.html.contains("A"), "{}", out.html);
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
     }
 
     #[test]

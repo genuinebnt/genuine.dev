@@ -58,7 +58,7 @@ flowchart LR
     end
     subgraph outbound [outbound adapters]
         repo[ContentRepository → sqlx]
-        render[Renderer → comrak + syntect]
+        render[Renderer → directive parser + comrak + syntect]
         auth[auth → argon2 + JWT]
         mailer[Mailer → email provider]
         storage[StorageBackend → local disk]
@@ -97,7 +97,7 @@ sequenceDiagram
     Owner->>SPA: write + Save (React admin)
     SPA->>API: POST /api/admin/docs (Bearer JWT)
     API->>Renderer: render(markdown)
-    Renderer-->>API: body_html + reading_min
+    Renderer-->>API: body_html + reading_min + diagnostics
     API->>ContentRepository: upsert(document)
     ContentRepository->>Postgres: INSERT / UPDATE
     API-->>SPA: 204 No Content
