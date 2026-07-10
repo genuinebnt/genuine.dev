@@ -31,6 +31,7 @@ import {
   publishChecks,
   type EditorDiag,
 } from "../lib/editorDiagnostics";
+import { blockAtLine, type LocatedBlock } from "../lib/editor/blockLocator";
 import { publicDocPath } from "../lib/cmsPages";
 import { lineCount, readingMinutes, wordCount } from "../lib/readingStats";
 import {
@@ -259,9 +260,49 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     if (diag.headingText) jumpToHeading(diag.headingText);
   }
 
+  /**
+   * Select the nth `directive`/`codeBlock` node whose source matches `block`.
+   * The document has no line numbers, so blocks are matched by their own source text;
+   * `occurrence` keeps repeated blocks (two `:::home-divider`s) distinguishable.
+   */
+  function jumpToBlock(block: LocatedBlock): boolean {
+    const ed = editorRef.current;
+    if (!ed) return false;
+
+    let seen = 0;
+    let target: number | null = null;
+    ed.state.doc.descendants((node, pos) => {
+      if (target != null) return false;
+      const matches =
+        block.kind === "directive"
+          ? node.type.name === "directive" &&
+            String(node.attrs.source ?? "").trim() === block.source.trim()
+          : node.type.name === "codeBlock" && node.textContent.trim() === block.source.trim();
+      if (matches) {
+        if (seen === block.occurrence) target = pos;
+        seen += 1;
+      }
+      return true;
+    });
+
+    if (target == null) return false;
+    ed.chain().focus().setNodeSelection(target).scrollIntoView().run();
+    return true;
+  }
+
+  /**
+   * Jump to a markdown line. Headings are matched by text; anything inside a directive
+   * or code fence resolves to that block. Previously only headings were handled, so
+   * clicking a block in the outline silently did nothing.
+   */
   function jumpToLine(lineNum: number) {
     const heading = headings.find((h) => h.lineNum === lineNum);
-    if (heading) jumpToHeading(heading.text);
+    if (heading) {
+      jumpToHeading(heading.text);
+      return;
+    }
+    const block = blockAtLine(currentBody(), lineNum);
+    if (block) jumpToBlock(block);
   }
 
   function openTab(nextSlug: string) {
@@ -664,12 +705,15 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               {renderDiags.length > 0 && !previewError && (
                 <div className="render-diags" role="status">
                   {renderDiags.map((diag, i) => (
-                    // Not clickable: the rich editor has no line→position mapping, and a
-                    // button that silently does nothing is worse than plain text.
-                    <div key={`${diag.line}-${i}`} className="render-diag">
+                    <button
+                      key={`${diag.line}-${i}`}
+                      type="button"
+                      className="render-diag"
+                      onClick={() => jumpToLine(diag.line)}
+                    >
                       <span className="rd-line">line {diag.line}</span>
                       {diag.message}
-                    </div>
+                    </button>
                   ))}
                 </div>
               )}

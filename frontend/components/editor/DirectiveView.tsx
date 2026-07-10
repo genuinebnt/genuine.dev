@@ -20,7 +20,7 @@ import {
 const CALLOUT_ACCENTS: Record<string, string> = {
   note: "var(--muted)",
   info: "var(--blue)",
-  tip: "var(--acc)",
+  tip: "var(--teal)",
   warn: "var(--warn)",
   danger: "var(--red)",
   success: "var(--green)",

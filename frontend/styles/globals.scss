@@ -1384,8 +1384,11 @@ article h1 { margin-bottom: 12px; }
 /* Color families (base = warn). Each recolors the accent border + title. */
 .callout-info { border-color: var(--blue); background: var(--blue-bg); }
 .callout-info .ctitle { color: var(--blue); }
-.callout-tip { border-color: var(--acc); background: var(--acc-bg); }
-.callout-tip .ctitle { color: var(--acc); }
+// `tip` is a semantic variant like info/warn/danger, so it uses the stable teal token.
+// `--acc` is overridden per topic, which made a tip callout render orange on a systems
+// post while the editor — which sets no topic — drew it teal.
+.callout-tip { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 7%, transparent); }
+.callout-tip .ctitle { color: var(--teal); }
 .callout-success { border-color: var(--green); background: var(--green-bg); }
 .callout-success .ctitle { color: var(--green); }
 .callout-danger { border-color: var(--red); background: var(--red-bg); }
@@ -1757,7 +1760,7 @@ article h1 { margin-bottom: 12px; }
 .tt-variant:hover { border-color: var(--muted); }
 .tt-variant.active { color: var(--text); border-width: 1px; }
 .tt-variant.callout-info.active { border-color: var(--blue); background: var(--blue-bg); color: var(--blue); }
-.tt-variant.callout-tip.active { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); }
+.tt-variant.callout-tip.active { border-color: var(--teal); background: color-mix(in srgb, var(--teal) 9%, transparent); color: var(--teal); }
 .tt-variant.callout-warn.active { border-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
 .tt-variant.callout-success.active { border-color: var(--green); background: var(--green-bg); color: var(--green); }
 .tt-variant.callout-danger.active { border-color: var(--red); background: var(--red-bg); color: var(--red); }
@@ -4294,8 +4297,10 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 // Warnings, never errors: the block rendered, it just probably isn't what was meant.
 .render-diags { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--warn) 7%, transparent); }
 .render-diag {
-  display: flex; align-items: baseline; gap: 8px;
-  padding: 4px 6px; border-radius: 4px;
+  display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left;
+  padding: 4px 6px; border: 0; border-radius: 4px; background: none; cursor: pointer;
   font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text);
+  transition: background var(--dur-1) var(--ease-out);
 }
+.render-diag:hover { background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .rd-line { flex: none; color: var(--warn); }
