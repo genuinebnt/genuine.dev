@@ -6,6 +6,30 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Analytics chart correctness + scale-proof tag row [`master`]
+
+- **Status chart y-axis fixed.** Bars were sized against the full chart box while the
+  gridlines were inset by the x-label strip, so the tallest bar broke through the top
+  line that named its value. Bars now live in a `.dd-stack-plot` area; the plot, the
+  gridlines and the drag overlay all derive from one `--dd-axis-h` token.
+- **Bars scale to a rounded axis maximum** (`niceAxisMax`) instead of the raw max, so
+  the tallest column no longer runs into the top gridline. The gridline *step* is what
+  gets rounded, so a max of 1001 yields a 1200 axis rather than wasting half the chart
+  at 2000.
+- **Y-axis ticks moved into a left gutter** (`--dd-axis-w`); they were pinned to the
+  right edge where the last column covered them. Drag-to-zoom now measures a dedicated
+  `.dd-chart-body` so the gutter can't offset the selection.
+- **Heatmap carries raw counts.** `Heatmap` gained a `counts: Vec<Vec<i64>>` beside the
+  0..4 `rows` levels — the widget could shade a cell but never say what it meant. Cells
+  now show real visit counts, the peak cell is outlined, and a summary line states the
+  busiest slot, peak hour and window total. Tests pin the Postgres `dow=0` (Sunday) →
+  last-row remap and counts/levels agreement.
+- **New-vs-returning** leads with the returning rate and renders a real empty state.
+- **Tag rows are bounded.** The blog tag filter listed every tag alphabetically forever;
+  it now ranks by post count, shows 12, and collapses the tail behind `+N more` (an
+  active tag from the tail stays pinned). Extracted as `components/ui/TagChipRow.tsx`
+  once a third caller wanted it.
+
 ## 2026-07-08 — Post likes + prev/next polish [branch `feat/engagement-extras`]
 
 - Anonymous per-visitor **like** on posts. Backend: `reactions` table (migration
