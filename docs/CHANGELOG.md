@@ -6,6 +6,25 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — One grammar for directive arguments [`master`]
+
+Each directive parsed its own argument line — `splitn(3, '"')`, `splitn(4, '"')`,
+`nth(3)`, `rsplit_once(' ')` — with slightly different rules, no error reporting, and at
+least one silently wrong result. `infra/directive/args.rs` now defines the grammar once:
+a whitespace-separated sequence of bare **words** and `"quoted strings"` that may contain
+spaces. Renderers ask for `word(0)` / `quoted(1)` / `rest(1)` instead of slicing.
+
+- **`:::uses-section #f0703c Security and bug bounty`** rendered a section titled
+  "bounty" with the colour `#f0703c Security and bug`, because `rsplit_once(' ')` splits
+  at the *last* space. Fixed — and the `/uses` page has exactly that heading.
+- **A quoted title containing a variant keyword** (`:::callout "info about caching"`) is
+  now a title, not the `info` variant. The old prefix split could not tell them apart.
+- **An unterminated quote** is reported (`unterminated quote in \`blue "Gateway\``) and
+  the block still renders.
+
+The surface syntax is unchanged, so existing posts keep working: verified byte-identical
+HTML against the corpus covering every directive.
+
 ## 2026-07-10 — Diagnostics name their block; sidebar warnings jump [`master`]
 
 - **Sidebar diagnostics were inert.** `jumpToDiag` only acted on the few checks carrying a

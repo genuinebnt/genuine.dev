@@ -25,7 +25,7 @@ use syntect::parsing::SyntaxSet;
 use syntect::util::LinesWithEndings;
 
 use crate::app::ports::{Diagnostic, Rendered, Renderer};
-use crate::infra::directive::{self, Block, Node};
+use crate::infra::directive::{self, Args, Block, Node};
 
 pub struct MarkdownRenderer {
     syntax_set: SyntaxSet,
@@ -108,12 +108,13 @@ fn render_children<F>(
     render_item: F,
 ) -> String
 where
-    F: Fn(&str, &str) -> String,
+    F: Fn(&Block, &mut Vec<Diagnostic>) -> String,
 {
     block.diagnose_unexpected_children(&[child], diagnostics);
-    block
-        .children_named(child)
-        .map(|c| render_item(&c.arg, &c.body))
+    let children: Vec<&Block> = block.children_named(child).collect();
+    children
+        .into_iter()
+        .map(|c| render_item(c, diagnostics))
         .collect()
 }
 
@@ -125,8 +126,8 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         block.line,
     );
     match name {
-        "aside" => render_aside(arg, body),
-        "callout" => render_callout(arg, body),
+        "aside" => render_aside(block, diagnostics),
+        "callout" => render_callout(block, diagnostics),
         "quote" => render_quote(arg, body),
         "details" => render_details(arg, body),
         "diagram" | "svg" => render_diagram(body),
@@ -139,7 +140,7 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         "signals" => render_signals(block, diagnostics),
         "tabs" => render_tabs(block, diagnostics),
         "timeline" => render_timeline(body, line, diagnostics),
-        "uses-section" => render_uses_section(arg, body),
+        "uses-section" => render_uses_section(block, diagnostics),
         "now-status" => render_now_status(body),
         "now-progress" => render_now_progress(body),
         "now-chips" => render_now_chips(body),
@@ -179,11 +180,15 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
 
 /// `:::aside 🦀 "Ferris' hot tip"`
 /// Renders the character aside used for personality callouts.
-fn render_aside(arg: &str, body: &str) -> String {
-    // arg = `🦀 "Title"` — split on first space
-    let (emoji, title) = arg.split_once(' ').unwrap_or(("🦀", "Ferris' hot tip"));
-    let title = title.trim_matches('"');
-    let escaped_body = escape_html(body);
+fn render_aside(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let emoji = args.word(0).unwrap_or("🦀");
+    let title = match args.quoted(1) {
+        Some(quoted) => quoted.to_owned(),
+        None if args.len() > 1 => args.rest(1),
+        None => "Ferris' hot tip".to_owned(),
+    };
+    let escaped_body = escape_html(&block.body);
     format!(
         r#"<div class="aside"><div class="avatar">{emoji}</div><div><div class="who">{title}</div><div class="say">{escaped_body}</div></div></div>"#
     )
@@ -192,23 +197,26 @@ fn render_aside(arg: &str, body: &str) -> String {
 /// `:::callout "Gotcha"` or, with a color family, `:::callout info "Heads up"`.
 /// A leading variant keyword picks the accent colour (the only signal — no icon,
 /// no label); absent → `warn` (the historical amber look).
-fn render_callout(arg: &str, body: &str) -> String {
+fn render_callout(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     const VARIANTS: [&str; 6] = ["note", "info", "tip", "warn", "danger", "success"];
-    let arg = arg.trim();
-    let (variant, rest) = match arg.split_once(' ') {
-        Some((first, tail)) if VARIANTS.contains(&first) => (first, tail.trim()),
-        _ if VARIANTS.contains(&arg) => (arg, ""),
-        _ => ("warn", arg),
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+
+    // A leading variant keyword picks the accent; anything else is part of the title.
+    let variant = args
+        .word(0)
+        .filter(|w| VARIANTS.contains(w))
+        .unwrap_or("warn");
+    let skip = usize::from(args.word(0).is_some_and(|w| VARIANTS.contains(&w)));
+
+    // The title is the first quoted argument; a legacy leading icon token is ignored.
+    let title = match (0..args.len()).find_map(|i| args.quoted(i)) {
+        Some(quoted) => quoted.to_owned(),
+        None => args.rest(skip),
     };
-    // Title is the quoted remainder; tolerate a legacy leading icon token before it.
-    let title = match rest.find('"') {
-        Some(i) => rest[i..].trim_matches('"'),
-        None => rest,
-    };
-    let escaped_body = escape_html(body);
+    let escaped_body = escape_html(&block.body);
     format!(
         r#"<div class="callout callout-{variant}"><div class="ctitle">{title}</div><p>{escaped_body}</p></div>"#,
-        title = escape_html(title),
+        title = escape_html(&title),
     )
 }
 
@@ -294,17 +302,13 @@ fn render_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     format!(r#"<div class="service-grid">{inner}</div>"#)
 }
 
-fn render_card_item(arg: &str, body: &str) -> String {
-    // arg = `color "Name" "Owns"`
-    let mut parts = arg.splitn(3, '"');
-    let color = parts.next().unwrap_or("").trim();
-    let name = parts.next().unwrap_or("").trim();
-    let _ = parts.next(); // closing quote separator
-    let owns = {
-        // Anything after the second quoted section is owns
-        let mut p2 = arg.splitn(5, '"');
-        p2.nth(3).unwrap_or("").trim().to_owned()
-    };
+fn render_card_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    // `color "Name" "Owns"`
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let color = args.word(0).unwrap_or_default();
+    let name = args.quoted(1).unwrap_or_default();
+    let owns = args.quoted(2).unwrap_or_default();
+    let body = &block.body;
     // Tags from body: one per line starting with `-`
     let tags: String = body
         .lines()
@@ -342,14 +346,11 @@ fn render_matrix(body: &str) -> String {
 
 /// `:::accordion 1 "Phase title" "subtitle"`
 fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let arg = block.arg.as_str();
-    // arg = `1 "Phase title" "subtitle"`
-    let mut parts = arg.splitn(4, '"');
-    let num_raw = parts.next().unwrap_or("").trim();
-    let title = parts.next().unwrap_or("Phase").trim();
-    let _ = parts.next();
-    let subtitle = parts.next().unwrap_or("").trim().trim_matches('"');
-    let num: u32 = num_raw.parse().unwrap_or(0);
+    // `1 "Phase title" "subtitle"`
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let num: u32 = args.word(0).and_then(|w| w.parse().ok()).unwrap_or(0);
+    let title = args.quoted(1).unwrap_or("Phase");
+    let subtitle = args.quoted(2).unwrap_or_default();
 
     let inner = render_children(block, "decision", diagnostics, render_decision_item);
     // Interactivity (toggling `.open`) is attached client-side by `DocInteractive`.
@@ -358,8 +359,11 @@ fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
     )
 }
 
-fn render_decision_item(arg: &str, body: &str) -> String {
-    let escaped_body = escape_html(body);
+/// `:::decision Title` / `:::signal Title` — the argument is free text, not structured,
+/// so it is used verbatim rather than tokenised.
+fn render_decision_item(block: &Block, _diagnostics: &mut Vec<Diagnostic>) -> String {
+    let arg = block.arg.as_str();
+    let escaped_body = escape_html(&block.body);
     format!(
         r#"<div class="decision"><div class="decision-title">{arg}</div><p>{escaped_body}</p></div>"#
     )
@@ -371,8 +375,10 @@ fn render_grid(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     format!(r#"<div class="coverage-grid">{inner}</div>"#)
 }
 
-fn render_grid_item(arg: &str, body: &str) -> String {
-    let escaped_body = escape_html(body);
+/// `:::gitem Service name` — free text argument.
+fn render_grid_item(block: &Block, _diagnostics: &mut Vec<Diagnostic>) -> String {
+    let arg = block.arg.as_str();
+    let escaped_body = escape_html(&block.body);
     format!(
         r#"<div class="cov-item"><div class="cov-service">{arg}</div><div class="cov-impl">{escaped_body}</div></div>"#
     )
@@ -384,8 +390,8 @@ fn render_signals(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     format!(r#"<div class="decision-grid">{inner}</div>"#)
 }
 
-fn render_signal_item(arg: &str, body: &str) -> String {
-    render_decision_item(arg, body)
+fn render_signal_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    render_decision_item(block, diagnostics)
 }
 
 /// `:::tabs` — engineering-depth tabs with concept-card panels.
@@ -397,8 +403,10 @@ fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     block.diagnose_unexpected_children(&["tab"], diagnostics);
     // Tab switching is wired client-side by `DocInteractive` (index-based), so the
     // buttons carry no inline handler.
-    for (i, tab) in block.children_named("tab").enumerate() {
-        let label = tab.arg.trim().trim_matches('"');
+    let tabs: Vec<&Block> = block.children_named("tab").collect();
+    for (i, tab) in tabs.into_iter().enumerate() {
+        let tab_args = Args::parse(&tab.arg, tab.line, diagnostics);
+        let label = tab_args.text(0);
         let id = slug_id(label);
         let active = if i == 0 { " active" } else { "" };
         buttons.push_str(&format!(r#"<button class="tab{active}">{label}</button>"#));
@@ -411,11 +419,12 @@ fn render_tabs(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     format!(r#"<div class="tabs-wrap"><div class="tabs">{buttons}</div>{panels}</div>"#)
 }
 
-fn render_concept_card(arg: &str, body: &str) -> String {
-    // arg = `domain "Card name"`
-    let mut parts = arg.splitn(3, '"');
-    let domain = parts.next().unwrap_or("").trim();
-    let card_name = parts.next().unwrap_or(arg).trim();
+fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    // `domain "Card name"`
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let domain = args.word(0).unwrap_or_default();
+    let card_name = args.quoted(1).unwrap_or(&block.arg);
+    let body = &block.body;
     let escaped_body = escape_html(body);
     format!(
         r#"<div class="concept-card"><span class="concept-domain {domain}">{domain}</span><div class="concept-name">{card_name}</div><div class="concept-desc">{escaped_body}</div></div>"#
@@ -483,10 +492,17 @@ fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnosti
 
 /// `:::uses-section #f0703c Languages` — gear list for `/uses`.
 /// Body lines: `Name | Description | frequency-tag`
-fn render_uses_section(arg: &str, body: &str) -> String {
-    let (color, title) = arg.rsplit_once(' ').unwrap_or(("var(--acc)", arg));
-    let color = color.trim();
-    let title = title.trim();
+fn render_uses_section(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    // `#f0703c Security and bug bounty` — a colour, then the title as free text.
+    // `rsplit_once(' ')` used to title this section "bounty".
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let (color, title) = match args.len() {
+        0 => ("var(--acc)".to_owned(), String::new()),
+        1 => ("var(--acc)".to_owned(), args.text(0).to_owned()),
+        _ => (args.text(0).to_owned(), args.rest(1)),
+    };
+    let (color, title) = (color.as_str(), title.as_str());
+    let body = &block.body;
     let id = slug_id(title);
     let mut items = String::new();
     for line in body.lines() {
@@ -1220,6 +1236,37 @@ mod diagnostic_tests {
             diagnostics[0].line, authored_line,
             "line drifted past the code fence"
         );
+    }
+
+    #[test]
+    fn uses_section_keeps_a_multi_word_title() {
+        // `rsplit_once(' ')` titled this section "bounty" and made the colour
+        // "#f0703c Security and bug".
+        let out = MarkdownRenderer::new()
+            .render(":::uses-section #f0703c Security and bug bounty\nBurp | proxy | daily\n:::\n");
+        assert!(
+            out.html.contains(">Security and bug bounty</h2>"),
+            "{}",
+            out.html
+        );
+        assert!(out.html.contains("background:#f0703c"), "{}", out.html);
+    }
+
+    #[test]
+    fn an_unterminated_quote_is_reported_and_the_block_still_renders() {
+        let out = MarkdownRenderer::new().render(":::cards\n:::card blue \"Gateway\nx\n:::\n:::\n");
+        assert_eq!(out.diagnostics.len(), 1);
+        assert!(out.diagnostics[0].message.contains("unterminated quote"));
+        assert!(out.html.contains("Gateway"), "{}", out.html);
+    }
+
+    #[test]
+    fn a_quoted_title_may_contain_the_variant_keyword() {
+        // "info" inside quotes is a title, not a variant — the old prefix split
+        // could not tell the difference.
+        let out = MarkdownRenderer::new().render(":::callout \"info about caching\"\nbody\n:::\n");
+        assert!(out.html.contains("callout-warn"), "{}", out.html);
+        assert!(out.html.contains("info about caching"), "{}", out.html);
     }
 
     #[test]

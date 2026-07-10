@@ -8,6 +8,10 @@
 //! The parser never fails. A malformed document still yields a tree — the problems come
 //! back as [`Diagnostic`]s alongside it, so the author sees them in the editor preview.
 
+pub mod args;
+
+pub use args::Args;
+
 use crate::app::ports::Diagnostic;
 
 /// A `:::name arg` block: its raw inner text plus any directives nested inside it.
