@@ -3889,6 +3889,19 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 
 .dd-chart-zoom-wrap { position: relative; cursor: crosshair; user-select: none; width: 100%; }
 .dd-drag-overlay { position: absolute; top: 0; bottom: 18px; background: rgba(0,212,164,0.12); border-left: 1px solid var(--acc); border-right: 1px solid var(--acc); pointer-events: none; }
+// Y-axis gridlines. Inset by the x-label row so `bottom: 0%` sits on the baseline.
+// Y-axis gridlines sit *under* the bars; the value chips sit *over* them so they stay
+// readable where a tall column reaches the right edge. (No padding on the wrapper —
+// that would skew the drag-to-zoom column mapping, which measures the wrapper's width.)
+.dd-chart-grid { position: absolute; inset: 0 0 18px 0; pointer-events: none; }
+.dd-grid-line { position: absolute; left: 0; right: 0; z-index: 0; border-top: 1px dashed color-mix(in srgb, var(--border2) 70%, transparent); }
+.dd-grid-tick {
+  position: absolute; right: 2px; top: -1px; z-index: 2; transform: translateY(-50%);
+  padding: 1px 5px; border-radius: 3px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  font-family: var(--mono); font-size: 9.5px; color: var(--muted);
+}
+.dd-chart-zoom-wrap .dd-stack-chart { position: relative; z-index: 1; }
 .dd-zoom-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border); border-radius: 100px; padding: 3px 6px 3px 9px; }
 .dd-zoom-chip-x { cursor: pointer; opacity: .75; }
 .dd-zoom-chip-x:hover { opacity: 1; }

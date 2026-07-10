@@ -500,6 +500,14 @@ function Spark({ values, tone }: { values: number[]; tone: string }) {
   return (<div className={`dd-spark ${tone}`}>{values.map((v, i) => (<div key={i} style={{ height: `${Math.max(6, (v / max) * 100)}%` }} />))}</div>);
 }
 
+/** Axis ticks stay legible in a narrow widget: 1200 -> "1.2k". */
+function compactNumber(value: number): string {
+  const n = Math.round(value);
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(/\.0$/, "")}M`;
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(/\.0$/, "")}k`;
+  return String(n);
+}
+
 function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from: string, to: string) => void }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
@@ -524,6 +532,15 @@ function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from:
       onMouseUp={() => { if (sel) { const [lo, hi] = [Math.min(sel.a, sel.b), Math.max(sel.a, sel.b)]; if (hi > lo) onZoom(series[lo].iso, series[hi].iso); } setSel(null); }}
       onMouseLeave={() => setSel(null)}
     >
+      {/* Gridlines give the space above the bars a meaning — without a scale a couple
+          of spikes make every other column unreadable and the widget look empty. */}
+      <div className="dd-chart-grid" aria-hidden>
+        {[1, 0.75, 0.5, 0.25].map((t) => (
+          <div className="dd-grid-line" key={t} style={{ bottom: `${t * 100}%` }}>
+            <span className="dd-grid-tick">{compactNumber(maxTotal * t)}</span>
+          </div>
+        ))}
+      </div>
       <div className="dd-stack-chart">
         {series.map((p, i) => (
           <div className="dd-stack-col-wrap" key={i}>
