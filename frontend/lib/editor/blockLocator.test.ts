@@ -18,10 +18,18 @@ describe("topLevelBlocks", () => {
     expect(blocks[0].endLine).toBe(5);
   });
 
-  it("numbers repeated identical blocks so they can be told apart", () => {
+  it("numbers repeated blocks of the same directive so they can be told apart", () => {
     const md = ":::home-divider\n:::\n\n:::home-divider\n:::\n";
     const blocks = topLevelBlocks(md);
     expect(blocks.map((b) => b.occurrence)).toEqual([0, 1]);
+  });
+
+  it("counts occurrence per directive name, not per exact source", () => {
+    // The editor stores a re-serialized copy of a directive, so two callouts with
+    // different bodies are still the 1st and 2nd callout.
+    const md = ':::callout "A"\none\n:::\n\n:::callout "B"\ntwo\n:::\n';
+    const blocks = topLevelBlocks(md);
+    expect(blocks.map((b) => [b.name, b.occurrence])).toEqual([["callout", 0], ["callout", 1]]);
   });
 
   it("captures a code fence's inner text", () => {

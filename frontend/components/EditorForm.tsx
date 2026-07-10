@@ -31,7 +31,7 @@ import {
   publishChecks,
   type EditorDiag,
 } from "../lib/editorDiagnostics";
-import { blockAtLine, type LocatedBlock } from "../lib/editor/blockLocator";
+import { blockAtLine, blockLabel, type LocatedBlock } from "../lib/editor/blockLocator";
 import { publicDocPath } from "../lib/cmsPages";
 import { lineCount, readingMinutes, wordCount } from "../lib/readingStats";
 import {
@@ -110,7 +110,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const prevSelRef = useRef<InspectorType | null>(null);
   const [showPreview, setShowPreview] = useState(false);
   const [previewHtml, setPreviewHtml] = useState("");
-  const [renderDiags, setRenderDiags] = useState<RenderDiagnostic[]>([]);
+  const [renderDiags, setRenderDiags] = useState<(RenderDiagnostic & { label: string })[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [previewError, setPreviewError] = useState<string | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
@@ -257,6 +257,12 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   function jumpToDiag(diag: EditorDiag) {
     setShowPublishModal(false);
     setSideTab("diag");
+    // Prefer the line: it names the exact block. `headingText` only locates the section
+    // the problem sits in, and is the fallback for diagnostics with no line at all.
+    if (diag.lineNum) {
+      jumpToLine(diag.lineNum);
+      return;
+    }
     if (diag.headingText) jumpToHeading(diag.headingText);
   }
 
@@ -273,11 +279,12 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     let target: number | null = null;
     ed.state.doc.descendants((node, pos) => {
       if (target != null) return false;
+      // Match on the directive's *name*, not its source text: the editor holds a
+      // re-serialized copy, which need not be byte-identical to the markdown.
       const matches =
         block.kind === "directive"
-          ? node.type.name === "directive" &&
-            String(node.attrs.source ?? "").trim() === block.source.trim()
-          : node.type.name === "codeBlock" && node.textContent.trim() === block.source.trim();
+          ? node.type.name === "directive" && String(node.attrs.name ?? "") === block.name
+          : node.type.name === "codeBlock";
       if (matches) {
         if (seen === block.occurrence) target = pos;
         seen += 1;
@@ -545,7 +552,14 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
       adminPreview(markdown)
         .then(({ html, diagnostics }) => {
           setPreviewHtml(html);
-          setRenderDiags(diagnostics);
+          // Resolve each line against the markdown that produced it: the editor has no
+          // lines to show, so a diagnostic names the block it lives in.
+          setRenderDiags(
+            diagnostics.map((diag) => {
+              const block = blockAtLine(markdown, diag.line);
+              return { ...diag, label: block ? blockLabel(block) : "in the text" };
+            }),
+          );
           setPreviewError(null);
         })
         .catch(() => setPreviewError("Preview failed — check login and API."))
@@ -711,7 +725,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
                       className="render-diag"
                       onClick={() => jumpToLine(diag.line)}
                     >
-                      <span className="rd-line">line {diag.line}</span>
+                      <span className="rd-line">{diag.label}</span>
                       {diag.message}
                     </button>
                   ))}

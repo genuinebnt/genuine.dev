@@ -4304,3 +4304,6 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 }
 .render-diag:hover { background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .rd-line { flex: none; color: var(--warn); }
+
+.diag-jumpable { cursor: pointer; transition: background var(--dur-1) var(--ease-out); }
+.diag-jumpable:hover { background: color-mix(in srgb, var(--acc) 8%, transparent); }

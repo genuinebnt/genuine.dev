@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Diagnostics name their block; sidebar warnings jump [`master`]
+
+- **Sidebar diagnostics were inert.** `jumpToDiag` only acted on the few checks carrying a
+  `headingText`, and the row itself was never clickable — only an optional "fix" button was.
+  Rows with a location are now clickable (and keyboard-operable), and a line is preferred
+  over a heading because it names the exact block.
+- **`jumpToBlock` matched directives by exact source text**, which silently failed whenever
+  the editor's re-serialized copy differed from the markdown by a byte. It matches on the
+  directive's name + occurrence now.
+- **No line-number gutter.** A markdown line number is meaningless in a rich-text editor:
+  line 1 is followed by line 3 (the blank separator), and consecutive empty paragraphs have
+  no source line at all, so they collide. Rather than ship a misleading gutter, preview
+  diagnostics now name the block they refer to (`:::timeline`, `a code block`) and clicking
+  one selects that block.
+
 ## 2026-07-10 — Diagnostic line numbers were off by every code fence [`master`]
 
 Directives are parsed *after* fenced code is replaced by highlighted HTML, which collapses
