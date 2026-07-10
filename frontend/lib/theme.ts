@@ -2,6 +2,7 @@ import { saveSiteTheme } from "./siteTheme";
 
 export const THEME_PRESETS = [
   "dark", "light", "midnight", "sepia", "matrix", "nord", "gruvbox", "dracula", "rose",
+  "nord-light", "gruvbox-light", "dracula-light", "rose-light",
 ] as const;
 export type ThemeKey = (typeof THEME_PRESETS)[number];
 
@@ -87,6 +88,10 @@ const THEME_LABELS: Record<ThemeKey, string> = {
   gruvbox: "Gruvbox",
   dracula: "Dracula",
   rose: "Rosé Pine",
+  "nord-light": "Nord Light",
+  "gruvbox-light": "Gruvbox Light",
+  "dracula-light": "Dracula (Alucard)",
+  "rose-light": "Rosé Pine Dawn",
 };
 
 export function themeLabel(key: ThemeKey): string {

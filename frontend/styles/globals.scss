@@ -16,6 +16,11 @@ $themes: (
   gruvbox: (bg:#282828, surface:#32302f, surface2:#3c3836, border:#504945, border2:#665c54, text:#ebdbb2, muted:#a89984, faint:#7c6f64, acc:#fabd2f, blue:#83a598, purple:#d3869b, pink:#fb4934, green:#b8bb26, warn:#fe8019),
   dracula: (bg:#282a36, surface:#343746, surface2:#3f4256, border:#44475a, border2:#565a72, text:#f8f8f2, muted:#a6a8bd, faint:#6272a4, acc:#bd93f9, blue:#8be9fd, purple:#bd93f9, pink:#ff79c6, green:#50fa7b, warn:#ffb86c),
   rose: (bg:#191724, surface:#1f1d2e, surface2:#26233a, border:#403d52, border2:#524f67, text:#e0def4, muted:#908caa, faint:#6e6a86, acc:#ebbcba, blue:#9ccfd8, purple:#c4a7e7, pink:#eb6f92, green:#9ccfd8, warn:#f6c177),
+  // Light variants of the four new themes (their official light palettes).
+  nord-light: (bg:#eceff4, surface:#e5e9f0, surface2:#d8dee9, border:#c2cad8, border2:#aab6cc, text:#2e3440, muted:#4c566a, faint:#7b88a1, acc:#5e81ac, blue:#81a1c1, purple:#b48ead, pink:#bf616a, green:#a3be8c, warn:#d08770),
+  gruvbox-light: (bg:#fbf1c7, surface:#f2e5bc, surface2:#ebdbb2, border:#d5c4a1, border2:#bdae93, text:#3c3836, muted:#665c54, faint:#928374, acc:#b57614, blue:#076678, purple:#8f3f71, pink:#9d0006, green:#79740e, warn:#af3a03),
+  dracula-light: (bg:#f5f5ee, surface:#ffffff, surface2:#eaeaea, border:#dcdcdc, border2:#c4c4c4, text:#1f1f1f, muted:#565658, faint:#8a8a8d, acc:#644ac9, blue:#036a96, purple:#644ac9, pink:#a3144d, green:#14710a, warn:#a34d14),
+  rose-light: (bg:#faf4ed, surface:#fffaf3, surface2:#f2e9e1, border:#dfdad9, border2:#cecacd, text:#575279, muted:#797593, faint:#9893a5, acc:#d7827e, blue:#286983, purple:#907aa9, pink:#b4637a, green:#56949f, warn:#ea9d34),
 );
 $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d4, ctf:#ef5350, systems:#9270e0, compilers:#e0a92e);
 
@@ -119,7 +124,8 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
 :root, [data-theme="dark"], [data-theme="midnight"], [data-theme="matrix"],
 [data-theme="nord"], [data-theme="gruvbox"], [data-theme="dracula"], [data-theme="rose"] { color-scheme: dark; }
-[data-theme="light"], [data-theme="sepia"] { color-scheme: light; }
+[data-theme="light"], [data-theme="sepia"],
+[data-theme="nord-light"], [data-theme="gruvbox-light"], [data-theme="dracula-light"], [data-theme="rose-light"] { color-scheme: light; }
 @each $name, $acc in $topics {
   [data-topic="#{$name}"] {
     --acc: #{$acc};

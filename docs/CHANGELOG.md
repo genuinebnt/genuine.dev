@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Light variants of the four new themes [`master`]
+
+Nord, Gruvbox, Dracula and Rosé Pine gained their official light palettes (Snow Storm,
+Gruvbox light, Alucard, Dawn) — nine themes → thirteen. Wired through the same five
+places: `$themes`, the `color-scheme: light` list, backend `THEME_KEYS`, `THEME_PRESETS`
+/`THEME_LABELS`, and the settings swatches. Verified in-browser: each renders a light
+background with its own accent and applies `color-scheme: light`, and the backend
+accepts every new key while rejecting a bogus one.
+
 ## 2026-07-10 — Four more themes + per-theme accent [`master`]
 
 - **Added Nord, Gruvbox, Dracula and Rosé Pine** (five themes → nine), wired through every
