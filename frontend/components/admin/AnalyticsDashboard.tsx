@@ -544,8 +544,10 @@ function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from:
       <div className="dd-stack-chart">
         {series.map((p, i) => (
           <div className="dd-stack-col-wrap" key={i}>
-            <div className="dd-stack-col" style={{ height: `${(p.total / maxTotal) * 100}%` }} title={`${p.label}: ${p.total} reqs`}>
-              {p.total > 0 && ([["s5xx", p.s5], ["s4xx", p.s4], ["s3xx", p.s3], ["s2xx", p.s2]] as const).map(([cls, val]) => val > 0 && <div key={cls} className={`dd-stack-seg ${cls}`} style={{ height: `${(val / p.total) * 100}%`, minHeight: "2px" }} />)}
+            <div className="dd-stack-plot">
+              <div className="dd-stack-col" style={{ height: `${(p.total / maxTotal) * 100}%` }} title={`${p.label}: ${p.total} reqs`}>
+                {p.total > 0 && ([["s5xx", p.s5], ["s4xx", p.s4], ["s3xx", p.s3], ["s2xx", p.s2]] as const).map(([cls, val]) => val > 0 && <div key={cls} className={`dd-stack-seg ${cls}`} style={{ height: `${(val / p.total) * 100}%`, minHeight: "2px" }} />)}
+              </div>
             </div>
             <span className="dd-stack-label">{i % step === 0 ? p.label : " "}</span>
           </div>

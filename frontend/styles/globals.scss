@@ -2026,6 +2026,9 @@ a.wri-post-row { display: flex; }
 }
 .chip.clickable:hover { border-color: var(--border2); color: var(--text); }
 .chip.clickable.active { border-color: var(--acc); color: var(--acc); background: var(--acc-dim); }
+.chip-count { margin-left: 5px; color: var(--faint); font-size: 9px; }
+.chip.clickable.active .chip-count { color: var(--acc); opacity: 0.7; }
+.chip-more { color: var(--muted); border-style: dashed; }
 .pt-tag.clickable {
   cursor: pointer;
   font: inherit;
@@ -3786,15 +3789,19 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .dd-spark.warn div { background: rgba(245,158,11,.4); }
 .dd-spark.green div { background: rgba(52,211,153,.35); }
 
+// Bars and gridlines must measure against the same box, or the tallest bar overshoots
+// the top line. `--dd-axis-h` is the x-axis strip both of them subtract: the label's
+// own height plus the gap above it.
 .dd-stack-chart { display: flex; align-items: flex-end; gap: 5px; height: 150px; width: 100%; }
-.dd-stack-col-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 6px; min-width: 0; }
+.dd-stack-col-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
+.dd-stack-plot { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .dd-stack-col { width: 100%; max-width: 26px; display: flex; flex-direction: column-reverse; border-radius: 2px 2px 0 0; overflow: hidden; cursor: pointer; }
 .dd-stack-seg { width: 100%; }
 .dd-stack-seg.s2xx { background: var(--green); }
 .dd-stack-seg.s3xx { background: var(--blue); }
 .dd-stack-seg.s4xx { background: var(--warn); }
 .dd-stack-seg.s5xx { background: var(--red); }
-.dd-stack-label { font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; overflow: hidden; max-width: 100%; }
+.dd-stack-label { flex: 0 0 auto; height: 12px; line-height: 12px; margin-top: 6px; font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; overflow: hidden; max-width: 100%; }
 .dd-leg { display: flex; gap: 14px; padding: 10px 0 0; flex-wrap: wrap; }
 .dd-leg-item { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--faint); }
 .dd-leg-dot { width: 7px; height: 7px; border-radius: 2px; }
@@ -3887,13 +3894,15 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .dd-addw-reset { font-family: var(--mono); font-size: 10px; color: var(--faint); padding: 8px 4px 2px; margin-top: 6px; border-top: 1px solid var(--border); cursor: pointer; }
 .dd-addw-reset:hover { color: var(--muted); }
 
-.dd-chart-zoom-wrap { position: relative; cursor: crosshair; user-select: none; width: 100%; }
-.dd-drag-overlay { position: absolute; top: 0; bottom: 18px; background: rgba(0,212,164,0.12); border-left: 1px solid var(--acc); border-right: 1px solid var(--acc); pointer-events: none; }
-// Y-axis gridlines. Inset by the x-label row so `bottom: 0%` sits on the baseline.
-// Y-axis gridlines sit *under* the bars; the value chips sit *over* them so they stay
-// readable where a tall column reaches the right edge. (No padding on the wrapper —
-// that would skew the drag-to-zoom column mapping, which measures the wrapper's width.)
-.dd-chart-grid { position: absolute; inset: 0 0 18px 0; pointer-events: none; }
+// `--dd-axis-h` is the x-axis strip (label height + its gap). The bars' plot area, the
+// gridlines and the drag overlay all subtract it, so `bottom: 100%` is exactly the top
+// of the tallest bar rather than 18px above it.
+.dd-chart-zoom-wrap { --dd-axis-h: 18px; position: relative; cursor: crosshair; user-select: none; width: 100%; }
+.dd-drag-overlay { position: absolute; top: 0; bottom: var(--dd-axis-h); background: rgba(0,212,164,0.12); border-left: 1px solid var(--acc); border-right: 1px solid var(--acc); pointer-events: none; }
+// Gridlines sit *under* the bars; the value chips sit *over* them so they stay readable
+// where a tall column reaches the right edge. (No padding on the wrapper — that would
+// skew the drag-to-zoom column mapping, which measures the wrapper's width.)
+.dd-chart-grid { position: absolute; inset: 0 0 var(--dd-axis-h) 0; pointer-events: none; }
 .dd-grid-line { position: absolute; left: 0; right: 0; z-index: 0; border-top: 1px dashed color-mix(in srgb, var(--border2) 70%, transparent); }
 .dd-grid-tick {
   position: absolute; right: 2px; top: -1px; z-index: 2; transform: translateY(-50%);

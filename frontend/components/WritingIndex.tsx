@@ -37,6 +37,9 @@ function isNew(dateStr: string | null): boolean {
   }
 }
 
+/** Tags shown before the row collapses behind a "show all" toggle. */
+const TAG_LIMIT = 12;
+
 interface Props {
   initialPosts: PostItem[];
 }
@@ -50,14 +53,31 @@ export default function WritingIndex({ initialPosts }: Props) {
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
+  const [showAllTags, setShowAllTags] = useState(false);
 
+  // Ranked by how many posts use them, so the row stays useful as the tag list grows;
+  // ties fall back to alphabetical for a stable order.
   const allTags = useMemo(() => {
-    const tags = new Set<string>();
+    const counts = new Map<string, number>();
     initialPosts.forEach((p) => {
-      (p.metadata?.tags as string[] | undefined)?.forEach((t) => tags.add(t));
+      (p.metadata?.tags as string[] | undefined)?.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1));
     });
-    return Array.from(tags).sort();
+    return [...counts.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([tag, count]) => ({ tag, count }));
   }, [initialPosts]);
+
+  // Only the top slice is shown until asked; an active tag from the tail stays visible
+  // so the current filter never disappears from the row.
+  const visibleTags = useMemo(() => {
+    if (showAllTags || allTags.length <= TAG_LIMIT) return allTags;
+    const head = allTags.slice(0, TAG_LIMIT);
+    if (activeTag && !head.some((t) => t.tag === activeTag)) {
+      const active = allTags.find((t) => t.tag === activeTag);
+      if (active) return [...head, active];
+    }
+    return head;
+  }, [allTags, showAllTags, activeTag]);
 
   const topicCounts = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -198,7 +218,7 @@ export default function WritingIndex({ initialPosts }: Props) {
 
         {allTags.length > 0 && (
           <div className="admin-filter-row">
-            {allTags.map((tag) => (
+            {visibleTags.map(({ tag, count }) => (
               <button
                 key={tag}
                 type="button"
@@ -206,8 +226,19 @@ export default function WritingIndex({ initialPosts }: Props) {
                 onClick={() => setActiveTag(activeTag === tag ? null : tag)}
               >
                 {tag}
+                <span className="chip-count">{count}</span>
               </button>
             ))}
+            {allTags.length > TAG_LIMIT && (
+              <button
+                type="button"
+                className="chip clickable chip-more"
+                aria-expanded={showAllTags}
+                onClick={() => setShowAllTags((v) => !v)}
+              >
+                {showAllTags ? "show less" : `+${allTags.length - TAG_LIMIT} more`}
+              </button>
+            )}
           </div>
         )}
 
