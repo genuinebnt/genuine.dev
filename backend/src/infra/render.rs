@@ -152,9 +152,10 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         "eyebrow" => format!(r#"<div class="eyebrow">{}</div>"#, escape_html(arg)),
         "meta-pills" => render_meta_pills(body),
         "hero" => render_hero(block, diagnostics),
-        "rainbow" => render_rainbow(),
+        "rainbow" => render_rainbow(block, diagnostics),
         "signal-list" => render_signal_list(block, diagnostics),
         "comm-table" => render_comm_table(block, diagnostics),
+        "footer-links" => render_footer_links(body),
         "home-divider" => render_home_divider(),
         "featured-articles" => render_featured_slot("articles", arg, "featured articles"),
         "featured-projects" => render_featured_slot("projects", arg, "selected projects"),
@@ -236,20 +237,55 @@ fn accent_highlight(title: &str) -> String {
     out
 }
 
-/// `:::rainbow` — the five-band portfolio divider.
-fn render_rainbow() -> String {
-    const COLORS: [&str; 5] = [
+/// `:::rainbow` — the five-band portfolio divider. Colours may be overridden:
+/// `:::rainbow var(--acc) var(--blue) var(--purple) var(--warn) var(--faint)`.
+fn render_rainbow(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    const DEFAULT: [&str; 5] = [
         "var(--warn)",
         "var(--purple)",
         "var(--blue)",
         "var(--acc)",
         "var(--faint)",
     ];
-    let bands: String = COLORS
+    let args = Args::parse(&block.arg, block.line, diagnostics);
+    let colors: Vec<String> = if args.is_empty() {
+        DEFAULT.iter().map(|c| (*c).to_owned()).collect()
+    } else {
+        (0..args.len()).map(|i| args.text(i).to_owned()).collect()
+    };
+    let bands: String = colors
         .iter()
-        .map(|c| format!(r#"<div style="background:{c}"></div>"#))
+        .map(|c| format!(r#"<div style="background:{}"></div>"#, escape_html(c)))
         .collect();
     format!(r#"<div class="divider5 portfolio-rainbow">{bands}</div>"#)
+}
+
+/// `:::footer-links` — one link per line: `Label | /href`. An absolute URL opens in a
+/// new tab, matching `PortfolioFooterLinks`.
+fn render_footer_links(body: &str) -> String {
+    let mut links = String::new();
+    for line in body.lines() {
+        let line = line.trim();
+        if line.is_empty() {
+            continue;
+        }
+        let Some((label, href)) = line.split_once('|') else {
+            continue;
+        };
+        let (label, href) = (label.trim(), href.trim());
+        let external = href.starts_with("http://") || href.starts_with("https://");
+        let rel = if external {
+            r#" target="_blank" rel="noopener noreferrer""#
+        } else {
+            ""
+        };
+        links.push_str(&format!(
+            r#"<a href="{}"{rel} class="btn">{}</a>"#,
+            escape_html(href),
+            escape_html(label)
+        ));
+    }
+    format!(r#"<div class="portfolio-footer-links">{links}</div>"#)
 }
 
 /// `:::signal-list` containing `:::sig tag class` blocks — the portfolio's tagged
@@ -1560,5 +1596,35 @@ mod accordion_open_tests {
             "{}",
             out.html
         );
+    }
+}
+
+#[cfg(test)]
+mod portfolio_extra_tests {
+    use super::MarkdownRenderer;
+    use crate::app::ports::Renderer;
+
+    fn html(md: &str) -> String {
+        MarkdownRenderer::new().render(md).html
+    }
+
+    #[test]
+    fn rainbow_accepts_custom_colours() {
+        let out = html(":::rainbow var(--acc) var(--blue)\n:::\n");
+        assert_eq!(out.matches("<div style=\"background:").count(), 2, "{out}");
+        assert!(out.contains("background:var(--acc)"), "{out}");
+    }
+
+    #[test]
+    fn footer_links_open_absolute_urls_in_a_new_tab() {
+        let out = html(
+            ":::footer-links\n← All projects | /projects\nGitHub → | https://github.com/x\n:::\n",
+        );
+        assert!(out.contains(r#"<a href="/projects" class="btn">"#), "{out}");
+        assert!(
+            out.contains(r#"target="_blank" rel="noopener noreferrer""#),
+            "{out}"
+        );
+        assert_eq!(out.matches("class=\"btn\"").count(), 2, "{out}");
     }
 }

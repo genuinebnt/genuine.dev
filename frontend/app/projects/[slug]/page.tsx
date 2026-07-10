@@ -16,5 +16,6 @@ export default async function Project({
 
   const doc = await getDoc("projects", slug);
   if (!doc) notFound();
-  return <DocArticle doc={doc} />;
+  // Projects have no post TOC rail; a converted case study brings its own hero.
+  return <DocArticle doc={doc} meta={false} />;
 }

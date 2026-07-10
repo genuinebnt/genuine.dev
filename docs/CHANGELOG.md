@@ -6,6 +6,29 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-10 — Portfolio case studies are CMS documents [`master`]
+
+All three case studies (`notiq`, `db-labs`, `genuine-dev`) are now editable drafts, and
+the hand-built `app/projects/<slug>/page.tsx` files are gone. Publishing a project makes
+it live; that is now the *only* thing that does.
+
+- `[slug]` no longer redirects to a static page (`PORTFOLIO_ROUTES` deleted) and renders
+  projects with `meta={false}` — it never did, so a CMS project got the post layout with
+  a TOC rail.
+- `DocArticle` puts a doc whose body contains `:::hero` in the wide `.portfolio-page`
+  shell and suppresses its own `<h1>`, since the hero carries the title.
+- **Removed the WIP slug list.** Project visibility was gated *both* by publication status
+  and by a hardcoded `WIP_PROJECT_SLUGS` set — publishing a case study would have left it
+  hidden in production. Status is the single source of truth.
+- **`\:::` escapes a fence.** A concept description on the genuine.dev page literally
+  begins ":::mermaid and :::math emit placeholder nodes", which opened a directive and
+  swallowed the rest of the document. Prose that starts like a fence can now say so.
+- `:::rainbow` accepts custom colours; `:::footer-links` renders the case-study footer.
+
+Each conversion was verified against its live page before the page was deleted: identical
+counts for every content class, and identical SVG node counts (notiq 168 `<text>`,
+db-labs 38, genuine-dev 61). All three are `status=draft`, so nothing is public yet.
+
 ## 2026-07-10 — Portfolio blocks as directives; NotiQ editable [`master`]
 
 Audited every hand-built portfolio block against its directive. Five already matched

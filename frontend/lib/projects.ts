@@ -1,15 +1,9 @@
-/** Portfolio slugs with rich static case-study pages. */
+/** Slugs whose case studies get the wide portfolio treatment (accent bar, WIP gating). */
 export const PORTFOLIO_SLUGS = ["notiq", "genuine-dev", "db-labs"] as const;
 
 export type PortfolioSlug = (typeof PORTFOLIO_SLUGS)[number];
 
 export type ProjectStatus = "complete" | "wip";
-
-const PORTFOLIO_ROUTES: Record<PortfolioSlug, string> = {
-  notiq: "/projects/notiq",
-  "genuine-dev": "/projects/genuine-dev",
-  "db-labs": "/projects/db-labs",
-};
 
 const PROJECT_ACCENTS: Record<PortfolioSlug, string> = {
   notiq: "var(--acc)",
@@ -21,19 +15,14 @@ const LEGACY_REDIRECTS: Record<string, string> = {
   "genuine-folio": "/projects/genuine-dev",
 };
 
-/** Case-study href — portfolio slugs map to static pages. */
+/** Case-study href. Every project is a CMS document now. */
 export function projectCaseStudyHref(slug: string): string {
-  if (slug in PORTFOLIO_ROUTES) {
-    return PORTFOLIO_ROUTES[slug as PortfolioSlug];
-  }
   return `/projects/${slug}`;
 }
 
-/** Redirect target for legacy or portfolio slugs; null when slug should use CMS fallback. */
+/** Redirect target for legacy slugs; null when the slug is served from the CMS. */
 export function portfolioRedirectPath(slug: string): string | null {
-  if (slug in LEGACY_REDIRECTS) return LEGACY_REDIRECTS[slug];
-  if (slug in PORTFOLIO_ROUTES) return PORTFOLIO_ROUTES[slug as PortfolioSlug];
-  return null;
+  return LEGACY_REDIRECTS[slug] ?? null;
 }
 
 export function isPortfolioPage(slug: string): slug is PortfolioSlug {

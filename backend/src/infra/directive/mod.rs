@@ -86,6 +86,16 @@ fn parse_nodes(
         let (line_no, raw) = lines[*cursor];
         let trimmed = raw.trim();
 
+        // `\:::` escapes a line that merely *starts* like a fence — prose such as
+        // "\:::mermaid and \:::math emit placeholder nodes" would otherwise open a block
+        // and swallow the rest of the document.
+        if trimmed.starts_with("\\:::") {
+            text.push_str(&unescape_fence(raw));
+            text.push('\n');
+            *cursor += 1;
+            continue;
+        }
+
         if trimmed == ":::" {
             *cursor += 1;
             if parent.is_some() {
@@ -153,7 +163,7 @@ fn parse_block(
     let body_end = closing_fence_excluded(lines, *cursor);
     let body = lines[body_start..body_end]
         .iter()
-        .map(|(_, l)| *l)
+        .map(|(_, l)| unescape_fence(l))
         .collect::<Vec<_>>()
         .join("\n");
 
@@ -179,6 +189,14 @@ fn closing_fence_excluded(lines: &[(usize, &str)], cursor: usize) -> usize {
             .get(cursor - 1)
             .is_some_and(|(_, l)| l.trim() == ":::");
     if closed { cursor - 1 } else { cursor }
+}
+
+/// Turn a leading `\:::` back into a literal `:::`. Indentation is preserved.
+fn unescape_fence(line: &str) -> String {
+    match line.trim_start().starts_with("\\:::") {
+        true => line.replacen("\\:::", ":::", 1),
+        false => line.to_owned(),
+    }
 }
 
 fn flush(text: &mut String, nodes: &mut Vec<Node>) {
@@ -262,6 +280,34 @@ mod tests {
                 .message
                 .contains("`:::car` is not valid inside `:::cards`")
         );
+    }
+
+    #[test]
+    fn an_escaped_fence_is_prose_not_a_block() {
+        // A concept description on the genuine.dev page literally begins
+        // ":::mermaid and :::math emit placeholder nodes" — unescaped, it opened a
+        // directive and swallowed the rest of the document.
+        let (nodes, diagnostics) = parse("intro\n\\:::mermaid and \\:::math are directives\n");
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
+        assert_eq!(nodes.len(), 1);
+        match &nodes[0] {
+            Node::Text(t) => {
+                assert!(
+                    t.contains(":::mermaid and \\:::math"),
+                    "only the leading fence unescapes: {t:?}"
+                );
+                assert!(!t.contains("\\:::mermaid"));
+            }
+            other => panic!("expected text, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn an_escaped_fence_inside_a_body_survives_as_literal_text() {
+        let (blocks, diagnostics) =
+            blocks(":::callout \"T\"\n\\:::mermaid renders a diagram\n:::\n");
+        assert!(diagnostics.is_empty(), "{diagnostics:?}");
+        assert_eq!(blocks[0].body, ":::mermaid renders a diagram");
     }
 
     #[test]

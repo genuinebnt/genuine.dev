@@ -67,18 +67,22 @@ export default function DocArticle({
   const indexLabel = isProject ? "Back to projects" : "Back to articles";
 
   if (!meta) {
-    // Solo layout for CMS-backed project pages (no post TOC sidebar).
+    // A `:::hero` block carries its own title and wants the wide portfolio shell, so a
+    // converted case study renders exactly like the hand-built page it replaced.
+    const isPortfolio = doc.body_html.includes('class="portfolio-hero"');
     return (
       <>
         <ReadingProgress targetId="reading-target" />
-        <div className="article-solo">
+        <div className={isPortfolio ? "portfolio-page" : "article-solo"}>
           <article id="reading-target" className="article">
           {series && (
             <SeriesBanner series={series} prev={doc.series_prev} next={doc.series_next} />
           )}
-          <h1 className="art-h1" style={{ fontSize: "32px", lineHeight: 1.15, marginBottom: "16px" }}>
-            {doc.title}
-          </h1>
+          {!isPortfolio && (
+            <h1 className="art-h1" style={{ fontSize: "32px", lineHeight: 1.15, marginBottom: "16px" }}>
+              {doc.title}
+            </h1>
+          )}
           {ctf && <CtfBanner ctf={ctf} />}
           <div className="prose" dangerouslySetInnerHTML={{ __html: doc.body_html }} />
         </article>
