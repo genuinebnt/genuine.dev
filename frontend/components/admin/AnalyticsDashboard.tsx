@@ -508,10 +508,29 @@ function compactNumber(value: number): string {
   return String(n);
 }
 
+/**
+ * Round an axis maximum up to a whole number of "nice" gridline steps. Scaling bars to
+ * the raw maximum makes the tallest bar touch the top gridline and read as clipped;
+ * rounding up leaves headroom and gives the four ticks round values. Rounding the *step*
+ * (rather than the max itself) avoids wasting half the chart when the max is just over a
+ * power of ten — 1001 becomes 1200, not 2000.
+ */
+function niceAxisMax(value: number, divisions = 4): number {
+  if (value <= 0) return 1;
+  const rough = value / divisions;
+  const magnitude = 10 ** Math.floor(Math.log10(rough));
+  const normalized = rough / magnitude;
+  const nice = normalized < 1.5 ? 1 : normalized < 3 ? 2 : normalized < 7 ? 5 : 10;
+  // Request counts are integers, so never step in fractions.
+  const step = Math.max(1, nice * magnitude);
+  return Math.ceil(value / step) * step;
+}
+
 function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from: string, to: string) => void }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const [sel, setSel] = useState<{ a: number; b: number } | null>(null);
   const maxTotal = Math.max(...series.map((p) => p.total), 1);
+  const axisMax = niceAxisMax(maxTotal);
   const step = Math.ceil(series.length / 16);
   const colAt = (clientX: number): number => {
     const el = wrapRef.current;
@@ -537,7 +556,7 @@ function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from:
       <div className="dd-chart-grid" aria-hidden>
         {[1, 0.75, 0.5, 0.25].map((t) => (
           <div className="dd-grid-line" key={t} style={{ bottom: `${t * 100}%` }}>
-            <span className="dd-grid-tick">{compactNumber(maxTotal * t)}</span>
+            <span className="dd-grid-tick">{compactNumber(axisMax * t)}</span>
           </div>
         ))}
       </div>
@@ -545,7 +564,7 @@ function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from:
         {series.map((p, i) => (
           <div className="dd-stack-col-wrap" key={i}>
             <div className="dd-stack-plot">
-              <div className="dd-stack-col" style={{ height: `${(p.total / maxTotal) * 100}%` }} title={`${p.label}: ${p.total} reqs`}>
+              <div className="dd-stack-col" style={{ height: `${(p.total / axisMax) * 100}%` }} title={`${p.label}: ${p.total} reqs`}>
                 {p.total > 0 && ([["s5xx", p.s5], ["s4xx", p.s4], ["s3xx", p.s3], ["s2xx", p.s2]] as const).map(([cls, val]) => val > 0 && <div key={cls} className={`dd-stack-seg ${cls}`} style={{ height: `${(val / p.total) * 100}%`, minHeight: "2px" }} />)}
               </div>
             </div>
