@@ -174,6 +174,7 @@ export default function WritingIndex({ initialPosts }: Props) {
         <PageHeader
           eyebrow="Articles"
           title="All posts"
+          accent="var(--blue)"
           action={
             <div className="admin-toolbar">
               <div className="searchbar">

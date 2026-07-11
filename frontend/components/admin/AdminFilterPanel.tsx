@@ -31,10 +31,12 @@ const STATUS_FILTERS: { filter: AdminFilter; label: string; dotClass?: string }[
   { filter: "scheduled", label: "scheduled", dotClass: "scheduled" },
 ];
 
-const KIND_FILTERS: { filter: AdminFilter; label: string }[] = [
-  { filter: "posts", label: "posts" },
-  { filter: "projects", label: "projects" },
-  { filter: "pages", label: "pages" },
+// Each kind adopts the same theme slot as its public section (see Nav.tsx), so the
+// admin list reads consistently with the rest of the site.
+const KIND_FILTERS: { filter: AdminFilter; label: string; tint: string }[] = [
+  { filter: "posts", label: "posts", tint: "var(--blue)" },
+  { filter: "projects", label: "projects", tint: "var(--green)" },
+  { filter: "pages", label: "pages", tint: "var(--warn)" },
 ];
 
 function statForFilter(filter: AdminFilter, stats: AdminStats): number {
@@ -64,13 +66,13 @@ function TopRowFilters({
   onFilterChange,
   onTagChange,
 }: Omit<Props, "variant">) {
-  const statCards = [
-    { filter: "published" as AdminFilter, value: stats.published, valueClass: "acc", label: "published" },
-    { filter: "drafts" as AdminFilter, value: stats.drafts, valueClass: "warn", label: "drafts" },
-    { filter: "scheduled" as AdminFilter, value: stats.scheduled, valueClass: "blue", label: "scheduled" },
-    { filter: "all" as AdminFilter, value: stats.total, valueClass: "", label: "total docs" },
-    { filter: "projects" as AdminFilter, value: stats.projects, valueClass: "blue", label: "projects" },
-    { filter: "pages" as AdminFilter, value: stats.pages, valueClass: "blue", label: "pages" },
+  const statCards: { filter: AdminFilter; value: number; valueClass: string; label: string; tint?: string }[] = [
+    { filter: "published", value: stats.published, valueClass: "acc", label: "published" },
+    { filter: "drafts", value: stats.drafts, valueClass: "warn", label: "drafts" },
+    { filter: "scheduled", value: stats.scheduled, valueClass: "blue", label: "scheduled" },
+    { filter: "all", value: stats.total, valueClass: "", label: "total docs" },
+    { filter: "projects", value: stats.projects, valueClass: "", label: "projects", tint: "var(--green)" },
+    { filter: "pages", value: stats.pages, valueClass: "", label: "pages", tint: "var(--warn)" },
   ];
 
   return (
@@ -83,7 +85,9 @@ function TopRowFilters({
             className={`scard clickable${activeFilter === card.filter ? " active" : ""}`}
             onClick={() => onFilterChange(card.filter)}
           >
-            <div className={`sc-val ${card.valueClass}`.trim()}>{card.value}</div>
+            <div className={`sc-val ${card.valueClass}`.trim()} style={card.tint ? { color: card.tint } : undefined}>
+              {card.value}
+            </div>
             <div className="sc-lab">{card.label}</div>
           </button>
         ))}
@@ -142,7 +146,7 @@ function SidebarFilters({
 
         <div className="filter-section">
           <div className="fs-h">kind</div>
-          {KIND_FILTERS.map(({ filter, label }) => (
+          {KIND_FILTERS.map(({ filter, label, tint }) => (
             <div
               key={filter}
               className={`filter-item${activeFilter === filter && !activeTag ? " wri-active" : ""}`}
@@ -156,7 +160,7 @@ function SidebarFilters({
               role="button"
               tabIndex={0}
             >
-              <span className="fi-dot" style={{ background: "var(--faint)" }} />
+              <span className="fi-dot" style={{ background: tint }} />
               <span className="fi-label">{label}</span>
               <span className="fi-count">{statForFilter(filter, stats)}</span>
             </div>

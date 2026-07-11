@@ -47,15 +47,19 @@ function nestTOC(flat: ReturnType<typeof extractTOC>): TocNode[] {
 export default function DocArticle({
   doc,
   meta = true,
+  topicColors,
 }: {
   doc: PostDetail;
   meta?: boolean;
+  /** Owner topic-color overrides. Pass explicitly from a server component (no `window`
+   *  during SSR); omit from a client component and this reads `window.__topicColors`. */
+  topicColors?: Record<string, string>;
 }) {
   const toc = extractTOC(doc.body_html);
   const hasToc = meta && toc.length > 0;
 
   const topic = deriveTopic(doc.metadata);
-  const topicClr = topicColor(topic);
+  const topicClr = topicColor(topic, topicColors);
   const tags = postTags(doc.metadata);
   const series = postSeries(doc.metadata);
   const ctf = postCtf(doc.metadata);

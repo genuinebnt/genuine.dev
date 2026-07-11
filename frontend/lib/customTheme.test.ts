@@ -21,17 +21,18 @@ describe("luminance / isLightTheme", () => {
 });
 
 describe("paletteVars", () => {
-  it("emits the input colours verbatim and derives the rest", () => {
+  it("emits the input colours verbatim and derives structural tokens from them", () => {
     const css = paletteVars(ocean);
     expect(css).toContain("--bg:#0a1929");
-    expect(css).toContain("--acc:#2ec4b6");
-    expect(css).toContain("--surface2:color-mix(in srgb, #0f2438, #dbe7f3 7%)");
-    expect(css).toContain("--acc-bg:color-mix(in srgb, #2ec4b6 9%, transparent)");
+    expect(css).toContain("--acc-base:#2ec4b6");
+    expect(css).toContain("--acc:var(--acc-base)");
+    expect(css).toContain("--surface2:color-mix(in srgb, var(--surface), var(--text) 7%)");
+    expect(css).toContain("--acc-bg:color-mix(in srgb, var(--acc) 9%, transparent)");
   });
 
-  it("inherits the light semantic family for a light theme, dark for a dark one", () => {
-    expect(paletteVars(paper)).toContain("--blue:#2563eb");
-    expect(paletteVars(ocean)).toContain("--blue:#60a5fa");
+  it("takes the semantic family's saturation from the accent at a fixed hue, lighter for a light theme", () => {
+    expect(paletteVars(paper)).toContain("hsl(from var(--acc-base) 215 s 40%)");
+    expect(paletteVars(ocean)).toContain("hsl(from var(--acc-base) 215 s 68%)");
   });
 });
 
@@ -50,7 +51,7 @@ describe("validateCustomTheme", () => {
     expect(validateCustomTheme(ocean, [])).toBeNull();
   });
   it("rejects a slug that shadows a built-in", () => {
-    expect(validateCustomTheme({ ...ocean, slug: "dracula" }, [])).toMatch(/built-in/);
+    expect(validateCustomTheme({ ...ocean, slug: "nord" }, [])).toMatch(/built-in/);
   });
   it("rejects a duplicate slug", () => {
     expect(validateCustomTheme(ocean, ["ocean"])).toMatch(/already exists/);
@@ -60,5 +61,51 @@ describe("validateCustomTheme", () => {
   });
   it("rejects a bad slug shape", () => {
     expect(validateCustomTheme({ ...ocean, slug: "Ocean Blue" }, [])).toMatch(/lowercase/);
+  });
+});
+
+import { parseWildTheme } from "./customTheme";
+
+describe("parseWildTheme", () => {
+  it("imports a VS Code color theme", () => {
+    const vscode = {
+      name: "Night Owl",
+      colors: {
+        "editor.background": "#011627",
+        "editor.foreground": "#d6deeb",
+        "sideBar.background": "#011321",
+        "button.background": "#7e57c2",
+      },
+    };
+    expect(parseWildTheme(vscode)).toEqual({
+      name: "Night Owl",
+      bg: "#011627",
+      surface: "#011321",
+      text: "#d6deeb",
+      accent: "#7e57c2",
+    });
+  });
+
+  it("imports a base16 scheme and expands #rgb", () => {
+    const base16 = { scheme: "Ocean", base00: "#2b3", base01: "#343d46", base05: "#c0c5ce", base0D: "#8fa1b3" };
+    const out = parseWildTheme(base16)!;
+    expect(out.name).toBe("Ocean");
+    expect(out.bg).toBe("#22bb33"); // #2b3 expands to #22bb33
+    expect(out.accent).toBe("#8fa1b3"); // base0D
+  });
+
+  it("imports a terminal palette", () => {
+    const term = { name: "Solar", background: "#002b36", foreground: "#839496", color4: "#268bd2" };
+    expect(parseWildTheme(term)).toMatchObject({ bg: "#002b36", text: "#839496", accent: "#268bd2" });
+  });
+
+  it("strips an 8-digit alpha hex", () => {
+    const vscode = { colors: { "editor.background": "#1e1e1eff", "editor.foreground": "#ffffffcc" } };
+    expect(parseWildTheme(vscode)?.bg).toBe("#1e1e1e");
+  });
+
+  it("returns null for an unrecognised shape", () => {
+    expect(parseWildTheme({ hello: "world" })).toBeNull();
+    expect(parseWildTheme("nope")).toBeNull();
   });
 });

@@ -21,9 +21,10 @@ export default function NavbarTray() {
   const wasOpenRef = useRef(false);
   const [open, setOpen] = useState(false);
   const [railVisible, setRailVisible] = useState(true);
+  const isAdmin = pathname.startsWith("/admin");
 
-  const widgets = trayWidgetIds(settings);
-  const railCells = collapsedWidgetIds(settings);
+  const widgets = trayWidgetIds(settings, { admin: isAdmin });
+  const railCells = collapsedWidgetIds(settings, { admin: isAdmin });
 
   const barCells = useMemo(() => {
     if (open) return railCells.filter((id) => id === "search");
@@ -60,8 +61,6 @@ export default function NavbarTray() {
       window.removeEventListener("mousedown", onPointer);
     };
   }, [open]);
-
-  if (pathname.startsWith("/admin")) return null;
 
   return (
     <NavbarProviders>

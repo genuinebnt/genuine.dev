@@ -37,6 +37,7 @@ fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/theme", get(theme::get))
         .route("/custom-themes", get(theme::get_custom))
+        .route("/topic-colors", get(theme::get_topic_colors))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
         .route(
@@ -77,6 +78,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/theme", put(theme::put))
         .route("/admin/custom-themes", put(theme::put_custom))
+        .route("/admin/topic-colors", put(theme::put_topic_colors))
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics", get(analytics::dashboard))

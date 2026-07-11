@@ -17,9 +17,9 @@ export default function SeriesList({ series }: Props) {
   const router = useRouter();
 
   return (
-    <div className="projects-shell">
+    <div className="projects-shell series-shell">
       <div className="list-page-top">
-        <PageHeader eyebrow="Series" title="Multi-part deep dives" />
+        <PageHeader eyebrow="Series" title="Multi-part deep dives" accent="var(--purple)" />
       </div>
 
       <div className="post-col">

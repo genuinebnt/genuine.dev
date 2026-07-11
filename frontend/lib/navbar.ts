@@ -52,6 +52,8 @@ export type NavbarWidgetConfig = {
   order: number;
   /** Show compact control in the collapsed nav rail (default on when enabled). */
   showCollapsed: boolean;
+  /** Also show this widget on /admin pages (independent of the public site). */
+  showInAdmin: boolean;
 };
 
 export type NavbarSettings = {
@@ -69,10 +71,26 @@ const DEFAULT_ORDER: NavbarWidgetId[] = [
   "search",
 ];
 
+/**
+ * Widgets that make sense while working in the admin panel by default. Theme preview is
+ * excluded — it's a per-session preview toggle that would fight the persistent site theme
+ * set in Settings → Theme, and there's no admin workflow that needs it there.
+ */
+const DEFAULT_SHOW_IN_ADMIN: Record<NavbarWidgetId, boolean> = {
+  clock: true,
+  status: false,
+  appearance: true,
+  theme: false,
+  pomodoro: false,
+  countdown: false,
+  notifications: true,
+  search: true,
+};
+
 export function defaultNavbarSettings(): NavbarSettings {
   const widgets = {} as Record<NavbarWidgetId, NavbarWidgetConfig>;
   DEFAULT_ORDER.forEach((id, order) => {
-    widgets[id] = { enabled: true, order, showCollapsed: true };
+    widgets[id] = { enabled: true, order, showCollapsed: true, showInAdmin: DEFAULT_SHOW_IN_ADMIN[id] };
   });
   return { widgets };
 }
@@ -91,6 +109,7 @@ export function readNavbarSettings(): NavbarSettings {
           enabled: Boolean(row.enabled),
           order: typeof row.order === "number" ? row.order : base.widgets[id].order,
           showCollapsed: row.showCollapsed !== false,
+          showInAdmin: row.showInAdmin ?? base.widgets[id].showInAdmin,
         };
       }
     }
@@ -105,16 +124,20 @@ export function writeNavbarSettings(settings: NavbarSettings) {
   window.dispatchEvent(new Event("navbar-config-updated"));
 }
 
-export function trayWidgetIds(settings: NavbarSettings): NavbarWidgetId[] {
-  return DEFAULT_ORDER.filter(
-    (id) => NAVBAR_WIDGETS[id].tray && settings.widgets[id]?.enabled,
-  ).sort((a, b) => settings.widgets[a].order - settings.widgets[b].order);
+export function trayWidgetIds(settings: NavbarSettings, opts: { admin?: boolean } = {}): NavbarWidgetId[] {
+  return DEFAULT_ORDER.filter((id) => {
+    const row = settings.widgets[id];
+    if (!NAVBAR_WIDGETS[id].tray || !row?.enabled) return false;
+    if (opts.admin && !row.showInAdmin) return false;
+    return true;
+  }).sort((a, b) => settings.widgets[a].order - settings.widgets[b].order);
 }
 
-export function collapsedWidgetIds(settings: NavbarSettings): NavbarWidgetId[] {
+export function collapsedWidgetIds(settings: NavbarSettings, opts: { admin?: boolean } = {}): NavbarWidgetId[] {
   return DEFAULT_ORDER.filter((id) => {
     const row = settings.widgets[id];
     if (!row?.enabled || row.showCollapsed === false) return false;
+    if (opts.admin && !row.showInAdmin) return false;
     return NAVBAR_WIDGETS[id].tray || id === "search" || id === "notifications";
   }).sort((a, b) => settings.widgets[a].order - settings.widgets[b].order);
 }

@@ -8,33 +8,45 @@ use serde::{Deserialize, Serialize};
 
 use crate::error::AppError;
 
-/// Palettes defined in the stylesheet. A key outside this set would leave the page
-/// with `data-theme` pointing at a palette that doesn't exist.
-pub const THEME_KEYS: [&str; 13] = [
+/// Every palette variant defined in the stylesheet. Used only to stop a custom-theme
+/// slug from shadowing one; the site theme is chosen by *family*, not variant.
+pub const THEME_KEYS: [&str; 14] = [
     "dark",
     "light",
-    "midnight",
-    "sepia",
-    "matrix",
     "nord",
     "gruvbox",
-    "dracula",
     "rose",
     "nord-light",
     "gruvbox-light",
-    "dracula-light",
     "rose-light",
+    "catppuccin",
+    "catppuccin-light",
+    "one",
+    "one-light",
+    "ayu",
+    "ayu-light",
 ];
+
+/// Theme families the site theme (and page overrides) may reference. The dark/light
+/// variant is chosen at render time by `mode`. Must match `THEME_FAMILIES` on the frontend.
+pub const FAMILY_KEYS: [&str; 7] = [
+    "default",
+    "nord",
+    "gruvbox",
+    "rose",
+    "catppuccin",
+    "one",
+    "ayu",
+];
+
+/// Light/dark selection.
+const MODES: [&str; 3] = ["auto", "dark", "light"];
 
 /// Pages that can override the site theme or accent.
 pub const PAGE_KEYS: [&str; 5] = ["home", "writing", "projects", "about", "posts"];
 
 /// Accent sentinel: derive the accent from the post's topic rather than a fixed colour.
 const PER_TOPIC: &str = "per-topic";
-
-/// Theme sentinel: follow the visitor's `prefers-color-scheme` instead of a fixed
-/// palette. Valid as the site default only — a page override must name a real palette.
-const AUTO: &str = "auto";
 
 /// A `#rrggbb` colour.
 fn valid_hex(value: &str) -> bool {
@@ -119,8 +131,9 @@ fn valid_accent(value: &str) -> bool {
     hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit())
 }
 
+/// A theme reference is valid when it names a built-in family or a custom slug.
 fn valid_theme(value: &str) -> bool {
-    THEME_KEYS.contains(&value)
+    FAMILY_KEYS.contains(&value)
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq, Default)]
@@ -131,23 +144,40 @@ pub struct PageOverride {
     pub accent: Option<String>,
 }
 
+fn default_mode() -> String {
+    "auto".to_owned()
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SiteTheme {
+    /// A theme *family* (or a custom slug). The dark/light variant is chosen by `mode`.
     pub theme: String,
+    /// Light/dark selection: `auto` (follow the system), `dark`, or `light`.
+    #[serde(default = "default_mode")]
+    pub mode: String,
     pub accent: String,
-    /// Keyed by page; only the pages the owner customised appear.
+    /// Keyed by page; only the pages the owner customised *for the current family*
+    /// appear. Mirrors `family_overrides[theme]` — kept alongside it so every existing
+    /// reader (the boot script, SSR page rendering) doesn't need to know about families.
     #[serde(default)]
     pub page_overrides: std::collections::BTreeMap<String, PageOverride>,
+    /// A snapshot of `page_overrides` for every family the owner has customised, keyed by
+    /// family. Switching families resets `page_overrides` to `[]` (or this snapshot, if
+    /// the owner customised that family before) — so overrides come back when you switch
+    /// back rather than leaking into a family they were never set for.
+    #[serde(default)]
+    pub family_overrides:
+        std::collections::BTreeMap<String, std::collections::BTreeMap<String, PageOverride>>,
 }
 
 impl Default for SiteTheme {
     fn default() -> Self {
         Self {
-            // A fresh install follows the visitor's system preference until the owner
-            // picks a palette, which is what the pre-database behaviour did.
-            theme: AUTO.to_owned(),
+            theme: "default".to_owned(),
+            mode: default_mode(),
             accent: "#00d4a4".to_owned(),
             page_overrides: Default::default(),
+            family_overrides: Default::default(),
         }
     }
 }
@@ -163,28 +193,44 @@ impl SiteTheme {
     /// As `validate`, but a theme key may also be one of `custom` (owner-defined slugs).
     pub fn validate_with_custom(&self, custom: &[String]) -> Result<(), AppError> {
         let known = |t: &str| valid_theme(t) || custom.iter().any(|s| s == t);
-        if !known(&self.theme) && self.theme != AUTO {
-            return Err(AppError::Validation(format!("unknown theme: {}", self.theme)));
+        if !known(&self.theme) {
+            return Err(AppError::Validation(format!(
+                "unknown theme: {}",
+                self.theme
+            )));
+        }
+        if !MODES.contains(&self.mode.as_str()) {
+            return Err(AppError::Validation(format!("unknown mode: {}", self.mode)));
         }
         if !valid_accent(&self.accent) || self.accent == PER_TOPIC {
             return Err(AppError::Validation(
                 "accent must be a #rrggbb colour".to_owned(),
             ));
         }
-        for (page, override_) in &self.page_overrides {
-            if !PAGE_KEYS.contains(&page.as_str()) {
-                return Err(AppError::Validation(format!("unknown page: {page}")));
+        let check_overrides = |overrides: &std::collections::BTreeMap<String, PageOverride>| {
+            for (page, override_) in overrides {
+                if !PAGE_KEYS.contains(&page.as_str()) {
+                    return Err(AppError::Validation(format!("unknown page: {page}")));
+                }
+                if let Some(theme) = &override_.theme
+                    && !known(theme)
+                {
+                    return Err(AppError::Validation(format!("unknown theme: {theme}")));
+                }
+                if let Some(accent) = &override_.accent
+                    && !valid_accent(accent)
+                {
+                    return Err(AppError::Validation(format!("invalid accent: {accent}")));
+                }
             }
-            if let Some(theme) = &override_.theme
-                && !known(theme)
-            {
-                return Err(AppError::Validation(format!("unknown theme: {theme}")));
+            Ok(())
+        };
+        check_overrides(&self.page_overrides)?;
+        for (family, overrides) in &self.family_overrides {
+            if !known(family) {
+                return Err(AppError::Validation(format!("unknown theme: {family}")));
             }
-            if let Some(accent) = &override_.accent
-                && !valid_accent(accent)
-            {
-                return Err(AppError::Validation(format!("invalid accent: {accent}")));
-            }
+            check_overrides(overrides)?;
         }
         Ok(())
     }
@@ -202,8 +248,8 @@ mod tests {
     }
 
     #[test]
-    fn accepts_the_shipped_palettes_and_hex_accents() {
-        for key in THEME_KEYS {
+    fn accepts_every_family_and_hex_accents() {
+        for key in FAMILY_KEYS {
             let theme = SiteTheme {
                 theme: key.to_owned(),
                 ..Default::default()
@@ -215,9 +261,20 @@ mod tests {
     }
 
     #[test]
-    fn rejects_an_unknown_palette() {
+    fn rejects_an_unknown_family_or_a_variant_key() {
+        for bad in ["neon", "nord-light"] {
+            let theme = SiteTheme {
+                theme: bad.to_owned(),
+                ..Default::default()
+            };
+            assert!(theme.validate().is_err(), "{bad} is not a family");
+        }
+    }
+
+    #[test]
+    fn rejects_an_unknown_mode() {
         let theme = SiteTheme {
-            theme: "neon".to_owned(),
+            mode: "sideways".to_owned(),
             ..Default::default()
         };
         assert!(theme.validate().is_err());
@@ -256,27 +313,56 @@ mod tests {
     }
 
     #[test]
-    fn auto_is_allowed_as_the_site_theme_but_not_as_a_page_override() {
-        let mut theme = SiteTheme {
-            theme: "auto".to_owned(),
-            ..Default::default()
-        };
-        assert!(
-            theme.validate().is_ok(),
-            "site default may follow the system"
-        );
-
+    fn a_page_override_may_name_a_family() {
+        let mut theme = SiteTheme::default();
         theme.page_overrides.insert(
             "home".to_owned(),
             PageOverride {
-                theme: Some("auto".to_owned()),
+                theme: Some("nord".to_owned()),
                 accent: None,
             },
         );
-        assert!(
-            theme.validate().is_err(),
-            "a page override must name a real palette"
+        assert!(theme.validate().is_ok());
+
+        theme.page_overrides.insert(
+            "about".to_owned(),
+            PageOverride {
+                theme: Some("nord-light".to_owned()),
+                accent: None,
+            },
         );
+        assert!(theme.validate().is_err(), "a variant key is not a family");
+    }
+
+    #[test]
+    fn family_overrides_are_a_snapshot_keyed_by_family() {
+        let mut theme = SiteTheme::default();
+        theme.family_overrides.insert(
+            "nord".to_owned(),
+            std::collections::BTreeMap::from([(
+                "home".to_owned(),
+                PageOverride {
+                    theme: None,
+                    accent: Some("#123456".to_owned()),
+                },
+            )]),
+        );
+        assert!(theme.validate().is_ok());
+
+        // A family_overrides key must itself be a known family/custom slug.
+        theme.family_overrides.clear();
+        theme
+            .family_overrides
+            .insert("not-a-family".to_owned(), Default::default());
+        assert!(theme.validate().is_err());
+
+        // The nested overrides are validated the same way page_overrides are.
+        theme.family_overrides.clear();
+        theme.family_overrides.insert(
+            "nord".to_owned(),
+            std::collections::BTreeMap::from([("secret".to_owned(), PageOverride::default())]),
+        );
+        assert!(theme.validate().is_err());
     }
 
     fn custom(slug: &str) -> CustomTheme {
@@ -306,7 +392,7 @@ mod tests {
     #[test]
     fn custom_theme_rejects_a_reserved_slug_or_bad_colour() {
         assert!(custom("ocean").validate().is_ok());
-        assert!(custom("dracula").validate().is_err(), "built-in name reserved");
+        assert!(custom("nord").validate().is_err(), "built-in name reserved");
         assert!(custom("Ocean").validate().is_err(), "must be lowercase");
         let mut bad = custom("ocean");
         bad.accent = "red".to_owned();

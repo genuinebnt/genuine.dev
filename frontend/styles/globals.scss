@@ -9,18 +9,19 @@
 $themes: (
   dark: (bg:#0d0f12, surface:#13161b, surface2:#1a1e25, border:#232830, border2:#2e3540, text:#e2e6ee, muted:#6b7280, faint:#3a4050, acc:#00d4a4, blue:#60a5fa, purple:#a78bfa, pink:#e879f9, green:#34d399, warn:#f59e0b),
   light: (bg:#f6f7f9, surface:#ffffff, surface2:#f0f2f5, border:#e4e8ee, border2:#d3dae3, text:#1a1e25, muted:#5b6573, faint:#9aa4b2, acc:#008f6f, blue:#2563eb, purple:#7c3aed, pink:#c026d3, green:#059669, warn:#c2740a),
-  midnight: (bg:#0b0c1a, surface:#12132a, surface2:#1a1c3a, border:#242648, border2:#33365e, text:#e6e7f5, muted:#7a7da6, faint:#44476e, acc:#7c8cff, blue:#5e9bff, purple:#b08cff, pink:#ff7bd5, green:#4fd6a3, warn:#f5b942),
-  sepia: (bg:#f4ecd8, surface:#fbf5e6, surface2:#efe5cc, border:#e0d4b4, border2:#cdbf99, text:#3a2f1d, muted:#7a6a4f, faint:#a89a78, acc:#9c6b1f, blue:#3f6ea5, purple:#7a5aa0, pink:#a8497e, green:#5f7d3a, warn:#b06a14),
-  matrix: (bg:#040806, surface:#0a120c, surface2:#0f1a12, border:#16271a, border2:#1f3a26, text:#c8f5d4, muted:#4f8a63, faint:#2a4a33, acc:#22e06a, blue:#22c8e0, purple:#7ce022, pink:#22e0a0, green:#22e06a, warn:#c8e022),
   nord: (bg:#2e3440, surface:#3b4252, surface2:#434c5e, border:#4c566a, border2:#616e88, text:#eceff4, muted:#a7b0c0, faint:#727c8f, acc:#88c0d0, blue:#81a1c1, purple:#b48ead, pink:#bf616a, green:#a3be8c, warn:#ebcb8b),
   gruvbox: (bg:#282828, surface:#32302f, surface2:#3c3836, border:#504945, border2:#665c54, text:#ebdbb2, muted:#a89984, faint:#7c6f64, acc:#fabd2f, blue:#83a598, purple:#d3869b, pink:#fb4934, green:#b8bb26, warn:#fe8019),
-  dracula: (bg:#282a36, surface:#343746, surface2:#3f4256, border:#44475a, border2:#565a72, text:#f8f8f2, muted:#a6a8bd, faint:#6272a4, acc:#bd93f9, blue:#8be9fd, purple:#bd93f9, pink:#ff79c6, green:#50fa7b, warn:#ffb86c),
   rose: (bg:#191724, surface:#1f1d2e, surface2:#26233a, border:#403d52, border2:#524f67, text:#e0def4, muted:#908caa, faint:#6e6a86, acc:#ebbcba, blue:#9ccfd8, purple:#c4a7e7, pink:#eb6f92, green:#9ccfd8, warn:#f6c177),
-  // Light variants of the four new themes (their official light palettes).
   nord-light: (bg:#eceff4, surface:#e5e9f0, surface2:#d8dee9, border:#c2cad8, border2:#aab6cc, text:#2e3440, muted:#4c566a, faint:#7b88a1, acc:#5e81ac, blue:#81a1c1, purple:#b48ead, pink:#bf616a, green:#a3be8c, warn:#d08770),
   gruvbox-light: (bg:#fbf1c7, surface:#f2e5bc, surface2:#ebdbb2, border:#d5c4a1, border2:#bdae93, text:#3c3836, muted:#665c54, faint:#928374, acc:#b57614, blue:#076678, purple:#8f3f71, pink:#9d0006, green:#79740e, warn:#af3a03),
-  dracula-light: (bg:#f5f5ee, surface:#ffffff, surface2:#eaeaea, border:#dcdcdc, border2:#c4c4c4, text:#1f1f1f, muted:#565658, faint:#8a8a8d, acc:#644ac9, blue:#036a96, purple:#644ac9, pink:#a3144d, green:#14710a, warn:#a34d14),
   rose-light: (bg:#faf4ed, surface:#fffaf3, surface2:#f2e9e1, border:#dfdad9, border2:#cecacd, text:#575279, muted:#797593, faint:#9893a5, acc:#d7827e, blue:#286983, purple:#907aa9, pink:#b4637a, green:#56949f, warn:#ea9d34),
+  catppuccin: (bg:#1e1e2e, surface:#313244, surface2:#45475a, border:#585b70, border2:#6c7086, text:#cdd6f4, muted:#a6adc8, faint:#7f849c, acc:#cba6f7, blue:#89b4fa, purple:#cba6f7, pink:#f5c2e7, green:#a6e3a1, warn:#f9e2af),
+  catppuccin-light: (bg:#eff1f5, surface:#e6e9ef, surface2:#dce0e8, border:#ccd0da, border2:#bcc0cc, text:#4c4f69, muted:#6c6f85, faint:#8c8fa1, acc:#8839ef, blue:#1e66f5, purple:#8839ef, pink:#ea76cb, green:#40a02b, warn:#df8e1d),
+  one: (bg:#282c34, surface:#2c313a, surface2:#333842, border:#3b4048, border2:#4b5263, text:#abb2bf, muted:#828997, faint:#5c6370, acc:#61afef, blue:#61afef, purple:#c678dd, pink:#e06c75, green:#98c379, warn:#e5c07b),
+  one-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e1e1e1, border2:#d0d0d0, text:#383a42, muted:#696c77, faint:#a0a1a7, acc:#4078f2, blue:#4078f2, purple:#a626a4, pink:#e45649, green:#50a14f, warn:#c18401),
+  // Ayu — the signature warm gold accent, cool cyan-blue secondary hues.
+  ayu: (bg:#0a0e14, surface:#0d1017, surface2:#131721, border:#1c212b, border2:#242c38, text:#b3b1ad, muted:#828c99, faint:#4d5566, acc:#e6b450, blue:#59c2ff, purple:#d2a6ff, pink:#f07178, green:#aad94c, warn:#ffb454),
+  ayu-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e7e8e9, border2:#d9dadb, text:#5c6166, muted:#787b80, faint:#a8abb0, acc:#fa8d3e, blue:#399ee6, purple:#a37acc, pink:#f07171, green:#86b300, warn:#f2ae49),
 );
 $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d4, ctf:#ef5350, systems:#9270e0, compilers:#e0a92e);
 
@@ -33,19 +34,31 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --text: #{map.get($t, text)};
   --muted: #{map.get($t, muted)};
   --faint: #{map.get($t, faint)};
-  --acc: #{map.get($t, acc)};
-  --acc-bg: #{a(map.get($t, acc),0.08)};
-  --acc-border: #{a(map.get($t, acc),0.22)};
+  // `--acc-base` is the theme's *own* accent, never touched by a per-topic or per-page
+  // override — those only ever set `--acc` on a scoped element. The derived semantic
+  // hues below read `--acc-base`, not `--acc`: if they read `--acc` instead, a topic page
+  // that borrows one of those hues (`--acc: var(--green)`, see `$topics` below) would
+  // create a real circular custom-property dependency (`--acc → --green → hsl(from
+  // var(--acc)…)`), which invalidates the *entire* chain per spec — every derived color
+  // silently disappears. `--acc` defaults to `--acc-base` and only diverges when a topic/
+  // page override or the accent picker sets it explicitly.
+  --acc-base: #{map.get($t, acc)};
+  --acc: var(--acc-base);
+  // Alpha blends run through CSS `color-mix` against the var (not Sass `color.change`
+  // on the map value) so this works whether the field is a literal hex (hand-authored
+  // named themes) or a derived `hsl(from …)`/`color-mix(…)` expression (invented themes).
+  --acc-bg: color-mix(in srgb, var(--acc) 8%, transparent);
+  --acc-border: color-mix(in srgb, var(--acc) 22%, transparent);
   --blue: #{map.get($t, blue)};
-  --blue-bg: #{a(map.get($t, blue),0.08)};
+  --blue-bg: color-mix(in srgb, var(--blue) 8%, transparent);
   --purple: #{map.get($t, purple)};
-  --purple-bg: #{a(map.get($t, purple),0.08)};
+  --purple-bg: color-mix(in srgb, var(--purple) 8%, transparent);
   --pink: #{map.get($t, pink)};
   --green: #{map.get($t, green)};
-  --green-bg: #{a(map.get($t, green),0.07)};
+  --green-bg: color-mix(in srgb, var(--green) 7%, transparent);
   --warn: #{map.get($t, warn)};
-  --warn-bg: #{a(map.get($t, warn),0.08)};
-  --warn-border: #{a(map.get($t, warn),0.22)};
+  --warn-bg: color-mix(in srgb, var(--warn) 8%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
   --red: #ef4444;
   --red-bg: rgba(239,68,68,0.06);
 }
@@ -95,7 +108,8 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --glass-shadow: 0 10px 34px -12px rgba(0, 0, 0, 0.5);
   --glass-highlight: color-mix(in srgb, #fff 22%, transparent);
 }
-[data-theme="light"], [data-theme="sepia"] {
+[data-theme="light"], [data-theme="nord-light"], [data-theme="gruvbox-light"],
+[data-theme="rose-light"], [data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"] {
   --glass-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.26);
   --glass-highlight: color-mix(in srgb, #fff 78%, transparent);
   --glass-border: color-mix(in srgb, var(--text) 9%, transparent);
@@ -122,10 +136,12 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 }
 // `color-scheme` makes native controls (date/time pickers, native scrollbars,
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
-:root, [data-theme="dark"], [data-theme="midnight"], [data-theme="matrix"],
-[data-theme="nord"], [data-theme="gruvbox"], [data-theme="dracula"], [data-theme="rose"] { color-scheme: dark; }
-[data-theme="light"], [data-theme="sepia"],
-[data-theme="nord-light"], [data-theme="gruvbox-light"], [data-theme="dracula-light"], [data-theme="rose-light"] { color-scheme: light; }
+:root, [data-theme="dark"],
+[data-theme="nord"], [data-theme="gruvbox"], [data-theme="rose"],
+[data-theme="catppuccin"], [data-theme="one"], [data-theme="ayu"] { color-scheme: dark; }
+[data-theme="light"],
+[data-theme="nord-light"], [data-theme="gruvbox-light"], [data-theme="rose-light"],
+[data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"] { color-scheme: light; }
 @each $name, $acc in $topics {
   [data-topic="#{$name}"] {
     --acc: #{$acc};
@@ -278,12 +294,16 @@ body,
 .page { padding-block: 40px 48px; flex: 1 0 auto; }
 
 // The nav keeps square edges, so it takes the material but not the full border/shadow.
+// macOS's own menu bar uses this same asymmetry: a soft shadow separates it from light
+// content, but a black shadow barely registers against an already-dark background, so
+// dark mode needs a faint hairline instead — full-strength `var(--border)` was too harsh,
+// so it's softened toward transparent to stay a whisper rather than a hard line.
 .nav {
   position: sticky; top: 0; z-index: 40;
   background: color-mix(in srgb, var(--bg) 78%, transparent);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
-  border-bottom: 1px solid var(--border);
-  box-shadow: inset 0 1px 0 var(--glass-highlight);
+  border-bottom: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
+  box-shadow: inset 0 1px 0 var(--glass-highlight), 0 8px 20px -12px rgba(0, 0, 0, 0.35);
   transition: transform 0.28s var(--ease-out);
 }
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -319,7 +339,7 @@ body,
 .nav-sheet.is-open { transform: none; opacity: 1; pointer-events: auto; }
 .nav-sheet-links { display: flex; flex-direction: column; }
 .nav-sheet-link { padding: 13px 4px; font-size: 15px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); transition: color var(--dur-1) var(--ease-out), padding-left var(--dur-1) var(--ease-out); }
-.nav-sheet-link:hover, .nav-sheet-link.active { color: var(--acc); padding-left: 8px; }
+.nav-sheet-link:hover, .nav-sheet-link.active { color: var(--seg, var(--acc)); padding-left: 8px; }
 .nav-sheet-link.admin { color: var(--warn); }
 .nav-sheet-search { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 11px 13px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); font-size: 13px; cursor: pointer; }
 .nav-sheet-search svg { width: 15px; height: 15px; flex: none; }
@@ -400,8 +420,12 @@ body.nav-sheet-open { overflow: hidden; }
   transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
               background var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
 }
-.npill:hover { color: var(--text); border-color: var(--border2); transform: translateY(-1px); }
-.npill.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
+.npill:hover { color: color-mix(in srgb, var(--seg, var(--acc)) 78%, var(--text)); border-color: var(--border2); transform: translateY(-1px); }
+.npill.active {
+  background: color-mix(in srgb, var(--seg, var(--acc)) 12%, transparent);
+  border-color: color-mix(in srgb, var(--seg, var(--acc)) 30%, transparent);
+  color: var(--seg, var(--acc));
+}
 .nav-spacer { flex: 1; }
 .kbd {
   font-family: var(--mono);
@@ -1088,7 +1112,9 @@ body.nav-sheet-open { overflow: hidden; }
 }
 .nav-accent-custom .accent-dot { width: 14px; height: 14px; border-radius: 50%; }
 
-// Theme swatches (nav tray + admin)
+// Theme swatches (nav tray + admin) — a flat dot in the family's own signature accent,
+// so themes stay easy to tell apart at a glance (a two-tone split reads as noise at 16px
+// once there are several families).
 .theme-picker { display: flex; gap: 5px; align-items: center; }
 .tp-sw { width: 16px; height: 16px; border-radius: 50%; cursor: pointer; border: 1px solid var(--border2); padding: 0; transition: transform 0.12s ease, box-shadow 0.12s ease; }
 .tp-sw:hover { transform: scale(1.15); }
@@ -1096,8 +1122,6 @@ body.nav-sheet-open { overflow: hidden; }
   box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--acc);
   transform: scale(1.08);
 }
-.tp-sw.dark { background: #0d0f12; } .tp-sw.light { background: #f6f7f9; }
-.tp-sw.midnight { background: #0b0c1a; } .tp-sw.sepia { background: #f4ecd8; } .tp-sw.matrix { background: #040806; }
 .accent-pick { position: relative; width: 18px; height: 18px; display: inline-flex; cursor: pointer; }
 .accent-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .accent-dot { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--border2); background: var(--acc); }
@@ -1116,7 +1140,7 @@ h1 span { color: var(--acc); }
 .hero-prose > .meta-row { max-width: 680px; }
 .hero-prose > p { color: var(--muted); font-size: 15px; max-width: 620px; line-height: 1.75; margin-bottom: 26px; }
 .hero-prose > h1 strong { color: var(--acc); }
-.section-label { font-family: var(--mono); font-size: 10px; color: var(--faint); letter-spacing: 0.15em; text-transform: uppercase; margin: 34px 0 16px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
+.section-label { font-family: var(--mono); font-size: 10px; color: var(--faint); letter-spacing: 0.15em; text-transform: uppercase; margin: 34px 0 16px; }
 
 .post-list { list-style: none; }
 .post-row { display: flex; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--border); text-decoration: none; color: inherit; }
@@ -1381,7 +1405,16 @@ article h1 { margin-bottom: 12px; }
 .code.nolines pre { --code-ln-col: 0ch; }
 .code.nolines .code-line .ln { display: none; }
 .prose .code pre { padding: 14px 0; margin: 0; background: transparent; border: none; }
-.kw { color: var(--purple); } .fn { color: var(--blue); } .str { color: var(--green); } .num { color: var(--warn); } .com { color: var(--faint); } .pn { color: var(--muted); }
+// Syntax token colors — one selector per TextMate scope atom syntect's classed spans
+// emit (see `render_code_block` in the backend), each mapped to a theme semantic var so
+// code blocks shift with the active theme instead of a fixed baked-in syntax palette.
+.code-txt .comment { color: var(--faint); font-style: italic; }
+.code-txt .string { color: var(--green); }
+.code-txt .constant { color: var(--warn); }
+.code-txt .keyword, .code-txt .storage { color: var(--purple); }
+.code-txt .entity, .code-txt .support { color: var(--blue); }
+.code-txt .punctuation { color: var(--muted); }
+.code-txt .invalid { color: var(--red); }
 
 /* directives: aside, callout */
 .aside { display: flex; gap: 14px; background: var(--purple-bg); border: 1px solid var(--purple); border-left-width: 3px; border-radius: var(--radius); padding: 14px 16px; margin: 20px 0; }
@@ -1844,6 +1877,10 @@ article h1 { margin-bottom: 12px; }
 .hpr-link:hover { color: var(--acc); }
 
 // ── writing index — full-width list (top filters + scrollable rows) ───────────
+// Each public list section gets a distinct accent drawn from the theme palette,
+// matching the nav-pill tints in Nav.tsx: articles=blue, series=purple, projects=green.
+// --section-acc et al. are set on the shell wrapper and consumed by the interactive
+// elements inside: eyebrow, stat card highlight, sort, chips, row hover, series-pill.
 .wri-shell {
   display: flex;
   flex-direction: column;
@@ -1851,6 +1888,19 @@ article h1 { margin-bottom: 12px; }
   min-height: 0;
   overflow: hidden;
   width: 100%;
+  --section-acc: var(--blue);
+  --section-acc-bg: var(--blue-bg);
+  --section-acc-border: color-mix(in srgb, var(--blue) 30%, transparent);
+}
+.series-shell {
+  --section-acc: var(--purple);
+  --section-acc-bg: var(--purple-bg);
+  --section-acc-border: color-mix(in srgb, var(--purple) 30%, transparent);
+}
+.projects-shell:not(.series-shell) {
+  --section-acc: var(--green);
+  --section-acc-bg: var(--green-bg);
+  --section-acc-border: color-mix(in srgb, var(--green) 30%, transparent);
 }
 // Shared horizontal inset so the header band, count bar, table rows (incl. accent
 // bars), and pagination all align on one gutter — matches the admin content table,
@@ -1878,7 +1928,7 @@ article h1 { margin-bottom: 12px; }
 .fc-search input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-family: var(--mono); font-size: var(--panel-rail-label); }
 .fc-search input::placeholder { color: var(--faint); }
 .filter-section { margin-bottom: 14px; }
-.fs-h { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--faint); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 7px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+.fs-h { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--faint); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px; }
 .filter-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius); cursor: pointer; margin-bottom: 1px; }
 .filter-item:hover { background: var(--surface2); }
 .filter-item.wri-active { background: var(--acc-bg); }
@@ -1898,7 +1948,7 @@ article h1 { margin-bottom: 12px; }
 .sort-label { font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--faint); }
 .sort-opts { display: flex; gap: 3px; }
 .sort-opt { font-family: var(--mono); font-size: var(--panel-rail-meta); padding: 4px 9px; border-radius: 100px; border: 1px solid var(--border); background: var(--surface2); color: var(--faint); cursor: pointer; }
-.sort-opt.sel { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
+.sort-opt.sel { background: var(--section-acc-bg, var(--acc-bg)); border-color: var(--section-acc-border, var(--acc-border)); color: var(--section-acc, var(--acc)); }
 .post-col { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden; }
 .pc-header { display: flex; align-items: center; gap: 8px; padding: 9px var(--list-gutter, 16px); border-bottom: 1px solid var(--border); background: transparent; }
 // Public list tables — same `post-table` as admin (no checkbox column).
@@ -1911,7 +1961,7 @@ article h1 { margin-bottom: 12px; }
   td.col-meta--end,
   th:last-child { text-align: right; }
   tr.public-table-row { cursor: pointer; }
-  tr.public-table-row:hover .pt-title { color: var(--acc); }
+  tr.public-table-row:hover .pt-title { color: var(--section-acc, var(--acc)); }
   tr.year-row td {
     padding: 0;
     background: transparent;
@@ -2048,7 +2098,7 @@ a.wri-post-row { display: flex; }
 // ── post detail — TOC rail + article fills remaining panel width (mockup) ─────
 .post-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
 .toc-col { border-right: 1px solid color-mix(in srgb, var(--border) 65%, transparent); background: transparent; padding: var(--panel-rail-pad); overflow-y: auto; min-height: 0; }
-.toc-head { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--faint); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 12px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.toc-head { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--faint); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 14px; }
 .toc-link { display: block; font-size: var(--panel-rail-link); color: var(--muted); padding: 5px 0 5px 10px; border-left: 2px solid var(--border); margin-bottom: 1px; cursor: pointer; text-decoration: none; transition: color 0.12s, border-color 0.12s; }
 .toc-link:hover { color: var(--text); border-left-color: var(--border2); }
 .toc-link.toc-cur, .toc-link.cur { color: var(--acc); border-left-color: var(--acc); }
@@ -2131,11 +2181,11 @@ a.wri-post-row { display: flex; }
 }
 .scard.clickable:hover { border-color: var(--border2); background: var(--surface2); }
 .scard.clickable.active {
-  border-color: var(--acc-border);
-  background: var(--acc-bg);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc-border) 60%, transparent);
+  border-color: var(--section-acc-border, var(--acc-border));
+  background: var(--section-acc-bg, var(--acc-bg));
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--section-acc-border, var(--acc-border)) 60%, transparent);
 }
-.scard.clickable.active .sc-lab { color: var(--acc); }
+.scard.clickable.active .sc-lab { color: var(--section-acc, var(--acc)); }
 .chip.clickable {
   cursor: pointer;
   appearance: none;
@@ -2144,9 +2194,9 @@ a.wri-post-row { display: flex; }
               color var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-spring);
 }
 .chip.clickable:hover { border-color: var(--border2); color: var(--text); transform: translateY(-1px); }
-.chip.clickable.active { border-color: var(--acc); color: var(--acc); background: var(--acc-dim); }
+.chip.clickable.active { border-color: var(--section-acc, var(--acc)); color: var(--section-acc, var(--acc)); background: var(--section-acc-bg, var(--acc-dim)); }
 .chip-count { margin-left: 5px; color: var(--faint); font-size: 9px; }
-.chip.clickable.active .chip-count { color: var(--acc); opacity: 0.7; }
+.chip.clickable.active .chip-count { color: var(--section-acc, var(--acc)); opacity: 0.7; }
 .chip-more { color: var(--muted); border-style: dashed; }
 .pt-tag.clickable {
   cursor: pointer;
@@ -2155,7 +2205,7 @@ a.wri-post-row { display: flex; }
 }
 .pt-tag.clickable:hover { border-color: var(--border2); color: var(--text); }
 .pt-tag-more { color: var(--faint); border-style: dashed; cursor: default; }
-.pt-tag.clickable.active { border-color: var(--acc); color: var(--acc); background: var(--acc-dim); }
+.pt-tag.clickable.active { border-color: var(--section-acc, var(--acc)); color: var(--section-acc, var(--acc)); background: var(--section-acc-bg, var(--acc-dim)); }
 .sc-val { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--text); }
 .sc-val.acc { color: var(--acc); } .sc-val.blue { color: var(--blue); } .sc-val.warn { color: var(--warn); }
 .sc-lab { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-top: 2px; }
@@ -2482,7 +2532,7 @@ a.wri-post-row { display: flex; }
 // Scrollbar is hidden here (house rule), so the panel width no longer jumps when
 // switching meta (scrolls) ↔ outline (fits).
 .sb-body { flex: 1; overflow-y: auto; padding: 10px 12px; }
-.sb-h { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; padding-bottom: 5px; border-bottom: 1px solid var(--border); }
+.sb-h { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 11px; }
 .sb-section { margin-bottom: 16px; }
 .meta-field { margin-bottom: 10px; }
 .mf-label { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 3px; }
@@ -2896,7 +2946,12 @@ input[type="time"].fg-input {
   }
 }
 [data-theme="light"],
-[data-theme="sepia"] {
+[data-theme="nord-light"],
+[data-theme="gruvbox-light"],
+[data-theme="rose-light"],
+[data-theme="catppuccin-light"],
+[data-theme="one-light"],
+[data-theme="ayu-light"] {
   input[type="date"].fg-input,
   input[type="time"].fg-input {
     color-scheme: light;
@@ -3100,25 +3155,7 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 .ts-settings-card-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
 .ts-page-title { font-size: 18px; font-weight: 500; margin-bottom: 4px; }
 .ts-page-sub { font-size: 12px; color: var(--muted); margin-bottom: 22px; }
-.ts-sec-h { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
-// Two-pane theme editor: controls scroll on the left, the live preview stays pinned on
-// the right so you always see what a pick does. Collapses to one column on narrow admin.
-.ts-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
-  gap: 30px;
-  align-items: start;
-  margin-bottom: 30px;
-}
-.ts-preview-col { position: sticky; top: 18px; }
-@media (max-width: 1080px) {
-  .ts-layout { grid-template-columns: 1fr; gap: 18px; }
-  .ts-preview-col { position: static; }
-}
-// Sections within a column get consistent vertical rhythm.
-.ts-controls-col > .ts-sec-h { margin-top: 4px; }
-.ts-controls-col > .ts-sec-h ~ .ts-sec-h,
-.ts-controls-col > * + .ts-sec-h { margin-top: 26px; }
+.ts-sec-h { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 13px; }
 
 .ts-theme-grid {
   display: grid;
@@ -3129,11 +3166,18 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 .ts-theme-card { border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; cursor: pointer; transition: border-color .15s; }
 .ts-theme-card:hover { border-color: var(--border2); }
 .ts-theme-card.ts-selected { border-color: var(--acc); box-shadow: 0 0 0 1px var(--acc); }
-.ts-tc-preview { height: 52px; display: flex; flex-direction: column; gap: 3px; padding: 7px 8px; }
+// A family card shows both its variants at a glance: the dark variant fills the left
+// half, the light variant the right, split on a diagonal so both are legible.
+.ts-tc-preview { height: 78px; }
+.ts-tc-split { display: flex; }
+.ts-tc-half { flex: 1; display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; min-width: 0; }
+.ts-tc-half.tc-dark { clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%); margin-right: -14px; padding-right: 18px; }
+.ts-tc-half.tc-light { clip-path: polygon(14px 0, 100% 0, 100% 100%, 0 100%); padding-left: 18px; }
+.ts-tc-tag { font-family: var(--mono); font-size: 8px; letter-spacing: .14em; text-transform: uppercase; }
 .ts-tc-bar { height: 4px; border-radius: 2px; width: 60%; }
 .ts-tc-bar.s { width: 40%; }
 .ts-tc-line { height: 3px; border-radius: 1px; }
-.ts-tc-dots { display: flex; gap: 3px; margin-top: 2px; }
+.ts-tc-dots { display: flex; gap: 3px; margin-top: auto; }
 .ts-tc-dot { width: 5px; height: 5px; border-radius: 50%; }
 .ts-tc-footer { padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; }
 .ts-tc-name { font-family: var(--mono); font-size: 10px; color: var(--muted); }
@@ -3195,7 +3239,6 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 .ts-btn-lg.ts-ghost { background: none; border: none; color: var(--muted); }
 
 // ── portfolio case studies (NotiQ, genuine.dev) ─────────────────────────────
-.section-label { font-family: var(--mono); font-size: 10px; color: var(--faint); letter-spacing: .15em; text-transform: uppercase; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border); }
 .portfolio-page {
   max-width: 1000px;
   margin: 0 auto;
@@ -3358,7 +3401,7 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 // ── /now page ─────────────────────────────────────────────────────────────────
 .now-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
 .now-toc { border-right: 1px solid var(--border); background: var(--surface); padding: var(--panel-rail-pad); overflow-y: auto; min-height: 0; }
-.now-toc-h { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 10px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+.now-toc-h { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--faint); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 13px; }
 .now-toc-link { display: block; font-size: var(--panel-rail-link); color: var(--muted); padding: 5px 0 5px 10px; border-left: 2px solid var(--border); margin-bottom: 1px; cursor: pointer; text-decoration: none; transition: color .12s, border-left-color .12s; }
 .now-toc-link:hover { color: var(--text); border-left-color: var(--border2); }
 .now-toc-link.now-cur { color: var(--acc); border-left-color: var(--acc); }
@@ -4361,8 +4404,25 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .ts-build-color { display: inline-flex; align-items: center; gap: 7px; }
 .ts-build-color input[type="color"] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--border2); border-radius: 5px; background: none; cursor: pointer; }
 .ts-build-hex { font-size: 11px; color: var(--muted); text-transform: none; }
+// Live-accurate swatch for a topic still following the theme's own var (e.g. --acc,
+// --blue) — a native color input can't render a CSS var() as its own swatch, so this
+// sits alongside it to show the real current color.
+.ts-tc-live-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--border2); flex-shrink: 0; }
 .ts-build-preview { display: flex; align-items: center; gap: 8px; margin: 14px 0 12px; padding: 12px 14px; border: 1px solid; border-radius: var(--radius); font-size: 13px; }
 .ts-build-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.ts-build-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.ts-build-actions { display: flex; align-items: center; gap: 12px; }
+.ts-build-slug { margin-left: auto; }
 .ts-tc-del { margin-left: auto; margin-right: 6px; border: 0; background: none; color: var(--faint); font-size: 10px; cursor: pointer; padding: 2px 4px; }
 .ts-tc-del:hover { color: var(--red); }
+
+// ── Appearance mode segmented control ───────────────────────────────────────────
+.ts-mode-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.ts-sec-inline { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.ts-mode-switch { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: 100px; background: var(--surface2); }
+.ts-mode-btn {
+  font-family: var(--mono); font-size: 10px; text-transform: capitalize; letter-spacing: 0.02em;
+  padding: 4px 14px; border: 0; border-radius: 100px; background: none; color: var(--muted); cursor: pointer;
+  transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.ts-mode-btn.on { background: var(--acc-bg); color: var(--acc); }
+.ts-mode-btn:not(.on):hover { color: var(--text); }

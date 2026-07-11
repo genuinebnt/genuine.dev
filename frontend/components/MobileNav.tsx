@@ -2,9 +2,9 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
-export type MobileNavLink = { href: string; label: string; active: boolean; admin?: boolean };
+export type MobileNavLink = { href: string; label: string; active: boolean; admin?: boolean; tint?: string };
 
 /**
  * Mobile/tablet navigation: a burger that opens a slide-down sheet.
@@ -54,6 +54,7 @@ export default function MobileNav({ links }: { links: MobileNavLink[] }) {
               key={link.href}
               href={link.href}
               className={`nav-sheet-link${link.active ? " active" : ""}${link.admin ? " admin" : ""}`}
+              style={link.tint ? ({ "--seg": link.tint } as CSSProperties) : undefined}
             >
               {link.label}
             </Link>

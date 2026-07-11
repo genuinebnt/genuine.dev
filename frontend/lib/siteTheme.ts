@@ -56,3 +56,32 @@ export async function saveCustomThemes(themes: CustomTheme[]): Promise<void> {
   });
   if (!res.ok) throw new Error(`saving custom themes → ${res.status}`);
 }
+
+export interface TopicColor {
+  key: string;
+  color: string;
+}
+
+/** Owner topic-accent overrides/additions. Server-read so a post page renders themed. */
+export async function fetchTopicColors(): Promise<TopicColor[]> {
+  try {
+    const res = await fetch(`${API}/api/topic-colors`, { cache: "no-store" });
+    if (!res.ok) return [];
+    return (await res.json()) as TopicColor[];
+  } catch {
+    return [];
+  }
+}
+
+/** Replace the whole topic-colour list. */
+export async function saveTopicColors(colors: TopicColor[]): Promise<void> {
+  const res = await fetch(`${API}/api/admin/topic-colors`, {
+    method: "PUT",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${getToken() ?? ""}`,
+    },
+    body: JSON.stringify(colors),
+  });
+  if (!res.ok) throw new Error(`saving topic colours → ${res.status}`);
+}

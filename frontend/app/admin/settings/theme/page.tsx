@@ -3,174 +3,25 @@
 import { useEffect, useState } from "react";
 import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
 import { fetchCustomThemes, saveCustomThemes } from "../../../../lib/siteTheme";
-import { validateCustomTheme, type CustomTheme } from "../../../../lib/customTheme";
+import { parseWildTheme, validateCustomTheme, type CustomTheme } from "../../../../lib/customTheme";
+import { THEME_PALETTES, PALETTE_BY_KEY } from "../../../../lib/themePalettes";
 import {
   PAGE_OVERRIDE_DEFS,
+  THEME_FAMILIES,
   type PageOverride,
   type PageOverrideKey,
-  type ThemeKey,
-  type ThemeValue,
+  type ThemeMode,
   applyThemeForPath,
-  isThemeKey,
   persistSiteTheme,
-  resolveAuto,
+  resolveFamily,
   SITE_THEME_FALLBACK,
   previewAccent,
   previewTheme,
-  readPageOverrides,
   themeLabel,
   exportThemeBundle,
   importThemeBundle,
   type ThemeBundle,
 } from "../../../../lib/theme";
-
-// ── Theme preset definitions ──────────────────────────────────────────────────
-
-const THEMES = [
-  {
-    key: "dark" as const,
-    name: "Dark",
-    bg: "#0d0f12",
-    surface: "#13161b",
-    border: "#232830",
-    text: "#e2e6ee",
-    muted: "#6b7280",
-    acc: "#00d4a4",
-    dots: ["#00d4a4", "#60a5fa", "#a78bfa"],
-  },
-  {
-    key: "light" as const,
-    name: "Light",
-    bg: "#f6f7f9",
-    surface: "#ffffff",
-    border: "#e4e8ee",
-    text: "#1a1e25",
-    muted: "#5b6573",
-    acc: "#008f6f",
-    dots: ["#008f6f", "#2563eb", "#7c3aed"],
-  },
-  {
-    key: "midnight" as const,
-    name: "Midnight",
-    bg: "#0b0c1a",
-    surface: "#12132a",
-    border: "#242648",
-    text: "#dfe2f2",
-    muted: "#6f7398",
-    acc: "#7c8cff",
-    dots: ["#7c8cff", "#5e9bff", "#b08cff"],
-  },
-  {
-    key: "sepia" as const,
-    name: "Sepia",
-    bg: "#f4ecd8",
-    surface: "#fbf5e6",
-    border: "#e0d4b4",
-    text: "#3a2f1c",
-    muted: "#7a6b4f",
-    acc: "#9c6b1f",
-    dots: ["#9c6b1f", "#3f6ea5", "#7a5aa0"],
-  },
-  {
-    key: "matrix" as const,
-    name: "Matrix",
-    bg: "#040806",
-    surface: "#0a120c",
-    border: "#16271a",
-    text: "#c8f0d4",
-    muted: "#5a7a63",
-    acc: "#22e06a",
-    dots: ["#22e06a", "#22c8e0", "#7ce022"],
-  },
-  {
-    key: "nord" as const,
-    name: "Nord",
-    bg: "#2e3440",
-    surface: "#3b4252",
-    border: "#4c566a",
-    text: "#eceff4",
-    muted: "#a7b0c0",
-    acc: "#88c0d0",
-    dots: ["#88c0d0", "#81a1c1", "#b48ead"],
-  },
-  {
-    key: "gruvbox" as const,
-    name: "Gruvbox",
-    bg: "#282828",
-    surface: "#32302f",
-    border: "#504945",
-    text: "#ebdbb2",
-    muted: "#a89984",
-    acc: "#fabd2f",
-    dots: ["#fabd2f", "#83a598", "#fe8019"],
-  },
-  {
-    key: "dracula" as const,
-    name: "Dracula",
-    bg: "#282a36",
-    surface: "#343746",
-    border: "#44475a",
-    text: "#f8f8f2",
-    muted: "#a6a8bd",
-    acc: "#bd93f9",
-    dots: ["#bd93f9", "#ff79c6", "#50fa7b"],
-  },
-  {
-    key: "rose" as const,
-    name: "Rosé Pine",
-    bg: "#191724",
-    surface: "#1f1d2e",
-    border: "#403d52",
-    text: "#e0def4",
-    muted: "#908caa",
-    acc: "#ebbcba",
-    dots: ["#ebbcba", "#c4a7e7", "#eb6f92"],
-  },
-  {
-    key: "nord-light" as const,
-    name: "Nord Light",
-    bg: "#eceff4",
-    surface: "#e5e9f0",
-    border: "#c2cad8",
-    text: "#2e3440",
-    muted: "#4c566a",
-    acc: "#5e81ac",
-    dots: ["#5e81ac", "#81a1c1", "#b48ead"],
-  },
-  {
-    key: "gruvbox-light" as const,
-    name: "Gruvbox Light",
-    bg: "#fbf1c7",
-    surface: "#f2e5bc",
-    border: "#d5c4a1",
-    text: "#3c3836",
-    muted: "#665c54",
-    acc: "#b57614",
-    dots: ["#b57614", "#076678", "#af3a03"],
-  },
-  {
-    key: "dracula-light" as const,
-    name: "Dracula (Alucard)",
-    bg: "#f5f5ee",
-    surface: "#ffffff",
-    border: "#dcdcdc",
-    text: "#1f1f1f",
-    muted: "#565658",
-    acc: "#644ac9",
-    dots: ["#644ac9", "#a3144d", "#14710a"],
-  },
-  {
-    key: "rose-light" as const,
-    name: "Rosé Pine Dawn",
-    bg: "#faf4ed",
-    surface: "#fffaf3",
-    border: "#dfdad9",
-    text: "#575279",
-    muted: "#797593",
-    acc: "#d7827e",
-    dots: ["#d7827e", "#907aa9", "#b4637a"],
-  },
-];
 
 const ACCENT_PRESETS = [
   { color: "#00d4a4", title: "NotiQ green (default)" },
@@ -190,10 +41,17 @@ function applyAccentPreview(hex: string) {
   previewAccent(hex);
 }
 
+type PageDraft = Partial<Record<PageOverrideKey, PageOverride | null>>;
+/** Per-family snapshots of `pageDraft`, so switching families back and forth restores
+ *  each family's own overrides instead of losing them or leaking into another family. */
+type FamilyOverrideHistory = Partial<Record<string, PageDraft>>;
+
 type SavedSnapshot = {
-  theme: ThemeValue;
+  family: string;
+  mode: ThemeMode;
   accent: string;
-  overrides: Partial<Record<PageOverrideKey, PageOverride | null>>;
+  overrides: PageDraft;
+  history: FamilyOverrideHistory;
 };
 
 /**
@@ -211,68 +69,119 @@ function toServerOverrides(
   return out;
 }
 
-function displayOverride(key: PageOverrideKey, draft: Partial<Record<PageOverrideKey, PageOverride | null>>) {
-  if (key in draft) {
-    const val = draft[key];
-    if (!val) return undefined;
-    return val;
-  }
-  return readPageOverrides()[key];
+/** The built-in defaults only (no persisted data) — the starting draft for a family with
+ *  no saved history of its own. `pageDraft` is always self-contained after this: no
+ *  fallback to whatever's globally persisted, which would leak another family's override
+ *  in as soon as a key was merely absent from the current family's draft. */
+function defaultDraft(): PageDraft {
+  return Object.fromEntries(
+    PAGE_OVERRIDE_DEFS.filter((d) => d.defaultOverride).map((d) => [d.key, d.defaultOverride]),
+  );
+}
+
+function displayOverride(key: PageOverrideKey, draft: PageDraft) {
+  return draft[key] ?? undefined;
 }
 
 export default function ThemeSettingsPage() {
-  const [selectedTheme, setSelectedTheme] = useState<ThemeValue>("dark");
+  const [selectedFamily, setSelectedFamily] = useState<string>("default");
+  const [mode, setMode] = useState<ThemeMode>("auto");
   const [accent, setAccent] = useState("#00d4a4");
-  const [pageDraft, setPageDraft] = useState<Partial<Record<PageOverrideKey, PageOverride | null>>>({});
+  const [pageDraft, setPageDraft] = useState<PageDraft>({});
+  const [familyHistory, setFamilyHistory] = useState<FamilyOverrideHistory>({});
   const [savedSnapshot, setSavedSnapshot] = useState<SavedSnapshot | null>(null);
   const [saved, setSaved] = useState(false);
   const [editingOverride, setEditingOverride] = useState<PageOverrideKey | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [customThemes, setCustomThemes] = useState<CustomTheme[]>([]);
 
+  const systemLight =
+    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
+  const customSlugs = customThemes.map((c) => c.slug);
+
   useEffect(() => {
     const site = window.__siteTheme ?? SITE_THEME_FALLBACK;
-    const theme: ThemeValue = resolveAuto(site.theme);
-    const overrides = site.page_overrides as Partial<Record<PageOverrideKey, PageOverride | null>>;
-    setSelectedTheme(theme);
+    // Built-in defaults (Projects' accent, Posts' per-topic) first, then whatever's
+    // actually persisted for this family — an explicit save (including an explicit
+    // reset-to-null) always wins over the code default.
+    const overrides: PageDraft = { ...defaultDraft(), ...(site.page_overrides as PageDraft) };
+    // The server's snapshot might be stale for the *active* family (e.g. an older save
+    // before this feature existed) — the live `page_overrides` is always the freshest
+    // copy for `site.theme`, so it wins over whatever `family_overrides` has for it.
+    const history: FamilyOverrideHistory = { ...site.family_overrides, [site.theme]: overrides };
+    setSelectedFamily(site.theme);
+    setMode(site.mode ?? "auto");
     setAccent(site.accent);
     setPageDraft(overrides);
-    setSavedSnapshot({ theme, accent: site.accent, overrides });
+    setFamilyHistory(history);
+    setSavedSnapshot({ family: site.theme, mode: site.mode ?? "auto", accent: site.accent, overrides, history });
     void fetchCustomThemes().then(setCustomThemes);
     // Deliberately no preview on mount: the persisted theme is already applied, and
     // previewing here would visibly switch the theme just by opening this page.
-    // Leaving without saving reverts any preview back to what's persisted.
     return () => applyThemeForPath(window.location.pathname);
   }, []);
 
-  // Built-in swatches plus a card per custom theme, so both pick the same way.
-  const themeCards = [
-    ...THEMES,
-    ...customThemes.map((c) => ({
-      key: c.slug,
-      name: c.name,
-      bg: c.bg,
-      surface: c.surface,
-      border: `color-mix(in srgb, ${c.bg}, ${c.text} 16%)`,
-      text: c.text,
-      muted: `color-mix(in srgb, ${c.text}, ${c.bg} 45%)`,
-      acc: c.accent,
-      dots: [c.accent, c.accent, c.accent],
+  // The variant of a family for the current mode (custom themes are their own variant).
+  const paletteFor = (familyKey: string) => {
+    const variant = resolveFamily(familyKey, mode, systemLight, customSlugs);
+    const custom = customThemes.find((c) => c.slug === familyKey);
+    if (custom) {
+      return {
+        key: custom.slug,
+        name: custom.name,
+        bg: custom.bg,
+        surface: custom.surface,
+        border: `color-mix(in srgb, ${custom.bg}, ${custom.text} 16%)`,
+        text: custom.text,
+        muted: `color-mix(in srgb, ${custom.text}, ${custom.bg} 45%)`,
+        acc: custom.accent,
+        dots: [custom.accent, custom.accent, custom.accent],
+      };
+    }
+    return PALETTE_BY_KEY[variant] ?? THEME_PALETTES[0];
+  };
+
+  // One card per family (built-ins + customs). Each card shows both variants split
+  // 50/50, so it's clear the family has a dark and a light side.
+  const familyCards = [
+    ...THEME_FAMILIES.map((f) => ({
+      family: f.key,
+      name: f.name,
+      dark: f.dark ? PALETTE_BY_KEY[f.dark] : undefined,
+      light: f.light ? PALETTE_BY_KEY[f.light] : undefined,
+      custom: false,
     })),
+    ...customThemes.map((c) => {
+      const p = paletteFor(c.slug);
+      const light = c.bg && parseInt(c.bg.slice(1), 16) > 0x888888;
+      return { family: c.slug, name: c.name, dark: light ? undefined : p, light: light ? p : undefined, custom: true };
+    }),
   ];
 
-  function pickTheme(key: string) {
-    setSelectedTheme(key);
+  function applyFamily(familyKey: string, nextMode: ThemeMode) {
+    const variant = resolveFamily(familyKey, nextMode, systemLight, customSlugs);
+    applyThemePreview(variant);
+    const palette = paletteFor(familyKey);
+    setAccent(palette.acc);
+    applyAccentPreview(palette.acc);
+  }
+
+  function pickFamily(familyKey: string) {
+    if (familyKey === selectedFamily) return;
+    // Per-page overrides are saved per family: switching away snapshots the current
+    // family's draft, and switching to a family customised before restores its own
+    // overrides — a family never sees another family's leftovers.
+    setFamilyHistory((prev) => ({ ...prev, [selectedFamily]: pageDraft }));
+    setPageDraft(familyHistory[familyKey] ?? defaultDraft());
+    setSelectedFamily(familyKey);
     setSaved(false);
-    applyThemePreview(key);
-    // Adopt the theme's signature accent so each theme reads as itself — without this,
-    // Matrix and Midnight looked identical because both kept the previously-set accent.
-    // The accent stays freely customisable afterward.
-    const card = themeCards.find((t) => t.key === key);
-    if (card) {
-      setAccent(card.acc);
-      applyAccentPreview(card.acc);
-    }
+    applyFamily(familyKey, mode);
+  }
+
+  function pickMode(nextMode: ThemeMode) {
+    setMode(nextMode);
+    setSaved(false);
+    applyFamily(selectedFamily, nextMode);
   }
 
   function pickAccent(hex: string) {
@@ -281,27 +190,25 @@ export default function ThemeSettingsPage() {
     applyAccentPreview(hex);
   }
 
-  // Custom themes save immediately (independent of the site-default draft above), so the
-  // new palette is a selectable card at once.
   async function createCustom(theme: CustomTheme) {
     const next = [...customThemes, theme];
     await saveCustomThemes(next);
     setCustomThemes(next);
-    pickTheme(theme.slug);
+    pickFamily(theme.slug);
   }
 
   async function deleteCustom(slug: string) {
     const next = customThemes.filter((c) => c.slug !== slug);
     await saveCustomThemes(next);
     setCustomThemes(next);
-    if (selectedTheme === slug) pickTheme("dark");
+    if (selectedFamily === slug) pickFamily("default");
   }
 
   function customizePage(key: PageOverrideKey) {
     const next: PageOverride =
       key === "posts"
-        ? { theme: selectedTheme, accent: "per-topic" }
-        : { theme: selectedTheme, accent };
+        ? { theme: selectedFamily, accent: "per-topic" }
+        : { theme: selectedFamily, accent };
     setPageDraft((prev) => ({ ...prev, [key]: next }));
     setSaved(false);
   }
@@ -313,14 +220,19 @@ export default function ThemeSettingsPage() {
 
   async function save() {
     setSaveError(null);
+    const history: FamilyOverrideHistory = { ...familyHistory, [selectedFamily]: pageDraft };
+    const serverHistory = Object.fromEntries(
+      Object.entries(history).map(([family, draft]) => [family, toServerOverrides(draft ?? {})]),
+    );
     try {
-      await persistSiteTheme(selectedTheme, accent, toServerOverrides(pageDraft));
+      await persistSiteTheme(selectedFamily, accent, toServerOverrides(pageDraft), mode, serverHistory);
     } catch (err) {
       // Leave the preview as-is so the owner can retry without losing their edits.
       setSaveError(String(err));
       return;
     }
-    setSavedSnapshot({ theme: selectedTheme, accent, overrides: pageDraft });
+    setFamilyHistory(history);
+    setSavedSnapshot({ family: selectedFamily, mode, accent, overrides: pageDraft, history });
     applyThemeForPath(window.location.pathname);
     window.dispatchEvent(new Event("theme-updated"));
     setSaved(true);
@@ -329,11 +241,13 @@ export default function ThemeSettingsPage() {
   function discard() {
     if (!savedSnapshot) return;
     setSaveError(null);
-    setSelectedTheme(savedSnapshot.theme);
+    setSelectedFamily(savedSnapshot.family);
+    setMode(savedSnapshot.mode);
     setAccent(savedSnapshot.accent);
     setPageDraft(savedSnapshot.overrides);
+    setFamilyHistory(savedSnapshot.history);
     // Nothing was written to the server, so discarding is a pure local revert.
-    applyThemePreview(savedSnapshot.theme);
+    applyFamily(savedSnapshot.family, savedSnapshot.mode);
     applyAccentPreview(savedSnapshot.accent);
     applyThemeForPath(window.location.pathname);
     setSaved(true);
@@ -359,20 +273,27 @@ export default function ThemeSettingsPage() {
       if (!file) return;
       const reader = new FileReader();
       reader.onload = () => {
-        try {
-          const bundle = JSON.parse(String(reader.result)) as ThemeBundle;
-          importThemeBundle(bundle);
-          const theme: ThemeKey = isThemeKey(bundle.theme) ? bundle.theme : "dark";
-          setSelectedTheme(theme);
-          setAccent(bundle.accent);
-          setPageDraft(bundle.pageOverrides ?? {});
-          setSavedSnapshot({ theme, accent: bundle.accent, overrides: bundle.pageOverrides ?? {} });
-          applyThemePreview(theme);
-          applyAccentPreview(bundle.accent);
-          setSaved(true);
-        } catch {
-          alert("Invalid theme file.");
-        }
+        void (async () => {
+          try {
+            const bundle = JSON.parse(String(reader.result)) as ThemeBundle;
+            await importThemeBundle(bundle);
+            const family = bundle.theme;
+            const m = bundle.mode ?? "auto";
+            const overrides = bundle.pageOverrides ?? {};
+            const history: FamilyOverrideHistory = { [family]: overrides };
+            setSelectedFamily(family);
+            setMode(m);
+            setAccent(bundle.accent);
+            setPageDraft(overrides);
+            setFamilyHistory(history);
+            setSavedSnapshot({ family, mode: m, accent: bundle.accent, overrides, history });
+            applyFamily(family, m);
+            applyAccentPreview(bundle.accent);
+            setSaved(true);
+          } catch {
+            alert("Invalid theme file.");
+          }
+        })();
       };
       reader.readAsText(file);
     };
@@ -385,7 +306,7 @@ export default function ThemeSettingsPage() {
     setEditingOverride(null);
   }
 
-  const themeObj = THEMES.find((t) => t.key === selectedTheme) ?? THEMES[0];
+  const themeObj = paletteFor(selectedFamily);
   const previewAccBg = accent + "18";
   const previewBorderColor = accent + "40";
 
@@ -396,40 +317,70 @@ export default function ThemeSettingsPage() {
           Controls appearance for all public-facing pages. Per-page overrides available below.
         </div>
 
-        <div className="ts-layout">
-        <div className="ts-controls-col">
-        <div className="ts-sec-h">preset</div>
+        <div className="ts-mode-row">
+          <span className="ts-sec-h ts-sec-inline">appearance</span>
+          <div className="ts-mode-switch" role="radiogroup" aria-label="Appearance mode">
+            {(["auto", "dark", "light"] as const).map((m) => (
+              <button
+                key={m}
+                type="button"
+                role="radio"
+                aria-checked={mode === m}
+                className={`ts-mode-btn${mode === m ? " on" : ""}`}
+                onClick={() => pickMode(m)}
+              >
+                {m}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="ts-sec-h">theme</div>
         <div className="ts-theme-grid">
-          {themeCards.map((t) => (
+          {familyCards.map((f) => {
+            const dp = f.dark ?? f.light ?? THEME_PALETTES[0];
+            const lp = f.light ?? f.dark ?? THEME_PALETTES[0];
+            return (
             <div
-              key={t.key}
-              className={`ts-theme-card${selectedTheme === t.key ? " ts-selected" : ""}`}
-              onClick={() => pickTheme(t.key)}
+              key={f.family}
+              className={`ts-theme-card${selectedFamily === f.family ? " ts-selected" : ""}`}
+              onClick={() => pickFamily(f.family)}
             >
-              <div className="ts-tc-preview" style={{ background: t.bg }}>
-                <div className="ts-tc-bar" style={{ background: t.acc }} />
-                <div className="ts-tc-bar s" style={{ background: t.border }} />
-                <div className="ts-tc-line" style={{ background: t.surface, width: "80%" }} />
-                <div className="ts-tc-line" style={{ background: t.surface, width: "55%" }} />
-                <div className="ts-tc-dots">
-                  {t.dots.map((d, i) => (
-                    <div key={i} className="ts-tc-dot" style={{ background: d }} />
-                  ))}
+              {/* Split preview: dark variant on the left, light on the right. */}
+              <div className="ts-tc-preview ts-tc-split">
+                <div className="ts-tc-half tc-dark" style={{ background: dp.bg }}>
+                  <span className="ts-tc-tag" style={{ color: dp.muted }}>dark</span>
+                  <div className="ts-tc-bar" style={{ background: dp.acc }} />
+                  <div className="ts-tc-line" style={{ background: dp.surface, width: "70%" }} />
+                  <div className="ts-tc-line" style={{ background: dp.border, width: "45%" }} />
+                  <div className="ts-tc-dots">
+                    {dp.dots.map((d, i) => (
+                      <span key={i} className="ts-tc-dot" style={{ background: d }} />
+                    ))}
+                  </div>
+                </div>
+                <div className="ts-tc-half tc-light" style={{ background: lp.bg }}>
+                  <span className="ts-tc-tag" style={{ color: lp.muted }}>light</span>
+                  <div className="ts-tc-bar" style={{ background: lp.acc }} />
+                  <div className="ts-tc-line" style={{ background: lp.surface, width: "70%" }} />
+                  <div className="ts-tc-line" style={{ background: lp.border, width: "45%" }} />
+                  <div className="ts-tc-dots">
+                    {lp.dots.map((d, i) => (
+                      <span key={i} className="ts-tc-dot" style={{ background: d }} />
+                    ))}
+                  </div>
                 </div>
               </div>
-              <div
-                className="ts-tc-footer"
-                style={{ background: t.surface, borderTop: `1px solid ${t.border}` }}
-              >
-                <span className="ts-tc-name">{t.name}</span>
-                {customThemes.some((c) => c.slug === t.key) && (
+              <div className="ts-tc-footer" style={{ background: dp.surface, borderTop: `1px solid ${dp.border}` }}>
+                <span className="ts-tc-name" style={{ color: dp.text }}>{f.name}</span>
+                {f.custom && (
                   <button
                     type="button"
                     className="ts-tc-del"
                     title="Delete custom theme"
                     onClick={(e) => {
                       e.stopPropagation();
-                      void deleteCustom(t.key);
+                      void deleteCustom(f.family);
                     }}
                   >
                     ✕
@@ -438,13 +389,11 @@ export default function ThemeSettingsPage() {
                 <span className="ts-tc-check">✓</span>
               </div>
             </div>
-          ))}
+          );})}
         </div>
 
         <ThemeBuilder existing={customThemes} onCreate={createCustom} />
-        </div>
 
-        <div className="ts-preview-col">
         <div className="ts-sec-h">live preview</div>
         <div className="ts-preview-box">
           <div className="ts-pb-label">genuine.dev — public view</div>
@@ -591,8 +540,6 @@ export default function ThemeSettingsPage() {
             </div>
           </div>
         </div>
-        </div>
-        </div>
 
         <div className="ts-sec-h">per-page overrides</div>
         <table className="ts-ov-table">
@@ -664,7 +611,7 @@ export default function ThemeSettingsPage() {
               "Theme saved."
             ) : (
               <>
-                <strong>Unsaved changes</strong> — theme: {themeObj.name} · accent: {accent}
+                <strong>Unsaved changes</strong> — {THEME_FAMILIES.find((f) => f.key === selectedFamily)?.name ?? selectedFamily} · {mode} · {accent}
               </>
             )}
           </span>
@@ -732,6 +679,33 @@ function ThemeBuilder({
   const slug = slugify(draft.name);
   const theme: CustomTheme = { slug, ...draft };
 
+  // Import a VS Code / base16 / terminal theme JSON and fill the four colours from it.
+  function importJson() {
+    const input = document.createElement("input");
+    input.type = "file";
+    input.accept = "application/json,.json";
+    input.onchange = () => {
+      const file = input.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = parseWildTheme(JSON.parse(String(reader.result)));
+          if (!parsed) {
+            setError("Couldn't read that theme — expected a VS Code, base16, or terminal JSON.");
+            return;
+          }
+          setDraft(parsed);
+          setError(null);
+        } catch {
+          setError("That file isn't valid JSON.");
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  }
+
   async function submit() {
     const problem = validateCustomTheme(theme, existing.map((c) => c.slug));
     if (problem) {
@@ -793,7 +767,10 @@ function ThemeBuilder({
           <span className="ts-build-dot" style={{ background: draft.accent }} />
         </div>
         <div className="ts-build-actions">
-          <span className="slug-preview">{slug ? `saved as "${slug}"` : "name it to save"}</span>
+          <button type="button" className="btn ghost ts-build-import" onClick={importJson}>
+            import JSON
+          </button>
+          <span className="slug-preview ts-build-slug">{slug ? `saved as "${slug}"` : "name it to save"}</span>
           <button type="button" className="btn primary" disabled={busy || !slug} onClick={() => void submit()}>
             {busy ? "saving…" : "add theme"}
           </button>

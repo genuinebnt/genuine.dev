@@ -1,8 +1,10 @@
 import { saveSiteTheme } from "./siteTheme";
 
 export const THEME_PRESETS = [
-  "dark", "light", "midnight", "sepia", "matrix", "nord", "gruvbox", "dracula", "rose",
-  "nord-light", "gruvbox-light", "dracula-light", "rose-light",
+  "dark", "light", "nord", "gruvbox", "rose",
+  "nord-light", "gruvbox-light", "rose-light",
+  "catppuccin", "catppuccin-light", "one", "one-light",
+  "ayu", "ayu-light",
 ] as const;
 export type ThemeKey = (typeof THEME_PRESETS)[number];
 
@@ -51,16 +53,72 @@ export const PAGE_OVERRIDE_DEFS: Array<{
  */
 export type ThemeValue = ThemeKey | "auto" | (string & {});
 
+/** Light/dark selection, independent of which theme family is chosen. */
+export type ThemeMode = "auto" | "dark" | "light";
+
+/**
+ * A theme family with a dark and/or light variant (VS Code style: pick the family, a
+ * mode switch chooses the variant). A family key is stored as the site theme; the
+ * resolved variant is what becomes `data-theme`. Some families ship only one variant.
+ */
+export interface ThemeFamily {
+  key: string;
+  name: string;
+  dark?: ThemeKey;
+  light?: ThemeKey;
+}
+
+export const THEME_FAMILIES: ThemeFamily[] = [
+  { key: "default", name: "Default", dark: "dark", light: "light" },
+  { key: "nord", name: "Nord", dark: "nord", light: "nord-light" },
+  { key: "gruvbox", name: "Gruvbox", dark: "gruvbox", light: "gruvbox-light" },
+  { key: "rose", name: "Rosé Pine", dark: "rose", light: "rose-light" },
+  { key: "catppuccin", name: "Catppuccin", dark: "catppuccin", light: "catppuccin-light" },
+  { key: "one", name: "One", dark: "one", light: "one-light" },
+  { key: "ayu", name: "Ayu", dark: "ayu", light: "ayu-light" },
+];
+
+/** The family that owns a variant key (or a custom slug), for reverse lookup. */
+export function familyOfVariant(variant: string): string {
+  const fam = THEME_FAMILIES.find((f) => f.dark === variant || f.light === variant);
+  return fam?.key ?? variant;
+}
+
+/**
+ * Resolve a family key + mode to the `data-theme` variant. A custom slug is its own
+ * single palette, so it's returned unchanged. `auto` follows the system preference.
+ */
+export function resolveFamily(
+  familyKey: string,
+  mode: ThemeMode,
+  systemPrefersLight: boolean,
+  customSlugs: string[] = [],
+): string {
+  if (customSlugs.includes(familyKey)) return familyKey;
+  const family = THEME_FAMILIES.find((f) => f.key === familyKey) ?? THEME_FAMILIES[0];
+  const wantLight = mode === "light" || (mode === "auto" && systemPrefersLight);
+  return (wantLight ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "dark";
+}
+
 export interface SiteTheme {
+  /** A theme *family* key (or a custom slug). The variant is chosen by `mode`. */
   theme: ThemeValue;
+  /** Light/dark selection. Defaults to `auto`. */
+  mode?: ThemeMode;
   accent: string;
+  /** Overrides for the *current* family (`theme` above) — mirrors `family_overrides[theme]`. */
   page_overrides: Partial<Record<PageOverrideKey, PageOverride>>;
+  /** Snapshot of `page_overrides` for every family the owner has customised, so switching
+   *  families back and forth restores each family's own overrides instead of losing them. */
+  family_overrides?: Partial<Record<string, Partial<Record<PageOverrideKey, PageOverride>>>>;
 }
 
 export const SITE_THEME_FALLBACK: SiteTheme = {
-  theme: "auto",
+  theme: "default",
+  mode: "auto",
   accent: "#00d4a4",
   page_overrides: {},
+  family_overrides: {},
 };
 
 /** Resolve `auto` against the visitor's system preference; any other value is passed through. */
@@ -87,17 +145,18 @@ function siteTheme(): SiteTheme {
 const THEME_LABELS: Record<ThemeKey, string> = {
   dark: "Dark",
   light: "Light",
-  midnight: "Midnight",
-  sepia: "Sepia",
-  matrix: "Matrix",
   nord: "Nord",
   gruvbox: "Gruvbox",
-  dracula: "Dracula",
   rose: "Rosé Pine",
   "nord-light": "Nord Light",
   "gruvbox-light": "Gruvbox Light",
-  "dracula-light": "Dracula (Alucard)",
   "rose-light": "Rosé Pine Dawn",
+  catppuccin: "Catppuccin Mocha",
+  "catppuccin-light": "Catppuccin Latte",
+  one: "One Dark",
+  "one-light": "One Light",
+  ayu: "Ayu Dark",
+  "ayu-light": "Ayu Light",
 };
 
 export function themeLabel(key: string): string {
@@ -157,6 +216,7 @@ export function resolveThemeForPath(pathname: string): {
     systemPrefersLight:
       typeof window !== "undefined" &&
       window.matchMedia("(prefers-color-scheme: light)").matches,
+    customSlugs: typeof window !== "undefined" ? (window.__customThemeSlugs ?? []) : [],
   });
 }
 
@@ -166,32 +226,30 @@ export interface ThemeInputs {
   sessionTheme: string | null;
   sessionAccent: string | null;
   systemPrefersLight: boolean;
+  customSlugs?: string[];
 }
 
 /**
  * The theming precedence, as a pure function so it can be tested and reviewed in one
  * place: a visitor's explicit navbar choice for this session wins over the owner's
- * per-page override, which wins over the site default, which resolves `auto` against the
- * system preference. The inline boot script (`__applyRouteTheme`) MUST mirror this — the
- * two run at different times (pre-paint vs. hydration) and a mismatch flashes the theme.
+ * per-page override, which wins over the site default. The stored theme is a *family*
+ * key, resolved to its dark/light variant by the site `mode` (auto → system). The inline
+ * boot script (`__applyRouteTheme`) MUST mirror this, or the theme flashes on hydration.
  */
 export function resolveTheme(input: ThemeInputs): {
   theme: ThemeValue;
   accent: string | null;
   perTopic: boolean;
 } {
-  const base: ThemeValue = input.systemPrefersLight
-    ? input.site.theme === "auto"
-      ? "light"
-      : input.site.theme
-    : input.site.theme === "auto"
-      ? "dark"
-      : input.site.theme;
+  const mode: ThemeMode = input.site.mode ?? "auto";
+  const family = input.override?.theme ?? input.site.theme;
+  const resolved = resolveFamily(family, mode, input.systemPrefersLight, input.customSlugs);
 
+  // A session theme is a direct variant/custom pick from the navbar, so it wins outright.
   const theme: ThemeValue =
-    input.sessionTheme && isThemeKey(input.sessionTheme)
+    input.sessionTheme && (isThemeKey(input.sessionTheme) || (input.customSlugs ?? []).includes(input.sessionTheme))
       ? input.sessionTheme
-      : (input.override?.theme ?? base);
+      : resolved;
 
   // A session accent is always a real colour (the navbar sets a hex), so it never means
   // per-topic; only an unshadowed page-override accent of "per-topic" does.
@@ -213,6 +271,10 @@ declare global {
     __applyRouteTheme?: (pathname?: string) => void;
     /** Site default, published by the boot script from server-rendered data. */
     __siteTheme?: SiteTheme;
+    /** Custom-theme slugs, published by the boot script so the resolver knows them. */
+    __customThemeSlugs?: string[];
+    /** Owner topic-accent overrides/additions, keyed by topic. */
+    __topicColors?: Record<string, string>;
   }
 }
 
@@ -249,15 +311,33 @@ export function applyPostTopic(topic: string) {
   if (!perTopic) return;
 
   const normalized = topic.toLowerCase();
+  const root = document.documentElement;
   if (normalized) {
-    document.documentElement.setAttribute("data-topic", normalized);
+    root.setAttribute("data-topic", normalized);
+    // An owner-set custom color (new topic, or an override of a curated one) isn't in the
+    // static `$topics` CSS map — apply it inline instead, same mechanism as an accent
+    // override. Absent a custom color, the static `[data-topic]` rule (if any) still wins.
+    const custom = window.__topicColors?.[normalized];
+    if (custom) {
+      root.style.setProperty("--acc", custom);
+      root.style.setProperty("--acc-bg", accentAlpha(custom, 0.09));
+      root.style.setProperty("--acc-border", accentAlpha(custom, 0.28));
+    } else {
+      root.style.removeProperty("--acc");
+      root.style.removeProperty("--acc-bg");
+      root.style.removeProperty("--acc-border");
+    }
   } else {
-    document.documentElement.removeAttribute("data-topic");
+    root.removeAttribute("data-topic");
   }
 }
 
 export function clearPostTopic() {
-  document.documentElement.removeAttribute("data-topic");
+  const root = document.documentElement;
+  root.removeAttribute("data-topic");
+  root.style.removeProperty("--acc");
+  root.style.removeProperty("--acc-bg");
+  root.style.removeProperty("--acc-border");
 }
 
 function accentAlpha(hex: string, alpha: number): string {
@@ -288,20 +368,30 @@ export async function persistSiteTheme(
   theme: SiteTheme["theme"],
   accent: string,
   pageOverrides: Partial<Record<PageOverrideKey, PageOverride>> = {},
+  mode: ThemeMode = "auto",
+  familyOverrides: SiteTheme["family_overrides"] = {},
 ): Promise<void> {
-  const next: SiteTheme = { theme, accent, page_overrides: pageOverrides };
+  const next: SiteTheme = {
+    theme,
+    mode,
+    accent,
+    page_overrides: pageOverrides,
+    family_overrides: { ...familyOverrides, [theme]: pageOverrides },
+  };
   await saveSiteTheme(next);
 
   window.__siteTheme = next;
   sessionStorage.removeItem(STORAGE.sessionTheme);
   sessionStorage.removeItem(STORAGE.sessionAccent);
-  window.__setTheme?.(resolveAuto(theme));
+  const systemLight =
+    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
+  window.__setTheme?.(resolveFamily(theme, mode, systemLight, window.__customThemeSlugs ?? []));
   window.__setAccent?.(accent);
 }
 
 /** Navbar theme picker — override the theme for this session only (sessionStorage).
  * Applied to the DOM but never written to localStorage, so it resets on a new session. */
-export function setSessionTheme(theme: ThemeKey) {
+export function setSessionTheme(theme: string) {
   sessionStorage.setItem(STORAGE.sessionTheme, theme);
   if (typeof window !== "undefined") applyThemeForPath(window.location.pathname);
 }
@@ -331,6 +421,7 @@ export function hasSessionTheme(): boolean {
 export type ThemeBundle = {
   version: 1;
   theme: SiteTheme["theme"];
+  mode?: ThemeMode;
   accent: string;
   pageOverrides: Partial<Record<PageOverrideKey, PageOverride>>;
 };
@@ -340,16 +431,18 @@ export function exportThemeBundle(): ThemeBundle {
   return {
     version: 1,
     theme: site.theme,
+    mode: site.mode ?? "auto",
     accent: site.accent,
     pageOverrides: site.page_overrides,
   };
 }
 
 export async function importThemeBundle(bundle: ThemeBundle): Promise<void> {
-  if (bundle.theme !== "auto" && !isThemeKey(bundle.theme)) {
-    throw new Error("Invalid theme in bundle");
-  }
-  await persistSiteTheme(bundle.theme, bundle.accent, bundle.pageOverrides ?? {});
+  const known =
+    THEME_FAMILIES.some((f) => f.key === bundle.theme) ||
+    (window.__customThemeSlugs ?? []).includes(bundle.theme);
+  if (!known) throw new Error("Invalid theme in bundle");
+  await persistSiteTheme(bundle.theme, bundle.accent, bundle.pageOverrides ?? {}, bundle.mode ?? "auto");
 }
 
 /**
@@ -371,14 +464,27 @@ function scriptSafeJson(value: unknown): string {
  * configured theme. Precedence: page override → this tab's navbar override → site
  * default → the visitor's system preference (when the default is `auto`).
  */
-export function themeBootScript(site: SiteTheme): string {
+export function themeBootScript(
+  site: SiteTheme,
+  customSlugs: string[] = [],
+  topicColors: Record<string, string> = {},
+): string {
   const defaults = Object.fromEntries(
     PAGE_OVERRIDE_DEFS.filter((d) => d.defaultOverride).map((d) => [d.key, d.defaultOverride]),
+  );
+  // family key → { d: darkVariant, l: lightVariant } for the inline resolver.
+  const families = Object.fromEntries(
+    THEME_FAMILIES.map((f) => [f.key, { d: f.dark, l: f.light }]),
   );
   return `(function(){
 var __site=${scriptSafeJson(site)};
 var __defs=${scriptSafeJson(defaults)};
+var __fam=${scriptSafeJson(families)};
+var __custom=${scriptSafeJson(customSlugs)};
+var __topics=${scriptSafeJson(topicColors)};
 window.__siteTheme=__site;
+window.__customThemeSlugs=__custom;
+window.__topicColors=__topics;
 function __a(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'}
 function __setTheme(t){document.documentElement.setAttribute('data-theme',t);}
 function __setAccent(h){var d=document.documentElement;d.style.setProperty('--acc',h);d.style.setProperty('--acc-bg',__a(h,0.08));d.style.setProperty('--acc-border',__a(h,0.25));}
@@ -399,16 +505,22 @@ function __readOverrides(){
   for(var k2 in saved){if(Object.prototype.hasOwnProperty.call(saved,k2))out[k2]=saved[k2];}
   return out;
 }
+function __resolveFamily(fk){
+  if(__custom.indexOf(fk)>=0)return fk;
+  var f=__fam[fk]||__fam.default;
+  var light=__site.mode==='light'||(__site.mode!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches);
+  return (light?(f.l||f.d):(f.d||f.l))||'dark';
+}
 function __applyRouteTheme(path){
   if(path.indexOf('/admin')===0)return;
-  // Precedence mirrors resolveThemeForPath: session override > page override > site
-  // default > system. Keep the two in lockstep or the theme flips after hydration.
-  var base=__site.theme==='auto'?(matchMedia('(prefers-color-scheme: light)').matches?'light':'dark'):__site.theme;
+  // Precedence mirrors resolveTheme: session variant > page-override family > site family,
+  // each resolved to a dark/light variant by the mode. Keep the two in lockstep.
   var sessionTheme=sessionStorage.getItem('themeSession');
   var sessionAccent=sessionStorage.getItem('accentSession');
   var key=__matchPageKey(path);
   var ov=key?__readOverrides()[key]:null;
-  document.documentElement.setAttribute('data-theme', sessionTheme || (ov&&ov.theme) || base);
+  var theme=sessionTheme||__resolveFamily((ov&&ov.theme)||__site.theme);
+  document.documentElement.setAttribute('data-theme', theme);
   document.documentElement.removeAttribute('data-topic');
   if(sessionAccent){
     __setAccent(sessionAccent);

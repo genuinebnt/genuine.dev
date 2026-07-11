@@ -3,7 +3,7 @@
 import Link from "next/link";
 import AdminLogout from "../AdminLogout";
 
-export type AdminSettingsSection = "theme" | "settings" | "navbar" | "analytics";
+export type AdminSettingsSection = "theme" | "topics" | "settings" | "navbar" | "analytics";
 
 const SITE_LINKS: {
   id: AdminSettingsSection;
@@ -13,6 +13,7 @@ const SITE_LINKS: {
   disabled?: boolean;
 }[] = [
   { id: "theme", href: "/admin/settings/theme", icon: "◑", label: "Theme" },
+  { id: "topics", href: "/admin/settings/topics", icon: "◈", label: "Topics" },
   { id: "settings", href: "/admin/settings", icon: "⚙", label: "Settings" },
   { id: "navbar", href: "/admin/settings/navbar", icon: "◆", label: "Navbar" },
   { id: "analytics", href: "/admin/settings/analytics", icon: "↗", label: "Analytics" },

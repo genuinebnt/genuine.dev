@@ -106,7 +106,7 @@ export default function ProjectsShell({ projects }: Props) {
   return (
     <div className="projects-shell">
       <div className="list-page-top">
-        <PageHeader eyebrow="Projects" title="Things I've built" />
+        <PageHeader eyebrow="Projects" title="Things I've built" accent="var(--green)" />
 
         <div className="stat-cards">
           {statusCards.map((card) => (

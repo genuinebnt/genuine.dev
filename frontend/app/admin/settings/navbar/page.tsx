@@ -49,6 +49,17 @@ export default function NavbarSettingsPage() {
     setSaved(false);
   }
 
+  function toggleAdmin(id: NavbarWidgetId) {
+    setDraft((d) => ({
+      ...d,
+      widgets: {
+        ...d.widgets,
+        [id]: { ...d.widgets[id], showInAdmin: !d.widgets[id].showInAdmin },
+      },
+    }));
+    setSaved(false);
+  }
+
   function move(id: NavbarWidgetId, dir: -1 | 1) {
     setDraft((d) => {
       const sorted = [...ORDER].sort((a, b) => d.widgets[a].order - d.widgets[b].order);
@@ -89,7 +100,8 @@ export default function NavbarSettingsPage() {
         <div className="ts-page-sub">
           Enabled widgets appear in the navbar pill by default; expand for full controls. Search is a ⌕
           circle inside the bar (⌘K shortcut only). Theme preview and light/dark toggles do not persist for
-          visitors — save site theme separately.
+          visitors — save site theme separately. "In admin" shows the widget on /admin pages too, independent
+          of the public site — off by default for theme preview, since Settings → Theme already controls that.
         </div>
 
         <div className="ts-sec-h">presets</div>
@@ -107,6 +119,7 @@ export default function NavbarSettingsPage() {
               <th>widget</th>
               <th>shown in</th>
               <th>rail</th>
+              <th>in admin</th>
               <th>order</th>
               <th>enabled</th>
             </tr>
@@ -130,6 +143,14 @@ export default function NavbarSettingsPage() {
                       onToggle={() => toggleRail(id)}
                       disabled={!row.enabled}
                       aria-label={`Rail for ${meta.label}`}
+                    />
+                  </td>
+                  <td>
+                    <UiPillToggle
+                      on={row.showInAdmin}
+                      onToggle={() => toggleAdmin(id)}
+                      disabled={!row.enabled}
+                      aria-label={`Show ${meta.label} in admin`}
                     />
                   </td>
                   <td>

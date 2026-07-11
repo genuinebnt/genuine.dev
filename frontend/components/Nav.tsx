@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { getToken } from "../lib/auth";
 import NavbarTray from "./NavbarTray";
 import MobileNav, { type MobileNavLink } from "./MobileNav";
@@ -30,11 +30,13 @@ export default function Nav() {
     };
   }, [path]);
 
+  // Each section adopts one of the theme's own semantic slots, so the sections stay
+  // distinct from each other yet always harmonise with the active theme.
   const links: MobileNavLink[] = [
-    { href: "/blog", label: "Articles", active: onArticles },
-    { href: "/series", label: "Series", active: onSeries },
-    { href: "/projects", label: "Projects", active: onProjects },
-    { href: "/about", label: "About", active: onAbout },
+    { href: "/blog", label: "Articles", active: onArticles, tint: "var(--blue)" },
+    { href: "/series", label: "Series", active: onSeries, tint: "var(--purple)" },
+    { href: "/projects", label: "Projects", active: onProjects, tint: "var(--green)" },
+    { href: "/about", label: "About", active: onAbout, tint: "var(--warn)" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin ✦", active: onAdmin, admin: true }] : []),
   ];
 
@@ -50,6 +52,7 @@ export default function Nav() {
               key={link.href}
               className={`npill${link.admin ? " admin" : ""}${link.active ? " active" : ""}`}
               href={link.href}
+              style={link.tint ? ({ "--seg": link.tint } as CSSProperties) : undefined}
             >
               {link.label}
             </Link>

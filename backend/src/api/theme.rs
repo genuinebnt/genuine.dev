@@ -8,13 +8,17 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::domain::{CustomTheme, SiteTheme, validate_custom_themes};
+use crate::domain::{
+    CustomTheme, SiteTheme, TopicColor, validate_custom_themes, validate_topic_colors,
+};
 use crate::infra::repo;
 
 /// Settings key holding the `SiteTheme` blob.
 const KEY: &str = "site_theme";
 /// Settings key holding the owner-defined custom-theme list.
 const CUSTOM_KEY: &str = "custom_themes";
+/// Settings key holding topic-accent overrides/additions.
+const TOPIC_KEY: &str = "topic_colors";
 
 /// The theme every visitor renders with. Falls back to the built-in default so a
 /// fresh install serves a sane palette before the owner ever saves one.
@@ -37,7 +41,11 @@ pub async fn put(
     Json(theme): Json<SiteTheme>,
 ) -> Result<StatusCode, ApiError> {
     // A custom theme is a valid choice too, so load the owner's slugs first.
-    let slugs: Vec<String> = load_custom(&pool).await?.into_iter().map(|c| c.slug).collect();
+    let slugs: Vec<String> = load_custom(&pool)
+        .await?
+        .into_iter()
+        .map(|c| c.slug)
+        .collect();
     theme.validate_with_custom(&slugs)?;
     let value = serde_json::to_value(&theme)
         .map_err(|_| ApiError::BadRequest("could not encode theme".to_owned()))?;
@@ -68,5 +76,33 @@ pub async fn put_custom(
     let value = serde_json::to_value(&themes)
         .map_err(|_| ApiError::BadRequest("could not encode themes".to_owned()))?;
     repo::put_setting(&pool, CUSTOM_KEY, &value).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Topic-accent overrides/additions. Public: a visitor needs them to render a themed
+/// `data-topic` post page.
+pub async fn get_topic_colors(
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<TopicColor>>, ApiError> {
+    Ok(Json(load_topic_colors(&pool).await?))
+}
+
+pub async fn load_topic_colors(pool: &PgPool) -> Result<Vec<TopicColor>, ApiError> {
+    let Some(value) = repo::get_setting(pool, TOPIC_KEY).await? else {
+        return Ok(Vec::new());
+    };
+    Ok(serde_json::from_value(value).unwrap_or_default())
+}
+
+/// Replace the whole topic-colour list.
+pub async fn put_topic_colors(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(colors): Json<Vec<TopicColor>>,
+) -> Result<StatusCode, ApiError> {
+    validate_topic_colors(&colors)?;
+    let value = serde_json::to_value(&colors)
+        .map_err(|_| ApiError::BadRequest("could not encode topic colours".to_owned()))?;
+    repo::put_setting(&pool, TOPIC_KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }

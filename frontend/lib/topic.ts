@@ -43,10 +43,16 @@ export function deriveTopic(metadata?: Record<string, unknown>): string {
   return (tags?.[0] ?? "").toLowerCase();
 }
 
-export function topicColor(topic?: string): string {
+/**
+ * `overrides` lets a caller supply owner-set topic colors explicitly (SSR, where
+ * `window` isn't available); a client component can omit it and this reads
+ * `window.__topicColors` itself, populated by the boot script.
+ */
+export function topicColor(topic?: string, overrides?: Record<string, string>): string {
   const key = topic?.toLowerCase() ?? "";
   if (!key) return "var(--acc)";
-  return TOPIC_COLORS[key] ?? `hsl(${autoTopicHue(key)} 68% 62%)`;
+  const custom = overrides ?? (typeof window !== "undefined" ? window.__topicColors : undefined);
+  return custom?.[key] ?? TOPIC_COLORS[key] ?? `hsl(${autoTopicHue(key)} 68% 62%)`;
 }
 
 export function topicCssClass(topic?: string): string {

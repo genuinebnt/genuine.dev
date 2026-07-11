@@ -19,9 +19,8 @@
 use std::collections::HashSet;
 
 use comrak::{Options, markdown_to_html};
-use syntect::easy::HighlightLines;
-use syntect::highlighting::{Theme, ThemeSet};
-use syntect::parsing::SyntaxSet;
+use syntect::html::{ClassStyle, line_tokens_to_classed_spans};
+use syntect::parsing::{ParseState, ScopeStack, SyntaxSet};
 use syntect::util::LinesWithEndings;
 
 use crate::app::ports::{Diagnostic, Rendered, Renderer};
@@ -29,15 +28,12 @@ use crate::infra::directive::{self, Args, Block, Node};
 
 pub struct MarkdownRenderer {
     syntax_set: SyntaxSet,
-    theme: Theme,
 }
 
 impl MarkdownRenderer {
     pub fn new() -> Self {
-        let theme_set = ThemeSet::load_defaults();
         Self {
             syntax_set: SyntaxSet::load_defaults_newlines(),
-            theme: theme_set.themes["base16-ocean.dark"].clone(),
         }
     }
 }
@@ -909,7 +905,11 @@ impl MarkdownRenderer {
             .syntax_set
             .find_syntax_by_token(&language)
             .unwrap_or_else(|| self.syntax_set.find_syntax_plain_text());
-        let mut highlighter = HighlightLines::new(syntax, &self.theme);
+        // Classed spans (not a fixed syntect `Theme`'s literal RGB) so code blocks pick up
+        // colors from the active site theme's CSS vars instead of always rendering the
+        // same syntax colors regardless of light/dark or which theme is selected.
+        let mut parse_state = ParseState::new(syntax);
+        let mut scope_stack = ScopeStack::new();
 
         let code = code.trim_end_matches('\n');
         let line_count = code.lines().count().max(1);
@@ -927,26 +927,16 @@ impl MarkdownRenderer {
                 r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">"#
             );
 
-            let regions = highlighter
-                .highlight_line(raw_line, &self.syntax_set)
+            let ops = parse_state
+                .parse_line(raw_line, &self.syntax_set)
                 .unwrap_or_default();
-            let mut has_visible = false;
-            for (style, text) in regions {
-                let chunk = text.trim_end_matches('\n');
-                if !chunk.is_empty() {
-                    has_visible = true;
-                }
-                let color = style.foreground;
-                line_html.push_str(&format!(
-                    r#"<span style="color:#{:02x}{:02x}{:02x}">{}</span>"#,
-                    color.r,
-                    color.g,
-                    color.b,
-                    escape_html(chunk),
-                ));
-            }
-            if !has_visible {
-                line_html.push_str(r#"<span style="color:#c0c5ce">&nbsp;</span>"#);
+            let (classed, _depth) =
+                line_tokens_to_classed_spans(raw_line, &ops, ClassStyle::Spaced, &mut scope_stack)
+                    .unwrap_or_default();
+            if classed.trim().is_empty() {
+                line_html.push_str("<span>&nbsp;</span>");
+            } else {
+                line_html.push_str(&classed);
             }
 
             line_html.push_str("</span></span>");
@@ -1072,10 +1062,17 @@ mod tests {
     #[test]
     fn highlights_fenced_code() {
         let out = MarkdownRenderer::new().render("```rust\nlet x = 1;\n```");
-        // syntect emits inline-styled spans; our wrapper adds `.code` chrome.
+        // syntect emits classed spans (themed via CSS, not inline colors); our wrapper
+        // adds `.code` chrome around them.
         assert!(out.html.contains("class=\"code\""));
         assert!(out.html.contains("class=\"ccopy\""));
         assert!(out.html.contains("class=\"ln\""));
+        assert!(
+            out.html.contains("class=\"storage type rust\""),
+            "{}",
+            out.html
+        );
+        assert!(!out.html.contains("style=\"color:#"), "{}", out.html);
     }
 
     #[test]

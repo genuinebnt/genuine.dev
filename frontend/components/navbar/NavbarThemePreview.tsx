@@ -3,9 +3,10 @@
 import { useCallback, useEffect, useState } from "react";
 import {
   STORAGE,
-  THEME_PRESETS,
+  THEME_FAMILIES,
   applyThemeForPath,
   clearSessionTheme,
+  familyOfVariant,
   hasSessionTheme,
   isThemeKey,
   resolveAuto,
@@ -14,6 +15,7 @@ import {
   setSessionTheme,
   type ThemeKey,
 } from "../../lib/theme";
+import { PALETTE_BY_KEY } from "../../lib/themePalettes";
 
 const ACCENT_PRESETS = ["#00d4a4", "#f0703c", "#60a5fa", "#a78bfa", "#ef5350", "#f59e0b"] as const;
 
@@ -24,6 +26,12 @@ function readEffectiveTheme(): { theme: string; accent: string } {
   const theme: string = stored && isThemeKey(stored) ? stored : resolveAuto(site.theme);
   const accent = sessionStorage.getItem(STORAGE.sessionAccent) ?? site.accent;
   return { theme, accent };
+}
+
+/** Is this variant the *light* half of its family? Used to keep the current light/dark
+ *  preference stable when switching family (hue) from this widget. */
+function isLightVariant(variant: string): boolean {
+  return THEME_FAMILIES.some((f) => f.light === variant);
 }
 
 /** Navbar theme + accent picker — applies a session-only override (resets next session). */
@@ -58,10 +66,15 @@ export default function NavbarThemePreview({
     applyThemeForPath(pathname);
   }, [pathname]);
 
-  function pickTheme(theme: ThemeKey) {
-    setActiveTheme(theme);
+  function pickFamily(familyKey: string) {
+    const family = THEME_FAMILIES.find((f) => f.key === familyKey);
+    if (!family) return;
+    const variant: ThemeKey =
+      (isLightVariant(activeTheme) ? (family.light ?? family.dark) : (family.dark ?? family.light)) ??
+      "dark";
+    setActiveTheme(variant);
     setIsPreviewing(true);
-    setSessionTheme(theme);
+    setSessionTheme(variant);
   }
 
   function pickAccent(hex: string) {
@@ -70,20 +83,29 @@ export default function NavbarThemePreview({
     setSessionAccent(hex);
   }
 
+  const activeFamily = familyOfVariant(activeTheme);
+
   return (
     <div className="nav-tray-widget nav-tray-theme">
       <div className="nav-tray-themes" role="group" aria-label="Theme preset">
-        {THEME_PRESETS.map((name) => (
-          <button
-            key={name}
-            type="button"
-            className={`tp-sw ${name}${activeTheme === name ? " active" : ""}`}
-            title={name}
-            aria-label={`${name} theme`}
-            aria-pressed={activeTheme === name}
-            onClick={() => pickTheme(name)}
-          />
-        ))}
+        {THEME_FAMILIES.map((f) => {
+          // A flat dot in the family's own signature accent — the two-tone split reads as
+          // noise at this size once there are more than a few families; one recognisable
+          // color per theme is what actually lets you tell them apart at a glance.
+          const p = PALETTE_BY_KEY[f.dark ?? f.light ?? "dark"];
+          return (
+            <button
+              key={f.key}
+              type="button"
+              className={`tp-sw${activeFamily === f.key ? " active" : ""}`}
+              style={{ background: p?.acc }}
+              title={f.name}
+              aria-label={`${f.name} theme`}
+              aria-pressed={activeFamily === f.key}
+              onClick={() => pickFamily(f.key)}
+            />
+          );
+        })}
       </div>
       <span className="nav-tray-pipe" aria-hidden>
         |

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { resolveTheme, type ThemeInputs, type SiteTheme } from "./theme";
 
-const site: SiteTheme = { theme: "midnight", accent: "#7c8cff", page_overrides: {} };
+const site: SiteTheme = { theme: "nord", accent: "#7c8cff", page_overrides: {} };
 
 function inputs(overrides: Partial<ThemeInputs> = {}): ThemeInputs {
   return {
@@ -16,7 +16,7 @@ function inputs(overrides: Partial<ThemeInputs> = {}): ThemeInputs {
 
 describe("resolveTheme precedence", () => {
   it("falls back to the site default with nothing else set", () => {
-    expect(resolveTheme(inputs())).toEqual({ theme: "midnight", accent: "#7c8cff", perTopic: false });
+    expect(resolveTheme(inputs())).toEqual({ theme: "nord", accent: "#7c8cff", perTopic: false });
   });
 
   it("resolves an `auto` site default against the system preference", () => {
@@ -26,9 +26,9 @@ describe("resolveTheme precedence", () => {
   });
 
   it("applies a page override over the site default", () => {
-    const override = { theme: "matrix" as const, accent: "#00d4a4" };
+    const override = { theme: "gruvbox" as const, accent: "#00d4a4" };
     expect(resolveTheme(inputs({ override }))).toEqual({
-      theme: "matrix",
+      theme: "gruvbox",
       accent: "#00d4a4",
       perTopic: false,
     });
@@ -36,8 +36,8 @@ describe("resolveTheme precedence", () => {
 
   it("lets a session theme win over a page override", () => {
     // The bug this fixes: the navbar picker did nothing on pages that had an override.
-    const override = { theme: "matrix" as const, accent: "#00d4a4" };
-    expect(resolveTheme(inputs({ override, sessionTheme: "sepia" })).theme).toBe("sepia");
+    const override = { theme: "gruvbox" as const, accent: "#00d4a4" };
+    expect(resolveTheme(inputs({ override, sessionTheme: "rose" })).theme).toBe("rose");
   });
 
   it("lets a session accent win over a page override accent", () => {
@@ -50,7 +50,7 @@ describe("resolveTheme precedence", () => {
   it("honours a per-topic page override only when no session accent shadows it", () => {
     const perTopic = { accent: "per-topic" };
     expect(resolveTheme(inputs({ override: perTopic }))).toEqual({
-      theme: "midnight",
+      theme: "nord",
       accent: null,
       perTopic: true,
     });
@@ -59,6 +59,6 @@ describe("resolveTheme precedence", () => {
   });
 
   it("ignores a session theme that isn't a known palette", () => {
-    expect(resolveTheme(inputs({ sessionTheme: "bogus" })).theme).toBe("midnight");
+    expect(resolveTheme(inputs({ sessionTheme: "bogus" })).theme).toBe("nord");
   });
 });
