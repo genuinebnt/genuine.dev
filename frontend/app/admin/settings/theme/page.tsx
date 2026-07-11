@@ -396,6 +396,8 @@ export default function ThemeSettingsPage() {
           Controls appearance for all public-facing pages. Per-page overrides available below.
         </div>
 
+        <div className="ts-layout">
+        <div className="ts-controls-col">
         <div className="ts-sec-h">preset</div>
         <div className="ts-theme-grid">
           {themeCards.map((t) => (
@@ -440,53 +442,9 @@ export default function ThemeSettingsPage() {
         </div>
 
         <ThemeBuilder existing={customThemes} onCreate={createCustom} />
-
-        <div className="ts-sec-h">accent color</div>
-        <div className="ts-accent-panel">
-          <div className="ts-accent-row">
-            <span className="ts-acc-label">presets</span>
-            <div className="ts-acc-swatches">
-              {ACCENT_PRESETS.map((p) => (
-                <span
-                  key={p.color}
-                  className={`ts-acc-sw${accent === p.color ? " ts-active" : ""}`}
-                  style={{ background: p.color }}
-                  title={p.title}
-                  onClick={() => pickAccent(p.color)}
-                />
-              ))}
-              <div className="ts-color-wrap" title="Custom color">
-                <input type="color" value={accent} onChange={(e) => pickAccent(e.target.value)} />
-                <div className="ts-color-dot">+</div>
-              </div>
-            </div>
-          </div>
-          <div className="ts-accent-row">
-            <span className="ts-acc-label">current</span>
-            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
-              <div
-                style={{
-                  width: "16px",
-                  height: "16px",
-                  borderRadius: "50%",
-                  background: accent,
-                  flexShrink: 0,
-                }}
-              />
-              <span style={{ fontFamily: "var(--mono)", fontSize: "11px", color: "var(--muted)" }}>
-                {accent}
-              </span>
-              <button
-                className="ts-btn-lg ts-ghost"
-                style={{ fontSize: "10px", padding: "2px 6px" }}
-                onClick={() => pickAccent("#00d4a4")}
-              >
-                reset to default
-              </button>
-            </div>
-          </div>
         </div>
 
+        <div className="ts-preview-col">
         <div className="ts-sec-h">live preview</div>
         <div className="ts-preview-box">
           <div className="ts-pb-label">genuine.dev — public view</div>
@@ -554,7 +512,86 @@ export default function ThemeSettingsPage() {
                 Rust
               </span>
             </div>
+
+            {/* A surface card + code + button + a primary CTA, so contrast and the accent
+                on interactive elements are all visible at once. */}
+            <div
+              className="ts-pb-card"
+              style={{ background: themeObj.surface, borderColor: themeObj.border }}
+            >
+              <div className="ts-pb-card-title" style={{ color: themeObj.text }}>
+                Building blocks
+              </div>
+              <div className="ts-pb-card-sub" style={{ color: themeObj.muted }}>
+                A card on the surface colour, with muted body text.
+              </div>
+              <div
+                className="ts-pb-code"
+                style={{ background: themeObj.bg, borderColor: themeObj.border, color: themeObj.muted }}
+              >
+                <span style={{ color: accent }}>fn</span> render() {"{ … }"}
+              </div>
+            </div>
+            <div className="ts-pb-actions">
+              <span className="ts-pb-btn" style={{ background: accent, color: themeObj.bg }}>
+                Read more
+              </span>
+              <span
+                className="ts-pb-btn ghost"
+                style={{ borderColor: previewBorderColor, color: accent }}
+              >
+                Subscribe
+              </span>
+            </div>
           </div>
+        </div>
+
+        <div className="ts-sec-h">accent color</div>
+        <div className="ts-accent-panel">
+          <div className="ts-accent-row">
+            <span className="ts-acc-label">presets</span>
+            <div className="ts-acc-swatches">
+              {ACCENT_PRESETS.map((p) => (
+                <span
+                  key={p.color}
+                  className={`ts-acc-sw${accent === p.color ? " ts-active" : ""}`}
+                  style={{ background: p.color }}
+                  title={p.title}
+                  onClick={() => pickAccent(p.color)}
+                />
+              ))}
+              <div className="ts-color-wrap" title="Custom color">
+                <input type="color" value={accent} onChange={(e) => pickAccent(e.target.value)} />
+                <div className="ts-color-dot">+</div>
+              </div>
+            </div>
+          </div>
+          <div className="ts-accent-row">
+            <span className="ts-acc-label">current</span>
+            <div style={{ display: "flex", alignItems: "center", gap: "8px" }}>
+              <div
+                style={{
+                  width: "16px",
+                  height: "16px",
+                  borderRadius: "50%",
+                  background: accent,
+                  flexShrink: 0,
+                }}
+              />
+              <span style={{ fontFamily: "var(--mono)", fontSize: "11px", color: "var(--muted)" }}>
+                {accent}
+              </span>
+              <button
+                className="ts-btn-lg ts-ghost"
+                style={{ fontSize: "10px", padding: "2px 6px" }}
+                onClick={() => pickAccent("#00d4a4")}
+              >
+                reset
+              </button>
+            </div>
+          </div>
+        </div>
+        </div>
         </div>
 
         <div className="ts-sec-h">per-page overrides</div>
