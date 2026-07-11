@@ -6,6 +6,30 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-11 — Theme builder: define custom palettes in the database [`master`]
+
+An owner can now create a theme from four colours (background, surface, text, accent) in
+Theme settings; it's stored in the DB and works everywhere a built-in does — no code
+change, no rebuild. This collapses the five-places-in-lockstep cost of adding a theme.
+
+- `lib/customTheme.ts` derives the full ~20-variable palette from the four inputs
+  (`color-mix` for structural tokens; the semantic family inherited from the built-in
+  dark or light palette by background luminance) and emits a `[data-theme="slug"]` rule.
+  Pure and tested (9 cases).
+- Custom themes live in `site_settings.custom_themes`; `GET /api/custom-themes` (public,
+  needed to render) and `PUT /api/admin/custom-themes`. `CustomTheme` is validated on the
+  backend (hex colours, slug shape, no built-in shadow, no duplicates) because the four
+  colours are interpolated into a `<style>`.
+- The root layout injects that `<style>` in `<head>`, so a custom theme applies before
+  first paint — identical to a built-in. `SiteTheme` validation now also accepts a stored
+  custom slug, so a custom theme can be the site default or a page override.
+- Settings: a builder (four colour pickers + live preview) and a card per custom theme,
+  selected and deleted inline.
+
+Verified in a production build: creating "Ocean" stores it, it appears as a 14th card,
+and setting it site-wide paints the live homepage `#0a1929`/`#2ec4b6` with derived
+tokens and `color-scheme: dark`; the backend rejects an undeclared slug (400).
+
 ## 2026-07-10 — Light variants of the four new themes [`master`]
 
 Nord, Gruvbox, Dracula and Rosé Pine gained their official light palettes (Snow Storm,

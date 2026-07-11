@@ -1,6 +1,7 @@
 import { API } from "./api";
 import { getToken } from "./auth/session";
 import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
+import type { CustomTheme } from "./customTheme";
 
 /**
  * The site default, read from the server. Used by the root layout before first paint,
@@ -30,4 +31,28 @@ export async function saveSiteTheme(theme: SiteTheme): Promise<void> {
     body: JSON.stringify(theme),
   });
   if (!res.ok) throw new Error(`saving theme → ${res.status}`);
+}
+
+/** Owner-defined custom themes. Server-read so their CSS is present before first paint. */
+export async function fetchCustomThemes(): Promise<CustomTheme[]> {
+  try {
+    const res = await fetch(`${API}/api/custom-themes`, { cache: "no-store" });
+    if (!res.ok) return [];
+    return (await res.json()) as CustomTheme[];
+  } catch {
+    return [];
+  }
+}
+
+/** Replace the whole custom-theme list. */
+export async function saveCustomThemes(themes: CustomTheme[]): Promise<void> {
+  const res = await fetch(`${API}/api/admin/custom-themes`, {
+    method: "PUT",
+    headers: {
+      "content-type": "application/json",
+      authorization: `Bearer ${getToken() ?? ""}`,
+    },
+    body: JSON.stringify(themes),
+  });
+  if (!res.ok) throw new Error(`saving custom themes → ${res.status}`);
 }

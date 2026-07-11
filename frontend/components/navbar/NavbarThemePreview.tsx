@@ -18,10 +18,10 @@ import {
 const ACCENT_PRESETS = ["#00d4a4", "#f0703c", "#60a5fa", "#a78bfa", "#ef5350", "#f59e0b"] as const;
 
 /** Effective theme/accent = session override (navbar) → site default (database). */
-function readEffectiveTheme(): { theme: ThemeKey; accent: string } {
+function readEffectiveTheme(): { theme: string; accent: string } {
   const site = window.__siteTheme ?? SITE_THEME_FALLBACK;
   const stored = sessionStorage.getItem(STORAGE.sessionTheme);
-  const theme: ThemeKey = stored && isThemeKey(stored) ? stored : resolveAuto(site.theme);
+  const theme: string = stored && isThemeKey(stored) ? stored : resolveAuto(site.theme);
   const accent = sessionStorage.getItem(STORAGE.sessionAccent) ?? site.accent;
   return { theme, accent };
 }
@@ -34,7 +34,7 @@ export default function NavbarThemePreview({
   pathname: string;
   onRestore?: () => void;
 }) {
-  const [activeTheme, setActiveTheme] = useState<ThemeKey>("dark");
+  const [activeTheme, setActiveTheme] = useState<string>("dark");
   const [activeAccent, setActiveAccent] = useState("#00d4a4");
   const [isPreviewing, setIsPreviewing] = useState(false);
 

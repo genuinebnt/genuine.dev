@@ -8,11 +8,13 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::domain::SiteTheme;
+use crate::domain::{CustomTheme, SiteTheme, validate_custom_themes};
 use crate::infra::repo;
 
 /// Settings key holding the `SiteTheme` blob.
 const KEY: &str = "site_theme";
+/// Settings key holding the owner-defined custom-theme list.
+const CUSTOM_KEY: &str = "custom_themes";
 
 /// The theme every visitor renders with. Falls back to the built-in default so a
 /// fresh install serves a sane palette before the owner ever saves one.
@@ -34,9 +36,37 @@ pub async fn put(
     State(pool): State<PgPool>,
     Json(theme): Json<SiteTheme>,
 ) -> Result<StatusCode, ApiError> {
-    theme.validate()?;
+    // A custom theme is a valid choice too, so load the owner's slugs first.
+    let slugs: Vec<String> = load_custom(&pool).await?.into_iter().map(|c| c.slug).collect();
+    theme.validate_with_custom(&slugs)?;
     let value = serde_json::to_value(&theme)
         .map_err(|_| ApiError::BadRequest("could not encode theme".to_owned()))?;
     repo::put_setting(&pool, KEY, &value).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// Owner-defined custom themes. Public: a visitor needs them to render a page whose theme
+/// is a custom one.
+pub async fn get_custom(State(pool): State<PgPool>) -> Result<Json<Vec<CustomTheme>>, ApiError> {
+    Ok(Json(load_custom(&pool).await?))
+}
+
+pub async fn load_custom(pool: &PgPool) -> Result<Vec<CustomTheme>, ApiError> {
+    let Some(value) = repo::get_setting(pool, CUSTOM_KEY).await? else {
+        return Ok(Vec::new());
+    };
+    Ok(serde_json::from_value(value).unwrap_or_default())
+}
+
+/// Replace the whole custom-theme list.
+pub async fn put_custom(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(themes): Json<Vec<CustomTheme>>,
+) -> Result<StatusCode, ApiError> {
+    validate_custom_themes(&themes)?;
+    let value = serde_json::to_value(&themes)
+        .map_err(|_| ApiError::BadRequest("could not encode themes".to_owned()))?;
+    repo::put_setting(&pool, CUSTOM_KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }

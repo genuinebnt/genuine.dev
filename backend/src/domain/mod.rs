@@ -6,4 +6,4 @@ mod theme;
 
 pub use document::{Document, Kind, Status};
 pub use slug::Slug;
-pub use theme::{PageOverride, SiteTheme};
+pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};

@@ -9,7 +9,7 @@ export type ThemeKey = (typeof THEME_PRESETS)[number];
 export type PageOverrideKey = "home" | "writing" | "projects" | "about" | "posts";
 
 export interface PageOverride {
-  theme?: ThemeKey | null;
+  theme?: ThemeValue | null;
   accent?: string | null;
 }
 
@@ -44,9 +44,15 @@ export const PAGE_OVERRIDE_DEFS: Array<{
  * A page key present in `page_overrides` wins — including an empty `{}`, which means
  * "no override for this page", so the owner can switch off a built-in default.
  */
+/**
+ * A `data-theme` value: a built-in {@link ThemeKey}, an owner-defined custom slug, or the
+ * `auto` sentinel. It's a plain string because custom slugs aren't known at compile time;
+ * the backend validates it against the built-ins plus the stored custom themes.
+ */
+export type ThemeValue = ThemeKey | "auto" | (string & {});
+
 export interface SiteTheme {
-  /** A palette, or `auto` to follow the visitor's `prefers-color-scheme`. */
-  theme: ThemeKey | "auto";
+  theme: ThemeValue;
   accent: string;
   page_overrides: Partial<Record<PageOverrideKey, PageOverride>>;
 }
@@ -57,8 +63,8 @@ export const SITE_THEME_FALLBACK: SiteTheme = {
   page_overrides: {},
 };
 
-/** Resolve `auto` against the visitor's system preference. */
-export function resolveAuto(theme: ThemeKey | "auto"): ThemeKey {
+/** Resolve `auto` against the visitor's system preference; any other value is passed through. */
+export function resolveAuto(theme: ThemeValue): string {
   if (theme !== "auto") return theme;
   const light =
     typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
@@ -94,8 +100,8 @@ const THEME_LABELS: Record<ThemeKey, string> = {
   "rose-light": "Rosé Pine Dawn",
 };
 
-export function themeLabel(key: ThemeKey): string {
-  return THEME_LABELS[key];
+export function themeLabel(key: string): string {
+  return THEME_LABELS[key as ThemeKey] ?? key;
 }
 
 export function isThemeKey(value: string): value is ThemeKey {
@@ -135,7 +141,7 @@ export function effectiveOverride(key: PageOverrideKey): PageOverride | undefine
 }
 
 export function resolveThemeForPath(pathname: string): {
-  theme: ThemeKey;
+  theme: ThemeValue;
   accent: string | null;
   perTopic: boolean;
 } {
@@ -170,11 +176,11 @@ export interface ThemeInputs {
  * two run at different times (pre-paint vs. hydration) and a mismatch flashes the theme.
  */
 export function resolveTheme(input: ThemeInputs): {
-  theme: ThemeKey;
+  theme: ThemeValue;
   accent: string | null;
   perTopic: boolean;
 } {
-  const base: ThemeKey = input.systemPrefersLight
+  const base: ThemeValue = input.systemPrefersLight
     ? input.site.theme === "auto"
       ? "light"
       : input.site.theme
@@ -182,7 +188,7 @@ export function resolveTheme(input: ThemeInputs): {
       ? "dark"
       : input.site.theme;
 
-  const theme: ThemeKey =
+  const theme: ThemeValue =
     input.sessionTheme && isThemeKey(input.sessionTheme)
       ? input.sessionTheme
       : (input.override?.theme ?? base);
@@ -260,7 +266,7 @@ function accentAlpha(hex: string, alpha: number): string {
 }
 
 /** Live preview only — does not touch localStorage (admin theme settings). */
-export function previewTheme(theme: ThemeKey) {
+export function previewTheme(theme: string) {
   document.documentElement.setAttribute("data-theme", theme);
 }
 

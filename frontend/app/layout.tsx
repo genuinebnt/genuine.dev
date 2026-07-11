@@ -6,7 +6,8 @@ import AppChrome from "../components/AppChrome";
 import CommandPalette from "../components/CommandPalette";
 import ThemeRoute from "../components/ThemeRoute";
 import ThemeBootScript from "../components/ThemeBootScript";
-import { fetchSiteTheme } from "../lib/siteTheme";
+import { fetchSiteTheme, fetchCustomThemes } from "../lib/siteTheme";
+import { customThemesCss } from "../lib/customTheme";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import Analytics from "../components/Analytics";
@@ -58,7 +59,7 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const siteTheme = await fetchSiteTheme();
+  const [siteTheme, customThemes] = await Promise.all([fetchSiteTheme(), fetchCustomThemes()]);
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
@@ -67,6 +68,11 @@ export default async function RootLayout({
           href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"
           rel="stylesheet"
         />
+        {/* Custom-theme variables, in the head so a custom theme applies before paint —
+            just like a built-in `[data-theme]` rule, but generated from DB palettes. */}
+        {customThemes.length > 0 && (
+          <style dangerouslySetInnerHTML={{ __html: customThemesCss(customThemes) }} />
+        )}
       </head>
       <body>
         <ThemeBootScript siteTheme={siteTheme} />

@@ -36,6 +36,78 @@ const PER_TOPIC: &str = "per-topic";
 /// palette. Valid as the site default only — a page override must name a real palette.
 const AUTO: &str = "auto";
 
+/// A `#rrggbb` colour.
+fn valid_hex(value: &str) -> bool {
+    value
+        .strip_prefix('#')
+        .is_some_and(|hex| hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()))
+}
+
+/// A slug for a custom theme: lowercase, hyphenated, and not a built-in key.
+fn valid_slug(value: &str) -> bool {
+    !value.is_empty()
+        && value.len() <= 31
+        && value.starts_with(|c: char| c.is_ascii_lowercase())
+        && value
+            .chars()
+            .all(|c| c.is_ascii_lowercase() || c.is_ascii_digit() || c == '-')
+        && !THEME_KEYS.contains(&value)
+}
+
+/// An owner-defined palette. Only four colours are stored; the rest are derived on the
+/// frontend. Validated because the four colours are interpolated into a `<style>` block.
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+pub struct CustomTheme {
+    pub slug: String,
+    pub name: String,
+    pub bg: String,
+    pub surface: String,
+    pub text: String,
+    pub accent: String,
+}
+
+impl CustomTheme {
+    pub fn validate(&self) -> Result<(), AppError> {
+        if !valid_slug(&self.slug) {
+            return Err(AppError::Validation(format!(
+                "invalid or reserved theme slug: {}",
+                self.slug
+            )));
+        }
+        if self.name.trim().is_empty() || self.name.len() > 60 {
+            return Err(AppError::Validation("theme name required".to_owned()));
+        }
+        for (label, colour) in [
+            ("background", &self.bg),
+            ("surface", &self.surface),
+            ("text", &self.text),
+            ("accent", &self.accent),
+        ] {
+            if !valid_hex(colour) {
+                return Err(AppError::Validation(format!(
+                    "{label} must be a #rrggbb colour"
+                )));
+            }
+        }
+        Ok(())
+    }
+}
+
+/// Validate a whole custom-theme list and reject duplicate slugs.
+pub fn validate_custom_themes(themes: &[CustomTheme]) -> Result<(), AppError> {
+    let mut seen = std::collections::HashSet::new();
+    for theme in themes {
+        theme.validate()?;
+        if !seen.insert(theme.slug.as_str()) {
+            return Err(AppError::Validation(format!(
+                "duplicate theme slug: {}",
+                theme.slug
+            )));
+        }
+    }
+    Ok(())
+}
+
 /// An accent: either a `#rrggbb` colour or the `per-topic` sentinel.
 fn valid_accent(value: &str) -> bool {
     if value == PER_TOPIC {
@@ -81,13 +153,18 @@ impl Default for SiteTheme {
 }
 
 impl SiteTheme {
-    /// Reject anything we wouldn't want written into the boot script.
+    /// Reject anything we wouldn't want written into the boot script. Built-in palettes
+    /// only; use [`validate_with_custom`](Self::validate_with_custom) when the owner has
+    /// defined custom themes.
     pub fn validate(&self) -> Result<(), AppError> {
-        if !valid_theme(&self.theme) && self.theme != AUTO {
-            return Err(AppError::Validation(format!(
-                "unknown theme: {}",
-                self.theme
-            )));
+        self.validate_with_custom(&[])
+    }
+
+    /// As `validate`, but a theme key may also be one of `custom` (owner-defined slugs).
+    pub fn validate_with_custom(&self, custom: &[String]) -> Result<(), AppError> {
+        let known = |t: &str| valid_theme(t) || custom.iter().any(|s| s == t);
+        if !known(&self.theme) && self.theme != AUTO {
+            return Err(AppError::Validation(format!("unknown theme: {}", self.theme)));
         }
         if !valid_accent(&self.accent) || self.accent == PER_TOPIC {
             return Err(AppError::Validation(
@@ -99,7 +176,7 @@ impl SiteTheme {
                 return Err(AppError::Validation(format!("unknown page: {page}")));
             }
             if let Some(theme) = &override_.theme
-                && !valid_theme(theme)
+                && !known(theme)
             {
                 return Err(AppError::Validation(format!("unknown theme: {theme}")));
             }
@@ -200,6 +277,46 @@ mod tests {
             theme.validate().is_err(),
             "a page override must name a real palette"
         );
+    }
+
+    fn custom(slug: &str) -> CustomTheme {
+        CustomTheme {
+            slug: slug.to_owned(),
+            name: "Ocean".to_owned(),
+            bg: "#0a1929".to_owned(),
+            surface: "#0f2438".to_owned(),
+            text: "#dbe7f3".to_owned(),
+            accent: "#2ec4b6".to_owned(),
+        }
+    }
+
+    #[test]
+    fn a_custom_slug_is_a_valid_theme_only_when_declared() {
+        let theme = SiteTheme {
+            theme: "ocean".to_owned(),
+            ..Default::default()
+        };
+        assert!(theme.validate().is_err(), "unknown custom slug rejected");
+        assert!(
+            theme.validate_with_custom(&["ocean".to_owned()]).is_ok(),
+            "declared custom slug accepted"
+        );
+    }
+
+    #[test]
+    fn custom_theme_rejects_a_reserved_slug_or_bad_colour() {
+        assert!(custom("ocean").validate().is_ok());
+        assert!(custom("dracula").validate().is_err(), "built-in name reserved");
+        assert!(custom("Ocean").validate().is_err(), "must be lowercase");
+        let mut bad = custom("ocean");
+        bad.accent = "red".to_owned();
+        assert!(bad.validate().is_err(), "accent must be hex");
+    }
+
+    #[test]
+    fn custom_theme_list_rejects_duplicate_slugs() {
+        assert!(validate_custom_themes(&[custom("ocean"), custom("reef")]).is_ok());
+        assert!(validate_custom_themes(&[custom("ocean"), custom("ocean")]).is_err());
     }
 
     #[test]

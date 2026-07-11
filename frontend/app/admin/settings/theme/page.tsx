@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
+import { fetchCustomThemes, saveCustomThemes } from "../../../../lib/siteTheme";
+import { validateCustomTheme, type CustomTheme } from "../../../../lib/customTheme";
 import {
   PAGE_OVERRIDE_DEFS,
   type PageOverride,
   type PageOverrideKey,
   type ThemeKey,
+  type ThemeValue,
   applyThemeForPath,
   isThemeKey,
   persistSiteTheme,
@@ -179,7 +182,7 @@ const ACCENT_PRESETS = [
   { color: "#f59e0b", title: "amber" },
 ];
 
-function applyThemePreview(key: ThemeKey) {
+function applyThemePreview(key: string) {
   previewTheme(key);
 }
 
@@ -188,7 +191,7 @@ function applyAccentPreview(hex: string) {
 }
 
 type SavedSnapshot = {
-  theme: ThemeKey;
+  theme: ThemeValue;
   accent: string;
   overrides: Partial<Record<PageOverrideKey, PageOverride | null>>;
 };
@@ -218,39 +221,57 @@ function displayOverride(key: PageOverrideKey, draft: Partial<Record<PageOverrid
 }
 
 export default function ThemeSettingsPage() {
-  const [selectedTheme, setSelectedTheme] = useState<ThemeKey>("dark");
+  const [selectedTheme, setSelectedTheme] = useState<ThemeValue>("dark");
   const [accent, setAccent] = useState("#00d4a4");
   const [pageDraft, setPageDraft] = useState<Partial<Record<PageOverrideKey, PageOverride | null>>>({});
   const [savedSnapshot, setSavedSnapshot] = useState<SavedSnapshot | null>(null);
   const [saved, setSaved] = useState(false);
   const [editingOverride, setEditingOverride] = useState<PageOverrideKey | null>(null);
   const [saveError, setSaveError] = useState<string | null>(null);
+  const [customThemes, setCustomThemes] = useState<CustomTheme[]>([]);
 
   useEffect(() => {
     const site = window.__siteTheme ?? SITE_THEME_FALLBACK;
-    const theme: ThemeKey = resolveAuto(site.theme);
+    const theme: ThemeValue = resolveAuto(site.theme);
     const overrides = site.page_overrides as Partial<Record<PageOverrideKey, PageOverride | null>>;
     setSelectedTheme(theme);
     setAccent(site.accent);
     setPageDraft(overrides);
     setSavedSnapshot({ theme, accent: site.accent, overrides });
+    void fetchCustomThemes().then(setCustomThemes);
     // Deliberately no preview on mount: the persisted theme is already applied, and
     // previewing here would visibly switch the theme just by opening this page.
     // Leaving without saving reverts any preview back to what's persisted.
     return () => applyThemeForPath(window.location.pathname);
   }, []);
 
-  function pickTheme(key: ThemeKey) {
+  // Built-in swatches plus a card per custom theme, so both pick the same way.
+  const themeCards = [
+    ...THEMES,
+    ...customThemes.map((c) => ({
+      key: c.slug,
+      name: c.name,
+      bg: c.bg,
+      surface: c.surface,
+      border: `color-mix(in srgb, ${c.bg}, ${c.text} 16%)`,
+      text: c.text,
+      muted: `color-mix(in srgb, ${c.text}, ${c.bg} 45%)`,
+      acc: c.accent,
+      dots: [c.accent, c.accent, c.accent],
+    })),
+  ];
+
+  function pickTheme(key: string) {
     setSelectedTheme(key);
     setSaved(false);
     applyThemePreview(key);
     // Adopt the theme's signature accent so each theme reads as itself — without this,
     // Matrix and Midnight looked identical because both kept the previously-set accent.
     // The accent stays freely customisable afterward.
-    const theme = THEMES.find((t) => t.key === key);
-    if (theme) {
-      setAccent(theme.acc);
-      applyAccentPreview(theme.acc);
+    const card = themeCards.find((t) => t.key === key);
+    if (card) {
+      setAccent(card.acc);
+      applyAccentPreview(card.acc);
     }
   }
 
@@ -258,6 +279,22 @@ export default function ThemeSettingsPage() {
     setAccent(hex);
     setSaved(false);
     applyAccentPreview(hex);
+  }
+
+  // Custom themes save immediately (independent of the site-default draft above), so the
+  // new palette is a selectable card at once.
+  async function createCustom(theme: CustomTheme) {
+    const next = [...customThemes, theme];
+    await saveCustomThemes(next);
+    setCustomThemes(next);
+    pickTheme(theme.slug);
+  }
+
+  async function deleteCustom(slug: string) {
+    const next = customThemes.filter((c) => c.slug !== slug);
+    await saveCustomThemes(next);
+    setCustomThemes(next);
+    if (selectedTheme === slug) pickTheme("dark");
   }
 
   function customizePage(key: PageOverrideKey) {
@@ -361,7 +398,7 @@ export default function ThemeSettingsPage() {
 
         <div className="ts-sec-h">preset</div>
         <div className="ts-theme-grid">
-          {THEMES.map((t) => (
+          {themeCards.map((t) => (
             <div
               key={t.key}
               className={`ts-theme-card${selectedTheme === t.key ? " ts-selected" : ""}`}
@@ -383,11 +420,26 @@ export default function ThemeSettingsPage() {
                 style={{ background: t.surface, borderTop: `1px solid ${t.border}` }}
               >
                 <span className="ts-tc-name">{t.name}</span>
+                {customThemes.some((c) => c.slug === t.key) && (
+                  <button
+                    type="button"
+                    className="ts-tc-del"
+                    title="Delete custom theme"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      void deleteCustom(t.key);
+                    }}
+                  >
+                    ✕
+                  </button>
+                )}
                 <span className="ts-tc-check">✓</span>
               </div>
             </div>
           ))}
         </div>
+
+        <ThemeBuilder existing={customThemes} onCreate={createCustom} />
 
         <div className="ts-sec-h">accent color</div>
         <div className="ts-accent-panel">
@@ -612,5 +664,105 @@ export default function ThemeSettingsPage() {
           </div>
         )}
     </AdminSettingsShell>
+  );
+}
+
+function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 31);
+}
+
+const BUILDER_DEFAULT = { name: "", bg: "#0f1720", surface: "#16212e", text: "#dbe4ee", accent: "#4fd1c5" };
+
+/**
+ * Create a custom theme from four colours. Everything else in the palette is derived
+ * (see lib/customTheme), so the owner only picks background, surface, text and accent.
+ */
+function ThemeBuilder({
+  existing,
+  onCreate,
+}: {
+  existing: CustomTheme[];
+  onCreate: (theme: CustomTheme) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState(BUILDER_DEFAULT);
+  const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const slug = slugify(draft.name);
+  const theme: CustomTheme = { slug, ...draft };
+
+  async function submit() {
+    const problem = validateCustomTheme(theme, existing.map((c) => c.slug));
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    setBusy(true);
+    setError(null);
+    try {
+      await onCreate(theme);
+      setDraft(BUILDER_DEFAULT);
+    } catch (e) {
+      setError(String(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const swatch = (label: string, key: "bg" | "surface" | "text" | "accent") => (
+    <label className="ts-build-field">
+      <span>{label}</span>
+      <span className="ts-build-color">
+        <input
+          type="color"
+          value={draft[key]}
+          onChange={(e) => setDraft({ ...draft, [key]: e.target.value })}
+        />
+        <span className="ts-build-hex">{draft[key]}</span>
+      </span>
+    </label>
+  );
+
+  return (
+    <>
+      <div className="ts-sec-h">build a theme</div>
+      <div className="ts-builder">
+        <div className="ts-build-row">
+          <label className="ts-build-field ts-build-name">
+            <span>name</span>
+            <input
+              className="mf-input"
+              placeholder="Ocean"
+              value={draft.name}
+              onChange={(e) => setDraft({ ...draft, name: e.target.value })}
+            />
+          </label>
+          {swatch("background", "bg")}
+          {swatch("surface", "surface")}
+          {swatch("text", "text")}
+          {swatch("accent", "accent")}
+        </div>
+        {/* Live preview of the derived palette, so the four picks are judged together. */}
+        <div
+          className="ts-build-preview"
+          style={{ background: draft.bg, color: draft.text, borderColor: `color-mix(in srgb, ${draft.bg}, ${draft.text} 18%)` }}
+        >
+          <span style={{ color: draft.accent }}>{draft.name || "Untitled"}</span> — the quick brown fox
+          <span className="ts-build-dot" style={{ background: draft.surface }} />
+          <span className="ts-build-dot" style={{ background: draft.accent }} />
+        </div>
+        <div className="ts-build-actions">
+          <span className="slug-preview">{slug ? `saved as "${slug}"` : "name it to save"}</span>
+          <button type="button" className="btn primary" disabled={busy || !slug} onClick={() => void submit()}>
+            {busy ? "saving…" : "add theme"}
+          </button>
+        </div>
+        {error && <div className="media-error">{error}</div>}
+      </div>
+    </>
   );
 }
