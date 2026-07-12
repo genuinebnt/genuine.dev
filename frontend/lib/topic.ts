@@ -1,8 +1,13 @@
+// Fixed hex for every curated topic — not theme vars. A topic's color is its own
+// identity (it's how a reader recognises "this is a security post" at a glance across
+// every list/badge), so it stays constant across themes rather than shifting with the
+// active palette. Keep this list identical to globals.scss's $topics map and the
+// .t-* topic-bar classes — three copies of the same seven colors, kept in sync by hand.
 export const TOPIC_COLORS: Record<string, string> = {
+  infosec: "#00c896",
   rust: "#f0703c",
-  infosec: "var(--acc)",
-  distributed: "var(--blue)",
-  systems: "var(--purple)",
+  distributed: "#4a90e8",
+  systems: "#9270e0",
   performance: "#d957d4",
   ctf: "#ef5350",
   compilers: "#e0a92e",

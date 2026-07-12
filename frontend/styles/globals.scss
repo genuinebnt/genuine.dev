@@ -36,12 +36,13 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --faint: #{map.get($t, faint)};
   // `--acc-base` is the theme's *own* accent, never touched by a per-topic or per-page
   // override — those only ever set `--acc` on a scoped element. The derived semantic
-  // hues below read `--acc-base`, not `--acc`: if they read `--acc` instead, a topic page
-  // that borrows one of those hues (`--acc: var(--green)`, see `$topics` below) would
-  // create a real circular custom-property dependency (`--acc → --green → hsl(from
-  // var(--acc)…)`), which invalidates the *entire* chain per spec — every derived color
-  // silently disappears. `--acc` defaults to `--acc-base` and only diverges when a topic/
-  // page override or the accent picker sets it explicitly.
+  // hues below read `--acc-base`, not `--acc`, on purpose: topic colors are fixed hex
+  // now (see `$topics` below), but if a topic or page override ever borrowed one of
+  // these hues again (`--acc: var(--green)`), reading `--acc` here would create a real
+  // circular custom-property dependency (`--acc → --green → hsl(from var(--acc)…)`),
+  // which invalidates the *entire* chain per spec — every derived color silently
+  // disappears. `--acc` defaults to `--acc-base` and only diverges when a topic/page
+  // override or the accent picker sets it explicitly.
   --acc-base: #{map.get($t, acc)};
   --acc: var(--acc-base);
   // Alpha blends run through CSS `color-mix` against the var (not Sass `color.change`
@@ -1824,11 +1825,13 @@ article h1 { margin-bottom: 12px; }
 // ── shared nav add-ons ───────────────────────────────────────────────────────
 .npill.admin { background: var(--warn-bg); border: 1px solid var(--warn-border, rgba(245,158,11,0.22)); color: var(--warn); }
 
-// ── topic-bar colours ────────────────────────────────────────────────────────
+// ── topic-bar colours — fixed hex (not theme vars), matching lib/topic.ts's
+// TOPIC_COLORS and the $topics map above. A topic's color is its own identity, not
+// something that should shift with the active theme.
+.t-infosec     { background: #00c896; }
 .t-rust        { background: #f0703c; }
-.t-infosec     { background: var(--acc); }
-.t-distributed { background: var(--blue); }
-.t-systems     { background: var(--purple); }
+.t-distributed { background: #4a90e8; }
+.t-systems     { background: #9270e0; }
 .t-performance { background: #d957d4; }
 .t-ctf         { background: #ef5350; }
 .t-compilers   { background: #e0a92e; }

@@ -5,22 +5,6 @@ import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell"
 import { fetchTopicColors, saveTopicColors, type TopicColor } from "../../../../lib/siteTheme";
 import { TOPIC_COLORS, TOPIC_KEYS } from "../../../../lib/topic";
 
-/** `true` when a curated default is a fixed hex (rust, performance, …) rather than a
- *  theme-var reference (infosec, distributed, systems) — only the fixed ones have a real
- *  swatch color to show until the owner overrides them. */
-function isHexDefault(value: string): boolean {
-  return value.startsWith("#");
-}
-
-/** Starting point for the native color picker on a var()-based default — a native
- *  `<input type="color">` can't display `var(--acc)` as its own swatch, so it needs a
- *  concrete hex to open with. The *displayed* dot next to it uses the real CSS var. */
-const VAR_PICKER_START: Record<string, string> = {
-  infosec: "#00d4a4",
-  distributed: "#60a5fa",
-  systems: "#a78bfa",
-};
-
 function validKey(key: string): boolean {
   return /^[a-z][a-z0-9-]{0,39}$/.test(key);
 }
@@ -134,28 +118,20 @@ export default function TopicSettingsPage() {
           {TOPIC_KEYS.map((key) => {
             const defaultValue = TOPIC_COLORS[key];
             const override = overrideFor(key);
-            const swatchColor = override ?? (isHexDefault(defaultValue) ? defaultValue : undefined);
+            const swatchColor = override ?? defaultValue;
             return (
               <tr key={key}>
                 <td>
                   <div className="ts-ot-page">{key}</div>
-                  {!override && !isHexDefault(defaultValue) && (
-                    <div className="ts-ot-url">follows theme accent ({defaultValue})</div>
-                  )}
                 </td>
                 <td>
                   <label className="ts-build-color">
-                    {!swatchColor && (
-                      <span className="ts-tc-live-dot" style={{ background: defaultValue }} aria-hidden />
-                    )}
                     <input
                       type="color"
-                      value={override ?? swatchColor ?? VAR_PICKER_START[key] ?? "#00d4a4"}
+                      value={swatchColor}
                       onChange={(e) => setOverride(key, e.target.value)}
                     />
-                    <span className="ts-build-hex" style={swatchColor ? undefined : { color: defaultValue }}>
-                      {override ?? (isHexDefault(defaultValue) ? defaultValue : "theme accent")}
-                    </span>
+                    <span className="ts-build-hex">{swatchColor}</span>
                   </label>
                 </td>
                 <td>
