@@ -913,6 +913,13 @@ impl MarkdownRenderer {
         // same syntax colors regardless of light/dark or which theme is selected.
         let mut parse_state = ParseState::new(syntax);
         let mut scope_stack = ScopeStack::new();
+        // `line_tokens_to_classed_spans` is designed for one continuous HTML string across
+        // all lines — a scope spanning several source lines (e.g. a `{ }` block) opens a
+        // `<span>` on one line's output and only closes it on a later line's. We instead wrap
+        // every line in its own `.code-txt`, which must be independently well-formed, so we
+        // track the exact opening-tag text still open at each line boundary (carry_open) and
+        // replay it: reopen at the start of the next line, close out at the end of this one.
+        let mut carry_open: Vec<String> = Vec::new();
 
         let code = code.trim_end_matches('\n');
         let line_count = code.lines().count().max(1);
@@ -929,6 +936,9 @@ impl MarkdownRenderer {
             let mut line_html = format!(
                 r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">"#
             );
+            for tag in &carry_open {
+                line_html.push_str(tag);
+            }
 
             let ops = parse_state
                 .parse_line(raw_line, &self.syntax_set)
@@ -936,10 +946,29 @@ impl MarkdownRenderer {
             let (classed, _depth) =
                 line_tokens_to_classed_spans(raw_line, &ops, ClassStyle::Spaced, &mut scope_stack)
                     .unwrap_or_default();
-            if classed.trim().is_empty() {
+            if classed.trim().is_empty() && carry_open.is_empty() {
                 line_html.push_str("<span>&nbsp;</span>");
             } else {
+                // `carry_open` mirrors exactly what's open at any scanning point, whether it
+                // was opened on this line or replayed from a previous one: every `<span
+                // class="...">` pushes, every `</span>` pops. Scanning for these substrings is
+                // reliable because syntect HTML-escapes real `<`/`>` in the source, so a
+                // literal `<span`/`</span>` in the string can only be a tag it emitted.
+                let mut rest = classed.as_str();
+                while let Some(next) = find_next_span_tag(rest) {
+                    match next {
+                        SpanTag::Open(tag, after) => {
+                            carry_open.push(tag.to_owned());
+                            rest = after;
+                        }
+                        SpanTag::Close(after) => {
+                            carry_open.pop();
+                            rest = after;
+                        }
+                    }
+                }
                 line_html.push_str(&classed);
+                line_html.push_str(&"</span>".repeat(carry_open.len()));
             }
 
             line_html.push_str("</span></span>");
@@ -1029,6 +1058,36 @@ fn parse_line_ranges(spec: &str) -> HashSet<usize> {
 
 // ── Utilities ─────────────────────────────────────────────────────────────────
 
+/// One `<span class="...">` or `</span>` tag found while scanning a classed-spans string,
+/// used to track scope nesting across the artificial per-line boundaries `render_code_block`
+/// wraps around syntect's naturally-continuous output. See its call site for why.
+enum SpanTag<'a> {
+    Open(&'a str, &'a str),
+    Close(&'a str),
+}
+
+/// Finds the next `<span class="...">` or `</span>` in `s`, returning the matched tag (for
+/// `Open`, the exact tag text to replay verbatim) and the remaining unscanned string. `None`
+/// once no more tags are found. Safe to scan for these substrings literally: syntect
+/// HTML-escapes real `<`/`>` characters from the source, so any literal `<span`/`</span>` in
+/// the string can only be a tag it emitted, never source text.
+fn find_next_span_tag(s: &str) -> Option<SpanTag<'_>> {
+    let open_pos = s.find("<span");
+    let close_pos = s.find("</span>");
+    match (open_pos, close_pos) {
+        (Some(o), Some(c)) if o < c => find_open_tag_at(s, o),
+        (Some(_), Some(c)) => Some(SpanTag::Close(&s[c + "</span>".len()..])),
+        (Some(o), None) => find_open_tag_at(s, o),
+        (None, Some(c)) => Some(SpanTag::Close(&s[c + "</span>".len()..])),
+        (None, None) => None,
+    }
+}
+
+fn find_open_tag_at(s: &str, start: usize) -> Option<SpanTag<'_>> {
+    let end = s[start..].find('>')? + start + 1;
+    Some(SpanTag::Open(&s[start..end], &s[end..]))
+}
+
 fn escape_html(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")
@@ -1107,6 +1166,32 @@ if ready.load(Ordering::Acquire) {
         assert!(!out.html.contains("</div></p>"));
         assert!(out.html.contains("Ordering::Acquire"));
         assert!(out.html.contains("code-line hl"));
+    }
+
+    #[test]
+    fn code_fence_scope_spanning_multiple_lines_stays_balanced() {
+        // A `{ }` block is one continuous syntect scope across several source lines.
+        // `line_tokens_to_classed_spans` is designed for one continuous HTML string, so
+        // naively concatenating its per-line output (each wrapped in its own `.code-txt`)
+        // used to leak an unclosed `<span>` past that wrapper on the opening line, and an
+        // unmatched `</span>` with nothing to close on the line that closes the brace.
+        let md = r#"```rust
+if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
+    break;
+}
+```"#;
+        let out = MarkdownRenderer::new().render(md);
+        // Every `.code-line` fragment must be independently well-formed: each opens exactly
+        // as many spans as it closes, since it's meant to stand alone inside its own
+        // `.code-txt`/`.code-line` wrapper rather than as part of one continuous HTML blob.
+        for segment in out.html.split("<span class=\"code-line").skip(1) {
+            let opens = segment.matches("<span").count() + 1; // +1 for the split delimiter itself
+            let closes = segment.matches("</span>").count();
+            assert_eq!(
+                opens, closes,
+                "unbalanced spans in a code-line fragment: <span class=\"code-line{segment}"
+            );
+        }
     }
 
     #[test]
