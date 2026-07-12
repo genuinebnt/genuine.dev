@@ -967,7 +967,8 @@ impl MarkdownRenderer {
                         }
                     }
                 }
-                line_html.push_str(&classed);
+                let classed_no_nl = classed.replace('\n', "").replace('\r', "");
+                line_html.push_str(&classed_no_nl);
                 line_html.push_str(&"</span>".repeat(carry_open.len()));
             }
 

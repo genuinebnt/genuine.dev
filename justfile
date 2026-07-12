@@ -15,12 +15,25 @@ DB_URL := env_var_or_default("DATABASE_URL", "postgres://folio:folio@localhost:5
 dev: db-up migrate seed
     #!/usr/bin/env bash
     set -e
-    trap 'kill 0' EXIT
+    echo "Stopping existing instances on ports 3000 and 3001..."
+    lsof -ti:3000,3001 | xargs kill -9 2>/dev/null || true
     echo "▶ backend  → http://localhost:3001"
     echo "▶ frontend → http://localhost:3000"
     (cd backend && cargo run --bin genuine-dev) &
+    BACKEND_PID=$!
     (cd frontend && npm run dev) &
-    wait
+    FRONTEND_PID=$!
+    
+    cleanup() {
+        trap - EXIT INT TERM
+        echo "Shutting down..."
+        kill -TERM $BACKEND_PID $FRONTEND_PID 2>/dev/null || true
+        wait $BACKEND_PID $FRONTEND_PID 2>/dev/null || true
+    }
+    
+    trap cleanup EXIT INT TERM
+    
+    wait $BACKEND_PID $FRONTEND_PID || true
 
 # ── individual services ───────────────────────────────────────────────────────
 
