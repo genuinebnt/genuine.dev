@@ -23,7 +23,7 @@ dotenvy = "0.15"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-comrak = "0.52"
+comrak = "0.54"
 syntect = "5.3"
 uuid = { version = "1", features = ["serde", "v7"] }
 # `serde-well-known` powers `#[serde(with = "time::serde::rfc3339")]`. It arrives
