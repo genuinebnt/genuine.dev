@@ -16,6 +16,9 @@ struct Claims {
     exp: usize,
 }
 
+/// Signing secret. The fallback exists only for zero-config dev runs; release
+/// builds refuse to start without `JWT_SECRET` (see `server::require_jwt_secret`),
+/// because this literal is public and tokens signed with it are forgeable.
 fn secret() -> String {
     std::env::var("JWT_SECRET").unwrap_or_else(|_| "dev-insecure-secret-change-me".to_owned())
 }

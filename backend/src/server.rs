@@ -2,8 +2,11 @@
 //! data, build the router, and serve with graceful shutdown.
 
 use axum::Router;
+use axum::http::{HeaderValue, header};
+use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::services::ServeDir;
+use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 
 use crate::api::AppState;
@@ -13,6 +16,7 @@ type BoxError = Box<dyn std::error::Error>;
 
 pub async fn run() -> Result<(), BoxError> {
     load_env();
+    require_jwt_secret()?;
 
     let config = Config::from_env()?;
     let pool = crate::infra::db::connect(&config.database_url).await?;
@@ -43,17 +47,49 @@ pub async fn run() -> Result<(), BoxError> {
 }
 
 fn build_router(state: AppState, upload_dir: String) -> Router {
+    // Uploads may include SVG, which can carry scripts and is served same-origin as
+    // the post HTML that embeds it. `sandbox` neuters scripts when an upload is
+    // opened directly; `nosniff` stops content-type second-guessing.
+    let uploads = ServiceBuilder::new()
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CONTENT_SECURITY_POLICY,
+            HeaderValue::from_static("sandbox"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .service(ServeDir::new(upload_dir));
+
     crate::api::router()
-        .nest_service("/uploads", ServeDir::new(upload_dir))
+        .nest_service("/uploads", uploads)
         // First-party request metrics for the analytics dashboard (off the hot path).
         .layer(axum::middleware::from_fn_with_state(
             state.request_log.clone(),
             crate::infra::analytics::capture,
         ))
         .layer(TraceLayer::new_for_http())
-        // Dev: allow the frontend dev server. Tighten for production.
-        .layer(CorsLayer::permissive())
+        .layer(cors_layer())
         .with_state(state)
+}
+
+/// Dev allows any origin (the frontend dev server runs on its own port). Release
+/// scopes CORS to the public site origin — in production the frontend proxies
+/// `/api` same-origin anyway, so cross-origin browser access is not a use case.
+fn cors_layer() -> CorsLayer {
+    if cfg!(debug_assertions) {
+        return CorsLayer::permissive();
+    }
+    match crate::config::site_url().parse::<HeaderValue>() {
+        Ok(origin) => CorsLayer::new()
+            .allow_origin(origin)
+            .allow_methods(tower_http::cors::Any)
+            .allow_headers(tower_http::cors::Any),
+        Err(_) => {
+            tracing::warn!("SITE_URL is not a valid origin; browsers get no CORS access");
+            CorsLayer::new()
+        }
+    }
 }
 
 fn load_env() {
@@ -64,26 +100,47 @@ fn load_env() {
     let _ = dotenvy::dotenv();
 }
 
-async fn seed_dev_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
-    #[cfg(debug_assertions)]
+/// Release builds refuse to start without `JWT_SECRET`: the dev fallback used by
+/// `api::auth` is a literal published in this repo, so any token signed with it is
+/// forgeable — a deploy that forgot the variable must fail here, not serve.
+fn require_jwt_secret() -> Result<(), BoxError> {
+    #[cfg(not(debug_assertions))]
+    if std::env::var("JWT_SECRET")
+        .map(|s| s.trim().is_empty())
+        .unwrap_or(true)
     {
-        crate::infra::seed::seed_if_empty(pool).await?;
-        crate::infra::seed::seed_missing(pool).await?;
-        crate::infra::seed_analytics::seed_if_empty(pool).await?;
+        return Err("JWT_SECRET must be set in release builds".into());
     }
+    Ok(())
+}
+
+/// Dev-only demo content so a fresh database renders a populated site. Release
+/// deploys start empty and are filled through the admin.
+#[cfg(debug_assertions)]
+async fn seed_dev_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
+    crate::infra::seed::seed_if_empty(pool).await?;
+    crate::infra::seed::seed_missing(pool).await?;
+    crate::infra::seed_analytics::seed_if_empty(pool).await?;
+    Ok(())
+}
+
+#[cfg(not(debug_assertions))]
+async fn seed_dev_content(_pool: &sqlx::PgPool) -> Result<(), BoxError> {
     Ok(())
 }
 
 /// Admin user: requires `ADMIN_PASSWORD` in production; defaults to admin/admin in dev.
 async fn seed_admin(pool: &sqlx::PgPool) -> Result<(), BoxError> {
     let user = std::env::var("ADMIN_USERNAME").unwrap_or_else(|_| "admin".to_owned());
-    match std::env::var("ADMIN_PASSWORD") {
-        Ok(password) => crate::infra::auth::seed_admin(pool, &user, &password).await?,
-        Err(_) => {
-            #[cfg(debug_assertions)]
-            crate::infra::auth::seed_admin(pool, &user, "admin").await?;
-        }
-    }
+    let fallback = if cfg!(debug_assertions) {
+        Some("admin".to_owned())
+    } else {
+        None
+    };
+    let Some(password) = std::env::var("ADMIN_PASSWORD").ok().or(fallback) else {
+        return Ok(());
+    };
+    crate::infra::auth::seed_admin(pool, &user, &password).await?;
     Ok(())
 }
 
