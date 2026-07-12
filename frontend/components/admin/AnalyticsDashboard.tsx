@@ -780,7 +780,7 @@ function peakSlot(counts: number[][]): { day: number; hour: number; value: numbe
 }
 
 function HeatmapView({ heatmap }: { heatmap: Heatmap }) {
-  const counts = heatmap.counts ?? [];
+  const counts = useMemo(() => heatmap.counts ?? [], [heatmap.counts]);
   const total = counts.reduce((sum, row) => sum + row.reduce((a, b) => a + b, 0), 0);
   const peak = peakSlot(counts);
 

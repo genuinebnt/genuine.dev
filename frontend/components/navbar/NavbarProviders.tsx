@@ -53,7 +53,7 @@ function PomodoroProvider({ children }: { children: ReactNode }) {
       setRunning(false);
       return next;
     });
-  }, []);
+  }, [phase]);
 
   useEffect(() => {
     if (!running || secondsLeft <= 0) return;

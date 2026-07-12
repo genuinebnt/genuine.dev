@@ -27,7 +27,7 @@ export function RailToggle({
     const stored = localStorage.getItem(storageKey) === "1";
     setCollapsed(stored);
     apply(stored);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+     
   }, [storageKey]);
 
   function toggle() {

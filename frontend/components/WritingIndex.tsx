@@ -97,7 +97,7 @@ export default function WritingIndex({ initialPosts }: Props) {
     if (topic) setActiveTopic(topic);
     if (tag) setActiveTag(tag);
     if (query) void onSearch(query);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+   
   }, [searchParams]);
 
   const basePosts = searchResults ?? initialPosts;

@@ -398,6 +398,9 @@ export default function EditorMetaTab({
       <div className="sb-section">
         <div className="sb-h">cover image</div>
         {coverImage && (
+          // next/image needs known dimensions and an allowlisted domain; this previews
+          // arbitrary uploaded/user-supplied URLs, so a plain <img> is the right fit.
+          // eslint-disable-next-line @next/next/no-img-element
           <img
             src={coverImage}
             alt="cover"

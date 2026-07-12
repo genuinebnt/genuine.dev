@@ -88,7 +88,12 @@ function ImageInspector({ editor }: { editor: Editor }) {
 
   return (
     <>
-      {attrs.src && <img className="insp-preview" src={attrs.src} alt={alt || "preview"} />}
+      {attrs.src && (
+        // next/image needs known dimensions and an allowlisted domain; this previews
+        // arbitrary uploaded/user-supplied URLs, so a plain <img> is the right fit.
+        // eslint-disable-next-line @next/next/no-img-element
+        <img className="insp-preview" src={attrs.src} alt={alt || "preview"} />
+      )}
       <Field label="Alt text (accessibility)">
         <input
           value={alt}
