@@ -69,14 +69,24 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         .service(ServeDir::new(upload_dir));
 
     let request_id_header = axum::http::HeaderName::from_static(REQUEST_ID_HEADER);
+    let (prometheus_layer, metric_handle) = axum_prometheus::PrometheusMetricLayer::pair();
 
     crate::api::router()
         .nest_service("/uploads", uploads)
         // First-party request metrics for the analytics dashboard (off the hot path).
+        // Scoped to just these routes so Prometheus scraping /metrics below doesn't
+        // pollute visitor analytics.
         .layer(axum::middleware::from_fn_with_state(
             state.request_log.clone(),
             crate::infra::analytics::capture,
         ))
+        // Not proxied to the public internet by Caddy (see Caddyfile) — reachable
+        // only inside the docker network, for a Prometheus scraper to hit directly.
+        .route(
+            "/metrics",
+            axum::routing::get(move || async move { metric_handle.render() }),
+        )
+        .layer(prometheus_layer)
         // Correlation id set before the trace span is created, so every log line
         // and the span itself can be tied back to one request; propagated onto the
         // response so a caller (or an upstream proxy) can match it up too.
