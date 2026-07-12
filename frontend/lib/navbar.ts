@@ -60,7 +60,7 @@ export type NavbarSettings = {
   widgets: Record<NavbarWidgetId, NavbarWidgetConfig>;
 };
 
-const DEFAULT_ORDER: NavbarWidgetId[] = [
+export const DEFAULT_ORDER: NavbarWidgetId[] = [
   "clock",
   "status",
   "appearance",

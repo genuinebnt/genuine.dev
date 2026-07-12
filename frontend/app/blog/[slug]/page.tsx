@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc } from "../../../lib/api";
-import { fetchTopicColors } from "../../../lib/siteTheme";
+import { fetchTopicColors, topicColorMap } from "../../../lib/siteTheme";
 import DocArticle from "../../../components/DocArticle";
 
 export const dynamic = "force-dynamic";
@@ -55,5 +55,5 @@ export default async function Post({
   const { slug } = await params;
   const [doc, topicColors] = await Promise.all([getDoc("posts", slug), fetchTopicColors()]);
   if (!doc) notFound();
-  return <DocArticle doc={doc} topicColors={Object.fromEntries(topicColors.map((t) => [t.key, t.color]))} />;
+  return <DocArticle doc={doc} topicColors={topicColorMap(topicColors)} />;
 }

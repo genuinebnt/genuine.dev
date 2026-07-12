@@ -9,6 +9,7 @@ import {
   type NavbarPresetId,
 } from "../../../../lib/navbarPresets";
 import {
+  DEFAULT_ORDER,
   NAVBAR_WIDGETS,
   defaultNavbarSettings,
   readNavbarSettings,
@@ -16,8 +17,6 @@ import {
   type NavbarSettings,
   type NavbarWidgetId,
 } from "../../../../lib/navbar";
-
-const ORDER: NavbarWidgetId[] = ["clock", "status", "appearance", "theme", "pomodoro", "countdown", "notifications", "search"];
 
 export default function NavbarSettingsPage() {
   const [draft, setDraft] = useState<NavbarSettings>(defaultNavbarSettings);
@@ -62,7 +61,7 @@ export default function NavbarSettingsPage() {
 
   function move(id: NavbarWidgetId, dir: -1 | 1) {
     setDraft((d) => {
-      const sorted = [...ORDER].sort((a, b) => d.widgets[a].order - d.widgets[b].order);
+      const sorted = [...DEFAULT_ORDER].sort((a, b) => d.widgets[a].order - d.widgets[b].order);
       const idx = sorted.indexOf(id);
       const swap = sorted[idx + dir];
       if (!swap) return d;
@@ -92,7 +91,7 @@ export default function NavbarSettingsPage() {
     setSaved(true);
   }
 
-  const sorted = [...ORDER].sort((a, b) => draft.widgets[a].order - draft.widgets[b].order);
+  const sorted = [...DEFAULT_ORDER].sort((a, b) => draft.widgets[a].order - draft.widgets[b].order);
 
   return (
     <AdminSettingsShell active="navbar">

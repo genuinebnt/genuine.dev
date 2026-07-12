@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveTheme, type ThemeInputs, type SiteTheme } from "./theme";
+import { resolveTheme, themeBootScript, type ThemeInputs, type SiteTheme } from "./theme";
 
 const site: SiteTheme = { theme: "nord", accent: "#7c8cff", page_overrides: {} };
 
@@ -60,5 +60,115 @@ describe("resolveTheme precedence", () => {
 
   it("ignores a session theme that isn't a known palette", () => {
     expect(resolveTheme(inputs({ sessionTheme: "bogus" })).theme).toBe("nord");
+  });
+});
+
+/**
+ * Runs the generated boot script in a sandbox with stubbed DOM globals and reports
+ * what it applied, so it can be compared against `resolveTheme` — the two MUST agree
+ * or a visitor sees the theme flash on hydration (see themeBootScript's doc comment).
+ */
+function runBootScript(
+  site: SiteTheme,
+  path: string,
+  session: { theme?: string; accent?: string } = {},
+): { theme: string | null; accent: string | null } {
+  const attrs: Record<string, string> = {};
+  const style: Record<string, string> = {};
+  const documentElement = {
+    setAttribute(k: string, v: string) {
+      attrs[k] = v;
+    },
+    removeAttribute(k: string) {
+      delete attrs[k];
+    },
+    dataset: {} as Record<string, string>,
+    classList: { add() {}, remove() {} },
+    style: {
+      setProperty(k: string, v: string) {
+        style[k] = v;
+      },
+      removeProperty(k: string) {
+        delete style[k];
+      },
+    },
+  };
+  const sessionValues = new Map<string, string>();
+  if (session.theme) sessionValues.set("themeSession", session.theme);
+  if (session.accent) sessionValues.set("accentSession", session.accent);
+
+  const run = new Function(
+    "document",
+    "window",
+    "sessionStorage",
+    "localStorage",
+    "matchMedia",
+    "location",
+    themeBootScript(site),
+  );
+  run(
+    { documentElement },
+    {},
+    { getItem: (k: string) => sessionValues.get(k) ?? null },
+    { getItem: () => null },
+    () => ({ matches: false }),
+    { pathname: path },
+  );
+
+  return { theme: attrs["data-theme"] ?? null, accent: style["--acc"] ?? null };
+}
+
+describe("themeBootScript / resolveTheme parity", () => {
+  const site: SiteTheme = { theme: "nord", mode: "auto", accent: "#7c8cff", page_overrides: {} };
+
+  it("matches resolveTheme for the site default", () => {
+    const expected = resolveTheme(inputs({ site }));
+    const applied = runBootScript(site, "/");
+    expect(applied.theme).toBe(expected.theme);
+    expect(applied.accent).toBe(expected.accent);
+  });
+
+  it("matches resolveTheme for a page override", () => {
+    const overridden: SiteTheme = {
+      ...site,
+      page_overrides: { home: { theme: "gruvbox", accent: "#00d4a4" } },
+    };
+    const expected = resolveTheme(
+      inputs({ site: overridden, override: overridden.page_overrides.home }),
+    );
+    const applied = runBootScript(overridden, "/");
+    expect(applied.theme).toBe(expected.theme);
+    expect(applied.accent).toBe(expected.accent);
+  });
+
+  it("matches resolveTheme when a session override shadows a page override", () => {
+    const overridden: SiteTheme = {
+      ...site,
+      page_overrides: { home: { theme: "gruvbox", accent: "#00d4a4" } },
+    };
+    const expected = resolveTheme(
+      inputs({
+        site: overridden,
+        override: overridden.page_overrides.home,
+        sessionTheme: "rose",
+        sessionAccent: "#ff0055",
+      }),
+    );
+    const applied = runBootScript(overridden, "/", { theme: "rose", accent: "#ff0055" });
+    expect(applied.theme).toBe(expected.theme);
+    expect(applied.accent).toBe(expected.accent);
+  });
+
+  it("matches resolveTheme for a per-topic page override (no --acc set)", () => {
+    const perTopic: SiteTheme = {
+      ...site,
+      page_overrides: { posts: { accent: "per-topic" } },
+    };
+    const expected = resolveTheme(inputs({ site: perTopic, override: perTopic.page_overrides.posts }));
+    const applied = runBootScript(perTopic, "/blog/some-post");
+    expect(applied.theme).toBe(expected.theme);
+    expect(applied.accent).toBe(expected.accent);
+    expect(expected.perTopic).toBe(true);
+    expect(applied.accent).toBeNull();
   });
 });

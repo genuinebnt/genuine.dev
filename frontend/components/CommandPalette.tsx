@@ -278,7 +278,7 @@ export default function CommandPalette() {
     }
     if (item.id === "theme") {
       const cur = document.documentElement.getAttribute("data-theme");
-      (window as Window & { __setTheme?: (t: string) => void }).__setTheme?.(cur === "dark" ? "light" : "dark");
+      window.__setTheme?.(cur === "dark" ? "light" : "dark");
       return;
     }
     if (item.id === "focus") {

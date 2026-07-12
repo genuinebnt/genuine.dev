@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getDoc } from "../../../lib/api";
 import { portfolioRedirectPath } from "../../../lib/projects";
-import { fetchTopicColors } from "../../../lib/siteTheme";
+import { fetchTopicColors, topicColorMap } from "../../../lib/siteTheme";
 import DocArticle from "../../../components/DocArticle";
 import AdminDraftDoc from "../../../components/AdminDraftDoc";
 
@@ -24,7 +24,7 @@ export default async function Project({
     <DocArticle
       doc={doc}
       meta={false}
-      topicColors={Object.fromEntries(topicColors.map((t) => [t.key, t.color]))}
+      topicColors={topicColorMap(topicColors)}
     />
   );
 }

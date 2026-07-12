@@ -515,8 +515,8 @@ function __applyRouteTheme(path){
   if(path.indexOf('/admin')===0)return;
   // Precedence mirrors resolveTheme: session variant > page-override family > site family,
   // each resolved to a dark/light variant by the mode. Keep the two in lockstep.
-  var sessionTheme=sessionStorage.getItem('themeSession');
-  var sessionAccent=sessionStorage.getItem('accentSession');
+  var sessionTheme=sessionStorage.getItem('${STORAGE.sessionTheme}');
+  var sessionAccent=sessionStorage.getItem('${STORAGE.sessionAccent}');
   var key=__matchPageKey(path);
   var ov=key?__readOverrides()[key]:null;
   var theme=sessionTheme||__resolveFamily((ov&&ov.theme)||__site.theme);

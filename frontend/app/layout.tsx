@@ -6,7 +6,7 @@ import AppChrome from "../components/AppChrome";
 import CommandPalette from "../components/CommandPalette";
 import ThemeRoute from "../components/ThemeRoute";
 import ThemeBootScript from "../components/ThemeBootScript";
-import { fetchSiteTheme, fetchCustomThemes, fetchTopicColors } from "../lib/siteTheme";
+import { fetchSiteTheme, fetchCustomThemes, fetchTopicColors, topicColorMap } from "../lib/siteTheme";
 import { customThemesCss } from "../lib/customTheme";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
@@ -59,12 +59,12 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, customThemes, topicColors] = await Promise.all([
+  const [siteTheme, customThemes, topicColorList] = await Promise.all([
     fetchSiteTheme(),
     fetchCustomThemes(),
     fetchTopicColors(),
   ]);
-  const topicColorMap = Object.fromEntries(topicColors.map((t) => [t.key, t.color]));
+  const topicColors = topicColorMap(topicColorList);
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
@@ -83,7 +83,7 @@ export default async function RootLayout({
         <ThemeBootScript
           siteTheme={siteTheme}
           customSlugs={customThemes.map((c) => c.slug)}
-          topicColors={topicColorMap}
+          topicColors={topicColors}
         />
         <ThemeRoute />
         <SiteEnhancements />
