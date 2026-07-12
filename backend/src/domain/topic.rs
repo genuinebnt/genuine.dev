@@ -7,13 +7,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::domain::color::valid_hex;
 use crate::error::AppError;
-
-fn valid_hex(value: &str) -> bool {
-    value
-        .strip_prefix('#')
-        .is_some_and(|hex| hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()))
-}
 
 /// A topic key: lowercase, hyphenated — matches how `deriveTopic` normalises a post's
 /// topic/tag on the frontend.

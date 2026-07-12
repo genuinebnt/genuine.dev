@@ -6,6 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::domain::color::valid_hex;
 use crate::error::AppError;
 
 /// Every palette variant defined in the stylesheet. Used only to stop a custom-theme
@@ -47,13 +48,6 @@ pub const PAGE_KEYS: [&str; 5] = ["home", "writing", "projects", "about", "posts
 
 /// Accent sentinel: derive the accent from the post's topic rather than a fixed colour.
 const PER_TOPIC: &str = "per-topic";
-
-/// A `#rrggbb` colour.
-fn valid_hex(value: &str) -> bool {
-    value
-        .strip_prefix('#')
-        .is_some_and(|hex| hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit()))
-}
 
 /// A slug for a custom theme: lowercase, hyphenated, and not a built-in key.
 fn valid_slug(value: &str) -> bool {
@@ -120,15 +114,18 @@ pub fn validate_custom_themes(themes: &[CustomTheme]) -> Result<(), AppError> {
     Ok(())
 }
 
-/// An accent: either a `#rrggbb` colour or the `per-topic` sentinel.
+/// A *page override's* accent: either a `#rrggbb` colour or the `per-topic` sentinel
+/// (only page overrides carry per-post context — the site-wide default never does, so
+/// it's restricted to a plain colour by `valid_site_accent`).
 fn valid_accent(value: &str) -> bool {
-    if value == PER_TOPIC {
-        return true;
-    }
-    let Some(hex) = value.strip_prefix('#') else {
-        return false;
-    };
-    hex.len() == 6 && hex.chars().all(|c| c.is_ascii_hexdigit())
+    value == PER_TOPIC || valid_hex(value)
+}
+
+/// The site-wide default accent: a plain colour only. `per-topic` has no meaning
+/// without a specific post to derive from, so it's rejected here even though
+/// `valid_accent` (used for page overrides) allows it.
+fn valid_site_accent(value: &str) -> bool {
+    valid_hex(value)
 }
 
 /// A theme reference is valid when it names a built-in family or a custom slug.
@@ -202,7 +199,7 @@ impl SiteTheme {
         if !MODES.contains(&self.mode.as_str()) {
             return Err(AppError::Validation(format!("unknown mode: {}", self.mode)));
         }
-        if !valid_accent(&self.accent) || self.accent == PER_TOPIC {
+        if !valid_site_accent(&self.accent) {
             return Err(AppError::Validation(
                 "accent must be a #rrggbb colour".to_owned(),
             ));

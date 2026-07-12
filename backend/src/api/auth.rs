@@ -53,7 +53,6 @@ pub fn user_id_from_token(token: &str) -> Option<Uuid> {
 
 /// Extractor that requires a valid `Authorization: Bearer <jwt>`.
 pub struct AuthUser {
-    #[allow(dead_code)]
     pub user_id: Uuid,
 }
 

@@ -1,5 +1,6 @@
 //! Pure domain types — entities, value objects, invariants. No I/O.
 
+mod color;
 mod document;
 mod slug;
 mod theme;

@@ -1,4 +1,4 @@
-//! Server-side error type. Maps to HTTP only at the web edge (later phases).
+//! Server-side error type. Maps to HTTP only at the web edge (see `api::error`).
 
 use thiserror::Error;
 
