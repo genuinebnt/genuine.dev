@@ -1529,19 +1529,6 @@ article h1 { margin-bottom: 12px; }
 .cmt-mod-text { font-size: 13px; color: var(--muted); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .cmt-mod > .ra.del { flex-shrink: 0; }
 
-/* comments (legacy aliases — keep for any stray refs) */
-.comments { border-top: 1px solid var(--border); margin-top: 30px; padding-top: 22px; }
-.comments .ch { font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 14px; }
-.comment { display: flex; gap: 12px; margin-bottom: 16px; }
-.comment .ca { width: 32px; height: 32px; border-radius: 50%; background: var(--surface2); border: 1px solid var(--border2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; }
-.comment .cb { font-size: 12.5px; }
-.comment .cn { font-weight: 500; margin-right: 8px; }
-.comment .ct { color: var(--faint); font-family: var(--mono); font-size: 10px; }
-.comment .cm { color: var(--muted); margin-top: 3px; line-height: 1.55; white-space: pre-wrap; }
-.comment-form { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
-.comment-form input, .comment-form textarea { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 9px 12px; color: var(--text); font-family: var(--sans); font-size: 13px; outline: none; }
-.comment-form textarea { resize: vertical; min-height: 80px; }
-.comment-form button { align-self: flex-start; font-family: var(--mono); font-size: 12px; background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); border-radius: var(--radius); padding: 7px 14px; cursor: pointer; }
 
 /* proj / pcard */
 .pcard { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; transition: border-color 0.15s, transform 0.15s; cursor: pointer; text-decoration: none; display: block; }
