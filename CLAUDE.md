@@ -1,29 +1,43 @@
 # CLAUDE.md — genuine.dev
 
 Guidance for working in this repo. Read alongside `docs/ROADMAP.md` (full plan),
-`docs/ui_mockups.html` (UI/UX), and `docs/notiq_portfolio.html` (design system).
+`docs/ARCHITECTURE.md` (living diagrams + decision log), and
+`docs/mockups/ui-ux-mockup.html` / `docs/mockups/notiq_portfolio.html` (design
+system — historical reference; several shipped features postdate it).
 
 ## What this is
-A Rust full-stack **portfolio + technical blog**, built as a **DB-backed CMS**.
-Authoring is **browser-admin only** (Postgres is the single source of truth — no
-git/file content ingest). MVP ships live to a VPS and lets the owner write posts.
+A Rust + React full-stack **portfolio + technical blog**, built as a **DB-backed
+CMS**. Authoring is **browser-admin only** (Postgres is the single source of
+truth — no git/file content ingest). Ships live to a VPS and lets the owner
+write posts.
 
-## Tech stack (MVP)
-**Full Leptos (SSR + hydration)** on `axum`, built with `cargo-leptos` ·
-`leptos_router` · `leptos_meta` · `tokio` · `sqlx` + Postgres · `comrak` +
-`syntect` · `tower`/`tower-http` · `tracing` · `thiserror` · `figment` ·
-`argon2` + `tower-sessions` · email provider/`lettre`. Rust **edition 2024**.
+## Tech stack
+**Split architecture** (ADR-013): a Rust **`axum`** JSON API (`backend/`) behind
+a separate **Next.js 16 (App Router) + React 19 + TypeScript** frontend
+(`frontend/`), talking over `/api` (SSR fetches server-side via
+`API_INTERNAL_URL`; the browser calls it same-origin through Caddy in
+production). Rust **edition 2024**.
 
-- **Frontend = Leptos** (ADR-009, reversed from maud+HTMX). `#[server]` functions
-  bridge UI ↔ application layer; keep them thin (no business logic in components/server fns).
-- CSS-variable theming (light/dark + presets + per-topic accents).
-- MVP includes auth + browser editor (Phase 2.5) and newsletter (Phase 2.7).
+- **Backend:** `tokio` · `sqlx` + Postgres · `comrak` + `syntect` (markdown +
+  code rendering) · `tower`/`tower-http` · `tracing` · `thiserror` · `argon2` +
+  `jsonwebtoken` (stateless JWT auth — no server-side session store) ·
+  `lettre` (email).
+- **Frontend:** SCSS theming via CSS custom properties (theme families,
+  per-page overrides, per-topic fixed-hex accents), TipTap for the browser
+  admin editor, Vitest for unit tests.
+- CSS-variable theming (light/dark + DB-backed theme families + per-topic
+  fixed-hex accents).
+- Ships auth + browser editor and newsletter (double opt-in, notify-on-publish).
 
-## Architecture — hexagonal (ports & adapters)
+## Architecture — hexagonal-leaning (ports & adapters), backend only
 Dependencies point **inward**. Keep business logic free of framework/IO types.
+The frontend is a separate app and isn't part of this layering — see
+`docs/ARCHITECTURE.md` §2 for the current diagram, and §13 "Known gap" for
+where this is incomplete today (handlers call `infra::repo` directly; there's
+no real use-case layer yet).
 
 ```
-web (axum + maud)  ─inbound adapter─▶  application (use cases)  ─▶  domain (pure)
+web (axum JSON API)  ─inbound adapter─▶  application (use cases)  ─▶  domain (pure)
                                               │ ports (traits)
                        infrastructure (sqlx, storage, render) ─outbound adapters─┘
 ```
@@ -31,30 +45,35 @@ web (axum + maud)  ─inbound adapter─▶  application (use cases)  ─▶  do
 - **domain** — entities, value objects, invariants. No `sqlx`, no `axum`, no IO.
 - **application** — use cases orchestrating domain + ports (`PublishPost`, `RenderDocument`).
 - **infrastructure** — concrete adapters implementing the ports.
-- **web** — Leptos components + `#[server]` functions; thin, maps UI ↔ application only.
+- **web** — the axum JSON API (`api/`); handlers stay thin, map `ApiError` → HTTP.
 
 **Define ports (traits) at the known seams**, each with one impl now and a planned
 second later: `ContentRepository`, `Renderer`, `StorageBackend`, `SearchBackend`,
 `AuthProvider`, `ThemeProvider`. Don't abstract elsewhere until a second impl is
 real (rule of three).
 
-Start as a single binary with module boundaries mirroring the layers; promote to a
-Cargo **workspace** (crates: `domain`, `app`, `infra`, `web`, `bin`) once boundaries
+Currently a single binary with module boundaries mirroring the layers; promote to a
+Cargo **workspace** (crates: `domain`, `app`, `infra`, `api`, `bin`) once boundaries
 stabilize — the graph must forbid `domain` importing `infra`.
 
 ## Project structure
 ```
-src/
-  main.rs            # wiring: config, tracing, pool, router, shutdown
-  config.rs          # typed Config (figment: defaults → file → env)
-  error.rs           # top-level error → IntoResponse
-  domain/            # entities, value objects (DocumentId, Slug), invariants
-  app/               # use cases + port traits
-  infra/             # sqlx repos, render service, storage, auth adapters
-  web/               # routes, handlers, middleware, extractors
-  views/             # maud: layout, components, pages
-migrations/          # sqlx migrations
-static/              # css, js (htmx), fonts
+backend/
+  src/
+    main.rs            # wiring: config, tracing, pool, router, shutdown
+    server.rs           # router assembly, CORS/security headers, dev seeding
+    config.rs           # env-based config
+    error.rs             # top-level AppError
+    domain/              # entities, value objects (Slug, color, theme, topic), invariants
+    app/                 # port traits (ports.rs) — use-case extraction is a deferred refactor
+    infra/               # sqlx repos, render service (comrak+syntect+directives), storage, auth, mailer
+    api/                 # the web edge — axum handlers + ApiError → HTTP
+  migrations/            # sqlx migrations
+frontend/
+  app/                   # Next.js App Router routes
+  components/            # React components (incl. admin editor, navbar widgets)
+  lib/                    # theme resolution, API clients, shared helpers
+  styles/                 # globals.scss (theme tokens + all page/component styles)
 ```
 
 ## Coding conventions
@@ -105,9 +124,11 @@ Test what has real risk; skip what the compiler or framework already guarantees.
 - Tests are **self-explanatory**: the name states the scenario + expectation
   (`rejects_slug_with_uppercase`, `publish_sets_published_at`). Arrange-act-assert,
   minimal setup, one behavior per test.
-- Unit tests use **trait fakes** (fast, no IO) for domain/app; integration tests
-  use **`testcontainers`** (Postgres) for repos/handlers; `insta` snapshots for
-  rendered `maud` views where the output is worth pinning.
+- Backend: unit tests use **trait fakes** (fast, no IO) for domain/app; integration
+  tests should use **`testcontainers`** (Postgres) for repos/handlers — not yet
+  wired up (tracked in `docs/ROADMAP.md` §13 "Known gap"; today's tests are
+  domain/render unit tests only). Frontend: **Vitest** for pure logic
+  (`lib/*.test.ts`) — theme resolution, custom-theme derivation, etc.
 - A handful of meaningful tests beats a wall of shallow ones. If a test only
   restates the implementation, don't write it.
 

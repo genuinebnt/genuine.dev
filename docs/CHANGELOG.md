@@ -6,6 +6,101 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-12 — Codebase audit: security, error-handling, dependency/CI hygiene [`master`]
+
+A cross-cutting pass (backend Rust, frontend Next.js, repo meta) prompted by a
+request to check for issues/inconsistencies/design-pattern violations across the
+codebase, deferring the deeper hexagonal-refactor work to ROADMAP §13's "Known
+gap" section rather than attempting it piecemeal. Ten verified, individually
+committed groups:
+
+- **Security:** release builds now refuse to start without `JWT_SECRET` (dev
+  keeps an insecure fallback under `#[cfg(debug_assertions)]`); CORS is
+  origin-scoped to `SITE_URL` in release (was unconditionally permissive);
+  `/uploads` gets `Content-Security-Policy: sandbox` + `X-Content-Type-Options:
+  nosniff` response headers, mitigating stored-XSS via uploaded SVGs.
+- **Error handling:** replaced ~8 silent `unwrap_or_default()`/`.unwrap()`
+  swallows with logged fallbacks (`api/theme.rs`, `infra/subscribers.rs`,
+  `api/feeds.rs`, `infra/repo.rs`), and recovered a poisoned-mutex panic in
+  `infra/ratelimit.rs` instead of propagating it.
+- **Backend cleanups:** deduped a hex-color validator that existed identically
+  in `domain/theme.rs` and `domain/topic.rs` into `domain/color.rs`; split a
+  redundant `valid_accent`/`self.accent == PER_TOPIC` check into two correctly
+  scoped predicates (`valid_accent` vs `valid_site_accent`).
+- **Topic colors unified on fixed hex** (see ADR-021) — three curated topics
+  previously fell back to `var(--acc)`/`var(--blue)`/`var(--purple)` and so
+  rendered inconsistently across pages; now every topic (including the admin
+  settings page's picker) reads the same literal hex from one canonical set.
+- **Frontend lint:** fixed unescaped JSX entities, a React Compiler
+  memoization error in `NavbarTray` (dropped the `useMemo` — the filtering is
+  cheap enough not to need it), and a false-positive `beforeInteractive`
+  lint warning on the theme boot script (App Router hoists it into `<head>`
+  automatically; the rule only knows about the Pages Router).
+- **Frontend dedup:** `lib/siteTheme.ts`'s admin saves now route through the
+  existing `authed()` helper instead of hand-rolled Bearer fetches; added a
+  shared `publicGet<T>` for the three identical public-read-with-fallback
+  functions and a `topicColorMap()` converter (previously `Object.fromEntries`
+  repeated at three call sites); the navbar settings page now imports
+  `DEFAULT_ORDER` from `lib/navbar.ts` instead of keeping its own copy; navbar
+  presets set `showInAdmin` explicitly instead of silently inheriting a
+  default that had drifted from each preset's actual widget set (ADR-019);
+  added vitest tests that execute the generated theme boot script in a
+  sandboxed DOM stub and assert it agrees with `resolveTheme()` across the
+  site-default/page-override/session-override/per-topic matrix.
+- **Packages/runtime:** Node 22 → 24 LTS in Docker and CI (local dev
+  unaffected); `@types/node` to match; attempted eslint 9 → 10 (peer range
+  allows it) but reverted — `eslint-config-next`'s bundled `eslint-plugin-react`
+  throws under eslint 10 today; `tsconfig` target ES2017 → ES2022;
+  `cargo update` + `npm update` within existing ranges.
+- **CI/CD:** `deploy.yml` watched `branches: [main]` but the repo's default
+  branch is `master`, so the image-publish workflow had never actually
+  fired; fixed, and the frontend CI job now runs `npm run lint`/`npm test`
+  (previously build-only). Bumped `actions/checkout`, `actions/setup-node`,
+  `docker/login-action`, and `docker/build-push-action` to current majors,
+  clearing the deprecated Node 20 Actions-runner warning.
+- **Repo meta:** added `LICENSE` (MIT) and `.github/dependabot.yml` (weekly
+  cargo/npm/github-actions update PRs) — neither existed before.
+- **Docs:** this entry, a new root `README.md`, ADR rows 018–022, ER-diagram
+  additions for `notifications`/`reactions`/`media`/`site_settings`, and
+  ROADMAP status flips for the DB-backed-theme and media-library rows that
+  had shipped without the roadmap being updated.
+
+Deliberately **not** done in this pass (tracked in ROADMAP §13): the full
+hexagonal app-layer extraction, per-layer error types, `Slug` on read paths,
+`testcontainers` repo tests, splitting `globals.scss` into partials, and a
+trusted-proxy IP allowlist for the rate limiter.
+
+## 2026-07-12 — Per-topic admin colors, navbar tray polish, theme-adaptive code highlighting [`master`]
+
+- **Admin topic colors:** owners can now override a curated topic's accent or
+  add a brand-new topic entirely from Settings, backed by `site_settings`'s
+  `topic_colors` key (`GET /api/topic-colors`, `PUT /api/admin/topic-colors`).
+  `domain/topic.rs` validates keys (`^[a-z][a-z0-9-]{0,39}$`) and hex values.
+- **Theme families gained a `mode`** (light/dark/auto) and **`family_overrides`**
+  — a per-family snapshot of page overrides, so switching the site's theme
+  family back and forth restores each family's own customisation instead of
+  clobbering it.
+- **Navbar widget tray:** widgets gained a `showInAdmin` flag independent of
+  the public-site enabled/collapsed state (see ADR-019), and the collapsed
+  rail's cell filtering was fixed to respect it.
+- **Syntect code highlighting now emits classed spans** instead of baking one
+  fixed syntect `Theme`'s literal RGB into inline `style=` attributes — code
+  blocks now follow the visitor's active theme/light-dark mode like the rest
+  of the page (see ADR-020).
+- Assorted section-color-to-theme-var conversions and a hairline/border design
+  pass across list and card surfaces, plus a glass-material nav treatment.
+
+## 2026-07-11 — Redesign theme settings into a two-pane editor [`master`]
+
+The settings page was one long narrow column — presets, builder, accent, and
+preview all stacked, so the live preview scrolled out of view exactly when
+picking colors, and the available width went unused. Now: controls (presets +
+builder) on the left, a sticky live preview with the accent picker beneath it
+on the right — collapsing to a single column below the admin content
+breakpoint. The preview itself got richer (a surface card, a code line,
+primary/ghost buttons) so contrast and the accent on interactive elements are
+all visible together, not just an isolated swatch.
+
 ## 2026-07-11 — Theme builder: define custom palettes in the database [`master`]
 
 An owner can now create a theme from four colours (background, surface, text, accent) in

@@ -1,7 +1,7 @@
 # genuine.dev — documentation index
 
 Entry point for the project. Everything you need to understand, run, and continue
-the project lives in this `docs/` folder. **Last updated: 2026-06-28.**
+the project lives in this `docs/` folder. **Last updated: 2026-07-12.**
 
 > **Project status: ✅ MVP COMPLETE.** React/Next frontend + Rust JSON API. Write in
 > the browser admin; Postgres is source of truth. See [BUILD-STATE.md](BUILD-STATE.md)
@@ -17,25 +17,26 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 ## Documentation map
 | Doc | What it's for |
 |---|---|
+| [`../README.md`](../README.md) | Repo front door — quickstart, stack summary, links into this folder. |
 | [ROADMAP.md](ROADMAP.md) | **The plan.** Tech stack, architecture, DB model, hosting, MVP milestones, post-MVP phases, theming, DevOps, extensibility. Start here. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | **Living architecture.** System / layer / flow / ER diagrams (Mermaid) + the decision log (ADRs). Kept in sync with the code. |
 | [REACT-MIGRATION.md](REACT-MIGRATION.md) | **Migration record (ADR-013).** Leptos → Rust JSON API + React/Next. M1–M7 ✅ complete. |
-| [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the `ui_mockups.html` features) — now built on React per the migration plan. |
+| [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the mockup's features) — now built on React per the migration plan. |
 | [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project. |
-| [ui_mockups.html](ui_mockups.html) | Interactive UI/UX mockups — all screens, light/dark + theme presets + per-topic accents. Open in a browser. |
-| [notiq_portfolio.html](notiq_portfolio.html) | The design-system source (colors, type, components) and the first project case study. |
+| [mockups/ui-ux-mockup.html](mockups/ui-ux-mockup.html) | Interactive UI/UX mockups — all screens, light/dark + theme presets + per-topic accents. Open in a browser. Predates several shipped changes (theme roster, topic colors); treat as historical reference, not a spec to match. |
+| [mockups/notiq_portfolio.html](mockups/notiq_portfolio.html) | The design-system source (colors, type, components) and the first project case study. |
 | [`../CLAUDE.md`](../CLAUDE.md) | Coding conventions, architecture rules, project structure, self-review + documentation discipline. |
 
 ## How to pick this up later (onboarding)
 1. **Read** [ROADMAP.md](ROADMAP.md) §1–§2 (decisions + shipped inventory) and
    [`../CLAUDE.md`](../CLAUDE.md) (how the code is organized and written).
 2. **Skim** [CHANGELOG.md](CHANGELOG.md) to see what's been built and when.
-3. **Open** [ui_mockups.html](ui_mockups.html) to see the target UI.
+3. **Open** [mockups/ui-ux-mockup.html](mockups/ui-ux-mockup.html) for design-system context (historical, not a current spec).
 4. **Build / run** — see below.
 
 ### Prerequisites
 - Rust 1.93+ (edition 2024)
-- Node 20+ and npm
+- Node 22+ and npm (Docker images and CI run Node 24 LTS)
 - Docker + Docker Compose (Postgres). `just` recommended (`brew install just`).
 
 ### Run locally
@@ -51,7 +52,7 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
 
 ### Deploy to production (single VPS)
 1. **Image:** CI (`.github/workflows/deploy.yml`) builds and pushes to GHCR on every
-   push to `main`. Set the `app.image` in `docker-compose.prod.yml` to your GHCR path.
+   push to `master`. Set the `app.image` in `docker-compose.prod.yml` to your GHCR path.
 2. **On the VPS:** copy `docker-compose.prod.yml` + `Caddyfile` + a host `.env` with:
    `POSTGRES_PASSWORD`, `SITE_URL=https://yourdomain`, `DOMAIN=yourdomain`,
    `ADMIN_USERNAME`, `ADMIN_PASSWORD` (required — no prod default). Optional

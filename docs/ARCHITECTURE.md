@@ -2,7 +2,7 @@
 
 The **living** architecture reference: decisions + diagrams, kept in sync with the
 code at all times. Diagrams are [Mermaid](https://mermaid.js.org) (text-based, so
-they're version-controlled and easy to keep current). **Last updated: 2026-06-27.**
+they're version-controlled and easy to keep current). **Last updated: 2026-07-12.**
 
 > **Rule:** any change that affects structure, boundaries, ports, or the database
 > schema updates this file in the *same* change — the diagram and the decision log
@@ -129,6 +129,7 @@ erDiagram
     tags ||--o{ document_tags : "labels"
     documents ||--o{ comments : "receives"
     documents ||--o{ document_revisions : "versioned"
+    documents ||--o{ reactions : "reacted to"
 
     documents {
         uuid id PK
@@ -209,6 +210,36 @@ erDiagram
         text visitor_hash "daily, non-identifying"
         int read_ms
     }
+    notifications {
+        uuid id PK
+        text kind
+        text title
+        text body
+        text href
+        text document_slug
+        timestamptz read_at
+        timestamptz created_at
+    }
+    reactions {
+        uuid id PK
+        uuid document_id FK
+        text kind
+        text reactor "client-generated id, not identifying"
+        timestamptz created_at
+    }
+    media {
+        uuid id PK
+        text url UK
+        text original_name
+        text mime
+        bigint byte_size
+        timestamptz created_at
+    }
+    site_settings {
+        text key PK
+        jsonb value
+        timestamptz updated_at
+    }
 ```
 
 `users` is the single-owner admin (Phase 2.5). `subscribers` powers the MVP
@@ -216,9 +247,19 @@ newsletter (double opt-in + email-on-publish, Phase 2.7). `comments` are
 unauthenticated, flat (no threading), and cascade-deleted with their document
 (Phase 4, migration `0004`). `document_revisions` snapshot the document on every
 admin save (deduped, newest-50 retained) for the editor's version history
-(Phase 5, migration `0006`); they cascade with the document. Sessions are handled
-by `tower-sessions` (its own store). Further post-MVP tables (`media`,
-`link_previews`, `themes`, …) attach without reshaping the above — see ROADMAP §4/§11.
+(Phase 5, migration `0006`); they cascade with the document. Auth is **stateless
+JWT** (`jsonwebtoken`, HS256, 7-day expiry) — there is no server-side session
+store. `notifications` are admin-only alerts (migration `0005`). `reactions` are
+anonymous per-post emoji reactions, deduped per client-generated reactor id
+(migration `0008`). `media` records metadata for every upload — the stored
+filename on disk is a random UUID that leaks nothing, so this table is the only
+way to recover a file's original name/type/size (migration `0009`).
+`site_settings` is a key/JSONB table for owner-wide config that must reach every
+visitor, not just the browser that set it: `site_theme` (the active theme family,
+mode, accent, and per-page-family overrides), `custom_themes` (owner-defined
+palettes), and `topic_colors` (per-topic accent overrides/additions) (migration
+`0010`). Further post-MVP tables (`link_previews`, …) attach without reshaping
+the above — see ROADMAP §4/§11.
 
 ---
 
@@ -228,6 +269,11 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 022 | 2026-07-12 | **Codebase audit: security hardening, error-handling, dependency/CI hygiene** — release-mode `JWT_SECRET` guard, origin-scoped CORS, `/uploads` CSP sandbox headers; replaced silent `unwrap_or_default()` error-swallowing with logged fallbacks across `theme.rs`/`subscribers.rs`/`feeds.rs`/`repo.rs`; deduped hex-color validation; Node 24 + eslint/tsconfig bumps; fixed the `deploy.yml` trigger (`main`→`master`, never fired); added `LICENSE`, `dependabot.yml`, this README | ✅ | A pass explicitly scoped to quick, verifiable fixes — not the deeper hexagonal refactor tracked in ROADMAP §13's "Known gap" section, which needs a dedicated pass. |
+| 021 | 2026-07-12 | **Topic colors are a fixed hex per topic, not derived from the active theme** | ✅ | A topic's color is its identity — how a reader recognises "this is a security post" across every list/badge — so it must stay constant across themes. Three curated topics previously borrowed theme accent vars (`var(--acc)`/`var(--blue)`/`var(--purple)`), so the same topic rendered differently depending on the active palette; unified onto the `$topics` SCSS map's hex values everywhere (`lib/topic.ts`, `.t-*` classes, admin settings page). |
+| 020 | 2026-07-12 | **Syntect code highlighting emits classed spans, not inline RGB from a fixed `Theme`** | ✅ | The renderer previously baked one syntect theme's literal `#rrggbb` colors into `style=` attributes on every token, so code blocks looked identical regardless of the visitor's light/dark mode or selected theme family. Switching to `line_tokens_to_classed_spans` (CSS classes consumed by theme-var-driven SCSS) lets code highlighting follow the active theme like the rest of the page. |
+| 019 | 2026-07-12 | **Navbar widget tray gains `showInAdmin` per widget**, independent of the public-site enabled/collapsed flags | ✅ | Some widgets (theme preview) make sense on the public site but would fight the persistent site theme set in Settings → Theme if also shown in the admin panel; a third boolean per widget config, defaulted per-preset, lets each surface opt in independently instead of one flag serving two purposes. |
+| 018 | 2026-07-11 | **DB-backed theme families (7-family roster) + custom themes + per-page-family overrides, two-pane admin editor** | ✅ | Extends ADR-006/016: `site_theme` grew a `mode` (light/dark/auto) and `family_overrides` (per-family snapshot of page overrides, so switching families back and forth doesn't lose each family's customisation); `custom_themes` lets the owner define a palette from four colors, stored in `site_settings` and applied before first paint identically to a built-in. The admin theme page was rebuilt as a two-pane editor (family picker + live preview) to hold the larger surface area without becoming unreadable. |
 | 017 | 2026-06-29 | **Document revision history** — snapshot on every save (`document_revisions`), deduped + newest-50 retained; **restore is client-side** (load snapshot into editor → user saves) | ✅ | Durable, diffable version history beyond local autosave. Snapshot-on-save keeps the write path simple; non-destructive restore means a restore is just another edit (auto-snapshotted). Linked by stable `documents.id`. |
 | 016 | 2026-06-28 | **TipTap WYSIWYG editor serializing to Markdown** + **`StorageBackend` port** (local-disk image uploads via `POST /api/admin/upload`, served at `/uploads/*`) | ✅ | Keeps `body_markdown` + the `:::`/syntect render pipeline as source of truth; `:::` directives are custom editor nodes storing raw source losslessly (structured forms layered on top). Storage is a port so object storage can swap in later (rule of three deferred — one impl now). |
 | 015 | 2026-06-28 | **Self-hosted, DB-backed comments** (`comments` table + `/api/posts/{slug}/comments`), not Giscus | ✅ | Keeps the CMS fully self-contained — no GitHub dependency. Flat + unauthenticated for now; moderation/threading are additive. |

@@ -7,7 +7,7 @@ extensible — the post-MVP plan is where the fun over-engineering lives.
 **Primary goal:** publish from the browser admin; Postgres is the single source of
 truth. No git/file ingest step.
 
-**Last updated:** 2026-06-28 · **Stack:** ADR-013 — Rust axum JSON API (`backend/`) +
+**Last updated:** 2026-07-12 · **Stack:** ADR-013 — Rust axum JSON API (`backend/`) +
 Next.js 16 + React 19 + TypeScript (`frontend/`). ⛔ Supersedes the Leptos/maud MVP
 (ADR-009); see [REACT-MIGRATION.md](REACT-MIGRATION.md).
 
@@ -47,7 +47,7 @@ Next.js 16 + React 19 + TypeScript (`frontend/`). ⛔ Supersedes the Leptos/maud
 | `/blog`, `/blog/:slug` | Two-column writing index; post shell with TOC, reading progress, prev/next |
 | `/projects` | Grid + CMS project pages + **static case studies** (NotiQ, genuine.dev, db-labs) |
 | `/about`, `/uses`, `/now` | Panel layout — TOC scroll-spy, reading progress (uses/now), Edit FAB |
-| **Global** | Nav + ⌘K palette, 5 theme presets + accent picker, per-topic accents, light/dark, RSS/sitemap |
+| **Global** | Nav + ⌘K palette, 7 DB-backed theme families + custom themes + accent picker, per-topic fixed-hex accents, light/dark, RSS/sitemap |
 
 ### ✅ Shipped — admin
 
@@ -62,9 +62,8 @@ Next.js 16 + React 19 + TypeScript (`frontend/`). ⛔ Supersedes the Leptos/maud
 |---|---|
 | Newsletter | Subscribe + confirm API; **LogMailer** only — no Resend/SES yet |
 | Comments | Backend + migration; **no public UI** wired |
-| Theming | Presets in **localStorage** — not DB-backed owner themes |
 | Search | Postgres FTS + Cmd-K; no tag landing pages yet |
-| Media | Local upload dir; no S3 library / AVIF pipeline |
+| Media | Local upload dir + DB-tracked media library, wired into the editor; no S3 / AVIF pipeline |
 | Deploy | Artifacts written; **no verified VPS run** yet |
 
 ---
@@ -123,8 +122,15 @@ Core tables (see migrations):
 - **`users`** — single-owner admin
 - **`subscribers`** — newsletter (email, status, tokens)
 - **`comments`** — threaded-by-post comments (API ready)
+- **`document_revisions`** — snapshot-on-save version history (deduped, newest-50)
+- **`notifications`** — admin alerts (scheduled publishes, future alert types)
+- **`reactions`** — anonymous per-post emoji reactions, deduped per reactor
+- **`media`** — uploaded-file metadata (original name/type/size) for the media library
+- **`site_settings`** — key/JSONB owner config: `site_theme`, `custom_themes`, `topic_colors`
+- **`request_logs`** + **`page_views`** — first-party analytics (server request metrics
+  and frontend page-view beacons, tracked separately since the backend only sees API traffic)
 
-Future tables (post-MVP): `document_revisions`, `media`, `themes`, `page_views`, `link_previews`, `reactions`.
+Future tables (post-MVP): `link_previews`.
 
 ---
 
@@ -234,14 +240,14 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 |---|---|---|
 | JWT admin + TipTap editor | ✅ | Multi-tab, file tree, pages folder |
 | Draft / publish workflow | ✅ | |
-| Theme presets (visitor) | ✅ | localStorage — move to DB in this phase |
+| Theme presets (visitor) | ✅ | 7 DB-backed families + custom themes; `site_settings` key `site_theme` |
 | **Revision history** | ✅ | `document_revisions` (snapshot-on-save, deduped, newest-50); History tab with line diff + non-destructive restore |
 | **Scheduled publishing** | ⬜ | Cron/worker + `published_at` in future |
 | Autosave + conflict detection | ⬜ | Editor UX |
-| **Media library** | ⬜ | S3/MinIO, AVIF/WebP, blur placeholders, picker in editor |
+| **Media library** | ✅ | Local disk + `media` table (original name/type/size), picker wired into the editor toolbar; S3/AVIF pipeline still ⬜ |
 | **WebAuthn / passkeys** | ⬜ | `webauthn-rs` — flagship infosec feature |
 | GitHub OAuth (optional) | ⬜ | Second login method |
-| DB-backed **owner themes** | ⬜ | `themes` table + admin theme builder saves to API |
+| DB-backed **owner themes** | ✅ | `site_settings` (`site_theme` / `custom_themes` / `topic_colors` keys), not a dedicated `themes` table — admin two-pane theme editor saves to the API |
 | Tiered visibility (patron drafts) | ⬜ | `visibility` column |
 
 **Stack:** new migrations, `StorageBackend` port impl, `webauthn-rs`, TipTap media extension.
@@ -258,7 +264,7 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 | Double opt-in + send on publish | 🔶 | Needs real `Mailer` (Resend/Postmark/SES) |
 | Comments API | ✅ | Wire UI + moderation queue |
 | **giscus** (fast ship) | ⬜ | Or finish self-hosted comments |
-| Reactions (clap/emoji) | ⬜ | Optimistic UI + `reactions` table |
+| Reactions (clap/emoji) | ✅ | `reactions` table, deduped per client-generated reactor id |
 | Webmentions (IndieWeb) | ⬜ | Receive + display under posts |
 | Guestbook | ⬜ | `/guestbook` kind=page or separate table |
 
@@ -374,7 +380,7 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 **Quick pointers:**
 
 - Rich content matrix → §11
-- Theming system detail → §11 (presets ✅ in Phase 2; DB themes → Phase 5)
+- Theming system detail → §11 (presets ✅ in Phase 2; DB-backed owner themes ✅ shipped in Phase 5)
 - NotiQ block library → §11 (case studies ✅ static; directives → Phase 4/8)
 - DevOps tiers → §12 (Tier 1 artifacts ✅; Tier 2 → Phase 7)
 - Hexagonal / ports → §13 (implemented in `backend/src/{domain,infra,api}`)
@@ -401,14 +407,19 @@ extension, an embed, or an editor block that *serializes back to markdown*.
 | **Fast search** | 4 ✅ → 10 | Postgres FTS + Cmd-K ✅; pgvector semantic search. |
 | **Tags** | 1–2 🔶 | DB + filter ✅; tag pages ⬜. |
 | **Comments** | 6 | API ✅; giscus or self-hosted UI. |
-| **Theming** | 2 ✅ → 5 | CSS vars; 5 presets ✅; DB owner themes ⬜. |
+| **Theming** | 2 ✅ → 5 ✅ | CSS vars; 7 DB-backed families + custom themes + per-topic fixed hex ✅. |
 | **Responsive reading** | 2 ✅ | Panel rails, mobile nav, scrollable code. |
 
 ### Theming system (custom + saved themes)
 
-A theme = named map of CSS token values. Presets ship in SCSS; custom owner themes
-→ `themes` table (Phase 5). Per-topic accents via `[data-topic]` — seeded tag colors
-+ `metadata.accent` overrides. Layering: base theme → topic → document → visitor accent.
+A theme = named map of CSS token values. 7 built-in families (each dark/light variant)
+ship in SCSS; custom owner themes persist in `site_settings.custom_themes` (Phase 5,
+shipped) via the admin two-pane theme editor, not a dedicated `themes` table. Per-topic
+accents are a fixed hex per topic (`site_settings.topic_colors`), not derived from the
+active theme — a topic's color is its identity, constant across every palette. Layering:
+session override (navbar picker, this tab only) → per-page-family override
+(`site_settings.site_theme.family_overrides`) → site default → visitor system preference
+(when the family's mode is `auto`).
 
 ### WYSIWYG decision (locked)
 
@@ -450,7 +461,35 @@ Hexagonal layout — dependencies point inward. Ports at known seams:
 | `SearchBackend` | Postgres FTS ✅ | pgvector, Meilisearch |
 | `AuthProvider` | JWT + argon2 ✅ | WebAuthn, OAuth |
 | `Mailer` | LogMailer 🔶 | Resend/SES |
-| `ThemeProvider` | client presets ✅ | DB themes |
+| `ThemeProvider` | `site_settings` (families/custom themes/topic colors) ✅ | — |
+
+### Known gap: full hexagonal refactor (deferred)
+
+`backend/src/app/` today only holds `ports.rs` — there's no real use-case layer.
+Handlers in `api/admin.rs` call `infra::repo` directly, and `AppError`
+(`error.rs`) spans all layers via `#[from] sqlx::Error`, so `domain` transitively
+depends on `sqlx` types through the shared error enum. A 2026-07 codebase audit
+(security/quality pass) flagged this but scoped it out as a full refactor, not a
+quick fix — tracked here instead of attempted piecemeal. Follow-up work, in order:
+
+1. Extract use cases (`PublishDocument`, `DuplicateDocument`, …) out of
+   `api/admin.rs`'s handler bodies into `app/`, taking ports as constructor args.
+2. Split `AppError` into a per-layer error type (`DomainError` with no `sqlx`
+   dependency; `infra`/`api` map into it at the boundary) instead of one enum
+   used everywhere.
+3. Use the `Slug` newtype (`domain/slug.rs`) on read paths, not just at
+   construction — several repo queries still take a bare `&str`.
+4. `testcontainers`-backed integration tests for `infra/repo.rs` (filters,
+   pagination, FTS) — currently only unit-tested via domain/render fakes.
+5. Consolidate scattered `std::env::var` reads (`config.rs`, `server.rs`,
+   `api/auth.rs`) into one typed `Config`.
+
+Also deferred from the same audit, lower priority: split `frontend/styles/globals.scss`
+(4,400+ lines) into `@use` partials (mechanical, no rule changes — high effort/low risk
+ratio for a pass focused on correctness); enable `noUncheckedIndexedAccess` in
+`tsconfig.json`; split oversized components (`EditorForm` ~970 LOC, `AnalyticsDashboard`
+~870, the theme settings page ~780); add a trusted-proxy IP allowlist to
+`infra/ratelimit.rs` (it currently trusts `X-Forwarded-For` unconditionally).
 
 Event bus (`DocumentPublished`, …) — start with `tokio::broadcast`, grow to outbox + worker.
 
