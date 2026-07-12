@@ -45,6 +45,7 @@ impl Default for MarkdownRenderer {
 }
 
 impl Renderer for MarkdownRenderer {
+    #[tracing::instrument(skip_all, fields(markdown_len = markdown.len()))]
     fn render(&self, markdown: &str) -> Rendered {
         // Code fences are highlighted first (so their `filename=`/`highlight=`
         // attributes survive), then `:::` directives, then the markdown body.

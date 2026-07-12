@@ -121,6 +121,7 @@ pub async fn preview(
     }))
 }
 
+#[tracing::instrument(skip_all, fields(slug = %req.slug, kind = %req.kind, status = %req.status))]
 pub async fn save(
     _user: AuthUser,
     State(pool): State<PgPool>,

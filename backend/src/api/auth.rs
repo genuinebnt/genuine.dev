@@ -82,6 +82,7 @@ pub struct TokenResp {
     pub token: String,
 }
 
+#[tracing::instrument(skip_all, fields(username = %body.username))]
 pub async fn login(
     State(pool): State<PgPool>,
     Json(body): Json<LoginReq>,
