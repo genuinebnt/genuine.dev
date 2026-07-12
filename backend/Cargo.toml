@@ -13,12 +13,30 @@ path = "src/bin/seed.rs"
 
 [dependencies]
 axum = { version = "0.8", features = ["multipart", "ws"] }
-tokio = { version = "1", features = ["rt-multi-thread", "macros", "signal", "fs"] }
+tokio = { version = "1", features = [
+    "rt-multi-thread",
+    "macros",
+    "signal",
+    "fs",
+] }
 tower = "0.5"
-tower-http = { version = "0.7", features = ["trace", "compression-gzip", "cors", "fs", "set-header"] }
+tower-http = { version = "0.7", features = [
+    "trace",
+    "compression-gzip",
+    "cors",
+    "fs",
+    "set-header",
+] }
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
-sqlx = { version = "0.9", features = ["runtime-tokio", "tls-rustls", "postgres", "uuid", "time", "migrate"] }
+sqlx = { version = "0.9", features = [
+    "runtime-tokio",
+    "tls-rustls",
+    "postgres",
+    "uuid",
+    "time",
+    "migrate",
+] }
 dotenvy = "0.15"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
@@ -28,10 +46,20 @@ syntect = "5.3"
 uuid = { version = "1", features = ["serde", "v7"] }
 # `serde-well-known` powers `#[serde(with = "time::serde::rfc3339")]`. It arrives
 # transitively today; declare it so a dependency bump can't silently break the build.
-time = { version = "0.3", features = ["serde", "formatting", "serde-well-known"] }
+time = { version = "0.3", features = [
+    "serde",
+    "formatting",
+    "serde-well-known",
+] }
 argon2 = "0.5"
+rand_core = { version = "0.6.3", features = ["getrandom"] }
 jsonwebtoken = "10"
-lettre = { version = "0.11", default-features = false, features = ["tokio1", "tokio1-rustls-tls", "smtp-transport", "builder"] }
+lettre = { version = "0.11", default-features = false, features = [
+    "tokio1",
+    "tokio1-rustls-tls",
+    "smtp-transport",
+    "builder",
+] }
 
 [profile.release]
 opt-level = "s"   # optimize for size; the workload is I/O-bound, not CPU-bound

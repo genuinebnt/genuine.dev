@@ -81,10 +81,20 @@ async fn insert_request_log(pool: &PgPool, entry: &RequestLogEntry) -> Result<()
 
 async fn prune_old(pool: &PgPool) {
     for table in ["request_logs", "page_views"] {
-        let sql = format!(
-            "delete from {table} where occurred_at < now() - interval '{RETENTION_DAYS} days'"
-        );
-        if let Err(err) = sqlx::query(&sql).execute(pool).await {
+        let sql = match table {
+            "request_logs" => {
+                "delete from request_logs where occurred_at < now() - make_interval(days => $1)"
+            }
+            "page_views" => {
+                "delete from page_views where occurred_at < now() - make_interval(days => $1)"
+            }
+            _ => continue,
+        };
+        if let Err(err) = sqlx::query(sql)
+            .bind(RETENTION_DAYS as i32)
+            .execute(pool)
+            .await
+        {
             tracing::warn!("pruning {table} failed: {err}");
         }
     }
@@ -106,8 +116,8 @@ pub async fn capture(
 
     if !skip {
         writer.record(RequestLogEntry {
-            method,
-            path,
+            method: method.to_owned(),
+            path: path.to_owned(),
             status: response.status().as_u16() as i16,
             latency_ms: start.elapsed().as_millis().min(i32::MAX as u128) as i32,
             ip_masked: Some(ip_masked),

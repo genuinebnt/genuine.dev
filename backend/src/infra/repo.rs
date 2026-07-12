@@ -9,8 +9,9 @@ use crate::app::ports::ContentRepository;
 use crate::domain::{Document, Kind, Status};
 use crate::error::AppError;
 
-const SELECT_COLS: &str = "id, slug, kind, title, summary, body_markdown, \
-     body_html, reading_min, status, cover_image, metadata, published_at";
+macro_rules! select_cols {
+    () => { "id, slug, kind, title, summary, body_markdown, body_html, reading_min, status, cover_image, metadata, published_at" }
+}
 
 #[derive(sqlx::FromRow)]
 struct DocumentRow {
@@ -136,8 +137,10 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn list_all(&self) -> Result<Vec<Document>, AppError> {
-        let rows = sqlx::query_as::<_, DocumentRow>(&format!(
-            "select {SELECT_COLS} from documents order by updated_at desc"
+        let rows = sqlx::query_as::<_, DocumentRow>(concat!(
+            "select ",
+            select_cols!(),
+            " from documents order by updated_at desc"
         ))
         .fetch_all(&self.pool)
         .await?;
@@ -145,8 +148,10 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn get_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
-        let row = sqlx::query_as::<_, DocumentRow>(&format!(
-            "select {SELECT_COLS} from documents where slug = $1"
+        let row = sqlx::query_as::<_, DocumentRow>(concat!(
+            "select ",
+            select_cols!(),
+            " from documents where slug = $1"
         ))
         .bind(slug)
         .fetch_optional(&self.pool)
@@ -155,8 +160,10 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn get_published_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
-        let row = sqlx::query_as::<_, DocumentRow>(&format!(
-            "select {SELECT_COLS} from documents where slug = $1 and status = 'published'"
+        let row = sqlx::query_as::<_, DocumentRow>(concat!(
+            "select ",
+            select_cols!(),
+            " from documents where slug = $1 and status = 'published'"
         ))
         .bind(slug)
         .fetch_optional(&self.pool)
@@ -165,8 +172,10 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn list_published_posts(&self) -> Result<Vec<Document>, AppError> {
-        let rows = sqlx::query_as::<_, DocumentRow>(&format!(
-            "select {SELECT_COLS} from documents \
+        let rows = sqlx::query_as::<_, DocumentRow>(concat!(
+            "select ",
+            select_cols!(),
+            " from documents \
              where status = 'published' and kind = 'post' \
              order by published_at desc nulls last"
         ))
@@ -176,8 +185,10 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError> {
-        let rows = sqlx::query_as::<_, DocumentRow>(&format!(
-            "select {SELECT_COLS} from documents \
+        let rows = sqlx::query_as::<_, DocumentRow>(concat!(
+            "select ",
+            select_cols!(),
+            " from documents \
              where status = 'published' and kind = $1 \
              order by published_at desc nulls last"
         ))
@@ -188,8 +199,10 @@ impl ContentRepository for PgContentRepository {
     }
 
     async fn search_published(&self, query: &str) -> Result<Vec<Document>, AppError> {
-        let rows = sqlx::query_as::<_, DocumentRow>(&format!(
-            "select {SELECT_COLS} from documents \
+        let rows = sqlx::query_as::<_, DocumentRow>(concat!(
+            "select ",
+            select_cols!(),
+            " from documents \
              where status = 'published' \
              and search_tsv @@ plainto_tsquery('english', $1) \
              order by ts_rank(search_tsv, plainto_tsquery('english', $1)) desc \
@@ -482,8 +495,11 @@ impl From<RevisionRow> for Revision {
 /// Keep at most this many revisions per document; older ones are pruned.
 const REVISION_RETENTION: i64 = 50;
 
-const REVISION_COLS: &str =
-    "id, title, summary, body_markdown, cover_image, status, metadata, created_at";
+macro_rules! revision_cols {
+    () => {
+        "id, title, summary, body_markdown, cover_image, status, metadata, created_at"
+    };
+}
 
 /// Snapshot the current state of `slug` into the revision history.
 ///
@@ -548,8 +564,10 @@ pub async fn insert_revision(
 
 /// All revisions for `slug`, newest first.
 pub async fn list_revisions(pool: &PgPool, slug: &str) -> Result<Vec<Revision>, AppError> {
-    let rows = sqlx::query_as::<_, RevisionRow>(&format!(
-        "select {REVISION_COLS} from document_revisions \
+    let rows = sqlx::query_as::<_, RevisionRow>(concat!(
+        "select ",
+        revision_cols!(),
+        " from document_revisions \
          where document_id = (select id from documents where slug = $1) \
          order by created_at desc"
     ))
@@ -565,8 +583,10 @@ pub async fn get_revision(
     slug: &str,
     revision_id: Uuid,
 ) -> Result<Option<Revision>, AppError> {
-    let row = sqlx::query_as::<_, RevisionRow>(&format!(
-        "select {REVISION_COLS} from document_revisions \
+    let row = sqlx::query_as::<_, RevisionRow>(concat!(
+        "select ",
+        revision_cols!(),
+        " from document_revisions \
          where id = $1 and document_id = (select id from documents where slug = $2)"
     ))
     .bind(revision_id)
@@ -682,12 +702,25 @@ async fn page_view_breakdown(
     limit: i64,
 ) -> Result<Vec<(String, i64)>, AppError> {
     // `column` is a fixed internal identifier (never user input), safe to interpolate.
-    let sql = format!(
-        "select {column} as label, count(*)::int8 as views from page_views \
-         where occurred_at >= $1 and occurred_at < $2 and {column} is not null \
-         group by 1 order by views desc limit $3"
-    );
-    let rows = sqlx::query_as::<_, (String, i64)>(&sql)
+    let sql = match column {
+        "path" => {
+            "select path as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and path is not null group by 1 order by views desc limit $3"
+        }
+        "referrer_class" => {
+            "select referrer_class as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and referrer_class is not null group by 1 order by views desc limit $3"
+        }
+        "device" => {
+            "select device as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and device is not null group by 1 order by views desc limit $3"
+        }
+        "country" => {
+            "select country as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and country is not null group by 1 order by views desc limit $3"
+        }
+        "referrer_host" => {
+            "select referrer_host as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and referrer_host is not null group by 1 order by views desc limit $3"
+        }
+        _ => return Ok(vec![]),
+    };
+    let rows = sqlx::query_as::<_, (String, i64)>(sql)
         .bind(start)
         .bind(end)
         .bind(limit)

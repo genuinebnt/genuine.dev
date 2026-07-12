@@ -1,8 +1,8 @@
 //! Password hashing (argon2) + admin user lookup/seed.
 
 use argon2::Argon2;
-use argon2::password_hash::rand_core::OsRng;
 use argon2::password_hash::{PasswordHash, PasswordHasher, PasswordVerifier, SaltString};
+use rand_core::OsRng;
 use sqlx::PgPool;
 use uuid::Uuid;
 
