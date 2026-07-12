@@ -70,7 +70,7 @@ function ImageInspector({ editor }: { editor: Editor }) {
   const [busy, setBusy] = useState(false);
 
   const update = (patch: Record<string, unknown>) =>
-    editor.chain().focus(undefined, { scrollIntoView: false }).updateAttributes("image", patch).run();
+    editor.chain().updateAttributes("image", patch).run();
 
   async function replace(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -124,7 +124,7 @@ function CodeInspector({ editor }: { editor: Editor }) {
   const [lineNumbers, setLineNumbers] = useState<boolean>(attrs.lineNumbers ?? true);
 
   const update = (patch: Record<string, unknown>) =>
-    editor.chain().focus(undefined, { scrollIntoView: false }).updateAttributes("codeBlock", patch).run();
+    editor.chain().updateAttributes("codeBlock", patch).run();
 
   return (
     <>
@@ -195,7 +195,7 @@ function LinkInspector({ editor }: { editor: Editor }) {
           value={href}
           onChange={(e) => {
             setHref(e.target.value);
-            editor.chain().focus(undefined, { scrollIntoView: false }).extendMarkRange("link").setLink({ href: e.target.value }).run();
+            editor.chain().extendMarkRange("link").setLink({ href: e.target.value }).run();
           }}
         />
       </Field>
