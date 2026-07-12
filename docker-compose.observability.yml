@@ -1,0 +1,53 @@
+# Opt-in observability stack (Phase 7, ADR-023) — Prometheus + Jaeger + Grafana.
+# Not part of the core deploy; the backend always exposes /metrics and can export
+# OTLP traces, but nothing scrapes/collects either unless this is also run.
+#
+# Local:      docker compose -f docker-compose.yml -f docker-compose.observability.yml up -d
+# Production: docker compose -f docker-compose.prod.yml -f docker-compose.observability.yml up -d
+#             (run alongside docker-compose.prod.yml so both share its network —
+#             "backend" below resolves via Docker's service discovery either way)
+#
+# Then set on the backend service: OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317
+#
+# All UI ports are bound to 127.0.0.1 only — reach them over an SSH tunnel
+# (ssh -L 3002:localhost:3002 you@vps), not the public internet; these expose
+# request-level trace data that shouldn't sit behind Caddy's public routes.
+# mem_limit values assume the same 2 vCPU / 4 GB box as docker-compose.prod.yml —
+# this stack adds ~700MB on top of the core services; skip it on a smaller VPS.
+services:
+  prometheus:
+    image: prom/prometheus:latest
+    volumes:
+      - ./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prom_data:/prometheus
+    mem_limit: 192m
+    restart: unless-stopped
+
+  jaeger:
+    image: jaegertracing/all-in-one:latest
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "127.0.0.1:16686:16686" # Jaeger UI
+    mem_limit: 320m
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:latest
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - grafana_data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:3002:3000"
+    depends_on:
+      - prometheus
+      - jaeger
+    mem_limit: 256m
+    restart: unless-stopped
+
+volumes:
+  prom_data:
+  grafana_data:

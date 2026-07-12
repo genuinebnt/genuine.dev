@@ -65,6 +65,13 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
 5. **Backups:** cron `scripts/backup.sh` (pg_dump → add an offsite upload).
 6. **Real email:** the dev `LogMailer` only logs. Implement a provider `Mailer`
    (Resend/Postmark/SES) in `backend/src/infra/mailer/` for live sending.
+7. **Observability (optional):** the backend always exposes `/metrics`
+   (Prometheus format) and can export traces over OTLP/gRPC — neither is
+   scraped/collected unless you also run the opt-in stack:
+   `docker compose -f docker-compose.prod.yml -f docker-compose.observability.yml up -d`
+   (Prometheus + Jaeger + Grafana, UIs bound to `127.0.0.1` — reach them over
+   an SSH tunnel), then set `OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317` on
+   the backend service. See ARCHITECTURE.md ADR-023.
 
 > Publishing workflow: log into `/admin`, write/publish — the post goes live and
 > confirmed subscribers are notified. (No git/markdown step; Postgres is the source of truth.)

@@ -6,6 +6,34 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-12 — Observability: structured logs, request correlation, Prometheus, OpenTelemetry [`master`]
+
+Phase 7 (ROADMAP), ADR-023: `tracing` already existed but nothing exported or
+correlated it. Landed as five independently verified commits:
+
+- **JSON logs in release**, ANSI pretty-print kept in dev (`telemetry::init`).
+- **Per-request correlation id** (`x-request-id`, generated or passed through
+  from an upstream proxy) attached to the tracing span and echoed on the
+  response.
+- **`/metrics`** (axum-prometheus): request count, latency histogram, in-flight
+  gauge, labeled by method/endpoint/status. Scoped out of the existing
+  visitor-analytics capture middleware and out of Caddy's public routes —
+  reachable only inside the docker network.
+- **OpenTelemetry trace export** over OTLP/gRPC (async `tonic` transport, not
+  the blocking-reqwest default), gated entirely on `OTEL_EXPORTER_OTLP_ENDPOINT`
+  — unset, zero behavior change. Verified against a real Jaeger instance:
+  spans arrive end-to-end.
+- **`login`/`save`/`render`** instrumented as the first use-case-level spans
+  (`#[tracing::instrument]`), verified nesting correctly under the request span
+  with their fields attached (`username`, `slug`/`kind`/`status`,
+  `markdown_len`).
+
+Deliberately kept separate from the Postgres-backed visitor analytics
+(`request_logs`/`page_views` → `AnalyticsDashboard.tsx`) — different retention
+model (durable BI vs. ephemeral debug traces) and different privacy posture.
+`docker-compose.observability.yml` adds Prometheus/Grafana/an OTel collector as
+opt-in infra alongside the main stack.
+
 ## 2026-07-12 — Codebase audit: security, error-handling, dependency/CI hygiene [`master`]
 
 A cross-cutting pass (backend Rust, frontend Next.js, repo meta) prompted by a

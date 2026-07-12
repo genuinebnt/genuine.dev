@@ -25,6 +25,10 @@ flowchart TD
     backend[Rust axum JSON API] --> pg[(Postgres)]
     backend -->|new-post emails| email[Email provider]
     backend -. backups .-> backup[(pg_dump → offsite)]
+    backend -. "/metrics (docker-network only, not via Caddy)" .-> prometheus[(Prometheus)]
+    backend -. "OTLP/gRPC, only if OTEL_EXPORTER_OTLP_ENDPOINT is set" .-> jaeger[Jaeger]
+    prometheus -. scraped by .-> grafana[Grafana]
+    jaeger -. queried by .-> grafana
 ```
 
 **Split stack (ADR-013).** Single VPS, docker-compose: Caddy terminates TLS and
@@ -32,6 +36,10 @@ routes `/api`, `/feed.xml`, `/sitemap.xml`, `/newsletter/*`, `/healthz` to the
 **Rust axum JSON API** (`backend/`), everything else to the **Next.js frontend**
 (`frontend/`). Frontend SSR fetches the API server-side (`API_INTERNAL_URL`); the
 browser calls it same-origin via Caddy. JWT auth. Postgres is the source of truth.
+
+**Observability (ADR-023) is opt-in infra**, not part of the core stack: `/metrics`
+and OTLP export exist in the backend always, but nothing scrapes/collects them
+unless `docker-compose.observability.yml` is also run (see `docs/INDEX.md`).
 
 > The hexagonal/ER/flow sections below describe the **backend** (`backend/`); its
 > web adapter is the JSON API (`src/api/`, `ApiError`). The frontend is the separate
@@ -269,6 +277,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 023 | 2026-07-12 | **Observability (Phase 7): JSON logs in release, per-request correlation id, `/metrics` (Prometheus), OpenTelemetry traces over OTLP/gRPC — all env-gated, no infra required to run** | ✅ | `tracing` already existed but nothing exported it. `telemetry::init` now emits JSON in release (dev keeps ANSI pretty-print); every request gets an `x-request-id` (respecting one set upstream) attached to its span and echoed on the response; `axum-prometheus` exposes request count/latency/in-flight at `/metrics`, deliberately left out of Caddy's public routes and out of the visitor-analytics capture middleware (see §1, §13); `OTEL_EXPORTER_OTLP_ENDPOINT` turns on span export via the async `tonic` transport (not the blocking-reqwest default) — unset, it's a true no-op. `login`/`save`/`render` are `#[tracing::instrument]`ed as the first use-case-level spans. Kept deliberately separate from the Postgres-backed visitor analytics (`request_logs`/`page_views` → `AnalyticsDashboard.tsx`): different retention (durable BI vs. ephemeral debug traces) and different privacy posture. |
 | 022 | 2026-07-12 | **Codebase audit: security hardening, error-handling, dependency/CI hygiene** — release-mode `JWT_SECRET` guard, origin-scoped CORS, `/uploads` CSP sandbox headers; replaced silent `unwrap_or_default()` error-swallowing with logged fallbacks across `theme.rs`/`subscribers.rs`/`feeds.rs`/`repo.rs`; deduped hex-color validation; Node 24 + eslint/tsconfig bumps; fixed the `deploy.yml` trigger (`main`→`master`, never fired); added `LICENSE`, `dependabot.yml`, this README | ✅ | A pass explicitly scoped to quick, verifiable fixes — not the deeper hexagonal refactor tracked in ROADMAP §13's "Known gap" section, which needs a dedicated pass. |
 | 021 | 2026-07-12 | **Topic colors are a fixed hex per topic, not derived from the active theme** | ✅ | A topic's color is its identity — how a reader recognises "this is a security post" across every list/badge — so it must stay constant across themes. Three curated topics previously borrowed theme accent vars (`var(--acc)`/`var(--blue)`/`var(--purple)`), so the same topic rendered differently depending on the active palette; unified onto the `$topics` SCSS map's hex values everywhere (`lib/topic.ts`, `.t-*` classes, admin settings page). |
 | 020 | 2026-07-12 | **Syntect code highlighting emits classed spans, not inline RGB from a fixed `Theme`** | ✅ | The renderer previously baked one syntect theme's literal `#rrggbb` colors into `style=` attributes on every token, so code blocks looked identical regardless of the visitor's light/dark mode or selected theme family. Switching to `line_tokens_to_classed_spans` (CSS classes consumed by theme-var-driven SCSS) lets code highlighting follow the active theme like the rest of the page. |

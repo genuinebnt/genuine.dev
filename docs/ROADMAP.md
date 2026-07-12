@@ -293,8 +293,12 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
   in CI, release-mode `JWT_SECRET` guard, origin-scoped CORS. Still ⬜: signed
   images, enforcing CSP (currently Report-Only, not blocking), a trusted-proxy
   IP allowlist for the rate limiter (see `docs/ARCHITECTURE.md` §13 "Known gap").
-- **OpenTelemetry** ⬜ → Prometheus + Grafana; structured logs exist (`tracing`)
-  but nothing exports them; no public **status page**.
+- **OpenTelemetry → Prometheus** ✅ — `/metrics` (axum-prometheus) + OTLP/gRPC
+  trace export (`OTEL_EXPORTER_OTLP_ENDPOINT`, no-op if unset); JSON logs in
+  release + per-request correlation id; `login`/`save`/`render` instrumented
+  as spans (ADR-023). Still ⬜: **Grafana** dashboards, a public **status page**.
+  `docker-compose.observability.yml` runs Prometheus/Grafana/an OTel collector
+  as opt-in infra alongside the main stack — see `docs/INDEX.md`.
 - **IaC** ⬜ — Terraform + Ansible; staging env; backup restore drills.
 - **Verified production deploy** ⬜ — run the existing compose on VPS; document in INDEX.
 
