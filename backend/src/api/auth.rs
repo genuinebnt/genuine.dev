@@ -98,3 +98,15 @@ pub async fn login(
 pub async fn me(user: AuthUser) -> Json<serde_json::Value> {
     Json(serde_json::json!({ "user_id": user.user_id.to_string() }))
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn encode_then_decode_round_trips_the_user_id() {
+        let user_id = Uuid::now_v7();
+        let token = encode_jwt(user_id).expect("encode should succeed");
+        assert_eq!(decode_jwt(&token), Some(user_id));
+    }
+}
