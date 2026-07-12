@@ -1694,9 +1694,14 @@ article h1 { margin-bottom: 12px; }
 .tb-btn.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
 .tb-sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
 .tb-menu { position: relative; }
-.tb-menu-list { position: absolute; top: 110%; left: 0; z-index: 20; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0,0,0,0.35); padding: 4px; min-width: 180px; display: flex; flex-direction: column; }
+.tb-menu-list { background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(0,0,0,0.35); padding: 4px; min-width: 180px; display: flex; flex-direction: column; }
 .tb-menu-list button { text-align: left; font-size: 13px; padding: 7px 10px; border-radius: 5px; border: none; background: transparent; color: var(--muted); cursor: pointer; }
 .tb-menu-list button:hover { background: var(--surface2); color: var(--text); }
+// Rendered via a portal so the split-editor panes' `overflow: hidden` (needed for their
+// own independent scrolling) can't clip the dropdown — it used to get cut off, especially
+// in the stacked/vertical split where each pane has little vertical room to spare.
+.tb-menu-scrim { position: fixed; inset: 0; z-index: 200; }
+.tb-menu-list-portal { position: fixed; z-index: 201; max-height: min(60vh, 420px); overflow-y: auto; }
 
 .tt-content { padding: 18px 20px; min-height: 360px; }
 .tt-content .ProseMirror { outline: none; color: var(--text); line-height: 1.75; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { directiveAttrsFromSource } from "./Directive";
 import { DIRECTIVE_TEMPLATES } from "./insertTemplates";
@@ -15,8 +16,18 @@ const CALLOUT_SRC = ':::callout ⚠ "Heads up"\nSomething worth flagging.\n:::';
 // the toolbar deliberately does not duplicate them.
 export function Toolbar({ editor }: { editor: Editor }) {
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
   const [uploading, setUploading] = useState(false);
   const [libraryOpen, setLibraryOpen] = useState(false);
+  const menuBtnRef = useRef<HTMLButtonElement>(null);
+
+  const toggleMenu = () => {
+    if (!menuOpen && menuBtnRef.current) {
+      const rect = menuBtnRef.current.getBoundingClientRect();
+      setMenuPos({ top: rect.bottom, left: rect.left });
+    }
+    setMenuOpen((o) => !o);
+  };
 
   const insertDirective = (source: string) => {
     // Append a paragraph after the atom directive so the cursor lands after it as a
@@ -119,18 +130,33 @@ export function Toolbar({ editor }: { editor: Editor }) {
       </div>
       <span className="tb-sep" />
       <div className="tb-menu">
-        <button type="button" className="tb-btn" onMouseDown={(e) => e.preventDefault()} onClick={() => setMenuOpen((o) => !o)}>
+        <button
+          type="button"
+          className="tb-btn"
+          ref={menuBtnRef}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={toggleMenu}
+        >
           + Block ▾
         </button>
-        {menuOpen && (
-          <div className="tb-menu-list">
-            {DIRECTIVE_TEMPLATES.filter((t) => !["Callout", "Character aside"].includes(t.label)).map((t) => (
-              <button key={t.label} type="button" onClick={() => insertDirective(t.source)}>
-                {t.label}
-              </button>
-            ))}
-          </div>
-        )}
+        {menuOpen &&
+          createPortal(
+            <>
+              {/* Closes the menu on outside click without needing a document-level listener. */}
+              <div className="tb-menu-scrim" onClick={() => setMenuOpen(false)} />
+              <div
+                className="tb-menu-list tb-menu-list-portal"
+                style={{ top: menuPos.top, left: menuPos.left }}
+              >
+                {DIRECTIVE_TEMPLATES.filter((t) => !["Callout", "Character aside"].includes(t.label)).map((t) => (
+                  <button key={t.label} type="button" onClick={() => insertDirective(t.source)}>
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+            </>,
+            document.body,
+          )}
       </div>
 
       {libraryOpen && (
