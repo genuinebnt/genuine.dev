@@ -2567,36 +2567,59 @@ Reference implementations explain *what* a database does. Porting every algorith
 ## Target architecture
 
 :::diagram
-<svg width="100%" viewBox="0 0 900 400" role="img" style="display:block;">
+<svg width="100%" viewBox="0 0 960 620" role="img" style="display:block;">
 <title>Bedrock target architecture</title>
-<desc>Query executor on top of a buffer pool manager backed by a replacer and a disk scheduler, which talks to the disk manager and the page file.</desc>
+<desc>SQL text flows through a parser and cost-based optimizer into a Volcano-style pull executor, which drives a buffer pool manager backed by a replacer and a disk scheduler, which talks to the disk manager and the page file.</desc>
 <defs>
 <marker id="dbl-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
 <path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
 </marker>
 </defs>
-<rect x="350" y="16" width="200" height="40" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
-<text x="450" y="36" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--muted)">CLI / query executor</text>
-<line x1="450" y1="56" x2="450" y2="86" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
-<text x="466" y="76" font-family="var(--mono)" font-size="9" fill="var(--faint)">fetch / new / delete page</text>
-<rect x="260" y="90" width="380" height="70" rx="8" fill="var(--acc-bg)" stroke="var(--acc-border)" stroke-width="1"/>
-<text x="450" y="112" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="13" font-weight="500" fill="var(--acc)">Buffer Pool Manager</text>
-<text x="450" y="130" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">frames · page table (page_id → frame_id) · free list</text>
-<text x="450" y="146" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">ReadPageGuard / WritePageGuard — RAII via Drop</text>
-<line x1="330" y1="160" x2="230" y2="196" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
-<line x1="570" y1="160" x2="670" y2="196" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
-<rect x="120" y="200" width="220" height="54" rx="8" fill="var(--purple-bg)" stroke="color-mix(in srgb, var(--purple) 30%, transparent)" stroke-width="1"/>
-<text x="230" y="218" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--purple)">Replacer</text>
-<text x="230" y="236" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">ARC (two lists + ghost lists) · LRU-K</text>
-<rect x="560" y="200" width="220" height="54" rx="8" fill="var(--blue-bg)" stroke="color-mix(in srgb, var(--blue) 30%, transparent)" stroke-width="1"/>
-<text x="670" y="218" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--blue)">Disk Scheduler</text>
-<text x="670" y="236" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">background thread · mpsc request queue</text>
-<line x1="670" y1="254" x2="670" y2="286" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
-<rect x="560" y="290" width="220" height="46" rx="8" fill="var(--surface)" stroke="var(--border2)" stroke-width="1"/>
-<text x="670" y="306" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--text)">Disk Manager</text>
-<text x="670" y="323" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">read_exact_at / write_all_at, 8 KB pages</text>
-<line x1="670" y1="336" x2="670" y2="360" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
-<text x="670" y="374" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">db.pages</text>
+<rect x="380" y="16" width="200" height="38" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="480" y="35" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--muted)">SQL text (CLI / client)</text>
+<line x1="480" y1="54" x2="480" y2="82" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<text x="496" y="72" font-family="var(--mono)" font-size="9" fill="var(--faint)">parse</text>
+<text x="480" y="94" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--faint)" letter-spacing="0.1em">QUERY ENGINE</text>
+<rect x="20" y="100" width="920" height="56" rx="8" fill="none" stroke="color-mix(in srgb, var(--pink) 35%, transparent)" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="40" y="112" width="280" height="32" rx="6" fill="color-mix(in srgb, var(--pink) 8%, transparent)" stroke="color-mix(in srgb, var(--pink) 30%, transparent)" stroke-width="1"/>
+<text x="180" y="128" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--pink)">Parser / binder</text>
+<line x1="320" y1="128" x2="356" y2="128" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<text x="338" y="120" text-anchor="middle" font-family="var(--mono)" font-size="8" fill="var(--faint)">AST</text>
+<rect x="360" y="112" width="280" height="32" rx="6" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1"/>
+<text x="500" y="128" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--warn)">Cost-based optimizer</text>
+<line x1="640" y1="128" x2="676" y2="128" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<text x="658" y="120" text-anchor="middle" font-family="var(--mono)" font-size="8" fill="var(--faint)">plan</text>
+<rect x="680" y="112" width="240" height="32" rx="6" fill="var(--green-bg)" stroke="color-mix(in srgb, var(--green) 30%, transparent)" stroke-width="1"/>
+<text x="800" y="128" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--green)">Volcano executor</text>
+<line x1="480" y1="156" x2="480" y2="186" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<text x="496" y="176" font-family="var(--mono)" font-size="9" fill="var(--faint)">next() pulls tuples</text>
+<line x1="450" y1="16" x2="450" y2="8" stroke="none"/>
+<rect x="350" y="190" width="260" height="70" rx="8" fill="var(--acc-bg)" stroke="var(--acc-border)" stroke-width="1"/>
+<text x="480" y="212" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="13" font-weight="500" fill="var(--acc)">Buffer Pool Manager</text>
+<text x="480" y="230" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">frames · page table (page_id → frame_id) · free list</text>
+<text x="480" y="246" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">ReadPageGuard / WritePageGuard — RAII via Drop</text>
+<line x1="420" y1="260" x2="230" y2="306" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<line x1="540" y1="260" x2="730" y2="306" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<rect x="120" y="310" width="220" height="54" rx="8" fill="var(--purple-bg)" stroke="color-mix(in srgb, var(--purple) 30%, transparent)" stroke-width="1"/>
+<text x="230" y="328" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--purple)">Replacer</text>
+<text x="230" y="346" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">ARC (two lists + ghost lists) · LRU-K</text>
+<rect x="560" y="310" width="220" height="54" rx="8" fill="var(--blue-bg)" stroke="color-mix(in srgb, var(--blue) 30%, transparent)" stroke-width="1"/>
+<text x="670" y="328" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--blue)">Disk Scheduler</text>
+<text x="670" y="346" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">background thread · mpsc request queue</text>
+<line x1="670" y1="364" x2="670" y2="396" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<rect x="560" y="400" width="220" height="46" rx="8" fill="var(--surface)" stroke="var(--border2)" stroke-width="1"/>
+<text x="670" y="416" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--text)">Disk Manager</text>
+<text x="670" y="433" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">read_exact_at / write_all_at, 8 KB pages</text>
+<line x1="670" y1="446" x2="670" y2="474" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<text x="670" y="490" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">db.pages</text>
+<text x="480" y="512" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--faint)" letter-spacing="0.1em">TRANSACTIONS &amp; RECOVERY</text>
+<rect x="20" y="520" width="920" height="80" rx="8" fill="none" stroke="color-mix(in srgb, var(--warn) 35%, transparent)" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="40" y="536" width="280" height="48" rx="6" fill="color-mix(in srgb, var(--warn) 8%, transparent)" stroke="var(--warn-border)" stroke-width="1"/>
+<text x="180" y="552" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--warn)">Lock manager / MVCC</text>
+<text x="180" y="570" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">isolation levels · deadlock detection</text>
+<rect x="640" y="536" width="280" height="48" rx="6" fill="color-mix(in srgb, var(--warn) 8%, transparent)" stroke="var(--warn-border)" stroke-width="1"/>
+<text x="780" y="552" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--warn)">WAL + ARIES recovery</text>
+<text x="780" y="570" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">durability · crash-consistent replay</text>
 </svg>
 :::
 
@@ -2671,17 +2694,31 @@ A page guard pins its page on construction and unpins — flushing first if dirt
 :::decision "B+Tree with concurrent latch crabbing"
 The next layer is the index: a disk-backed B+Tree with search, insert, and delete, then concurrent access via latch crabbing (and later, optimistic latch coupling) so multiple threads can traverse and modify the tree safely at once.
 :::
-:::decision "Query execution as composable operators"
-Each relational operator (scan, filter, join, aggregate) will be its own executor implementing a common iterator-style interface, so a query plan is a tree of operators pulled one tuple at a time — the same shape as Postgres's own executor.
+:::decision "A Volcano-model executor and a cost-based optimizer"
+Each relational operator (scan, filter, join, aggregate) will be its own executor implementing a common `next()` iterator interface — the classic Volcano model — so a query plan is a tree of operators pulled one tuple at a time, the same shape as Postgres's own executor. Above it, a cost-based optimizer picks join order and access paths from table statistics instead of executing whatever order the query happened to be written in.
 :::
 :::decision "Transactions and recovery close the single-node engine"
-Lock manager and MVCC-style concurrency control, then write-ahead logging and ARIES-style recovery, are what turn a storage engine into an actual database — durable and correct under crashes and concurrent writers, not just fast on a single thread.
+Lock manager and MVCC-style concurrency control give isolation; write-ahead logging and ARIES-style recovery give atomicity and durability. Together they're what turns a fast storage engine into an actual ACID database — correct under crashes and concurrent writers, not just fast on a single thread.
 :::
 :::
 
 ## Engineering depth
 
 :::tabs
+:::tab "Query Engine"
+:::concept sysdes "Volcano — the pull-based execution model"
+Every operator (scan, filter, join, aggregate) implements the same `next()` interface and pulls one tuple at a time from its child. A query plan is a tree of these iterators; execution is just calling `next()` on the root and letting the pulls cascade down. The same shape as Postgres's own executor, and the reason a new operator only ever has to implement one method to slot into any plan.
+:::
+:::concept sysdes "Cost-based optimization"
+Given a parsed query, there are usually many valid join orders and access paths that return the same rows — a sequential scan versus an index scan, or joining A⋈B⋈C in three different orders. The optimizer estimates the cost of each candidate plan from table/index statistics and picks the cheapest, rather than executing whatever order the query happened to be written in.
+:::
+:::concept sysdes "ACID as four separable guarantees"
+Atomicity (a transaction's writes all happen or none do), Consistency (invariants hold before and after), Isolation (concurrent transactions don't see each other's half-finished state), and Durability (a committed write survives a crash) are four different problems with four different mechanisms — a WAL for atomicity and durability, MVCC or locking for isolation. Treating them as one bundled feature is how you end up not understanding why any of them actually hold.
+:::
+:::concept sysdes "Why 8 KB pages"
+Smaller pages mean more page-table entries and more disk seeks for the same data; larger pages waste I/O bandwidth reading data a query doesn't need and hold more contention under concurrent writes. 8 KB (Postgres's own default) is the standard middle ground, and matters doubly here because it must also line up with the buffer pool's frame size — a page is always exactly one frame.
+:::
+:::
 :::tab "Systems"
 :::concept sysdes "Page vs. frame"
 A page is 8 KB of logical data, on disk or in memory; a frame is the fixed 8 KB block of memory that holds one page while it's resident. The buffer pool is an array of frames; the page table is what makes "logical page" and "physical frame" two different, mappable things.
