@@ -4413,7 +4413,7 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .ts-tc-live-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--border2); flex-shrink: 0; }
 .ts-build-preview { display: flex; align-items: center; gap: 8px; margin: 14px 0 12px; padding: 12px 14px; border: 1px solid; border-radius: var(--radius); font-size: 13px; }
 .ts-build-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.ts-build-actions { display: flex; align-items: center; gap: 12px; }
+.ts-build-actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .ts-build-slug { margin-left: auto; }
 .ts-tc-del { margin-left: auto; margin-right: 6px; border: 0; background: none; color: var(--faint); font-size: 10px; cursor: pointer; padding: 2px 4px; }
 .ts-tc-del:hover { color: var(--red); }
