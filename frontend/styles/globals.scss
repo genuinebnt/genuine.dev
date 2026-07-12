@@ -1404,7 +1404,7 @@ article h1 { margin-bottom: 12px; }
 // row — and so `pre`, whose scrollWidth is the widest row — actually grow and scroll.
 // `min-width: 0` previously let the item shrink instead, so the overflowing text just
 // painted outside its box and visually bled into neighboring lines rather than scrolling.
-.code .code-line .code-txt { flex: 1; white-space: pre; }
+.code .code-line .code-txt { flex: 1; min-width: 0; white-space: pre; }
 .code .code-line.hl { display: flex; background: color-mix(in srgb, var(--acc) 12%, transparent); box-shadow: inset 2px 0 0 var(--acc); }
 .code .ln { color: var(--faint); user-select: none; }
 /* Fence flags (`wrap="true"` / `linenos="false"`) — soft-wrap long lines / drop the gutter. */
