@@ -500,17 +500,16 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         matches!(mode, SeedMode::Upsert),
         Kind::Project,
         "db-labs",
-        "db-labs — relational DBMS from scratch",
+        "Bedrock — a relational database engine",
         Some(
-            "From-scratch relational DBMS in Rust — buffer pool, B+ tree, executors, transactions.",
+            "A single-node relational database engine in Rust — buffer pool, B+ tree, executors, transactions.",
         ),
         DB_LABS_MD,
         json!({
             "featured": true,
             "topic": "systems",
             "tech": ["Rust", "systems", "database"],
-            "tags": ["database", "rust", "systems"],
-            "github": "https://github.com/genuinebnt/db-labs"
+            "tags": ["database", "rust", "systems"]
         }),
         12,
     )
@@ -1896,18 +1895,106 @@ you add when the use case demands it.
 
 // ─────────────────────────── NotiQ project (recreates notiq_portfolio.html) ─────
 
-const NOTIQ_MD: &str = r#"Eight Rust microservices communicating over gRPC and a Postgres-native job queue.
-Built to explore what actually breaks when you operate a reliable delivery system
-at scale — gossip-based membership, consistent hashing, lock-free concurrency, and
-end-to-end backpressure across service boundaries.
+const NOTIQ_MD: &str = r#":::hero "Rust · Distributed Systems · AWS" "NotiQ — [[Distributed Notification Platform]]"
+Eight Rust microservices communicating over gRPC and a Postgres-native job queue. Built to explore what actually breaks when you operate a reliable delivery system at scale — gossip-based membership, consistent hashing, lock-free concurrency, and end-to-end backpressure across service boundaries.
+---
+- Language | Rust
+- Services | 8 microservices
+- Queue | Postgres-native · SKIP LOCKED
+- Membership | SWIM gossip · consistent hashing
+- Infra | AWS ECS · Terraform
+- Observability | OpenTelemetry · CloudWatch
+:::
+
+:::rainbow
+:::
 
 ## System architecture
 
-A single public entry (`gateway-svc`) fronts a write path (`enqueue-svc`), a
-horizontally-scaled worker tier (`worker-svc`, with SWIM gossip + consistent
-hashing), three isolated delivery services (email / SMS / webhook), a
-`scheduler-svc`, and an `admin-svc` CQRS read model. Postgres is the queue broker;
-Redis carries rate-limit, idempotency, and backpressure state.
+:::diagram
+<svg width="100%" viewBox="0 0 960 648" role="img" style="display:block;">
+<title>NotiQ microservices architecture</title>
+<desc>Eight services in layers: client at top, public entry, write path, worker tier, scheduler, admin, cross-cutting stores.</desc>
+<defs>
+<marker id="notiq-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="400" y="16" width="160" height="34" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="480" y="33" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--blue)">Client</text>
+<line x1="480" y1="50" x2="480" y2="78" stroke="var(--faint)" stroke-width="1" marker-end="url(#notiq-arr)"/>
+<text x="494" y="68" font-family="var(--mono)" font-size="9" fill="var(--faint)">HTTPS</text>
+<text x="480" y="92" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--faint)" letter-spacing="0.1em">PUBLIC</text>
+<rect x="20" y="100" width="920" height="64" rx="8" fill="none" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="36" y="112" width="148" height="40" rx="6" fill="var(--surface)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="110" y="123" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" fill="var(--muted)">Route 53 · ALB</text>
+<text x="110" y="141" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--faint)">ACM TLS</text>
+<line x1="184" y1="132" x2="208" y2="132" stroke="var(--faint)" stroke-width="1" marker-end="url(#notiq-arr)"/>
+<rect x="210" y="108" width="710" height="48" rx="6" fill="var(--blue-bg)" stroke="color-mix(in srgb, var(--blue) 30%, transparent)" stroke-width="1"/>
+<text x="565" y="123" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="13" font-weight="500" fill="var(--blue)">gateway-svc</text>
+<text x="565" y="141" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">auth · rate limit · circuit breaker · tenant routing</text>
+<line x1="480" y1="164" x2="480" y2="188" stroke="var(--faint)" stroke-width="1" marker-end="url(#notiq-arr)"/>
+<text x="494" y="180" font-family="var(--mono)" font-size="9" fill="var(--faint)">gRPC</text>
+<text x="480" y="202" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--faint)" letter-spacing="0.1em">WRITE PATH</text>
+<rect x="20" y="210" width="920" height="56" rx="8" fill="none" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="36" y="220" width="220" height="36" rx="6" fill="var(--acc-bg)" stroke="var(--acc-border)" stroke-width="1"/>
+<text x="146" y="229" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--acc)">enqueue-svc</text>
+<text x="146" y="247" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">outbox · Bloom filter · idempotency</text>
+<line x1="256" y1="238" x2="280" y2="238" stroke="var(--faint)" stroke-width="1" marker-end="url(#notiq-arr)"/>
+<rect x="282" y="220" width="638" height="36" rx="6" fill="var(--surface)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="601" y="229" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--text)">Postgres</text>
+<text x="601" y="247" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">jobs · outbox · job_events · delivery_log · dead_letter</text>
+<line x1="480" y1="266" x2="480" y2="292" stroke="var(--faint)" stroke-width="1" marker-end="url(#notiq-arr)"/>
+<text x="494" y="283" font-family="var(--mono)" font-size="9" fill="var(--faint)">LISTEN/NOTIFY · SKIP LOCKED</text>
+<text x="480" y="307" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--faint)" letter-spacing="0.1em">WORKER TIER</text>
+<rect x="20" y="314" width="920" height="90" rx="8" fill="none" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1" stroke-dasharray="4 3"/>
+<rect x="36" y="326" width="252" height="40" rx="6" fill="var(--green-bg)" stroke="color-mix(in srgb, var(--green) 25%, transparent)" stroke-width="1"/>
+<text x="162" y="337" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--green)">worker-svc [N]</text>
+<text x="162" y="355" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">consistent hash · gossip · lock-free MPSC</text>
+<text x="162" y="382" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--faint)">↔ UDP gossip between instances</text>
+<line x1="288" y1="346" x2="312" y2="346" stroke="var(--faint)" stroke-width="1" marker-end="url(#notiq-arr)"/>
+<text x="300" y="338" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--faint)">gRPC</text>
+<rect x="314" y="326" width="194" height="40" rx="6" fill="var(--purple-bg)" stroke="color-mix(in srgb, var(--purple) 25%, transparent)" stroke-width="1"/>
+<text x="411" y="337" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--purple)">delivery-email</text>
+<text x="411" y="355" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">SES · retry · bulkhead</text>
+<rect x="521" y="326" width="194" height="40" rx="6" fill="var(--purple-bg)" stroke="color-mix(in srgb, var(--purple) 25%, transparent)" stroke-width="1"/>
+<text x="618" y="337" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--purple)">delivery-sms</text>
+<text x="618" y="355" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">Twilio · retry · bulkhead</text>
+<rect x="728" y="326" width="192" height="40" rx="6" fill="var(--purple-bg)" stroke="color-mix(in srgb, var(--purple) 25%, transparent)" stroke-width="1"/>
+<text x="824" y="337" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--purple)">delivery-webhook</text>
+<text x="824" y="355" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">HMAC · retry · bulkhead</text>
+<line x1="480" y1="404" x2="480" y2="418" stroke="var(--faint)" stroke-width="1" marker-end="url(#notiq-arr)"/>
+<text x="494" y="415" font-family="var(--mono)" font-size="9" fill="var(--faint)">gRPC</text>
+<rect x="20" y="438" width="470" height="46" rx="8" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1"/>
+<text x="255" y="452" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--warn)">scheduler-svc</text>
+<text x="255" y="470" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">min-heap · cron · delayed jobs · saga orchestration</text>
+<rect x="500" y="438" width="440" height="46" rx="8" fill="color-mix(in srgb, var(--pink) 8%, transparent)" stroke="color-mix(in srgb, var(--pink) 25%, transparent)" stroke-width="1"/>
+<text x="720" y="452" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--pink)">admin-svc</text>
+<text x="720" y="470" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">CQRS read model · tenant ops · dead-letter</text>
+<text x="480" y="498" text-anchor="middle" font-family="var(--mono)" font-size="9" fill="var(--faint)" letter-spacing="0.1em">CROSS-CUTTING</text>
+<rect x="20" y="506" width="920" height="122" rx="8" fill="var(--surface)" stroke="var(--border)" stroke-width="0.5"/>
+<rect x="36" y="520" width="168" height="94" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="120" y="549" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--text)">Redis</text>
+<text x="120" y="567" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">rate limit</text>
+<text x="120" y="585" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">idempotency · registry</text>
+<rect x="214" y="520" width="168" height="94" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="298" y="549" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--text)">S3</text>
+<text x="298" y="567" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">payloads · audit log</text>
+<text x="298" y="585" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">pg_dump backups</text>
+<rect x="392" y="520" width="168" height="94" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="476" y="549" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" fill="var(--text)">OpenTelemetry</text>
+<text x="476" y="567" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">traces · metrics</text>
+<text x="476" y="585" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">→ CloudWatch</text>
+<rect x="570" y="520" width="168" height="94" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="654" y="549" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" fill="var(--text)">Secrets Manager</text>
+<text x="654" y="567" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">creds · API keys</text>
+<text x="654" y="585" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">tokens</text>
+<rect x="748" y="520" width="168" height="94" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="832" y="549" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--text)">KMS</text>
+<text x="832" y="567" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">RDS + S3</text>
+<text x="832" y="585" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">at-rest enc.</text>
+</svg>
+:::
 
 ## Services — bounded contexts
 
@@ -1967,22 +2054,20 @@ Separate read path — queries delivery_log and job_events projections from the 
 
 ## Service communication
 
-:::matrix
-| call | protocol | pattern | failure handling |
-|---|---|---|---|
-| gateway → enqueue-svc | gRPC | sync request/reply | circuit breaker trips → 503 to client |
-| gateway → admin-svc | gRPC | sync request/reply | circuit breaker → graceful degradation |
-| enqueue-svc → worker-svc | async queue | outbox + CDC + LISTEN/NOTIFY | worker down → jobs persist in Postgres, zero loss |
-| worker-svc → delivery-* | gRPC | fan-out, bulkhead per channel | channel down → dead-letter; others unaffected |
-| scheduler-svc → enqueue-svc | gRPC | saga orchestration step | enqueue fail → saga compensates in reverse |
-| worker-svc ↔ worker-svc | UDP gossip | SWIM probe + epidemic broadcast | partition → suspect → dead → ring rebalance |
-| all services → Postgres | TCP / sqlx pool | connection pool, schema per service | Multi-AZ failover, pool reconnect |
-| all services → Redis | TCP / fred-rs | rate limit · idempotency · backpressure | Redis down → configurable allow-all fallback |
+:::comm-table
+gateway → enqueue-svc | gRPC | grpc | sync request/reply | circuit breaker trips → 503 to client
+gateway → admin-svc | gRPC | grpc | sync request/reply | circuit breaker → graceful degradation
+enqueue-svc → worker-svc | async queue | async | outbox + CDC + LISTEN/NOTIFY | worker down → jobs persist in Postgres, zero loss
+worker-svc → delivery-* | gRPC | grpc | fan-out, bulkhead per channel | channel down → dead-letter; others unaffected
+scheduler-svc → enqueue-svc | gRPC | grpc | saga orchestration step | enqueue fail → saga compensates in reverse
+worker-svc ↔ worker-svc | UDP gossip | udp | SWIM probe + epidemic broadcast | partition → suspect → dead → ring rebalance
+all services → Postgres | TCP / sqlx pool | | connection pool, schema per service | Multi-AZ failover, pool reconnect
+all services → Redis | TCP / fred-rs | | rate limit · idempotency · backpressure | Redis down → configurable allow-all fallback
 :::
 
 ## How it was built — key decisions
 
-:::accordion 1 "Postgres as the queue broker" "SKIP LOCKED · LISTEN/NOTIFY · outbox · event sourcing"
+:::accordion 1 "Postgres as the queue broker" "SKIP LOCKED · LISTEN/NOTIFY · outbox · event sourcing" open
 :::decision "Why Postgres, and where it breaks"
 A Postgres-native queue (like Graphile Worker, River, Oban) keeps job state transactional with the rest of the app. No external broker, no dual-write race, no new failure domain. The honest tradeoffs: Postgres becomes the throughput ceiling at very high write rates, WAL amplifies under heavy churn, and cross-region queue replication is hard. Acceptable for this scale.
 :::
@@ -1997,7 +2082,7 @@ Job state is an append-only sequence: Enqueued → Claimed → Failed → Retrie
 :::
 :::
 
-:::accordion 2 "Distributed worker fleet" "consistent hashing · SWIM gossip · lock-free concurrency"
+:::accordion 2 "Distributed worker fleet" "consistent hashing · SWIM gossip · lock-free concurrency" blue
 :::decision "Consistent hashing for shard routing"
 BTreeMap vnode ring over a 2³² token space. 150 virtual nodes per worker smooth distribution. On join/leave, only the adjacent token range migrates — ~1/N of total keys. Proven with a test: add a worker, measure the fraction of keys that moved.
 :::
@@ -2012,7 +2097,7 @@ Payloads are wrapped in bytes::Bytes. Fan-out to N delivery channels clones the 
 :::
 :::
 
-:::accordion 3 "Reliability under failure" "bulkhead · circuit breaker · backpressure · chaos testing"
+:::accordion 3 "Reliability under failure" "bulkhead · circuit breaker · backpressure · chaos testing" purple
 :::decision "Three delivery services, not one"
 Email, SMS, and webhook are separate ECS services with separate pipelines and failure domains. A SES outage tripping circuits has zero effect on Twilio throughput. The bulkhead makes failure boundaries explicit rather than accidental.
 :::
@@ -2027,7 +2112,7 @@ A --chaos flag randomly kills workers mid-flight, delays acks, and injects parti
 :::
 :::
 
-:::accordion 4 "Cloud infrastructure" "ECS · RDS · Terraform · IAM · observability"
+:::accordion 4 "Cloud infrastructure" "ECS · RDS · Terraform · IAM · observability" green
 :::decision "Everything in Terraform"
 VPC with public/private split, SGs as code, one ECS task definition per service, RDS multi-AZ + read replica, ElastiCache, Secrets Manager, KMS, Route 53, ACM. Nothing clicked in the console — infra is reproducible and reviewable.
 :::
@@ -2042,7 +2127,7 @@ Every service emits traces via tracing-opentelemetry. One trace ID spans gateway
 :::
 :::
 
-:::accordion 5 "Service communication choices" "gRPC · protobuf · per-service schema · UUID v7"
+:::accordion 5 "Service communication choices" "gRPC · protobuf · per-service schema · UUID v7" warn
 :::decision "gRPC over REST for inter-service"
 gRPC gives strongly-typed protobuf contracts, generated client stubs, binary encoding (~3-10× smaller than JSON), and streaming. Breaking changes are caught at compile time, not at runtime in production.
 :::
@@ -2086,6 +2171,20 @@ Jobs retry on failure; a Bloom filter pre-screens idempotency keys before a Redi
 :::
 :::concept dist "End-to-end backpressure"
 Delivery services signal saturation upstream via a flag in gRPC responses; worker-svc tracks it with an atomic counter and signals enqueue-svc to reject new jobs past threshold. Unbounded queues are the classic silent failure.
+:::
+:::
+:::tab "System design"
+:::concept sysdes "Push + pull hybrid delivery"
+LISTEN/NOTIFY wakes workers with microsecond latency when a job is inserted. SKIP LOCKED handles the actual claim. Push gives low latency; pull gives correctness under failure.
+:::
+:::concept sysdes "Atomic rate limiting in Redis"
+Token bucket and sliding window rate limiters run as Lua scripts executed atomically in Redis. Two separate INCR + EXPIRE commands would race — any limit that can be violated under concurrent load is not a limit.
+:::
+:::concept sysdes "Multi-tenant isolation at row level"
+Every table carries a tenant_id column. Per-tenant rate limits, queue depth budgets, and backpressure thresholds are configurable — one noisy tenant cannot exhaust another's delivery capacity.
+:::
+:::concept sysdes "Graceful degradation by design"
+Redis unavailability falls back to allow-all rate limiting; an SES outage trips the circuit and jobs accumulate in Postgres. No single component failure causes data loss.
 :::
 :::
 :::tab "Rust"
@@ -2173,107 +2272,841 @@ One ECR repo per service. Image scanning on push. CI builds, tests, pushes on me
 :::
 :::
 
+## Data model
+
+
+:::diagram
+<svg width="100%" viewBox="0 0 940 640" style="display:block;min-width:700px;">
+<g>
+<rect x="20" y="20" width="200" height="178" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="20" width="200" height="30" rx="6" fill="color-mix(in srgb, var(--acc) 12%, transparent)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="43" width="200" height="7" rx="0" fill="color-mix(in srgb, var(--acc) 12%, transparent)" stroke="none"/>
+<text x="120" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--acc)">tenants</text>
+<line x1="20" y1="50" x2="220" y2="50" stroke="color-mix(in srgb, var(--acc) 20%, transparent)" stroke-width="0.5"/>
+<text x="36" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="184" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="36" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">name</text>
+<text x="184" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="36" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">api_key_hash</text>
+<text x="184" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="36" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">rate_limit_rps</text>
+<text x="184" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">int</text>
+<text x="36" y="148" font-family="var(--mono)" font-size="10" fill="var(--muted)">schema</text>
+<text x="184" y="148" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="36" y="168" font-family="var(--mono)" font-size="10" fill="var(--muted)">created_at</text>
+<text x="184" y="168" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="20" y1="178" x2="220" y2="178" stroke="var(--border)" stroke-width="0.5"/>
+<text x="36" y="193" font-family="var(--mono)" font-size="9" fill="var(--faint)">enqueue schema</text>
+</g>
+<g>
+<rect x="260" y="20" width="220" height="258" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="260" y="20" width="220" height="30" rx="6" fill="color-mix(in srgb, var(--acc) 12%, transparent)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="260" y="43" width="220" height="7" rx="0" fill="color-mix(in srgb, var(--acc) 12%, transparent)" stroke="none"/>
+<text x="370" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--acc)">jobs</text>
+<line x1="260" y1="50" x2="480" y2="50" stroke="color-mix(in srgb, var(--acc) 20%, transparent)" stroke-width="0.5"/>
+<text x="276" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="464" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="276" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">tenant_id</text>
+<text x="464" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="276" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">status</text>
+<text x="464" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="276" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">priority</text>
+<text x="464" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">smallint</text>
+<text x="276" y="148" font-family="var(--mono)" font-size="10" fill="var(--muted)">payload</text>
+<text x="464" y="148" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
+<text x="276" y="168" font-family="var(--mono)" font-size="10" fill="var(--muted)">payload_s3_key</text>
+<text x="464" y="168" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text?</text>
+<text x="276" y="188" font-family="var(--mono)" font-size="10" fill="var(--muted)">idempotency_key</text>
+<text x="464" y="188" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="276" y="208" font-family="var(--mono)" font-size="10" fill="var(--muted)">attempts</text>
+<text x="464" y="208" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">int</text>
+<text x="276" y="228" font-family="var(--mono)" font-size="10" fill="var(--muted)">run_at</text>
+<text x="464" y="228" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<text x="276" y="248" font-family="var(--mono)" font-size="10" fill="var(--muted)">created_at</text>
+<text x="464" y="248" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="260" y1="258" x2="480" y2="258" stroke="var(--border)" stroke-width="0.5"/>
+<text x="276" y="272" font-family="var(--mono)" font-size="9" fill="var(--faint)">enqueue schema</text>
+</g>
+<g>
+<rect x="540" y="20" width="200" height="198" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="540" y="20" width="200" height="30" rx="6" fill="color-mix(in srgb, var(--blue) 10%, transparent)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="540" y="43" width="200" height="7" rx="0" fill="color-mix(in srgb, var(--blue) 10%, transparent)" stroke="none"/>
+<text x="640" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--blue)">job_events</text>
+<line x1="540" y1="50" x2="740" y2="50" stroke="color-mix(in srgb, var(--blue) 20%, transparent)" stroke-width="0.5"/>
+<text x="556" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="724" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">bigserial PK</text>
+<text x="556" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">job_id</text>
+<text x="724" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="556" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">event</text>
+<text x="724" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="556" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">worker_id</text>
+<text x="724" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="556" y="148" font-family="var(--mono)" font-size="10" fill="var(--muted)">detail</text>
+<text x="724" y="148" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
+<text x="556" y="168" font-family="var(--mono)" font-size="10" fill="var(--muted)">created_at</text>
+<text x="724" y="168" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="540" y1="178" x2="740" y2="178" stroke="var(--border)" stroke-width="0.5"/>
+<text x="556" y="193" font-family="var(--mono)" font-size="9" fill="var(--faint)">enqueue schema</text>
+</g>
+<g>
+<rect x="760" y="20" width="160" height="158" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="760" y="20" width="160" height="30" rx="6" fill="color-mix(in srgb, var(--blue) 10%, transparent)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="760" y="43" width="160" height="7" rx="0" fill="color-mix(in srgb, var(--blue) 10%, transparent)" stroke="none"/>
+<text x="840" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--blue)">outbox</text>
+<line x1="760" y1="50" x2="920" y2="50" stroke="color-mix(in srgb, var(--blue) 20%, transparent)" stroke-width="0.5"/>
+<text x="776" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="904" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="776" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">job_id</text>
+<text x="904" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="776" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">payload</text>
+<text x="904" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="776" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">processed</text>
+<text x="904" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">bool</text>
+<text x="776" y="148" font-family="var(--mono)" font-size="10" fill="var(--muted)">created_at</text>
+<text x="904" y="148" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="760" y1="158" x2="920" y2="158" stroke="var(--border)" stroke-width="0.5"/>
+<text x="776" y="173" font-family="var(--mono)" font-size="9" fill="var(--faint)">enqueue schema</text>
+</g>
+<g>
+<rect x="20" y="360" width="220" height="218" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="360" width="220" height="30" rx="6" fill="color-mix(in srgb, var(--purple) 10%, transparent)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="383" width="220" height="7" rx="0" fill="color-mix(in srgb, var(--purple) 10%, transparent)" stroke="none"/>
+<text x="130" y="380" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--purple)">notifications</text>
+<line x1="20" y1="390" x2="240" y2="390" stroke="color-mix(in srgb, var(--purple) 20%, transparent)" stroke-width="0.5"/>
+<text x="36" y="408" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="224" y="408" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="36" y="428" font-family="var(--mono)" font-size="10" fill="var(--muted)">tenant_id</text>
+<text x="224" y="428" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="36" y="448" font-family="var(--mono)" font-size="10" fill="var(--muted)">recipient_id</text>
+<text x="224" y="448" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="36" y="468" font-family="var(--mono)" font-size="10" fill="var(--muted)">seq</text>
+<text x="224" y="468" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">bigint</text>
+<text x="36" y="488" font-family="var(--mono)" font-size="10" fill="var(--muted)">channels</text>
+<text x="224" y="488" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text[]</text>
+<text x="36" y="508" font-family="var(--mono)" font-size="10" fill="var(--muted)">template</text>
+<text x="224" y="508" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="36" y="528" font-family="var(--mono)" font-size="10" fill="var(--muted)">vars</text>
+<text x="224" y="528" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
+<text x="36" y="548" font-family="var(--mono)" font-size="10" fill="var(--muted)">created_at</text>
+<text x="224" y="548" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="20" y1="558" x2="240" y2="558" stroke="var(--border)" stroke-width="0.5"/>
+<text x="36" y="573" font-family="var(--mono)" font-size="9" fill="var(--faint)">worker schema</text>
+</g>
+<g>
+<rect x="300" y="360" width="220" height="218" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="300" y="360" width="220" height="30" rx="6" fill="color-mix(in srgb, var(--purple) 10%, transparent)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="300" y="383" width="220" height="7" rx="0" fill="color-mix(in srgb, var(--purple) 10%, transparent)" stroke="none"/>
+<text x="410" y="380" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--purple)">delivery_log</text>
+<line x1="300" y1="390" x2="520" y2="390" stroke="color-mix(in srgb, var(--purple) 20%, transparent)" stroke-width="0.5"/>
+<text x="316" y="408" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="504" y="408" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">bigserial PK</text>
+<text x="316" y="428" font-family="var(--mono)" font-size="10" fill="var(--muted)">notification_id</text>
+<text x="504" y="428" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="316" y="448" font-family="var(--mono)" font-size="10" fill="var(--muted)">channel</text>
+<text x="504" y="448" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="316" y="468" font-family="var(--mono)" font-size="10" fill="var(--muted)">status</text>
+<text x="504" y="468" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="316" y="488" font-family="var(--mono)" font-size="10" fill="var(--muted)">attempt</text>
+<text x="504" y="488" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">int</text>
+<text x="316" y="508" font-family="var(--mono)" font-size="10" fill="var(--muted)">latency_ms</text>
+<text x="504" y="508" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">int</text>
+<text x="316" y="528" font-family="var(--mono)" font-size="10" fill="var(--muted)">error</text>
+<text x="504" y="528" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text?</text>
+<text x="316" y="548" font-family="var(--mono)" font-size="10" fill="var(--muted)">created_at</text>
+<text x="504" y="548" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="300" y1="558" x2="520" y2="558" stroke="var(--border)" stroke-width="0.5"/>
+<text x="316" y="573" font-family="var(--mono)" font-size="9" fill="var(--faint)">admin schema</text>
+</g>
+<g>
+<rect x="580" y="360" width="200" height="198" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--faint) 80%, transparent)" stroke-width="1.5"/>
+<rect x="580" y="360" width="200" height="30" rx="6" fill="color-mix(in srgb, var(--faint) 30%, transparent)" stroke="color-mix(in srgb, var(--faint) 80%, transparent)" stroke-width="1.5"/>
+<rect x="580" y="383" width="200" height="7" rx="0" fill="color-mix(in srgb, var(--faint) 30%, transparent)" stroke="none"/>
+<text x="680" y="380" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--muted)">dead_letter</text>
+<line x1="580" y1="390" x2="780" y2="390" stroke="color-mix(in srgb, var(--faint) 50%, transparent)" stroke-width="0.5"/>
+<text x="596" y="408" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="764" y="408" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="596" y="428" font-family="var(--mono)" font-size="10" fill="var(--muted)">original_job_id</text>
+<text x="764" y="428" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">uuid</text>
+<text x="596" y="448" font-family="var(--mono)" font-size="10" fill="var(--muted)">tenant_id</text>
+<text x="764" y="448" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="596" y="468" font-family="var(--mono)" font-size="10" fill="var(--muted)">last_error</text>
+<text x="764" y="468" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="596" y="488" font-family="var(--mono)" font-size="10" fill="var(--muted)">payload</text>
+<text x="764" y="488" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
+<text x="596" y="508" font-family="var(--mono)" font-size="10" fill="var(--muted)">failed_at</text>
+<text x="764" y="508" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="580" y1="518" x2="780" y2="518" stroke="var(--border)" stroke-width="0.5"/>
+<text x="596" y="533" font-family="var(--mono)" font-size="9" fill="var(--faint)">admin schema</text>
+</g>
+<line x1="220" y1="88" x2="260" y2="88" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="120" y1="198" x2="120" y2="340" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="120" y1="340" x2="130" y2="340" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="130" y1="340" x2="130" y2="360" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="220" y1="148" x2="248" y2="148" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="248" y1="148" x2="248" y2="330" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="248" y1="330" x2="680" y2="330" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="680" y1="330" x2="680" y2="360" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="480" y1="88" x2="540" y2="88" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="480" y1="128" x2="520" y2="128" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="520" y1="128" x2="520" y2="70" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="520" y1="70" x2="760" y2="70" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="240" y1="428" x2="300" y2="428" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="240" y="84" font-family="var(--mono)" font-size="9" fill="var(--faint)">1:N</text>
+<text x="490" y="84" font-family="var(--mono)" font-size="9" fill="var(--faint)">1:N</text>
+<text x="244" y="428" font-family="var(--mono)" font-size="9" fill="var(--faint)">1:N</text>
+<rect x="20" y="608" width="8" height="8" rx="2" fill="color-mix(in srgb, var(--acc) 50%, transparent)"/>
+<text x="32" y="616" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--faint)">enqueue schema</text>
+<rect x="150" y="608" width="8" height="8" rx="2" fill="color-mix(in srgb, var(--blue) 50%, transparent)"/>
+<text x="162" y="616" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--faint)">worker / event schema</text>
+<rect x="320" y="608" width="8" height="8" rx="2" fill="color-mix(in srgb, var(--purple) 50%, transparent)"/>
+<text x="332" y="616" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--faint)">admin schema</text>
+<rect x="450" y="608" width="8" height="8" rx="2" fill="color-mix(in srgb, var(--faint) 80%, transparent)"/>
+<text x="462" y="616" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--faint)">shared / ops</text>
+<text x="600" y="616" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--warn)">PK</text>
+<text x="624" y="616" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--faint)">·</text>
+<text x="632" y="616" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--blue)">FK</text>
+<text x="652" y="616" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--faint)">· --- relation</text>
+</svg>
+:::
+
+## Tech stack
+
+:::stack
+axum | HTTP API + Tower middleware chain
+tonic + prost | gRPC server, client, codegen from .proto
+tokio | async runtime throughout all services
+tower | circuit breaker + middleware composition
+tower-http | request tracing · compression · timeouts
+sqlx | Postgres · compile-time query validation
+fred | Redis · rate limiter · worker registry
+crossbeam-channel | lock-free MPSC on the hot path
+bytes | zero-copy payload fan-out
+bloom | probabilistic idempotency pre-screen
+aws-sdk-rust | SES v2 · S3 · Secrets Manager
+tracing-opentelemetry | OTel span instrumentation per service
+opentelemetry-otlp | OTLP export → CloudWatch · Jaeger
+metrics + metrics-exporter-prometheus | custom metrics emission · queue depth gauge
+tokio-console | async task profiling + starvation detection
+criterion | benchmarking · allocation counting
+cargo-heaptrack | heap allocation profiling
+pin-project | self-referential async stream structs
+tokio-util | CancellationToken · graceful shutdown
+uuid (v7) | time-ordered IDs · sequential index writes
+thiserror | typed errors across service boundaries
+jsonwebtoken | JWT validation in gateway-svc
+hmac + sha2 | webhook payload signing · vnode hashing
+argon2 | tenant API key hashing
+reqwest | outbound webhook HTTP delivery
+testcontainers | Postgres + Redis in integration tests
+refinery | versioned SQL migrations
+:::
+
 ## Decisions worth discussing
 
-:::signals
-:::signal "storage"
-SKIP LOCKED gives lock-free row exclusion without advisory locks or serializable transactions. Compared to SELECT FOR UPDATE it never blocks — it simply skips locked rows and moves on.
+:::signal-list
+:::sig storage db
+SKIP LOCKED gives lock-free row exclusion without advisory locks or serializable transactions. Multiple workers claim different jobs concurrently with no conflicts. Compared to SELECT FOR UPDATE, it never blocks — it simply skips locked rows and moves on.
 :::
-:::signal "storage"
-LISTEN/NOTIFY isn't reliable for at-least-once delivery — a worker that crashes between notification and claim loses the message. The outbox CDC task handles guarantees independently; NOTIFY is only for low-latency wake.
+:::sig storage db
+LISTEN/NOTIFY is not reliable for at-least-once delivery — a worker that crashes between notification and claim loses the message. The outbox CDC task handles delivery guarantees independently. LISTEN/NOTIFY is used only for low-latency wake, not as the delivery mechanism.
 :::
-:::signal "microservices"
-Outbox over dual-write: writing the queue row atomically with the job record means there's no window where the job exists but wasn't dispatched. The CDC task provides the eventual publishing guarantee.
+:::sig storage db
+Append-only event log instead of a mutable status column. Replaying job_events reconstructs any job's history at any point in time. This makes debugging failures trivial and makes the dead-letter replay in admin-svc exact rather than approximate.
 :::
-:::signal "microservices"
-Circuit breaker as a Tower::Layer rather than a global flag: scoped to the downstream it protects, composable with other middleware, and testable in isolation.
+:::sig microservices micro
+Outbox pattern over dual-write: writing to the queue atomically with the job record means there's no window where the job exists but hasn't been dispatched — or was dispatched but the write failed. The CDC task provides the eventual publishing guarantee.
 :::
-:::signal "distributed"
-SWIM over a central heartbeat: a heartbeat server is a single point of failure and a bottleneck. SWIM scales O(log N) with no coordinator; the tradeoff is tunable false-positive latency, accounted for in chaos tests.
+:::sig microservices micro
+Circuit breaker as a Tower::Layer rather than a global flag: it's scoped to the downstream service it protects, composable with other middleware, and testable in isolation. A global flag would require coordination across all goroutines and can't be per-route.
 :::
-:::signal "distributed"
-Decorrelated jitter over exponential backoff: after a mass failure, naive exponential synchronizes retries across instances. Decorrelated jitter breaks that synchronization and prevents thundering herd.
+:::sig microservices micro
+CQRS because the write path and read path have genuinely different access patterns. The write path needs low-latency transactional inserts. The admin read path runs multi-join analytics queries over millions of delivery_log rows. Forcing both through the same model means optimizing for neither.
 :::
-:::signal "infrastructure"
-Queue depth as the ECS scaling metric instead of CPU: a queue worker's CPU is low when idle and spikes when overwhelmed. Queue depth is a leading indicator; CPU is a lagging one.
+:::sig distributed dist
+SWIM over a central heartbeat: a heartbeat server is a single point of failure and a bottleneck at scale. SWIM scales O(log N) and has no coordinator. The tradeoff is that false positive detection latency is tunable but never zero — this is understood and accounted for in the chaos tests.
 :::
-:::signal "Rust"
-bytes::Bytes for zero-copy fan-out: cloning an Arc is two atomic increments; cloning a Vec is a malloc + memcpy. At 3 channels per notification that's 3 allocations saved on the hot path — confirmed by an allocation-counting benchmark.
+:::sig distributed dist
+Consistent hashing with 150 virtual nodes: without virtual nodes, removing a single physical worker reassigns all its keys to one successor, causing a hotspot. Virtual nodes spread the impact across the ring. 150 per worker is the Cassandra default — a well-studied heuristic, not arbitrary.
+:::
+:::sig distributed dist
+Decorrelated jitter over exponential backoff: after a mass failure, naive exponential backoff synchronizes retries across instances at the same intervals. Decorrelated jitter breaks that synchronization. The thundering herd problem it prevents is not theoretical — it has taken down production systems.
+:::
+:::sig infrastructure cloud
+Queue depth as the ECS scaling metric instead of CPU: a queue worker's CPU is low when it's idle and spikes when overwhelmed. By the time CPU triggers scale-out, the queue has already grown. Queue depth is a leading indicator; CPU is a lagging one.
+:::
+:::sig infrastructure cloud
+IRSA over a shared IAM role: each service needs exactly the permissions its function requires. enqueue-svc needs S3 write and Secrets Manager read. delivery-email needs SES send. A shared role is a security smell — credential scope should be minimal and auditable per service.
+:::
+:::sig Rust rust
+Acquire/Release on AtomicU8 node state rather than SeqCst: SeqCst imposes a total global order on all atomic operations across all threads — unnecessarily expensive here. The gossip task always writes; the routing task always reads. Acquire/Release is sufficient and correct for this producer/consumer pair.
+:::
+:::sig Rust rust
+bytes::Bytes for zero-copy fan-out: cloning an Arc pointer is two atomic increments. Cloning a heap Vec is a malloc and a memcpy. At 3 delivery channels per notification, zero-copy fan-out eliminates 3 allocations per notification on the hot path. A criterion benchmark with allocation counting confirms this — the count is flat regardless of channel count.
 :::
 :::
 "#;
 
-const DB_LABS_MD: &str = r#"A from-scratch relational DBMS in Rust — the third portfolio project alongside
-NotiQ and genuine.dev. BusTub-shaped architecture: buffer pool, B+ tree index, query
-executors, concurrency control, and WAL/recovery, all ported independently.
+const DB_LABS_MD: &str = r#":::hero "Rust · Database Systems · Storage Engines" "Bedrock — [[a relational database engine]]"
+A single-node relational database engine, built in Rust from the storage layer up — buffer pool, indexes, query execution, transactions, and recovery, each implemented from the paper rather than imported from a crate. The target is a real, Postgres-shaped engine: durable, concurrent, and fast, built one rigorously-tested layer at a time.
+---
+- Language | Rust, zero dependencies
+- Approach | Every layer built from the paper up, no shortcuts
+- Current focus | Buffer pool manager (storage layer)
+- Target | Production-track single-node relational engine
+- Concurrency | Latch-based, RAII page guards
+- Roadmap | storage → indexes → execution → transactions → recovery → beyond
+:::
 
-**Build focus:** P0 Count-Min Sketch primer is done. P1 Buffer Pool Manager is
-the current work — ARC replacer, disk scheduler, page guards, 8 KB frames.
+:::rainbow
+:::
 
-See the full case study at [/projects/db-labs](/projects/db-labs) for architecture
-diagrams, build phases, and implementation status.
+## Why from scratch
 
-:::callout ℹ "Learning project"
-Reference repos (bustub-private, SQLite) are read-only study material — every line
-of db-labs engine code is typed by hand. [GitHub →](https://github.com/genuinebnt/db-labs)
+Reference implementations explain *what* a database does. Porting every algorithm to Rust by hand — with no query engine crate, no storage-engine crate, not even a hashing crate — is what forces understanding *why* each piece exists and where it actually breaks under concurrency.
+
+## Target architecture
+
+:::diagram
+<svg width="100%" viewBox="0 0 900 400" role="img" style="display:block;">
+<title>Bedrock target architecture</title>
+<desc>Query executor on top of a buffer pool manager backed by a replacer and a disk scheduler, which talks to the disk manager and the page file.</desc>
+<defs>
+<marker id="dbl-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="350" y="16" width="200" height="40" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="450" y="36" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--muted)">CLI / query executor</text>
+<line x1="450" y1="56" x2="450" y2="86" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<text x="466" y="76" font-family="var(--mono)" font-size="9" fill="var(--faint)">fetch / new / delete page</text>
+<rect x="260" y="90" width="380" height="70" rx="8" fill="var(--acc-bg)" stroke="var(--acc-border)" stroke-width="1"/>
+<text x="450" y="112" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="13" font-weight="500" fill="var(--acc)">Buffer Pool Manager</text>
+<text x="450" y="130" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">frames · page table (page_id → frame_id) · free list</text>
+<text x="450" y="146" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">ReadPageGuard / WritePageGuard — RAII via Drop</text>
+<line x1="330" y1="160" x2="230" y2="196" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<line x1="570" y1="160" x2="670" y2="196" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<rect x="120" y="200" width="220" height="54" rx="8" fill="var(--purple-bg)" stroke="color-mix(in srgb, var(--purple) 30%, transparent)" stroke-width="1"/>
+<text x="230" y="218" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--purple)">Replacer</text>
+<text x="230" y="236" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">ARC (two lists + ghost lists) · LRU-K</text>
+<rect x="560" y="200" width="220" height="54" rx="8" fill="var(--blue-bg)" stroke="color-mix(in srgb, var(--blue) 30%, transparent)" stroke-width="1"/>
+<text x="670" y="218" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--blue)">Disk Scheduler</text>
+<text x="670" y="236" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">background thread · mpsc request queue</text>
+<line x1="670" y1="254" x2="670" y2="286" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<rect x="560" y="290" width="220" height="46" rx="8" fill="var(--surface)" stroke="var(--border2)" stroke-width="1"/>
+<text x="670" y="306" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--text)">Disk Manager</text>
+<text x="670" y="323" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">read_exact_at / write_all_at, 8 KB pages</text>
+<line x1="670" y1="336" x2="670" y2="360" stroke="var(--faint)" stroke-width="1" marker-end="url(#dbl-arr)"/>
+<text x="670" y="374" text-anchor="middle" font-family="var(--mono)" font-size="10" fill="var(--faint)">db.pages</text>
+</svg>
+:::
+
+## Components
+
+:::cards
+:::card gateway "Buffer Pool Manager" "owns: frame allocation, page pinning"
+- page table
+- free list
+- pin counts
+Maps page_id to frame_id via a HashMap; a free list tracks unused frames before the replacer is consulted. `new_page`, `delete_page`, `checked_read_page`, `checked_write_page`, and `flush_page` are the surface every higher layer calls through.
+:::
+:::card queue "ARC Replacer" "owns: eviction policy"
+- adaptive
+- ghost lists
+- self-tuning
+Two cache lists (recently-seen once, seen more than once) plus two ghost lists of recently-evicted pages, with an adaptive target size that shifts based on ghost-list hits. Chosen over plain LRU because it resists sequential-scan pollution — a full table scan can't evict the pool's genuinely hot pages.
+:::
+:::card worker "Disk Scheduler" "owns: I/O dispatch"
+- background thread
+- mpsc channel
+- decoupled I/O
+A dedicated thread consumes a queue of read/write requests and dispatches them to the disk manager, completing each through a channel the caller awaits on. Decouples buffer-pool logic from blocking file I/O and is the seam where batching or prefetch would land later.
+:::
+:::card delivery "Page Guards" "owns: safe concurrent access"
+- RAII
+- Drop
+- no manual unpin
+`ReadPageGuard`/`WritePageGuard` pin a page on construction and unpin (flushing if dirty) automatically on drop. Rust's ownership model makes this nearly free — the C++ original needs hand-written move constructors to get the same guarantee.
+:::
+:::card scheduler "LRU-K Replacer" "owns: alternate eviction policy"
+- k-distance
+- VecDeque + HashMap
+- benchmarkable
+Evicts by backward k-distance rather than most-recent-use, so a page touched once doesn't look "hot" just because it was touched recently. Implemented behind the same `Replacer` trait as ARC specifically so both can be benchmarked head-to-head on the same access pattern.
+:::
+:::card admin "Count-Min Sketch" "owns: probabilistic frequency estimation"
+- sketch matrix
+- pairwise-independent hashing
+- bounded error
+The primer project: an approximate frequency counter in bounded memory, with a provable error bound instead of an exact count. The first proof, before touching storage, that a probabilistic data structure's guarantees can be reasoned about precisely rather than taken on faith.
+:::
+:::
+
+## How it's being built
+
+:::accordion 1 "Probabilistic primer" "Count-Min Sketch · pairwise-independent hashing" open
+:::decision "Why a sketch before a storage engine"
+The first project is a probabilistic data structure, not a database component — deliberately so. Understanding a data structure's *error bound* rather than just its API is the same discipline the rest of the engine demands, just in a smaller, self-contained problem first.
+:::
+:::decision "Bounded memory over exact counts"
+A Count-Min Sketch trades exact frequency counts for a fixed-size matrix and a provable one-sided error bound — it never undercounts, only ever overcounts within a known probability. That asymmetry, and why it's acceptable, is the actual lesson.
+:::
+:::
+
+:::accordion 2 "Storage: buffer pool and replacement" "ARC · LRU-K · disk scheduler · page guards" blue
+:::decision "ARC over plain LRU"
+Plain LRU is vulnerable to sequential flooding: one full table scan evicts every genuinely hot page in the pool. ARC's two ghost lists let it adapt toward whichever access pattern — recency or frequency — is actually winning, without a fixed policy choice baked in ahead of time.
+:::
+:::decision "A trait shared by both replacers"
+`Replacer` (`record_access`, `set_evictable`, `evict`, `remove`, `size`) is implemented by both ARC and LRU-K, so the buffer pool manager depends on the trait, not a concrete policy — and the two can be benchmarked against each other on an identical Zipfian access pattern.
+:::
+:::decision "A background thread for disk I/O, not blocking calls"
+The disk scheduler owns a dedicated OS thread and an mpsc queue; buffer-pool code enqueues a request and awaits its completion instead of blocking on the read/write syscall directly. This is the seam where request batching or read-ahead would attach later without touching the buffer pool at all.
+:::
+:::decision "RAII page guards instead of manual pin/unpin"
+A page guard pins its page on construction and unpins — flushing first if dirty — when it drops. Every code path that can return early (an error, a panic during a test) still releases the pin correctly, because it's not a step anyone has to remember.
+:::
+:::
+
+:::accordion 3 "What's next" "B+Tree indexes · query execution · transactions · recovery" purple
+:::decision "B+Tree with concurrent latch crabbing"
+The next layer is the index: a disk-backed B+Tree with search, insert, and delete, then concurrent access via latch crabbing (and later, optimistic latch coupling) so multiple threads can traverse and modify the tree safely at once.
+:::
+:::decision "Query execution as composable operators"
+Each relational operator (scan, filter, join, aggregate) will be its own executor implementing a common iterator-style interface, so a query plan is a tree of operators pulled one tuple at a time — the same shape as Postgres's own executor.
+:::
+:::decision "Transactions and recovery close the single-node engine"
+Lock manager and MVCC-style concurrency control, then write-ahead logging and ARIES-style recovery, are what turn a storage engine into an actual database — durable and correct under crashes and concurrent writers, not just fast on a single thread.
+:::
+:::
+
+## Engineering depth
+
+:::tabs
+:::tab "Systems"
+:::concept sysdes "Page vs. frame"
+A page is 8 KB of logical data, on disk or in memory; a frame is the fixed 8 KB block of memory that holds one page while it's resident. The buffer pool is an array of frames; the page table is what makes "logical page" and "physical frame" two different, mappable things.
+:::
+:::concept sysdes "Why the OS page cache isn't enough"
+The database knows which pages are hot, which are dirty, and when a page must be durable before a transaction commits — information the OS page cache doesn't have. A database-managed buffer pool can make eviction and flush decisions the OS fundamentally can't.
+:::
+:::concept sysdes "Sequential flooding"
+A full table scan touches every page exactly once, which under plain LRU looks identical to "every page is hot" — and evicts pages a concurrent, more selective query actually needs. Frequency-aware policies like ARC exist specifically because recency alone is an insufficient signal.
+:::
+:::
+:::tab "Rust"
+:::concept rust "Zero dependencies, on purpose"
+No crates.io hashing, queueing, or storage library — `std::collections`, `std::sync`, and `std::os::unix::fs::FileExt` do the whole job. The constraint is deliberate: importing `lru` or `crossbeam` would answer the exact question the project exists to ask.
+:::
+:::concept rust "Drop as the concurrency-safety mechanism"
+Page guards, and later lock guards, lean on `Drop` to make "release this resource" not something a caller can forget — a guarantee a C++ equivalent needs hand-written move constructors and destructors to express, and Rust gets from the ownership model directly.
+:::
+:::concept rust "mpsc channels as the async/await stand-in"
+The disk scheduler's request/response flow plays the same role Rust `Future`s or C++ promises would, using nothing but `std::sync::mpsc` — a oneshot-style reply channel per request, joined cleanly on shutdown.
+:::
+:::
+:::tab "Algorithms"
+:::concept dsa "ARC's adaptive target size"
+The split between the two cache lists isn't fixed — a ghost-list hit on the recency side nudges the target toward recency, and vice versa for frequency. The policy adapts to the actual workload instead of assuming one access pattern up front.
+:::
+:::concept dsa "LRU-K's backward k-distance"
+Eviction is ranked by the time of the K-th most recent access, not the single most recent one — a page touched once isn't treated as equally hot as a page touched K times, which plain LRU can't distinguish.
+:::
+:::concept dsa "VecDeque + HashMap for O(1) bookkeeping"
+Both replacers need O(1) access recording and O(1) eviction. A `HashMap` for direct lookup alongside a `VecDeque` (or an ordered structure) for eviction order is the standard pairing for this shape of problem.
+:::
+:::
+:::
+
+## Stack
+
+:::stack
+std::collections | HashMap, VecDeque, BTreeMap for replacer + page-table bookkeeping
+std::sync | Mutex/RwLock latches, atomic pin counts
+std::sync::mpsc | disk scheduler's request/response queue
+std::os::unix::fs::FileExt | positioned 8 KB page reads/writes (read_exact_at, write_all_at)
+std::thread | the disk scheduler's dedicated background worker
+Cargo workspace | one crate, zero external dependencies
+:::
+
+## Decisions worth discussing
+
+:::signal-list
+:::sig storage db
+ARC over LRU: a plain recency policy is defenseless against sequential flooding — one full scan can evict every hot page. ARC's ghost lists let the policy shift toward whichever access pattern, recency or frequency, the workload is actually exhibiting.
+:::
+:::sig storage db
+A page table separate from the frame array: pages and frames are different lifetimes — a page can exist on disk with no frame at all. Keeping page_id → frame_id as its own map is what makes eviction and re-fetch correct instead of coincidentally working.
+:::
+:::sig rust rust
+RAII page guards over manual pin/unpin calls: a pin that isn't released on every exit path — including panics and early returns — is a latent bug that only shows up under load. Tying release to `Drop` removes the failure mode instead of relying on discipline to avoid it.
+:::
+:::sig rust rust
+Zero dependencies as a constraint, not an accident: every data structure this project needs already exists on crates.io. Building each one anyway is the entire point — a shortcut here would be a shortcut around the thing being learned.
+:::
+:::sig systems micro
+A background-thread disk scheduler instead of synchronous reads in the buffer pool: decoupling I/O dispatch from buffer-pool logic is what makes request batching or read-ahead a future addition to one component, not a rewrite of two.
+:::
 :::
 "#;
 
-const FOLIO_MD: &str = r#"The site you're reading. A DB-backed CMS with a hexagonal Rust API, a Next.js
-front end, and a custom markdown renderer that powers the `:::` directive blocks
-used across these case studies.
+const FOLIO_MD: &str = r#":::hero "Rust · Next.js · Hexagonal-ish" "genuine.dev — [[the site you're reading]]"
+A DB-backed CMS with a Rust axum JSON API, a Next.js frontend, and a custom markdown renderer that powers the `:::` directive blocks used across these case studies. Authoring happens entirely in a browser admin — Postgres is the single source of truth, no git/markdown ingest step.
+---
+- Language | Rust + TypeScript
+- Backend | axum · sqlx · Postgres
+- Frontend | Next.js 16 · React 19
+- Auth | Stateless JWT — no session store
+- Theming | 7 DB-backed families + custom themes
+- Deploy | Single VPS · Caddy · GitHub Actions
+:::
+
+:::rainbow
+:::
 
 ## Why build it from scratch
 
-Off-the-shelf CMSs hide exactly the parts worth learning. Building it surfaced real
-decisions about boundaries, rendering, and a browser-based authoring experience.
+Off-the-shelf CMSs hide exactly the parts worth learning. Building it surfaced real decisions about boundaries, rendering, and a browser-based authoring experience.
 
 ## Architecture
+
+:::diagram
+<svg width="100%" viewBox="0 0 960 520" role="img" style="display:block;">
+<title>genuine.dev system architecture</title>
+<desc>Visitor and owner traffic through Caddy to either the Next.js frontend or the axum JSON API, backed by Postgres, local-disk uploads, and an SMTP mailer.</desc>
+<defs>
+<marker id="folio-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+<path d="M2 1L8 5L2 9" fill="none" stroke="context-stroke" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+</marker>
+</defs>
+<rect x="330" y="16" width="130" height="34" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="395" y="33" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--blue)">Visitor</text>
+<rect x="500" y="16" width="130" height="34" rx="6" fill="var(--surface2)" stroke="var(--border2)" stroke-width="0.5"/>
+<text x="565" y="33" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--purple)">Owner / Admin</text>
+<line x1="395" y1="50" x2="480" y2="82" stroke="var(--faint)" stroke-width="1" marker-end="url(#folio-arr)"/>
+<line x1="565" y1="50" x2="480" y2="82" stroke="var(--faint)" stroke-width="1" marker-end="url(#folio-arr)"/>
+<text x="500" y="66" font-family="var(--mono)" font-size="9" fill="var(--faint)">HTTPS</text>
+<rect x="330" y="86" width="300" height="44" rx="8" fill="var(--acc-bg)" stroke="var(--acc-border)" stroke-width="1"/>
+<text x="480" y="102" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="13" font-weight="500" fill="var(--acc)">Caddy</text>
+<text x="480" y="119" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">TLS termination · security headers · reverse proxy</text>
+<line x1="380" y1="130" x2="200" y2="168" stroke="var(--faint)" stroke-width="1" marker-end="url(#folio-arr)"/>
+<text x="290" y="150" font-family="var(--mono)" font-size="9" fill="var(--faint)">everything else</text>
+<line x1="580" y1="130" x2="760" y2="168" stroke="var(--faint)" stroke-width="1" marker-end="url(#folio-arr)"/>
+<text x="670" y="150" font-family="var(--mono)" font-size="9" fill="var(--faint)">/api · /feed.xml · /uploads</text>
+<rect x="40" y="172" width="320" height="56" rx="8" fill="var(--blue-bg)" stroke="color-mix(in srgb, var(--blue) 30%, transparent)" stroke-width="1"/>
+<text x="200" y="190" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="13" font-weight="500" fill="var(--blue)">Next.js frontend</text>
+<text x="200" y="208" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">SSR + RSC · admin editor · theme boot script</text>
+<rect x="580" y="172" width="340" height="56" rx="8" fill="var(--green-bg)" stroke="color-mix(in srgb, var(--green) 30%, transparent)" stroke-width="1"/>
+<text x="750" y="190" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="13" font-weight="500" fill="var(--green)">axum JSON API</text>
+<text x="750" y="208" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">domain → app ports → infra adapters</text>
+<line x1="200" y1="228" x2="480" y2="290" stroke="var(--faint)" stroke-width="1" marker-end="url(#folio-arr)"/>
+<text x="300" y="252" font-family="var(--mono)" font-size="9" fill="var(--faint)">SSR fetch, API_INTERNAL_URL</text>
+<line x1="750" y1="228" x2="480" y2="290" stroke="var(--faint)" stroke-width="1"/>
+<rect x="330" y="294" width="300" height="46" rx="8" fill="var(--surface)" stroke="var(--border2)" stroke-width="1"/>
+<text x="480" y="310" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--text)">Postgres</text>
+<text x="480" y="327" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">documents · site_settings · comments · media …</text>
+<line x1="750" y1="228" x2="750" y2="350" stroke="var(--faint)" stroke-width="1" marker-end="url(#folio-arr)"/>
+<rect x="640" y="354" width="220" height="46" rx="8" fill="var(--warn-bg)" stroke="var(--warn-border)" stroke-width="1"/>
+<text x="750" y="370" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" fill="var(--warn)">SMTP mailer</text>
+<text x="750" y="387" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="9" fill="var(--muted)">newsletter · notify-on-publish</text>
+<line x1="880" y1="228" x2="880" y2="350" stroke="var(--faint)" stroke-width="1" marker-end="url(#folio-arr)"/>
+<rect x="870" y="354" width="60" height="46" rx="8" fill="var(--pink-bg, transparent)" stroke="color-mix(in srgb, var(--pink) 30%, transparent)" stroke-width="1"/>
+<text x="900" y="373" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="10" fill="var(--pink)">/uploads</text>
+<text x="900" y="389" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="8" fill="var(--muted)">local disk</text>
+</svg>
+:::
 
 :::cards
 :::card gateway "backend (Rust)" "owns: domain, API, rendering"
 - axum
 - sqlx
-- hexagonal
-A modular monolith: pure `domain`, `app` use-cases behind port traits, and `infra` adapters (Postgres repo, syntect renderer, local-disk storage). The web layer is a thin JSON API.
+- hexagonal-leaning
+A modular monolith: pure `domain`, `app` port traits, and `infra` adapters (Postgres repo, syntect renderer, local-disk storage). The web layer is a thin JSON API (`api/`) that maps `ApiError` to HTTP — no business logic in handlers.
 :::
 :::card worker "frontend (Next.js)" "owns: SSR, admin editor"
 - React 19
 - TipTap
 - SCSS
-Server-rendered reading experience plus a WYSIWYG admin editor that serializes back to markdown — so the render pipeline stays the single source of truth.
+Server-rendered reading experience plus a WYSIWYG admin editor that serializes back to markdown — so the render pipeline stays the single source of truth. Theme resolution runs identically on the server and in an inline pre-paint boot script, so there's no flash of the wrong theme.
+:::
+:::card queue "Postgres" "owns: content, settings, everything"
+- sqlx runtime-checked queries
+- full-text search
+- key/JSONB settings
+No ORM, no compile-time `query!` macros coupling the build to a live database — correctness comes from integration tests on the repository. `site_settings` is a key/JSONB table for owner-wide config (themes, topic colors) that must reach every visitor, not just the browser that set it.
+:::
+:::card delivery "render pipeline" "owns: markdown, directives, syntax highlighting"
+- comrak
+- syntect
+- directive AST parser
+Markdown flows through three passes: code fences get syntect classed-span highlighting, `:::` directives parse into a proper AST (not a scan-and-rescan preprocessor), then comrak handles the rest. Rendering happens on save, not on read.
 :::
 :::
 
 ## The directive renderer
 
 The interesting part is the renderer. Markdown flows through three passes: code
-fences are syntax-highlighted with **syntect** (line numbers, highlighted lines),
-then `:::` directives become themed HTML, then comrak handles the rest.
+fences are syntax-highlighted with **syntect** (classed spans, not baked-in colors —
+code blocks follow the active theme), then `:::` directives parse into an AST and
+become themed HTML, then comrak handles the rest.
 
 ```rust filename="render.rs" highlight="2,3,4"
 fn render(&self, markdown: &str) -> Rendered {
     let with_code = self.preprocess_code_blocks(markdown);
-    let preprocessed = preprocess_directives(&with_code);
-    let html = markdown_to_html(&preprocessed, &options);
-    Rendered { html, reading_min: reading_time(markdown) }
+    let (nodes, diagnostics) = directive::parse(&preprocessed);
+    let html = render_nodes(&nodes, &mut diagnostics);
+    Rendered { html, reading_min: reading_time(markdown), diagnostics }
 }
 ```
 
 :::callout ℹ "Source of truth"
 Posts are stored as markdown, not HTML. The WYSIWYG editor round-trips to markdown
 so the backend renderer always produces the final HTML — no drift between what you
-edit and what ships.
+edit and what ships. The directive parser never fails outright either: malformed
+input still renders best-effort, with problems surfaced as line-accurate diagnostics
+the editor preview can show.
 :::
 
-## Design signals
+## How it was built — key decisions
 
-:::signals
-:::signal "boundaries"
-Ports are defined only at real seams (ContentRepository, Renderer, StorageBackend) — one impl now, a planned second later. No premature abstraction.
+:::accordion 1 "A Rust API, decoupled from the frontend" "axum JSON API + independent Next.js frontend" open
+:::decision "Two apps, one contract"
+The backend is a pure JSON API — no HTML rendering, no framework coupling to the frontend. That boundary means the frontend can pick the best tool for a rich editor UX (React + TipTap) without constraining the backend's ecosystem, and either side can be redeployed independently as long as the API contract holds.
 :::
-:::signal "rendering"
-Directives are custom editor nodes that store raw markdown source losslessly. Structured forms layer on top; the data contract never changes.
+:::decision "Rust where correctness matters, React where iteration speed matters"
+Domain logic, rendering, auth, and storage all live in Rust, where the type system and `cargo test` catch mistakes early. The admin editor and public site live in React/Next.js, where a mature component ecosystem (TipTap, React Query) moves faster than hand-rolling the same UI in Rust would.
+:::
+:::decision "Hexagonal-leaning, not fully hexagonal"
+Ports are defined only at real seams — `ContentRepository`, `Renderer`, `StorageBackend`, `AuthProvider`, `Mailer` — one implementation now, a planned second later. The honest gap: there's no real use-case layer yet, handlers call the repository directly, and the error type spans layers. Tracked as a deferred refactor rather than attempted piecemeal.
+:::
+:::decision "sqlx runtime-checked queries, not query! macros"
+Compile-time query macros couple every build to a live database and slow iteration. Correctness comes from integration tests on the repository instead, and migrations stay the single schema authority.
+:::
+:::
+
+:::accordion 2 "Stateless auth, no session store" "JWT · argon2 · no tower-sessions" blue
+:::decision "JWT over server-side sessions"
+Auth is a signed JWT (HS256, 7-day expiry) validated per request — there's no session store to run, back up, or scale. A release build refuses to start without an explicit signing secret; the insecure development fallback only exists under a debug-only compile flag.
+:::
+:::decision "argon2 for password hashing"
+The single-owner admin's password is hashed with argon2, not a faster general-purpose hash — deliberately expensive to slow down offline brute-force if the hash ever leaked.
+:::
+:::decision "Origin-scoped CORS in release"
+Development stays permissive for iteration speed; a release build restricts CORS to the configured site origin instead of allowing any origin to call the API.
+:::
+:::
+
+:::accordion 3 "Theme system: DB-backed, not localStorage" "7 families · custom themes · per-topic fixed hex" purple
+:::decision "Site theme moved into Postgres"
+The theme used to live in the browser admin's own localStorage, so the "site default" only ever applied to whichever browser set it — every other visitor saw the built-in default. Moving it into `site_settings` means the owner's choice reaches everyone, applied before first paint via a blocking inline boot script.
+:::
+:::decision "Seven families, each with a mode"
+Default, Nord, Gruvbox, Rosé Pine, Catppuccin, One, and Ayu, each with dark and light variants selected by the family's `mode` (light/dark/auto). Custom owner-defined palettes derive a full ~20-variable theme from four input colors and store alongside the built-ins.
+:::
+:::decision "Topic colors are fixed hex, not theme-derived"
+A topic's color is its identity — how a reader recognizes "this is a security post" across every list and badge — so it stays constant across themes rather than shifting with the active palette. Some topics used to fall back to a theme accent variable; they're unified onto one literal hex per topic now.
+:::
+:::
+
+:::accordion 4 "Directive-driven case studies" "AST parser · classed-span highlighting · theme-adaptive SVG" green
+:::decision "Parse once, not scan twice"
+The directive preprocessor used to scan the document once for a flat pass and again to collect nested blocks. It's a proper recursive-descent AST parser now — one pass builds a tree of `Block { name, arg, body, children }`, and the parser never fails outright; a malformed directive still renders best-effort with a line-accurate diagnostic instead of silently dropping content.
+:::
+:::decision "Classed-span code highlighting, not inline RGB"
+The renderer used to bake one fixed syntect theme's literal RGB into `style=` attributes on every code token, so code blocks looked identical regardless of light/dark mode. Switching to classed spans lets syntax highlighting follow the active theme like the rest of the page.
+:::
+:::decision "Hand-authored SVG diagrams, themed with CSS vars"
+The `:::diagram` directive passes raw SVG through unescaped — authors use `var(--acc)`, `var(--blue)`, and friends directly in `fill`/`stroke` attributes, so an architecture or ER diagram re-colors with the visitor's theme instead of staying a fixed palette baked in at authoring time.
+:::
+:::
+
+## Engineering depth
+
+:::tabs
+:::tab "Rendering"
+:::concept rust "Classed-span syntax highlighting"
+Syntect tokenizes each line, but instead of baking one fixed theme's literal RGB into inline `style=` attributes, tokens get CSS classes. Code blocks follow the visitor's active theme and light/dark mode like the rest of the page — a theme switch used to leave code blocks looking wrong until this changed.
+:::
+:::concept rust "Directive AST, parsed once"
+`directive::parse` walks the document once, recursively, producing a tree of `Block { name, arg, body, children }` — replacing an earlier version that scanned the document twice (once for a flat pass, once to collect nested blocks). The parser never fails outright; a malformed directive still renders best-effort with a line-accurate diagnostic.
+:::
+:::concept rust "Theme-adaptive SVG diagrams"
+The `:::diagram` directive passes hand-authored SVG through unescaped. Authors write `fill="var(--blue)"` directly in the markup instead of a literal hex, so an architecture diagram re-colors when the visitor switches themes — same mechanism as every other themed element on the site.
+:::
+:::
+:::tab "Security"
+:::concept dist "Release-mode JWT secret guard"
+The signing secret has an insecure literal fallback for zero-config local development, but a release build refuses to start if `JWT_SECRET` isn't set explicitly — checked once at startup, not lazily per request.
+:::
+:::concept dist "Origin-scoped CORS in release"
+Development stays permissive so the frontend and backend on different local ports don't fight CORS during iteration. A release build restricts `Access-Control-Allow-Origin` to the configured site URL.
+:::
+:::concept dist "CSP with a report endpoint, not just a header"
+The Content-Security-Policy header runs Report-Only for now (the inline theme-boot script needs `unsafe-inline` until it migrates to a nonce), and violations POST to a real backend endpoint instead of being silently dropped — observability before enforcement.
+:::
+:::
+:::tab "Frontend"
+:::concept micro "A boot script that must mirror resolveTheme exactly"
+Theme resolution runs twice: once as a pure function (`resolveTheme`) for the rest of the app, and once as an inline `<script>` string that must apply the identical precedence before first paint (no flash of the wrong theme). A vitest suite executes the generated boot script in a sandboxed DOM stub and asserts it agrees with `resolveTheme` across the whole override matrix.
+:::
+:::concept micro "Server and client resolve theme from the same data"
+The root layout fetches the site theme, custom themes, and topic colors server-side, threading them into both the SSR render and an inline boot script — so the very first paint already shows the owner's configured theme, not a default that a client-side effect swaps in afterward.
+:::
+:::concept micro "One admin editor, generic over directive types"
+Inserting a `:::` block in the TipTap editor reads from one template array — adding a new directive to the insert menu and slash-command list is a one-line addition, no new editor plumbing per directive type.
+:::
+:::
+:::
+
+## Data model
+
+:::diagram
+<svg width="100%" viewBox="0 0 940 460" style="display:block;min-width:700px;">
+<g>
+<rect x="20" y="20" width="230" height="238" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="20" width="230" height="30" rx="6" fill="color-mix(in srgb, var(--acc) 12%, transparent)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="43" width="230" height="7" rx="0" fill="color-mix(in srgb, var(--acc) 12%, transparent)" stroke="none"/>
+<text x="135" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--acc)">documents</text>
+<line x1="20" y1="50" x2="250" y2="50" stroke="color-mix(in srgb, var(--acc) 20%, transparent)" stroke-width="0.5"/>
+<text x="36" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="234" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="36" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">slug</text>
+<text x="234" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text UK</text>
+<text x="36" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">kind</text>
+<text x="234" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">post|project|page</text>
+<text x="36" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">status</text>
+<text x="234" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">draft|published</text>
+<text x="36" y="148" font-family="var(--mono)" font-size="10" fill="var(--muted)">body_markdown</text>
+<text x="234" y="148" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="36" y="168" font-family="var(--mono)" font-size="10" fill="var(--muted)">body_html</text>
+<text x="234" y="168" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="36" y="188" font-family="var(--mono)" font-size="10" fill="var(--muted)">metadata</text>
+<text x="234" y="188" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
+<text x="36" y="208" font-family="var(--mono)" font-size="10" fill="var(--muted)">search_tsv</text>
+<text x="234" y="208" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">tsvector</text>
+<text x="36" y="228" font-family="var(--mono)" font-size="10" fill="var(--muted)">published_at</text>
+<text x="234" y="228" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="20" y1="238" x2="250" y2="238" stroke="var(--border)" stroke-width="0.5"/>
+<text x="36" y="252" font-family="var(--mono)" font-size="9" fill="var(--faint)">rendered on save</text>
+</g>
+<g>
+<rect x="300" y="20" width="180" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="300" y="20" width="180" height="30" rx="6" fill="color-mix(in srgb, var(--blue) 10%, transparent)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="300" y="43" width="180" height="7" rx="0" fill="color-mix(in srgb, var(--blue) 10%, transparent)" stroke="none"/>
+<text x="390" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--blue)">document_tags</text>
+<line x1="300" y1="50" x2="480" y2="50" stroke="color-mix(in srgb, var(--blue) 20%, transparent)" stroke-width="0.5"/>
+<text x="316" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">document_id</text>
+<text x="464" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="316" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">tag_id</text>
+<text x="464" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<line x1="300" y1="98" x2="480" y2="98" stroke="var(--border)" stroke-width="0.5"/>
+<text x="316" y="112" font-family="var(--mono)" font-size="9" fill="var(--faint)">join table</text>
+</g>
+<g>
+<rect x="300" y="170" width="180" height="108" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="300" y="170" width="180" height="30" rx="6" fill="color-mix(in srgb, var(--purple) 10%, transparent)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="300" y="193" width="180" height="7" rx="0" fill="color-mix(in srgb, var(--purple) 10%, transparent)" stroke="none"/>
+<text x="390" y="190" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--purple)">tags</text>
+<line x1="300" y1="200" x2="480" y2="200" stroke="color-mix(in srgb, var(--purple) 20%, transparent)" stroke-width="0.5"/>
+<text x="316" y="218" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="464" y="218" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="316" y="238" font-family="var(--mono)" font-size="10" fill="var(--muted)">slug</text>
+<text x="464" y="238" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text UK</text>
+<text x="316" y="258" font-family="var(--mono)" font-size="10" fill="var(--muted)">accent</text>
+<text x="464" y="258" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text?</text>
+</g>
+<g>
+<rect x="560" y="20" width="180" height="128" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="560" y="20" width="180" height="30" rx="6" fill="color-mix(in srgb, var(--green) 10%, transparent)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="560" y="43" width="180" height="7" rx="0" fill="color-mix(in srgb, var(--green) 10%, transparent)" stroke="none"/>
+<text x="650" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--green)">comments</text>
+<line x1="560" y1="50" x2="740" y2="50" stroke="color-mix(in srgb, var(--green) 20%, transparent)" stroke-width="0.5"/>
+<text x="576" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="724" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="576" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">document_id</text>
+<text x="724" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="576" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">name</text>
+<text x="724" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<text x="576" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">body</text>
+<text x="724" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
+<line x1="560" y1="138" x2="740" y2="138" stroke="var(--border)" stroke-width="0.5"/>
+<text x="576" y="153" font-family="var(--mono)" font-size="9" fill="var(--faint)">unauthenticated, flat</text>
+</g>
+<g>
+<rect x="770" y="20" width="150" height="128" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="770" y="20" width="150" height="30" rx="6" fill="color-mix(in srgb, var(--green) 10%, transparent)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="770" y="43" width="150" height="7" rx="0" fill="color-mix(in srgb, var(--green) 10%, transparent)" stroke="none"/>
+<text x="845" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--green)">document_revisions</text>
+<line x1="770" y1="50" x2="920" y2="50" stroke="color-mix(in srgb, var(--green) 20%, transparent)" stroke-width="0.5"/>
+<text x="786" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
+<text x="904" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
+<text x="786" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">document_id</text>
+<text x="904" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
+<text x="786" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">metadata</text>
+<text x="904" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
+<text x="786" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">created_at</text>
+<text x="904" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
+<line x1="770" y1="138" x2="920" y2="138" stroke="var(--border)" stroke-width="0.5"/>
+<text x="786" y="153" font-family="var(--mono)" font-size="9" fill="var(--faint)">snapshot-on-save</text>
+</g>
+<g>
+<rect x="20" y="320" width="360" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--faint) 60%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="320" width="360" height="30" rx="6" fill="color-mix(in srgb, var(--faint) 20%, transparent)" stroke="color-mix(in srgb, var(--faint) 60%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="343" width="360" height="7" rx="0" fill="color-mix(in srgb, var(--faint) 20%, transparent)" stroke="none"/>
+<text x="200" y="340" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--text)">site_settings</text>
+<line x1="20" y1="350" x2="380" y2="350" stroke="color-mix(in srgb, var(--faint) 30%, transparent)" stroke-width="0.5"/>
+<text x="36" y="368" font-family="var(--mono)" font-size="10" fill="var(--muted)">key</text>
+<text x="364" y="368" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">text PK</text>
+<text x="36" y="388" font-family="var(--mono)" font-size="10" fill="var(--muted)">value</text>
+<text x="364" y="388" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
+<line x1="20" y1="398" x2="380" y2="398" stroke="var(--border)" stroke-width="0.5"/>
+<text x="36" y="413" font-family="var(--mono)" font-size="9" fill="var(--faint)">keys: site_theme · custom_themes · topic_colors</text>
+</g>
+<line x1="250" y1="88" x2="300" y2="68" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="250" y1="108" x2="300" y2="238" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="250" y1="68" x2="560" y2="88" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="250" y1="88" x2="770" y2="88" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="260" y="80" font-family="var(--mono)" font-size="9" fill="var(--faint)">1:N</text>
+</svg>
+:::
+
+## Tech stack
+
+:::stack
+axum | HTTP API, multipart uploads, websockets
+tokio | async runtime
+tower + tower-http | tracing · compression · CORS · security headers
+sqlx | Postgres, runtime-checked queries, migrations
+comrak | GFM markdown to HTML
+syntect | classed-span syntax highlighting
+argon2 | admin password hashing
+jsonwebtoken | stateless JWT auth
+lettre | SMTP mailer (real sending, not just a dev logger)
+thiserror | typed error enums per layer
+uuid (v7) | time-ordered IDs
+Next.js 16 | App Router, SSR + RSC
+React 19 | admin editor + public site components
+TipTap | markdown-serializing WYSIWYG editor
+Vitest | pure-logic unit tests (theme resolution, custom themes)
+sass | globals.scss — theme tokens, all page/component styles
+:::
+
+## Decisions worth discussing
+
+:::signal-list
+:::sig storage db
+Runtime-checked sqlx queries over the compile-time query! macros: correctness comes from integration tests on the repository, not from coupling every build to a live database schema. Iteration stays fast; migrations stay the one schema authority.
+:::
+:::sig auth rust
+Stateless JWT instead of a server-side session store: nothing to run, back up, or scale beyond the API itself. The tradeoff — no server-side revocation before expiry — is accepted for a single-owner admin with a short token lifetime.
+:::
+:::sig theming rust
+Topic colors are a fixed hex per topic, not derived from the active theme: a topic's color is its identity across every list and badge, so it has to stay constant when the visitor switches themes, unlike the page accent, which is meant to shift.
+:::
+:::sig infrastructure cloud
+Node 24 LTS in Docker and CI only, not pinned in local dev: the runtime that actually ships is what's version-locked; a developer's local Node just needs to be new enough, not identical.
+:::
+:::sig architecture micro
+A deferred hexagonal refactor, tracked instead of attempted piecemeal: extracting real use cases out of handler bodies and splitting the shared error type by layer is real work with real risk. Better to land it as its own reviewable change than half-do it alongside unrelated fixes.
 :::
 :::
 
