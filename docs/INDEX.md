@@ -71,8 +71,8 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
 
 ## MVP at a glance — ✅ complete
 
-Phases 0–2.5 and React migration M1–M7 are done. Remaining MVP gaps: real email
-provider + first production deploy.
+Phases 0–2.5 and React migration M1–M7 are done, including a real SMTP mailer
+(not just the dev logger). Remaining MVP gap: a verified first production deploy.
 
 **What to build next:** [ROADMAP.md](ROADMAP.md) §8–§9 — phased over-engineering
 (Phases 4–15) with ✅/⬜ status on each feature.

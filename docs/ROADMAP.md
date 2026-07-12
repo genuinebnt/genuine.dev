@@ -47,12 +47,17 @@ Next.js 16 + React 19 + TypeScript (`frontend/`). ⛔ Supersedes the Leptos/maud
 | `/blog`, `/blog/:slug` | Two-column writing index; post shell with TOC, reading progress, prev/next |
 | `/projects` | Grid + CMS project pages + **static case studies** (NotiQ, genuine.dev, db-labs) |
 | `/about`, `/uses`, `/now` | Panel layout — TOC scroll-spy, reading progress (uses/now), Edit FAB |
+| `/tags`, `/tags/:slug` | Tag cloud + per-tag landing pages |
+| **Post comments** | Self-hosted, unauthenticated, flat (`PostComments.tsx` + `useComments` hook) |
+| **Scheduled publishing** | Background worker (`infra/scheduler.rs`) publishes drafts whose `metadata.scheduled_for` is due, 30s tick |
 | **Global** | Nav + ⌘K palette, 7 DB-backed theme families + custom themes + accent picker, per-topic fixed-hex accents, light/dark, RSS/sitemap |
 
 ### ✅ Shipped — admin
 
 - JWT login, dashboard (posts / projects / pages filters, stat cards)
 - **3-panel editor**: file tree (posts · projects · pages/) · TipTap + tabs · Meta / Outline / Diagnostics
+- **Autosave** to localStorage (restore-on-reopen) — no concurrent-edit conflict
+  detection yet (two tabs editing the same doc can silently clobber each other)
 - Draft ↔ publish, delete, theme settings page (`/admin/settings/theme`)
 - **Editable:** all CMS docs except static case-study slugs (hidden from project tree)
 
@@ -60,9 +65,7 @@ Next.js 16 + React 19 + TypeScript (`frontend/`). ⛔ Supersedes the Leptos/maud
 
 | Feature | State |
 |---|---|
-| Newsletter | Subscribe + confirm API; **LogMailer** only — no Resend/SES yet |
-| Comments | Backend + migration; **no public UI** wired |
-| Search | Postgres FTS + Cmd-K; no tag landing pages yet |
+| Newsletter | Subscribe + confirm API + real SMTP `Mailer` (`infra/mailer.rs`, live whenever `SMTP_*` env vars are set) — no dedicated provider HTTP API (Resend/SES) integration, but SMTP works against any provider's SMTP endpoint |
 | Media | Local upload dir + DB-tracked media library, wired into the editor; no S3 / AVIF pipeline |
 | Deploy | Artifacts written; **no verified VPS run** yet |
 
@@ -177,15 +180,23 @@ provider and run one production deploy.
 
 ## 8. Suggested order from here
 
-Pick phases by what teaches you most or demos best on the portfolio. Dependencies
-noted inline.
+**Most of Phases 4–6 already shipped** (rich rendering, discovery, revisions,
+scheduled publish, media library, comments UI, reactions, real SMTP newsletter —
+see §2/§9 for the ✅/⬜ detail). What's actually left, roughly in order:
 
-1. **Phase 4a** — Rich rendering (Mermaid, KaTeX, callouts) — highest reader impact.
-2. **Phase 4b** — Discovery (tag pages, series nav, related posts, OG images).
-3. **Phase 5** — CMS depth (revisions, scheduled publish, media library, WebAuthn).
-4. **Phase 6** — Engagement (comments UI, reactions, real newsletter).
-5. **Phase 7** — Ops showcase (analytics, OTel, CSP, IaC) — great infosec content.
-6. **Phase 8+** — Wow features (WASM playground, live demos, `/colophon`, digital garden).
+1. **Finish Phase 5's identity gaps** — WebAuthn/passkeys (flagship infosec
+   feature) and conflict detection for concurrent edits.
+2. **Finish Phase 4's discovery gaps** — dynamic OG images, SSRF-hardened link
+   unfurl cards (both good infosec-adjacent writeups).
+3. **Phase 7** — the ops showcase: OpenTelemetry → Prometheus/Grafana, a public
+   status page, IaC (Terraform/Ansible), and the still-outstanding **verified
+   first production deploy** — the last genuine MVP gap.
+4. **Media pipeline** — S3-compatible storage + AVIF/WebP/`srcset`, since the
+   `StorageBackend` port already exists for exactly this swap.
+5. **Phase 8+** — Wow features (WASM playground, live demos, `/colophon`, digital garden).
+6. **Technical debt, whenever it's blocking rather than by schedule** — the
+   deferred hexagonal refactor and `globals.scss` split (`docs/ARCHITECTURE.md`
+   §13 "Known gap").
 
 ---
 
@@ -213,18 +224,18 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 |---|---|---|
 | TOC + scroll-spy (panel pages) | ✅ | `DocInteractive`, `useScrollSpy`, `[data-scroll-root]` |
 | Reading progress bar | ✅ | Posts, CMS projects, case studies — not `/about` |
-| Copy-code buttons | 🔶 | Verify on all code blocks |
+| Copy-code buttons | ✅ | `DocInteractive.tsx` (`navigator.clipboard.writeText`) |
 | Callouts / asides / timeline | ✅ | Directives + TipTap insert bar |
-| **Mermaid** diagrams | ⬜ | `:::mermaid` directive + client or server SVG |
-| **KaTeX** math | ⬜ | `$...$` / `$$...$$` in renderer |
-| Footnotes as hover popovers | ⬜ | Tufte-style sidenotes |
-| Code filename + line highlight | ⬜ | syntect metadata + CSS |
+| **Mermaid** diagrams | ✅ | `:::mermaid` directive → client-rendered via the `mermaid` package |
+| **KaTeX** math | ✅ | `:::math` directive → `.math-block[data-math]`, client-rendered via `katex` |
+| Footnotes as Tufte sidenotes | ✅ | comrak `footnotes` extension + `.sidenote`/`.sn-toggle` CSS |
+| Code filename + line highlight | ✅ | syntect classed-span pipeline sets `.code-line`/`.ln`/filename metadata (see ADR-020) |
 | **Cmd-K palette** | ✅ | Instant search + nav |
-| Tag landing pages `/tags/:tag` | ⬜ | Repo query exists; route missing |
-| Series navigation | ⬜ | `metadata.series` seeded; no index UI |
-| Related posts | ⬜ | Tag overlap → embeddings (Phase 10) |
+| Tag landing pages `/tags/:tag` | ✅ | `app/tags/[slug]/page.tsx` |
+| Series navigation | ✅ | `/series`, `/series/:slug`, prev/next wired in `api/content.rs` |
+| Related posts | ✅ | `repo::get_related_posts`, surfaced in `DocArticle`'s Related section |
 | Dynamic **OG images** | ⬜ | `resvg` / `image` — per-post social cards |
-| JSON Feed + per-tag feeds | ⬜ | Atom/RSS done |
+| JSON Feed + per-tag feeds | ✅ | `feed_json`; `FeedQuery.tag` filters both Atom/RSS and JSON feed |
 | Link unfurl cards | ⬜ | SSRF-hardened OG fetch — *great infosec writeup* |
 
 **Stack:** extend `render.rs` directive registry; React embeds for Mermaid/KaTeX;
@@ -242,8 +253,9 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 | Draft / publish workflow | ✅ | |
 | Theme presets (visitor) | ✅ | 7 DB-backed families + custom themes; `site_settings` key `site_theme` |
 | **Revision history** | ✅ | `document_revisions` (snapshot-on-save, deduped, newest-50); History tab with line diff + non-destructive restore |
-| **Scheduled publishing** | ⬜ | Cron/worker + `published_at` in future |
-| Autosave + conflict detection | ⬜ | Editor UX |
+| **Scheduled publishing** | ✅ | `infra/scheduler.rs` — 30s-tick worker publishes drafts past `metadata.scheduled_for` |
+| Autosave | ✅ | localStorage, restore-on-reopen (`EditorForm.tsx`) |
+| Conflict detection | ⬜ | No version/etag check — two tabs editing the same doc can silently clobber each other |
 | **Media library** | ✅ | Local disk + `media` table (original name/type/size), picker wired into the editor toolbar; S3/AVIF pipeline still ⬜ |
 | **WebAuthn / passkeys** | ⬜ | `webauthn-rs` — flagship infosec feature |
 | GitHub OAuth (optional) | ⬜ | Second login method |
@@ -261,9 +273,9 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 | Feature | Status | Notes |
 |---|---|---|
 | Newsletter subscribe API | ✅ | |
-| Double opt-in + send on publish | 🔶 | Needs real `Mailer` (Resend/Postmark/SES) |
-| Comments API | ✅ | Wire UI + moderation queue |
-| **giscus** (fast ship) | ⬜ | Or finish self-hosted comments |
+| Double opt-in + send on publish | ✅ | Real SMTP `Mailer`; a dedicated provider HTTP API (Resend/SES) is still ⬜ but SMTP already works against those providers' SMTP endpoints |
+| Comments | ✅ | Public UI (`PostComments.tsx`) + admin moderation queue (`/admin/comments`) |
+| **giscus** | — | Not needed — self-hosted comments already shipped |
 | Reactions (clap/emoji) | ✅ | `reactions` table, deduped per client-generated reactor id |
 | Webmentions (IndieWeb) | ⬜ | Receive + display under posts |
 | Guestbook | ⬜ | `/guestbook` kind=page or separate table |
@@ -274,11 +286,17 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 
 *Theme: your infosec/ops playground.*
 
-- **Privacy-first analytics** — self-hosted Plausible *or* roll your own `page_views` + dashboard (no cookies).
-- **OpenTelemetry** → Prometheus + Grafana; structured logs; public **status page**.
-- **Security hardening** — strict CSP + report endpoint, rate limits, `security.txt`, `cargo audit` in CI, signed images.
-- **IaC** — Terraform + Ansible; staging env; backup restore drills.
-- **Verified production deploy** — run the existing compose on VPS; document in INDEX.
+- **Privacy-first analytics** ✅ — self-hosted, no cookies: `request_logs` +
+  `page_views` tables, `AnalyticsDashboard.tsx` (~870 LOC) in admin.
+- **Security hardening** ✅ (mostly) — CSP Report-Only + `/api/csp-report`
+  endpoint, `security.txt`, rate limiting (`infra/ratelimit.rs`), `cargo audit`
+  in CI, release-mode `JWT_SECRET` guard, origin-scoped CORS. Still ⬜: signed
+  images, enforcing CSP (currently Report-Only, not blocking), a trusted-proxy
+  IP allowlist for the rate limiter (see `docs/ARCHITECTURE.md` §13 "Known gap").
+- **OpenTelemetry** ⬜ → Prometheus + Grafana; structured logs exist (`tracing`)
+  but nothing exports them; no public **status page**.
+- **IaC** ⬜ — Terraform + Ansible; staging env; backup restore drills.
+- **Verified production deploy** ⬜ — run the existing compose on VPS; document in INDEX.
 
 *Write about all of this — meta content for an infosec blog.*
 
@@ -398,15 +416,15 @@ extension, an embed, or an editor block that *serializes back to markdown*.
 |---|---|---|
 | **Markdown (GFM)** | 1 ✅ | `comrak` — body in editor; rendered on save. |
 | **Code snippets** | 1–2 ✅ | `syntect` highlighting; copy button, filename, line highlight → 4. |
-| **Directives / blocks** | 2–4 ✅/⬜ | `:::timeline`, `:::eyebrow`, featured slots ✅; Mermaid/KaTeX ⬜. |
-| **Diagrams** | 4 | Mermaid client-side; KaTeX; optional D2 server → SVG. |
-| **Images** | 4–5 | Upload → object storage; AVIF/WebP, `srcset`, lightbox. |
-| **Video** | 4–5 | oEmbed + self-hosted `<video>`. |
-| **Media library** | 5 | S3-compatible, dedupe by hash, editor picker. |
+| **Directives / blocks** | 2–4 ✅ | `:::timeline`, `:::eyebrow`, featured slots, `:::mermaid`, `:::math` all ✅. |
+| **Diagrams** | 4 ✅ | Mermaid client-side (`:::mermaid`) ✅; optional D2 server → SVG still ⬜. |
+| **Images** | 4–5 🔶 | Upload + DB-tracked media library ✅ (local disk); object storage/AVIF/WebP/`srcset`/lightbox ⬜. |
+| **Video** | 4–5 ⬜ | oEmbed + self-hosted `<video>`. |
+| **Media library** | 5 🔶 | `media` table + editor picker ✅; S3-compatible + dedupe-by-hash ⬜. |
 | **WYSIWYG editor** | 2.5 ✅ | TipTap markdown mode; upgrade to full WYSIWYG-serializes-to-md. |
 | **Fast search** | 4 ✅ → 10 | Postgres FTS + Cmd-K ✅; pgvector semantic search. |
-| **Tags** | 1–2 🔶 | DB + filter ✅; tag pages ⬜. |
-| **Comments** | 6 | API ✅; giscus or self-hosted UI. |
+| **Tags** | 1–2 ✅ | DB + filter + `/tags`, `/tags/:slug` landing pages ✅. |
+| **Comments** | 6 ✅ | API + public UI + admin moderation queue ✅; giscus not needed. |
 | **Theming** | 2 ✅ → 5 ✅ | CSS vars; 7 DB-backed families + custom themes + per-topic fixed hex ✅. |
 | **Responsive reading** | 2 ✅ | Panel rails, mobile nav, scrollable code. |
 
