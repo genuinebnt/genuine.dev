@@ -68,6 +68,11 @@ export default async function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
+        <ThemeBootScript
+          siteTheme={siteTheme}
+          customSlugs={customThemes.map((c) => c.slug)}
+          topicColors={topicColors}
+        />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
           href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap"
@@ -80,11 +85,6 @@ export default async function RootLayout({
         )}
       </head>
       <body>
-        <ThemeBootScript
-          siteTheme={siteTheme}
-          customSlugs={customThemes.map((c) => c.slug)}
-          topicColors={topicColors}
-        />
         <ThemeRoute />
         <SiteEnhancements />
         <Nav />

@@ -1,17 +1,21 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useLayoutEffect, useState } from "react";
 import { setSessionTheme, type ThemeKey } from "../../lib/theme";
 import { MoonIcon, SunIcon } from "./icons";
 
+// Every theme variant (built-in and custom) sets `color-scheme` in globals.scss /
+// customTheme.ts, so it's a reliable light/dark signal — unlike comparing
+// `data-theme` against the literal string "light", which only matches the
+// default family and misreads every other light variant (ayu-light, etc.) as dark.
 function isLightTheme(): boolean {
-  return document.documentElement.getAttribute("data-theme") === "light";
+  return getComputedStyle(document.documentElement).colorScheme === "light";
 }
 
 function useAppearanceMode() {
   const [light, setLight] = useState(false);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const sync = () => setLight(isLightTheme());
     sync();
     const observer = new MutationObserver(sync);

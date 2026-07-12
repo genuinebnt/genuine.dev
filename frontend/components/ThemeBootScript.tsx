@@ -1,11 +1,12 @@
-import Script from "next/script";
 import { themeBootScript, type SiteTheme } from "../lib/theme";
 
 /**
- * Blocking theme boot — must run before first paint (no flash). App Router
- * hoists a root-layout `beforeInteractive` script into `<head>` automatically;
- * the lint rule below only recognizes the Pages Router's `pages/_document.js`
- * placement and doesn't know about this App Router usage.
+ * Blocking theme boot — must run before first paint (no flash). Rendered as a
+ * plain synchronous `<script>` in `<head>`, not `next/script`: `beforeInteractive`
+ * only guarantees "before hydration," not "before first paint" — it queues the
+ * script source for Next's client runtime to eval once JS loads, which is too
+ * late and produces a dark/light flash. A parser-blocking inline `<script>`
+ * executes as soon as `document.documentElement` exists, before `<body>` paints.
  */
 export default function ThemeBootScript({
   siteTheme,
@@ -17,10 +18,8 @@ export default function ThemeBootScript({
   topicColors?: Record<string, string>;
 }) {
   return (
-    // eslint-disable-next-line @next/next/no-before-interactive-script-outside-document
-    <Script
+    <script
       id="theme-boot"
-      strategy="beforeInteractive"
       dangerouslySetInnerHTML={{ __html: themeBootScript(siteTheme, customSlugs, topicColors) }}
     />
   );
