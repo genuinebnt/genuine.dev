@@ -4,9 +4,16 @@ const nextConfig = {
   // Uploaded images are stored as site-relative `/uploads/*` paths (portable
   // across environments). Proxy them to the backend so they resolve in dev;
   // in prod Caddy fronts `/uploads` directly.
+  //
+  // The CSP header's `report-uri` is a same-origin relative path the *browser*
+  // posts to directly (not something `lib/api.ts`'s absolute-URL fetches cover),
+  // so it needs its own rewrite too — in prod Caddy already fronts `/api`.
   async rewrites() {
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001";
-    return [{ source: "/uploads/:path*", destination: `${api}/uploads/:path*` }];
+    return [
+      { source: "/uploads/:path*", destination: `${api}/uploads/:path*` },
+      { source: "/api/csp-report", destination: `${api}/api/csp-report` },
+    ];
   },
   async headers() {
     const dev = process.env.NODE_ENV !== "production";
