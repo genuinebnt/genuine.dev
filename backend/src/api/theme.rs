@@ -31,8 +31,13 @@ pub async fn load(pool: &PgPool) -> Result<SiteTheme, ApiError> {
     let Some(value) = repo::get_setting(pool, KEY).await? else {
         return Ok(SiteTheme::default());
     };
-    // A blob written by an older shape shouldn't break every page; fall back instead.
-    Ok(serde_json::from_value(value).unwrap_or_default())
+    // A blob written by an older shape shouldn't break every page; fall back instead,
+    // but log it — silently reverting to defaults would otherwise look like the
+    // owner's saved theme just vanished.
+    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
+        tracing::warn!("stored {KEY} did not match SiteTheme shape, using default: {err}");
+        SiteTheme::default()
+    }))
 }
 
 pub async fn put(
@@ -63,7 +68,10 @@ pub async fn load_custom(pool: &PgPool) -> Result<Vec<CustomTheme>, ApiError> {
     let Some(value) = repo::get_setting(pool, CUSTOM_KEY).await? else {
         return Ok(Vec::new());
     };
-    Ok(serde_json::from_value(value).unwrap_or_default())
+    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
+        tracing::warn!("stored {CUSTOM_KEY} did not match Vec<CustomTheme> shape: {err}");
+        Vec::new()
+    }))
 }
 
 /// Replace the whole custom-theme list.
@@ -91,7 +99,10 @@ pub async fn load_topic_colors(pool: &PgPool) -> Result<Vec<TopicColor>, ApiErro
     let Some(value) = repo::get_setting(pool, TOPIC_KEY).await? else {
         return Ok(Vec::new());
     };
-    Ok(serde_json::from_value(value).unwrap_or_default())
+    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
+        tracing::warn!("stored {TOPIC_KEY} did not match Vec<TopicColor> shape: {err}");
+        Vec::new()
+    }))
 }
 
 /// Replace the whole topic-colour list.

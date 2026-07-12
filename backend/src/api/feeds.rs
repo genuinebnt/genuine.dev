@@ -50,10 +50,13 @@ fn post_tags(metadata: &serde_json::Value) -> Vec<String> {
 
 /// Published posts, optionally narrowed to a single tag (case-insensitive).
 async fn feed_posts(pool: PgPool, tag: &Option<String>) -> Vec<Document> {
-    let posts = PgContentRepository::new(pool)
-        .list_published_posts()
-        .await
-        .unwrap_or_default();
+    let posts = match PgContentRepository::new(pool).list_published_posts().await {
+        Ok(posts) => posts,
+        Err(err) => {
+            tracing::error!("could not load posts for feed, serving empty: {err}");
+            Vec::new()
+        }
+    };
     match tag {
         Some(t) => posts
             .into_iter()
@@ -141,17 +144,28 @@ pub async fn feed_json(
             axum::http::header::CONTENT_TYPE,
             "application/feed+json; charset=utf-8",
         )],
-        serde_json::to_string(&feed).unwrap_or_default(),
+        serde_json::to_string(&feed).unwrap_or_else(|err| {
+            // `feed` is a `json!` value we built above, so this is unreachable in
+            // practice — logged rather than left silent in case that ever changes.
+            tracing::error!("could not encode JSON feed: {err}");
+            "{}".to_owned()
+        }),
     )
 }
 
 pub async fn sitemap(State(pool): State<PgPool>) -> impl IntoResponse {
     let repo = PgContentRepository::new(pool);
-    let posts = repo.list_published_posts().await.unwrap_or_default();
+    let posts = repo.list_published_posts().await.unwrap_or_else(|err| {
+        tracing::error!("could not load posts for sitemap, omitting: {err}");
+        Vec::new()
+    });
     let projects = repo
         .list_published_by_kind("project")
         .await
-        .unwrap_or_default();
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load projects for sitemap, omitting: {err}");
+            Vec::new()
+        });
     let base = site_url();
     let mut urls = format!(
         "<url><loc>{base}/</loc></url><url><loc>{base}/projects</loc></url>\

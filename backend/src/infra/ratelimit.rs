@@ -21,7 +21,12 @@ impl RateLimiter {
     /// Records a hit for `key`; returns `true` when it stays within `max` per `window`.
     pub fn allow(&self, key: &str, max: usize, window: Duration) -> bool {
         let now = Instant::now();
-        let mut hits = self.hits.lock().unwrap();
+        // A poisoned lock (some other request panicked while holding it) shouldn't
+        // also take down this request — the recovered map is still usable data.
+        let mut hits = self
+            .hits
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         // Bound memory against unbounded unique keys — cheap and adequate at this scale.
         if hits.len() > 50_000 {
             hits.clear();

@@ -30,16 +30,27 @@ struct DocumentRow {
 
 impl From<DocumentRow> for Document {
     fn from(r: DocumentRow) -> Self {
+        // A `kind`/`status` value the domain doesn't recognise means a corrupt row
+        // or a schema drift — falling back silently would mislabel the document
+        // (e.g. hide it as a draft) with no trace, so log it before defaulting.
+        let kind = Kind::parse(&r.kind).unwrap_or_else(|| {
+            tracing::warn!(slug = %r.slug, kind = %r.kind, "unknown document kind, defaulting to post");
+            Kind::Post
+        });
+        let status = Status::parse(&r.status).unwrap_or_else(|| {
+            tracing::warn!(slug = %r.slug, status = %r.status, "unknown document status, defaulting to draft");
+            Status::Draft
+        });
         Document {
             id: r.id,
             slug: r.slug,
-            kind: Kind::parse(&r.kind).unwrap_or(Kind::Post),
+            kind,
             title: r.title,
             summary: r.summary,
             body_markdown: r.body_markdown,
             body_html: r.body_html,
             reading_min: r.reading_min,
-            status: Status::parse(&r.status).unwrap_or(Status::Draft),
+            status,
             cover_image: r.cover_image,
             metadata: r.metadata,
             published_at: r.published_at,

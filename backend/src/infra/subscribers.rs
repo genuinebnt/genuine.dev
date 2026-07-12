@@ -69,7 +69,13 @@ pub async fn notify_new_post(pool: &PgPool, title: &str, slug: &str) {
     use crate::app::ports::Mailer;
     let base = crate::config::site_url();
     let mailer = crate::infra::mailer::AppMailer::from_env();
-    let subs = list_confirmed(pool).await.unwrap_or_default();
+    let subs = match list_confirmed(pool).await {
+        Ok(subs) => subs,
+        Err(err) => {
+            tracing::error!("could not load confirmed subscribers, notifying nobody: {err}");
+            return;
+        }
+    };
     for s in subs {
         let body = format!(
             "New post: {title}\n{base}/blog/{slug}\n\nUnsubscribe: {base}/newsletter/unsubscribe/{}",
