@@ -2,12 +2,15 @@
 //! data, build the router, and serve with graceful shutdown.
 
 use axum::Router;
-use axum::http::{HeaderValue, header};
+use axum::extract::MatchedPath;
+use axum::http::{HeaderValue, Request, header};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
+use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
 use tower_http::services::ServeDir;
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
+use tracing::field::Empty;
 
 use crate::api::AppState;
 use crate::config::Config;
@@ -46,6 +49,10 @@ pub async fn run() -> Result<(), BoxError> {
     Ok(())
 }
 
+/// Header carrying the per-request correlation id, set by us if the caller
+/// (or an upstream proxy) didn't already supply one.
+const REQUEST_ID_HEADER: &str = "x-request-id";
+
 fn build_router(state: AppState, upload_dir: String) -> Router {
     // Uploads may include SVG, which can carry scripts and is served same-origin as
     // the post HTML that embeds it. `sandbox` neuters scripts when an upload is
@@ -61,6 +68,8 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         ))
         .service(ServeDir::new(upload_dir));
 
+    let request_id_header = axum::http::HeaderName::from_static(REQUEST_ID_HEADER);
+
     crate::api::router()
         .nest_service("/uploads", uploads)
         // First-party request metrics for the analytics dashboard (off the hot path).
@@ -68,9 +77,62 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
             state.request_log.clone(),
             crate::infra::analytics::capture,
         ))
-        .layer(TraceLayer::new_for_http())
+        // Correlation id set before the trace span is created, so every log line
+        // and the span itself can be tied back to one request; propagated onto the
+        // response so a caller (or an upstream proxy) can match it up too.
+        .layer(
+            ServiceBuilder::new()
+                .layer(SetRequestIdLayer::new(
+                    request_id_header.clone(),
+                    MakeRequestUuid,
+                ))
+                .layer(
+                    TraceLayer::new_for_http()
+                        .make_span_with(make_request_span)
+                        .on_response(record_response),
+                )
+                .layer(PropagateRequestIdLayer::new(request_id_header)),
+        )
         .layer(cors_layer())
         .with_state(state)
+}
+
+/// Builds the per-request tracing span, tagging it with the correlation id set
+/// by `SetRequestIdLayer` and the matched route (not the raw path, which would
+/// blow up span cardinality with dynamic segments like slugs/ids).
+fn make_request_span(request: &Request<axum::body::Body>) -> tracing::Span {
+    let request_id = request
+        .extensions()
+        .get::<tower_http::request_id::RequestId>()
+        .and_then(|id| id.header_value().to_str().ok())
+        .unwrap_or("-")
+        .to_owned();
+    let matched_path = request
+        .extensions()
+        .get::<MatchedPath>()
+        .map(MatchedPath::as_str);
+    tracing::info_span!(
+        "http_request",
+        method = %request.method(),
+        path = matched_path,
+        request_id = %request_id,
+        status = Empty,
+        latency_ms = Empty,
+    )
+}
+
+/// Fills in the `status`/`latency_ms` fields left empty by [`make_request_span`]
+/// and logs the completed request. Replaces `TraceLayer`'s default `on_response`
+/// entirely, so this must emit the event itself — recording span fields alone
+/// produces no output.
+fn record_response<B>(
+    response: &axum::http::Response<B>,
+    latency: std::time::Duration,
+    span: &tracing::Span,
+) {
+    span.record("status", response.status().as_u16());
+    span.record("latency_ms", latency.as_millis());
+    tracing::info!(parent: span, "finished processing request");
 }
 
 /// Dev allows any origin (the frontend dev server runs on its own port). Release
