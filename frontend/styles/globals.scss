@@ -1398,7 +1398,10 @@ article h1 { margin-bottom: 12px; }
 .code pre { --code-ln-col: 2ch; padding: 14px 0; overflow-x: auto; font-family: var(--mono); font-size: 12.5px; line-height: 1.75; margin: 0; border: none; border-radius: 0; white-space: normal; }
 .code .code-line { display: flex; align-items: flex-start; padding: 0 16px; line-height: 1.75; font-size: 12.5px; }
 .code .code-line .ln { flex: 0 0 var(--code-ln-col); text-align: right; padding-right: 14px; color: var(--faint); user-select: none; font-size: 11px; line-height: 1.75; padding-top: 1px; }
-.code .code-line .code-txt { flex: 1; min-width: 0; white-space: pre; overflow-x: auto; }
+// `overflow-x` lives on `.code pre` only — the whole block scrolls as one unit. Giving
+// each line's `.code-txt` its own `overflow-x: auto` too meant every long line scrolled
+// independently, breaking alignment with the (non-scrolling) line-number gutter.
+.code .code-line .code-txt { flex: 1; min-width: 0; white-space: pre; }
 .code .code-line.hl { display: flex; background: color-mix(in srgb, var(--acc) 12%, transparent); box-shadow: inset 2px 0 0 var(--acc); }
 .code .ln { color: var(--faint); user-select: none; }
 /* Fence flags (`wrap="true"` / `linenos="false"`) — soft-wrap long lines / drop the gutter. */
