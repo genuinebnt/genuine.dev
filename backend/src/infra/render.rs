@@ -511,9 +511,9 @@ fn render_matrix(body: &str) -> String {
     format!(r#"<div class="comm-matrix-wrap">{table_html}</div>"#)
 }
 
-/// `:::accordion 1 "Phase title" "subtitle"`
+/// `:::accordion 1 "Phase title" "subtitle" [color] [open]`
 fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    // `1 "Phase title" "subtitle"`
+    // `1 "Phase title" "subtitle" [color] [open]`
     let args = Args::parse(&block.arg, block.line, diagnostics);
     let num: u32 = args.word(0).and_then(|w| w.parse().ok()).unwrap_or(0);
     let title = args.quoted(1).unwrap_or("Phase");
@@ -522,11 +522,14 @@ fn render_accordion(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
     // for their first phase. `DocInteractive` toggles the same class on click.
     let expanded = (0..args.len()).any(|i| args.word(i) == Some("open"));
     let open = if expanded { " open" } else { "" };
+    // An optional bare color word (`blue`/`purple`/`pink`/`green`/`warn`) picks a
+    // `.phase-num` variant, mirroring `:::card`'s color arg — omit it for the default accent.
+    let color = args.word(3).filter(|w| *w != "open").unwrap_or_default();
 
     let inner = render_children(block, "decision", diagnostics, render_decision_item);
     // Interactivity (toggling `.open`) is attached client-side by `DocInteractive`.
     format!(
-        r#"<div class="phase{open}"><div class="phase-header"><div class="phase-num">{num:02}</div><div><div class="phase-title">{title}</div><div class="phase-sub">{subtitle}</div></div></div><div class="phase-body"><div class="decision-grid">{inner}</div></div></div>"#
+        r#"<div class="phase{open}"><div class="phase-header"><div class="phase-num {color}">{num:02}</div><div><div class="phase-title">{title}</div><div class="phase-sub">{subtitle}</div></div></div><div class="phase-body"><div class="decision-grid">{inner}</div></div></div>"#
     )
 }
 
@@ -1590,6 +1593,31 @@ mod accordion_open_tests {
         let out = MarkdownRenderer::new().render(":::accordion 1 \"T\" \"s\" open\n:::\n");
         assert!(
             out.html.contains(r#"<div class="phase open">"#),
+            "{}",
+            out.html
+        );
+    }
+
+    #[test]
+    fn a_color_word_picks_a_phase_num_variant() {
+        let out = MarkdownRenderer::new().render(":::accordion 2 \"T\" \"s\" blue\n:::\n");
+        assert!(
+            out.html.contains(r#"<div class="phase-num blue">"#),
+            "{}",
+            out.html
+        );
+    }
+
+    #[test]
+    fn color_and_open_can_combine_in_either_order() {
+        let out = MarkdownRenderer::new().render(":::accordion 3 \"T\" \"s\" purple open\n:::\n");
+        assert!(
+            out.html.contains(r#"<div class="phase open">"#),
+            "{}",
+            out.html
+        );
+        assert!(
+            out.html.contains(r#"<div class="phase-num purple">"#),
             "{}",
             out.html
         );
