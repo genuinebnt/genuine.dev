@@ -194,7 +194,13 @@ export default function DocArticle({
               className="read-measure"
               style={{ marginBottom: "24px", borderRadius: "var(--radius)", overflow: "hidden" }}
             >
-              <img src={doc.cover_image} alt={(doc.metadata?.coverAlt as string) || doc.title} style={{ width: "100%", height: "auto", display: "block" }} />
+              {/* Uploads are arbitrary user files with unknown dimensions, not build-time assets. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={doc.cover_image}
+                alt={(doc.metadata?.coverAlt as string) || doc.title}
+                style={{ width: "100%", height: "auto", display: "block" }}
+              />
             </div>
           )}
 

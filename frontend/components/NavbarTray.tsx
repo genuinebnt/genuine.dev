@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { collapsedWidgetIds, trayWidgetIds } from "../lib/navbar";
 import { useNavbarConfig } from "../lib/useNavbarConfig";
 import { NavbarProviders } from "./navbar/NavbarProviders";
@@ -25,12 +25,8 @@ export default function NavbarTray() {
 
   const widgets = trayWidgetIds(settings, { admin: isAdmin });
   const railCells = collapsedWidgetIds(settings, { admin: isAdmin });
-
-  const barCells = useMemo(() => {
-    if (open) return railCells.filter((id) => id === "search");
-    if (railVisible) return railCells;
-    return railCells.filter((id) => id === "search");
-  }, [open, railCells, railVisible]);
+  const barCells =
+    open || !railVisible ? railCells.filter((id) => id === "search") : railCells;
 
   useEffect(() => {
     if (open) {

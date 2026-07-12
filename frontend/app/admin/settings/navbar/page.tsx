@@ -100,7 +100,7 @@ export default function NavbarSettingsPage() {
         <div className="ts-page-sub">
           Enabled widgets appear in the navbar pill by default; expand for full controls. Search is a ⌕
           circle inside the bar (⌘K shortcut only). Theme preview and light/dark toggles do not persist for
-          visitors — save site theme separately. "In admin" shows the widget on /admin pages too, independent
+          visitors — save site theme separately. &ldquo;In admin&rdquo; shows the widget on /admin pages too, independent
           of the public site — off by default for theme preview, since Settings → Theme already controls that.
         </div>
 

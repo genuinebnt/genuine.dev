@@ -100,8 +100,8 @@ export default function TopicSettingsPage() {
       <div className="ts-page-title">Topics</div>
       <div className="ts-page-sub">
         Each topic gets an accent color used for its badge everywhere (article lists, project
-        rows, filter chips) and — when a post page's accent is set to "per-topic" (the default) —
-        the whole page's accent while you're reading it. Override a curated default or add a new
+        rows, filter chips) and — when a post page&rsquo;s accent is set to &ldquo;per-topic&rdquo; (the default) —
+        the whole page&rsquo;s accent while you&rsquo;re reading it. Override a curated default or add a new
         topic below.
       </div>
 
