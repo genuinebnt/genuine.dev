@@ -2,7 +2,7 @@
 
 export const ADMIN_PAGE_SIZE = 20;
 export const WRITING_PAGE_SIZE = 10;
-export const PROJECTS_PAGE_SIZE = 2;
+export const PROJECTS_PAGE_SIZE = 10;
 
 export function parsePageParam(value: string | null | undefined): number {
   const n = Number(value);
