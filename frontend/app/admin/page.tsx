@@ -31,7 +31,7 @@ import AdminLogout from "../../components/AdminLogout";
 import AdminFilterPanel from "../../components/admin/AdminFilterPanel";
 import UiCheckbox from "../../components/ui/UiCheckbox";
 import Pagination from "../../components/ui/Pagination";
-import { isAdminEditable, isStaticCaseStudyRow, publicDocPath } from "../../lib/cmsPages";
+import { publicDocPath } from "../../lib/cmsPages";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { readAdminPrefs, type AdminFilterLayout } from "../../lib/siteExtras";
 
@@ -136,14 +136,9 @@ export default function Admin() {
 
   const tagsInUse = useMemo(() => (rows ? adminTagsInUse(rows) : []), [rows]);
 
-  const selectableOnPage = useMemo(
-    () => pageRows.filter((r) => !isStaticCaseStudyRow(r)),
-    [pageRows],
-  );
+  const selectableOnPage = pageRows;
 
   function toggleSelect(slug: string) {
-    const row = rows?.find((r) => r.slug === slug);
-    if (row && isStaticCaseStudyRow(row)) return;
     setSelected((prev) => {
       const next = new Set(prev);
       if (next.has(slug)) next.delete(slug);
@@ -231,13 +226,8 @@ export default function Admin() {
               const displayStatus = effectiveStatus(r);
               const date = adminRowDateDisplay(r);
               const accent = adminRowAccent(r);
-              const staticRow = isStaticCaseStudyRow(r);
-              const editable = isAdminEditable(r);
               const live = publicDocPath(r);
-              const openRow = () => {
-                if (editable) router.push(`/admin/edit/${r.slug}`);
-                else if (live) window.open(live, "_blank");
-              };
+              const openRow = () => router.push(`/admin/edit/${r.slug}`);
               return (
                 <tr
                   key={r.slug}
@@ -251,13 +241,12 @@ export default function Admin() {
                   }}
                   tabIndex={0}
                   role="link"
-                  aria-label={editable ? `Edit ${r.title}` : `View ${r.title}`}
+                  aria-label={`Edit ${r.title}`}
                 >
                   <td className="post-table-check" onClick={(e) => e.stopPropagation()}>
                     <UiCheckbox
                       checked={selected.has(r.slug)}
                       onChange={() => toggleSelect(r.slug)}
-                      disabled={staticRow}
                       aria-label={`Select ${r.slug}`}
                     />
                   </td>
@@ -300,7 +289,6 @@ export default function Admin() {
                   </td>
                   <td>
                     <span className="admin-kind">{r.kind}</span>
-                    {staticRow && <span className="kind-badge static">static</span>}
                   </td>
                   <td>
                     <span className={`status-badge ${statusBadgeClass(displayStatus)}`}>{displayStatus}</span>
@@ -310,11 +298,9 @@ export default function Admin() {
                   </td>
                   <td onClick={(e) => e.stopPropagation()}>
                     <div className="row-actions">
-                      {editable && (
-                        <Link className="ra" href={`/admin/edit/${r.slug}`}>
-                          edit
-                        </Link>
-                      )}
+                      <Link className="ra" href={`/admin/edit/${r.slug}`}>
+                        edit
+                      </Link>
                       {live &&
                         (displayStatus === "draft" || displayStatus === "scheduled" ? (
                           <Link className="ra" href={live} target="_blank">
@@ -325,21 +311,19 @@ export default function Admin() {
                             view
                           </Link>
                         ))}
-                      {editable && displayStatus === "published" && (
+                      {displayStatus === "published" && (
                         <button className="ra" type="button" onClick={() => setStatus(r.slug, "draft")}>
                           unpublish
                         </button>
                       )}
-                      {editable && displayStatus === "scheduled" && (
+                      {displayStatus === "scheduled" && (
                         <button className="ra" type="button" onClick={() => setStatus(r.slug, "draft")}>
                           unschedule
                         </button>
                       )}
-                      {editable && (
-                        <button className="ra del" type="button" onClick={() => del(r.slug)}>
-                          delete
-                        </button>
-                      )}
+                      <button className="ra del" type="button" onClick={() => del(r.slug)}>
+                        delete
+                      </button>
                     </div>
                   </td>
                 </tr>

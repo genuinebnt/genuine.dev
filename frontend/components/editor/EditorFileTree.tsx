@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import type { AdminItem } from "../../lib/admin/types";
-import { isStaticCaseStudy } from "../../lib/cmsPages";
 
 type GroupedDocs = {
   posts: AdminItem[];
@@ -138,7 +137,7 @@ export function groupEditorDocs(docs: AdminItem[], filter: string): GroupedDocs 
   );
   return {
     posts: filtered.filter((d) => d.kind === "post"),
-    projects: filtered.filter((d) => d.kind === "project" && !isStaticCaseStudy(d.slug)),
+    projects: filtered.filter((d) => d.kind === "project"),
     pages: filtered.filter((d) => d.kind === "page"),
   };
 }
