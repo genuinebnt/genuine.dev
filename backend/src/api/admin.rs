@@ -296,6 +296,32 @@ pub async fn duplicate(
     Ok(Json(SaveOut { slug: candidate }))
 }
 
+#[derive(Deserialize)]
+pub struct SeriesReorderReq {
+    name: String,
+    /// Complete, ordered slug list for this series after the move.
+    slugs: Vec<String>,
+}
+
+/// Bulk-sets series membership + part order for a name in one atomic
+/// statement. Used for in-series reorder and for inserting a post into a
+/// series at a position (the moved slug is included in `slugs` at its index).
+pub async fn reorder_series(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<SeriesReorderReq>,
+) -> Result<StatusCode, ApiError> {
+    let name = req.name.trim();
+    if name.is_empty() {
+        return Err(ApiError::BadRequest("series name required".to_owned()));
+    }
+    if req.slugs.is_empty() {
+        return Err(ApiError::BadRequest("slugs required".to_owned()));
+    }
+    repo::set_series_order(&pool, name, &req.slugs).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 // ── Image upload ────────────────────────────────────────────────────────────────
 
 /// Hard cap regardless of the route body limit (defence in depth).

@@ -323,6 +323,30 @@ pub async fn get_series_neighbors(
     Ok((prev, next))
 }
 
+/// Atomically (re)assigns `series.name` = `name` and `series.part` = 1-based
+/// position for every slug in `ordered_slugs`, in the given order. Callers
+/// must pass the *complete* target-series membership after the move — slugs
+/// omitted keep whatever series metadata they already had. One statement
+/// (`unnest ... with ordinality` supplies `part` from array position) covers
+/// reorder, insert-at-position, and cross-series moves alike.
+pub async fn set_series_order(
+    pool: &PgPool,
+    name: &str,
+    ordered_slugs: &[String],
+) -> Result<(), AppError> {
+    sqlx::query(
+        "update documents d \
+         set metadata = jsonb_set(d.metadata, '{series}', jsonb_build_object('name', $1::text, 'part', t.part)) \
+         from unnest($2::text[]) with ordinality as t(slug, part) \
+         where d.slug = t.slug",
+    )
+    .bind(name)
+    .bind(ordered_slugs)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 // ── Comment helpers (not on the port trait — simple CRUD, no abstraction needed yet) ──
 
 pub struct Comment {

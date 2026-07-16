@@ -16,6 +16,8 @@ export {
   adminGet,
   adminList,
   adminPreview,
+  adminRemoveFromSeries,
+  adminReorderSeries,
   adminRevision,
   adminRevisions,
   adminSave,

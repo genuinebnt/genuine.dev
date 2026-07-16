@@ -4302,9 +4302,11 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .series-mod-warn { font-family: var(--mono); font-size: 10px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 100px; padding: 2px 8px; }
 .series-mod-ok { font-family: var(--mono); font-size: 10px; color: var(--teal); border: 1px solid color-mix(in srgb, var(--teal) 28%, transparent); border-radius: 100px; padding: 2px 8px; }
 .series-mod-parts { display: flex; flex-direction: column; }
-.series-mod-part { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--border); text-decoration: none; }
+.series-mod-part { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--border); cursor: grab; user-select: none; touch-action: none; }
 .series-mod-part:last-child { border-bottom: none; }
 .series-mod-part:hover { background: var(--surface2); }
+.series-mod-part.dragging { opacity: 0.4; }
+.series-mod-part-overlay { border: 1px solid var(--acc-border); border-radius: var(--radius); background: var(--surface); box-shadow: 0 10px 26px -8px rgba(0,0,0,.4); cursor: grabbing; }
 .series-mod-num { font-family: var(--mono); font-size: 11px; color: var(--faint); width: 20px; flex: none; text-align: right; }
 .series-mod-title { flex: 1; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .series-mod-part:hover .series-mod-title { color: var(--acc); }
@@ -4312,6 +4314,14 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .series-mod-status.s-published { background: var(--green-bg); color: var(--green); }
 .series-mod-status.s-draft { background: var(--surface2); color: var(--faint); }
 .series-mod-status.s-scheduled { background: var(--blue-bg); color: var(--blue); }
+// Separate edit link inside a now-draggable row — stopPropagation on
+// pointerdown keeps it from starting a drag, so it navigates like a normal link.
+.series-mod-edit { font-family: var(--mono); font-size: 10px; color: var(--faint); text-decoration: none; border: 1px solid var(--border2); border-radius: 100px; padding: 2px 8px; flex: none; cursor: pointer; }
+.series-mod-edit:hover { color: var(--acc); border-color: var(--acc-border); }
+.series-mod-empty { padding: 14px; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+// Dashed highlight while a drag hovers over this column, including empty ones.
+.series-mod-drop-zone { border-color: var(--acc-border); box-shadow: 0 0 0 1px var(--acc-border) inset; }
+.series-mod-error { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; }
 
 /* ── Floating like ─────────────────────────────────────────────────────────── */
 /* Bottom-left FAB (the reading dial owns bottom-right). Heart fills + bursts on like. */

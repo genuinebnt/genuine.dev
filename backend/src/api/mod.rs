@@ -61,6 +61,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))
+        .route("/admin/series/reorder", post(admin::reorder_series))
         .route("/admin/docs/{slug}/revisions", get(admin::list_revisions))
         .route(
             "/admin/docs/{slug}/revisions/{id}",

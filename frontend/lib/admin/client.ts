@@ -90,6 +90,31 @@ export async function adminSetStatus(slug: string, status: string): Promise<void
   });
 }
 
+/** Bulk-sets series membership + part order for `name` in one atomic call —
+ *  covers within-series reorder and inserting a post into a series at a
+ *  position. `slugs` must be the complete, ordered membership for `name`. */
+export const adminReorderSeries = (name: string, slugs: string[]) =>
+  authed("/api/admin/series/reorder", {
+    method: "POST",
+    body: JSON.stringify({ name, slugs }),
+  });
+
+/** Clears a post's series membership entirely (drag-to-unassigned). */
+export async function adminRemoveFromSeries(slug: string): Promise<void> {
+  const doc = await adminGet(slug);
+  const { series: _series, ...restMetadata } = doc.metadata ?? {};
+  await adminSave({
+    slug: doc.slug,
+    kind: doc.kind,
+    title: doc.title,
+    summary: doc.summary ?? "",
+    status: doc.status,
+    body: doc.body_markdown,
+    cover_image: doc.cover_image,
+    metadata: restMetadata,
+  });
+}
+
 export async function uploadImage(file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
