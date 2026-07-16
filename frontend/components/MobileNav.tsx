@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
+import { createPortal } from "react-dom";
 
 export type MobileNavLink = { href: string; label: string; active: boolean; admin?: boolean; tint?: string };
 
@@ -15,6 +16,13 @@ export type MobileNavLink = { href: string; label: string; active: boolean; admi
 export default function MobileNav({ links }: { links: MobileNavLink[] }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  // The portal target (document.body) doesn't exist during SSR, and the sheet's
+  // DOM nodes are always present (visibility is CSS-driven by `open`, not
+  // conditional rendering) — portaling as soon as `document` exists would make
+  // the client's first hydration pass diverge from the server-rendered HTML.
+  // Mounting only after an effect keeps that first pass identical on both sides.
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
 
   // Close on route change so tapping a link dismisses the sheet.
   useEffect(() => setOpen(false), [pathname]);
@@ -32,19 +40,8 @@ export default function MobileNav({ links }: { links: MobileNavLink[] }) {
     };
   }, [open]);
 
-  return (
-    <div className="mobile-nav">
-      <button
-        type="button"
-        className={`nav-burger${open ? " is-open" : ""}`}
-        aria-expanded={open}
-        aria-label={open ? "Close menu" : "Open menu"}
-        onClick={() => setOpen((v) => !v)}
-      >
-        <span aria-hidden />
-        <span aria-hidden />
-      </button>
-
+  const sheet = (
+    <>
       <div className={`nav-scrim${open ? " is-open" : ""}`} onClick={() => setOpen(false)} aria-hidden />
 
       <div className={`nav-sheet${open ? " is-open" : ""}`} role="dialog" aria-modal="true" aria-label="Site menu">
@@ -76,6 +73,27 @@ export default function MobileNav({ links }: { links: MobileNavLink[] }) {
           <span className="kbd">⌘K</span>
         </button>
       </div>
+    </>
+  );
+
+  return (
+    <div className="mobile-nav">
+      <button
+        type="button"
+        className={`nav-burger${open ? " is-open" : ""}`}
+        aria-expanded={open}
+        aria-label={open ? "Close menu" : "Open menu"}
+        onClick={() => setOpen((v) => !v)}
+      >
+        <span aria-hidden />
+        <span aria-hidden />
+      </button>
+
+      {/* Portaled to <body>: .nav already has its own backdrop-filter, and a
+          backdrop-filter nested inside another one renders with no visible
+          blur on WebKit/Safari — this keeps the sheet's blur sampling real
+          page content instead of .nav's already-filtered layer. */}
+      {mounted ? createPortal(sheet, document.body) : null}
     </div>
   );
 }
