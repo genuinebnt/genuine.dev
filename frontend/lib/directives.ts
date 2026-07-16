@@ -53,6 +53,8 @@ export type Accordion = {
 export type Concept = { domain: string; name: string; body: string };
 export type Tab = { label: string; concepts: Concept[] };
 export type Tabs = { kind: "tabs"; tabs: Tab[] };
+export type DiagramStep = { caption: string; svg: string };
+export type DiagramSequence = { kind: "diagram-sequence"; steps: DiagramStep[] };
 /** Anything without a dedicated structured editor — edited as raw source. */
 export type Raw = { kind: "raw"; name: string; source: string };
 
@@ -67,6 +69,7 @@ export type Directive =
   | Signals
   | Accordion
   | Tabs
+  | DiagramSequence
   | Raw;
 
 /** Families that have a structured form editor. */
@@ -81,6 +84,7 @@ export const STRUCTURED = new Set([
   "signals",
   "accordion",
   "tabs",
+  "diagram-sequence",
 ]);
 
 const stripQuotes = (s: string) => s.trim().replace(/^"|"$/g, "");
@@ -244,6 +248,14 @@ export function parseDirective(name: string, source: string): Directive {
       const { body } = argsAndBody(source);
       return { kind: "tabs", tabs: parseTabs(body) };
     }
+    case "diagram-sequence": {
+      const { body } = argsAndBody(source);
+      const steps = subDirectives(body, "step").map(({ arg, body: sb }) => ({
+        caption: stripQuotes(arg),
+        svg: sb,
+      }));
+      return { kind: "diagram-sequence", steps };
+    }
     default:
       return { kind: "raw", name, source };
   }
@@ -310,6 +322,10 @@ export function serializeDirective(d: Directive): string {
               .map((c) => `:::concept ${c.domain} "${c.name}"\n${c.body}\n:::`)
               .join("\n")}\n:::`,
         )
+        .join("\n")}\n:::`;
+    case "diagram-sequence":
+      return `:::diagram-sequence\n${d.steps
+        .map((s) => `:::step "${s.caption}"\n${s.svg}\n:::`)
         .join("\n")}\n:::`;
     case "raw":
       return d.source;

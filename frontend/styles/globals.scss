@@ -1817,6 +1817,10 @@ article h1 { margin-bottom: 12px; }
 .tt-list-fields { flex: 1; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .tt-list-remove { align-self: flex-start; background: transparent; border: none; color: var(--faint); cursor: pointer; font-size: 12px; }
 .tt-list-remove:hover { color: #ef5350; }
+.tt-list-order { display: flex; flex-direction: column; gap: 2px; align-self: flex-start; }
+.tt-list-move { background: transparent; border: 1px solid var(--border2); border-radius: 4px; color: var(--faint); cursor: pointer; font-size: 10px; line-height: 1; padding: 2px 5px; }
+.tt-list-move:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
+.tt-list-move:disabled { opacity: 0.35; cursor: default; }
 .tt-list-add { align-self: flex-start; font-family: var(--mono); font-size: 11px; padding: 5px 12px; border-radius: 5px; border: 1px dashed var(--border2); background: transparent; color: var(--muted); cursor: pointer; }
 .tt-list-add:hover { border-color: var(--acc-border); color: var(--acc); }
 
@@ -3604,6 +3608,22 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 // `:::diagram` — hand-authored inline SVG, rendered verbatim, floating on the page.
 .diagram-wrap { margin: 26px 0; overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
 .diagram-wrap svg { max-width: 100%; height: auto; }
+
+// `:::diagram-sequence` — a run of SVGs paged with prev/next + arrow keys
+// (wired in DocInteractive.tsx). Only `.active` is shown; the rest stay in
+// the DOM so paging never re-fetches or re-parses anything.
+.diagram-seq-wrap { margin: 26px 0; outline: none; }
+.diagram-seq-wrap:focus-visible { outline: 2px solid var(--acc-border); outline-offset: 4px; border-radius: var(--radius); }
+.diagram-seq-steps { overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
+.diagram-seq-step { display: none; }
+.diagram-seq-step.active { display: block; }
+.diagram-seq-step svg { max-width: 100%; height: auto; }
+.diagram-seq-caption { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.diagram-seq-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
+.diagram-seq-prev, .diagram-seq-next { font-family: var(--mono); font-size: 15px; line-height: 1; color: var(--text); border: 1px solid var(--border2); border-radius: 100px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
+.diagram-seq-prev:hover:not(:disabled), .diagram-seq-next:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
+.diagram-seq-prev:disabled, .diagram-seq-next:disabled { color: var(--faint); border-color: var(--border); cursor: default; opacity: 0.5; }
+.diagram-seq-counter { font-family: var(--mono); font-size: 11px; color: var(--faint); min-width: 40px; text-align: center; }
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
 .mermaid-wrap text, .mermaid-wrap .nodeLabel, .mermaid-wrap .edgeLabel, .mermaid-wrap span.nodeLabel, .mermaid-wrap .label { font-family: var(--mono) !important; }
 .mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel p { background: var(--bg) !important; color: var(--muted) !important; font-size: 11px !important; }

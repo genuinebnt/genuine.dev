@@ -128,6 +128,7 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         "quote" => render_quote(arg, body),
         "details" => render_details(arg, body),
         "diagram" | "svg" => render_diagram(body),
+        "diagram-sequence" => render_diagram_sequence(block, diagnostics),
         "stack" => render_stack(body),
         "section" => format!(r#"<div class="section-label">{}</div>"#, escape_html(arg)),
         "cards" => render_cards(block, diagnostics),
@@ -423,22 +424,69 @@ fn render_details(arg: &str, body: &str) -> String {
     )
 }
 
-/// `:::diagram` / `:::svg` — passthrough for hand-authored inline SVG, framed like
-/// the other block figures. Authors use CSS vars (`var(--acc)`, `var(--mono)`, …),
-/// which resolve inside SVG presentation attributes, so diagrams are theme-adaptive.
-///
-/// Blank lines inside the SVG are stripped so comrak keeps it as a single raw-HTML
-/// block (a blank line would otherwise terminate the block and mangle the rest).
-/// Content is owner-authored — the same trust level as the raw HTML the renderer
-/// already passes through — so the SVG is not otherwise altered.
-fn render_diagram(body: &str) -> String {
-    let compact = body
-        .trim()
+/// Strips blank lines from hand-authored SVG so comrak keeps it as a single
+/// raw-HTML block (a blank line would otherwise terminate the block and
+/// mangle the rest). Content is owner-authored — the same trust level as the
+/// raw HTML the renderer already passes through — so it's not otherwise altered.
+fn compact_svg(body: &str) -> String {
+    body.trim()
         .lines()
         .filter(|line| !line.trim().is_empty())
         .collect::<Vec<_>>()
-        .join("\n");
-    format!(r#"<div class="diagram-wrap">{compact}</div>"#)
+        .join("\n")
+}
+
+/// `:::diagram` / `:::svg` — passthrough for hand-authored inline SVG, framed like
+/// the other block figures. Authors use CSS vars (`var(--acc)`, `var(--mono)`, …),
+/// which resolve inside SVG presentation attributes, so diagrams are theme-adaptive.
+fn render_diagram(body: &str) -> String {
+    format!(r#"<div class="diagram-wrap">{}</div>"#, compact_svg(body))
+}
+
+/// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
+/// pages through. No inline JS handlers; prev/next + arrow-key paging are wired
+/// client-side by index, same approach as `render_tabs`.
+fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    block.diagnose_unexpected_children(&["step"], diagnostics);
+    let steps: Vec<&Block> = block.children_named("step").collect();
+    if steps.is_empty() {
+        diagnostics.push(Diagnostic {
+            line: block.line,
+            message: "diagram-sequence needs at least one :::step".to_owned(),
+        });
+        return String::new();
+    }
+
+    let mut rendered = String::new();
+    for (i, step) in steps.iter().enumerate() {
+        let args = Args::parse(&step.arg, step.line, diagnostics);
+        let caption = args.text(0);
+        let active = if i == 0 { " active" } else { "" };
+        let caption_html = if caption.is_empty() {
+            String::new()
+        } else {
+            format!(
+                r#"<div class="diagram-seq-caption">{}</div>"#,
+                escape_html(caption)
+            )
+        };
+        rendered.push_str(&format!(
+            r#"<div class="diagram-seq-step{active}" data-index="{i}">{}{caption_html}</div>"#,
+            compact_svg(&step.body),
+        ));
+    }
+
+    format!(
+        r#"<div class="diagram-seq-wrap" data-count="{count}" tabindex="0">
+<div class="diagram-seq-steps">{rendered}</div>
+<div class="diagram-seq-nav">
+<button type="button" class="diagram-seq-prev" disabled aria-label="Previous step">‹</button>
+<span class="diagram-seq-counter">1 / {count}</span>
+<button type="button" class="diagram-seq-next" aria-label="Next step">›</button>
+</div>
+</div>"#,
+        count = steps.len(),
+    )
 }
 
 /// `:::stack` — tech-stack grid (reuses the portfolio `.stack-grid` styling).
@@ -1387,6 +1435,39 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         assert!(out.html.contains("now-reading-list"));
         assert_eq!(out.html.matches("class=\"now-reading\"").count(), 2);
     }
+
+    #[test]
+    fn diagram_sequence_renders_steps_with_first_active() {
+        let md = ":::diagram-sequence\n:::step \"Client connects\"\n<svg><circle/></svg>\n:::\n:::step \"Server responds\"\n<svg><rect/></svg>\n:::\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(
+            out.html
+                .contains(r#"class="diagram-seq-wrap" data-count="2""#)
+        );
+        assert!(
+            out.html
+                .contains(r#"class="diagram-seq-step active" data-index="0""#)
+        );
+        assert!(
+            out.html
+                .contains(r#"class="diagram-seq-step" data-index="1""#)
+        );
+        assert!(out.html.contains("<circle/>"));
+        assert!(out.html.contains("<rect/>"));
+        assert!(
+            out.html
+                .contains(r#"class="diagram-seq-caption">Client connects</div>"#)
+        );
+        assert!(out.html.contains("1 / 2"));
+        assert!(out.html.contains(r#"class="diagram-seq-prev" disabled"#));
+    }
+
+    #[test]
+    fn diagram_sequence_step_without_a_caption_omits_the_caption_div() {
+        let md = ":::diagram-sequence\n:::step\n<svg></svg>\n:::\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(!out.html.contains("diagram-seq-caption"));
+    }
 }
 
 #[cfg(test)]
@@ -1536,6 +1617,30 @@ mod diagnostic_tests {
         let out = MarkdownRenderer::new()
             .render(":::timeline\n2026 <script>alert(1)</script> — x\n:::\n");
         assert!(!out.html.contains("<script>"), "{}", out.html);
+    }
+
+    #[test]
+    fn diagram_sequence_with_no_steps_is_reported() {
+        let diagnostics = diagnose(":::diagram-sequence\n:::\n");
+        assert_eq!(diagnostics.len(), 1);
+        assert!(
+            diagnostics[0]
+                .message
+                .contains("needs at least one :::step")
+        );
+    }
+
+    #[test]
+    fn diagram_sequence_rejects_an_unexpected_child() {
+        let diagnostics = diagnose(
+            ":::diagram-sequence\n:::frame\n<svg></svg>\n:::\n:::step\n<svg></svg>\n:::\n:::\n",
+        );
+        assert_eq!(diagnostics.len(), 1);
+        assert!(
+            diagnostics[0]
+                .message
+                .contains("`:::frame` is not valid inside `:::diagram-sequence`")
+        );
     }
 }
 

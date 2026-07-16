@@ -303,6 +303,31 @@ function DirectiveForm({
           )}
         />
       );
+    case "diagram-sequence":
+      return (
+        <ListEditor
+          items={model.steps}
+          blank={{ caption: "", svg: "" }}
+          onChange={(steps) => commit({ ...model, steps })}
+          reorderable
+          render={(step, setStep) => (
+            <>
+              <Field label="Caption (optional)">
+                <input value={step.caption} onChange={(e) => setStep({ ...step, caption: e.target.value })} />
+              </Field>
+              <Field label="SVG">
+                <textarea
+                  rows={4}
+                  className="tt-mono"
+                  spellCheck={false}
+                  value={step.svg}
+                  onChange={(e) => setStep({ ...step, svg: e.target.value })}
+                />
+              </Field>
+            </>
+          )}
+        />
+      );
     case "raw":
       return (
         <Field label="Source (advanced)">
@@ -373,25 +398,59 @@ function Field({
   );
 }
 
-/** Generic add/remove list editor used by the multi-item directive families. */
+/** Generic add/remove list editor used by the multi-item directive families.
+ *  `reorderable` adds move-up/move-down buttons — off by default so existing
+ *  callers are unaffected; opt in where order is part of the content's meaning
+ *  (e.g. a diagram sequence's steps), not just an unordered collection. */
 function ListEditor<T>({
   items,
   blank,
   onChange,
   render,
+  reorderable = false,
 }: {
   items: T[];
   blank: T;
   onChange: (items: T[]) => void;
   render: (item: T, set: (next: T) => void) => React.ReactNode;
+  reorderable?: boolean;
 }) {
   const setAt = (idx: number, next: T) =>
     onChange(items.map((it, i) => (i === idx ? next : it)));
+  const move = (idx: number, dir: -1 | 1) => {
+    const target = idx + dir;
+    if (target < 0 || target >= items.length) return;
+    const next = [...items];
+    [next[idx], next[target]] = [next[target], next[idx]];
+    onChange(next);
+  };
   return (
     <div className="tt-list">
       {items.map((item, idx) => (
         <div className="tt-list-item" key={idx}>
           <div className="tt-list-fields">{render(item, (next) => setAt(idx, next))}</div>
+          {reorderable && (
+            <div className="tt-list-order">
+              <button
+                type="button"
+                className="tt-list-move"
+                title="Move up"
+                disabled={idx === 0}
+                onClick={() => move(idx, -1)}
+              >
+                ↑
+              </button>
+              <button
+                type="button"
+                className="tt-list-move"
+                title="Move down"
+                disabled={idx === items.length - 1}
+                onClick={() => move(idx, 1)}
+              >
+                ↓
+              </button>
+            </div>
+          )}
           <button
             type="button"
             className="tt-list-remove"

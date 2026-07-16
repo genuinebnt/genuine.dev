@@ -218,6 +218,21 @@ function attachImageLightbox(proseRoot: HTMLElement) {
   });
 }
 
+/** Pages a `:::diagram-sequence` to `nextIndex` (clamped), updating the active
+ *  step, the counter text, and the prev/next buttons' disabled state. */
+function setActiveDiagramStep(wrap: HTMLElement, nextIndex: number) {
+  const steps = Array.from(wrap.querySelectorAll<HTMLElement>(".diagram-seq-step"));
+  if (steps.length === 0) return;
+  const clamped = Math.max(0, Math.min(nextIndex, steps.length - 1));
+  steps.forEach((s, i) => s.classList.toggle("active", i === clamped));
+  const counter = wrap.querySelector<HTMLElement>(".diagram-seq-counter");
+  if (counter) counter.textContent = `${clamped + 1} / ${steps.length}`;
+  const prev = wrap.querySelector<HTMLButtonElement>(".diagram-seq-prev");
+  if (prev) prev.disabled = clamped === 0;
+  const next = wrap.querySelector<HTMLButtonElement>(".diagram-seq-next");
+  if (next) next.disabled = clamped === steps.length - 1;
+}
+
 function highlightCodeLineFromHash() {
   const raw = window.location.hash.replace(/^#/, "");
   const match = raw.match(/^L(\d+)$/i);
@@ -283,9 +298,32 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
       const panels = wrap.querySelectorAll(".tab-panel");
       panels.forEach((p) => p.classList.remove("active"));
       panels[index]?.classList.add("active");
+      return;
+    }
+    const navButton = target.closest<HTMLElement>(".diagram-seq-prev, .diagram-seq-next");
+    if (navButton) {
+      const wrap = navButton.closest<HTMLElement>(".diagram-seq-wrap");
+      if (!wrap) return;
+      const current = wrap.querySelector(".diagram-seq-step.active");
+      const currentIndex = current ? Number(current.getAttribute("data-index")) : 0;
+      const delta = navButton.classList.contains("diagram-seq-next") ? 1 : -1;
+      setActiveDiagramStep(wrap, currentIndex + delta);
     }
   };
   root.addEventListener("click", handleDirectiveClick);
+
+  // Arrow-key paging for a focused diagram sequence — scoped to the wrapper
+  // itself (tabindex="0" on the server-rendered markup) so this never fires
+  // from an arrow key pressed anywhere else on the page.
+  const handleDirectiveKeydown = (e: KeyboardEvent) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    const wrap = (e.target as HTMLElement | null)?.closest<HTMLElement>(".diagram-seq-wrap");
+    if (!wrap) return;
+    const current = wrap.querySelector(".diagram-seq-step.active");
+    const currentIndex = current ? Number(current.getAttribute("data-index")) : 0;
+    setActiveDiagramStep(wrap, currentIndex + (e.key === "ArrowRight" ? 1 : -1));
+  };
+  root.addEventListener("keydown", handleDirectiveKeydown);
 
   transformFootnotesToSidenotes(root);
   attachHeadingAnchors(root);
@@ -296,6 +334,7 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
   return () => {
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
     root.removeEventListener("click", handleDirectiveClick);
+    root.removeEventListener("keydown", handleDirectiveKeydown);
   };
 }
 
