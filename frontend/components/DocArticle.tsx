@@ -11,17 +11,18 @@ import { deriveTopic, topicColor } from "../lib/topic";
 import { postCtf, postSeries, postTags } from "../lib/metadata";
 import { CtfBanner } from "./CtfBanner";
 
-// comrak renders headings as `<h2><a ... id="slug"></a>Heading text</h2>`,
-// so the id lives on the inner anchor, not the heading element.
+// comrak renders headings as `<h2 id="slug">Heading text<a href="#slug" ...></a></h2>`
+// — the id lives on the heading element itself, not the inner anchor.
 type TocLeaf = { id: string; text: string };
 type TocNode = TocLeaf & { children: TocLeaf[] };
 
 function extractTOC(html: string) {
-  const matches = [...html.matchAll(/<h([23])[^>]*>(.*?)<\/h\1>/g)];
+  const matches = [...html.matchAll(/<h([23])([^>]*)>(.*?)<\/h\1>/g)];
   return matches
     .map((m) => {
-      const inner = m[2];
-      const id = inner.match(/id="([^"]+)"/)?.[1] ?? "";
+      const attrs = m[2];
+      const inner = m[3];
+      const id = attrs.match(/id="([^"]+)"/)?.[1] ?? "";
       return {
         level: parseInt(m[1]),
         id,

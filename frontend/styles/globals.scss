@@ -1377,7 +1377,11 @@ article h1 { margin-bottom: 12px; }
 /* article / toc */
 .article-layout { display: grid; grid-template-columns: 200px 1fr; gap: 36px; }
 // No-TOC articles (e.g. About) keep a readable measure instead of spanning the full shell.
-.article-solo { max-width: var(--read-w); margin: 0 auto; width: 100%; min-width: 0; }
+// Self-scrolling: `.panel-fullbleed`/`.panel-stage` clip their content to viewport
+// height on purpose (every other page here — .post-shell, .about-shell, etc. — owns
+// an internal `overflow-y: auto` column), so this fallback needs one too or a
+// post with no headings (the only case that reaches it) has no way to scroll.
+.article-solo { max-width: var(--read-w); margin: 0 auto; width: 100%; min-width: 0; overflow-y: auto; padding: 24px 28px 40px; }
 .article-solo .article { min-width: 0; width: 100%; }
 .toc { position: sticky; top: 20px; align-self: start; font-size: 12px; }
 .toc .toc-h { font-family: var(--mono); font-size: 10px; color: var(--faint); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
