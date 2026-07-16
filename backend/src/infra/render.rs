@@ -445,7 +445,8 @@ fn render_diagram(body: &str) -> String {
 
 /// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
 /// pages through. No inline JS handlers; prev/next + arrow-key paging are wired
-/// client-side by index, same approach as `render_tabs`.
+/// client-side by index, same approach as `render_tabs`. `:::diagram-sequence wide`
+/// lifts the default reading-width cap for a diagram that needs more room.
 fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     block.diagnose_unexpected_children(&["step"], diagnostics);
     let steps: Vec<&Block> = block.children_named("step").collect();
@@ -456,6 +457,11 @@ fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
         });
         return String::new();
     }
+    let wide = if block.arg.trim() == "wide" {
+        " diagram-seq-wide"
+    } else {
+        ""
+    };
 
     let mut rendered = String::new();
     for (i, step) in steps.iter().enumerate() {
@@ -477,7 +483,7 @@ fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
     }
 
     format!(
-        r#"<div class="diagram-seq-wrap" data-count="{count}" tabindex="0">
+        r#"<div class="diagram-seq-wrap{wide}" data-count="{count}" tabindex="0">
 <div class="diagram-seq-steps">{rendered}</div>
 <div class="diagram-seq-nav">
 <button type="button" class="diagram-seq-prev" disabled aria-label="Previous step">‹</button>
@@ -1467,6 +1473,16 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let md = ":::diagram-sequence\n:::step\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md);
         assert!(!out.html.contains("diagram-seq-caption"));
+    }
+
+    #[test]
+    fn diagram_sequence_wide_arg_adds_the_wide_class() {
+        let md = ":::diagram-sequence wide\n:::step\n<svg></svg>\n:::\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(
+            out.html
+                .contains(r#"class="diagram-seq-wrap diagram-seq-wide""#)
+        );
     }
 }
 

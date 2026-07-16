@@ -3616,7 +3616,13 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 // `:::diagram-sequence` — a run of SVGs paged with prev/next + arrow keys
 // (wired in DocInteractive.tsx). Only `.active` is shown; the rest stay in
 // the DOM so paging never re-fetches or re-parses anything.
-.diagram-seq-wrap { margin: 26px 0; outline: none; }
+// Capped to a comfortable reading measure by default — the article column itself
+// can be much wider than that (it's sized for prose, not diagrams), so an
+// uncapped SVG scales up to fill it and its text goes illegibly small.
+// `:::diagram-sequence wide` (→ .diagram-seq-wide) lifts the cap for a diagram
+// that genuinely needs the extra room.
+.diagram-seq-wrap { max-width: var(--read-w); margin: 26px auto; outline: none; }
+.diagram-seq-wrap.diagram-seq-wide { max-width: 100%; }
 .diagram-seq-wrap:focus-visible { outline: 2px solid var(--acc-border); outline-offset: 4px; border-radius: var(--radius); }
 .diagram-seq-steps { overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
 .diagram-seq-step { display: none; }

@@ -10,6 +10,7 @@ import {
   CONCEPT_DOMAINS,
   type Directive,
 } from "../../lib/directives";
+import UiCheckbox from "../ui/UiCheckbox";
 
 /**
  * React NodeView for `:::` directive blocks. Renders a structured form for the
@@ -305,28 +306,35 @@ function DirectiveForm({
       );
     case "diagram-sequence":
       return (
-        <ListEditor
-          items={model.steps}
-          blank={{ caption: "", svg: "" }}
-          onChange={(steps) => commit({ ...model, steps })}
-          reorderable
-          render={(step, setStep) => (
-            <>
-              <Field label="Caption (optional)">
-                <input value={step.caption} onChange={(e) => setStep({ ...step, caption: e.target.value })} />
-              </Field>
-              <Field label="SVG">
-                <textarea
-                  rows={4}
-                  className="tt-mono"
-                  spellCheck={false}
-                  value={step.svg}
-                  onChange={(e) => setStep({ ...step, svg: e.target.value })}
-                />
-              </Field>
-            </>
-          )}
-        />
+        <>
+          <UiCheckbox
+            checked={model.wide}
+            onChange={(wide) => commit({ ...model, wide })}
+            label="Wide (lift the reading-width cap)"
+          />
+          <ListEditor
+            items={model.steps}
+            blank={{ caption: "", svg: "" }}
+            onChange={(steps) => commit({ ...model, steps })}
+            reorderable
+            render={(step, setStep) => (
+              <>
+                <Field label="Caption (optional)">
+                  <input value={step.caption} onChange={(e) => setStep({ ...step, caption: e.target.value })} />
+                </Field>
+                <Field label="SVG">
+                  <textarea
+                    rows={4}
+                    className="tt-mono"
+                    spellCheck={false}
+                    value={step.svg}
+                    onChange={(e) => setStep({ ...step, svg: e.target.value })}
+                  />
+                </Field>
+              </>
+            )}
+          />
+        </>
       );
     case "raw":
       return (
