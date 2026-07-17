@@ -1,7 +1,7 @@
 //! Local grammar/spell checking via `harper-core` — runs entirely in-process,
 //! no network call and no AI spend, so it can stay always-on in the editor.
 
-use harper_core::linting::{LintGroup, Linter, Suggestion};
+use harper_core::linting::{LintGroup, LintKind, Linter, Suggestion};
 use harper_core::spell::FstDictionary;
 use harper_core::{Dialect, Document};
 
@@ -38,22 +38,40 @@ impl HarperChecker {
         lints
             .lint(&document)
             .into_iter()
-            .map(|lint| {
+            .filter_map(|lint| {
                 let span_text = document.get_span_content(&lint.span);
+                // Harper's curated dictionary doesn't know domain-specific
+                // acronyms/identifiers (LFU, LIRS, T1, B2, …) — a token that's
+                // all-caps or contains a digit is never a genuine English-prose
+                // typo regardless of context, so a spelling flag on one is
+                // always a false positive, not just a technical-writing quirk.
+                if matches!(lint.lint_kind, LintKind::Spelling) && looks_like_identifier(span_text)
+                {
+                    return None;
+                }
                 let fix = lint
                     .suggestions
                     .first()
                     .map(|s| suggestion_replacement(s, span_text));
-                GrammarIssue {
+                Some(GrammarIssue {
                     start: lint.span.start,
                     end: lint.span.end,
                     kind: lint.lint_kind.to_string(),
                     message: lint.message,
                     fix,
-                }
+                })
             })
             .collect()
     }
+}
+
+/// All-caps (e.g. `LFU`, `LIRS`) or containing a digit (e.g. `T1`, `B2`) —
+/// the shape of an acronym or code identifier, never a real English word.
+fn looks_like_identifier(span: &[char]) -> bool {
+    let has_digit = span.iter().any(|c| c.is_ascii_digit());
+    let letters: Vec<char> = span.iter().copied().filter(|c| c.is_alphabetic()).collect();
+    let all_caps = letters.len() >= 2 && letters.iter().all(|c| c.is_uppercase());
+    has_digit || all_caps
 }
 
 /// Normalizes a harper [`Suggestion`] into a full replacement for `span_text`.
@@ -96,5 +114,37 @@ mod tests {
         let issues = HarperChecker::check("I have a sentance here.");
         let issue = issues.first().expect("expected at least one issue");
         assert_eq!(issue.fix.as_deref(), Some("sentence"));
+    }
+
+    #[test]
+    fn does_not_flag_acronym_or_alphanumeric_identifiers_as_misspelled() {
+        let issues = HarperChecker::check(
+            "The ARC algorithm tracks T1, T2, B1, and B2 lists, unlike LFU or LIRS.",
+        );
+        let flagged: Vec<&str> = issues.iter().map(|i| i.message.as_str()).collect();
+        assert!(
+            issues
+                .iter()
+                .all(|i| !matches!(i.kind.as_str(), "Spelling")),
+            "expected no spelling flags on acronyms/identifiers, got: {flagged:?}"
+        );
+    }
+
+    #[test]
+    fn looks_like_identifier_recognizes_acronyms_and_alphanumeric_tokens() {
+        for word in ["LFU", "LIRS", "T1", "B2", "OS"] {
+            let chars: Vec<char> = word.chars().collect();
+            assert!(
+                looks_like_identifier(&chars),
+                "{word} should look like an identifier"
+            );
+        }
+        for word in ["sentence", "Corbató", "A"] {
+            let chars: Vec<char> = word.chars().collect();
+            assert!(
+                !looks_like_identifier(&chars),
+                "{word} should not look like an identifier"
+            );
+        }
     }
 }

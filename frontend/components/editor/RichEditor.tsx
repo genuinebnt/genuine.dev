@@ -15,13 +15,11 @@ import { GrammarCheck, type DirectiveGrammarIssue } from "./GrammarCheck";
 import { Toolbar } from "./Toolbar";
 import { EditorBubbleMenu } from "./EditorBubbleMenu";
 import { adminGetAiSettings } from "../../lib/admin/client";
+import { editorMarkdown } from "../../lib/editor/editorMarkdown";
+
+export { editorMarkdown } from "../../lib/editor/editorMarkdown";
 
 const lowlight = createLowlight(common);
-
-/** tiptap-markdown storage is added by the Markdown extension at runtime. */
-export function editorMarkdown(editor: Editor): string {
-  return (editor.storage as unknown as { markdown: { getMarkdown: () => string } }).markdown.getMarkdown();
-}
 
 /**
  * WYSIWYG markdown editor. Standard rich text via TipTap/StarterKit, plus an

@@ -1712,6 +1712,7 @@ article h1 { margin-bottom: 12px; }
 // in the stacked/vertical split where each pane has little vertical room to spare.
 .tb-menu-scrim { position: fixed; inset: 0; z-index: 200; }
 .tb-menu-list-portal { position: fixed; z-index: 201; max-height: min(60vh, 420px); overflow-y: auto; }
+.tb-ai-panel-portal { position: fixed; z-index: 201; }
 
 .tt-content { padding: 18px 20px; min-height: 360px; }
 .tt-content .ProseMirror { outline: none; color: var(--text); line-height: 1.75; font-size: 14px; min-width: 0; overflow-wrap: anywhere; }
@@ -2492,11 +2493,11 @@ a.wri-post-row { display: flex; }
 .slash-empty { font-size: 12px; color: var(--muted); padding: 8px 10px; }
 
 // Grammar/spell-check underlines (harper-core, local — see GrammarCheck.ts) + click popover.
-.grammar-issue { cursor: pointer; background-image: linear-gradient(to right, var(--red) 50%, transparent 0%); background-position: bottom; background-repeat: repeat-x; background-size: 4px 2px; padding-bottom: 1px; }
-.grammar-issue.grammar-spelling { background-image: linear-gradient(to right, var(--red) 50%, transparent 0%); }
-.grammar-issue.grammar-grammar,
-.grammar-issue.grammar-agreement,
-.grammar-issue.grammar-punctuation { background-image: linear-gradient(to right, var(--warn) 50%, transparent 0%); }
+// A real wavy underline (native `text-decoration-style: wavy`, well-supported
+// for years) rather than a dashed-gradient approximation — matches what
+// "squiggly line" actually looks like, and stays theme-adaptive via the
+// underline color rather than a fixed-hex SVG/gradient tile.
+.grammar-issue { cursor: pointer; text-decoration-line: underline; text-decoration-style: wavy; text-decoration-color: var(--warn); text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
 .grammar-popover { position: fixed; z-index: 200; max-width: 280px; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
 .grammar-popover-msg { font-size: 12px; color: var(--text); line-height: 1.4; }
 .grammar-popover-fix { align-self: flex-start; font-family: var(--mono); font-size: 11px; color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border); border-radius: var(--radius); padding: 4px 8px; cursor: pointer; }

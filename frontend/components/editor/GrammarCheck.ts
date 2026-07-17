@@ -6,6 +6,7 @@ import { adminGrammarCheck, type GrammarIssue } from "../../lib/admin/client";
 import {
   buildGrammarCheckPayload,
   codepointOffsetsToUtf16,
+  isFragmentInappropriate,
   mapTextOffsetToPos,
 } from "../../lib/editor/grammarMap";
 
@@ -134,6 +135,7 @@ export const GrammarCheck = Extension.create<GrammarCheckOptions>({
               (seg) => start >= seg.textFrom && start <= seg.textTo,
             );
             if (!segment) continue;
+            if (isFragmentInappropriate(issue.message)) continue;
             directiveIssues.push({
               ...issue,
               directiveName: segment.name,

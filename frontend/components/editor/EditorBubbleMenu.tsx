@@ -1,23 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import type { Editor } from "@tiptap/react";
 import { adminAiSuggest } from "../../lib/admin/client";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
-
-const QUICK_ACTIONS: { label: string; instruction: string }[] = [
-  { label: "Rewrite", instruction: "Rewrite this text for clarity, keeping the same meaning and roughly the same length." },
-  { label: "Expand", instruction: "Expand this text with more detail and explanation." },
-  { label: "Shorten", instruction: "Shorten this text while keeping the key meaning." },
-  { label: "Fix tone", instruction: "Fix the tone of this text to be clear and professional, matching a technical blog." },
-];
+import { AiSuggestPanel, type AiPanelState } from "./AiSuggestPanel";
 
 /** How much surrounding document text to send as AI context — enough for the
  *  model to stay consistent with the piece without ballooning the request. */
 const CONTEXT_CHARS = 4000;
-
-type AiPanelState = "closed" | "open" | "loading" | "result" | "error";
 
 /**
  * Floating formatting toolbar shown on text selection. Quick inline actions live
@@ -65,15 +57,10 @@ export function EditorBubbleMenu({
     setAiState("closed");
   }
 
-  async function runSuggest(quickInstruction?: string, explicitRange?: { from: number; to: number }) {
+  async function runSuggest(quickInstruction?: string) {
     const finalInstruction = (quickInstruction ?? instruction).trim();
-    // `range` state set by a just-called `setRange` isn't visible yet inside
-    // this same call (React state, not a ref) — the whole-doc bridge below
-    // passes the range explicitly rather than relying on that timing.
-    const effectiveRange = explicitRange ?? range;
-    if (!effectiveRange || !finalInstruction) return;
-    const text = editor.state.doc.textBetween(effectiveRange.from, effectiveRange.to, "\n\n");
-    setRange(effectiveRange);
+    if (!range || !finalInstruction) return;
+    const text = editor.state.doc.textBetween(range.from, range.to, "\n\n");
     setAiState("loading");
     try {
       const context = editor.getText().slice(0, CONTEXT_CHARS);
@@ -85,32 +72,6 @@ export function EditorBubbleMenu({
       setAiState("error");
     }
   }
-
-  // Cmd+K's "AI: Fix grammar & clarity" / "AI: Improve this doc" predefined
-  // commands, and the toolbar's always-visible AI button, relay here via the
-  // same window-event bridge `editor-toggle-zen` already uses — both are
-  // mounted globally/statically with no direct editor reference. Reuses this
-  // exact Accept/Discard flow on a select-all range rather than a separate
-  // whole-doc review UI. `detail.instruction` present → run it immediately
-  // (the two fixed Cmd+K commands); absent → just select-all and open the
-  // panel, same as clicking the "✦ AI" button on a real selection, so the
-  // toolbar button supports *any* instruction, not only those two presets.
-  useEffect(() => {
-    function onEditorAiCommand(e: Event) {
-      const instruction = (e as CustomEvent<{ instruction?: string }>).detail?.instruction;
-      editor.chain().focus().selectAll().run();
-      const { from, to } = editor.state.selection;
-      setRange({ from, to });
-      setInstruction("");
-      setSuggestion("");
-      setAiError("");
-      setAiState("open");
-      if (instruction) void runSuggest(instruction, { from, to });
-    }
-    window.addEventListener("editor-ai-command", onEditorAiCommand);
-    return () => window.removeEventListener("editor-ai-command", onEditorAiCommand);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editor]);
 
   function acceptSuggestion() {
     if (!range) return;
@@ -166,72 +127,17 @@ export function EditorBubbleMenu({
           </button>
         </div>
 
-        {aiState !== "closed" && (
-          <div className="bm-ai-panel">
-            {(aiState === "open" || aiState === "error") && (
-              <>
-                <div className="bm-ai-quick">
-                  {QUICK_ACTIONS.map((a) => (
-                    <button
-                      key={a.label}
-                      type="button"
-                      className="bm-ai-quick-btn"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => runSuggest(a.instruction)}
-                    >
-                      {a.label}
-                    </button>
-                  ))}
-                </div>
-                <div className="bm-ai-instruction-row">
-                  <input
-                    className="bm-ai-input"
-                    placeholder="Or describe what you want…"
-                    value={instruction}
-                    onChange={(e) => setInstruction(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") runSuggest();
-                    }}
-                  />
-                  <button
-                    type="button"
-                    className="bm-ai-go"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={() => runSuggest()}
-                    disabled={!instruction.trim()}
-                  >
-                    Go
-                  </button>
-                </div>
-                {aiState === "error" && <div className="bm-ai-error">{aiError}</div>}
-              </>
-            )}
-            {aiState === "loading" && <div className="bm-ai-loading">Thinking…</div>}
-            {aiState === "result" && (
-              <>
-                <div className="bm-ai-suggestion">{suggestion}</div>
-                <div className="bm-ai-actions">
-                  <button
-                    type="button"
-                    className="bm-ai-accept"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={acceptSuggestion}
-                  >
-                    Accept
-                  </button>
-                  <button
-                    type="button"
-                    className="bm-ai-discard"
-                    onMouseDown={(e) => e.preventDefault()}
-                    onClick={closeAiPanel}
-                  >
-                    Discard
-                  </button>
-                </div>
-              </>
-            )}
-          </div>
-        )}
+        <AiSuggestPanel
+          state={aiState}
+          instruction={instruction}
+          onInstructionChange={setInstruction}
+          onRunQuick={(i) => runSuggest(i)}
+          onRunCustom={() => runSuggest()}
+          suggestion={suggestion}
+          error={aiError}
+          onAccept={acceptSuggestion}
+          onDiscard={closeAiPanel}
+        />
       </div>
     </BubbleMenu>
   );

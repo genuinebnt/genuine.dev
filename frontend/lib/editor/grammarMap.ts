@@ -93,14 +93,23 @@ export function extractProseWithMap(doc: ProseMirrorNode): { text: string; segme
   const segments: TextSegment[] = [];
 
   doc.nodesBetween(0, doc.content.size, (node, pos) => {
+    // Code isn't prose — grammar rules (article/verb agreement, spelling)
+    // produce nothing but false positives against identifiers and syntax.
+    // Returning `false` skips descending into this node's children entirely.
+    if (node.type.name === "codeBlock") return false;
     if (node.isBlock && pos > 0 && text.length > 0) {
       text += BLOCK_SEPARATOR;
     }
-    if (node.isText && node.text) {
+    // Inline code (single backticks) is a mark on regular text, not a
+    // separate node like a fenced code block — same "not prose" reasoning,
+    // just checked a different way since there's no node to skip descending into.
+    const hasCodeMark = node.marks?.some((m) => m.type.name === "code");
+    if (node.isText && node.text && !hasCodeMark) {
       const textFrom = text.length;
       text += node.text;
       segments.push({ textFrom, textTo: text.length, pmFrom: pos });
     }
+    return true;
   });
 
   // A trailing block that contributes no text of its own (a directive atom, an
@@ -162,4 +171,22 @@ export function codepointOffsetsToUtf16(text: string): number[] {
     offsets.push(utf16);
   }
   return offsets;
+}
+
+/**
+ * Harper rules that assume a full grammatical sentence (must start with a
+ * capital letter, has a "reasonable" sentence length, …) produce nothing but
+ * false positives against directive-body content: timeline entries, card
+ * fields, and similar are deliberately short labels/fragments, not prose
+ * paragraphs — matched by message text since harper's `Lint` doesn't expose
+ * a rule id, only a `lint_kind` bucket shared with genuinely useful checks
+ * (e.g. proper-noun capitalization) that must stay on for this same content.
+ */
+const FRAGMENT_INAPPROPRIATE_MESSAGE_PATTERNS = [
+  /does not start with a capital letter/i,
+  /this sentence is \d+ words? long/i,
+];
+
+export function isFragmentInappropriate(message: string): boolean {
+  return FRAGMENT_INAPPROPRIATE_MESSAGE_PATTERNS.some((p) => p.test(message));
 }

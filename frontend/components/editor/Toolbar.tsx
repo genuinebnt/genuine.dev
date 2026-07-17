@@ -1,12 +1,16 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Editor } from "@tiptap/react";
 import { directiveAttrsFromSource } from "./Directive";
 import { DIRECTIVE_TEMPLATES } from "./insertTemplates";
 import { uploadImage } from "../../lib/auth";
 import MediaLibrary from "../admin/MediaLibrary";
+import { adminAiSuggest } from "../../lib/admin/client";
+import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
+import { editorMarkdown } from "../../lib/editor/editorMarkdown";
+import { AiSuggestPanel, type AiPanelState } from "./AiSuggestPanel";
 
 const ASIDE_SRC = ':::aside 🦀 "Ferris\' hot tip"\nA personal note from the mascot.\n:::';
 const CALLOUT_SRC = ':::callout ⚠ "Heads up"\nSomething worth flagging.\n:::';
@@ -28,6 +32,72 @@ export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiCo
     }
     setMenuOpen((o) => !o);
   };
+
+  // Whole-document AI (the "✦ AI" button, and Cmd+K's "Fix grammar"/"Improve
+  // this doc" via the same window-event bridge `editor-toggle-zen` uses).
+  // Deliberately never touches ProseMirror selection: an earlier version used
+  // `editor.chain().focus().selectAll()` to represent "the whole document,"
+  // but directive nodes render real `<input>`/`<textarea>` fields in their
+  // NodeViews — select-all put those into one giant browser text selection
+  // spanning every field in the document, which broke typing anywhere in the
+  // editor afterward. Markdown in (`editorMarkdown`), markdown out
+  // (`setContent`, which `tiptap-markdown` parses the same way the initial
+  // `content` prop is) — no selection involved at any point.
+  const aiBtnRef = useRef<HTMLButtonElement>(null);
+  const [aiPanelState, setAiPanelState] = useState<AiPanelState>("closed");
+  const [aiPanelPos, setAiPanelPos] = useState({ top: 0, left: 0 });
+  const [aiInstruction, setAiInstruction] = useState("");
+  const [aiSuggestion, setAiSuggestion] = useState("");
+  const [aiError, setAiError] = useState("");
+
+  function closeAiPanel() {
+    setAiPanelState("closed");
+  }
+
+  async function runWholeDocAi(instruction: string) {
+    const trimmed = instruction.trim();
+    if (!trimmed) return;
+    setAiPanelState("loading");
+    try {
+      const text = editorMarkdown(editor);
+      const { suggestion } = await adminAiSuggest({ text, instruction: trimmed });
+      setAiSuggestion(suggestion);
+      setAiPanelState("result");
+    } catch (err) {
+      setAiError(aiErrorMessage(err));
+      setAiPanelState("error");
+    }
+  }
+
+  function openAiPanel(instruction?: string) {
+    if (aiBtnRef.current) {
+      const rect = aiBtnRef.current.getBoundingClientRect();
+      setAiPanelPos({ top: rect.bottom, left: rect.left });
+    }
+    setAiInstruction("");
+    setAiSuggestion("");
+    setAiError("");
+    setAiPanelState("open");
+    if (instruction) void runWholeDocAi(instruction);
+  }
+
+  function acceptWholeDocAi() {
+    editor.chain().focus().setContent(aiSuggestion).run();
+    closeAiPanel();
+  }
+
+  // Cmd+K's "AI: Fix grammar & clarity"/"AI: Improve this doc" predefined
+  // commands relay their fixed instruction here — the palette is mounted
+  // globally with no direct editor reference.
+  useEffect(() => {
+    function onEditorAiCommand(e: Event) {
+      const instruction = (e as CustomEvent<{ instruction?: string }>).detail?.instruction;
+      openAiPanel(instruction);
+    }
+    window.addEventListener("editor-ai-command", onEditorAiCommand);
+    return () => window.removeEventListener("editor-ai-command", onEditorAiCommand);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   const insertDirective = (source: string) => {
     // Append a paragraph after the atom directive so the cursor lands after it as a
@@ -132,7 +202,8 @@ export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiCo
       <div className="tb-group">
         <button
           type="button"
-          className="tb-btn action"
+          className={`tb-btn action${aiPanelState !== "closed" ? " active" : ""}`}
+          ref={aiBtnRef}
           title={
             aiConfigured
               ? "AI on the whole document — any instruction, not just a selection"
@@ -140,10 +211,33 @@ export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiCo
           }
           disabled={!aiConfigured}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => window.dispatchEvent(new CustomEvent("editor-ai-command", { detail: {} }))}
+          onClick={() => (aiPanelState === "closed" ? openAiPanel() : closeAiPanel())}
         >
           ✦ AI
         </button>
+        {aiPanelState !== "closed" &&
+          createPortal(
+            <>
+              <div className="tb-menu-scrim" onClick={closeAiPanel} />
+              <div
+                className="tb-ai-panel-portal"
+                style={{ top: aiPanelPos.top, left: aiPanelPos.left }}
+              >
+                <AiSuggestPanel
+                  state={aiPanelState}
+                  instruction={aiInstruction}
+                  onInstructionChange={setAiInstruction}
+                  onRunQuick={(i) => void runWholeDocAi(i)}
+                  onRunCustom={() => void runWholeDocAi(aiInstruction)}
+                  suggestion={aiSuggestion}
+                  error={aiError}
+                  onAccept={acceptWholeDocAi}
+                  onDiscard={closeAiPanel}
+                />
+              </div>
+            </>,
+            document.body,
+          )}
       </div>
       <span className="tb-sep" />
       <div className="tb-menu">

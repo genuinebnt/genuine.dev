@@ -7,10 +7,15 @@ import {
   buildGrammarCheckPayload,
   codepointOffsetsToUtf16,
   extractProseWithMap,
+  isFragmentInappropriate,
   mapTextOffsetToPos,
 } from "./grammarMap";
 
 const schema = getSchema([StarterKit.configure({ codeBlock: false }), Directive]);
+// The real editor swaps StarterKit's codeBlock for CodeBlockMeta (RichEditor.tsx),
+// but the node type name stays "codeBlock" either way — plain StarterKit's default
+// is enough to test that grammarMap skips it, without pulling in lowlight here.
+const schemaWithCodeBlock = getSchema([StarterKit, Directive]);
 
 function docWith(content: unknown[]) {
   return schema.nodeFromJSON({ type: "doc", content });
@@ -44,6 +49,36 @@ describe("extractProseWithMap", () => {
     ]);
     const { text } = extractProseWithMap(doc);
     expect(text).toBe("Before.");
+  });
+
+  it("skips code block content — identifiers/syntax aren't prose to grammar-check", () => {
+    const doc = schemaWithCodeBlock.nodeFromJSON({
+      type: "doc",
+      content: [
+        { type: "paragraph", content: [{ type: "text", text: "Before." }] },
+        { type: "codeBlock", content: [{ type: "text", text: "let recieve_count = fn_call();" }] },
+        { type: "paragraph", content: [{ type: "text", text: "After." }] },
+      ],
+    });
+    const { text } = extractProseWithMap(doc);
+    expect(text).not.toContain("recieve_count");
+    expect(text).toBe("Before.\n\nAfter.");
+  });
+
+  it("skips inline code marks — a code span isn't prose either, just not a separate node", () => {
+    const doc = docWith([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Call " },
+          { type: "text", text: "getUserByld", marks: [{ type: "code" }] },
+          { type: "text", text: " to fetch it." },
+        ],
+      },
+    ]);
+    const { text } = extractProseWithMap(doc);
+    expect(text).not.toContain("getUserByld");
+    expect(text).toBe("Call  to fetch it.");
   });
 });
 
@@ -113,5 +148,19 @@ describe("codepointOffsetsToUtf16", () => {
     const offsets = codepointOffsetsToUtf16("a😀b");
     expect(offsets).toEqual([0, 1, 3, 4]);
     expect("a😀b".length).toBe(4);
+  });
+});
+
+describe("isFragmentInappropriate", () => {
+  it("flags the sentence-capitalization message", () => {
+    expect(isFragmentInappropriate("This sentence does not start with a capital letter.")).toBe(true);
+  });
+
+  it("flags the sentence-length message", () => {
+    expect(isFragmentInappropriate("This sentence is 48 words long.")).toBe(true);
+  });
+
+  it("does not flag an unrelated message (e.g. spelling)", () => {
+    expect(isFragmentInappropriate('Did you mean to spell "sentance" this way?')).toBe(false);
   });
 });
