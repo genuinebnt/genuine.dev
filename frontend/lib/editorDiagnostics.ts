@@ -9,6 +9,10 @@ export type EditorDiag = {
   lineNum?: number;
   fixLabel?: string;
   headingText?: string;
+  /** Locates a directive by name+occurrence rather than a markdown line — used
+   *  by grammar issues found inside a directive's title/body attrs, which have
+   *  no line number of their own (see `GrammarCheck.ts`). */
+  directiveJump?: { name: string; occurrence: number };
 };
 
 export type OutlineHeading = {

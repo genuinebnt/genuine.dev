@@ -4,6 +4,7 @@ pub mod analytics;
 pub mod auth;
 pub mod db;
 pub mod directive;
+pub mod grammar;
 pub mod mailer;
 pub mod notifications;
 pub mod ratelimit;

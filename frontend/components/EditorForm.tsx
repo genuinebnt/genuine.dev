@@ -60,6 +60,7 @@ import {
   writeTabs,
 } from "./editor/editorTabs";
 import { RichEditor, editorMarkdown } from "./editor/RichEditor";
+import type { DirectiveGrammarIssue } from "./editor/GrammarCheck";
 
 /** Names the object literal below as `EditorFields`, so a missing field is a type error. */
 function fieldSnapshot(state: EditorFields): EditorFields {
@@ -233,6 +234,21 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const warnCount = diags.filter((d) => d.type === "warn").length;
   const publishChecklist = useMemo(() => publishChecks(diags), [diags]);
 
+  // Grammar issues found inside directive title/body attrs (harper-core, local — see
+  // `GrammarCheck.ts`). Prose issues render as inline editor underlines directly and
+  // never reach React state; only the ones with no ProseMirror position land here.
+  const [directiveGrammarIssues, setDirectiveGrammarIssues] = useState<DirectiveGrammarIssue[]>([]);
+  const grammarDiags = useMemo<EditorDiag[]>(
+    () =>
+      directiveGrammarIssues.map((issue) => ({
+        type: "warn",
+        msg: issue.message,
+        sub: `in \`:::${issue.directiveName}\``,
+        directiveJump: { name: issue.directiveName, occurrence: issue.directiveOccurrence },
+      })),
+    [directiveGrammarIssues],
+  );
+
   const statusLabel = useMemo(
     () =>
       effectiveStatus({
@@ -277,6 +293,17 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   function jumpToDiag(diag: EditorDiag) {
     setShowPublishModal(false);
     setSideTab("diag");
+    if (diag.directiveJump) {
+      jumpToBlock({
+        kind: "directive",
+        name: diag.directiveJump.name,
+        occurrence: diag.directiveJump.occurrence,
+        source: "",
+        startLine: 0,
+        endLine: 0,
+      });
+      return;
+    }
     // Prefer the line: it names the exact block. `headingText` only locates the section
     // the problem sits in, and is the fallback for diagnostics with no line at all.
     if (diag.lineNum) {
@@ -707,6 +734,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
             <RichEditor
               value={body}
               onChange={setBody}
+              onGrammarDirectiveIssues={setDirectiveGrammarIssues}
               onEditorReady={(ed) => {
                 editorRef.current = ed;
                 setEditorInstance(ed);
@@ -950,7 +978,9 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
           {sideTab === "outline" && (
             <EditorOutlineTab headings={headings} blocks={outlineBlocks} onJump={jumpToLine} />
           )}
-          {sideTab === "diag" && <EditorDiagTab diags={diags} onJump={jumpToDiag} />}
+          {sideTab === "diag" && (
+            <EditorDiagTab diags={diags} grammarDiags={grammarDiags} onJump={jumpToDiag} />
+          )}
           {sideTab === "history" && (
             <EditorHistoryTab
               slug={initial.slug}

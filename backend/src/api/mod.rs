@@ -6,6 +6,7 @@ pub mod auth;
 mod content;
 mod error;
 mod feeds;
+mod grammar;
 mod newsletter;
 mod notifications;
 mod state;
@@ -60,6 +61,7 @@ fn api_routes() -> Router<AppState> {
         .route("/auth/me", get(auth::me))
         .route("/admin/docs", get(admin::list).post(admin::save))
         .route("/admin/preview", post(admin::preview))
+        .route("/admin/grammar-check", post(grammar::check))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))

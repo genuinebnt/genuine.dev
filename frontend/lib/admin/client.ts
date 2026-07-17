@@ -56,6 +56,23 @@ export async function adminPreview(
   return { html, diagnostics: diagnostics ?? [] };
 }
 
+/** One grammar/spelling issue — offsets are Unicode-codepoint counts (see `lib/editor/grammarMap.ts`). */
+export interface GrammarIssue {
+  start: number;
+  end: number;
+  kind: string;
+  message: string;
+  fix: string | null;
+}
+
+export async function adminGrammarCheck(text: string): Promise<GrammarIssue[]> {
+  const res = await authed("/api/admin/grammar-check", {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
+  return res.json();
+}
+
 export const adminDelete = (slug: string) =>
   authed(`/api/admin/docs/${slug}`, { method: "DELETE" });
 

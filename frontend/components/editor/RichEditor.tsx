@@ -11,6 +11,7 @@ import { Markdown } from "tiptap-markdown";
 import { Directive } from "./Directive";
 import { CodeBlockMeta } from "./CodeBlockMeta";
 import { SlashCommand } from "./slashCommands";
+import { GrammarCheck, type DirectiveGrammarIssue } from "./GrammarCheck";
 import { Toolbar } from "./Toolbar";
 import { EditorBubbleMenu } from "./EditorBubbleMenu";
 
@@ -31,10 +32,12 @@ export function RichEditor({
   value,
   onChange,
   onEditorReady,
+  onGrammarDirectiveIssues,
 }: {
   value: string;
   onChange: (markdown: string) => void;
   onEditorReady?: (editor: Editor) => void;
+  onGrammarDirectiveIssues?: (issues: DirectiveGrammarIssue[]) => void;
 }) {
   const editor = useEditor({
     immediatelyRender: false,
@@ -48,6 +51,9 @@ export function RichEditor({
       TableKit,
       Directive,
       SlashCommand,
+      GrammarCheck.configure({
+        onDirectiveIssues: (issues) => onGrammarDirectiveIssues?.(issues),
+      }),
       Markdown.configure({ html: false, transformPastedText: true }),
     ],
     content: value,

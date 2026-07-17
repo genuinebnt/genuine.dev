@@ -2464,6 +2464,17 @@ a.wri-post-row { display: flex; }
 .slash-item.active .slash-title { color: var(--acc); }
 .slash-sub { font-family: var(--mono); font-size: 10px; color: var(--faint); }
 .slash-empty { font-size: 12px; color: var(--muted); padding: 8px 10px; }
+
+// Grammar/spell-check underlines (harper-core, local — see GrammarCheck.ts) + click popover.
+.grammar-issue { cursor: pointer; background-image: linear-gradient(to right, var(--red) 50%, transparent 0%); background-position: bottom; background-repeat: repeat-x; background-size: 4px 2px; padding-bottom: 1px; }
+.grammar-issue.grammar-spelling { background-image: linear-gradient(to right, var(--red) 50%, transparent 0%); }
+.grammar-issue.grammar-grammar,
+.grammar-issue.grammar-agreement,
+.grammar-issue.grammar-punctuation { background-image: linear-gradient(to right, var(--warn) 50%, transparent 0%); }
+.grammar-popover { position: fixed; z-index: 200; max-width: 280px; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.grammar-popover-msg { font-size: 12px; color: var(--text); line-height: 1.4; }
+.grammar-popover-fix { align-self: flex-start; font-family: var(--mono); font-size: 11px; color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border); border-radius: var(--radius); padding: 4px 8px; cursor: pointer; }
+.grammar-popover-fix:hover { filter: brightness(1.1); }
 .editor-shell .editor-main { display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
 .editor-shell .editor-content-area { flex: 1; overflow: hidden; display: flex; flex-direction: column; }
 // split view: write pane + preview pane side by side (vertical) or stacked (horizontal)
