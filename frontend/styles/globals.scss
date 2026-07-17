@@ -2533,7 +2533,10 @@ a.wri-post-row { display: flex; }
 .editor-shell .tt-content::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 8px; }
 .editor-shell .tt-content::-webkit-scrollbar-track { background: transparent; }
 
-.file-tree { border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
+// Same `min-height: 0` fix as `.ed-sidebar` above — otherwise `.file-list`'s
+// `overflow-y: auto` never engages and scrolling a long file list falls
+// through to the page.
+.file-tree { border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
 .ft-header { padding: 11px 14px 7px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
 .ft-title { font-family: var(--mono); font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: .12em; }
 .ft-actions { display: flex; gap: 5px; }
@@ -2617,7 +2620,13 @@ a.wri-post-row { display: flex; }
 .esb-warn { padding: 2px 8px; border-radius: 100px; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }
 .esb-spacer { flex: 1; }
 
-.ed-sidebar { border-left: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; }
+// `min-height: 0`: a grid item's default automatic minimum size is its content's
+// min-content height, which can push this taller than its `minmax(0, 1fr)` grid
+// row instead of clipping to it — `.sb-body`'s own `overflow-y: auto` (below)
+// then never actually engages, since nothing is overflowing *it*, and scrolling
+// over the sidebar falls through to the page instead. Same fix `.tt-content`
+// already has (`min-height: unset`) for the editor pane's own scroll container.
+.ed-sidebar { border-left: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
 .sb-tabs { display: flex; border-bottom: 1px solid var(--border); }
 .sbt { flex: 1; font-family: var(--mono); font-size: 10px; padding: 8px; text-align: center; cursor: pointer; color: var(--muted); border-right: 1px solid var(--border); }
 .sbt:last-child { border-right: none; }
