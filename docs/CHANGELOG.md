@@ -6,6 +6,76 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-17 — AI integration, Phase 4 (in progress): persistent Cmd+K chat backend [`feat/ai-integration`]
+
+New `ai_conversations`/`ai_messages` tables (migration `0012`) and admin-only
+CRUD in `api/ai.rs`: `GET`/`POST /admin/ai/conversations`,
+`GET`/`DELETE /admin/ai/conversations/{id}`, `POST .../{id}/messages`. Each
+turn runs against the full stored history plus a site-content-awareness
+system prompt (`build_site_context` — a flat titles/summaries/tags/topics
+listing via the existing `ContentRepository::list_all`, capped at 300 docs;
+not RAG, not needed at this site's scale). Frontend (palette wiring, chat
+panel, conversation list UI) not yet built. See ADR-025.
+
+## 2026-07-17 — Fix: AI provider rate limits showed the wrong error [`feat/ai-integration`]
+
+A 429 from the provider was falling into the same generic "AI request
+failed — check your API key" message as every other failure. Added a
+distinct `AppError::AiRateLimited`/`ApiError::AiRateLimited` (passed through
+as a real 429, not the generic 502) and had `lib/admin/client.ts`'s `authed`
+carry the HTTP status on its thrown error (`ApiRequestError`) so the
+BubbleMenu's `aiErrorMessage` can show "wait and retry" instead of "check
+your key" when that's what actually happened.
+
+## 2026-07-17 — Fix: unhandled fetch rejection, analytics trend wrap, `auto-fill` grid gaps [`master`]
+
+`lib/analytics.ts`'s `sendPageView` wrapped `fetch` in a `try/catch`, which
+only catches a synchronous throw — not the promise's async rejection on a
+network failure, so a failed beacon surfaced as an unhandled rejection in
+the browser console. Fixed with `.catch(() => {})` on the fetch promise
+itself. Also: the analytics dashboard's trend column was a fixed `42px`
+(sized for the "trend" header label, not for content like `▲ 15300%`), so
+large percentages wrapped onto their own line — widened + `nowrap`. And five
+`grid-template-columns: repeat(auto-fill, ...)` grids (theme cards,
+settings-section cards, `/series` landing, portfolio services, media
+library) were reserving space for empty tracks instead of letting existing
+items stretch to fill the row (the classic `auto-fill`-vs-`auto-fit`
+pitfall) — switched to `auto-fit` to match the convention already used
+elsewhere in the stylesheet.
+
+## 2026-07-17 — AI integration, Phase 3: editor BubbleMenu AI actions [`feat/ai-integration`]
+
+The first user-triggerable AI feature. Select text in the editor → the
+BubbleMenu's **✦ AI** button (quick actions: Rewrite/Expand/Shorten/Fix
+tone, or a free-text instruction) → `POST /admin/ai/suggest` (single-shot,
+no chat history) → review the suggestion → Accept (replaces the selection)
+or Discard (doc untouched) — no auto-apply anywhere. The button stays
+disabled with an explanatory tooltip when no provider key is configured
+(checked once per editor mount via `adminGetAiSettings`), rather than only
+surfacing the failure after a click.
+
+## 2026-07-17 — AI integration, Phase 2: `AiProvider` port + admin AI settings panel [`feat/ai-integration`]
+
+Foundation for every later AI feature, no user-visible AI action yet:
+`AiProvider` trait (`app/ports.rs`) plus hand-written `AnthropicProvider`/
+`OpenAiProvider` clients (`infra/ai/`), `ai_settings` stored via
+`site_settings`, and an admin-only `/admin/settings/ai` panel. The API key
+is masked on every read and only overwritten on `PUT` when a real new value
+is submitted. See ADR-025.
+
+## 2026-07-17 — AI integration, Phase 1: local grammar/spell checker [`feat/ai-integration`]
+
+`harper-core`-backed grammar/spell checking, always on, free, local — no
+`AiProvider` involved. `POST /admin/grammar-check` (admin-only); prose gets
+wavy-underline `Decoration`s with a click-to-fix popover
+(`components/editor/GrammarCheck.ts`); directive-body issues (no
+ProseMirror position to decorate — the text lives in node attrs, not child
+text) surface in the editor's diag sidebar under a new "Grammar & spelling"
+group with working jump-to-block. One combined `/admin/grammar-check` call
+per debounced edit covers both prose and every directive's extracted text,
+built from a single document walk (`lib/editor/grammarMap.ts`) so the
+checked text and its position map can't drift apart.
+
 ## 2026-07-17 — Nested wiki/book chapters (`Kind::Wiki`) [`feat/wiki-books`]
 
 ADR-024: GitBook-style docs for security-research notes — a book of nested

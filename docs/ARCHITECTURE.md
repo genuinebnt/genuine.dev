@@ -248,6 +248,20 @@ erDiagram
         jsonb value
         timestamptz updated_at
     }
+    ai_conversations ||--o{ ai_messages : "contains"
+    ai_conversations {
+        uuid id PK
+        text title
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    ai_messages {
+        uuid id PK
+        uuid conversation_id FK
+        text role "system | user | assistant"
+        text content
+        timestamptz created_at
+    }
 ```
 
 `users` is the single-owner admin (Phase 2.5). `subscribers` powers the MVP
@@ -265,9 +279,14 @@ way to recover a file's original name/type/size (migration `0009`).
 `site_settings` is a key/JSONB table for owner-wide config that must reach every
 visitor, not just the browser that set it: `site_theme` (the active theme family,
 mode, accent, and per-page-family overrides), `custom_themes` (owner-defined
-palettes), and `topic_colors` (per-topic accent overrides/additions) (migration
-`0010`). Further post-MVP tables (`link_previews`, …) attach without reshaping
-the above — see ROADMAP §4/§11.
+palettes), `topic_colors` (per-topic accent overrides/additions), and
+`ai_settings` (provider/model/API-key/base-url for `AiProvider` — admin-only
+both directions, unlike the others, since nothing here is needed to render a
+public page) (migration `0010`). `ai_conversations`/`ai_messages` hold
+persistent Cmd+K AI chat history — single-owner admin, so no per-user scoping,
+just one flat recency-ordered conversation list; deleting a conversation
+cascades its messages (migration `0012`). Further post-MVP tables
+(`link_previews`, …) attach without reshaping the above — see ROADMAP §4/§11.
 
 `Kind::Wiki` documents (nested GitBook-style books, e.g. security-research
 notes) carry their tree placement in `metadata.wiki = {book, parent, order}`
@@ -291,6 +310,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 025 | 2026-07-17 | **AI integration: local grammar checker (harper-core), an `AiProvider` port + admin settings, editor BubbleMenu actions, and persistent Cmd+K chat — no LangChain/LangGraph/RAG** | ✅ | Admin-only, phased, each phase committed independently. **Grammar** (harper-core, not `AiProvider`): always-on, free, local — reserves the paid AI path for judgment calls. Prose gets inline `Decoration`-based underlines; directive-body text (node attrs, not child text — structurally outside what a `Decoration` can address) surfaces in the diag sidebar instead. **`AiProvider`**: `async fn complete` in a trait, not stored as `dyn AiProvider` in `AppState` — async-fn-in-trait isn't object-safe on stable Rust without boxing every future, and the provider is chosen per-request from stored settings anyway, so `infra::ai::complete` matches on the configured kind. Hand-written `reqwest` clients per provider (Anthropic, OpenAI, and an "openai-compatible" kind sharing the OpenAI client with a configurable `base_url` for self-hosted models) — not an SDK crate; the unofficial Rust SDKs are pre-1.0, single-maintainer, the same red flag `tree-sitter-sql` demonstrated earlier in this project. `tools`/`AiOutcome::ToolCall` exist in the port shape now, unused until a future `rmcp`-based MCP phase, so that phase is additive rather than a breaking signature change across every call site. The API key never round-trips: `GET /admin/ai/settings` returns a masked copy, `PUT` only overwrites it when a real new value is submitted, and an `ANTHROPIC_API_KEY`/`OPENAI_API_KEY` env var overrides the stored key for anyone who'd rather it never touch the DB. A provider 429 gets its own `AppError`/`ApiError` variant (`AiRateLimited`) passed through as a real 429, instead of folding into the generic provider-failure 502 — "wait and retry" is different advice than "check your key," and conflating them was a real bug caught in testing. **Explicitly not adopted**: LangChain/LangGraph (Python/JS-native; the only Rust port is the same immature single-maintainer situation already ruled out for the provider SDKs, and bringing in the real thing would mean a second language/service, which contradicts this app's modular-monolith constraint) and RAG/vector retrieval (a flat titles+summaries+tags prompt block is sufficient at this site's scale — dozens to low hundreds of documents — revisit only if the corpus grows into the thousands). Both stay explicitly open for later, not ruled out forever. |
 | 024 | 2026-07-17 | **Nested wiki/book chapters (`Kind::Wiki`) via a `parent`-slug pointer chain in `metadata.wiki`, not a new table** | ✅ | GitBook-style docs (e.g. security-research notes) need arbitrary-depth chapter trees with a persistent tree sidebar, not flat/single-level like series. Mirrors series' proven `{name, part}` jsonb-first pattern one level deeper: `{book, parent, order}`, where `parent` is another chapter's slug (`null` = book root) — nesting depth is just how long that chain runs, so going deeper later needs zero migration, only a v1 admin-UI depth cap (`MAX_DEPTH = 1`, i.e. chapter → sub-chapter). Reorder (`repo::set_book_order`) stays one atomic statement like `set_series_order`, but uses `jsonb_to_recordset` instead of parallel `UNNEST` arrays since `parent` is nullable per-row. Whole-book prev/next and the admin tree editor both fetch one flat, non-recursive query and walk it in-process (`domain::wiki::{build_tree, dfs_flatten}` / `lib/adminWiki.ts`) rather than introduce this codebase's first recursive CTE. Admin reordering is button-driven (▲▼ move, ⇤⇥ indent/outdent), following the precedent `ListEditor` set for `:::diagram-sequence` steps, not drag-and-drop — a tree move is order *and* depth at once, one level harder than the `@dnd-kit` 1-D series board already in use. |
 | 023 | 2026-07-12 | **Observability (Phase 7): JSON logs in release, per-request correlation id, `/metrics` (Prometheus), OpenTelemetry traces over OTLP/gRPC — all env-gated, no infra required to run** | ✅ | `tracing` already existed but nothing exported it. `telemetry::init` now emits JSON in release (dev keeps ANSI pretty-print); every request gets an `x-request-id` (respecting one set upstream) attached to its span and echoed on the response; `axum-prometheus` exposes request count/latency/in-flight at `/metrics`, deliberately left out of Caddy's public routes and out of the visitor-analytics capture middleware (see §1, §13); `OTEL_EXPORTER_OTLP_ENDPOINT` turns on span export via the async `tonic` transport (not the blocking-reqwest default) — unset, it's a true no-op. `login`/`save`/`render` are `#[tracing::instrument]`ed as the first use-case-level spans. Kept deliberately separate from the Postgres-backed visitor analytics (`request_logs`/`page_views` → `AnalyticsDashboard.tsx`): different retention (durable BI vs. ephemeral debug traces) and different privacy posture. |
 | 022 | 2026-07-12 | **Codebase audit: security hardening, error-handling, dependency/CI hygiene** — release-mode `JWT_SECRET` guard, origin-scoped CORS, `/uploads` CSP sandbox headers; replaced silent `unwrap_or_default()` error-swallowing with logged fallbacks across `theme.rs`/`subscribers.rs`/`feeds.rs`/`repo.rs`; deduped hex-color validation; Node 24 + eslint/tsconfig bumps; fixed the `deploy.yml` trigger (`main`→`master`, never fired); added `LICENSE`, `dependabot.yml`, this README | ✅ | A pass explicitly scoped to quick, verifiable fixes — not the deeper hexagonal refactor tracked in ROADMAP §13's "Known gap" section, which needs a dedicated pass. |

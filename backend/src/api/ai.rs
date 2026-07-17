@@ -3,17 +3,20 @@
 //! key; `PUT` only overwrites it when a real new value is submitted.
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::StatusCode;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use time::format_description::well_known::Rfc3339;
+use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiOutcome, AiRequest, Role};
+use crate::app::ports::{AiMessage, AiOutcome, AiRequest, ContentRepository, Role};
 use crate::domain::{AiProviderKind, AiSettings, AiSettingsView};
 use crate::infra::ai;
-use crate::infra::repo;
+use crate::infra::ai_chat::{self, MessageRow};
+use crate::infra::repo::{self, PgContentRepository};
 
 const KEY: &str = "ai_settings";
 
@@ -133,5 +136,323 @@ pub async fn suggest(
         AiOutcome::ToolCall { .. } => Err(ApiError::AiProvider(
             "the AI provider returned a tool call, which this endpoint doesn't support".to_owned(),
         )),
+    }
+}
+
+// ── Cmd+K AI chat (persistent conversations) ────────────────────────────────
+
+const CHAT_MAX_TOKENS: u32 = 2048;
+/// Caps the site-context block so a large corpus can't blow out the prompt —
+/// generous for "dozens to low hundreds of posts" (see the plan's own scope
+/// note on when this stops being the right approach).
+const MAX_CONTEXT_DOCS: usize = 300;
+
+fn chat_system_prompt(site_context: &str) -> String {
+    format!(
+        "You are an AI assistant embedded in the admin panel of genuine.dev, a technical \
+         blog/portfolio/wiki CMS. You help the owner brainstorm article ideas, answer \
+         questions about their own existing content, and think through writing/editing \
+         decisions. Answer concisely and practically — this is a working tool, not a \
+         chat companion. When relevant, reference the owner's existing posts/wiki chapters \
+         by title rather than suggesting something that duplicates them.\n\n\
+         Existing site content (titles, summaries, tags, topics):\n{site_context}"
+    )
+}
+
+/// Compact plain-text listing of existing content — enough for the model to
+/// avoid suggesting an already-covered topic and to reference real posts by
+/// title. Not semantic search: a flat list is sufficient at this site's scale
+/// (see the plan's RAG scope note for when that stops being true).
+async fn build_site_context(pool: &PgPool) -> Result<String, ApiError> {
+    let docs = PgContentRepository::new(pool.clone()).list_all().await?;
+    if docs.is_empty() {
+        return Ok("(no content yet)".to_owned());
+    }
+    let mut out = String::new();
+    for doc in docs.iter().take(MAX_CONTEXT_DOCS) {
+        let tags = doc
+            .metadata
+            .get("tags")
+            .and_then(|v| v.as_array())
+            .map(|arr| {
+                arr.iter()
+                    .filter_map(|t| t.as_str())
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
+            .unwrap_or_default();
+        let topic = doc
+            .metadata
+            .get("topic")
+            .and_then(|v| v.as_str())
+            .unwrap_or("");
+        out.push_str(&format!(
+            "- [{}/{}] \"{}\"",
+            doc.kind.as_str(),
+            doc.status.as_str(),
+            doc.title
+        ));
+        if let Some(summary) = doc.summary.as_deref().filter(|s| !s.trim().is_empty()) {
+            out.push_str(&format!(": {summary}"));
+        }
+        if !topic.is_empty() {
+            out.push_str(&format!(" (topic: {topic})"));
+        }
+        if !tags.is_empty() {
+            out.push_str(&format!(" (tags: {tags})"));
+        }
+        out.push('\n');
+    }
+    Ok(out)
+}
+
+fn role_from_stored(role: &str) -> Role {
+    match role {
+        "system" => Role::System,
+        "assistant" => Role::Assistant,
+        // Every row was written by this same module with one of the three
+        // known values, so "user" and anything unexpected both default to
+        // it — that default should never actually be hit.
+        _ => Role::User,
+    }
+}
+
+fn role_to_stored(role: Role) -> &'static str {
+    match role {
+        Role::System => "system",
+        Role::User => "user",
+        Role::Assistant => "assistant",
+    }
+}
+
+/// First few words of the opening message — good enough as a resumable-list
+/// label; the owner isn't going to rename conversations for a v1 chat.
+fn derive_title(message: &str) -> String {
+    let trimmed = message.trim();
+    if trimmed.is_empty() {
+        return "New chat".to_owned();
+    }
+    let chars: Vec<char> = trimmed.chars().collect();
+    if chars.len() > 60 {
+        let truncated: String = chars[..60].iter().collect();
+        format!("{}…", truncated.trim_end())
+    } else {
+        trimmed.to_owned()
+    }
+}
+
+#[derive(Serialize)]
+pub struct ConversationSummary {
+    id: Uuid,
+    title: String,
+    updated_at: String,
+}
+
+#[derive(Serialize)]
+pub struct ChatMessageOut {
+    role: String,
+    content: String,
+}
+
+#[derive(Serialize)]
+pub struct ConversationDetail {
+    id: Uuid,
+    title: String,
+    messages: Vec<ChatMessageOut>,
+}
+
+fn format_timestamp(ts: time::OffsetDateTime) -> String {
+    ts.format(&Rfc3339).unwrap_or_default()
+}
+
+async fn conversation_detail(
+    pool: &PgPool,
+    id: Uuid,
+    title: String,
+) -> Result<ConversationDetail, ApiError> {
+    let rows = ai_chat::list_messages(pool, id).await?;
+    Ok(ConversationDetail {
+        id,
+        title,
+        messages: rows.into_iter().map(message_out).collect(),
+    })
+}
+
+fn message_out(row: MessageRow) -> ChatMessageOut {
+    ChatMessageOut {
+        role: row.role,
+        content: row.content,
+    }
+}
+
+pub async fn list_conversations(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<ConversationSummary>>, ApiError> {
+    let rows = ai_chat::list_conversations(&pool, 100).await?;
+    Ok(Json(
+        rows.into_iter()
+            .map(|r| ConversationSummary {
+                id: r.id,
+                title: r.title,
+                updated_at: format_timestamp(r.updated_at),
+            })
+            .collect(),
+    ))
+}
+
+pub async fn get_conversation(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ConversationDetail>, ApiError> {
+    let convo = ai_chat::get_conversation(&pool, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    Ok(Json(conversation_detail(&pool, id, convo.title).await?))
+}
+
+pub async fn delete_conversation(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    ai_chat::delete_conversation(&pool, id).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Deserialize)]
+pub struct ChatMessageReq {
+    message: String,
+}
+
+/// Runs one AI turn against `history` (already includes the just-appended
+/// user message) plus the site-context system prompt, and appends the reply.
+async fn run_chat_turn(
+    pool: &PgPool,
+    conversation_id: Uuid,
+    history: Vec<MessageRow>,
+) -> Result<(), ApiError> {
+    let settings = load(pool).await?;
+    let site_context = build_site_context(pool).await?;
+
+    let mut messages = vec![AiMessage {
+        role: Role::System,
+        content: chat_system_prompt(&site_context),
+    }];
+    messages.extend(history.into_iter().map(|m| AiMessage {
+        role: role_from_stored(&m.role),
+        content: m.content,
+    }));
+
+    let outcome = ai::complete(
+        &settings,
+        AiRequest {
+            messages,
+            max_tokens: CHAT_MAX_TOKENS,
+            tools: Vec::new(),
+        },
+    )
+    .await?;
+
+    let reply = match outcome {
+        AiOutcome::Text(text) => text,
+        AiOutcome::ToolCall { .. } => {
+            return Err(ApiError::AiProvider(
+                "the AI provider returned a tool call, which chat doesn't support yet".to_owned(),
+            ));
+        }
+    };
+
+    ai_chat::append_message(
+        pool,
+        conversation_id,
+        role_to_stored(Role::Assistant),
+        &reply,
+    )
+    .await?;
+    Ok(())
+}
+
+/// Starts a new conversation from an opening message and runs the first AI turn.
+pub async fn create_conversation(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<ChatMessageReq>,
+) -> Result<Json<ConversationDetail>, ApiError> {
+    let title = derive_title(&req.message);
+    let convo = ai_chat::create_conversation(&pool, &title).await?;
+    let user_message =
+        ai_chat::append_message(&pool, convo.id, role_to_stored(Role::User), &req.message).await?;
+
+    run_chat_turn(&pool, convo.id, vec![user_message]).await?;
+
+    Ok(Json(conversation_detail(&pool, convo.id, title).await?))
+}
+
+/// Appends a message to an existing conversation and runs the next AI turn
+/// against the full stored history.
+pub async fn add_message(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<ChatMessageReq>,
+) -> Result<Json<ConversationDetail>, ApiError> {
+    let convo = ai_chat::get_conversation(&pool, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    ai_chat::append_message(&pool, id, role_to_stored(Role::User), &req.message).await?;
+
+    let history = ai_chat::list_messages(&pool, id).await?;
+    run_chat_turn(&pool, id, history).await?;
+
+    Ok(Json(conversation_detail(&pool, id, convo.title).await?))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn derive_title_uses_the_whole_message_when_short() {
+        assert_eq!(
+            derive_title("What should I write about next?"),
+            "What should I write about next?"
+        );
+    }
+
+    #[test]
+    fn derive_title_falls_back_for_blank_input() {
+        assert_eq!(derive_title("   "), "New chat");
+    }
+
+    #[test]
+    fn derive_title_truncates_a_long_message_at_a_char_boundary() {
+        let long = "x".repeat(120);
+        let title = derive_title(&long);
+        assert_eq!(title.chars().count(), 61); // 60 chars + the "…" marker
+        assert!(title.ends_with('…'));
+    }
+
+    #[test]
+    fn derive_title_truncates_correctly_with_multibyte_characters() {
+        // Regression check: an earlier version compared byte lengths against a
+        // char-truncated string, which is only coincidentally correct for ASCII —
+        // a `café`-laden message has more bytes than chars, so a byte-length
+        // comparison would under-truncate. `trim_end` inside `derive_title` can
+        // additionally drop trailing whitespace, so this only pins "truncated,
+        // valid UTF-8, marked with the ellipsis" rather than an exact length.
+        let long = "café1".repeat(30);
+        let title = derive_title(&long);
+        assert!(title.chars().count() <= 61);
+        assert!(title.ends_with('…'));
+        assert!(title.chars().count() < long.chars().count());
+    }
+
+    #[test]
+    fn role_round_trips_through_its_stored_string_form() {
+        for role in [Role::System, Role::User, Role::Assistant] {
+            assert_eq!(role_from_stored(role_to_stored(role)), role);
+        }
     }
 }
