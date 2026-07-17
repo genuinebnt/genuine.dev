@@ -99,6 +99,19 @@ export const adminReorderSeries = (name: string, slugs: string[]) =>
     body: JSON.stringify({ name, slugs }),
   });
 
+/** Bulk-sets wiki tree placement (book/parent/order) for every chapter
+ *  touched by a move in one atomic call — covers in-book reorder and
+ *  indent/outdent. `nodes` must be the complete target placement for every
+ *  chapter in the request. The backend endpoint itself is not book-scoped
+ *  (a caller could reassign a node to a different book), but no admin UI
+ *  currently does this — `lib/adminWiki.ts`'s tree operations only ever
+ *  move nodes within one book's own tree. */
+export const adminReorderBook = (book: string, nodes: { slug: string; parent: string | null; order: number }[]) =>
+  authed("/api/admin/wiki/reorder", {
+    method: "POST",
+    body: JSON.stringify({ book, nodes }),
+  });
+
 /** Clears a post's series membership entirely (drag-to-unassigned). */
 export async function adminRemoveFromSeries(slug: string): Promise<void> {
   const doc = await adminGet(slug);

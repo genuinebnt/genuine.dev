@@ -322,6 +322,56 @@ pub async fn reorder_series(
     Ok(StatusCode::NO_CONTENT)
 }
 
+#[derive(Deserialize)]
+pub struct BookNodeReq {
+    slug: String,
+    parent: Option<String>,
+    order: i32,
+}
+
+#[derive(Deserialize)]
+pub struct BookReorderReq {
+    book: String,
+    nodes: Vec<BookNodeReq>,
+}
+
+/// Bulk-sets wiki tree placement (book/parent/order) for every node in one
+/// atomic statement. Used for in-book reorder, indent/outdent, and
+/// cross-book moves alike — see `repo::set_book_order`.
+pub async fn reorder_book(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<BookReorderReq>,
+) -> Result<StatusCode, ApiError> {
+    let book = req.book.trim();
+    if book.is_empty() {
+        return Err(ApiError::BadRequest("book required".to_owned()));
+    }
+    if req.nodes.is_empty() {
+        return Err(ApiError::BadRequest("nodes required".to_owned()));
+    }
+    if req
+        .nodes
+        .iter()
+        .any(|n| n.parent.as_deref() == Some(n.slug.as_str()))
+    {
+        return Err(ApiError::BadRequest(
+            "a chapter cannot be its own parent".to_owned(),
+        ));
+    }
+    let nodes: Vec<repo::BookNode> = req
+        .nodes
+        .into_iter()
+        .map(|n| repo::BookNode {
+            slug: n.slug,
+            parent: n.parent,
+            order: n.order,
+        })
+        .collect();
+    repo::set_book_order(&pool, book, &nodes).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
 // ── Image upload ────────────────────────────────────────────────────────────────
 
 /// Hard cap regardless of the route body limit (defence in depth).

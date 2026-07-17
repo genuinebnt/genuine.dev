@@ -8,8 +8,10 @@ import { ReadingProgress } from "./ReadingProgress";
 import { PostTopicAccent } from "./PostTopicAccent";
 import Link from "next/link";
 import { deriveTopic, topicColor } from "../lib/topic";
-import { postCtf, postSeries, postTags } from "../lib/metadata";
+import { docWiki, postCtf, postSeries, postTags } from "../lib/metadata";
 import { CtfBanner } from "./CtfBanner";
+import { WikiSidebar } from "./wiki/WikiSidebar";
+import type { WikiBook } from "../lib/wiki";
 
 // comrak renders headings as `<h2 id="slug">Heading text<a href="#slug" ...></a></h2>`
 // — the id lives on the heading element itself, not the inner anchor.
@@ -49,27 +51,42 @@ export default function DocArticle({
   doc,
   meta = true,
   topicColors,
+  wikiBook,
 }: {
   doc: PostDetail;
   meta?: boolean;
   /** Owner topic-color overrides. Pass explicitly from a server component (no `window`
    *  during SSR); omit from a client component and this reads `window.__topicColors`. */
   topicColors?: Record<string, string>;
+  /** The doc's own book tree, for the wiki sidebar. Only relevant when `doc.kind === "wiki"`;
+   *  pages that don't have it yet (e.g. the admin preview pane) simply render without a sidebar. */
+  wikiBook?: WikiBook;
 }) {
   const toc = extractTOC(doc.body_html);
+  const isWiki = doc.kind === "wiki";
   const hasToc = meta && toc.length > 0;
+  const hasWikiSidebar = meta && isWiki && !!wikiBook;
+  const hasSidebar = hasToc || hasWikiSidebar;
 
   const topic = deriveTopic(doc.metadata);
   const topicClr = topicColor(topic, topicColors);
   const tags = postTags(doc.metadata);
   const series = postSeries(doc.metadata);
+  const wiki = docWiki(doc.metadata);
   const ctf = postCtf(doc.metadata);
   const eyebrow = [topic, ...tags.filter((t) => t !== topic)].filter(Boolean).join(" · ");
 
-  // Prev/next and the "back" link route within the doc's own section.
+  // Prev/next and the "back" link route within the doc's own section. Wiki
+  // chapters use whole-book DFS order (`wiki_prev`/`wiki_next`) instead of
+  // date adjacency, and link back to the book landing page, not a listing.
   const isProject = doc.kind === "project";
   const listBase = isProject ? "/projects" : "/blog";
   const indexLabel = isProject ? "Back to projects" : "Back to articles";
+  const pnPrev = isWiki ? doc.wiki_prev : doc.prev;
+  const pnNext = isWiki ? doc.wiki_next : doc.next;
+  const pnHref = (slug: string) => (isWiki && wiki ? `/wiki/${wiki.book}/${slug}` : `${listBase}/${slug}`);
+  const pnIndexHref = isWiki && wiki ? `/wiki/${wiki.book}` : listBase;
+  const pnIndexLabel = isWiki ? "Back to book" : indexLabel;
 
   if (!meta) {
     // A `:::hero` block carries its own title and wants the wide portfolio shell, so a
@@ -102,9 +119,13 @@ export default function DocArticle({
     <>
       <PostTopicAccent topic={topic} />
       <ReadingProgress targetId="reading-target" />
-      <div className={hasToc ? "post-shell" : "article-solo"}>
-      {/* Left: TOC + meta kv */}
-      {hasToc && (
+      <div className={hasSidebar ? "post-shell" : "article-solo"}>
+      {/* Left: wiki tree, or TOC + meta kv */}
+      {hasWikiSidebar ? (
+        <div className="toc-col">
+          <WikiSidebar book={wikiBook!} activeSlug={doc.slug} />
+        </div>
+      ) : hasToc ? (
         <div className="toc-col">
           <div className="toc-head">On this page</div>
           <nav className="toc-nav">
@@ -157,7 +178,7 @@ export default function DocArticle({
             </div>
           )}
         </div>
-      )}
+      ) : null}
 
       {/* Right: article body */}
       <div id="reading-target" className="article-col" data-scroll-root>
@@ -221,28 +242,28 @@ export default function DocArticle({
           )}
 
           <nav className="art-prevnext" aria-label="More posts">
-            {doc.prev ? (
-              <Link href={`${listBase}/${doc.prev.slug}`} className="art-pn">
+            {pnPrev ? (
+              <Link href={pnHref(pnPrev.slug)} className="art-pn">
                 <span className="art-pn-arrow" aria-hidden="true">←</span>
                 <span className="art-pn-body">
                   <span className="art-pn-dir">Previous</span>
-                  <span className="art-pn-title">{doc.prev.title}</span>
+                  <span className="art-pn-title">{pnPrev.title}</span>
                 </span>
               </Link>
             ) : (
-              <Link href={listBase} className="art-pn">
+              <Link href={pnIndexHref} className="art-pn">
                 <span className="art-pn-arrow" aria-hidden="true">←</span>
                 <span className="art-pn-body">
                   <span className="art-pn-dir">Index</span>
-                  <span className="art-pn-title">{indexLabel}</span>
+                  <span className="art-pn-title">{pnIndexLabel}</span>
                 </span>
               </Link>
             )}
-            {doc.next && (
-              <Link href={`${listBase}/${doc.next.slug}`} className="art-pn art-pn-right">
+            {pnNext && (
+              <Link href={pnHref(pnNext.slug)} className="art-pn art-pn-right">
                 <span className="art-pn-body">
                   <span className="art-pn-dir">Next</span>
-                  <span className="art-pn-title">{doc.next.title}</span>
+                  <span className="art-pn-title">{pnNext.title}</span>
                 </span>
                 <span className="art-pn-arrow" aria-hidden="true">→</span>
               </Link>

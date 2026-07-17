@@ -1,5 +1,5 @@
 /** Column label row for public list pages — mirrors admin `post-table th` typography. */
-type Variant = "articles" | "projects" | "series";
+type Variant = "articles" | "projects" | "series" | "wiki";
 
 const COLUMNS: Record<Variant, { label: string; align?: "right" }[]> = {
   articles: [
@@ -18,6 +18,12 @@ const COLUMNS: Record<Variant, { label: string; align?: "right" }[]> = {
     { label: "series" },
     { label: "topic" },
     { label: "parts" },
+    { label: "read", align: "right" },
+  ],
+  wiki: [
+    { label: "book" },
+    { label: "topic" },
+    { label: "chapters" },
     { label: "read", align: "right" },
   ],
 };

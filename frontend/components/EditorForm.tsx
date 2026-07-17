@@ -48,7 +48,7 @@ import { EditorInspector, describeSelection, type InspectorType } from "./editor
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import EditorFileTree, { groupEditorDocs } from "./editor/EditorFileTree";
 import EditorMetaTab from "./editor/EditorMetaTab";
-import { adminMetadata, postSeries, postTags } from "../lib/metadata";
+import { adminMetadata, docWiki, postSeries, postTags } from "../lib/metadata";
 import EditorOutlineTab from "./editor/EditorOutlineTab";
 import PublishModal from "./editor/PublishModal";
 import {
@@ -85,6 +85,8 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [canonical, setCanonical] = useState(baseline.canonical);
   const [noindex, setNoindex] = useState(baseline.noindex);
   const [seriesName, setSeriesName] = useState(baseline.seriesName);
+  const [wikiBook, setWikiBook] = useState(baseline.wikiBook);
+  const [wikiParent, setWikiParent] = useState(baseline.wikiParent);
   const [ctfEvent, setCtfEvent] = useState(baseline.ctfEvent);
   const [ctfCategory, setCtfCategory] = useState(baseline.ctfCategory);
   const [ctfDifficulty, setCtfDifficulty] = useState(baseline.ctfDifficulty);
@@ -142,6 +144,8 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     topic,
     seriesName,
     seriesPart,
+    wikiBook,
+    wikiParent,
     ctfEvent,
     ctfCategory,
     ctfDifficulty,
@@ -180,6 +184,22 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     docs.forEach((d) => postTags(adminMetadata(d)).forEach((t) => set.add(t)));
     return [...set].sort();
   }, [docs]);
+  // Book roots (`wiki.parent === null`) for the book picker, and every chapter
+  // already in the currently-selected book (excluding this doc itself, so a
+  // chapter can't become its own parent) for the parent picker.
+  const knownWikiBooks = useMemo(() => {
+    return docs
+      .filter((d) => d.kind === "wiki" && docWiki(adminMetadata(d))?.parent === null)
+      .map((d) => ({ slug: d.slug, title: d.title }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  }, [docs]);
+  const knownWikiChapters = useMemo(() => {
+    if (!wikiBook.trim()) return [];
+    return docs
+      .filter((d) => d.kind === "wiki" && d.slug !== slug && docWiki(adminMetadata(d))?.book === wikiBook.trim())
+      .map((d) => ({ slug: d.slug, title: d.title }))
+      .sort((a, b) => a.title.localeCompare(b.title));
+  }, [docs, wikiBook, slug]);
   const slugTaken = useMemo(
     () => Boolean(slug.trim() && slug !== initial.slug && knownSlugs.has(slug.trim())),
     [slug, initial.slug, knownSlugs],
@@ -187,11 +207,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
 
   const metaFields = useMemo(
     () => ({
-      featured, topic, seriesName, seriesPart, tags, tech, kind, scheduleAt,
+      featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, tech, kind, scheduleAt,
       coverAlt, metaDescription, ogImage, canonical, noindex,
       ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints,
     }),
-    [featured, topic, seriesName, seriesPart, tags, tech, kind, scheduleAt,
+    [featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, tech, kind, scheduleAt,
      coverAlt, metaDescription, ogImage, canonical, noindex,
      ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints],
   );
@@ -498,6 +518,8 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setCoverAlt(f.coverAlt);
     setFeatured(f.featured);
     setSeriesName(f.seriesName);
+    setWikiBook(f.wikiBook);
+    setWikiParent(f.wikiParent);
     setCtfEvent(f.ctfEvent);
     setCtfCategory(f.ctfCategory);
     setCtfDifficulty(f.ctfDifficulty);
@@ -901,6 +923,12 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               seriesPart={seriesPart}
               setSeriesPart={setSeriesPart}
               knownSeries={knownSeries}
+              wikiBook={wikiBook}
+              setWikiBook={setWikiBook}
+              wikiParent={wikiParent}
+              setWikiParent={setWikiParent}
+              knownWikiBooks={knownWikiBooks}
+              knownWikiChapters={knownWikiChapters}
               knownTags={knownTags}
               coverImage={coverImage}
               setCoverImage={setCoverImage}

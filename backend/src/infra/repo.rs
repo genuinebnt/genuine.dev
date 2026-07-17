@@ -347,6 +347,76 @@ pub async fn set_series_order(
     Ok(())
 }
 
+/// One node's target placement for `set_book_order` — mirrors
+/// `metadata.wiki`'s shape (`domain::document`'s doc comment).
+pub struct BookNode {
+    pub slug: String,
+    pub parent: Option<String>,
+    pub order: i32,
+}
+
+/// Atomically (re)assigns `wiki.book`/`wiki.parent`/`wiki.order` for every
+/// node in `nodes`, in one statement. Like `set_series_order`, callers pass
+/// the complete target placement for every chapter touched by a move (a
+/// reorder, an indent/outdent, or a cross-book move) — chapters omitted keep
+/// whatever wiki metadata they already had. `parent` is nullable per-row
+/// (unlike series' flat `part` array), so this uses `jsonb_to_recordset`
+/// rather than parallel arrays, which represents per-element NULL natively.
+pub async fn set_book_order(pool: &PgPool, book: &str, nodes: &[BookNode]) -> Result<(), AppError> {
+    let payload = JsonValue::Array(
+        nodes
+            .iter()
+            // `jsonb_to_recordset` matches JSON object keys to the recordset's column
+            // names, so this must match the `t(slug, parent, ord)` column list below —
+            // `ord` not `order`, since a mismatch silently yields SQL NULL per row
+            // (not an error), which then nulls out the entire jsonb_set() chain.
+            .map(|n| serde_json::json!({"slug": n.slug, "parent": n.parent, "ord": n.order}))
+            .collect(),
+    );
+    sqlx::query(
+        "update documents d \
+         set metadata = jsonb_set( \
+               jsonb_set( \
+                 jsonb_set(d.metadata, '{wiki,book}', to_jsonb($1::text), true), \
+                 '{wiki,parent}', coalesce(to_jsonb(t.parent), 'null'::jsonb), true \
+               ), \
+               '{wiki,order}', to_jsonb(t.ord), true \
+             ) \
+         from jsonb_to_recordset($2::jsonb) as t(slug text, parent text, ord int) \
+         where d.slug = t.slug",
+    )
+    .bind(book)
+    .bind(payload)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+#[derive(sqlx::FromRow)]
+pub struct WikiChapterRow {
+    pub slug: String,
+    pub title: String,
+    pub parent: Option<String>,
+    pub order: i32,
+}
+
+/// Every published chapter in `book`, flat — the caller (`domain::wiki`)
+/// nests them into a tree and derives reading order. No recursive SQL: this
+/// dataset is small enough that walking it in Rust is simpler than a
+/// recursive CTE, and the codebase has none of those today.
+pub async fn list_book_flat(pool: &PgPool, book: &str) -> Result<Vec<WikiChapterRow>, AppError> {
+    let rows = sqlx::query_as::<_, WikiChapterRow>(
+        "select slug, title, metadata->'wiki'->>'parent' as parent, \
+                coalesce((metadata->'wiki'->>'order')::int, 0) as \"order\" \
+         from documents \
+         where status = 'published' and kind = 'wiki' and metadata->'wiki'->>'book' = $1",
+    )
+    .bind(book)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}
+
 // ── Comment helpers (not on the port trait — simple CRUD, no abstraction needed yet) ──
 
 pub struct Comment {

@@ -341,6 +341,10 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 - CTF writeup system — spoiler reveals, challenge metadata, flag hints.
 - Embedded mini-challenges (sandboxed puzzles on the site).
 - `/security` page, PGP key, signed posts, "how this site is secured" meta post.
+- Nested wiki/book chapters (`Kind::Wiki`, ADR-024) — ✅ shipped 2026-07-17.
+  GitBook-style docs (`/wiki/[book]/[slug]`) for bug-bounty/hacking-trick
+  references, with a persistent tree sidebar and admin tree editor
+  (`/admin/wiki`). See `docs/CHANGELOG.md`.
 
 ---
 

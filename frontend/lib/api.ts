@@ -25,6 +25,8 @@ export type PostDetail = PostItem & {
   related?: PostNavItem[];
   series_prev?: PostNavItem | null;
   series_next?: PostNavItem | null;
+  wiki_prev?: PostNavItem | null;
+  wiki_next?: PostNavItem | null;
 };
 
 async function get<T>(path: string): Promise<T> {
@@ -35,11 +37,12 @@ async function get<T>(path: string): Promise<T> {
 
 export const getPosts = () => get<PostItem[]>("/api/posts");
 export const getProjects = () => get<PostItem[]>("/api/projects");
+export const getWiki = () => get<PostItem[]>("/api/wiki");
 export const searchPosts = (q: string) =>
   get<PostItem[]>(`/api/search?q=${encodeURIComponent(q)}`);
 
 export async function getDoc(
-  kind: "posts" | "projects" | "pages",
+  kind: "posts" | "projects" | "pages" | "wiki",
   slug: string,
 ): Promise<PostDetail | null> {
   const res = await fetch(`${API}/api/${kind}/${slug}`, { cache: "no-store" });

@@ -42,6 +42,21 @@ export function postSeries(
   return { name, part };
 }
 
+/** A wiki chapter's tree placement — `book`/`parent` are slugs, `parent: null` marks a book root. */
+export function docWiki(
+  metadata?: Record<string, unknown>,
+): { book: string; parent: string | null; order: number } | undefined {
+  const wiki = metadata?.wiki;
+  if (!wiki || typeof wiki !== "object") return undefined;
+  const { book, parent, order } = wiki as { book?: unknown; parent?: unknown; order?: unknown };
+  if (typeof book !== "string") return undefined;
+  return {
+    book,
+    parent: typeof parent === "string" ? parent : null,
+    order: typeof order === "number" ? order : 0,
+  };
+}
+
 /** Difficulty rungs a CTF challenge can sit on, easiest first. */
 export const CTF_DIFFICULTIES = ["easy", "medium", "hard", "insane"] as const;
 export type CtfDifficulty = (typeof CTF_DIFFICULTIES)[number];

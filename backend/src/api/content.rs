@@ -69,6 +69,8 @@ pub struct PostDetail {
     related: Vec<PostNavItem>,
     series_prev: Option<PostNavItem>,
     series_next: Option<PostNavItem>,
+    wiki_prev: Option<PostNavItem>,
+    wiki_next: Option<PostNavItem>,
 }
 
 fn item(d: Document) -> PostItem {
@@ -82,6 +84,7 @@ fn item(d: Document) -> PostItem {
     }
 }
 
+#[allow(clippy::too_many_arguments)]
 fn detail(
     d: Document,
     prev: Option<AdjacentPost>,
@@ -89,6 +92,8 @@ fn detail(
     related: Vec<AdjacentPost>,
     series_prev: Option<AdjacentPost>,
     series_next: Option<AdjacentPost>,
+    wiki_prev: Option<PostNavItem>,
+    wiki_next: Option<PostNavItem>,
 ) -> PostDetail {
     PostDetail {
         slug: d.slug.clone(),
@@ -105,6 +110,8 @@ fn detail(
         related: related.into_iter().map(PostNavItem::from).collect(),
         series_prev: series_prev.map(PostNavItem::from),
         series_next: series_next.map(PostNavItem::from),
+        wiki_prev,
+        wiki_next,
     }
 }
 
@@ -117,6 +124,11 @@ pub async fn list_projects(State(pool): State<PgPool>) -> Result<Json<Vec<PostIt
     let docs = content_repo(&pool)
         .list_published_by_kind("project")
         .await?;
+    Ok(Json(docs.into_iter().map(item).collect()))
+}
+
+pub async fn list_wiki(State(pool): State<PgPool>) -> Result<Json<Vec<PostItem>>, ApiError> {
+    let docs = content_repo(&pool).list_published_by_kind("wiki").await?;
     Ok(Json(docs.into_iter().map(item).collect()))
 }
 
@@ -161,7 +173,67 @@ async fn assemble_detail(pool: &PgPool, doc: Document) -> Result<PostDetail, Api
     } else {
         (vec![], None, None)
     };
-    Ok(detail(doc, prev, next, related, series_prev, series_next))
+    let (wiki_prev, wiki_next) = if doc.kind == crate::domain::Kind::Wiki {
+        wiki_neighbors(pool, &doc).await?
+    } else {
+        (None, None)
+    };
+    Ok(detail(
+        doc,
+        prev,
+        next,
+        related,
+        series_prev,
+        series_next,
+        wiki_prev,
+        wiki_next,
+    ))
+}
+
+/// Book-wide prev/next in depth-first reading order. Unlike series' flat
+/// `part` comparison, DFS order isn't a sortable SQL column, so this fetches
+/// the whole book flat (one non-recursive query) and walks the tree in
+/// process — the codebase has no recursive CTEs, and a book's chapter count
+/// is small enough that this is simpler than one.
+async fn wiki_neighbors(
+    pool: &PgPool,
+    doc: &Document,
+) -> Result<(Option<PostNavItem>, Option<PostNavItem>), ApiError> {
+    let Some(book) = doc
+        .metadata
+        .get("wiki")
+        .and_then(|w| w.get("book"))
+        .and_then(|b| b.as_str())
+    else {
+        return Ok((None, None));
+    };
+    let rows = repo::list_book_flat(pool, book).await?;
+    let wiki_rows: Vec<crate::domain::WikiRow> = rows
+        .into_iter()
+        .map(|r| crate::domain::WikiRow {
+            slug: r.slug,
+            title: r.title,
+            parent: r.parent,
+            order: r.order,
+        })
+        .collect();
+    let tree = crate::domain::build_tree(wiki_rows);
+    let flat = crate::domain::dfs_flatten(&tree);
+    let Some(idx) = flat.iter().position(|n| n.slug == doc.slug) else {
+        return Ok((None, None));
+    };
+    let prev = idx
+        .checked_sub(1)
+        .and_then(|i| flat.get(i))
+        .map(|n| PostNavItem {
+            slug: n.slug.clone(),
+            title: n.title.clone(),
+        });
+    let next = flat.get(idx + 1).map(|n| PostNavItem {
+        slug: n.slug.clone(),
+        title: n.title.clone(),
+    });
+    Ok((prev, next))
 }
 
 #[derive(Deserialize)]

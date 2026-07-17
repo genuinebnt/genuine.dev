@@ -6,6 +6,39 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-17 — Nested wiki/book chapters (`Kind::Wiki`) [`feat/wiki-books`]
+
+ADR-024: GitBook-style docs for security-research notes — a book of nested
+chapters with a persistent tree sidebar and whole-book prev/next, distinct
+from the existing flat/single-level series feature.
+
+- **Backend**: new `Kind::Wiki`; tree placement lives in
+  `metadata.wiki = {book, parent, order}` (mirrors series' `{name, part}`
+  one level deeper — `parent` is another chapter's slug, arbitrary nesting
+  depth needs zero future migration). `repo::set_book_order` (one atomic
+  `jsonb_to_recordset` update) and `repo::list_book_flat` (one flat query);
+  `domain::wiki::{build_tree, dfs_flatten}` walks the tree in Rust — no
+  recursive SQL. `POST /admin/wiki/reorder`, `GET /wiki`, `GET /wiki/{slug}`;
+  `wiki_prev`/`wiki_next` (whole-book DFS order) on `PostDetail`. Migration
+  `0011` adds a supporting expression index only, no new table.
+- **Frontend**: `/wiki/[book]` (book landing = the root chapter's own body)
+  and `/wiki/[book]/[slug]` (chapter view) — both resolve by the document's
+  own globally-unique `slug`, no ancestor-path validation (scope cut: a
+  mismatched URL is cosmetically odd, never wrong content). `DocArticle`
+  gained a `wikiBook` prop swapping the per-doc h2/h3 TOC for a
+  `WikiSidebar` tree when `doc.kind === "wiki"`, and prev/next reroutes to
+  `wiki_prev`/`wiki_next` within the book.
+- **Admin**: `/admin/wiki` — a tree editor with ▲▼ (reorder) and ⇤⇥
+  (indent/outdent) buttons, not drag-and-drop (same call `ListEditor` made
+  for `:::diagram-sequence` steps — a tree move is order *and* depth at
+  once). Depth capped at 2 admin-editable levels (`MAX_DEPTH = 1`); the data
+  model itself has no such limit. `EditorMetaTab` gained a book/parent
+  picker for initial placement on save (refined via drag-free reorder
+  after).
+- **Scope cuts**: no canonical-path redirect, no drag-to-nest, no
+  search-within-book (existing FTS already covers wiki chapters), no
+  versioning beyond the existing `document_revisions` snapshot-per-save.
+
 ## 2026-07-12 — Observability: structured logs, request correlation, Prometheus, OpenTelemetry [`master`]
 
 Phase 7 (ROADMAP), ADR-023: `tracing` already existed but nothing exported or

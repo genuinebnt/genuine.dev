@@ -142,7 +142,7 @@ erDiagram
     documents {
         uuid id PK
         text slug UK
-        text kind "post | project | page"
+        text kind "post | project | page | wiki"
         text title
         text summary
         text body_markdown
@@ -269,6 +269,20 @@ palettes), and `topic_colors` (per-topic accent overrides/additions) (migration
 `0010`). Further post-MVP tables (`link_previews`, …) attach without reshaping
 the above — see ROADMAP §4/§11.
 
+`Kind::Wiki` documents (nested GitBook-style books, e.g. security-research
+notes) carry their tree placement in `metadata.wiki = {book, parent, order}`
+— `book`/`parent` are slugs of other documents (`parent: null` marks a book
+root; a root's own `book` equals its own slug), `order` is 1-based among
+siblings sharing the same `parent`. No separate table and no recursive
+query: nesting depth is just how long the `parent` chain runs, and both the
+reorder write (`repo::set_book_order`, one atomic `jsonb_to_recordset`
+update) and the whole-book read (`repo::list_book_flat`, one flat query)
+stay non-recursive — the tree itself is built and walked in Rust
+(`domain::wiki`) over the small in-memory row set a book returns. This
+mirrors `metadata.series = {name, part}`'s proven jsonb-first pattern one
+level deeper (migration `0011` only adds a supporting expression index, not
+a new table).
+
 ---
 
 ## 5. Decision log (ADRs)
@@ -277,6 +291,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 024 | 2026-07-17 | **Nested wiki/book chapters (`Kind::Wiki`) via a `parent`-slug pointer chain in `metadata.wiki`, not a new table** | ✅ | GitBook-style docs (e.g. security-research notes) need arbitrary-depth chapter trees with a persistent tree sidebar, not flat/single-level like series. Mirrors series' proven `{name, part}` jsonb-first pattern one level deeper: `{book, parent, order}`, where `parent` is another chapter's slug (`null` = book root) — nesting depth is just how long that chain runs, so going deeper later needs zero migration, only a v1 admin-UI depth cap (`MAX_DEPTH = 1`, i.e. chapter → sub-chapter). Reorder (`repo::set_book_order`) stays one atomic statement like `set_series_order`, but uses `jsonb_to_recordset` instead of parallel `UNNEST` arrays since `parent` is nullable per-row. Whole-book prev/next and the admin tree editor both fetch one flat, non-recursive query and walk it in-process (`domain::wiki::{build_tree, dfs_flatten}` / `lib/adminWiki.ts`) rather than introduce this codebase's first recursive CTE. Admin reordering is button-driven (▲▼ move, ⇤⇥ indent/outdent), following the precedent `ListEditor` set for `:::diagram-sequence` steps, not drag-and-drop — a tree move is order *and* depth at once, one level harder than the `@dnd-kit` 1-D series board already in use. |
 | 023 | 2026-07-12 | **Observability (Phase 7): JSON logs in release, per-request correlation id, `/metrics` (Prometheus), OpenTelemetry traces over OTLP/gRPC — all env-gated, no infra required to run** | ✅ | `tracing` already existed but nothing exported it. `telemetry::init` now emits JSON in release (dev keeps ANSI pretty-print); every request gets an `x-request-id` (respecting one set upstream) attached to its span and echoed on the response; `axum-prometheus` exposes request count/latency/in-flight at `/metrics`, deliberately left out of Caddy's public routes and out of the visitor-analytics capture middleware (see §1, §13); `OTEL_EXPORTER_OTLP_ENDPOINT` turns on span export via the async `tonic` transport (not the blocking-reqwest default) — unset, it's a true no-op. `login`/`save`/`render` are `#[tracing::instrument]`ed as the first use-case-level spans. Kept deliberately separate from the Postgres-backed visitor analytics (`request_logs`/`page_views` → `AnalyticsDashboard.tsx`): different retention (durable BI vs. ephemeral debug traces) and different privacy posture. |
 | 022 | 2026-07-12 | **Codebase audit: security hardening, error-handling, dependency/CI hygiene** — release-mode `JWT_SECRET` guard, origin-scoped CORS, `/uploads` CSP sandbox headers; replaced silent `unwrap_or_default()` error-swallowing with logged fallbacks across `theme.rs`/`subscribers.rs`/`feeds.rs`/`repo.rs`; deduped hex-color validation; Node 24 + eslint/tsconfig bumps; fixed the `deploy.yml` trigger (`main`→`master`, never fired); added `LICENSE`, `dependabot.yml`, this README | ✅ | A pass explicitly scoped to quick, verifiable fixes — not the deeper hexagonal refactor tracked in ROADMAP §13's "Known gap" section, which needs a dedicated pass. |
 | 021 | 2026-07-12 | **Topic colors are a fixed hex per topic, not derived from the active theme** | ✅ | A topic's color is its identity — how a reader recognises "this is a security post" across every list/badge — so it must stay constant across themes. Three curated topics previously borrowed theme accent vars (`var(--acc)`/`var(--blue)`/`var(--purple)`), so the same topic rendered differently depending on the active palette; unified onto the `$topics` SCSS map's hex values everywhere (`lib/topic.ts`, `.t-*` classes, admin settings page). |

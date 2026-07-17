@@ -42,6 +42,12 @@ export type MetaTabProps = {
   setSeriesName: (v: string) => void;
   seriesPart: string;
   setSeriesPart: (v: string) => void;
+  wikiBook: string;
+  setWikiBook: (v: string) => void;
+  wikiParent: string;
+  setWikiParent: (v: string) => void;
+  knownWikiBooks: { slug: string; title: string }[];
+  knownWikiChapters: { slug: string; title: string }[];
   ctfEvent: string;
   setCtfEvent: (v: string) => void;
   ctfCategory: string;
@@ -95,6 +101,12 @@ export default function EditorMetaTab({
   setSeriesName,
   seriesPart,
   setSeriesPart,
+  wikiBook,
+  setWikiBook,
+  wikiParent,
+  setWikiParent,
+  knownWikiBooks,
+  knownWikiChapters,
   ctfEvent,
   setCtfEvent,
   ctfCategory,
@@ -188,6 +200,7 @@ export default function EditorMetaTab({
               <option value="post">post</option>
               <option value="project">project</option>
               <option value="page">page</option>
+              <option value="wiki">wiki</option>
             </select>
           </div>
           <div className="meta-field" style={{ flex: 1 }}>
@@ -324,6 +337,51 @@ export default function EditorMetaTab({
             )}
           </div>
         )}
+      </div>
+      )}
+
+      {kind === "wiki" && (
+      <div className="sb-section">
+        <div className="sb-h">wiki placement</div>
+        <div className="mf-label">book</div>
+        <input
+          className="mf-input"
+          placeholder="Existing book, or leave empty to make this the book root"
+          value={wikiBook}
+          list="known-wiki-books"
+          onChange={(e) => {
+            // A parent chapter only makes sense within the book it was picked
+            // from — carrying it over silently when the book changes would
+            // save a "parent" that's really in some other, now-abandoned book.
+            setWikiBook(e.target.value);
+            setWikiParent("");
+          }}
+        />
+        <datalist id="known-wiki-books">
+          {knownWikiBooks.map((b) => (
+            <option key={b.slug} value={b.slug}>{b.title}</option>
+          ))}
+        </datalist>
+        {wikiBook.trim() && (
+          <>
+            <div className="mf-label" style={{ marginTop: "8px" }}>parent chapter</div>
+            <select
+              className="mf-input"
+              value={wikiParent}
+              onChange={(e) => setWikiParent(e.target.value)}
+            >
+              <option value="">— top level —</option>
+              {knownWikiChapters.map((c) => (
+                <option key={c.slug} value={c.slug}>{c.title}</option>
+              ))}
+            </select>
+          </>
+        )}
+        <div className="slug-preview">
+          {wikiBook.trim()
+            ? "Order within the book is set on the Wiki admin page after saving."
+            : "Empty book field makes this document the root of a new book (its own slug becomes the book id)."}
+        </div>
       </div>
       )}
 

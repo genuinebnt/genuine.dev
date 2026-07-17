@@ -2119,6 +2119,19 @@ a.wri-post-row { display: flex; }
 // ── post detail — TOC rail + article fills remaining panel width (mockup) ─────
 .post-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
 .toc-col { border-right: 1px solid color-mix(in srgb, var(--border) 65%, transparent); background: transparent; padding: var(--panel-rail-pad); overflow-y: auto; min-height: 0; }
+// Public pages (unlike the admin panel shell) have no height-bounded ancestor,
+// so `.post-shell`'s `overflow: hidden` never actually clips anything — the
+// whole page just scrolls as one flow. A per-doc TOC is fine scrolling away
+// with the article, but the wiki book tree is navigation the reader wants to
+// keep reaching — override to a real `position: sticky` sidebar for it only.
+.post-shell:has(.wiki-tree) { overflow: visible; height: auto; }
+.toc-col:has(.wiki-tree) {
+  position: sticky;
+  top: 20px;
+  align-self: start;
+  max-height: calc(100vh - 40px);
+  overflow-y: auto;
+}
 .toc-head { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--faint); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 14px; }
 .toc-link { display: block; font-size: var(--panel-rail-link); color: var(--muted); padding: 5px 0 5px 10px; border-left: 2px solid var(--border); margin-bottom: 1px; cursor: pointer; text-decoration: none; transition: color 0.12s, border-color 0.12s; }
 .toc-link:hover { color: var(--text); border-left-color: var(--border2); }
@@ -2135,6 +2148,35 @@ a.wri-post-row { display: flex; }
 .toc-kv-val { font-family: var(--mono); font-size: var(--panel-rail-label); color: var(--text); }
 .toc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .toc-tag { font-family: var(--mono); font-size: var(--panel-rail-meta); padding: 2px 7px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border); color: var(--faint); }
+
+// Wiki book sidebar — sits inside the same .toc-col scaffolding as the
+// per-doc TOC above; only the content differs (a cross-document tree
+// instead of in-page headings).
+.wiki-tree-nav { display: flex; flex-direction: column; }
+.wiki-tree-node { display: flex; flex-direction: column; }
+.wiki-tree-row { display: flex; align-items: center; gap: 2px; }
+.wiki-tree-toggle {
+  flex: none; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
+  background: none; border: none; color: var(--faint); font-size: 9px; cursor: pointer; padding: 0;
+  transform: rotate(0deg);
+  transition: transform var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out);
+}
+.wiki-tree-toggle.open { transform: rotate(90deg); }
+.wiki-tree-toggle:hover { color: var(--text); }
+.wiki-tree-toggle-spacer { cursor: default; }
+.wiki-tree-link { display: block; flex: 1; font-size: var(--panel-rail-link); color: var(--muted); padding: 5px 0; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 0.12s; }
+.wiki-tree-link:hover { color: var(--text); }
+.wiki-tree-link.cur { color: var(--acc); font-weight: 500; }
+// Grid-rows trick animates from/to `auto` height without JS measuring the
+// content — `0fr` collapses it, `1fr` reveals exactly its natural height.
+.wiki-tree-children-wrap {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur-2) var(--ease-out);
+}
+.wiki-tree-children-wrap.open { grid-template-rows: 1fr; }
+.wiki-tree-children { min-height: 0; overflow: hidden; display: flex; flex-direction: column; margin-left: 16px; border-left: 1px solid var(--border); padding-left: 4px; }
+
 .article-col { padding: 24px 28px 40px; min-width: 0; overflow-y: auto; }
 .art-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--acc); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 10px; }
 .art-h1 {
@@ -4364,6 +4406,34 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 // Dashed highlight while a drag hovers over this column, including empty ones.
 .series-mod-drop-zone { border-color: var(--acc-border); box-shadow: 0 0 0 1px var(--acc-border) inset; }
 .series-mod-error { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; }
+
+/* ── Admin: wiki book tree management ──────────────────────────────────────── */
+// Separate family from .series-mod-* (not an extension of it) — depth needs
+// per-node indent, which the flat series list never needed.
+.wiki-mod-list { display: flex; flex-direction: column; gap: 10px; }
+.wiki-mod { border: 1px solid var(--border); border-left: 3px solid var(--acc); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.wiki-mod-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.wiki-mod-name { font-size: 13px; color: var(--text); font-weight: 500; }
+.wiki-mod-count { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.wiki-mod-tree { display: flex; flex-direction: column; padding: 4px 0; }
+.wiki-mod-node { display: flex; flex-direction: column; }
+.wiki-mod-children { display: flex; flex-direction: column; }
+.wiki-mod-row { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px calc(14px + var(--depth, 0) * 22px); border-bottom: 1px solid var(--border); }
+.wiki-mod-node:last-child > .wiki-mod-row { border-bottom: none; }
+.wiki-mod-row:hover { background: var(--surface2); }
+.wiki-mod-title { flex: 1; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wiki-mod-status { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 100px; text-transform: uppercase; letter-spacing: .05em; flex: none; }
+.wiki-mod-status.s-published { background: var(--green-bg); color: var(--green); }
+.wiki-mod-status.s-draft { background: var(--surface2); color: var(--faint); }
+.wiki-mod-status.s-scheduled { background: var(--blue-bg); color: var(--blue); }
+.wiki-mod-spacer { flex: 1; }
+.wiki-mod-controls { display: flex; align-items: center; gap: 4px; flex: none; }
+.wiki-mod-btn { font-family: var(--mono); font-size: 11px; color: var(--faint); background: none; border: 1px solid var(--border2); border-radius: var(--radius); width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.wiki-mod-btn:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
+.wiki-mod-btn:disabled { opacity: 0.3; cursor: default; }
+.wiki-mod-edit { font-family: var(--mono); font-size: 10px; color: var(--faint); text-decoration: none; border: 1px solid var(--border2); border-radius: 100px; padding: 2px 8px; flex: none; margin-left: 4px; }
+.wiki-mod-edit:hover { color: var(--acc); border-color: var(--acc-border); }
+.wiki-mod-empty { padding: 14px; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
 
 /* ── Floating like ─────────────────────────────────────────────────────────── */
 /* Bottom-left FAB (the reading dial owns bottom-right). Heart fills + bursts on like. */

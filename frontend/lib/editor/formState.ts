@@ -6,7 +6,7 @@
  * so the status-bar unsaved indicator stays accurate.
  */
 import type { DocMetadata, EditDoc } from "../admin/types";
-import { postCtf } from "../metadata";
+import { docWiki, postCtf } from "../metadata";
 import {
   applyScheduledMetadata,
   clearScheduledMetadata,
@@ -45,6 +45,8 @@ export type EditorFields = {
   topic: string;
   seriesName: string;
   seriesPart: string;
+  wikiBook: string;
+  wikiParent: string;
   ctfEvent: string;
   ctfCategory: string;
   ctfDifficulty: string;
@@ -79,6 +81,8 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     topic: (md.topic as string | undefined) ?? "",
     seriesName: series?.name ?? "",
     seriesPart: String(series?.part ?? 1),
+    wikiBook: docWiki(md as Record<string, unknown>)?.book ?? "",
+    wikiParent: docWiki(md as Record<string, unknown>)?.parent ?? "",
     ctfEvent: ctf?.event ?? "",
     ctfCategory: ctf?.category ?? "",
     ctfDifficulty: ctf?.difficulty ?? "",
@@ -96,7 +100,8 @@ export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "featured" | "topic" | "seriesName" | "seriesPart" | "tags" | "tech" | "kind" | "scheduleAt"
+    | "featured" | "topic" | "seriesName" | "seriesPart" | "wikiBook" | "wikiParent"
+    | "tags" | "tech" | "kind" | "scheduleAt"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
   >,
@@ -108,6 +113,18 @@ export function buildDocMetadata(
   if (fields.seriesName.trim()) {
     next.series = { name: fields.seriesName.trim(), part: Number(fields.seriesPart) || 1 };
   } else delete next.series;
+
+  // The admin wiki-tree page (indent/outdent/reorder buttons) owns `order`
+  // going forward; this only sets an initial placement when a chapter is
+  // first assigned to a book — preserve whatever order it already had.
+  if (fields.kind === "wiki" && fields.wikiBook.trim()) {
+    const existingOrder = docWiki(base as Record<string, unknown>)?.order ?? 999;
+    next.wiki = {
+      book: fields.wikiBook.trim(),
+      parent: fields.wikiParent.trim() || null,
+      order: existingOrder,
+    };
+  } else delete next.wiki;
 
   // `postCtf` treats a block without both event and category as "not a write-up", so
   // don't persist a half-filled one — it would round-trip as an empty form anyway.
@@ -170,6 +187,8 @@ export function isEditorDirty(initial: EditDoc, current: EditorFields): boolean 
     current.topic !== baseline.topic ||
     current.seriesName !== baseline.seriesName ||
     current.seriesPart !== baseline.seriesPart ||
+    current.wikiBook !== baseline.wikiBook ||
+    current.wikiParent !== baseline.wikiParent ||
     current.scheduleAt !== baseline.scheduleAt ||
     current.metaDescription !== baseline.metaDescription ||
     current.ogImage !== baseline.ogImage ||

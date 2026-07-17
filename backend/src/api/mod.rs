@@ -51,6 +51,8 @@ fn api_routes() -> Router<AppState> {
         .route("/projects", get(content::list_projects))
         .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
+        .route("/wiki", get(content::list_wiki))
+        .route("/wiki/{slug}", get(content::get_doc))
         .route("/search", get(content::search))
         .route("/analytics/collect", post(analytics::collect))
         .route("/csp-report", post(feeds::csp_report))
@@ -62,6 +64,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))
         .route("/admin/series/reorder", post(admin::reorder_series))
+        .route("/admin/wiki/reorder", post(admin::reorder_book))
         .route("/admin/docs/{slug}/revisions", get(admin::list_revisions))
         .route(
             "/admin/docs/{slug}/revisions/{id}",

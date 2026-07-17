@@ -13,6 +13,7 @@ struct DueDraft {
     slug: String,
     kind: String,
     title: String,
+    wiki_book: Option<String>,
 }
 
 /// Runs on an interval until the process shuts down.
@@ -30,7 +31,7 @@ pub fn spawn_scheduled_publish_worker(pool: PgPool, hub: NotificationHub) {
 
 async fn publish_due_scheduled(pool: &PgPool, hub: &NotificationHub) -> Result<(), AppError> {
     let due = sqlx::query_as::<_, DueDraft>(
-        "select slug, kind, title from documents \
+        "select slug, kind, title, metadata->'wiki'->>'book' as wiki_book from documents \
          where status = 'draft' \
            and metadata ? 'scheduled_for' \
            and (metadata->>'scheduled_for')::timestamptz <= now()",
@@ -67,7 +68,7 @@ async fn publish_one(
         return Ok(());
     }
 
-    let href = public_href(&draft.kind, &draft.slug);
+    let href = public_href(&draft.kind, &draft.slug, draft.wiki_book.as_deref());
     insert_notification(
         pool,
         hub,
@@ -87,7 +88,7 @@ async fn publish_one(
     Ok(())
 }
 
-fn public_href(kind: &str, slug: &str) -> String {
+fn public_href(kind: &str, slug: &str, wiki_book: Option<&str>) -> String {
     match Kind::parse(kind) {
         Some(Kind::Post) => format!("/blog/{slug}"),
         Some(Kind::Project) => format!("/projects/{slug}"),
@@ -97,6 +98,7 @@ fn public_href(kind: &str, slug: &str) -> String {
             "uses" => "/uses".to_owned(),
             _ => format!("/{slug}"),
         },
+        Some(Kind::Wiki) => format!("/wiki/{}/{slug}", wiki_book.unwrap_or(slug)),
         None => format!("/admin/edit/{slug}"),
     }
 }
@@ -107,9 +109,17 @@ mod tests {
 
     #[test]
     fn public_href_by_kind() {
-        assert_eq!(public_href("post", "hello"), "/blog/hello");
-        assert_eq!(public_href("project", "notiq"), "/projects/notiq");
-        assert_eq!(public_href("page", "about"), "/about");
-        assert_eq!(public_href("page", "now"), "/now");
+        assert_eq!(public_href("post", "hello", None), "/blog/hello");
+        assert_eq!(public_href("project", "notiq", None), "/projects/notiq");
+        assert_eq!(public_href("page", "about", None), "/about");
+        assert_eq!(public_href("page", "now", None), "/now");
+    }
+
+    #[test]
+    fn public_href_wiki_uses_book_slug() {
+        assert_eq!(
+            public_href("wiki", "sqli-basics", Some("hacktricks-notes")),
+            "/wiki/hacktricks-notes/sqli-basics"
+        );
     }
 }

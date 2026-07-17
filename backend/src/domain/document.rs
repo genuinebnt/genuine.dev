@@ -7,6 +7,7 @@ pub enum Kind {
     Post,
     Project,
     Page,
+    Wiki,
 }
 
 impl Kind {
@@ -15,6 +16,7 @@ impl Kind {
             Kind::Post => "post",
             Kind::Project => "project",
             Kind::Page => "page",
+            Kind::Wiki => "wiki",
         }
     }
 
@@ -23,6 +25,7 @@ impl Kind {
             "post" => Some(Kind::Post),
             "project" => Some(Kind::Project),
             "page" => Some(Kind::Page),
+            "wiki" => Some(Kind::Wiki),
             _ => None,
         }
     }
@@ -65,7 +68,10 @@ pub struct Document {
     pub status: Status,
     pub cover_image: Option<String>,
     /// Freeform JSON bag for series membership (`{series:{name,part}}`),
-    /// featured flag (`{featured:true}`), tech stack, links, etc.
+    /// wiki/book placement (`{wiki:{book,parent,order}}` — `book`/`parent`
+    /// are slugs, `parent: null` marks a book root; nesting depth is just
+    /// how long the `parent` chain runs, no schema change needed to go
+    /// deeper), featured flag (`{featured:true}`), tech stack, links, etc.
     pub metadata: JsonValue,
     pub published_at: Option<OffsetDateTime>,
 }
