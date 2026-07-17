@@ -2,6 +2,12 @@
 -- configured globally, so a future embedding-provider/dimension change can't
 -- silently mix incompatible vectors in one similarity search — the retrieval
 -- query filters on the currently-configured model.
+--
+-- Dimension is fixed at 1024, not the more common 1536: Voyage AI's Matryoshka
+-- models only accept a discrete output_dimension of {256, 512, 1024, 2048},
+-- not an arbitrary value, while OpenAI's `text-embedding-3-*` models can
+-- truncate to any dimension up to their native size — so 1024 is the largest
+-- value both configurable embedding providers can actually produce.
 
 create extension if not exists vector;
 
@@ -10,7 +16,7 @@ create table document_embeddings (
     document_id  uuid not null references documents (id) on delete cascade,
     chunk_index  int not null,
     chunk_text   text not null,
-    embedding    vector(1536) not null,
+    embedding    vector(1024) not null,
     model        text not null,
     created_at   timestamptz not null default now()
 );
