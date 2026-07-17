@@ -1,6 +1,7 @@
 //! HTTP/JSON API (inbound adapter) — maps requests to the application layer.
 
 mod admin;
+mod ai;
 mod analytics;
 pub mod auth;
 mod content;
@@ -62,6 +63,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs", get(admin::list).post(admin::save))
         .route("/admin/preview", post(admin::preview))
         .route("/admin/grammar-check", post(grammar::check))
+        .route(
+            "/admin/ai/settings",
+            get(ai::get_settings).put(ai::put_settings),
+        )
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))

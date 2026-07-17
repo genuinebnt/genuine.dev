@@ -14,6 +14,9 @@ pub enum ApiError {
     Unauthorized,
     BadRequest(String),
     TooManyRequests,
+    /// An upstream `AiProvider` call failed. Distinct from `Internal` so the
+    /// admin UI can show "the AI provider failed" rather than a generic error.
+    AiProvider(String),
     Internal,
 }
 
@@ -27,6 +30,7 @@ impl IntoResponse for ApiError {
                 StatusCode::TOO_MANY_REQUESTS,
                 "too many requests — slow down".to_owned(),
             ),
+            ApiError::AiProvider(m) => (StatusCode::BAD_GATEWAY, m),
             ApiError::Internal => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal error".to_owned(),
@@ -42,6 +46,10 @@ impl From<AppError> for ApiError {
             // A rejected input is the caller's fault: answer 4xx and don't log it as
             // an internal error.
             AppError::Validation(message) => ApiError::BadRequest(message),
+            AppError::Ai(message) => {
+                tracing::warn!(error = %message, "AI provider call failed");
+                ApiError::AiProvider(message)
+            }
             _ => {
                 tracing::error!(error = %err, "internal error");
                 ApiError::Internal

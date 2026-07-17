@@ -1069,6 +1069,8 @@ body.nav-sheet-open { overflow: hidden; }
   letter-spacing: .1em;
 }
 .settings-field .mf-input { width: 100%; }
+.ts-error { font-family: var(--mono); font-size: 11px; color: var(--red, #ef4444); margin-bottom: 10px; }
+.ts-saved-note { font-family: var(--mono); font-size: 11px; color: var(--green, #4ade80); margin-left: 10px; }
 
 .nav-tray-theme {
   .tp-sw,

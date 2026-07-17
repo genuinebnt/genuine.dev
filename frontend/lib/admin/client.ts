@@ -73,6 +73,32 @@ export async function adminGrammarCheck(text: string): Promise<GrammarIssue[]> {
   return res.json();
 }
 
+export type AiProviderKind = "anthropic" | "openai" | "openai-compatible";
+
+/** What `GET` returns — the key is masked (`"sk-...ab12"`), never the real value. */
+export interface AiSettingsView {
+  provider: AiProviderKind;
+  model: string;
+  api_key_masked: string | null;
+  base_url: string | null;
+}
+
+/** What `PUT` sends. `api_key: undefined` leaves the stored key untouched;
+ *  `""` clears it; a non-empty string sets it — the settings form never has to
+ *  round-trip the masked display value as if it were a real key. */
+export interface AiSettingsUpdate {
+  provider: AiProviderKind;
+  model: string;
+  api_key?: string;
+  base_url?: string | null;
+}
+
+export const adminGetAiSettings = async (): Promise<AiSettingsView> =>
+  (await authed("/api/admin/ai/settings")).json();
+
+export const adminPutAiSettings = (settings: AiSettingsUpdate) =>
+  authed("/api/admin/ai/settings", { method: "PUT", body: JSON.stringify(settings) });
+
 export const adminDelete = (slug: string) =>
   authed(`/api/admin/docs/${slug}`, { method: "DELETE" });
 

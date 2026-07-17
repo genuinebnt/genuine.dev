@@ -19,6 +19,12 @@ pub enum AppError {
     #[error("mail error: {0}")]
     Mail(String),
 
+    /// An `AiProvider` call failed — bad/missing key, network failure, or a
+    /// response shape the client didn't expect. Not the caller's fault, so it
+    /// maps to a distinct status at the web edge rather than a generic 500.
+    #[error("AI provider error: {0}")]
+    Ai(String),
+
     /// Caller-supplied input the domain rejects. Maps to 4xx at the web edge, never 500.
     #[error("invalid input: {0}")]
     Validation(String),

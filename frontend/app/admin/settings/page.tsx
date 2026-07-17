@@ -34,6 +34,12 @@ const SECTIONS = [
     title: "Analytics",
     description: "First-party traffic dashboard — requests, top content, sources, devices, logs.",
   },
+  {
+    href: "/admin/settings/ai",
+    icon: "✦",
+    title: "AI",
+    description: "Provider, model, and API key for the editor's AI features.",
+  },
 ] as const;
 
 const TZ_OPTIONS = [
