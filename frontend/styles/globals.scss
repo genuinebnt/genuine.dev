@@ -297,7 +297,11 @@ main.shell { width: 100%; padding: 0 var(--gutter); }
 // Vertical rhythm only — never use padding shorthand here; it would zero out `.shell` gutters.
 // Grow the main content area so short pages still push the footer to the viewport bottom
 // (body is a min-height:100dvh flex column; main + footer are its flex children).
-.page { padding-block: 40px 48px; flex: 1 0 auto; }
+// `main.page`, not bare `.page`: `main.shell`'s `padding: 0 var(--gutter)`
+// shorthand above has higher specificity (element+class beats class-only) —
+// a bare `.page` selector here silently loses padding-block to it regardless
+// of source order, zeroing out the page's vertical rhythm.
+main.page { padding-block: 40px 48px; flex: 1 0 auto; }
 
 // The nav keeps square edges, so it takes the material but not the full border/shadow.
 // macOS's own menu bar uses this same asymmetry: a soft shadow separates it from light
@@ -4024,7 +4028,7 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
   main.shell { padding: 0 var(--gutter); }
   // Mobile nav lives entirely in the burger sheet — no wrapped second row.
   .nav-inner { padding: 10px var(--nav-gutter); flex-wrap: nowrap; gap: 10px; overflow-x: visible; }
-  .page { padding-block: 32px 44px; }
+  main.page { padding-block: 32px 44px; }
   .footer-inner { padding-left: var(--gutter); padding-right: var(--gutter); }
   .footer-news { flex-direction: column; align-items: stretch; }
   // `.subscribe` sets `flex: 1 1 240px` for the desktop row. Once `.footer-news`

@@ -5,14 +5,17 @@
 pub mod chunking;
 pub mod embeddings;
 pub mod pipeline;
+pub mod tools;
 
 use rig_core::client::CompletionClient;
 use rig_core::completion::{Message, Prompt, PromptError};
 use rig_core::providers::{anthropic, openai};
+use sqlx::PgPool;
 
-use crate::app::ports::{AiOutcome, AiRequest, Role};
+use crate::app::ports::{AiRequest, Role};
 use crate::domain::{AiProviderKind, AiSettings};
 use crate::error::AppError;
+use tools::{ListRecentPostsTool, SearchPostsTool};
 
 /// Resolves the API key actually used for a live request. An env var
 /// (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`), if set, always wins over whatever's
@@ -70,17 +73,14 @@ fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
     }
 }
 
-/// Runs one completion against the configured provider. `tools` is always
-/// empty today (see `ports::ToolDefinition`'s doc comment) so every call here
-/// only ever produces `AiOutcome::Text` — a tool-call outcome has no live
-/// caller yet.
-pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<AiOutcome, AppError> {
+/// Runs one completion against the configured provider.
+pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<String, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
     let max_tokens = u64::from(req.max_tokens);
     let (preamble, history, prompt) = split_request(req);
 
-    let text = match settings.provider {
+    match settings.provider {
         AiProviderKind::Anthropic => {
             let client = anthropic::Client::builder()
                 .api_key(api_key)
@@ -95,7 +95,7 @@ pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<AiOutcome
                 .prompt(prompt)
                 .history(history)
                 .await
-                .map_err(|e| map_prompt_error("anthropic", e))?
+                .map_err(|e| map_prompt_error("anthropic", e))
         }
         AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
             let mut builder = openai::Client::builder().api_key(api_key);
@@ -116,11 +116,75 @@ pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<AiOutcome
                 .prompt(prompt)
                 .history(history)
                 .await
-                .map_err(|e| map_prompt_error("openai", e))?
+                .map_err(|e| map_prompt_error("openai", e))
         }
-    };
+    }
+}
 
-    Ok(AiOutcome::Text(text))
+/// Like [`complete`], but attaches `list_recent_posts`/`search_posts` tools
+/// (see `tools.rs`) so the model can answer questions retrieval structurally
+/// can't — recency, exact-match lookups. Only Cmd+K chat uses this; `suggest`
+/// and other single-shot editor actions have no use for tool access and stay
+/// on the plain `complete` path. `max_turns(4)` allows a tool call plus a
+/// follow-up call that uses the result, plus headroom for the model calling
+/// both tools in the same turn.
+pub async fn chat_complete_with_tools(
+    settings: &AiSettings,
+    pool: &PgPool,
+    req: AiRequest,
+) -> Result<String, AppError> {
+    let api_key = resolve_api_key(settings)
+        .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
+    let max_tokens = u64::from(req.max_tokens);
+    let (preamble, history, prompt) = split_request(req);
+    let list_recent = ListRecentPostsTool::new(pool.clone());
+    let search = SearchPostsTool::new(pool.clone());
+
+    match settings.provider {
+        AiProviderKind::Anthropic => {
+            let client = anthropic::Client::builder()
+                .api_key(api_key)
+                .build()
+                .map_err(|e| AppError::Ai(format!("anthropic client build failed: {e}")))?;
+            let agent = client
+                .agent(settings.model.clone())
+                .preamble(&preamble)
+                .max_tokens(max_tokens)
+                .tool(list_recent)
+                .tool(search)
+                .build();
+            agent
+                .prompt(prompt)
+                .history(history)
+                .max_turns(4)
+                .await
+                .map_err(|e| map_prompt_error("anthropic", e))
+        }
+        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
+            let mut builder = openai::Client::builder().api_key(api_key);
+            if settings.provider == AiProviderKind::OpenAiCompatible
+                && let Some(base_url) = settings.base_url.as_deref()
+            {
+                builder = builder.base_url(base_url);
+            }
+            let client = builder
+                .build()
+                .map_err(|e| AppError::Ai(format!("openai client build failed: {e}")))?;
+            let agent = client
+                .agent(settings.model.clone())
+                .preamble(&preamble)
+                .max_tokens(max_tokens)
+                .tool(list_recent)
+                .tool(search)
+                .build();
+            agent
+                .prompt(prompt)
+                .history(history)
+                .max_turns(4)
+                .await
+                .map_err(|e| map_prompt_error("openai", e))
+        }
+    }
 }
 
 #[cfg(test)]
@@ -184,7 +248,6 @@ mod tests {
                 },
             ],
             max_tokens: 100,
-            tools: Vec::new(),
         };
 
         let (preamble, history, prompt) = split_request(req);

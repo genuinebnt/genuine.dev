@@ -57,45 +57,10 @@ pub struct AiMessage {
     pub content: String,
 }
 
-/// A tool an `AiProvider` may call. Always empty until a future MCP phase —
-/// the field exists now so `complete`'s signature never has to change to add
-/// tool-calling later; every call site today just leaves this `Vec::new()`.
-#[derive(Debug, Clone)]
-pub struct ToolDefinition {
-    pub name: String,
-    pub description: String,
-    pub input_schema: serde_json::Value,
-}
-
 #[derive(Debug, Clone)]
 pub struct AiRequest {
     pub messages: Vec<AiMessage>,
     pub max_tokens: u32,
-    pub tools: Vec<ToolDefinition>,
-}
-
-/// What an `AiProvider` call produced. `ToolCall` has no real caller yet (see
-/// `ToolDefinition`) but exists in the shape now so adding one later is
-/// additive rather than a breaking change to every Phase 3-5 call site.
-#[derive(Debug, Clone)]
-pub enum AiOutcome {
-    Text(String),
-    ToolCall {
-        name: String,
-        input: serde_json::Value,
-        call_id: String,
-    },
-}
-
-/// A swappable AI backend (Anthropic, OpenAI, an OpenAI-compatible self-hosted
-/// model). Not stored as `dyn AiProvider` in `AppState`: `complete` is `async fn`
-/// in a trait, which isn't object-safe on stable Rust without boxing every
-/// future, and the provider to use is chosen per-request from stored settings
-/// rather than fixed at startup — see `infra::ai::complete`, which matches on
-/// the configured provider kind instead.
-#[allow(async_fn_in_trait)]
-pub trait AiProvider: Send + Sync {
-    async fn complete(&self, req: AiRequest) -> Result<AiOutcome, AppError>;
 }
 
 /// Turns text into vectors for similarity search (RAG). Independent of

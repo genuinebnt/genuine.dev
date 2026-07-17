@@ -12,9 +12,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{
-    AiMessage, AiOutcome, AiRequest, ContentRepository, EmbeddingProvider, Role,
-};
+use crate::app::ports::{AiMessage, AiRequest, ContentRepository, EmbeddingProvider, Role};
 use crate::domain::{
     AiProviderKind, AiSettings, AiSettingsView, EmbeddingProviderKind, EmbeddingSettings,
     EmbeddingSettingsView,
@@ -422,15 +420,10 @@ pub async fn suggest(
             },
         ],
         max_tokens,
-        tools: Vec::new(),
     };
 
-    match ai::complete(&settings, ai_req).await? {
-        AiOutcome::Text(suggestion) => Ok(Json(SuggestOut { suggestion })),
-        AiOutcome::ToolCall { .. } => Err(ApiError::AiProvider(
-            "the AI provider returned a tool call, which this endpoint doesn't support".to_owned(),
-        )),
-    }
+    let suggestion = ai::complete(&settings, ai_req).await?;
+    Ok(Json(SuggestOut { suggestion }))
 }
 
 // ── Cmd+K AI chat (persistent conversations) ────────────────────────────────
@@ -677,24 +670,15 @@ async fn run_chat_turn(
         content: m.content,
     }));
 
-    let outcome = ai::complete(
+    let reply = ai::chat_complete_with_tools(
         &settings,
+        pool,
         AiRequest {
             messages,
             max_tokens: CHAT_MAX_TOKENS,
-            tools: Vec::new(),
         },
     )
     .await?;
-
-    let reply = match outcome {
-        AiOutcome::Text(text) => text,
-        AiOutcome::ToolCall { .. } => {
-            return Err(ApiError::AiProvider(
-                "the AI provider returned a tool call, which chat doesn't support yet".to_owned(),
-            ));
-        }
-    };
 
     ai_chat::append_message(
         pool,
