@@ -2,6 +2,10 @@
 //! supersedes the earlier hand-written per-provider HTTP clients now that a
 //! mature Rust-native framework covers the same ground plus RAG for free).
 
+pub mod chunking;
+pub mod embeddings;
+pub mod pipeline;
+
 use rig_core::client::CompletionClient;
 use rig_core::completion::{Message, Prompt, PromptError};
 use rig_core::providers::{anthropic, openai};

@@ -20,6 +20,40 @@ use crate::infra::repo::{self, PgContentRepository};
 
 const KEY: &str = "ai_settings";
 
+#[derive(Serialize)]
+pub struct ReindexOut {
+    documents: usize,
+    failed: usize,
+}
+
+/// Re-chunks and re-embeds every document — needed once, for content that
+/// existed before RAG shipped (afterwards, `admin::save`'s own hook keeps
+/// each document's embeddings current as it's edited). Synchronous, not
+/// fire-and-forget: unlike a single save, the caller here is explicitly
+/// waiting to know it finished and how many documents failed.
+pub async fn reindex(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<ReindexOut>, ApiError> {
+    let settings = ai::embeddings::load_settings(&pool).await;
+    let docs = PgContentRepository::new(pool.clone()).list_all().await?;
+
+    let mut failed = 0;
+    for doc in &docs {
+        if let Err(err) =
+            ai::pipeline::reembed_document(&pool, &settings, doc.id, &doc.body_markdown).await
+        {
+            tracing::warn!(document_id = %doc.id, error = %err, "reindex: failed to embed document");
+            failed += 1;
+        }
+    }
+
+    Ok(Json(ReindexOut {
+        documents: docs.len(),
+        failed,
+    }))
+}
+
 async fn load(pool: &PgPool) -> Result<AiSettings, ApiError> {
     let Some(value) = repo::get_setting(pool, KEY).await? else {
         return Ok(AiSettings::default_unconfigured());

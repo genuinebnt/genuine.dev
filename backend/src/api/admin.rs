@@ -168,6 +168,26 @@ pub async fn save(
 
     PgContentRepository::new(pool.clone()).upsert(&doc).await?;
 
+    // Fire-and-forget: a stale/missing embedding degrades retrieval, it
+    // doesn't corrupt anything, so re-embedding doesn't need to block the
+    // save response or be transactional with it.
+    let embed_pool = pool.clone();
+    let embed_doc_id = doc.id;
+    let embed_body = doc.body_markdown.clone();
+    tokio::spawn(async move {
+        let settings = crate::infra::ai::embeddings::load_settings(&embed_pool).await;
+        if let Err(err) = crate::infra::ai::pipeline::reembed_document(
+            &embed_pool,
+            &settings,
+            embed_doc_id,
+            &embed_body,
+        )
+        .await
+        {
+            tracing::debug!(document_id = %embed_doc_id, error = %err, "re-embedding failed");
+        }
+    });
+
     // Snapshot the saved state into the revision history. A revision failing to
     // write must not fail the save itself.
     let snapshot = repo::RevisionSnapshot {

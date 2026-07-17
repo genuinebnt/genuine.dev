@@ -68,6 +68,7 @@ fn api_routes() -> Router<AppState> {
             get(ai::get_settings).put(ai::put_settings),
         )
         .route("/admin/ai/suggest", post(ai::suggest))
+        .route("/admin/ai/reindex", post(ai::reindex))
         .route(
             "/admin/ai/conversations",
             get(ai::list_conversations).post(ai::create_conversation),

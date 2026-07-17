@@ -98,6 +98,16 @@ pub trait AiProvider: Send + Sync {
     async fn complete(&self, req: AiRequest) -> Result<AiOutcome, AppError>;
 }
 
+/// Turns text into vectors for similarity search (RAG). Independent of
+/// `AiProvider`: Anthropic has no embeddings API, so chat and embeddings are
+/// already separate knobs — this lets the two be configured, and swapped,
+/// independently (see `domain::EmbeddingSettings`).
+#[allow(async_fn_in_trait)]
+pub trait EmbeddingProvider: Send + Sync {
+    /// Batched — embedding every chunk of a document in one call, not N round trips.
+    async fn embed(&self, texts: Vec<String>) -> Result<Vec<Vec<f32>>, AppError>;
+}
+
 /// Persistence for content. Swappable (read replica / cache) behind this port.
 /// `async fn` in trait is intentional — this is an internal port (static dispatch).
 #[allow(async_fn_in_trait)]

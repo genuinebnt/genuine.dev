@@ -3,6 +3,7 @@
 mod ai_settings;
 mod color;
 mod document;
+mod embedding_settings;
 mod slug;
 mod theme;
 mod topic;
@@ -10,6 +11,7 @@ mod wiki;
 
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView};
 pub use document::{Document, Kind, Status};
+pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};
 pub use topic::{TopicColor, validate_topic_colors};
