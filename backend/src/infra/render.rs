@@ -33,7 +33,14 @@ pub struct MarkdownRenderer {
 impl MarkdownRenderer {
     pub fn new() -> Self {
         Self {
-            syntax_set: SyntaxSet::load_defaults_newlines(),
+            // Syntect's own bundled defaults are missing common languages (notably
+            // PowerShell, Dockerfile) — an unrecognised fence language silently
+            // falls back to unhighlighted plain text, which reads as broken next
+            // to every other highlighted block on the same page. `two-face`
+            // bundles `bat`'s much larger, actively-maintained syntax collection
+            // as a drop-in extra `SyntaxSet` — real grammars, not a hand-rolled
+            // one, and it re-exports the same syntect version this crate uses.
+            syntax_set: two_face::syntax::extra_newlines(),
         }
     }
 }
@@ -357,9 +364,9 @@ fn render_aside(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
         None if args.len() > 1 => args.rest(1),
         None => "Ferris' hot tip".to_owned(),
     };
-    let escaped_body = escape_html(&block.body);
+    let body_html = markdown_to_html(block.body.trim(), &Options::default());
     format!(
-        r#"<div class="aside"><div class="avatar">{emoji}</div><div><div class="who">{title}</div><div class="say">{escaped_body}</div></div></div>"#
+        r#"<div class="aside"><div class="avatar">{emoji}</div><div><div class="who">{title}</div><div class="say">{body_html}</div></div></div>"#
     )
 }
 
@@ -382,9 +389,9 @@ fn render_callout(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
         Some(quoted) => quoted.to_owned(),
         None => args.rest(skip),
     };
-    let escaped_body = escape_html(&block.body);
+    let body_html = markdown_to_html(block.body.trim(), &Options::default());
     format!(
-        r#"<div class="callout callout-{variant}"><div class="ctitle">{title}</div><p>{escaped_body}</p></div>"#,
+        r#"<div class="callout callout-{variant}"><div class="ctitle">{title}</div>{body_html}</div>"#,
         title = escape_html(&title),
     )
 }
@@ -1194,6 +1201,15 @@ mod tests {
     }
 
     #[test]
+    fn powershell_fences_are_actually_highlighted_not_plain_text() {
+        // Syntect's own bundled defaults don't include PowerShell — this would
+        // silently fall back to `text plain` without the `two-face` syntax set.
+        let out = MarkdownRenderer::new().render("```powershell\n# comment\n$x = 1\n```");
+        assert!(!out.html.contains("text plain"), "{}", out.html);
+        assert!(out.html.contains("comment"), "{}", out.html);
+    }
+
+    #[test]
     fn code_fence_attrs_set_filename_and_highlight() {
         let md = "```rust filename=\"queue.rs\" highlight=\"2\"\nlet a = 1;\nlet b = 2;\n```";
         let out = MarkdownRenderer::new().render(md);
@@ -1285,12 +1301,28 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
+    fn aside_body_renders_inline_markdown_not_literal_backticks() {
+        let md = ":::aside \"Tip\"\nwatch out for `unsafe` blocks\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains("<code>unsafe</code>"), "{}", out.html);
+        assert!(!out.html.contains('`'), "{}", out.html);
+    }
+
+    #[test]
     fn callout_directive_renders_callout() {
         let md = ":::callout \"Gotcha\"\nPointers are tricky.\n:::";
         let out = MarkdownRenderer::new().render(md);
         // No variant keyword → historical warn look.
         assert!(out.html.contains(r#"class="callout callout-warn""#));
         assert!(out.html.contains(">Gotcha<"));
+    }
+
+    #[test]
+    fn callout_body_renders_inline_markdown_not_literal_backticks() {
+        let md = ":::callout warn \"Careful\"\nA `SLEEP()` payload can hang the app.\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains("<code>SLEEP()</code>"), "{}", out.html);
+        assert!(!out.html.contains('`'), "{}", out.html);
     }
 
     #[test]

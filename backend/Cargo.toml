@@ -69,6 +69,7 @@ opentelemetry = "0.32.0"
 opentelemetry_sdk = "0.32.1"
 tracing-opentelemetry = "0.33.0"
 opentelemetry-otlp = { version = "0.32.0", default-features = false, features = ["grpc-tonic", "trace"] }
+two-face = { version = "0.5.1", default-features = false, features = ["syntect-onig"] }
 
 [profile.release]
 opt-level = "s"   # optimize for size; the workload is I/O-bound, not CPU-bound
