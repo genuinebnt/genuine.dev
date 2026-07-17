@@ -119,6 +119,10 @@ export interface AiSuggestReq {
   /** Surrounding document text, for the AI to stay consistent with — not the
    *  whole-site awareness the Cmd+K hub gets later, just the doc being edited. */
   context?: string;
+  /** True when `text` is the entire document, not a selected snippet — changes
+   *  the backend's system prompt (must preserve untouched sections verbatim)
+   *  and token budget (a whole document needs far more room than a snippet). */
+  whole_document?: boolean;
 }
 
 export async function adminAiSuggest(req: AiSuggestReq): Promise<{ suggestion: string }> {

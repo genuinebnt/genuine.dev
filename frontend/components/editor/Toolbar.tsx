@@ -60,7 +60,7 @@ export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiCo
     setAiPanelState("loading");
     try {
       const text = editorMarkdown(editor);
-      const { suggestion } = await adminAiSuggest({ text, instruction: trimmed });
+      const { suggestion } = await adminAiSuggest({ text, instruction: trimmed, whole_document: true });
       setAiSuggestion(suggestion);
       setAiPanelState("result");
     } catch (err) {

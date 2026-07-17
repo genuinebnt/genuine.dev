@@ -187,12 +187,12 @@ them into a regular post/wiki chapter):
 "#;
 
 const SUGGEST_SYSTEM_PROMPT_EDIT_BASE: &str = "You are an editing assistant embedded in a \
-    technical blog's article editor. You are given a snippet of markdown prose selected by the \
-    author, an instruction for how to change it, and (optionally) the surrounding document for \
-    context. Return ONLY the replacement text for the selected snippet — no preamble, no \
-    explanation, no markdown code fences, no surrounding quotes. Your entire response is \
-    inserted verbatim in place of the selection, so anything else you write becomes part of the \
-    published article.";
+    technical blog's article editor. You are given a SNIPPET of markdown prose selected by the \
+    author (a sentence or a few paragraphs, not the whole document), an instruction for how to \
+    change it, and (optionally) the surrounding document for context. Return ONLY the \
+    replacement text for the selected snippet — no preamble, no explanation, no markdown code \
+    fences, no surrounding quotes. Your entire response is inserted verbatim in place of the \
+    selection, so anything else you write becomes part of the published article.";
 
 /// Used when `SuggestReq::text` is empty — no selection exists to transform,
 /// only a cursor position, so the model is generating new content rather
@@ -207,11 +207,36 @@ const SUGGEST_SYSTEM_PROMPT_GENERATE_BASE: &str = "You are a writing assistant e
     fences, no surrounding quotes. Your entire response is inserted verbatim, so anything else \
     you write becomes part of the published article.";
 
-fn suggest_system_prompt(generating: bool) -> String {
-    let base = if generating {
-        SUGGEST_SYSTEM_PROMPT_GENERATE_BASE
-    } else {
-        SUGGEST_SYSTEM_PROMPT_EDIT_BASE
+/// Used when `SuggestReq::whole_document` is true — `text` is the ENTIRE
+/// document, not a snippet. A real, distinct failure mode this guards
+/// against (seen live): reusing the snippet-edit prompt here caused the
+/// model to treat the whole document as something replaceable-by-summary,
+/// and a hardcoded 2048-token budget silently truncated whatever it did
+/// generate — together, "improve this doc" on a real article came back as a
+/// few lines replacing the entire piece. This prompt states explicitly that
+/// unrelated sections must be preserved verbatim, and the caller gives this
+/// mode a much larger token budget (see `suggest`).
+const SUGGEST_SYSTEM_PROMPT_WHOLE_DOC_BASE: &str = "You are an editing assistant embedded in a \
+    technical blog's article editor. You are given the ENTIRE current document — not a snippet \
+    — and an instruction for how to change it. Your response must be the COMPLETE replacement \
+    document: every section, paragraph, and directive block not specifically targeted by the \
+    instruction must be preserved verbatim. Do not summarize, shorten, condense, or omit any \
+    part of the document the instruction didn't ask you to change — only make the specific \
+    change(s) requested. Return ONLY the new document body — no preamble, no explanation, no \
+    markdown code fences, no surrounding quotes, no meta-commentary about what you changed. \
+    Your entire response replaces the whole document verbatim.";
+
+enum SuggestMode {
+    Generate,
+    EditSnippet,
+    EditWholeDocument,
+}
+
+fn suggest_system_prompt(mode: &SuggestMode) -> String {
+    let base = match mode {
+        SuggestMode::Generate => SUGGEST_SYSTEM_PROMPT_GENERATE_BASE,
+        SuggestMode::EditSnippet => SUGGEST_SYSTEM_PROMPT_EDIT_BASE,
+        SuggestMode::EditWholeDocument => SUGGEST_SYSTEM_PROMPT_WHOLE_DOC_BASE,
     };
     format!("{base}{DIRECTIVE_REFERENCE}")
 }
@@ -223,6 +248,13 @@ pub struct SuggestReq {
     instruction: String,
     #[serde(default)]
     context: Option<String>,
+    /// True for the toolbar "✦ AI" button and Cmd+K's "Fix grammar"/"Improve
+    /// this doc" — `text` is the whole document, not a selected snippet.
+    /// Changes both the system prompt (must preserve untouched sections
+    /// verbatim, not summarize) and the token budget (a whole document needs
+    /// far more room than a snippet or a cursor-insert).
+    #[serde(default)]
+    whole_document: bool,
 }
 
 #[derive(Serialize)]
@@ -230,9 +262,11 @@ pub struct SuggestOut {
     suggestion: String,
 }
 
-/// Single-shot "apply this instruction to this selection" (or, when `text` is
-/// empty, "generate new content at the cursor") — the editor BubbleMenu's AI
-/// actions and the `/ai` slash command. One request, one response; no chat history.
+/// Single-shot: apply an instruction to a selection (BubbleMenu), generate
+/// new content at a cursor with no selection (`/ai` slash command, `text`
+/// empty), or edit the whole document (toolbar "✦ AI", Cmd+K's fixed
+/// commands, `whole_document: true`) — see `SuggestMode`. One request, one
+/// response; no chat history.
 pub async fn suggest(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -240,6 +274,13 @@ pub async fn suggest(
 ) -> Result<Json<SuggestOut>, ApiError> {
     let settings = load(&pool).await?;
     let generating = req.text.trim().is_empty();
+    let mode = if generating {
+        SuggestMode::Generate
+    } else if req.whole_document {
+        SuggestMode::EditWholeDocument
+    } else {
+        SuggestMode::EditSnippet
+    };
 
     let mut user_content = String::new();
     if let Some(context) = req.context.as_deref().filter(|c| !c.trim().is_empty()) {
@@ -250,22 +291,37 @@ pub async fn suggest(
     user_content.push_str("Instruction: ");
     user_content.push_str(req.instruction.trim());
     if !generating {
-        user_content.push_str("\n\nSelected text:\n");
+        let label = if req.whole_document {
+            "Document"
+        } else {
+            "Selected text"
+        };
+        user_content.push_str(&format!("\n\n{label}:\n"));
         user_content.push_str(&req.text);
     }
+
+    // A snippet or a cursor-insert rarely needs more than a paragraph or two;
+    // a whole-document edit needs enough room to reproduce every untouched
+    // section plus whatever the instruction adds — 2048 tokens (roughly
+    // 1500 words) previously meant a real article got silently truncated,
+    // which read as "the AI deleted my document."
+    let max_tokens = match mode {
+        SuggestMode::EditWholeDocument => 8192,
+        SuggestMode::Generate | SuggestMode::EditSnippet => 2048,
+    };
 
     let ai_req = AiRequest {
         messages: vec![
             AiMessage {
                 role: Role::System,
-                content: suggest_system_prompt(generating),
+                content: suggest_system_prompt(&mode),
             },
             AiMessage {
                 role: Role::User,
                 content: user_content,
             },
         ],
-        max_tokens: 2048,
+        max_tokens,
         tools: Vec::new(),
     };
 
