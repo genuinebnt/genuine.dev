@@ -14,7 +14,7 @@ const CALLOUT_SRC = ':::callout ⚠ "Heads up"\nSomething worth flagging.\n:::';
 // Formatting controls only. Document actions (Save draft, split/preview) live in the
 // status bar, and code-block language/filename live in the contextual side inspector —
 // the toolbar deliberately does not duplicate them.
-export function Toolbar({ editor }: { editor: Editor }) {
+export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiConfigured?: boolean }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuPos, setMenuPos] = useState({ top: 0, left: 0 });
   const [uploading, setUploading] = useState(false);
@@ -126,6 +126,23 @@ export function Toolbar({ editor }: { editor: Editor }) {
           onClick={() => setLibraryOpen(true)}
         >
           ⊟ media
+        </button>
+      </div>
+      <span className="tb-sep" />
+      <div className="tb-group">
+        <button
+          type="button"
+          className="tb-btn action"
+          title={
+            aiConfigured
+              ? "AI on the whole document — any instruction, not just a selection"
+              : "No AI provider configured — set one in Settings → AI"
+          }
+          disabled={!aiConfigured}
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => window.dispatchEvent(new CustomEvent("editor-ai-command", { detail: {} }))}
+        >
+          ✦ AI
         </button>
       </div>
       <span className="tb-sep" />

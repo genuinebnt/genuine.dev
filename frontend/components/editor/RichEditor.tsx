@@ -79,7 +79,7 @@ export function RichEditor({
 
   return (
     <div className="tt-editor">
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} aiConfigured={aiConfigured} />
       <EditorBubbleMenu editor={editor} aiConfigured={aiConfigured} />
       <EditorContent editor={editor} className="tt-content" />
     </div>

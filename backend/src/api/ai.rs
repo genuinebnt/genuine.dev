@@ -76,15 +76,29 @@ pub async fn put_settings(
     Ok(StatusCode::NO_CONTENT)
 }
 
-const SUGGEST_SYSTEM_PROMPT: &str = "You are an editing assistant embedded in a technical blog's \
-    article editor. You are given a snippet of markdown prose selected by the author, an \
+const SUGGEST_SYSTEM_PROMPT_EDIT: &str = "You are an editing assistant embedded in a technical \
+    blog's article editor. You are given a snippet of markdown prose selected by the author, an \
     instruction for how to change it, and (optionally) the surrounding document for context. \
     Return ONLY the replacement text for the selected snippet — no preamble, no explanation, no \
     markdown code fences, no surrounding quotes. Your entire response is inserted verbatim in \
     place of the selection, so anything else you write becomes part of the published article.";
 
+/// Used when `SuggestReq::text` is empty — no selection exists to transform,
+/// only a cursor position, so the model is generating new content rather
+/// than editing existing content. A distinct prompt rather than reusing the
+/// edit one with an empty "Selected text:" section, which invited the model
+/// to treat the empty snippet as something to preserve/reference.
+const SUGGEST_SYSTEM_PROMPT_GENERATE: &str = "You are a writing assistant embedded in a \
+    technical blog's article editor. The author has placed their cursor somewhere in a \
+    document (with no text selected) and given an instruction for what to write there. You are \
+    optionally given the surrounding document for context/continuity. Return ONLY the new \
+    markdown content to insert at the cursor — no preamble, no explanation, no markdown code \
+    fences, no surrounding quotes. Your entire response is inserted verbatim, so anything else \
+    you write becomes part of the published article.";
+
 #[derive(Deserialize)]
 pub struct SuggestReq {
+    #[serde(default)]
     text: String,
     instruction: String,
     #[serde(default)]
@@ -96,14 +110,16 @@ pub struct SuggestOut {
     suggestion: String,
 }
 
-/// Single-shot "apply this instruction to this selection" — the editor
-/// BubbleMenu's AI actions. One request, one response; no chat history.
+/// Single-shot "apply this instruction to this selection" (or, when `text` is
+/// empty, "generate new content at the cursor") — the editor BubbleMenu's AI
+/// actions and the `/ai` slash command. One request, one response; no chat history.
 pub async fn suggest(
     _user: AuthUser,
     State(pool): State<PgPool>,
     Json(req): Json<SuggestReq>,
 ) -> Result<Json<SuggestOut>, ApiError> {
     let settings = load(&pool).await?;
+    let generating = req.text.trim().is_empty();
 
     let mut user_content = String::new();
     if let Some(context) = req.context.as_deref().filter(|c| !c.trim().is_empty()) {
@@ -113,14 +129,22 @@ pub async fn suggest(
     }
     user_content.push_str("Instruction: ");
     user_content.push_str(req.instruction.trim());
-    user_content.push_str("\n\nSelected text:\n");
-    user_content.push_str(&req.text);
+    if !generating {
+        user_content.push_str("\n\nSelected text:\n");
+        user_content.push_str(&req.text);
+    }
+
+    let system_prompt = if generating {
+        SUGGEST_SYSTEM_PROMPT_GENERATE
+    } else {
+        SUGGEST_SYSTEM_PROMPT_EDIT
+    };
 
     let ai_req = AiRequest {
         messages: vec![
             AiMessage {
                 role: Role::System,
-                content: SUGGEST_SYSTEM_PROMPT.to_owned(),
+                content: system_prompt.to_owned(),
             },
             AiMessage {
                 role: Role::User,

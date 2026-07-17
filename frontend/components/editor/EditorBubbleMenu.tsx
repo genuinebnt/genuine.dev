@@ -87,21 +87,25 @@ export function EditorBubbleMenu({
   }
 
   // Cmd+K's "AI: Fix grammar & clarity" / "AI: Improve this doc" predefined
-  // commands relay their instruction here via the same window-event bridge
-  // `editor-toggle-zen` already uses — the palette is mounted globally with
-  // no direct editor reference. Reuses this exact Accept/Discard flow on a
-  // select-all range rather than a separate whole-doc review UI.
+  // commands, and the toolbar's always-visible AI button, relay here via the
+  // same window-event bridge `editor-toggle-zen` already uses — both are
+  // mounted globally/statically with no direct editor reference. Reuses this
+  // exact Accept/Discard flow on a select-all range rather than a separate
+  // whole-doc review UI. `detail.instruction` present → run it immediately
+  // (the two fixed Cmd+K commands); absent → just select-all and open the
+  // panel, same as clicking the "✦ AI" button on a real selection, so the
+  // toolbar button supports *any* instruction, not only those two presets.
   useEffect(() => {
     function onEditorAiCommand(e: Event) {
-      const instruction = (e as CustomEvent<{ instruction: string }>).detail?.instruction;
-      if (!instruction) return;
+      const instruction = (e as CustomEvent<{ instruction?: string }>).detail?.instruction;
       editor.chain().focus().selectAll().run();
       const { from, to } = editor.state.selection;
+      setRange({ from, to });
       setInstruction("");
       setSuggestion("");
       setAiError("");
       setAiState("open");
-      void runSuggest(instruction, { from, to });
+      if (instruction) void runSuggest(instruction, { from, to });
     }
     window.addEventListener("editor-ai-command", onEditorAiCommand);
     return () => window.removeEventListener("editor-ai-command", onEditorAiCommand);
