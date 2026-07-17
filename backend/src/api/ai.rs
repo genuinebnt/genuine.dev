@@ -15,7 +15,10 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{
     AiMessage, AiOutcome, AiRequest, ContentRepository, EmbeddingProvider, Role,
 };
-use crate::domain::{AiProviderKind, AiSettings, AiSettingsView};
+use crate::domain::{
+    AiProviderKind, AiSettings, AiSettingsView, EmbeddingProviderKind, EmbeddingSettings,
+    EmbeddingSettingsView,
+};
 use crate::infra::ai;
 use crate::infra::ai_chat::{self, MessageRow};
 use crate::infra::embeddings_repo;
@@ -110,6 +113,48 @@ pub async fn put_settings(
     let value = serde_json::to_value(&settings)
         .map_err(|_| ApiError::BadRequest("could not encode AI settings".to_owned()))?;
     repo::put_setting(&pool, KEY, &value).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+pub async fn get_embedding_settings(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<EmbeddingSettingsView>, ApiError> {
+    let settings = ai::embeddings::load_settings(&pool).await;
+    Ok(Json((&settings).into()))
+}
+
+#[derive(Deserialize)]
+pub struct EmbeddingSettingsUpdate {
+    provider: EmbeddingProviderKind,
+    model: String,
+    /// Same "omit to keep, empty to clear, value to set" contract as
+    /// `AiSettingsUpdate::api_key`.
+    #[serde(default)]
+    api_key: Option<String>,
+}
+
+pub async fn put_embedding_settings(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(req): Json<EmbeddingSettingsUpdate>,
+) -> Result<StatusCode, ApiError> {
+    let api_key = match req.api_key {
+        Some(key) if !key.trim().is_empty() => Some(key),
+        Some(_) => None,
+        None => ai::embeddings::load_settings(&pool).await.api_key,
+    };
+
+    let settings = EmbeddingSettings {
+        provider: req.provider,
+        model: req.model,
+        api_key,
+    };
+    settings.validate()?;
+
+    let value = serde_json::to_value(&settings)
+        .map_err(|_| ApiError::BadRequest("could not encode embedding settings".to_owned()))?;
+    repo::put_setting(&pool, ai::embeddings::SETTINGS_KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

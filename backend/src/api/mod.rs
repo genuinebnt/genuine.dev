@@ -67,6 +67,10 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/settings",
             get(ai::get_settings).put(ai::put_settings),
         )
+        .route(
+            "/admin/ai/embedding-settings",
+            get(ai::get_embedding_settings).put(ai::put_embedding_settings),
+        )
         .route("/admin/ai/suggest", post(ai::suggest))
         .route("/admin/ai/reindex", post(ai::reindex))
         .route(

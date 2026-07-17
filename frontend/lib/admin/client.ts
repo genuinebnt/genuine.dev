@@ -113,6 +113,32 @@ export const adminGetAiSettings = async (): Promise<AiSettingsView> =>
 export const adminPutAiSettings = (settings: AiSettingsUpdate) =>
   authed("/api/admin/ai/settings", { method: "PUT", body: JSON.stringify(settings) });
 
+export type EmbeddingProviderKind = "voyage" | "openai";
+
+/** Independent of `AiSettingsView`: Anthropic has no embeddings API, so chat
+ *  and embeddings are configured (and swapped) separately. Same masked-key
+ *  shape as the chat settings. */
+export interface EmbeddingSettingsView {
+  provider: EmbeddingProviderKind;
+  model: string;
+  api_key_masked: string | null;
+}
+
+export interface EmbeddingSettingsUpdate {
+  provider: EmbeddingProviderKind;
+  model: string;
+  api_key?: string;
+}
+
+export const adminGetEmbeddingSettings = async (): Promise<EmbeddingSettingsView> =>
+  (await authed("/api/admin/ai/embedding-settings")).json();
+
+export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
+  authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
+
+export const adminReindexEmbeddings = async (): Promise<{ documents: number; failed: number }> =>
+  (await authed("/api/admin/ai/reindex", { method: "POST" })).json();
+
 export interface AiSuggestReq {
   text: string;
   instruction: string;

@@ -6,6 +6,49 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-18 — RAG on rig-core: real retrieval + embedding settings UI (Phase 5) [`feature/rag-rig`]
+
+Admin-only `GET`/`PUT /admin/ai/embedding-settings` (masked-key, same pattern
+as chat settings) plus the settings-page UI section (provider/model/key,
+"Reindex all content" button). `embedding_settings` domain type stored under
+`site_settings` key `embedding_settings`. Completes the RAG phase plan —
+see ADR-026.
+
+## 2026-07-18 — RAG on rig-core: retrieval replaces flat site-context (Phase 4) [`feature/rag-rig`]
+
+`build_site_context()`'s flat titles/summaries/tags dump is gone —
+`retrieve_context()` embeds the live query (chat message, or
+instruction+snippet for whole-document suggest) and pulls the top-6 most
+similar stored chunks via `embeddings_repo::search_similar`
+(`document_embeddings.embedding <=> query_embedding`, filtered to the
+currently-configured model). Retrieval failure always degrades to a
+placeholder string, never a broken request.
+
+## 2026-07-18 — RAG on rig-core: embedding pipeline (Phase 3) [`feature/rag-rig`]
+
+`EmbeddingProvider` port + `RigEmbeddingProvider` (Voyage/OpenAI via
+`rig-core`, both forced to a 1024-dim output). Heading-first markdown
+chunker (`infra/ai/chunking.rs`). `document_embeddings` persistence
+(transactional delete-then-insert per document). `admin::save` fires a
+background re-embed after every upsert; `POST /admin/ai/reindex` backfills
+existing content. See ADR-026.
+
+## 2026-07-18 — RAG on rig-core: rig-core replaces hand-written AI clients (Phase 2) [`feature/rag-rig`]
+
+`backend/src/infra/ai/{anthropic,openai}.rs`'s hand-written HTTP clients
+replaced by `rig-core`-backed implementations of the same `AiProvider` port
+— zero call-site changes (chat, suggest, `DIRECTIVE_REFERENCE`, `SuggestMode`
+token budgets all untouched). See ADR-026.
+
+## 2026-07-18 — RAG on rig-core: pgvector infra + embeddings schema (Phase 1) [`feature/rag-rig`]
+
+Both `docker-compose*.yml` Postgres images swapped to `pgvector/pgvector:pg17`.
+Migration `0013`: `vector` extension + `document_embeddings` table
+(`vector(1024)`, HNSW cosine index) — dimension fixed at 1024, not the more
+common 1536, since Voyage AI's models only accept a discrete
+`output_dimension` of {256, 512, 1024, 2048}. Foundation for ADR-026's RAG
+plan — no app code wired up yet.
+
 ## 2026-07-17 — AI integration, Phase 4 (in progress): persistent Cmd+K chat backend [`feat/ai-integration`]
 
 New `ai_conversations`/`ai_messages` tables (migration `0012`) and admin-only

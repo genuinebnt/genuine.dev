@@ -7,13 +7,22 @@ import { getToken } from "../../../../lib/auth";
 import {
   adminGetAiSettings,
   adminPutAiSettings,
+  adminGetEmbeddingSettings,
+  adminPutEmbeddingSettings,
+  adminReindexEmbeddings,
   type AiProviderKind,
+  type EmbeddingProviderKind,
 } from "../../../../lib/admin/client";
 
 const PROVIDERS: { id: AiProviderKind; label: string }[] = [
   { id: "anthropic", label: "Anthropic" },
   { id: "openai", label: "OpenAI" },
   { id: "openai-compatible", label: "OpenAI-compatible" },
+];
+
+const EMBEDDING_PROVIDERS: { id: EmbeddingProviderKind; label: string }[] = [
+  { id: "voyage", label: "Voyage AI" },
+  { id: "openai", label: "OpenAI" },
 ];
 
 export default function AdminAiSettingsPage() {
@@ -27,6 +36,16 @@ export default function AdminAiSettingsPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<number | null>(null);
+
+  const [embedProvider, setEmbedProvider] = useState<EmbeddingProviderKind>("voyage");
+  const [embedModel, setEmbedModel] = useState("");
+  const [embedMaskedKey, setEmbedMaskedKey] = useState<string | null>(null);
+  const [embedNewKey, setEmbedNewKey] = useState("");
+  const [embedSaving, setEmbedSaving] = useState(false);
+  const [embedError, setEmbedError] = useState<string | null>(null);
+  const [embedSavedAt, setEmbedSavedAt] = useState<number | null>(null);
+  const [reindexing, setReindexing] = useState(false);
+  const [reindexResult, setReindexResult] = useState<string | null>(null);
 
   useEffect(() => {
     if (!getToken()) {
@@ -42,6 +61,13 @@ export default function AdminAiSettingsPage() {
         setLoaded(true);
       })
       .catch(() => setError("Could not load AI settings."));
+    adminGetEmbeddingSettings()
+      .then((settings) => {
+        setEmbedProvider(settings.provider);
+        setEmbedModel(settings.model);
+        setEmbedMaskedKey(settings.api_key_masked);
+      })
+      .catch(() => setEmbedError("Could not load embedding settings."));
   }, [router]);
 
   async function save() {
@@ -64,6 +90,43 @@ export default function AdminAiSettingsPage() {
       setError("Save failed — check the model/base URL and try again.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function saveEmbedding() {
+    setEmbedSaving(true);
+    setEmbedError(null);
+    try {
+      await adminPutEmbeddingSettings({
+        provider: embedProvider,
+        model: embedModel,
+        ...(embedNewKey.trim() ? { api_key: embedNewKey.trim() } : {}),
+      });
+      const fresh = await adminGetEmbeddingSettings();
+      setEmbedMaskedKey(fresh.api_key_masked);
+      setEmbedNewKey("");
+      setEmbedSavedAt(Date.now());
+    } catch {
+      setEmbedError("Save failed — check the model and try again.");
+    } finally {
+      setEmbedSaving(false);
+    }
+  }
+
+  async function runReindex() {
+    setReindexing(true);
+    setReindexResult(null);
+    try {
+      const { documents, failed } = await adminReindexEmbeddings();
+      setReindexResult(
+        failed > 0
+          ? `Reindexed ${documents} documents, ${failed} failed (check the embedding provider is configured).`
+          : `Reindexed ${documents} documents.`,
+      );
+    } catch {
+      setReindexResult("Reindex failed to start.");
+    } finally {
+      setReindexing(false);
     }
   }
 
@@ -145,6 +208,86 @@ export default function AdminAiSettingsPage() {
           {saving ? "Saving…" : "Save AI settings"}
         </button>
         {savedAt && !saving && !error && <span className="ts-saved-note">Saved.</span>}
+      </div>
+
+      <div className="ts-sec-h">embeddings</div>
+      <div className="ts-page-sub">
+        Powers retrieval (RAG) — the AI grounding chat/suggest answers in your actual site
+        content instead of just titles. Anthropic has no embeddings API, so this is configured
+        separately from the chat provider above.
+      </div>
+      <div className="settings-inline-form">
+        <div className="settings-field">
+          <label>Provider</label>
+          <div className="reading-prefs-row">
+            {EMBEDDING_PROVIDERS.map((p) => (
+              <button
+                key={p.id}
+                type="button"
+                className={`ts-btn${embedProvider === p.id ? " ts-edit" : ""}`}
+                onClick={() => setEmbedProvider(p.id)}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="settings-field">
+          <label htmlFor="embed-model">Model</label>
+          <input
+            id="embed-model"
+            className="mf-input"
+            value={embedModel}
+            onChange={(e) => setEmbedModel(e.target.value)}
+            placeholder="voyage-3.5"
+          />
+        </div>
+
+        <div className="settings-field">
+          <label htmlFor="embed-key">API key</label>
+          <input
+            id="embed-key"
+            className="mf-input"
+            type="password"
+            value={embedNewKey}
+            onChange={(e) => setEmbedNewKey(e.target.value)}
+            placeholder={embedMaskedKey ? `Current: ${embedMaskedKey} — leave blank to keep` : "pa-…"}
+            autoComplete="off"
+          />
+        </div>
+
+        {embedError && <div className="ts-error">{embedError}</div>}
+
+        <button
+          type="button"
+          className="ts-btn-lg ts-primary"
+          onClick={saveEmbedding}
+          disabled={embedSaving}
+        >
+          {embedSaving ? "Saving…" : "Save embedding settings"}
+        </button>
+        {embedSavedAt && !embedSaving && !embedError && (
+          <span className="ts-saved-note">Saved.</span>
+        )}
+
+        <div className="settings-field">
+          <label>Reindex</label>
+          <div className="ts-page-sub" style={{ marginTop: 0 }}>
+            Re-chunks and re-embeds every document — needed once after configuring a provider for
+            the first time, or after switching providers/models. New saves keep themselves current
+            automatically.
+          </div>
+          <button
+            type="button"
+            className="ts-btn-lg"
+            onClick={runReindex}
+            disabled={reindexing}
+          >
+            {reindexing ? "Reindexing…" : "Reindex all content"}
+          </button>
+          {reindexResult && <span className="ts-saved-note">{reindexResult}</span>}
+        </div>
       </div>
     </AdminSettingsShell>
   );
