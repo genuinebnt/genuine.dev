@@ -1,31 +1,14 @@
-//! Outbound adapters for `AiProvider`. Hand-written thin JSON clients per
-//! provider — not SDK crates (see `docs/ARCHITECTURE.md` decision log).
+//! Outbound adapter for `AiProvider`, backed by `rig-core` (ADR-026 —
+//! supersedes the earlier hand-written per-provider HTTP clients now that a
+//! mature Rust-native framework covers the same ground plus RAG for free).
 
-mod anthropic;
-mod openai;
+use rig_core::client::CompletionClient;
+use rig_core::completion::{Message, Prompt, PromptError};
+use rig_core::providers::{anthropic, openai};
 
-pub use anthropic::AnthropicProvider;
-pub use openai::OpenAiProvider;
-
-use crate::app::ports::{AiOutcome, AiProvider, AiRequest};
+use crate::app::ports::{AiOutcome, AiRequest, Role};
 use crate::domain::{AiProviderKind, AiSettings};
 use crate::error::AppError;
-
-/// Maps a non-success HTTP response from a provider into the right `AppError`
-/// variant. A 429 is expected/transient — not a bug — so it gets its own
-/// variant (`AiRateLimited`) rather than being folded into the generic `Ai`
-/// error, which the web edge maps to "something is broken" (502) instead of
-/// "wait and retry" (429). Shared by both provider clients rather than
-/// duplicated: the distinction matters equally to both.
-pub(super) async fn provider_error(provider: &str, resp: reqwest::Response) -> AppError {
-    let status = resp.status();
-    let text = resp.text().await.unwrap_or_default();
-    if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
-        AppError::AiRateLimited(format!("{provider} rate-limited this request: {text}"))
-    } else {
-        AppError::Ai(format!("{provider} returned {status}: {text}"))
-    }
-}
 
 /// Resolves the API key actually used for a live request. An env var
 /// (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`), if set, always wins over whatever's
@@ -41,31 +24,99 @@ pub fn resolve_api_key(settings: &AiSettings) -> Option<String> {
         .or_else(|| settings.api_key.clone())
 }
 
-/// Builds the configured provider and runs one request. Not `dyn AiProvider`:
-/// `complete` is `async fn` in a trait, not object-safe on stable Rust without
-/// boxing every future, and there's exactly one call site per request — a
-/// match is simpler than either boxing or an `async-trait` macro dependency.
+/// Leading `Role::System` messages become the agent's preamble (rig has no
+/// per-message system role — Anthropic and OpenAI both take "system" as
+/// out-of-band context, which is exactly what a preamble is). The trailing
+/// message is always the live user turn (see `api/ai.rs` call sites, which
+/// never build a request that doesn't end that way) and becomes the prompt;
+/// everything in between is prior conversation history.
+fn split_request(req: AiRequest) -> (String, Vec<Message>, Message) {
+    let preamble = req
+        .messages
+        .iter()
+        .filter(|m| m.role == Role::System)
+        .map(|m| m.content.as_str())
+        .collect::<Vec<_>>()
+        .join("\n\n");
+
+    let mut turns: Vec<Message> = req
+        .messages
+        .into_iter()
+        .filter(|m| m.role != Role::System)
+        .map(|m| match m.role {
+            Role::User => Message::user(m.content),
+            Role::Assistant => Message::assistant(m.content),
+            Role::System => unreachable!("system messages were filtered out above"),
+        })
+        .collect();
+
+    let prompt = turns.pop().unwrap_or_else(|| Message::user(""));
+    (preamble, turns, prompt)
+}
+
+/// Maps a failed prompt into the right `AppError` variant. A 429 is
+/// expected/transient — not a bug — so it gets its own variant
+/// (`AiRateLimited`), which the web edge maps to "wait and retry" (429)
+/// instead of the generic `Ai` error's "something is broken" (502).
+fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
+    if err.provider_response_status() == Some(reqwest::StatusCode::TOO_MANY_REQUESTS) {
+        AppError::AiRateLimited(format!("{provider} rate-limited this request: {err}"))
+    } else {
+        AppError::Ai(format!("{provider} returned an error: {err}"))
+    }
+}
+
+/// Runs one completion against the configured provider. `tools` is always
+/// empty today (see `ports::ToolDefinition`'s doc comment) so every call here
+/// only ever produces `AiOutcome::Text` — a tool-call outcome has no live
+/// caller yet.
 pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<AiOutcome, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
+    let max_tokens = u64::from(req.max_tokens);
+    let (preamble, history, prompt) = split_request(req);
 
-    match settings.provider {
+    let text = match settings.provider {
         AiProviderKind::Anthropic => {
-            AnthropicProvider::new(api_key, settings.model.clone())
-                .complete(req)
+            let client = anthropic::Client::builder()
+                .api_key(api_key)
+                .build()
+                .map_err(|e| AppError::Ai(format!("anthropic client build failed: {e}")))?;
+            let agent = client
+                .agent(settings.model.clone())
+                .preamble(&preamble)
+                .max_tokens(max_tokens)
+                .build();
+            agent
+                .prompt(prompt)
+                .history(history)
                 .await
+                .map_err(|e| map_prompt_error("anthropic", e))?
         }
-        AiProviderKind::OpenAi => {
-            OpenAiProvider::new(api_key, settings.model.clone(), None)
-                .complete(req)
+        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
+            let mut builder = openai::Client::builder().api_key(api_key);
+            if settings.provider == AiProviderKind::OpenAiCompatible
+                && let Some(base_url) = settings.base_url.as_deref()
+            {
+                builder = builder.base_url(base_url);
+            }
+            let client = builder
+                .build()
+                .map_err(|e| AppError::Ai(format!("openai client build failed: {e}")))?;
+            let agent = client
+                .agent(settings.model.clone())
+                .preamble(&preamble)
+                .max_tokens(max_tokens)
+                .build();
+            agent
+                .prompt(prompt)
+                .history(history)
                 .await
+                .map_err(|e| map_prompt_error("openai", e))?
         }
-        AiProviderKind::OpenAiCompatible => {
-            OpenAiProvider::new(api_key, settings.model.clone(), settings.base_url.clone())
-                .complete(req)
-                .await
-        }
-    }
+    };
+
+    Ok(AiOutcome::Text(text))
 }
 
 #[cfg(test)]
@@ -99,5 +150,42 @@ mod tests {
         assert_eq!(resolve_api_key(&with_stored).as_deref(), Some("env-key"));
 
         unsafe { std::env::remove_var("ANTHROPIC_API_KEY") };
+    }
+
+    #[test]
+    fn splits_leading_system_messages_into_a_preamble_and_keeps_the_last_turn_as_the_prompt() {
+        use crate::app::ports::AiMessage;
+
+        let req = AiRequest {
+            messages: vec![
+                AiMessage {
+                    role: Role::System,
+                    content: "you are helpful".into(),
+                },
+                AiMessage {
+                    role: Role::System,
+                    content: "be concise".into(),
+                },
+                AiMessage {
+                    role: Role::User,
+                    content: "hi".into(),
+                },
+                AiMessage {
+                    role: Role::Assistant,
+                    content: "hello".into(),
+                },
+                AiMessage {
+                    role: Role::User,
+                    content: "how are you".into(),
+                },
+            ],
+            max_tokens: 100,
+            tools: Vec::new(),
+        };
+
+        let (preamble, history, prompt) = split_request(req);
+        assert_eq!(preamble, "you are helpful\n\nbe concise");
+        assert_eq!(history.len(), 2);
+        assert_eq!(prompt, Message::user("how are you"));
     }
 }

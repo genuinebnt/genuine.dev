@@ -73,6 +73,7 @@ opentelemetry-otlp = { version = "0.32.0", default-features = false, features = 
 two-face = { version = "0.5.1", default-features = false, features = ["syntect-onig"] }
 harper-core = "2.5.0"
 reqwest = { version = "0.13.4", default-features = false, features = ["json", "rustls"] }
+rig-core = "0.40.0"
 
 [profile.release]
 opt-level = "s"   # optimize for size; the workload is I/O-bound, not CPU-bound
