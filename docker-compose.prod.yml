@@ -6,7 +6,7 @@
 # mem_limit values target a 2 vCPU / 4 GB box (e.g. Hetzner CX22).
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     environment:
       POSTGRES_USER: folio
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}

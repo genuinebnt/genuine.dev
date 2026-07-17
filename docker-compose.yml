@@ -1,7 +1,7 @@
 # Local development — Postgres only. (App + Caddy added at Phase 3 / deploy.)
 services:
   postgres:
-    image: postgres:17-alpine
+    image: pgvector/pgvector:pg17
     container_name: folio_postgres
     environment:
       POSTGRES_USER: folio
