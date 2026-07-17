@@ -76,25 +76,145 @@ pub async fn put_settings(
     Ok(StatusCode::NO_CONTENT)
 }
 
-const SUGGEST_SYSTEM_PROMPT_EDIT: &str = "You are an editing assistant embedded in a technical \
-    blog's article editor. You are given a snippet of markdown prose selected by the author, an \
-    instruction for how to change it, and (optionally) the surrounding document for context. \
-    Return ONLY the replacement text for the selected snippet — no preamble, no explanation, no \
-    markdown code fences, no surrounding quotes. Your entire response is inserted verbatim in \
-    place of the selection, so anything else you write becomes part of the published article.";
+/// Shared across every AI system prompt (suggest + chat) so directive syntax
+/// is taught once, consistently, rather than drifting across call sites.
+/// Sourced from `frontend/components/editor/insertTemplates.ts` — the
+/// author-facing "Insert block" menu's own template strings are the
+/// authoritative syntax, not a re-derived description of it. Covers every
+/// directive the editor's own "Insert block" menu offers, split into general
+/// content (any post/wiki chapter) and portfolio/case-study-only (project
+/// pages) so the model doesn't reach for a `:::hero` in a blog post.
+const DIRECTIVE_REFERENCE: &str = r#"
+
+This site also supports ":::name ... :::" directive blocks for richer content beyond plain
+markdown. Use them where they genuinely fit, and preserve any that already exist in text you're
+editing rather than flattening them to plain markdown.
+
+General content directives (any post or wiki chapter):
+- :::callout "Title"
+  Body text.
+  ::: — a highlighted note/warning box
+- :::aside 🦀 "Title"
+  Body text.
+  ::: — a character/personal-note aside (emoji + display name)
+- :::quote "Attribution"
+  Quoted text.
+  ::: — a pull quote
+- :::details "Summary"
+  Hidden body.
+  ::: — a collapsible spoiler/details block
+- :::timeline
+  YEAR Title — description (one entry per line)
+  :::
+- :::cards
+  :::card color "name" "subtitle"
+  - bullet point
+  Description sentence.
+  :::
+  ::: — a grid of cards (color is one of: blue, teal, green, purple, amber, pink)
+- :::grid
+  :::gitem "Component"
+  What it does.
+  :::
+  ::: — a coverage grid of short item/description pairs
+- :::signals
+  :::signal "Decision"
+  Why it was made.
+  :::
+  ::: — a list of labeled design signals/decisions
+- :::accordion N "Phase title" "subtitle"
+  :::decision "Decision"
+  Reasoning.
+  :::
+  ::: — expandable phase sections, N is a 1-based step number
+- :::tabs
+  :::tab "Tab label"
+  :::concept micro "Concept name"
+  Explanation.
+  :::
+  :::
+  ::: — tabbed concept groups (micro is a short domain tag)
+- :::matrix
+  | From → To | Protocol | Notes |
+  |---|---|---|
+  | a → b | gRPC | note |
+  ::: — a markdown table wrapped as a "communication matrix"
+- :::stack
+  crate-or-tool | one-line role
+  ::: — a tech-stack list, one "name | role" per line
+- :::meta-pills
+  Label | Value
+  ::: — small labeled fact pills, one "label | value" per line
+- :::mermaid
+  graph TD
+    A[Client] --> B[Gateway]
+  ::: — a Mermaid diagram (any valid Mermaid syntax as the body)
+- :::diagram
+  <svg ...>...</svg>
+  ::: — a hand-authored inline SVG diagram
+- :::diagram-sequence
+  :::step "Step 1"
+  <svg ...>...</svg>
+  :::
+  :::step "Step 2"
+  <svg ...>...</svg>
+  :::
+  ::: — a multi-step, navigable diagram sequence (each step its own SVG)
+- :::section name here
+  ::: — a plain section-label divider (no title quoting, just the label text)
+
+Portfolio/case-study-page-only directives (only use these if the document is
+already a project page — i.e. it already uses one of these — never introduce
+them into a regular post/wiki chapter):
+- :::hero "Eyebrow text" "Title — [[accented half]]"
+  One-paragraph summary.
+  ---
+  Label | Value
+  ::: — the page hero; also switches the page to the wide portfolio layout
+- :::rainbow
+  ::: — a decorative gradient divider
+- :::comm-table
+  from → to | protocol | mode | pattern | failure behavior
+  ::: — a structured service-communication table, one row per line
+- :::signal-list
+  :::sig category kind
+  Explanation.
+  :::
+  ::: — tagged signal callouts (kind is one of: db, warn, info, …)
+- :::footer-links
+  Label | href
+  ::: — case-study footer navigation links, one "label | href" per line
+"#;
+
+const SUGGEST_SYSTEM_PROMPT_EDIT_BASE: &str = "You are an editing assistant embedded in a \
+    technical blog's article editor. You are given a snippet of markdown prose selected by the \
+    author, an instruction for how to change it, and (optionally) the surrounding document for \
+    context. Return ONLY the replacement text for the selected snippet — no preamble, no \
+    explanation, no markdown code fences, no surrounding quotes. Your entire response is \
+    inserted verbatim in place of the selection, so anything else you write becomes part of the \
+    published article.";
 
 /// Used when `SuggestReq::text` is empty — no selection exists to transform,
 /// only a cursor position, so the model is generating new content rather
 /// than editing existing content. A distinct prompt rather than reusing the
 /// edit one with an empty "Selected text:" section, which invited the model
 /// to treat the empty snippet as something to preserve/reference.
-const SUGGEST_SYSTEM_PROMPT_GENERATE: &str = "You are a writing assistant embedded in a \
+const SUGGEST_SYSTEM_PROMPT_GENERATE_BASE: &str = "You are a writing assistant embedded in a \
     technical blog's article editor. The author has placed their cursor somewhere in a \
     document (with no text selected) and given an instruction for what to write there. You are \
     optionally given the surrounding document for context/continuity. Return ONLY the new \
     markdown content to insert at the cursor — no preamble, no explanation, no markdown code \
     fences, no surrounding quotes. Your entire response is inserted verbatim, so anything else \
     you write becomes part of the published article.";
+
+fn suggest_system_prompt(generating: bool) -> String {
+    let base = if generating {
+        SUGGEST_SYSTEM_PROMPT_GENERATE_BASE
+    } else {
+        SUGGEST_SYSTEM_PROMPT_EDIT_BASE
+    };
+    format!("{base}{DIRECTIVE_REFERENCE}")
+}
 
 #[derive(Deserialize)]
 pub struct SuggestReq {
@@ -134,17 +254,11 @@ pub async fn suggest(
         user_content.push_str(&req.text);
     }
 
-    let system_prompt = if generating {
-        SUGGEST_SYSTEM_PROMPT_GENERATE
-    } else {
-        SUGGEST_SYSTEM_PROMPT_EDIT
-    };
-
     let ai_req = AiRequest {
         messages: vec![
             AiMessage {
                 role: Role::System,
-                content: system_prompt.to_owned(),
+                content: suggest_system_prompt(generating),
             },
             AiMessage {
                 role: Role::User,
@@ -200,6 +314,7 @@ fn chat_system_prompt(site_context: &str, doc_context: Option<&DocContext>) -> S
             doc.title, doc.body
         ));
     }
+    prompt.push_str(DIRECTIVE_REFERENCE);
     prompt
 }
 
