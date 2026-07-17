@@ -9,15 +9,61 @@ import { docMetadata } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
 import { projectCaseStudyHref } from "../lib/projectLinks";
 import { readRecentDocs, writeReadingPrefs, readReadingPrefs, type RecentDoc } from "../lib/siteExtras";
+import { CommandPaletteAiChat } from "./CommandPaletteAiChat";
 
 type Action = { kind: "action"; id: string; label: string; icon: string };
 type TagHit = { kind: "tag"; tag: string; count: number };
+/** A predefined AI command ("command") or the open-ended chat entry point
+ *  ("chat") — see `docs/ARCHITECTURE.md` ADR-025. `instruction` (command
+ *  mode, whole-doc actions) is relayed to the currently-open editor via the
+ *  same `window` custom-event bridge `zen`/`editor-toggle-zen` already uses,
+ *  since the palette is mounted globally and has no direct editor reference.
+ *  `chatPrompt` (chat mode) pre-fills the chat panel's first message. */
+type AiCommand = {
+  kind: "ai";
+  id: string;
+  label: string;
+  mode: "command" | "chat";
+  instruction?: string;
+  chatPrompt?: string;
+  onEditorOnly?: boolean;
+};
 type PaletteItem =
   | { kind: "post"; data: PostItem }
   | { kind: "project"; data: PostItem }
   | { kind: "recent"; data: RecentDoc }
   | TagHit
+  | AiCommand
   | Action;
+
+const AI_COMMANDS: AiCommand[] = [
+  {
+    kind: "ai",
+    id: "ai-fix-doc",
+    label: "AI: Fix grammar & clarity in current doc",
+    mode: "command",
+    instruction:
+      "Fix grammar, spelling, and clarity issues throughout this text. Preserve its structure, meaning, and markdown formatting — only fix actual issues, don't rewrite what's already fine.",
+    onEditorOnly: true,
+  },
+  {
+    kind: "ai",
+    id: "ai-improve-doc",
+    label: "AI: Improve this doc",
+    mode: "command",
+    instruction:
+      "Improve the clarity, flow, and engagement of this text while preserving its structure, meaning, and markdown formatting.",
+    onEditorOnly: true,
+  },
+  {
+    kind: "ai",
+    id: "ai-ideas",
+    label: "AI: Suggest article ideas",
+    mode: "chat",
+    chatPrompt: "Suggest 5 article ideas I haven't covered yet, based on my existing content and topics.",
+  },
+  { kind: "ai", id: "ai-chat", label: "Ask AI…", mode: "chat" },
+];
 
 type IndexedItem = PaletteItem & { index: number };
 
@@ -120,6 +166,22 @@ function CmdkItemRow({
     );
   }
 
+  if (item.kind === "ai") {
+    return (
+      <div
+        className={`cmdk-item${selected ? " cmdk-sel" : ""}`}
+        onMouseEnter={() => onSelect(item.index)}
+        onClick={() => onGo(item)}
+      >
+        <div className="ci-icon">✦</div>
+        <div className="ci-body">
+          <div className="ci-title">{item.label}</div>
+        </div>
+        <span className="ci-type">ai</span>
+      </div>
+    );
+  }
+
   return (
     <div
       className={`cmdk-item${selected ? " cmdk-sel" : ""}`}
@@ -145,6 +207,8 @@ export default function CommandPalette() {
   const [projects, setProjects] = useState<PostItem[]>([]);
   const [recent, setRecent] = useState<RecentDoc[]>([]);
   const [sel, setSel] = useState(0);
+  const [chatOpen, setChatOpen] = useState(false);
+  const [chatPrompt, setChatPrompt] = useState<string | undefined>(undefined);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -176,6 +240,8 @@ export default function CommandPalette() {
       setQ("");
       setPosts([]);
       setSel(0);
+      setChatOpen(false);
+      setChatPrompt(undefined);
       setRecent(readRecentDocs());
       setTimeout(() => inputRef.current?.focus(), 0);
     }
@@ -229,6 +295,15 @@ export default function CommandPalette() {
 
   const filteredRecent = useMemo(() => (q.trim() ? [] : recent.slice(0, 6)), [q, recent]);
 
+  const filteredAiCommands = useMemo(() => {
+    if (!getToken()) return [];
+    const onEditor = pathname.startsWith("/admin/edit") || pathname === "/admin/new";
+    const base = AI_COMMANDS.filter((a) => !a.onEditorOnly || onEditor);
+    if (!q.trim()) return base;
+    const lower = q.toLowerCase();
+    return base.filter((a) => a.label.toLowerCase().includes(lower));
+  }, [q, pathname]);
+
   const filteredTags = useMemo((): TagHit[] => {
     if (!q.trim()) return [];
     const lower = q.toLowerCase();
@@ -253,12 +328,26 @@ export default function CommandPalette() {
         { label: "posts", items: posts.map((p) => ({ kind: "post" as const, data: p })) },
         { label: "projects", items: filteredProjects.map((p) => ({ kind: "project" as const, data: p })) },
         { label: "tags", items: filteredTags },
+        { label: "ai", items: filteredAiCommands },
         { label: "actions", items: filteredActions },
       ]),
-    [filteredRecent, posts, filteredProjects, filteredTags, filteredActions],
+    [filteredRecent, posts, filteredProjects, filteredTags, filteredAiCommands, filteredActions],
   );
 
   function go(item: PaletteItem) {
+    if (item.kind === "ai") {
+      if (item.mode === "chat") {
+        // Stays open — the palette body swaps to the chat panel instead of closing.
+        setChatPrompt(item.chatPrompt);
+        setChatOpen(true);
+        return;
+      }
+      setOpen(false);
+      if (item.instruction) {
+        window.dispatchEvent(new CustomEvent("editor-ai-command", { detail: { instruction: item.instruction } }));
+      }
+      return;
+    }
     setOpen(false);
     if (item.kind === "post") {
       router.push(`/blog/${item.data.slug}`);
@@ -346,6 +435,23 @@ export default function CommandPalette() {
   }
 
   if (!open) return null;
+
+  if (chatOpen) {
+    return (
+      <div className="cmdk-overlay" onClick={() => setOpen(false)}>
+        <div className="cmdk-modal cmdk-modal-ai" onClick={(e) => e.stopPropagation()}>
+          <div className="cmdk-input-row">
+            <span className="cmdk-ic">✦</span>
+            <span className="cmdk-ai-modal-title">AI</span>
+            <span className="cmdk-esc" onClick={() => setOpen(false)}>
+              esc
+            </span>
+          </div>
+          <CommandPaletteAiChat initialPrompt={chatPrompt} onClose={() => setOpen(false)} />
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="cmdk-overlay" onClick={() => setOpen(false)}>

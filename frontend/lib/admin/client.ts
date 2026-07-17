@@ -230,3 +230,47 @@ export async function adminMarkNotificationsRead(ids: string[]): Promise<void> {
 export async function adminMarkAllNotificationsRead(): Promise<void> {
   await authed("/api/admin/notifications/read-all", { method: "POST", body: "{}" });
 }
+
+// ── Cmd+K AI chat (persistent conversations) ────────────────────────────────
+
+export interface AiConversationSummary {
+  id: string;
+  title: string;
+  updated_at: string;
+}
+
+export interface AiChatMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
+}
+
+export interface AiConversationDetail {
+  id: string;
+  title: string;
+  messages: AiChatMessage[];
+}
+
+export const adminListAiConversations = async (): Promise<AiConversationSummary[]> =>
+  (await authed("/api/admin/ai/conversations")).json();
+
+export const adminGetAiConversation = async (id: string): Promise<AiConversationDetail> =>
+  (await authed(`/api/admin/ai/conversations/${id}`)).json();
+
+export const adminCreateAiConversation = async (message: string): Promise<AiConversationDetail> =>
+  (
+    await authed("/api/admin/ai/conversations", {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    })
+  ).json();
+
+export const adminAddAiMessage = async (id: string, message: string): Promise<AiConversationDetail> =>
+  (
+    await authed(`/api/admin/ai/conversations/${id}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ message }),
+    })
+  ).json();
+
+export const adminDeleteAiConversation = (id: string) =>
+  authed(`/api/admin/ai/conversations/${id}`, { method: "DELETE" });

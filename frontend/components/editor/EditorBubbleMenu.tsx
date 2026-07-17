@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import type { Editor } from "@tiptap/react";
 import { adminAiSuggest } from "../../lib/admin/client";
@@ -65,10 +65,15 @@ export function EditorBubbleMenu({
     setAiState("closed");
   }
 
-  async function runSuggest(quickInstruction?: string) {
+  async function runSuggest(quickInstruction?: string, explicitRange?: { from: number; to: number }) {
     const finalInstruction = (quickInstruction ?? instruction).trim();
-    if (!range || !finalInstruction) return;
-    const text = editor.state.doc.textBetween(range.from, range.to, "\n\n");
+    // `range` state set by a just-called `setRange` isn't visible yet inside
+    // this same call (React state, not a ref) — the whole-doc bridge below
+    // passes the range explicitly rather than relying on that timing.
+    const effectiveRange = explicitRange ?? range;
+    if (!effectiveRange || !finalInstruction) return;
+    const text = editor.state.doc.textBetween(effectiveRange.from, effectiveRange.to, "\n\n");
+    setRange(effectiveRange);
     setAiState("loading");
     try {
       const context = editor.getText().slice(0, CONTEXT_CHARS);
@@ -80,6 +85,28 @@ export function EditorBubbleMenu({
       setAiState("error");
     }
   }
+
+  // Cmd+K's "AI: Fix grammar & clarity" / "AI: Improve this doc" predefined
+  // commands relay their instruction here via the same window-event bridge
+  // `editor-toggle-zen` already uses — the palette is mounted globally with
+  // no direct editor reference. Reuses this exact Accept/Discard flow on a
+  // select-all range rather than a separate whole-doc review UI.
+  useEffect(() => {
+    function onEditorAiCommand(e: Event) {
+      const instruction = (e as CustomEvent<{ instruction: string }>).detail?.instruction;
+      if (!instruction) return;
+      editor.chain().focus().selectAll().run();
+      const { from, to } = editor.state.selection;
+      setInstruction("");
+      setSuggestion("");
+      setAiError("");
+      setAiState("open");
+      void runSuggest(instruction, { from, to });
+    }
+    window.addEventListener("editor-ai-command", onEditorAiCommand);
+    return () => window.removeEventListener("editor-ai-command", onEditorAiCommand);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editor]);
 
   function acceptSuggestion() {
     if (!range) return;

@@ -3590,6 +3590,36 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 .cmdk-results-count { font-family: var(--mono); font-size: 10px; color: var(--faint); }
 .cmdk-empty { padding: 20px 16px; color: var(--faint); font-family: var(--mono); font-size: 12px; text-align: center; }
 
+// Cmd+K AI chat panel — swapped into the modal body in place of search (CommandPaletteAiChat).
+.cmdk-modal-ai { display: flex; flex-direction: column; max-height: 70vh; }
+.cmdk-ai-modal-title { flex: 1; font-size: 13px; color: var(--text); }
+.cmdk-ai-chat { display: flex; flex-direction: column; min-height: 0; flex: 1; }
+.cmdk-ai-list-head { padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.cmdk-ai-new { font-family: var(--mono); font-size: 12px; padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); cursor: pointer; }
+.cmdk-ai-conv-list { padding: 8px; overflow-y: auto; max-height: 340px; }
+.cmdk-ai-conv-row { display: flex; align-items: center; gap: 8px; padding: 9px 10px; border-radius: var(--radius); cursor: pointer; }
+.cmdk-ai-conv-row:hover { background: var(--surface2); }
+.cmdk-ai-conv-title { flex: 1; font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cmdk-ai-conv-del { background: none; border: none; color: var(--faint); cursor: pointer; font-size: 11px; padding: 2px 6px; }
+.cmdk-ai-conv-del:hover { color: var(--red); }
+.cmdk-ai-chat-head { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.cmdk-ai-back { font-family: var(--mono); font-size: 11px; color: var(--muted); background: none; border: none; cursor: pointer; }
+.cmdk-ai-back:hover { color: var(--acc); }
+.cmdk-ai-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 12px; min-height: 200px; }
+.cmdk-ai-msg-content { font-size: 13px; line-height: 1.5; white-space: pre-wrap; padding: 8px 12px; border-radius: 10px; max-width: 90%; }
+.cmdk-ai-msg-user { align-self: flex-end; }
+.cmdk-ai-msg-user .cmdk-ai-msg-content { background: var(--acc-bg); color: var(--text); border: 1px solid var(--acc-border); }
+.cmdk-ai-msg-assistant .cmdk-ai-msg-content { background: var(--surface2); border: 1px solid var(--border); }
+.cmdk-ai-thinking .cmdk-ai-msg-content { color: var(--muted); font-style: italic; }
+.cmdk-ai-msg-actions { display: flex; gap: 6px; margin-top: 4px; }
+.cmdk-ai-msg-actions button { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--surface); color: var(--muted); cursor: pointer; }
+.cmdk-ai-msg-actions button:hover { color: var(--acc); border-color: var(--acc-border); }
+.cmdk-ai-error { font-family: var(--mono); font-size: 11px; color: var(--red); padding: 0 12px 8px; }
+.cmdk-ai-input-row { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
+.cmdk-ai-input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 8px 10px; color: var(--text); font-size: 13px; }
+.cmdk-ai-send { font-family: var(--mono); font-size: 12px; padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc); color: #04130f; font-weight: 500; cursor: pointer; }
+.cmdk-ai-send:disabled { opacity: 0.4; cursor: default; }
+
 // ── reader enhancements ───────────────────────────────────────────────────────
 html { view-transition-name: root; }
 @view-transition { navigation: auto; }
