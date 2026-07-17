@@ -1,7 +1,7 @@
 "use client";
 
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import StarterKit from "@tiptap/starter-kit";
 import { Image } from "@tiptap/extension-image";
 import { TableKit } from "@tiptap/extension-table";
@@ -14,6 +14,7 @@ import { SlashCommand } from "./slashCommands";
 import { GrammarCheck, type DirectiveGrammarIssue } from "./GrammarCheck";
 import { Toolbar } from "./Toolbar";
 import { EditorBubbleMenu } from "./EditorBubbleMenu";
+import { adminGetAiSettings } from "../../lib/admin/client";
 
 const lowlight = createLowlight(common);
 
@@ -64,12 +65,22 @@ export function RichEditor({
     if (editor) onEditorReady?.(editor);
   }, [editor, onEditorReady]);
 
+  // Checked once per editor mount, not on every selection — the AI button
+  // should read as disabled/enabled instantly rather than flashing enabled
+  // and then failing on the first click of a session with no key set.
+  const [aiConfigured, setAiConfigured] = useState(false);
+  useEffect(() => {
+    adminGetAiSettings()
+      .then((settings) => setAiConfigured(Boolean(settings.api_key_masked)))
+      .catch(() => setAiConfigured(false));
+  }, []);
+
   if (!editor) return <div className="tt-loading">Loading editor…</div>;
 
   return (
     <div className="tt-editor">
       <Toolbar editor={editor} />
-      <EditorBubbleMenu editor={editor} />
+      <EditorBubbleMenu editor={editor} aiConfigured={aiConfigured} />
       <EditorContent editor={editor} className="tt-content" />
     </div>
   );

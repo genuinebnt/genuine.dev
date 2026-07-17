@@ -99,6 +99,22 @@ export const adminGetAiSettings = async (): Promise<AiSettingsView> =>
 export const adminPutAiSettings = (settings: AiSettingsUpdate) =>
   authed("/api/admin/ai/settings", { method: "PUT", body: JSON.stringify(settings) });
 
+export interface AiSuggestReq {
+  text: string;
+  instruction: string;
+  /** Surrounding document text, for the AI to stay consistent with — not the
+   *  whole-site awareness the Cmd+K hub gets later, just the doc being edited. */
+  context?: string;
+}
+
+export async function adminAiSuggest(req: AiSuggestReq): Promise<{ suggestion: string }> {
+  const res = await authed("/api/admin/ai/suggest", {
+    method: "POST",
+    body: JSON.stringify(req),
+  });
+  return res.json();
+}
+
 export const adminDelete = (slug: string) =>
   authed(`/api/admin/docs/${slug}`, { method: "DELETE" });
 

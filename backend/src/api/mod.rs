@@ -67,6 +67,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/settings",
             get(ai::get_settings).put(ai::put_settings),
         )
+        .route("/admin/ai/suggest", post(ai::suggest))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))
