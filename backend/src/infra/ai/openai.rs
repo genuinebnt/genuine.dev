@@ -109,9 +109,7 @@ impl AiProvider for OpenAiProvider {
             .map_err(|e| AppError::Ai(format!("openai request failed: {e}")))?;
 
         if !resp.status().is_success() {
-            let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
-            return Err(AppError::Ai(format!("openai returned {status}: {text}")));
+            return Err(super::provider_error("openai", resp).await);
         }
 
         let parsed: WireResponse = resp

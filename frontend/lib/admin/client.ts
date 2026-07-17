@@ -10,6 +10,20 @@ import type {
   SaveReq,
 } from "./types";
 
+/** Thrown by `authed` on a non-OK response. Carries the HTTP status so a
+ *  caller can distinguish e.g. a 429 (rate-limited, retry later) from a 401
+ *  (bad credentials) instead of every failure reading as the same generic
+ *  error — `instanceof Error` still holds, so existing catch blocks that only
+ *  check the message are unaffected. */
+export class ApiRequestError extends Error {
+  status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "ApiRequestError";
+    this.status = status;
+  }
+}
+
 export async function authed(path: string, opts: RequestInit = {}): Promise<Response> {
   const headers: Record<string, string> = {
     authorization: `Bearer ${getToken() ?? ""}`,
@@ -22,7 +36,7 @@ export async function authed(path: string, opts: RequestInit = {}): Promise<Resp
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    throw new Error(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`);
+    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status);
   }
   return res;
 }

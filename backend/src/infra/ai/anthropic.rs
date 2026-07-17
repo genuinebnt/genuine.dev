@@ -111,9 +111,7 @@ impl AiProvider for AnthropicProvider {
             .map_err(|e| AppError::Ai(format!("anthropic request failed: {e}")))?;
 
         if !resp.status().is_success() {
-            let status = resp.status();
-            let text = resp.text().await.unwrap_or_default();
-            return Err(AppError::Ai(format!("anthropic returned {status}: {text}")));
+            return Err(super::provider_error("anthropic", resp).await);
         }
 
         let parsed: WireResponse = resp

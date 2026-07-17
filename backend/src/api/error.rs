@@ -17,6 +17,10 @@ pub enum ApiError {
     /// An upstream `AiProvider` call failed. Distinct from `Internal` so the
     /// admin UI can show "the AI provider failed" rather than a generic error.
     AiProvider(String),
+    /// The `AiProvider` rate-limited this request — passed through as a real
+    /// 429 rather than folded into `AiProvider`'s 502, so the client can tell
+    /// "wait and retry" apart from "something is actually broken."
+    AiRateLimited(String),
     Internal,
 }
 
@@ -31,6 +35,7 @@ impl IntoResponse for ApiError {
                 "too many requests — slow down".to_owned(),
             ),
             ApiError::AiProvider(m) => (StatusCode::BAD_GATEWAY, m),
+            ApiError::AiRateLimited(m) => (StatusCode::TOO_MANY_REQUESTS, m),
             ApiError::Internal => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal error".to_owned(),
@@ -49,6 +54,11 @@ impl From<AppError> for ApiError {
             AppError::Ai(message) => {
                 tracing::warn!(error = %message, "AI provider call failed");
                 ApiError::AiProvider(message)
+            }
+            // Expected/transient, not a bug — info, not warn/error.
+            AppError::AiRateLimited(message) => {
+                tracing::info!(error = %message, "AI provider rate-limited a request");
+                ApiError::AiRateLimited(message)
             }
             _ => {
                 tracing::error!(error = %err, "internal error");

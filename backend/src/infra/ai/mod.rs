@@ -11,6 +11,22 @@ use crate::app::ports::{AiOutcome, AiProvider, AiRequest};
 use crate::domain::{AiProviderKind, AiSettings};
 use crate::error::AppError;
 
+/// Maps a non-success HTTP response from a provider into the right `AppError`
+/// variant. A 429 is expected/transient — not a bug — so it gets its own
+/// variant (`AiRateLimited`) rather than being folded into the generic `Ai`
+/// error, which the web edge maps to "something is broken" (502) instead of
+/// "wait and retry" (429). Shared by both provider clients rather than
+/// duplicated: the distinction matters equally to both.
+pub(super) async fn provider_error(provider: &str, resp: reqwest::Response) -> AppError {
+    let status = resp.status();
+    let text = resp.text().await.unwrap_or_default();
+    if status == reqwest::StatusCode::TOO_MANY_REQUESTS {
+        AppError::AiRateLimited(format!("{provider} rate-limited this request: {text}"))
+    } else {
+        AppError::Ai(format!("{provider} returned {status}: {text}"))
+    }
+}
+
 /// Resolves the API key actually used for a live request. An env var
 /// (`ANTHROPIC_API_KEY` / `OPENAI_API_KEY`), if set, always wins over whatever's
 /// stored in `site_settings` — an opt-in for keeping the key out of the database

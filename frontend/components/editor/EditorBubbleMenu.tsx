@@ -4,6 +4,7 @@ import { useState } from "react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import type { Editor } from "@tiptap/react";
 import { adminAiSuggest } from "../../lib/admin/client";
+import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 
 const QUICK_ACTIONS: { label: string; instruction: string }[] = [
   { label: "Rewrite", instruction: "Rewrite this text for clarity, keeping the same meaning and roughly the same length." },
@@ -74,8 +75,8 @@ export function EditorBubbleMenu({
       const { suggestion: result } = await adminAiSuggest({ text, instruction: finalInstruction, context });
       setSuggestion(result);
       setAiState("result");
-    } catch {
-      setAiError("AI request failed — check the API key in Settings → AI.");
+    } catch (err) {
+      setAiError(aiErrorMessage(err));
       setAiState("error");
     }
   }

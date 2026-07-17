@@ -25,6 +25,13 @@ pub enum AppError {
     #[error("AI provider error: {0}")]
     Ai(String),
 
+    /// The `AiProvider` itself rate-limited this request (HTTP 429). Kept
+    /// distinct from `Ai` so the web edge can pass through a real 429 instead
+    /// of a generic failure — the caller's own key is fine, it just needs to
+    /// wait, and that's a different instruction than "check your API key."
+    #[error("AI provider rate-limited this request: {0}")]
+    AiRateLimited(String),
+
     /// Caller-supplied input the domain rejects. Maps to 4xx at the web edge, never 500.
     #[error("invalid input: {0}")]
     Validation(String),
