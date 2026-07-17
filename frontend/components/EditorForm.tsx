@@ -67,6 +67,15 @@ function fieldSnapshot(state: EditorFields): EditorFields {
   return state;
 }
 
+declare global {
+  interface Window {
+    /** Set while an `EditorForm` is mounted — lets Cmd+K's AI chat (mounted
+     *  globally, no direct editor reference) read the currently-open document
+     *  as chat context. Same escape-hatch pattern as `window.__setTheme`. */
+    __getEditorDoc?: () => { title: string; body: string };
+  }
+}
+
 export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc }) {
   const router = useRouter();
   const baseline = useMemo(() => fieldsFromDoc(initial), [initial]);
@@ -478,6 +487,19 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     window.addEventListener("editor-toggle-zen", onZen);
     return () => window.removeEventListener("editor-toggle-zen", onZen);
   }, [toggleZen]);
+
+  // Lets Cmd+K's AI chat (mounted globally, no direct editor reference — same
+  // reason the AI/zen bridges above are window events) include the document
+  // currently open in the editor as chat context. `title` is captured in the
+  // closure (re-registered when it changes); `body` is read live via
+  // `currentBody()` at call time, so it's never stale even between renders.
+  useEffect(() => {
+    window.__getEditorDoc = () => ({ title, body: currentBody() });
+    return () => {
+      delete window.__getEditorDoc;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [title]);
 
   function toggleTree() {
     setTreeCollapsed((c) => {

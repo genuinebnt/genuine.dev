@@ -147,8 +147,19 @@ const CHAT_MAX_TOKENS: u32 = 2048;
 /// note on when this stops being the right approach).
 const MAX_CONTEXT_DOCS: usize = 300;
 
-fn chat_system_prompt(site_context: &str) -> String {
-    format!(
+/// The document currently open in the editor, if the chat was opened from an
+/// editor page — sent fresh per-request from the client's live editor state,
+/// never persisted to `ai_messages` (unlike the rest of the turn): re-sending
+/// the whole document on every historical message would bloat storage for no
+/// benefit, since only the *current* state of the doc being discussed matters.
+#[derive(Deserialize)]
+pub struct DocContext {
+    title: String,
+    body: String,
+}
+
+fn chat_system_prompt(site_context: &str, doc_context: Option<&DocContext>) -> String {
+    let mut prompt = format!(
         "You are an AI assistant embedded in the admin panel of genuine.dev, a technical \
          blog/portfolio/wiki CMS. You help the owner brainstorm article ideas, answer \
          questions about their own existing content, and think through writing/editing \
@@ -156,7 +167,16 @@ fn chat_system_prompt(site_context: &str) -> String {
          chat companion. When relevant, reference the owner's existing posts/wiki chapters \
          by title rather than suggesting something that duplicates them.\n\n\
          Existing site content (titles, summaries, tags, topics):\n{site_context}"
-    )
+    );
+    if let Some(doc) = doc_context {
+        prompt.push_str(&format!(
+            "\n\nThe owner currently has this document open in the editor — when they say \
+             \"this\"/\"this doc\"/\"this article\" without naming something else, assume \
+             they mean it:\n\nTitle: {}\n\n{}",
+            doc.title, doc.body
+        ));
+    }
+    prompt
 }
 
 /// Compact plain-text listing of existing content — enough for the model to
@@ -324,6 +344,8 @@ pub async fn delete_conversation(
 #[derive(Deserialize)]
 pub struct ChatMessageReq {
     message: String,
+    #[serde(default)]
+    doc_context: Option<DocContext>,
 }
 
 /// Runs one AI turn against `history` (already includes the just-appended
@@ -332,13 +354,14 @@ async fn run_chat_turn(
     pool: &PgPool,
     conversation_id: Uuid,
     history: Vec<MessageRow>,
+    doc_context: Option<&DocContext>,
 ) -> Result<(), ApiError> {
     let settings = load(pool).await?;
     let site_context = build_site_context(pool).await?;
 
     let mut messages = vec![AiMessage {
         role: Role::System,
-        content: chat_system_prompt(&site_context),
+        content: chat_system_prompt(&site_context, doc_context),
     }];
     messages.extend(history.into_iter().map(|m| AiMessage {
         role: role_from_stored(&m.role),
@@ -385,7 +408,13 @@ pub async fn create_conversation(
     let user_message =
         ai_chat::append_message(&pool, convo.id, role_to_stored(Role::User), &req.message).await?;
 
-    run_chat_turn(&pool, convo.id, vec![user_message]).await?;
+    run_chat_turn(
+        &pool,
+        convo.id,
+        vec![user_message],
+        req.doc_context.as_ref(),
+    )
+    .await?;
 
     Ok(Json(conversation_detail(&pool, convo.id, title).await?))
 }
@@ -404,7 +433,7 @@ pub async fn add_message(
     ai_chat::append_message(&pool, id, role_to_stored(Role::User), &req.message).await?;
 
     let history = ai_chat::list_messages(&pool, id).await?;
-    run_chat_turn(&pool, id, history).await?;
+    run_chat_turn(&pool, id, history, req.doc_context.as_ref()).await?;
 
     Ok(Json(conversation_detail(&pool, id, convo.title).await?))
 }

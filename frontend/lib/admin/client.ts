@@ -250,25 +250,39 @@ export interface AiConversationDetail {
   messages: AiChatMessage[];
 }
 
+/** The document currently open in the editor, if any — see `window.__getEditorDoc`
+ *  in `EditorForm.tsx`. Sent fresh per-message, never stored server-side. */
+export interface AiDocContext {
+  title: string;
+  body: string;
+}
+
 export const adminListAiConversations = async (): Promise<AiConversationSummary[]> =>
   (await authed("/api/admin/ai/conversations")).json();
 
 export const adminGetAiConversation = async (id: string): Promise<AiConversationDetail> =>
   (await authed(`/api/admin/ai/conversations/${id}`)).json();
 
-export const adminCreateAiConversation = async (message: string): Promise<AiConversationDetail> =>
+export const adminCreateAiConversation = async (
+  message: string,
+  docContext?: AiDocContext,
+): Promise<AiConversationDetail> =>
   (
     await authed("/api/admin/ai/conversations", {
       method: "POST",
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, doc_context: docContext }),
     })
   ).json();
 
-export const adminAddAiMessage = async (id: string, message: string): Promise<AiConversationDetail> =>
+export const adminAddAiMessage = async (
+  id: string,
+  message: string,
+  docContext?: AiDocContext,
+): Promise<AiConversationDetail> =>
   (
     await authed(`/api/admin/ai/conversations/${id}/messages`, {
       method: "POST",
-      body: JSON.stringify({ message }),
+      body: JSON.stringify({ message, doc_context: docContext }),
     })
   ).json();
 

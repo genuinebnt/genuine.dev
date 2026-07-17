@@ -12,6 +12,11 @@ const eslintConfig = [
       // React 19 / eslint-plugin-react-hooks@7 — too strict for localStorage boot,
       // cmd-k reset, and animation init patterns already in the codebase.
       "react-hooks/set-state-in-effect": "off",
+      // Same vintage: flags assigning to `window.*` inside a `useEffect` cleanup
+      // pair, which is the standard, correct place for exactly this kind of
+      // side effect — this codebase already relies on window-global escape
+      // hatches for cross-component communication (`window.__setTheme` et al.).
+      "react-hooks/immutability": "off",
     },
   },
 ];

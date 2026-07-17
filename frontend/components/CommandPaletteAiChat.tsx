@@ -100,9 +100,13 @@ export function CommandPaletteAiChat({
     setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
     setSending(true);
     try {
+      // Read live at send-time, not once at panel-open — the owner may keep
+      // editing the doc while chatting, and the reply should reflect its
+      // current state. `undefined` outside an editor page (getter unset).
+      const docContext = window.__getEditorDoc?.();
       const detail = activeId
-        ? await adminAddAiMessage(activeId, trimmed)
-        : await adminCreateAiConversation(trimmed);
+        ? await adminAddAiMessage(activeId, trimmed, docContext)
+        : await adminCreateAiConversation(trimmed, docContext);
       setActiveId(detail.id);
       setMessages(detail.messages.filter((m) => m.role !== "system"));
       refreshList();
