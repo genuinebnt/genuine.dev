@@ -12,10 +12,13 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiOutcome, AiRequest, ContentRepository, Role};
+use crate::app::ports::{
+    AiMessage, AiOutcome, AiRequest, ContentRepository, EmbeddingProvider, Role,
+};
 use crate::domain::{AiProviderKind, AiSettings, AiSettingsView};
 use crate::infra::ai;
 use crate::infra::ai_chat::{self, MessageRow};
+use crate::infra::embeddings_repo;
 use crate::infra::repo::{self, PgContentRepository};
 
 const KEY: &str = "ai_settings";
@@ -344,11 +347,29 @@ pub async fn suggest(
         SuggestMode::Generate | SuggestMode::EditSnippet => 2048,
     };
 
+    // Only a whole-document edit benefits from corpus-wide retrieval — a
+    // selection or cursor-insert already has all the context it needs in
+    // `user_content`, and embedding every keystroke-driven suggest call would
+    // be pure latency/cost for no benefit.
+    let mut system_content = suggest_system_prompt(&mode);
+    if matches!(mode, SuggestMode::EditWholeDocument) {
+        let query = format!(
+            "{} {}",
+            req.instruction,
+            req.text.chars().take(500).collect::<String>()
+        );
+        let site_context = retrieve_context(&pool, &query).await;
+        system_content.push_str(&format!(
+            "\n\nRelevant excerpts from the rest of the site (for consistency/cross-referencing \
+             only — may be incomplete or empty):\n{site_context}"
+        ));
+    }
+
     let ai_req = AiRequest {
         messages: vec![
             AiMessage {
                 role: Role::System,
-                content: suggest_system_prompt(&mode),
+                content: system_content,
             },
             AiMessage {
                 role: Role::User,
@@ -370,10 +391,10 @@ pub async fn suggest(
 // ── Cmd+K AI chat (persistent conversations) ────────────────────────────────
 
 const CHAT_MAX_TOKENS: u32 = 2048;
-/// Caps the site-context block so a large corpus can't blow out the prompt —
-/// generous for "dozens to low hundreds of posts" (see the plan's own scope
-/// note on when this stops being the right approach).
-const MAX_CONTEXT_DOCS: usize = 300;
+/// How many chunks a retrieval call pulls in — enough for the model to ground
+/// an answer in a few different posts' worth of context without dominating
+/// the prompt.
+const RETRIEVAL_TOP_K: i64 = 6;
 
 /// The document currently open in the editor, if the chat was opened from an
 /// editor page — sent fresh per-request from the client's live editor state,
@@ -394,7 +415,9 @@ fn chat_system_prompt(site_context: &str, doc_context: Option<&DocContext>) -> S
          decisions. Answer concisely and practically — this is a working tool, not a \
          chat companion. When relevant, reference the owner's existing posts/wiki chapters \
          by title rather than suggesting something that duplicates them.\n\n\
-         Existing site content (titles, summaries, tags, topics):\n{site_context}"
+         Relevant excerpts from the site, retrieved for this question (may be incomplete or \
+         empty — don't claim something doesn't exist on the site just because it's absent \
+         here):\n{site_context}"
     );
     if let Some(doc) = doc_context {
         prompt.push_str(&format!(
@@ -408,51 +431,60 @@ fn chat_system_prompt(site_context: &str, doc_context: Option<&DocContext>) -> S
     prompt
 }
 
-/// Compact plain-text listing of existing content — enough for the model to
-/// avoid suggesting an already-covered topic and to reference real posts by
-/// title. Not semantic search: a flat list is sufficient at this site's scale
-/// (see the plan's RAG scope note for when that stops being true).
-async fn build_site_context(pool: &PgPool) -> Result<String, ApiError> {
-    let docs = PgContentRepository::new(pool.clone()).list_all().await?;
-    if docs.is_empty() {
-        return Ok("(no content yet)".to_owned());
+/// Real retrieval over the corpus (RAG Phase 4) — embeds `query`, pulls the
+/// top-k most similar stored chunks, and formats them with enough source
+/// attribution (title + slug) for the model to reference or link to them.
+/// Never fails the caller's request: an unconfigured/failing embedding
+/// provider degrades to "no site context", not a broken chat/suggest call —
+/// retrieval is an enhancement, not a dependency.
+async fn retrieve_context(pool: &PgPool, query: &str) -> String {
+    if query.trim().is_empty() {
+        return "(no query to search against)".to_owned();
     }
+
+    let settings = ai::embeddings::load_settings(pool).await;
+    let provider = ai::embeddings::RigEmbeddingProvider::new(settings.clone());
+    let query_embedding = match provider.embed(vec![query.to_owned()]).await {
+        Ok(mut vectors) => vectors.pop(),
+        Err(err) => {
+            tracing::debug!("retrieval embedding failed, continuing without site context: {err}");
+            None
+        }
+    };
+    let Some(query_embedding) = query_embedding else {
+        return "(no site context available — embedding provider not configured)".to_owned();
+    };
+
+    let chunks = match embeddings_repo::search_similar(
+        pool,
+        query_embedding,
+        &settings.model,
+        RETRIEVAL_TOP_K,
+    )
+    .await
+    {
+        Ok(chunks) => chunks,
+        Err(err) => {
+            tracing::warn!("retrieval search failed, continuing without site context: {err}");
+            return "(no site context available)".to_owned();
+        }
+    };
+    if chunks.is_empty() {
+        return "(no relevant content found — corpus may not be indexed yet; try \
+                POST /admin/ai/reindex)"
+            .to_owned();
+    }
+
     let mut out = String::new();
-    for doc in docs.iter().take(MAX_CONTEXT_DOCS) {
-        let tags = doc
-            .metadata
-            .get("tags")
-            .and_then(|v| v.as_array())
-            .map(|arr| {
-                arr.iter()
-                    .filter_map(|t| t.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            })
-            .unwrap_or_default();
-        let topic = doc
-            .metadata
-            .get("topic")
-            .and_then(|v| v.as_str())
-            .unwrap_or("");
+    for chunk in chunks {
         out.push_str(&format!(
-            "- [{}/{}] \"{}\"",
-            doc.kind.as_str(),
-            doc.status.as_str(),
-            doc.title
+            "- from \"{}\" (/{}): {}\n",
+            chunk.document_title,
+            chunk.document_slug,
+            chunk.chunk_text.trim()
         ));
-        if let Some(summary) = doc.summary.as_deref().filter(|s| !s.trim().is_empty()) {
-            out.push_str(&format!(": {summary}"));
-        }
-        if !topic.is_empty() {
-            out.push_str(&format!(" (topic: {topic})"));
-        }
-        if !tags.is_empty() {
-            out.push_str(&format!(" (tags: {tags})"));
-        }
-        out.push('\n');
     }
-    Ok(out)
+    out
 }
 
 fn role_from_stored(role: &str) -> Role {
@@ -579,14 +611,17 @@ pub struct ChatMessageReq {
 
 /// Runs one AI turn against `history` (already includes the just-appended
 /// user message) plus the site-context system prompt, and appends the reply.
+/// `query` drives retrieval — the just-sent user message, not the whole
+/// history, since that's what the owner actually wants grounded right now.
 async fn run_chat_turn(
     pool: &PgPool,
     conversation_id: Uuid,
     history: Vec<MessageRow>,
     doc_context: Option<&DocContext>,
+    query: &str,
 ) -> Result<(), ApiError> {
     let settings = load(pool).await?;
-    let site_context = build_site_context(pool).await?;
+    let site_context = retrieve_context(pool, query).await;
 
     let mut messages = vec![AiMessage {
         role: Role::System,
@@ -642,6 +677,7 @@ pub async fn create_conversation(
         convo.id,
         vec![user_message],
         req.doc_context.as_ref(),
+        &req.message,
     )
     .await?;
 
@@ -662,7 +698,7 @@ pub async fn add_message(
     ai_chat::append_message(&pool, id, role_to_stored(Role::User), &req.message).await?;
 
     let history = ai_chat::list_messages(&pool, id).await?;
-    run_chat_turn(&pool, id, history, req.doc_context.as_ref()).await?;
+    run_chat_turn(&pool, id, history, req.doc_context.as_ref(), &req.message).await?;
 
     Ok(Json(conversation_detail(&pool, id, convo.title).await?))
 }
