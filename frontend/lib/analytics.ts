@@ -20,16 +20,16 @@ export function sendPageView({ path, readMs }: PageViewBeacon) {
   firstView = false;
 
   const body = JSON.stringify({ path, referrer, read_ms: Math.max(0, Math.round(readMs)) });
-  try {
-    // `keepalive` lets the request outlive the page during unload.
-    void fetch(`${API}/api/analytics/collect`, {
-      method: "POST",
-      body,
-      keepalive: true,
-      headers: { "Content-Type": "application/json" },
-      cache: "no-store",
-    });
-  } catch {
-    // Analytics is best-effort; a failed beacon must never affect the reader.
-  }
+  // `keepalive` lets the request outlive the page during unload. `fetch` rejects
+  // asynchronously on network failure — a bare `try/catch` here only catches a
+  // synchronous throw (e.g. a malformed URL), not that rejection, so the promise
+  // needs its own `.catch`. Analytics is best-effort; a failed beacon must never
+  // surface to the reader as an unhandled rejection.
+  fetch(`${API}/api/analytics/collect`, {
+    method: "POST",
+    body,
+    keepalive: true,
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+  }).catch(() => {});
 }

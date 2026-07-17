@@ -848,7 +848,7 @@ function ContentTable({ rows }: { rows: ContentRow[] }) {
         <span style={{ flex: 1 }}>page</span>
         <span style={{ width: 56, textAlign: "right", flexShrink: 0 }}>views</span>
         <span style={{ width: 56, textAlign: "right", flexShrink: 0 }}>avg. time</span>
-        <span style={{ width: 42, textAlign: "right", flexShrink: 0 }}>trend</span>
+        <span style={{ width: 60, textAlign: "right", flexShrink: 0 }}>trend</span>
       </div>
       {rows.map((row) => {
         const up = row.trend?.direction === "up";
