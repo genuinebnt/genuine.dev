@@ -9,6 +9,7 @@ import {
   isFragmentInappropriate,
   mapTextOffsetToPos,
 } from "../../lib/editor/grammarMap";
+import { readGrammarCheckEnabled } from "../../lib/siteExtras";
 
 const grammarPluginKey = new PluginKey<DecorationSet>("grammarCheck");
 const DEBOUNCE_MS = 800;
@@ -96,6 +97,13 @@ export const GrammarCheck = Extension.create<GrammarCheckOptions>({
 
     const runCheck = (view: import("@tiptap/pm/view").EditorView) => {
       const myRequestId = ++requestId;
+
+      if (!readGrammarCheckEnabled()) {
+        view.dispatch(view.state.tr.setMeta(grammarPluginKey, DecorationSet.empty));
+        options.onDirectiveIssues([]);
+        return;
+      }
+
       const payload = buildGrammarCheckPayload(view.state.doc);
 
       if (!payload.text.trim()) {
@@ -202,6 +210,15 @@ export const GrammarCheck = Extension.create<GrammarCheckOptions>({
           };
           document.addEventListener("mousedown", onDocumentMouseDown);
 
+          // Reacts immediately on toggle (clears decorations when turned off,
+          // runs a real check when turned on) instead of waiting for the next
+          // doc-change-triggered debounce, which might be a while away.
+          const onEnabledChanged = () => {
+            if (timer) clearTimeout(timer);
+            runCheck(view);
+          };
+          window.addEventListener("grammar-check-enabled-changed", onEnabledChanged);
+
           return {
             update(updatedView, prevState) {
               if (!updatedView.state.doc.eq(prevState.doc)) schedule();
@@ -209,6 +226,7 @@ export const GrammarCheck = Extension.create<GrammarCheckOptions>({
             destroy() {
               if (timer) clearTimeout(timer);
               document.removeEventListener("mousedown", onDocumentMouseDown);
+              window.removeEventListener("grammar-check-enabled-changed", onEnabledChanged);
               closePopover();
             },
           };

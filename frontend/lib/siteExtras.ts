@@ -6,6 +6,7 @@ export const ADMIN_PREFS_KEY = "adminPrefs";
 export const STATUS_LINE_KEY = "siteStatusLine";
 export const CLOCK_TZ_KEY = "navbarClockTz";
 export const EDITOR_AUTOSAVE_PREFIX = "editor-autosave:";
+export const GRAMMAR_CHECK_ENABLED_KEY = "grammarCheckEnabled";
 
 export type RecentDoc = {
   slug: string;
@@ -69,6 +70,25 @@ export function writeReadingPrefs(prefs: Partial<ReadingPrefs>) {
   localStorage.setItem(READING_PREFS_KEY, JSON.stringify(next));
   applyReadingPrefs(next);
   window.dispatchEvent(new Event("reading-prefs-updated"));
+}
+
+/** Always-on by default — matches the always-on-unless-told-otherwise design
+ *  of the grammar checker (harper-core, local, free — see docs/ARCHITECTURE.md
+ *  ADR-025). A per-browser preference, not a site setting: whether the local
+ *  grammar checker runs is about this editing session, not the published site. */
+export function readGrammarCheckEnabled(): boolean {
+  if (typeof window === "undefined") return true;
+  try {
+    const raw = localStorage.getItem(GRAMMAR_CHECK_ENABLED_KEY);
+    return raw === null ? true : raw === "1";
+  } catch {
+    return true;
+  }
+}
+
+export function writeGrammarCheckEnabled(enabled: boolean) {
+  localStorage.setItem(GRAMMAR_CHECK_ENABLED_KEY, enabled ? "1" : "0");
+  window.dispatchEvent(new Event("grammar-check-enabled-changed"));
 }
 
 export function readAdminPrefs(): AdminPrefs {

@@ -40,6 +40,8 @@ import {
   writeEditorAutosave,
   writeReadingPrefs,
   readReadingPrefs,
+  readGrammarCheckEnabled,
+  writeGrammarCheckEnabled,
 } from "../lib/siteExtras";
 import { activateRenderedDoc } from "./DocInteractive";
 import EditorDiagTab from "./editor/EditorDiagTab";
@@ -136,6 +138,18 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [zen, setZen] = useState(false);
   const [splitDir, setSplitDir] = useState<"v" | "h">("v");
+  // Read lazily (not a plain `useState(readGrammarCheckEnabled())`) so SSR's
+  // first render and the client's first render agree — the real localStorage
+  // value is only ever read client-side, in the effect below.
+  const [grammarEnabled, setGrammarEnabled] = useState(true);
+  useEffect(() => {
+    setGrammarEnabled(readGrammarCheckEnabled());
+  }, []);
+  function toggleGrammarCheck() {
+    const next = !grammarEnabled;
+    setGrammarEnabled(next);
+    writeGrammarCheckEnabled(next);
+  }
   const editorRef = useRef<Editor | null>(null);
   const autosaveKey = initial.slug || TAB_NEW;
 
@@ -846,6 +860,14 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
             title="Toggle metadata panel (right panel)"
           >
             panel ⊟
+          </button>
+          <button
+            type="button"
+            className={`preview-btn${grammarEnabled ? " active" : ""}`}
+            onClick={toggleGrammarCheck}
+            title={grammarEnabled ? "Grammar check: on — click to disable" : "Grammar check: off — click to enable"}
+          >
+            ✓ grammar
           </button>
           <button
             type="button"
