@@ -2488,6 +2488,7 @@ a.wri-post-row { display: flex; }
 
 // Slash (/) command menu.
 .slash-popover { position: fixed; z-index: 200; }
+.slash-ai-popover { position: fixed; z-index: 200; }
 .slash-menu { width: 240px; max-height: 320px; overflow-y: auto; @include ui-scrollbar-hidden; background: var(--surface); border: 1px solid var(--border2); border-radius: 8px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.4); padding: 5px; }
 .slash-item { display: flex; flex-direction: column; gap: 1px; width: 100%; text-align: left; padding: 7px 10px; border: none; background: transparent; border-radius: var(--radius); cursor: pointer; }
 .slash-item.active { background: var(--acc-bg); }
@@ -3636,13 +3637,28 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 .cmdk-ai-msg-user .cmdk-ai-msg-content { background: var(--acc-bg); color: var(--text); border: 1px solid var(--acc-border); }
 .cmdk-ai-msg-assistant .cmdk-ai-msg-content { background: var(--surface2); border: 1px solid var(--border); }
 .cmdk-ai-thinking .cmdk-ai-msg-content { color: var(--muted); font-style: italic; }
+// Rendered-markdown replies reuse `.prose` for real typography (headings,
+// lists, code) instead of hand-rolling it, but `.prose`'s article-scale
+// spacing (30px heading margins, 16px paragraph gaps) is far too loose for a
+// compact chat bubble — tightened here, scoped to this one context.
+.cmdk-ai-msg-rendered { white-space: normal; }
+.cmdk-ai-msg-rendered p { margin: 0 0 8px; }
+.cmdk-ai-msg-rendered p:last-child { margin-bottom: 0; }
+.cmdk-ai-msg-rendered h2, .cmdk-ai-msg-rendered h3, .cmdk-ai-msg-rendered h4 { margin: 12px 0 6px; }
+.cmdk-ai-msg-rendered ul, .cmdk-ai-msg-rendered ol { margin: 0 0 8px; padding-left: 20px; }
+.cmdk-ai-msg-rendered pre { margin: 0 0 8px; font-size: 12px; }
+.cmdk-ai-msg-sources { font-family: var(--mono); font-size: 10px; color: var(--muted); margin-top: 4px; }
+.cmdk-ai-msg-sources a { color: var(--acc); text-decoration: none; }
+.cmdk-ai-msg-sources a:hover { text-decoration: underline; }
 .cmdk-ai-msg-actions { display: flex; gap: 6px; margin-top: 4px; }
 .cmdk-ai-msg-actions button { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--surface); color: var(--muted); cursor: pointer; }
 .cmdk-ai-msg-actions button:hover { color: var(--acc); border-color: var(--acc-border); }
+.cmdk-ai-msg-actions button:disabled { opacity: 0.4; cursor: default; }
 .cmdk-ai-error { font-family: var(--mono); font-size: 11px; color: var(--red); padding: 0 12px 8px; }
 .cmdk-ai-input-row { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
 .cmdk-ai-input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 8px 10px; color: var(--text); font-size: 13px; }
-.cmdk-ai-send { font-family: var(--mono); font-size: 12px; padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc); color: #04130f; font-weight: 500; cursor: pointer; }
+.cmdk-ai-input-multiline { resize: none; overflow-y: auto; max-height: 200px; font-family: inherit; line-height: 1.4; }
+.cmdk-ai-send { font-family: var(--mono); font-size: 12px; padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc); color: #04130f; font-weight: 500; cursor: pointer; align-self: flex-end; }
 .cmdk-ai-send:disabled { opacity: 0.4; cursor: default; }
 
 // ── reader enhancements ───────────────────────────────────────────────────────

@@ -431,6 +431,14 @@ export default function CommandPalette() {
       e.preventDefault();
       const item = allItems[sel];
       if (item) go(item);
+    } else if (e.key === "Tab") {
+      // Jump straight into AI chat with whatever's typed, instead of making
+      // the owner arrow/click down to "Ask AI…" first — the palette's only
+      // open here (this handler is on the search input, not the chat panel's
+      // own input), so there's no other Tab behavior to preserve.
+      e.preventDefault();
+      setChatPrompt(q);
+      setChatOpen(true);
     }
   }
 
@@ -503,6 +511,9 @@ export default function CommandPalette() {
           </span>
           <span className="cmdk-hint">
             <span className="cmdk-key">?</span> shortcuts
+          </span>
+          <span className="cmdk-hint">
+            <span className="cmdk-key">tab</span> ask AI
           </span>
           <span className="cmdk-footer-sp" />
           {allItems.length > 0 && <span className="cmdk-results-count">{allItems.length} results</span>}

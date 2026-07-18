@@ -269,9 +269,18 @@ export interface AiConversationSummary {
   updated_at: string;
 }
 
+export interface AiSourceRef {
+  title: string;
+  slug: string;
+}
+
 export interface AiChatMessage {
   role: "system" | "user" | "assistant";
   content: string;
+  /** Which posts retrieval drew on for this reply — only ever populated on
+   *  the message a live turn just produced, not reconstructed for history
+   *  reloaded from the server. */
+  sources?: AiSourceRef[];
 }
 
 export interface AiConversationDetail {
@@ -318,3 +327,6 @@ export const adminAddAiMessage = async (
 
 export const adminDeleteAiConversation = (id: string) =>
   authed(`/api/admin/ai/conversations/${id}`, { method: "DELETE" });
+
+export const adminRegenerateLastAiMessage = async (id: string): Promise<AiConversationDetail> =>
+  (await authed(`/api/admin/ai/conversations/${id}/regenerate`, { method: "POST" })).json();

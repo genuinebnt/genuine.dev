@@ -7,6 +7,7 @@ import { directiveAttrsFromSource } from "./Directive";
 import { DIRECTIVE_TEMPLATES } from "./insertTemplates";
 import { adminAiSuggest } from "../../lib/admin/client";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
+import { AiSuggestPanel, type AiPanelState } from "./AiSuggestPanel";
 
 export type SlashItem = {
   title: string;
@@ -32,35 +33,118 @@ const insertDirective = (source: string) => (editor: Editor, range: Range) =>
  *  BubbleMenu AI panel's own budget for the same tradeoff (model consistency
  *  vs. request size). */
 const AI_CONTEXT_CHARS = 4000;
-const AI_PLACEHOLDER = "✦ Generating…";
 
 /** Generates new content at the cursor from a free-text instruction — no
  *  selection to transform, unlike the BubbleMenu's AI actions, so this asks
- *  `/admin/ai/suggest` to *write* rather than *edit* (empty `text`). A plain
- *  `window.prompt` for the instruction matches this file's own existing
- *  convention for a single quick text input (see `Toolbar.tsx`'s link
- *  insertion) rather than introducing a new inline-input UI. */
+ *  `/admin/ai/suggest` to *write* rather than *edit* (empty `text`).
+ *
+ *  Opens the same `AiSuggestPanel` the BubbleMenu/Toolbar AI actions already
+ *  use (quick actions, instruction input, loading/result/error, Accept/
+ *  Discard) instead of a native `window.prompt` — this file has no React
+ *  render tree of its own (it's a vanilla ProseMirror plugin, like
+ *  `SlashCommand` below), so the panel is mounted imperatively via
+ *  `ReactRenderer`, the same mechanism `SlashMenu` itself already uses a few
+ *  lines down — not a new pattern, just applied to a second component. */
 const insertAiGenerated = (editor: Editor, range: Range) => {
-  const instruction = window.prompt("What should I write here?")?.trim();
-  if (!instruction) return;
-
-  editor.chain().focus().deleteRange(range).insertContent(AI_PLACEHOLDER).run();
-  // Captured once, right after inserting the placeholder — if the document
-  // changes elsewhere while the request is in flight, replacing this exact
-  // range could land in the wrong place. Same accepted tradeoff the
-  // BubbleMenu's AI panel already makes for its own async range capture.
-  const from = range.from;
-  const to = from + AI_PLACEHOLDER.length;
-
   const context = editor.getText().slice(0, AI_CONTEXT_CHARS);
-  adminAiSuggest({ text: "", instruction, context })
-    .then(({ suggestion }) => {
-      editor.chain().focus().deleteRange({ from, to }).insertContent(suggestion).run();
-    })
-    .catch((err) => {
-      editor.chain().focus().deleteRange({ from, to }).run();
-      window.alert(aiErrorMessage(err));
+
+  let instruction = "";
+  let state: AiPanelState = "open";
+  let suggestion = "";
+  let error = "";
+  let component: ReactRenderer | null = null;
+  let popover: HTMLDivElement | null = null;
+
+  const close = () => {
+    document.removeEventListener("mousedown", onOutsideClick);
+    document.removeEventListener("keydown", onKeyDown);
+    popover?.remove();
+    popover = null;
+    component?.destroy();
+    component = null;
+  };
+
+  const render = () => {
+    component?.updateProps({
+      state,
+      instruction,
+      onInstructionChange: (value: string) => {
+        instruction = value;
+        render();
+      },
+      onRunQuick: (i: string) => run(i),
+      onRunCustom: () => run(instruction),
+      suggestion,
+      error,
+      onAccept: () => {
+        editor.chain().focus().insertContentAt(range.from, suggestion).run();
+        close();
+      },
+      onDiscard: close,
     });
+  };
+
+  const run = (rawInstruction: string) => {
+    const trimmed = rawInstruction.trim();
+    if (!trimmed) return;
+    state = "loading";
+    render();
+    adminAiSuggest({ text: "", instruction: trimmed, context })
+      .then(({ suggestion: result }) => {
+        suggestion = result;
+        state = "result";
+        render();
+      })
+      .catch((err) => {
+        error = aiErrorMessage(err);
+        state = "error";
+        render();
+      });
+  };
+
+  const onOutsideClick = (e: MouseEvent) => {
+    if (popover && !popover.contains(e.target as Node)) close();
+  };
+  const onKeyDown = (e: KeyboardEvent) => {
+    if (e.key === "Escape") close();
+  };
+
+  // Clears the "/ai" trigger text immediately — the panel covers the same
+  // "what do you want here" question a leftover slash command would.
+  editor.chain().focus().deleteRange(range).run();
+
+  component = new ReactRenderer(AiSuggestPanel, {
+    props: {
+      state,
+      instruction,
+      onInstructionChange: (value: string) => {
+        instruction = value;
+        render();
+      },
+      onRunQuick: (i: string) => run(i),
+      onRunCustom: () => run(instruction),
+      suggestion,
+      error,
+      onAccept: () => {
+        editor.chain().focus().insertContentAt(range.from, suggestion).run();
+        close();
+      },
+      onDiscard: close,
+    },
+    editor,
+  });
+  popover = document.createElement("div");
+  popover.className = "slash-ai-popover";
+  popover.appendChild(component.element);
+  document.body.appendChild(popover);
+
+  const coords = editor.view.coordsAtPos(range.from);
+  popover.style.position = "fixed";
+  popover.style.top = `${coords.bottom + 6}px`;
+  popover.style.left = `${coords.left}px`;
+
+  document.addEventListener("mousedown", onOutsideClick);
+  document.addEventListener("keydown", onKeyDown);
 };
 
 const COMMANDS: SlashItem[] = [

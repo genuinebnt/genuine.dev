@@ -8,6 +8,8 @@ import {
   adminDeleteAiConversation,
   adminGetAiConversation,
   adminListAiConversations,
+  adminPreview,
+  adminRegenerateLastAiMessage,
   type AiChatMessage,
   type AiConversationSummary,
 } from "../lib/admin/client";
@@ -38,7 +40,15 @@ export function CommandPaletteAiChat({
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Assistant replies are markdown (the system prompt teaches the site's own
+  // directive syntax) — rendered through the same `/admin/preview` pipeline
+  // publish/the editor already use, rather than a new client markdown lib.
+  // Keyed by message index; cleared whenever `messages` is reset wholesale
+  // (new chat / switch conversation / regenerate) so stale indices can't
+  // leak content from a previous message into a new one.
+  const [html, setHtml] = useState<Record<number, string>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
   const startedInitialRef = useRef(false);
 
   const refreshList = () => {
@@ -63,9 +73,23 @@ export function CommandPaletteAiChat({
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
   }, [messages, sending]);
 
+  useEffect(() => {
+    messages.forEach((m, i) => {
+      if (m.role !== "assistant" || html[i] !== undefined) return;
+      adminPreview(m.content)
+        .then(({ html: rendered }) => setHtml((prev) => ({ ...prev, [i]: rendered })))
+        .catch(() => {
+          // Rendering is a nicety, not the message itself — on failure just
+          // leave that index unset, and the plain-text fallback below shows.
+        });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [messages]);
+
   function startNewChat() {
     setActiveId(null);
     setMessages([]);
+    setHtml({});
     setInput("");
     setError(null);
     setView("chat");
@@ -77,6 +101,7 @@ export function CommandPaletteAiChat({
       .then((detail) => {
         setActiveId(detail.id);
         setMessages(detail.messages.filter((m) => m.role !== "system"));
+        setHtml({});
         setView("chat");
       })
       .catch(() => setError("Could not load that conversation."));
@@ -97,6 +122,7 @@ export function CommandPaletteAiChat({
     if (!trimmed || sending) return;
     setError(null);
     setInput("");
+    if (inputRef.current) inputRef.current.style.height = "auto";
     setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
     setSending(true);
     try {
@@ -114,6 +140,29 @@ export function CommandPaletteAiChat({
       setError(aiErrorMessage(err));
       // Roll back the optimistically-added user message — it never actually sent.
       setMessages((prev) => prev.slice(0, -1));
+    } finally {
+      setSending(false);
+    }
+  }
+
+  async function regenerate() {
+    if (!activeId || sending) return;
+    setError(null);
+    setSending(true);
+    try {
+      const detail = await adminRegenerateLastAiMessage(activeId);
+      setMessages(detail.messages.filter((m) => m.role !== "system"));
+      // The regenerated reply lands at the same last index, but its content
+      // (and thus rendered HTML) changed — drop the stale cache entry only,
+      // not the whole map, so earlier messages don't re-fetch needlessly.
+      setHtml((prev) => {
+        const next = { ...prev };
+        delete next[detail.messages.length - 1];
+        return next;
+      });
+      refreshList();
+    } catch (err) {
+      setError(aiErrorMessage(err));
     } finally {
       setSending(false);
     }
@@ -137,6 +186,13 @@ export function CommandPaletteAiChat({
         router.push(`/admin/edit/${slug}`);
       })
       .catch(() => setError("Could not create a draft from that message."));
+  }
+
+  function growInput() {
+    const el = inputRef.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
   }
 
   if (view === "list") {
@@ -175,32 +231,66 @@ export function CommandPaletteAiChat({
         </button>
       </div>
       <div className="cmdk-ai-messages" ref={scrollRef}>
-        {messages.map((m, i) => (
-          <div key={i} className={`cmdk-ai-msg cmdk-ai-msg-${m.role}`}>
-            <div className="cmdk-ai-msg-content">{m.content}</div>
-            {m.role === "assistant" && (
-              <div className="cmdk-ai-msg-actions">
-                <button type="button" onClick={() => void navigator.clipboard.writeText(m.content)}>
-                  Copy
-                </button>
-                <button type="button" onClick={() => insertAsDraft(m.content)}>
-                  Insert as new draft
-                </button>
-              </div>
-            )}
-          </div>
-        ))}
+        {messages.map((m, i) => {
+          const isLastAssistant = m.role === "assistant" && i === messages.length - 1;
+          return (
+            <div key={i} className={`cmdk-ai-msg cmdk-ai-msg-${m.role}`}>
+              {m.role === "assistant" && html[i] !== undefined ? (
+                <div
+                  className="cmdk-ai-msg-content cmdk-ai-msg-rendered prose"
+                  dangerouslySetInnerHTML={{ __html: html[i] }}
+                />
+              ) : (
+                <div className="cmdk-ai-msg-content">{m.content}</div>
+              )}
+              {m.role === "assistant" && m.sources && m.sources.length > 0 && (
+                <div className="cmdk-ai-msg-sources">
+                  Sourced from:{" "}
+                  {m.sources.map((s, si) => (
+                    <a key={s.slug} href={`/blog/${s.slug}`} target="_blank" rel="noreferrer">
+                      {s.title}
+                      {si < (m.sources?.length ?? 0) - 1 ? ", " : ""}
+                    </a>
+                  ))}
+                </div>
+              )}
+              {m.role === "assistant" && (
+                <div className="cmdk-ai-msg-actions">
+                  <button type="button" onClick={() => void navigator.clipboard.writeText(m.content)}>
+                    Copy
+                  </button>
+                  <button type="button" onClick={() => insertAsDraft(m.content)}>
+                    Insert as new draft
+                  </button>
+                  {isLastAssistant && (
+                    <button type="button" onClick={() => void regenerate()} disabled={sending}>
+                      ↻ Regenerate
+                    </button>
+                  )}
+                </div>
+              )}
+            </div>
+          );
+        })}
         {sending && <div className="cmdk-ai-msg cmdk-ai-msg-assistant cmdk-ai-thinking">Thinking…</div>}
       </div>
       {error && <div className="cmdk-ai-error">{error}</div>}
       <div className="cmdk-ai-input-row">
-        <input
-          className="cmdk-ai-input"
-          placeholder="Ask anything about your site, or for writing help…"
+        <textarea
+          ref={inputRef}
+          className="cmdk-ai-input cmdk-ai-input-multiline"
+          placeholder="Ask anything about your site, or for writing help… (Enter to send, Shift+Enter for a new line)"
           value={input}
-          onChange={(e) => setInput(e.target.value)}
+          rows={1}
+          onChange={(e) => {
+            setInput(e.target.value);
+            growInput();
+          }}
           onKeyDown={(e) => {
-            if (e.key === "Enter") void send(input);
+            if (e.key === "Enter" && !e.shiftKey) {
+              e.preventDefault();
+              void send(input);
+            }
           }}
           autoFocus
         />

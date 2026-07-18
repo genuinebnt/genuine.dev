@@ -4,7 +4,13 @@ import { useNavbarCountdown } from "./NavbarProviders";
 import { PauseIcon, PlayIcon, ResetIcon } from "./icons";
 
 export function NavbarCountdownCompact() {
-  const { minutes, running, display, toggleRun, cyclePreset } = useNavbarCountdown();
+  const { minutes, running, secondsLeft, display, toggleRun, cyclePreset } = useNavbarCountdown();
+  // While idle (never started, or reset), `display` falls back to the same
+  // "{minutes}m" text as the preset pill next to it — showing both duplicates
+  // the duration instead of adding information. Once running or paused with
+  // time remaining, `display` switches to a real m:ss countdown and is worth
+  // showing.
+  const showDisplay = secondsLeft > 0 || running;
 
   return (
     <div className={`nav-tray-rail-cell nav-tray-countdown${running ? " is-running" : ""}`}>
@@ -17,7 +23,7 @@ export function NavbarCountdownCompact() {
       >
         {minutes}m
       </button>
-      <span className="nav-timer-display nav-tray-rail-timer">{display}</span>
+      {showDisplay && <span className="nav-timer-display nav-tray-rail-timer">{display}</span>}
       <button
         type="button"
         className="ft-btn nav-tray-ic-btn"
@@ -32,7 +38,8 @@ export function NavbarCountdownCompact() {
 }
 
 export default function NavbarCountdown() {
-  const { minutes, running, display, toggleRun, reset, cyclePreset } = useNavbarCountdown();
+  const { minutes, running, secondsLeft, display, toggleRun, reset, cyclePreset } = useNavbarCountdown();
+  const showDisplay = secondsLeft > 0 || running;
 
   return (
     <div className={`nav-tray-widget nav-tray-countdown${running ? " is-running" : ""}`}>
@@ -45,7 +52,7 @@ export default function NavbarCountdown() {
       >
         {minutes}m
       </button>
-      <span className="nav-timer-display">{display}</span>
+      {showDisplay && <span className="nav-timer-display">{display}</span>}
       <button
         type="button"
         className="ft-btn nav-tray-ic-btn"
