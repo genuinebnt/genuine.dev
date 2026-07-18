@@ -2,19 +2,14 @@
 
 use sqlx::PgPool;
 
+use crate::app::ports::{ContentRepository, DueScheduledPost};
 use crate::domain::Kind;
 use crate::error::AppError;
 use crate::infra::notifications::{NotificationHub, insert_notification};
+use crate::infra::repo::PgContentRepository;
+use crate::infra::subscribers::{PgSubscriberRepository, notify_new_post};
 
 const TICK_SECS: u64 = 30;
-
-#[derive(sqlx::FromRow)]
-struct DueDraft {
-    slug: String,
-    kind: String,
-    title: String,
-    wiki_book: Option<String>,
-}
 
 /// Runs on an interval until the process shuts down.
 pub fn spawn_scheduled_publish_worker(pool: PgPool, hub: NotificationHub) {
@@ -30,14 +25,8 @@ pub fn spawn_scheduled_publish_worker(pool: PgPool, hub: NotificationHub) {
 }
 
 async fn publish_due_scheduled(pool: &PgPool, hub: &NotificationHub) -> Result<(), AppError> {
-    let due = sqlx::query_as::<_, DueDraft>(
-        "select slug, kind, title, metadata->'wiki'->>'book' as wiki_book from documents \
-         where status = 'draft' \
-           and metadata ? 'scheduled_for' \
-           and (metadata->>'scheduled_for')::timestamptz <= now()",
-    )
-    .fetch_all(pool)
-    .await?;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let due = content_repo.list_due_scheduled_posts().await?;
 
     for row in due {
         if let Err(err) = publish_one(pool, hub, &row).await {
@@ -50,7 +39,7 @@ async fn publish_due_scheduled(pool: &PgPool, hub: &NotificationHub) -> Result<(
 async fn publish_one(
     pool: &PgPool,
     hub: &NotificationHub,
-    draft: &DueDraft,
+    draft: &DueScheduledPost,
 ) -> Result<(), AppError> {
     let updated = sqlx::query(
         "update documents set \
@@ -69,8 +58,10 @@ async fn publish_one(
     }
 
     let href = public_href(&draft.kind, &draft.slug, draft.wiki_book.as_deref());
+    let notification_repo =
+        crate::infra::notifications::PgNotificationRepository::new(pool.clone());
     insert_notification(
-        pool,
+        &notification_repo,
         hub,
         "scheduled_published",
         "Published on schedule",
@@ -81,7 +72,8 @@ async fn publish_one(
     .await?;
 
     if Kind::parse(&draft.kind) == Some(Kind::Post) {
-        crate::infra::subscribers::notify_new_post(pool, &draft.title, &draft.slug).await;
+        let subscriber_repo = PgSubscriberRepository::new(pool.clone());
+        notify_new_post(&subscriber_repo, &draft.title, &draft.slug).await;
     }
 
     tracing::info!(slug = %draft.slug, "scheduled document published");

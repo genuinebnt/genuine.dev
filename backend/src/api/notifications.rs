@@ -12,9 +12,9 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::{AuthUser, user_id_from_token};
+use crate::app::ports::{NotificationRepository, NotificationRow};
 use crate::infra::notifications::{
-    NotificationEvent, NotificationHub, NotificationRow, count_unread, emit_refresh,
-    list_notifications, mark_all_read, mark_read,
+    NotificationEvent, NotificationHub, PgNotificationRepository, emit_refresh,
 };
 
 #[derive(Serialize)]
@@ -74,8 +74,9 @@ pub async fn list(
     Query(query): Query<ListQuery>,
 ) -> Result<Json<NotificationListOut>, ApiError> {
     let limit = query.limit.clamp(1, 50);
-    let items = list_notifications(&pool, limit).await?;
-    let unread = count_unread(&pool).await?;
+    let repo = PgNotificationRepository::new(pool);
+    let items = repo.list(limit).await?;
+    let unread = repo.count_unread().await?;
     Ok(Json(NotificationListOut {
         items: items.into_iter().map(map_row).collect(),
         unread,
@@ -93,8 +94,9 @@ pub async fn mark_read_handler(
         .iter()
         .filter_map(|id| Uuid::parse_str(id).ok())
         .collect();
-    mark_read(&pool, &ids).await?;
-    emit_refresh(&pool, &hub).await?;
+    let repo = PgNotificationRepository::new(pool);
+    repo.mark_read(&ids).await?;
+    emit_refresh(&repo, &hub).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -103,8 +105,9 @@ pub async fn mark_all_read_handler(
     State(pool): State<PgPool>,
     State(hub): State<NotificationHub>,
 ) -> Result<StatusCode, ApiError> {
-    mark_all_read(&pool).await?;
-    emit_refresh(&pool, &hub).await?;
+    let repo = PgNotificationRepository::new(pool);
+    repo.mark_all_read().await?;
+    emit_refresh(&repo, &hub).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

@@ -8,10 +8,11 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::app::ports::SiteSettingsRepository;
 use crate::domain::{
     CustomTheme, SiteTheme, TopicColor, validate_custom_themes, validate_topic_colors,
 };
-use crate::infra::repo;
+use crate::infra::repo::PgSiteSettingsRepository;
 
 /// Settings key holding the `SiteTheme` blob.
 const KEY: &str = "site_theme";
@@ -28,7 +29,7 @@ pub async fn get(State(pool): State<PgPool>) -> Result<Json<SiteTheme>, ApiError
 
 /// Shared by the HTTP handler and by SSR-side callers.
 pub async fn load(pool: &PgPool) -> Result<SiteTheme, ApiError> {
-    let Some(value) = repo::get_setting(pool, KEY).await? else {
+    let Some(value) = PgSiteSettingsRepository::new(pool.clone()).get(KEY).await? else {
         return Ok(SiteTheme::default());
     };
     // A blob written by an older shape shouldn't break every page; fall back instead,
@@ -54,7 +55,7 @@ pub async fn put(
     theme.validate_with_custom(&slugs)?;
     let value = serde_json::to_value(&theme)
         .map_err(|_| ApiError::BadRequest("could not encode theme".to_owned()))?;
-    repo::put_setting(&pool, KEY, &value).await?;
+    PgSiteSettingsRepository::new(pool).put(KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -65,7 +66,10 @@ pub async fn get_custom(State(pool): State<PgPool>) -> Result<Json<Vec<CustomThe
 }
 
 pub async fn load_custom(pool: &PgPool) -> Result<Vec<CustomTheme>, ApiError> {
-    let Some(value) = repo::get_setting(pool, CUSTOM_KEY).await? else {
+    let Some(value) = PgSiteSettingsRepository::new(pool.clone())
+        .get(CUSTOM_KEY)
+        .await?
+    else {
         return Ok(Vec::new());
     };
     Ok(serde_json::from_value(value).unwrap_or_else(|err| {
@@ -83,7 +87,9 @@ pub async fn put_custom(
     validate_custom_themes(&themes)?;
     let value = serde_json::to_value(&themes)
         .map_err(|_| ApiError::BadRequest("could not encode themes".to_owned()))?;
-    repo::put_setting(&pool, CUSTOM_KEY, &value).await?;
+    PgSiteSettingsRepository::new(pool)
+        .put(CUSTOM_KEY, &value)
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -96,7 +102,10 @@ pub async fn get_topic_colors(
 }
 
 pub async fn load_topic_colors(pool: &PgPool) -> Result<Vec<TopicColor>, ApiError> {
-    let Some(value) = repo::get_setting(pool, TOPIC_KEY).await? else {
+    let Some(value) = PgSiteSettingsRepository::new(pool.clone())
+        .get(TOPIC_KEY)
+        .await?
+    else {
         return Ok(Vec::new());
     };
     Ok(serde_json::from_value(value).unwrap_or_else(|err| {
@@ -114,6 +123,8 @@ pub async fn put_topic_colors(
     validate_topic_colors(&colors)?;
     let value = serde_json::to_value(&colors)
         .map_err(|_| ApiError::BadRequest("could not encode topic colours".to_owned()))?;
-    repo::put_setting(&pool, TOPIC_KEY, &value).await?;
+    PgSiteSettingsRepository::new(pool)
+        .put(TOPIC_KEY, &value)
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }

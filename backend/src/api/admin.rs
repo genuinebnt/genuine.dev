@@ -10,11 +10,16 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{ContentRepository, Diagnostic, Renderer, StorageBackend};
+use crate::app::ports::{
+    CommentRepository, ContentRepository, Diagnostic, MediaRepository, Renderer,
+    RevisionRepository, StorageBackend,
+};
 use crate::domain::{Document, Kind, Slug, Status};
 use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::render::MarkdownRenderer;
-use crate::infra::repo::{self, PgContentRepository};
+use crate::infra::repo::{
+    self, PgCommentRepository, PgContentRepository, PgMediaRepository, PgRevisionRepository,
+};
 use crate::infra::storage::LocalDiskStorage;
 
 #[derive(Serialize)]
@@ -173,7 +178,7 @@ pub async fn save(
 
     // Snapshot the saved state into the revision history. A revision failing to
     // write must not fail the save itself.
-    let snapshot = repo::RevisionSnapshot {
+    let snapshot = crate::app::ports::RevisionSnapshot {
         title: &doc.title,
         summary: doc.summary.as_deref(),
         body_markdown: &doc.body_markdown,
@@ -181,12 +186,16 @@ pub async fn save(
         status: doc.status.as_str(),
         metadata: &doc.metadata,
     };
-    if let Err(err) = repo::insert_revision(&pool, &doc.slug, &snapshot).await {
+    if let Err(err) = PgRevisionRepository::new(pool.clone())
+        .insert(&doc.slug, &snapshot)
+        .await
+    {
         tracing::warn!(error = %err, slug = %doc.slug, "failed to snapshot revision");
     }
 
     if matches!(doc.status, Status::Published) {
-        crate::infra::subscribers::notify_new_post(&pool, &doc.title, &doc.slug).await;
+        let subscriber_repo = crate::infra::subscribers::PgSubscriberRepository::new(pool.clone());
+        crate::infra::subscribers::notify_new_post(&subscriber_repo, &doc.title, &doc.slug).await;
     }
     Ok(Json(SaveOut { slug: doc.slug }))
 }
@@ -219,7 +228,7 @@ pub async fn list_revisions(
     State(pool): State<PgPool>,
     Path(slug): Path<String>,
 ) -> Result<Json<Vec<RevisionItem>>, ApiError> {
-    let revisions = repo::list_revisions(&pool, &slug).await?;
+    let revisions = PgRevisionRepository::new(pool).list(&slug).await?;
     Ok(Json(
         revisions
             .into_iter()
@@ -238,7 +247,8 @@ pub async fn get_revision(
     State(pool): State<PgPool>,
     Path((slug, revision_id)): Path<(String, Uuid)>,
 ) -> Result<Json<RevisionDetail>, ApiError> {
-    let revision = repo::get_revision(&pool, &slug, revision_id)
+    let revision = PgRevisionRepository::new(pool)
+        .get(&slug, revision_id)
         .await?
         .ok_or(ApiError::NotFound)?;
     Ok(Json(RevisionDetail {
@@ -329,8 +339,10 @@ fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
         {
             tracing::debug!(document_id = %embed_doc_id, error = %err, "re-embedding failed");
             let body = format!("{embed_doc_title} — {err}");
+            let notification_repo =
+                crate::infra::notifications::PgNotificationRepository::new(embed_pool.clone());
             if let Err(notify_err) = insert_notification(
-                &embed_pool,
+                &notification_repo,
                 &embed_hub,
                 "reembed_failed",
                 "Re-embedding failed",
@@ -467,14 +479,14 @@ pub async fn upload(
 
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
     let url = storage.put(&data, extension).await?;
-    repo::insert_media(
-        &pool,
-        &url,
-        &original_name,
-        &format!("image/{extension}"),
-        data.len() as i64,
-    )
-    .await?;
+    PgMediaRepository::new(pool)
+        .insert(
+            &url,
+            &original_name,
+            &format!("image/{extension}"),
+            data.len() as i64,
+        )
+        .await?;
     Ok(Json(UploadOut { url }))
 }
 
@@ -506,7 +518,7 @@ pub async fn media_list(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<Vec<MediaOut>>, ApiError> {
-    let assets = repo::list_media(&pool).await?;
+    let assets = PgMediaRepository::new(pool).list().await?;
     Ok(Json(
         assets
             .into_iter()
@@ -533,7 +545,7 @@ pub async fn media_delete(
     State(pool): State<PgPool>,
     Query(query): Query<MediaDeleteQuery>,
 ) -> Result<StatusCode, ApiError> {
-    if !repo::delete_media(&pool, &query.url).await? {
+    if !PgMediaRepository::new(pool).delete(&query.url).await? {
         return Err(ApiError::NotFound);
     }
     LocalDiskStorage::new(crate::config::upload_dir())
@@ -583,7 +595,7 @@ pub async fn list_comments(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<Vec<AdminCommentOut>>, ApiError> {
-    let comments = repo::list_all_comments(&pool).await?;
+    let comments = PgCommentRepository::new(pool).list_all_with_post().await?;
     let out = comments
         .into_iter()
         .map(|c| AdminCommentOut {
@@ -604,7 +616,7 @@ pub async fn delete_comment(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    repo::delete_comment(&pool, id).await?;
+    PgCommentRepository::new(pool).delete(id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

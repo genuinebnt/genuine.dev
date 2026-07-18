@@ -12,13 +12,23 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
-use crate::app::ports::ContentRepository;
+use crate::app::ports::{CommentRepository, ContentRepository, ReactionRepository};
 use crate::domain::Document;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
-use crate::infra::repo::{self, AdjacentPost, PgContentRepository};
+use crate::infra::repo::{
+    self, AdjacentPost, PgCommentRepository, PgContentRepository, PgReactionRepository,
+};
 
 fn content_repo(pool: &PgPool) -> PgContentRepository {
     PgContentRepository::new(pool.clone())
+}
+
+fn comment_repo(pool: &PgPool) -> PgCommentRepository {
+    PgCommentRepository::new(pool.clone())
+}
+
+fn reaction_repo(pool: &PgPool) -> PgReactionRepository {
+    PgReactionRepository::new(pool.clone())
 }
 
 async fn published_doc(pool: &PgPool, slug: &str) -> Result<Document, ApiError> {
@@ -274,7 +284,7 @@ pub async fn list_comments(
 ) -> Result<Json<Vec<CommentOut>>, ApiError> {
     let doc = published_doc(&pool, &slug).await?;
 
-    let comments = repo::list_comments(&pool, doc.id).await?;
+    let comments = comment_repo(&pool).list(doc.id).await?;
     let out = comments
         .into_iter()
         .map(|c| CommentOut {
@@ -320,7 +330,9 @@ pub async fn create_comment(
 
     let doc = published_doc(&pool, &slug).await?;
 
-    let comment = repo::insert_comment(&pool, doc.id, body.name.trim(), body.body.trim()).await?;
+    let comment = comment_repo(&pool)
+        .insert(doc.id, body.name.trim(), body.body.trim())
+        .await?;
     Ok(Json(CommentOut {
         id: comment.id,
         name: comment.name,
@@ -356,8 +368,9 @@ pub async fn list_reactions(
     Path(slug): Path<String>,
     Query(q): Query<ReactorQ>,
 ) -> Result<Json<ReactionSummary>, ApiError> {
-    let (counts, mine) =
-        repo::reaction_summary(&pool, &slug, q.reactor.as_deref().unwrap_or("")).await?;
+    let (counts, mine) = reaction_repo(&pool)
+        .summary(&slug, q.reactor.as_deref().unwrap_or(""))
+        .await?;
     Ok(Json(reaction_summary(counts, mine)))
 }
 
@@ -384,12 +397,14 @@ pub async fn create_reaction(
     if !limiter.allow(&format!("react:{ip}"), 60, Duration::from_secs(60)) {
         return Err(ApiError::TooManyRequests);
     }
-    if repo::toggle_reaction(&pool, &slug, &req.kind, &req.reactor)
+    let reactions = reaction_repo(&pool);
+    if reactions
+        .toggle(&slug, &req.kind, &req.reactor)
         .await?
         .is_none()
     {
         return Err(ApiError::NotFound);
     }
-    let (counts, mine) = repo::reaction_summary(&pool, &slug, &req.reactor).await?;
+    let (counts, mine) = reactions.summary(&slug, &req.reactor).await?;
     Ok(Json(reaction_summary(counts, mine)))
 }
