@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   adminAddAiMessage,
@@ -17,6 +17,18 @@ import { adminSave } from "../lib/auth";
 import { aiErrorMessage } from "../lib/editor/aiErrorMessage";
 
 type View = "list" | "chat";
+
+/**
+ * A fresh `{ __html }` object literal every render makes React re-diff (and
+ * reapply) `dangerouslySetInnerHTML` by object reference, not string content —
+ * the same bug class that wiped out the editor's mermaid preview. Isolating
+ * it in its own component keeps the memoized object stable across unrelated
+ * re-renders of the message list (new messages arriving, `sending` toggling).
+ */
+function RenderedMessage({ html }: { html: string }) {
+  const prop = useMemo(() => ({ __html: html }), [html]);
+  return <div className="cmdk-ai-msg-content cmdk-ai-msg-rendered prose" dangerouslySetInnerHTML={prop} />;
+}
 
 /**
  * Cmd+K's open-ended AI chat — multi-turn, persisted server-side
@@ -248,10 +260,7 @@ export function CommandPaletteAiChat({
           return (
             <div key={i} className={`cmdk-ai-msg cmdk-ai-msg-${m.role}`}>
               {m.role === "assistant" && html[i] !== undefined ? (
-                <div
-                  className="cmdk-ai-msg-content cmdk-ai-msg-rendered prose"
-                  dangerouslySetInnerHTML={{ __html: html[i] }}
-                />
+                <RenderedMessage html={html[i]} />
               ) : (
                 <div className="cmdk-ai-msg-content">{m.content}</div>
               )}

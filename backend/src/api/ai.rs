@@ -899,7 +899,9 @@ pub async fn regenerate_last(
     if last.role != role_to_stored(Role::Assistant) {
         return Ok(Json(conversation_detail(&pool, id, convo.title).await?));
     }
-    let stale = history.pop().expect("checked non-empty above");
+    let Some(stale) = history.pop() else {
+        return Ok(Json(conversation_detail(&pool, id, convo.title).await?));
+    };
     ai_chat::delete_message(&pool, stale.id).await?;
 
     let query = history

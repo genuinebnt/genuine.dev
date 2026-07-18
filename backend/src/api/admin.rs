@@ -169,45 +169,7 @@ pub async fn save(
     };
 
     PgContentRepository::new(pool.clone()).upsert(&doc).await?;
-
-    // Fire-and-forget: a stale/missing embedding degrades retrieval, it
-    // doesn't corrupt anything, so re-embedding doesn't need to block the
-    // save response or be transactional with it. A failure here has no other
-    // visibility to the owner besides a server log, so it's also worth a
-    // notification — not just tracing::debug!.
-    let embed_pool = pool.clone();
-    let embed_hub = hub.clone();
-    let embed_doc_id = doc.id;
-    let embed_doc_slug = doc.slug.clone();
-    let embed_doc_title = doc.title.clone();
-    let embed_body = doc.body_markdown.clone();
-    tokio::spawn(async move {
-        let settings = crate::infra::ai::embeddings::load_settings(&embed_pool).await;
-        if let Err(err) = crate::infra::ai::pipeline::reembed_document(
-            &embed_pool,
-            &settings,
-            embed_doc_id,
-            &embed_body,
-        )
-        .await
-        {
-            tracing::debug!(document_id = %embed_doc_id, error = %err, "re-embedding failed");
-            let body = format!("{embed_doc_title} — {err}");
-            if let Err(notify_err) = insert_notification(
-                &embed_pool,
-                &embed_hub,
-                "reembed_failed",
-                "Re-embedding failed",
-                &body,
-                Some(&format!("/admin/edit/{embed_doc_slug}")),
-                Some(&embed_doc_slug),
-            )
-            .await
-            {
-                tracing::warn!(error = %notify_err, "failed to record re-embed-failed notification");
-            }
-        }
-    });
+    spawn_reembed(&pool, &hub, &doc);
 
     // Snapshot the saved state into the revision history. A revision failing to
     // write must not fail the save itself.
@@ -304,6 +266,7 @@ pub async fn delete(
 pub async fn duplicate(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
     Path(slug): Path<String>,
 ) -> Result<Json<SaveOut>, ApiError> {
     let repo = PgContentRepository::new(pool.clone());
@@ -334,7 +297,53 @@ pub async fn duplicate(
     };
 
     repo.upsert(&doc).await?;
+    // The copy is a new `document_id` with no embeddings row of its own yet —
+    // without this it silently sits out of retrieval until the owner happens
+    // to save it again.
+    spawn_reembed(&pool, &hub, &doc);
+
     Ok(Json(SaveOut { slug: candidate }))
+}
+
+/// Fire-and-forget: a stale/missing embedding degrades retrieval, it doesn't
+/// corrupt anything, so re-embedding doesn't need to block the caller's
+/// response or be transactional with the write that triggered it. A failure
+/// here has no other visibility to the owner besides a server log, so it's
+/// also worth a notification — not just `tracing::debug!`.
+fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
+    let embed_pool = pool.clone();
+    let embed_hub = hub.clone();
+    let embed_doc_id = doc.id;
+    let embed_doc_slug = doc.slug.clone();
+    let embed_doc_title = doc.title.clone();
+    let embed_body = doc.body_markdown.clone();
+    tokio::spawn(async move {
+        let settings = crate::infra::ai::embeddings::load_settings(&embed_pool).await;
+        if let Err(err) = crate::infra::ai::pipeline::reembed_document(
+            &embed_pool,
+            &settings,
+            embed_doc_id,
+            &embed_body,
+        )
+        .await
+        {
+            tracing::debug!(document_id = %embed_doc_id, error = %err, "re-embedding failed");
+            let body = format!("{embed_doc_title} — {err}");
+            if let Err(notify_err) = insert_notification(
+                &embed_pool,
+                &embed_hub,
+                "reembed_failed",
+                "Re-embedding failed",
+                &body,
+                Some(&format!("/admin/edit/{embed_doc_slug}")),
+                Some(&embed_doc_slug),
+            )
+            .await
+            {
+                tracing::warn!(error = %notify_err, "failed to record re-embed-failed notification");
+            }
+        }
+    });
 }
 
 #[derive(Deserialize)]

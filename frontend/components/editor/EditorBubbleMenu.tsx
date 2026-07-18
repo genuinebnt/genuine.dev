@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import type { Editor } from "@tiptap/react";
 import { adminAiSuggest } from "../../lib/admin/client";
@@ -43,8 +43,15 @@ export function EditorBubbleMenu({
   // could in principle move under it, so Accept must replace *this* range, not
   // whatever happens to be selected when the response comes back.
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
+  // Bumped on every open/close: `runSuggest` is async, so closing the panel
+  // (or reopening it on a new selection) while a request is in flight must
+  // not let that stale response land — otherwise a late reply for the old
+  // selection could overwrite a freshly reopened panel's state, or show a
+  // suggestion that doesn't match the currently-selected `range`.
+  const requestIdRef = useRef(0);
 
   function openAiPanel() {
+    requestIdRef.current += 1;
     const { from, to } = editor.state.selection;
     setRange({ from, to });
     setInstruction("");
@@ -54,20 +61,24 @@ export function EditorBubbleMenu({
   }
 
   function closeAiPanel() {
+    requestIdRef.current += 1;
     setAiState("closed");
   }
 
   async function runSuggest(quickInstruction?: string) {
     const finalInstruction = (quickInstruction ?? instruction).trim();
     if (!range || !finalInstruction) return;
+    const requestId = requestIdRef.current;
     const text = editor.state.doc.textBetween(range.from, range.to, "\n\n");
     setAiState("loading");
     try {
       const context = editor.getText().slice(0, CONTEXT_CHARS);
       const { suggestion: result } = await adminAiSuggest({ text, instruction: finalInstruction, context });
+      if (requestIdRef.current !== requestId) return;
       setSuggestion(result);
       setAiState("result");
     } catch (err) {
+      if (requestIdRef.current !== requestId) return;
       setAiError(aiErrorMessage(err));
       setAiState("error");
     }

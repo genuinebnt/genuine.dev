@@ -431,11 +431,15 @@ export default function CommandPalette() {
       e.preventDefault();
       const item = allItems[sel];
       if (item) go(item);
-    } else if (e.key === "Tab") {
+    } else if (e.key === "Tab" && q.trim()) {
       // Jump straight into AI chat with whatever's typed, instead of making
       // the owner arrow/click down to "Ask AI…" first — the palette's only
       // open here (this handler is on the search input, not the chat panel's
-      // own input), so there's no other Tab behavior to preserve.
+      // own input), so there's no other Tab behavior to preserve. Guarded on
+      // a non-empty query: `CommandPaletteAiChat` only opens straight into
+      // chat when `initialPrompt` is truthy, so an empty `q` would silently
+      // land on the conversation list instead — not the jump-into-chat the
+      // key is meant to do.
       e.preventDefault();
       setChatPrompt(q);
       setChatOpen(true);

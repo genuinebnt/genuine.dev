@@ -49,27 +49,36 @@ export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiCo
   const [aiInstruction, setAiInstruction] = useState("");
   const [aiSuggestion, setAiSuggestion] = useState("");
   const [aiError, setAiError] = useState("");
+  // Bumped on every open/close — `runWholeDocAi` is async, and closing (or
+  // reopening) the panel while a request is in flight must not let that
+  // stale response land on top of newer panel state.
+  const aiRequestIdRef = useRef(0);
 
   function closeAiPanel() {
+    aiRequestIdRef.current += 1;
     setAiPanelState("closed");
   }
 
   async function runWholeDocAi(instruction: string) {
     const trimmed = instruction.trim();
     if (!trimmed) return;
+    const requestId = aiRequestIdRef.current;
     setAiPanelState("loading");
     try {
       const text = editorMarkdown(editor);
       const { suggestion } = await adminAiSuggest({ text, instruction: trimmed, whole_document: true });
+      if (aiRequestIdRef.current !== requestId) return;
       setAiSuggestion(suggestion);
       setAiPanelState("result");
     } catch (err) {
+      if (aiRequestIdRef.current !== requestId) return;
       setAiError(aiErrorMessage(err));
       setAiPanelState("error");
     }
   }
 
   function openAiPanel(instruction?: string) {
+    aiRequestIdRef.current += 1;
     if (aiBtnRef.current) {
       const rect = aiBtnRef.current.getBoundingClientRect();
       setAiPanelPos({ top: rect.bottom, left: rect.left });
