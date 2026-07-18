@@ -8,9 +8,9 @@ import { DIRECTIVE_TEMPLATES } from "./insertTemplates";
 import { uploadImage } from "../../lib/auth";
 import MediaLibrary from "../admin/MediaLibrary";
 import { adminAiSuggest } from "../../lib/admin/client";
-import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { editorMarkdown } from "../../lib/editor/editorMarkdown";
-import { AiSuggestPanel, type AiPanelState } from "./AiSuggestPanel";
+import { useAiRequest } from "../../lib/editor/useAiRequest";
+import { AiSuggestPanel } from "./AiSuggestPanel";
 
 const ASIDE_SRC = ':::aside 🦀 "Ferris\' hot tip"\nA personal note from the mascot.\n:::';
 const CALLOUT_SRC = ':::callout ⚠ "Heads up"\nSomething worth flagging.\n:::';
@@ -44,55 +44,33 @@ export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiCo
   // (`setContent`, which `tiptap-markdown` parses the same way the initial
   // `content` prop is) — no selection involved at any point.
   const aiBtnRef = useRef<HTMLButtonElement>(null);
-  const [aiPanelState, setAiPanelState] = useState<AiPanelState>("closed");
+  const ai = useAiRequest();
   const [aiPanelPos, setAiPanelPos] = useState({ top: 0, left: 0 });
-  const [aiInstruction, setAiInstruction] = useState("");
-  const [aiSuggestion, setAiSuggestion] = useState("");
-  const [aiError, setAiError] = useState("");
-  // Bumped on every open/close — `runWholeDocAi` is async, and closing (or
-  // reopening) the panel while a request is in flight must not let that
-  // stale response land on top of newer panel state.
-  const aiRequestIdRef = useRef(0);
 
-  function closeAiPanel() {
-    aiRequestIdRef.current += 1;
-    setAiPanelState("closed");
-  }
-
-  async function runWholeDocAi(instruction: string) {
-    const trimmed = instruction.trim();
-    if (!trimmed) return;
-    const requestId = aiRequestIdRef.current;
-    setAiPanelState("loading");
-    try {
+  function runWholeDocAi(instruction: string) {
+    void ai.run(instruction, async () => {
       const text = editorMarkdown(editor);
-      const { suggestion } = await adminAiSuggest({ text, instruction: trimmed, whole_document: true });
-      if (aiRequestIdRef.current !== requestId) return;
-      setAiSuggestion(suggestion);
-      setAiPanelState("result");
-    } catch (err) {
-      if (aiRequestIdRef.current !== requestId) return;
-      setAiError(aiErrorMessage(err));
-      setAiPanelState("error");
-    }
+      const { suggestion } = await adminAiSuggest({
+        text,
+        instruction: instruction.trim(),
+        whole_document: true,
+      });
+      return suggestion;
+    });
   }
 
   function openAiPanel(instruction?: string) {
-    aiRequestIdRef.current += 1;
     if (aiBtnRef.current) {
       const rect = aiBtnRef.current.getBoundingClientRect();
       setAiPanelPos({ top: rect.bottom, left: rect.left });
     }
-    setAiInstruction("");
-    setAiSuggestion("");
-    setAiError("");
-    setAiPanelState("open");
-    if (instruction) void runWholeDocAi(instruction);
+    ai.open();
+    if (instruction) runWholeDocAi(instruction);
   }
 
   function acceptWholeDocAi() {
-    editor.chain().focus().setContent(aiSuggestion).run();
-    closeAiPanel();
+    editor.chain().focus().setContent(ai.suggestion).run();
+    ai.close();
   }
 
   // Cmd+K's "AI: Fix grammar & clarity"/"AI: Improve this doc" predefined
@@ -211,7 +189,7 @@ export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiCo
       <div className="tb-group">
         <button
           type="button"
-          className={`tb-btn action${aiPanelState !== "closed" ? " active" : ""}`}
+          className={`tb-btn action${ai.state !== "closed" ? " active" : ""}`}
           ref={aiBtnRef}
           title={
             aiConfigured
@@ -220,28 +198,28 @@ export function Toolbar({ editor, aiConfigured = false }: { editor: Editor; aiCo
           }
           disabled={!aiConfigured}
           onMouseDown={(e) => e.preventDefault()}
-          onClick={() => (aiPanelState === "closed" ? openAiPanel() : closeAiPanel())}
+          onClick={() => (ai.state === "closed" ? openAiPanel() : ai.close())}
         >
           ✦ AI
         </button>
-        {aiPanelState !== "closed" &&
+        {ai.state !== "closed" &&
           createPortal(
             <>
-              <div className="tb-menu-scrim" onClick={closeAiPanel} />
+              <div className="tb-menu-scrim" onClick={ai.close} />
               <div
                 className="tb-ai-panel-portal"
                 style={{ top: aiPanelPos.top, left: aiPanelPos.left }}
               >
                 <AiSuggestPanel
-                  state={aiPanelState}
-                  instruction={aiInstruction}
-                  onInstructionChange={setAiInstruction}
-                  onRunQuick={(i) => void runWholeDocAi(i)}
-                  onRunCustom={() => void runWholeDocAi(aiInstruction)}
-                  suggestion={aiSuggestion}
-                  error={aiError}
+                  state={ai.state}
+                  instruction={ai.instruction}
+                  onInstructionChange={ai.setInstruction}
+                  onRunQuick={(i) => runWholeDocAi(i)}
+                  onRunCustom={() => runWholeDocAi(ai.instruction)}
+                  suggestion={ai.suggestion}
+                  error={ai.error}
                   onAccept={acceptWholeDocAi}
-                  onDiscard={closeAiPanel}
+                  onDiscard={ai.close}
                 />
               </div>
             </>,

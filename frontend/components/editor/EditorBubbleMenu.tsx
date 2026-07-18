@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import type { Editor } from "@tiptap/react";
 import { adminAiSuggest } from "../../lib/admin/client";
-import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
-import { AiSuggestPanel, type AiPanelState } from "./AiSuggestPanel";
+import { useAiRequest } from "../../lib/editor/useAiRequest";
+import { AiSuggestPanel } from "./AiSuggestPanel";
 
 /** How much surrounding document text to send as AI context — enough for the
  *  model to stay consistent with the piece without ballooning the request. */
@@ -35,59 +35,33 @@ export function EditorBubbleMenu({
     else editor.chain().focus().extendMarkRange("link").setLink({ href: url }).run();
   }
 
-  const [aiState, setAiState] = useState<AiPanelState>("closed");
-  const [instruction, setInstruction] = useState("");
-  const [suggestion, setSuggestion] = useState("");
-  const [aiError, setAiError] = useState("");
+  const ai = useAiRequest();
   // Captured when the AI panel opens: the request is async, and the selection
   // could in principle move under it, so Accept must replace *this* range, not
   // whatever happens to be selected when the response comes back.
   const [range, setRange] = useState<{ from: number; to: number } | null>(null);
-  // Bumped on every open/close: `runSuggest` is async, so closing the panel
-  // (or reopening it on a new selection) while a request is in flight must
-  // not let that stale response land — otherwise a late reply for the old
-  // selection could overwrite a freshly reopened panel's state, or show a
-  // suggestion that doesn't match the currently-selected `range`.
-  const requestIdRef = useRef(0);
 
   function openAiPanel() {
-    requestIdRef.current += 1;
     const { from, to } = editor.state.selection;
     setRange({ from, to });
-    setInstruction("");
-    setSuggestion("");
-    setAiError("");
-    setAiState("open");
+    ai.open();
   }
 
-  function closeAiPanel() {
-    requestIdRef.current += 1;
-    setAiState("closed");
-  }
-
-  async function runSuggest(quickInstruction?: string) {
-    const finalInstruction = (quickInstruction ?? instruction).trim();
-    if (!range || !finalInstruction) return;
-    const requestId = requestIdRef.current;
-    const text = editor.state.doc.textBetween(range.from, range.to, "\n\n");
-    setAiState("loading");
-    try {
+  function runSuggest(quickInstruction?: string) {
+    const finalInstruction = (quickInstruction ?? ai.instruction).trim();
+    if (!range) return;
+    void ai.run(finalInstruction, async () => {
+      const text = editor.state.doc.textBetween(range.from, range.to, "\n\n");
       const context = editor.getText().slice(0, CONTEXT_CHARS);
-      const { suggestion: result } = await adminAiSuggest({ text, instruction: finalInstruction, context });
-      if (requestIdRef.current !== requestId) return;
-      setSuggestion(result);
-      setAiState("result");
-    } catch (err) {
-      if (requestIdRef.current !== requestId) return;
-      setAiError(aiErrorMessage(err));
-      setAiState("error");
-    }
+      const { suggestion } = await adminAiSuggest({ text, instruction: finalInstruction, context });
+      return suggestion;
+    });
   }
 
   function acceptSuggestion() {
     if (!range) return;
-    editor.chain().focus().deleteRange(range).insertContent(suggestion).run();
-    closeAiPanel();
+    editor.chain().focus().deleteRange(range).insertContent(ai.suggestion).run();
+    ai.close();
   }
 
   const btn = (active: boolean, label: string, onClick: () => void, title: string) => (
@@ -128,26 +102,26 @@ export function EditorBubbleMenu({
           <span className="bm-sep" />
           <button
             type="button"
-            className={`bm-btn${aiState !== "closed" ? " active" : ""}`}
+            className={`bm-btn${ai.state !== "closed" ? " active" : ""}`}
             title={aiConfigured ? "AI actions" : "No AI provider configured — set one in Settings → AI"}
             disabled={!aiConfigured}
             onMouseDown={(e) => e.preventDefault()}
-            onClick={() => (aiState === "closed" ? openAiPanel() : closeAiPanel())}
+            onClick={() => (ai.state === "closed" ? openAiPanel() : ai.close())}
           >
             ✦ AI
           </button>
         </div>
 
         <AiSuggestPanel
-          state={aiState}
-          instruction={instruction}
-          onInstructionChange={setInstruction}
+          state={ai.state}
+          instruction={ai.instruction}
+          onInstructionChange={ai.setInstruction}
           onRunQuick={(i) => runSuggest(i)}
           onRunCustom={() => runSuggest()}
-          suggestion={suggestion}
-          error={aiError}
+          suggestion={ai.suggestion}
+          error={ai.error}
           onAccept={acceptSuggestion}
-          onDiscard={closeAiPanel}
+          onDiscard={ai.close}
         />
       </div>
     </BubbleMenu>

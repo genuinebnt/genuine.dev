@@ -24,12 +24,35 @@ export class ApiRequestError extends Error {
   }
 }
 
+/** GET is the only method safe to retry blind — a POST/PUT/DELETE that threw
+ *  a network error might have already landed server-side, and retrying it
+ *  could double a mutation (duplicate save, duplicate message, …). Only
+ *  retries a network-level failure (`fetch` itself throwing — a dropped
+ *  connection, DNS blip), never a non-OK HTTP response, which is handled
+ *  separately below and isn't a "the request never happened" situation. */
+async function fetchWithRetry(url: string, init: RequestInit): Promise<Response> {
+  const method = (init.method ?? "GET").toUpperCase();
+  const attempts = method === "GET" ? 3 : 1;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fetch(url, init);
+    } catch (err) {
+      if (attempt >= attempts) throw err;
+      await new Promise((resolve) => setTimeout(resolve, 300 * attempt));
+    }
+  }
+}
+
 export async function authed(path: string, opts: RequestInit = {}): Promise<Response> {
   const headers: Record<string, string> = {
     authorization: `Bearer ${getToken() ?? ""}`,
   };
-  if (opts.body) headers["content-type"] = "application/json";
-  const res = await fetch(`${API}${path}`, {
+  // FormData (image uploads) sets its own multipart content-type with a
+  // boundary — forcing application/json on top of it would break the upload.
+  if (opts.body && !(opts.body instanceof FormData)) {
+    headers["content-type"] = "application/json";
+  }
+  const res = await fetchWithRetry(`${API}${path}`, {
     ...opts,
     headers: { ...headers, ...(opts.headers as Record<string, string>) },
     cache: "no-store",
@@ -234,13 +257,7 @@ export async function adminRemoveFromSeries(slug: string): Promise<void> {
 export async function uploadImage(file: File): Promise<string> {
   const form = new FormData();
   form.append("file", file);
-  const res = await fetch(`${API}/api/admin/upload`, {
-    method: "POST",
-    headers: { authorization: `Bearer ${getToken() ?? ""}` },
-    body: form,
-    cache: "no-store",
-  });
-  if (!res.ok) throw new Error(`upload → ${res.status}`);
+  const res = await authed("/api/admin/upload", { method: "POST", body: form });
   const { url } = (await res.json()) as { url: string };
   return url;
 }
