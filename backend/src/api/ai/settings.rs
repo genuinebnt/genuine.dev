@@ -13,15 +13,15 @@ use sqlx::PgPool;
 use super::{KEY, check_ai_rate_limit, load};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::ContentRepository;
+use crate::app::ports::{ContentRepository, SiteSettingsRepository};
 use crate::domain::{
     AiProviderKind, AiSettings, AiSettingsView, EmbeddingProviderKind, EmbeddingSettings,
     EmbeddingSettingsView,
 };
 use crate::infra::ai;
-use crate::infra::notifications::{NotificationHub, insert_notification};
+use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::RateLimiter;
-use crate::infra::repo::{self, PgContentRepository};
+use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
 
 #[derive(Serialize)]
 pub struct ReindexOut {
@@ -58,8 +58,9 @@ pub async fn reindex(
     // log-only (see the `tracing::warn!` above) so a bad run doesn't spam the
     // notification panel.
     let summary_body = format!("{} documents, {failed} failed", docs.len());
+    let notification_repo = PgNotificationRepository::new(pool.clone());
     if let Err(err) = insert_notification(
-        &pool,
+        &notification_repo,
         &hub,
         "reindex_complete",
         "Reindex finished",
@@ -120,7 +121,7 @@ pub async fn put_settings(
 
     let value = serde_json::to_value(&settings)
         .map_err(|_| ApiError::BadRequest("could not encode AI settings".to_owned()))?;
-    repo::put_setting(&pool, KEY, &value).await?;
+    PgSiteSettingsRepository::new(pool).put(KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -162,6 +163,8 @@ pub async fn put_embedding_settings(
 
     let value = serde_json::to_value(&settings)
         .map_err(|_| ApiError::BadRequest("could not encode embedding settings".to_owned()))?;
-    repo::put_setting(&pool, ai::embeddings::SETTINGS_KEY, &value).await?;
+    PgSiteSettingsRepository::new(pool)
+        .put(ai::embeddings::SETTINGS_KEY, &value)
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }

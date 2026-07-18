@@ -19,10 +19,14 @@ use super::{
 };
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::app::ports::{AiChatRepository, AiMessage, AiRequest, MessageRow, Role};
 use crate::infra::ai;
-use crate::infra::ai_chat::{self, MessageRow};
+use crate::infra::ai_chat::PgAiChatRepository;
 use crate::infra::ratelimit::RateLimiter;
+
+fn ai_chat_repo(pool: &PgPool) -> PgAiChatRepository {
+    PgAiChatRepository::new(pool.clone())
+}
 
 const CHAT_MAX_TOKENS: u32 = 2048;
 
@@ -132,7 +136,7 @@ async fn conversation_detail(
     id: Uuid,
     title: String,
 ) -> Result<ConversationDetail, ApiError> {
-    let rows = ai_chat::list_messages(pool, id).await?;
+    let rows = ai_chat_repo(pool).list_messages(id).await?;
     Ok(ConversationDetail {
         id,
         title,
@@ -163,7 +167,7 @@ pub async fn list_conversations(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<Vec<ConversationSummary>>, ApiError> {
-    let rows = ai_chat::list_conversations(&pool, 100).await?;
+    let rows = ai_chat_repo(&pool).list_conversations(100).await?;
     Ok(Json(
         rows.into_iter()
             .map(|r| ConversationSummary {
@@ -180,7 +184,8 @@ pub async fn get_conversation(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ConversationDetail>, ApiError> {
-    let convo = ai_chat::get_conversation(&pool, id)
+    let convo = ai_chat_repo(&pool)
+        .get_conversation(id)
         .await?
         .ok_or(ApiError::NotFound)?;
     Ok(Json(conversation_detail(&pool, id, convo.title).await?))
@@ -191,7 +196,7 @@ pub async fn delete_conversation(
     State(pool): State<PgPool>,
     Path(id): Path<Uuid>,
 ) -> Result<StatusCode, ApiError> {
-    ai_chat::delete_conversation(&pool, id).await?;
+    ai_chat_repo(&pool).delete_conversation(id).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -244,13 +249,9 @@ async fn run_chat_turn(
     )
     .await?;
 
-    ai_chat::append_message(
-        pool,
-        conversation_id,
-        role_to_stored(Role::Assistant),
-        &reply,
-    )
-    .await?;
+    ai_chat_repo(pool)
+        .append_message(conversation_id, role_to_stored(Role::Assistant), &reply)
+        .await?;
     Ok(sources)
 }
 
@@ -265,9 +266,10 @@ pub async fn create_conversation(
     check_ai_rate_limit(&limiter, &headers, "chat", 20, Duration::from_secs(60))?;
     check_chat_message_req(&req)?;
     let title = derive_title(&req.message);
-    let convo = ai_chat::create_conversation(&pool, &title).await?;
-    let user_message =
-        ai_chat::append_message(&pool, convo.id, role_to_stored(Role::User), &req.message).await?;
+    let convo = ai_chat_repo(&pool).create_conversation(&title).await?;
+    let user_message = ai_chat_repo(&pool)
+        .append_message(convo.id, role_to_stored(Role::User), &req.message)
+        .await?;
 
     let sources = run_chat_turn(
         &pool,
@@ -294,12 +296,15 @@ pub async fn add_message(
 ) -> Result<Json<ConversationDetail>, ApiError> {
     check_ai_rate_limit(&limiter, &headers, "chat", 20, Duration::from_secs(60))?;
     check_chat_message_req(&req)?;
-    let convo = ai_chat::get_conversation(&pool, id)
+    let convo = ai_chat_repo(&pool)
+        .get_conversation(id)
         .await?
         .ok_or(ApiError::NotFound)?;
-    ai_chat::append_message(&pool, id, role_to_stored(Role::User), &req.message).await?;
+    ai_chat_repo(&pool)
+        .append_message(id, role_to_stored(Role::User), &req.message)
+        .await?;
 
-    let history = ai_chat::list_messages(&pool, id).await?;
+    let history = ai_chat_repo(&pool).list_messages(id).await?;
     let sources = run_chat_turn(&pool, id, history, req.doc_context.as_ref(), &req.message).await?;
 
     let detail = conversation_detail(&pool, id, convo.title).await?;
@@ -319,11 +324,12 @@ pub async fn regenerate_last(
     Path(id): Path<Uuid>,
 ) -> Result<Json<ConversationDetail>, ApiError> {
     check_ai_rate_limit(&limiter, &headers, "chat", 20, Duration::from_secs(60))?;
-    let convo = ai_chat::get_conversation(&pool, id)
+    let convo = ai_chat_repo(&pool)
+        .get_conversation(id)
         .await?
         .ok_or(ApiError::NotFound)?;
 
-    let mut history = ai_chat::list_messages(&pool, id).await?;
+    let mut history = ai_chat_repo(&pool).list_messages(id).await?;
     let Some(last) = history.last() else {
         return Ok(Json(conversation_detail(&pool, id, convo.title).await?));
     };
@@ -333,7 +339,7 @@ pub async fn regenerate_last(
     let Some(stale) = history.pop() else {
         return Ok(Json(conversation_detail(&pool, id, convo.title).await?));
     };
-    ai_chat::delete_message(&pool, stale.id).await?;
+    ai_chat_repo(&pool).delete_message(stale.id).await?;
 
     let query = history
         .iter()

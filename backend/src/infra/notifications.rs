@@ -1,11 +1,15 @@
-//! Admin notification persistence and real-time push hub.
+//! Admin notification real-time push hub, plus the `PgNotificationRepository`
+//! persistence adapter. The hub (in-process broadcast fan-out to WebSocket
+//! clients) and the repository (the `notifications` table) are deliberately
+//! separate concerns — a live push vs. durable storage — kept in one module
+//! because callers almost always need both together.
 
 use serde::Serialize;
 use sqlx::PgPool;
-use time::OffsetDateTime;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
+use crate::app::ports::{NotificationRepository, NotificationRow};
 use crate::error::AppError;
 
 const HUB_CAPACITY: usize = 64;
@@ -75,20 +79,99 @@ fn row_to_payload(row: &NotificationRow) -> NotificationPayload {
     }
 }
 
-#[derive(Debug, Clone, sqlx::FromRow)]
-pub struct NotificationRow {
-    pub id: Uuid,
-    pub kind: String,
-    pub title: String,
-    pub body: String,
-    pub href: Option<String>,
-    pub document_slug: Option<String>,
-    pub read_at: Option<OffsetDateTime>,
-    pub created_at: OffsetDateTime,
+pub struct PgNotificationRepository {
+    pool: PgPool,
 }
 
+impl PgNotificationRepository {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+impl NotificationRepository for PgNotificationRepository {
+    async fn insert(
+        &self,
+        kind: &str,
+        title: &str,
+        body: &str,
+        href: Option<&str>,
+        document_slug: Option<&str>,
+    ) -> Result<Uuid, AppError> {
+        let id = Uuid::now_v7();
+        sqlx::query(
+            "insert into notifications (id, kind, title, body, href, document_slug) \
+             values ($1, $2, $3, $4, $5, $6)",
+        )
+        .bind(id)
+        .bind(kind)
+        .bind(title)
+        .bind(body)
+        .bind(href)
+        .bind(document_slug)
+        .execute(&self.pool)
+        .await?;
+        Ok(id)
+    }
+
+    async fn get(&self, id: Uuid) -> Result<NotificationRow, AppError> {
+        let row = sqlx::query_as::<_, NotificationRow>(
+            "select id, kind, title, body, href, document_slug, read_at, created_at \
+             from notifications where id = $1",
+        )
+        .bind(id)
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(row)
+    }
+
+    async fn list(&self, limit: i64) -> Result<Vec<NotificationRow>, AppError> {
+        let rows = sqlx::query_as::<_, NotificationRow>(
+            "select id, kind, title, body, href, document_slug, read_at, created_at \
+             from notifications \
+             order by created_at desc \
+             limit $1",
+        )
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows)
+    }
+
+    async fn count_unread(&self) -> Result<i64, AppError> {
+        let row: (i64,) =
+            sqlx::query_as("select count(*) from notifications where read_at is null")
+                .fetch_one(&self.pool)
+                .await?;
+        Ok(row.0)
+    }
+
+    async fn mark_read(&self, ids: &[Uuid]) -> Result<(), AppError> {
+        if ids.is_empty() {
+            return Ok(());
+        }
+        sqlx::query(
+            "update notifications set read_at = now() where id = any($1) and read_at is null",
+        )
+        .bind(ids)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+
+    async fn mark_all_read(&self) -> Result<(), AppError> {
+        sqlx::query("update notifications set read_at = now() where read_at is null")
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+}
+
+/// Inserts a notification and pushes it to connected admin clients in one call —
+/// every caller that persists a notification wants both, and forgetting the
+/// emit half would silently mean "saved but nobody was told".
 pub async fn insert_notification(
-    pool: &PgPool,
+    repo: &impl NotificationRepository,
     hub: &NotificationHub,
     kind: &str,
     title: &str,
@@ -96,84 +179,21 @@ pub async fn insert_notification(
     href: Option<&str>,
     document_slug: Option<&str>,
 ) -> Result<Uuid, AppError> {
-    let id = Uuid::now_v7();
-    sqlx::query(
-        "insert into notifications (id, kind, title, body, href, document_slug) \
-         values ($1, $2, $3, $4, $5, $6)",
-    )
-    .bind(id)
-    .bind(kind)
-    .bind(title)
-    .bind(body)
-    .bind(href)
-    .bind(document_slug)
-    .execute(pool)
-    .await?;
-
-    let row = get_notification(pool, id).await?;
-    let unread = count_unread(pool).await?;
+    let id = repo.insert(kind, title, body, href, document_slug).await?;
+    let row = repo.get(id).await?;
+    let unread = repo.count_unread().await?;
     hub.emit(NotificationEvent::New {
         item: row_to_payload(&row),
         unread,
     });
-
     Ok(id)
 }
 
-pub async fn get_notification(pool: &PgPool, id: Uuid) -> Result<NotificationRow, AppError> {
-    let row = sqlx::query_as::<_, NotificationRow>(
-        "select id, kind, title, body, href, document_slug, read_at, created_at \
-         from notifications where id = $1",
-    )
-    .bind(id)
-    .fetch_one(pool)
-    .await?;
-    Ok(row)
-}
-
-pub async fn emit_refresh(pool: &PgPool, hub: &NotificationHub) -> Result<(), AppError> {
-    let unread = count_unread(pool).await?;
+pub async fn emit_refresh(
+    repo: &impl NotificationRepository,
+    hub: &NotificationHub,
+) -> Result<(), AppError> {
+    let unread = repo.count_unread().await?;
     hub.emit(NotificationEvent::Refresh { unread });
-    Ok(())
-}
-
-pub async fn list_notifications(
-    pool: &PgPool,
-    limit: i64,
-) -> Result<Vec<NotificationRow>, AppError> {
-    let rows = sqlx::query_as::<_, NotificationRow>(
-        "select id, kind, title, body, href, document_slug, read_at, created_at \
-         from notifications \
-         order by created_at desc \
-         limit $1",
-    )
-    .bind(limit)
-    .fetch_all(pool)
-    .await?;
-    Ok(rows)
-}
-
-pub async fn count_unread(pool: &PgPool) -> Result<i64, AppError> {
-    let row: (i64,) = sqlx::query_as("select count(*) from notifications where read_at is null")
-        .fetch_one(pool)
-        .await?;
-    Ok(row.0)
-}
-
-pub async fn mark_read(pool: &PgPool, ids: &[Uuid]) -> Result<(), AppError> {
-    if ids.is_empty() {
-        return Ok(());
-    }
-    sqlx::query("update notifications set read_at = now() where id = any($1) and read_at is null")
-        .bind(ids)
-        .execute(pool)
-        .await?;
-    Ok(())
-}
-
-pub async fn mark_all_read(pool: &PgPool) -> Result<(), AppError> {
-    sqlx::query("update notifications set read_at = now() where read_at is null")
-        .execute(pool)
-        .await?;
     Ok(())
 }

@@ -28,12 +28,12 @@ use serde::Serialize;
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::app::ports::EmbeddingProvider;
+use crate::app::ports::{EmbeddingProvider, SiteSettingsRepository};
 use crate::domain::AiSettings;
 use crate::infra::ai;
 use crate::infra::embeddings_repo;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
-use crate::infra::repo;
+use crate::infra::repo::PgSiteSettingsRepository;
 
 /// Every AI call site is admin-only already, but "authenticated" isn't "free
 /// to hammer" — each request costs real money against a real provider, and
@@ -80,7 +80,7 @@ fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
 const KEY: &str = "ai_settings";
 
 async fn load(pool: &PgPool) -> Result<AiSettings, ApiError> {
-    let Some(value) = repo::get_setting(pool, KEY).await? else {
+    let Some(value) = PgSiteSettingsRepository::new(pool.clone()).get(KEY).await? else {
         return Ok(AiSettings::default_unconfigured());
     };
     Ok(serde_json::from_value(value).unwrap_or_else(|err| {

@@ -15,9 +15,14 @@ use time::OffsetDateTime;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::app::ports::{AnalyticsRepository, ContentStat, RequestMetrics, StatusBucket};
 use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
-use crate::infra::repo;
+use crate::infra::repo::PgAnalyticsRepository;
+
+fn analytics_repo(pool: &PgPool) -> PgAnalyticsRepository {
+    PgAnalyticsRepository::new(pool.clone())
+}
 
 #[derive(Deserialize)]
 pub struct Beacon {
@@ -55,16 +60,16 @@ pub async fn collect(
         .read_ms
         .filter(|&ms| (0..6 * 60 * 60 * 1000).contains(&ms));
 
-    let _ = crate::infra::repo::insert_page_view(
-        &pool,
-        &path,
-        &referrer_class,
-        referrer_host.as_deref(),
-        &device,
-        &visitor,
-        read_ms,
-    )
-    .await;
+    let _ = analytics_repo(&pool)
+        .insert_page_view(
+            &path,
+            &referrer_class,
+            referrer_host.as_deref(),
+            &device,
+            &visitor,
+            read_ms,
+        )
+        .await;
 
     StatusCode::NO_CONTENT
 }
@@ -326,25 +331,22 @@ pub async fn dashboard(
     let window = resolve_window(&query);
     let (start, end) = (window.start, window.end);
 
-    let current = repo::request_metrics(&pool, start, end).await?;
+    let current = analytics_repo(&pool).request_metrics(start, end).await?;
     let compare = match window.compare {
-        Some((cs, ce)) => Some(repo::request_metrics(&pool, cs, ce).await?),
+        Some((cs, ce)) => Some(analytics_repo(&pool).request_metrics(cs, ce).await?),
         None => None,
     };
-    let series = repo::status_timeseries(
-        &pool,
-        start,
-        end,
-        if window.hourly { "hour" } else { "day" },
-    )
-    .await?;
+    let series = analytics_repo(&pool)
+        .status_timeseries(start, end, if window.hourly { "hour" } else { "day" })
+        .await?;
 
     let titles = title_map(&pool).await?;
     let cards = build_cards(&current, compare.as_ref(), &series);
     let status_series = build_series(&series, window.hourly);
-    let heatmap = build_heatmap(repo::traffic_heatmap(&pool, start, end).await?);
+    let heatmap = build_heatmap(analytics_repo(&pool).traffic_heatmap(start, end).await?);
 
-    let top_paths = repo::top_paths(&pool, start, end, 5)
+    let top_paths = analytics_repo(&pool)
+        .top_paths(start, end, 5)
         .await?
         .into_iter()
         .map(|(path, views)| Ranked {
@@ -356,7 +358,7 @@ pub async fn dashboard(
 
     let new_returning = portions(
         {
-            let (new, ret) = repo::new_vs_returning(&pool, start, end).await?;
+            let (new, ret) = analytics_repo(&pool).new_vs_returning(start, end).await?;
             vec![
                 ("New visitors".to_owned(), new),
                 ("Returning".to_owned(), ret),
@@ -366,11 +368,11 @@ pub async fn dashboard(
     );
 
     let content_compare = match window.compare {
-        Some((cs, ce)) => repo::path_view_counts(&pool, cs, ce).await?,
+        Some((cs, ce)) => analytics_repo(&pool).path_view_counts(cs, ce).await?,
         None => Vec::new(),
     };
     let top_content = build_content(
-        repo::top_content(&pool, start, end, 10).await?,
+        analytics_repo(&pool).top_content(start, end, 10).await?,
         &content_compare,
         &titles,
     );
@@ -387,9 +389,16 @@ pub async fn dashboard(
         heatmap,
         new_returning,
         top_content,
-        sources: portions(repo::traffic_sources(&pool, start, end).await?, true),
-        devices: portions(repo::device_breakdown(&pool, start, end).await?, false),
-        referrers: repo::top_referrers(&pool, start, end)
+        sources: portions(
+            analytics_repo(&pool).traffic_sources(start, end).await?,
+            true,
+        ),
+        devices: portions(
+            analytics_repo(&pool).device_breakdown(start, end).await?,
+            false,
+        ),
+        referrers: analytics_repo(&pool)
+            .top_referrers(start, end)
             .await?
             .into_iter()
             .map(|(host, value)| Ranked {
@@ -398,14 +407,14 @@ pub async fn dashboard(
                 value,
             })
             .collect(),
-        countries: portions(repo::top_countries(&pool, start, end).await?, true),
+        countries: portions(analytics_repo(&pool).top_countries(start, end).await?, true),
     }))
 }
 
 fn build_cards(
-    current: &repo::RequestMetrics,
-    compare: Option<&repo::RequestMetrics>,
-    series: &[repo::StatusBucket],
+    current: &RequestMetrics,
+    compare: Option<&RequestMetrics>,
+    series: &[StatusBucket],
 ) -> Vec<Card> {
     let count = current.count.max(0) as f64;
     let err_rate = if count > 0.0 {
@@ -529,7 +538,7 @@ fn build_cards(
     ]
 }
 
-fn build_series(series: &[repo::StatusBucket], hourly: bool) -> Vec<StatusPoint> {
+fn build_series(series: &[StatusBucket], hourly: bool) -> Vec<StatusPoint> {
     series
         .iter()
         .map(|b| StatusPoint {
@@ -604,7 +613,7 @@ fn portions(rows: Vec<(String, i64)>, capitalize: bool) -> Vec<Portion> {
 }
 
 fn build_content(
-    rows: Vec<repo::ContentStat>,
+    rows: Vec<ContentStat>,
     compare: &[(String, i64)],
     titles: &std::collections::HashMap<String, String>,
 ) -> Vec<ContentRow> {
@@ -713,7 +722,9 @@ pub async fn logs(
         compare: query.compare,
     });
     let limit = query.limit.unwrap_or(100).clamp(1, 500);
-    let rows = repo::recent_logs(&pool, window.start, window.end, limit).await?;
+    let rows = analytics_repo(&pool)
+        .recent_logs(window.start, window.end, limit)
+        .await?;
     let out = rows
         .into_iter()
         .map(|r| LogOut {
@@ -747,7 +758,7 @@ pub struct Health {
 
 /// Real component status for the strip — the actual stack, not fictional services.
 pub async fn health(_user: AuthUser, State(pool): State<PgPool>) -> Json<Health> {
-    let db_ok = repo::ping(&pool).await;
+    let db_ok = analytics_repo(&pool).ping().await;
     let mailer_ok = std::env::var("SMTP_HOST").is_ok();
     Json(Health {
         components: vec![

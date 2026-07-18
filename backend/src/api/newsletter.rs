@@ -12,9 +12,10 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::app::ports::Mailer;
+use crate::app::ports::{Mailer, SubscriberRepository};
 use crate::infra::mailer::AppMailer;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
+use crate::infra::subscribers::PgSubscriberRepository;
 
 #[derive(Deserialize)]
 pub struct SubscribeReq {
@@ -46,7 +47,7 @@ pub async fn subscribe(
     if !email.contains('@') || email.len() < 3 {
         return Err(ApiError::BadRequest("enter a valid email".to_owned()));
     }
-    let (token, already) = crate::infra::subscribers::subscribe(&pool, &email).await?;
+    let (token, already) = PgSubscriberRepository::new(pool).subscribe(&email).await?;
     if already {
         return Ok(Json(json!({ "message": "You're already subscribed." })));
     }
@@ -70,7 +71,8 @@ fn message_page(msg: &str) -> Html<String> {
 }
 
 pub async fn confirm(State(pool): State<PgPool>, Path(token): Path<String>) -> Html<String> {
-    let ok = crate::infra::subscribers::confirm(&pool, &token)
+    let ok = PgSubscriberRepository::new(pool)
+        .confirm(&token)
         .await
         .unwrap_or(false);
     message_page(if ok {
@@ -81,7 +83,8 @@ pub async fn confirm(State(pool): State<PgPool>, Path(token): Path<String>) -> H
 }
 
 pub async fn unsubscribe(State(pool): State<PgPool>, Path(token): Path<String>) -> Html<String> {
-    let ok = crate::infra::subscribers::unsubscribe(&pool, &token)
+    let ok = PgSubscriberRepository::new(pool)
+        .unsubscribe(&token)
         .await
         .unwrap_or(false);
     message_page(if ok {

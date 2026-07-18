@@ -13,10 +13,10 @@ use rig_core::embeddings::EmbeddingModel as RigEmbeddingModel;
 use rig_core::providers::{openai, voyageai};
 use sqlx::PgPool;
 
-use crate::app::ports::EmbeddingProvider;
+use crate::app::ports::{EmbeddingProvider, SiteSettingsRepository};
 use crate::domain::{EmbeddingProviderKind, EmbeddingSettings};
 use crate::error::AppError;
-use crate::infra::repo;
+use crate::infra::repo::PgSiteSettingsRepository;
 
 /// The fixed output dimension every embedding row is stored at — see the
 /// module doc comment for why this value specifically.
@@ -32,7 +32,8 @@ pub const SETTINGS_KEY: &str = "embedding_settings";
 /// not an error — a document save must never fail because embedding config
 /// is broken).
 pub async fn load_settings(pool: &PgPool) -> EmbeddingSettings {
-    let stored = match repo::get_setting(pool, SETTINGS_KEY).await {
+    let settings_repo = PgSiteSettingsRepository::new(pool.clone());
+    let stored = match settings_repo.get(SETTINGS_KEY).await {
         Ok(value) => value,
         Err(err) => {
             tracing::warn!("failed to load {SETTINGS_KEY}: {err}");
