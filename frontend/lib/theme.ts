@@ -280,7 +280,6 @@ declare global {
 
 export function applyThemeForPath(pathname: string) {
   if (typeof window === "undefined") return;
-  if (pathname.startsWith("/admin")) return;
 
   const { theme, accent, perTopic } = resolveThemeForPath(pathname);
   window.__setTheme?.(theme);
@@ -512,7 +511,6 @@ function __resolveFamily(fk){
   return (light?(f.l||f.d):(f.d||f.l))||'dark';
 }
 function __applyRouteTheme(path){
-  if(path.indexOf('/admin')===0)return;
   // Precedence mirrors resolveTheme: session variant > page-override family > site family,
   // each resolved to a dark/light variant by the mode. Keep the two in lockstep.
   var sessionTheme=sessionStorage.getItem('${STORAGE.sessionTheme}');

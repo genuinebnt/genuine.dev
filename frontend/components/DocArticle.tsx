@@ -66,7 +66,15 @@ export default function DocArticle({
   const isWiki = doc.kind === "wiki";
   const hasToc = meta && toc.length > 0;
   const hasWikiSidebar = meta && isWiki && !!wikiBook;
-  const hasSidebar = hasToc || hasWikiSidebar;
+  // The date/read-time/topic/tags block below doesn't depend on headings —
+  // only the nav links do. Coupling the whole sidebar to `hasToc` meant a
+  // short chapter with no headings (common within an otherwise-consistent
+  // series) lost the sidebar entirely, a jarring layout flip when paging
+  // through prev/next. Show the metadata sidebar whenever there's meta to
+  // show, regardless of whether this particular chapter has a TOC worth
+  // rendering.
+  const hasMetaSidebar = meta && !isWiki;
+  const hasSidebar = hasToc || hasWikiSidebar || hasMetaSidebar;
 
   const topic = deriveTopic(doc.metadata);
   const topicClr = topicColor(topic, topicColors);
@@ -125,29 +133,33 @@ export default function DocArticle({
         <div className="toc-col">
           <WikiSidebar book={wikiBook!} activeSlug={doc.slug} />
         </div>
-      ) : hasToc ? (
+      ) : hasMetaSidebar ? (
         <div className="toc-col">
-          <div className="toc-head">On this page</div>
-          <nav className="toc-nav">
-            {nestTOC(toc).map((node) => (
-              <div className="toc-group" key={node.id}>
-                <a href={`#${node.id}`} className="toc-link">
-                  {node.text}
-                </a>
-                {node.children.length > 0 && (
-                  <div className="toc-children">
-                    {node.children.map((child) => (
-                      <a key={child.id} href={`#${child.id}`} className="toc-link toc-sub">
-                        {child.text}
-                      </a>
-                    ))}
+          {hasToc && (
+            <>
+              <div className="toc-head">On this page</div>
+              <nav className="toc-nav">
+                {nestTOC(toc).map((node) => (
+                  <div className="toc-group" key={node.id}>
+                    <a href={`#${node.id}`} className="toc-link">
+                      {node.text}
+                    </a>
+                    {node.children.length > 0 && (
+                      <div className="toc-children">
+                        {node.children.map((child) => (
+                          <a key={child.id} href={`#${child.id}`} className="toc-link toc-sub">
+                            {child.text}
+                          </a>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                )}
-              </div>
-            ))}
-          </nav>
+                ))}
+              </nav>
 
-          <hr className="toc-divider" />
+              <hr className="toc-divider" />
+            </>
+          )}
 
           {doc.date && (
             <div className="toc-kv">

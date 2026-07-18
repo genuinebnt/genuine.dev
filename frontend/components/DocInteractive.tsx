@@ -72,15 +72,28 @@ function configureMermaid() {
   });
 }
 
+// `mermaid.run()` isn't safely reentrant — an overlapping call started before
+// a prior one settles can silently no-op instead of throwing. The published
+// page only ever calls this once per mount, so it never hits this; the
+// editor's split-mode preview re-renders on every debounced keystroke and
+// can easily fire a second call while the first is still in flight. Chaining
+// every call onto one module-level promise serializes them without the
+// caller needing to know or care that another render is in progress.
+let mermaidQueue: Promise<void> = Promise.resolve();
+
 async function renderMermaidBlocks(root: ParentNode) {
   const blocks = root.querySelectorAll<HTMLElement>("pre.mermaid");
   if (blocks.length === 0) return;
   configureMermaid();
-  try {
-    await mermaid.run({ nodes: Array.from(blocks) });
-  } catch (err) {
-    console.error("Mermaid render failed", err);
-  }
+  const nodes = Array.from(blocks);
+  mermaidQueue = mermaidQueue.then(async () => {
+    try {
+      await mermaid.run({ nodes });
+    } catch (err) {
+      console.error("Mermaid render failed", err);
+    }
+  });
+  await mermaidQueue;
 }
 
 function renderMathBlocks(root: ParentNode) {

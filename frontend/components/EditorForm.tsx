@@ -122,7 +122,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [editorInstance, setEditorInstance] = useState<Editor | null>(null);
   const [selectionFrom, setSelectionFrom] = useState(0);
   const prevSelRef = useRef<InspectorType | null>(null);
-  const [showPreview, setShowPreview] = useState(false);
+  const [showPreview, setShowPreview] = useState(true);
   const [previewHtml, setPreviewHtml] = useState("");
   const [renderDiags, setRenderDiags] = useState<(RenderDiagnostic & { label: string })[]>([]);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -664,6 +664,19 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     return activateRenderedDoc(root);
   }, [previewHtml, showPreview]);
 
+  // `{ __html: previewHtml }` as an inline object literal is a *new* object on
+  // every render — React's prop-diffing for `dangerouslySetInnerHTML` on a
+  // plain host element compares that object by reference, not the string
+  // inside it (confirmed in react-dom's own source), so it re-applies
+  // `innerHTML` on every unrelated re-render of this component (e.g. every
+  // TipTap `selectionUpdate`/`transaction`, which fire on every cursor move).
+  // That silently wipes out any DOM mutation made after React's own render —
+  // exactly what Mermaid does when it swaps `<pre class="mermaid">` for the
+  // rendered `<svg>`. Memoizing on `previewHtml` keeps the object reference
+  // stable across renders where the actual content hasn't changed, so React
+  // correctly skips re-touching the DOM and Mermaid's output survives.
+  const previewHtmlProp = useMemo(() => ({ __html: previewHtml }), [previewHtml]);
+
   useEffect(() => {
     const id = window.setInterval(() => {
       if (!isDirty && !title && !body) return;
@@ -823,7 +836,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
                 ) : previewLoading && !previewHtml ? (
                   <p className="dim">Rendering preview…</p>
                 ) : (
-                  <div ref={previewRef} dangerouslySetInnerHTML={{ __html: previewHtml }} />
+                  <div ref={previewRef} dangerouslySetInnerHTML={previewHtmlProp} />
                 )}
               </div>
             </div>
