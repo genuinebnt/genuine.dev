@@ -75,6 +75,14 @@ pub async fn delete_conversation(pool: &PgPool, id: Uuid) -> Result<(), AppError
     Ok(())
 }
 
+pub async fn delete_message(pool: &PgPool, id: Uuid) -> Result<(), AppError> {
+    sqlx::query("delete from ai_messages where id = $1")
+        .bind(id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 pub async fn list_messages(
     pool: &PgPool,
     conversation_id: Uuid,

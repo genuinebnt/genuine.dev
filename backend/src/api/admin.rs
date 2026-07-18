@@ -12,6 +12,7 @@ use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{ContentRepository, Diagnostic, Renderer, StorageBackend};
 use crate::domain::{Document, Kind, Slug, Status};
+use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::render::MarkdownRenderer;
 use crate::infra::repo::{self, PgContentRepository};
 use crate::infra::storage::LocalDiskStorage;
@@ -125,6 +126,7 @@ pub async fn preview(
 pub async fn save(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
     Json(req): Json<SaveReq>,
 ) -> Result<Json<SaveOut>, ApiError> {
     let slug = if req.slug.trim().is_empty() {
@@ -170,9 +172,14 @@ pub async fn save(
 
     // Fire-and-forget: a stale/missing embedding degrades retrieval, it
     // doesn't corrupt anything, so re-embedding doesn't need to block the
-    // save response or be transactional with it.
+    // save response or be transactional with it. A failure here has no other
+    // visibility to the owner besides a server log, so it's also worth a
+    // notification — not just tracing::debug!.
     let embed_pool = pool.clone();
+    let embed_hub = hub.clone();
     let embed_doc_id = doc.id;
+    let embed_doc_slug = doc.slug.clone();
+    let embed_doc_title = doc.title.clone();
     let embed_body = doc.body_markdown.clone();
     tokio::spawn(async move {
         let settings = crate::infra::ai::embeddings::load_settings(&embed_pool).await;
@@ -185,6 +192,20 @@ pub async fn save(
         .await
         {
             tracing::debug!(document_id = %embed_doc_id, error = %err, "re-embedding failed");
+            let body = format!("{embed_doc_title} — {err}");
+            if let Err(notify_err) = insert_notification(
+                &embed_pool,
+                &embed_hub,
+                "reembed_failed",
+                "Re-embedding failed",
+                &body,
+                Some(&format!("/admin/edit/{embed_doc_slug}")),
+                Some(&embed_doc_slug),
+            )
+            .await
+            {
+                tracing::warn!(error = %notify_err, "failed to record re-embed-failed notification");
+            }
         }
     });
 

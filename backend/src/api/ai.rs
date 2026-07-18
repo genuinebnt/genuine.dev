@@ -20,6 +20,7 @@ use crate::domain::{
 use crate::infra::ai;
 use crate::infra::ai_chat::{self, MessageRow};
 use crate::infra::embeddings_repo;
+use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::repo::{self, PgContentRepository};
 
 const KEY: &str = "ai_settings";
@@ -38,6 +39,7 @@ pub struct ReindexOut {
 pub async fn reindex(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(hub): State<NotificationHub>,
 ) -> Result<Json<ReindexOut>, ApiError> {
     let settings = ai::embeddings::load_settings(&pool).await;
     let docs = PgContentRepository::new(pool.clone()).list_all().await?;
@@ -50,6 +52,25 @@ pub async fn reindex(
             tracing::warn!(document_id = %doc.id, error = %err, "reindex: failed to embed document");
             failed += 1;
         }
+    }
+
+    // A summary notification, not one per document — the synchronous response
+    // already gives the caller the aggregate count; per-document failures stay
+    // log-only (see the `tracing::warn!` above) so a bad run doesn't spam the
+    // notification panel.
+    let summary_body = format!("{} documents, {failed} failed", docs.len());
+    if let Err(err) = insert_notification(
+        &pool,
+        &hub,
+        "reindex_complete",
+        "Reindex finished",
+        &summary_body,
+        Some("/admin/settings/ai"),
+        None,
+    )
+    .await
+    {
+        tracing::warn!(error = %err, "failed to record reindex-complete notification");
     }
 
     Ok(Json(ReindexOut {
@@ -401,7 +422,7 @@ pub async fn suggest(
             req.instruction,
             req.text.chars().take(500).collect::<String>()
         );
-        let site_context = retrieve_context(&pool, &query).await;
+        let (site_context, _sources) = retrieve_context(&pool, &query).await;
         system_content.push_str(&format!(
             "\n\nRelevant excerpts from the rest of the site (for consistency/cross-referencing \
              only — may be incomplete or empty):\n{site_context}"
@@ -475,9 +496,18 @@ fn chat_system_prompt(site_context: &str, doc_context: Option<&DocContext>) -> S
 /// Never fails the caller's request: an unconfigured/failing embedding
 /// provider degrades to "no site context", not a broken chat/suggest call —
 /// retrieval is an enhancement, not a dependency.
-async fn retrieve_context(pool: &PgPool, query: &str) -> String {
+/// A source the model was actually shown for a given reply — surfaced in the
+/// Cmd+K chat UI so "is this grounded in real content or hallucinated" is
+/// verifiable, not just asserted by the system prompt.
+#[derive(Debug, Clone, Serialize)]
+pub struct SourceRef {
+    title: String,
+    slug: String,
+}
+
+async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>) {
     if query.trim().is_empty() {
-        return "(no query to search against)".to_owned();
+        return ("(no query to search against)".to_owned(), Vec::new());
     }
 
     let settings = ai::embeddings::load_settings(pool).await;
@@ -490,7 +520,10 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> String {
         }
     };
     let Some(query_embedding) = query_embedding else {
-        return "(no site context available — embedding provider not configured)".to_owned();
+        return (
+            "(no site context available — embedding provider not configured)".to_owned(),
+            Vec::new(),
+        );
     };
 
     let chunks = match embeddings_repo::search_similar(
@@ -504,16 +537,20 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> String {
         Ok(chunks) => chunks,
         Err(err) => {
             tracing::warn!("retrieval search failed, continuing without site context: {err}");
-            return "(no site context available)".to_owned();
+            return ("(no site context available)".to_owned(), Vec::new());
         }
     };
     if chunks.is_empty() {
-        return "(no relevant content found — corpus may not be indexed yet; try \
-                POST /admin/ai/reindex)"
-            .to_owned();
+        return (
+            "(no relevant content found — corpus may not be indexed yet; try \
+             POST /admin/ai/reindex)"
+                .to_owned(),
+            Vec::new(),
+        );
     }
 
     let mut out = String::new();
+    let mut sources = Vec::new();
     for chunk in chunks {
         out.push_str(&format!(
             "- from \"{}\" (/{}): {}\n",
@@ -521,8 +558,17 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> String {
             chunk.document_slug,
             chunk.chunk_text.trim()
         ));
+        if !sources
+            .iter()
+            .any(|s: &SourceRef| s.slug == chunk.document_slug)
+        {
+            sources.push(SourceRef {
+                title: chunk.document_title,
+                slug: chunk.document_slug,
+            });
+        }
     }
-    out
+    (out, sources)
 }
 
 fn role_from_stored(role: &str) -> Role {
@@ -571,6 +617,13 @@ pub struct ConversationSummary {
 pub struct ChatMessageOut {
     role: String,
     content: String,
+    /// Which posts retrieval actually drew on for this reply — only ever
+    /// populated for the assistant message a live turn just produced (see
+    /// `attach_sources`), never persisted or reconstructed for history
+    /// reloaded from `ai_messages`. Empty, not `null`, when there's nothing
+    /// to attribute (no retrieval config, or a plain non-content question).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    sources: Vec<SourceRef>,
 }
 
 #[derive(Serialize)]
@@ -597,10 +650,22 @@ async fn conversation_detail(
     })
 }
 
+/// Attaches `sources` to the last message in an otherwise-freshly-reloaded
+/// `ConversationDetail` — that last message is always the assistant reply
+/// `run_chat_turn` just appended, so this is the one place a live turn's
+/// retrieval sources actually reach the response.
+fn attach_sources(mut detail: ConversationDetail, sources: Vec<SourceRef>) -> ConversationDetail {
+    if let Some(last) = detail.messages.last_mut() {
+        last.sources = sources;
+    }
+    detail
+}
+
 fn message_out(row: MessageRow) -> ChatMessageOut {
     ChatMessageOut {
         role: row.role,
         content: row.content,
+        sources: Vec::new(),
     }
 }
 
@@ -657,9 +722,9 @@ async fn run_chat_turn(
     history: Vec<MessageRow>,
     doc_context: Option<&DocContext>,
     query: &str,
-) -> Result<(), ApiError> {
+) -> Result<Vec<SourceRef>, ApiError> {
     let settings = load(pool).await?;
-    let site_context = retrieve_context(pool, query).await;
+    let (site_context, sources) = retrieve_context(pool, query).await;
 
     let mut messages = vec![AiMessage {
         role: Role::System,
@@ -687,7 +752,7 @@ async fn run_chat_turn(
         &reply,
     )
     .await?;
-    Ok(())
+    Ok(sources)
 }
 
 /// Starts a new conversation from an opening message and runs the first AI turn.
@@ -701,7 +766,7 @@ pub async fn create_conversation(
     let user_message =
         ai_chat::append_message(&pool, convo.id, role_to_stored(Role::User), &req.message).await?;
 
-    run_chat_turn(
+    let sources = run_chat_turn(
         &pool,
         convo.id,
         vec![user_message],
@@ -710,7 +775,8 @@ pub async fn create_conversation(
     )
     .await?;
 
-    Ok(Json(conversation_detail(&pool, convo.id, title).await?))
+    let detail = conversation_detail(&pool, convo.id, title).await?;
+    Ok(Json(attach_sources(detail, sources)))
 }
 
 /// Appends a message to an existing conversation and runs the next AI turn
@@ -727,9 +793,47 @@ pub async fn add_message(
     ai_chat::append_message(&pool, id, role_to_stored(Role::User), &req.message).await?;
 
     let history = ai_chat::list_messages(&pool, id).await?;
-    run_chat_turn(&pool, id, history, req.doc_context.as_ref(), &req.message).await?;
+    let sources = run_chat_turn(&pool, id, history, req.doc_context.as_ref(), &req.message).await?;
 
-    Ok(Json(conversation_detail(&pool, id, convo.title).await?))
+    let detail = conversation_detail(&pool, id, convo.title).await?;
+    Ok(Json(attach_sources(detail, sources)))
+}
+
+/// Drops the last assistant reply and runs a fresh turn against the same
+/// history — a retry, not a new question, so it must not duplicate the
+/// user's message that prompted it. No-op-ish (just returns current state)
+/// if the conversation doesn't end in an assistant message, since there's
+/// nothing to regenerate.
+pub async fn regenerate_last(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<Json<ConversationDetail>, ApiError> {
+    let convo = ai_chat::get_conversation(&pool, id)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+
+    let mut history = ai_chat::list_messages(&pool, id).await?;
+    let Some(last) = history.last() else {
+        return Ok(Json(conversation_detail(&pool, id, convo.title).await?));
+    };
+    if last.role != role_to_stored(Role::Assistant) {
+        return Ok(Json(conversation_detail(&pool, id, convo.title).await?));
+    }
+    let stale = history.pop().expect("checked non-empty above");
+    ai_chat::delete_message(&pool, stale.id).await?;
+
+    let query = history
+        .iter()
+        .rev()
+        .find(|m| m.role == role_to_stored(Role::User))
+        .map(|m| m.content.clone())
+        .unwrap_or_default();
+
+    let sources = run_chat_turn(&pool, id, history, None, &query).await?;
+
+    let detail = conversation_detail(&pool, id, convo.title).await?;
+    Ok(Json(attach_sources(detail, sources)))
 }
 
 #[cfg(test)]
