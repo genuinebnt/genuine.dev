@@ -269,7 +269,7 @@ export default function WritingIndex({ initialPosts }: Props) {
         </div>
 
         {viewMode === "grid" ? (
-          <div className="post-list">
+          <div className="post-list post-list--grid">
             <div className="feat-grid">
               {pagedPosts.map((p) => {
                 const series = postSeries(p.metadata as Record<string, unknown> | undefined);

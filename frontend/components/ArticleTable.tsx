@@ -58,7 +58,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
       </div>
 
       {viewMode === "grid" ? (
-        <div className="post-list">
+        <div className="post-list post-list--grid">
           <div className="feat-grid">
             {posts.map((p) => (
               <ArticleGridCard key={p.slug} post={p} />

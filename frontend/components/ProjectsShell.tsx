@@ -179,7 +179,7 @@ export default function ProjectsShell({ projects }: Props) {
         </div>
 
         {viewMode === "grid" ? (
-          <div className="post-list">
+          <div className="post-list post-list--grid">
             <div className="feat-grid">
               {pageProjects.map((project) => {
                 const metadata = docMetadata(project);

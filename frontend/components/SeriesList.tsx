@@ -49,7 +49,7 @@ export default function SeriesList({ series }: Props) {
         </div>
 
         {viewMode === "grid" ? (
-          <div className="post-list">
+          <div className="post-list post-list--grid">
             <div className="feat-grid">
               {series.map((s) => (
                 <SeriesGridCard key={s.slug} series={s} />
