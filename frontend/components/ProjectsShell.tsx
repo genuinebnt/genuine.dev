@@ -17,10 +17,13 @@ import {
   projectCaseStudyHref,
   projectStatusFromMetadata,
 } from "../lib/projects";
+import { readViewMode, writeViewMode, type ViewMode } from "../lib/viewMode";
 import ProjectCard from "./ProjectCard";
+import { ProjectGridCard } from "./ProjectGridCard";
 import Pagination from "./ui/Pagination";
 import ListTableHead from "./ui/ListTableHead";
 import { PageHeader } from "./ui/PageHeader";
+import { ViewToggle } from "./ui/ViewToggle";
 
 interface Props {
   projects: PostItem[];
@@ -58,6 +61,19 @@ export default function ProjectsShell({ projects }: Props) {
   const [activeStack, setActiveStack] = useState<string | null>(null);
   const [activeStatus, setActiveStatus] = useState<string | null>(null);
   const skipFilterReset = useRef(true);
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+
+  useEffect(() => {
+    setViewMode(readViewMode("projects"));
+    const onUpdate = () => setViewMode(readViewMode("projects"));
+    window.addEventListener("view-mode-updated", onUpdate);
+    return () => window.removeEventListener("view-mode-updated", onUpdate);
+  }, []);
+
+  function changeViewMode(mode: ViewMode) {
+    setViewMode(mode);
+    writeViewMode("projects", mode);
+  }
   const { allStacks, stackCounts, statusCounts } = useMemo(
     () => summarizeFilters(projects),
     [projects],
@@ -158,8 +174,38 @@ export default function ProjectsShell({ projects }: Props) {
           <span className="pc-count">
             <span>{filtered.length}</span> projects
           </span>
+          <span className="pc-sp" />
+          <ViewToggle mode={viewMode} onChange={changeViewMode} />
         </div>
 
+        {viewMode === "grid" ? (
+          <div className="post-list">
+            <div className="feat-grid">
+              {pageProjects.map((project) => {
+                const metadata = docMetadata(project);
+                const topic = deriveTopic(metadata);
+                const href = projectCaseStudyHref(project.slug);
+                return (
+                  <ProjectGridCard
+                    key={project.slug}
+                    href={href}
+                    slug={project.slug}
+                    name={project.title}
+                    description={project.summary ?? ""}
+                    accentColor={projectAccentColor(project.slug) ?? topicColor(topic)}
+                    topic={topic}
+                    status={projectStatusFromMetadata(metadata)}
+                    tech={projectTech(metadata)}
+                    github={projectGithub(metadata)}
+                    browse={projectBrowseUrl(metadata)}
+                    onNavigate={() => router.push(href)}
+                  />
+                );
+              })}
+            </div>
+            {filtered.length === 0 && <p className="projects-empty">No projects match the filter.</p>}
+          </div>
+        ) : (
         <div className="post-list">
           <div className="table-scroll table-scroll--flush">
             <table className="post-table post-table--public post-table--projects">
@@ -199,6 +245,7 @@ export default function ProjectsShell({ projects }: Props) {
             <p className="projects-empty">No projects match the filter.</p>
           )}
         </div>
+        )}
 
         <Pagination
           className="proj-pagination"

@@ -14,11 +14,14 @@ import {
   paginateSlice,
   parsePageParam,
 } from "../lib/pagination";
+import { readViewMode, writeViewMode, type ViewMode } from "../lib/viewMode";
 import Pagination from "./ui/Pagination";
 import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
 import { PageHeader } from "./ui/PageHeader";
 import { TagChipRow } from "./ui/TagChipRow";
+import { ViewToggle } from "./ui/ViewToggle";
+import { ArticleGridCard } from "./ArticleGridCard";
 
 function formatListDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -51,6 +54,22 @@ export default function WritingIndex({ initialPosts }: Props) {
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sort, setSort] = useState<"newest" | "oldest">("newest");
+  // Starts at "list" (matching the server-rendered markup) and is corrected
+  // from localStorage after mount — reading it synchronously in the initial
+  // render would mismatch server/client output and break hydration.
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+
+  useEffect(() => {
+    setViewMode(readViewMode("blog"));
+    const onUpdate = () => setViewMode(readViewMode("blog"));
+    window.addEventListener("view-mode-updated", onUpdate);
+    return () => window.removeEventListener("view-mode-updated", onUpdate);
+  }, []);
+
+  function changeViewMode(mode: ViewMode) {
+    setViewMode(mode);
+    writeViewMode("blog", mode);
+  }
 
   // Ranked by how many posts use them, so the row stays useful as the tag list grows;
   // ties fall back to alphabetical for a stable order.
@@ -245,8 +264,26 @@ export default function WritingIndex({ initialPosts }: Props) {
           <span className="pc-count">
             <span>{sorted.length}</span> posts
           </span>
+          <span className="pc-sp" />
+          <ViewToggle mode={viewMode} onChange={changeViewMode} />
         </div>
 
+        {viewMode === "grid" ? (
+          <div className="post-list">
+            <div className="feat-grid">
+              {pagedPosts.map((p) => {
+                const series = postSeries(p.metadata as Record<string, unknown> | undefined);
+                const seriesTotal = series ? seriesTotals.get(seriesSlug(series.name)) : undefined;
+                return <ArticleGridCard key={p.slug} post={p} seriesTotal={seriesTotal} />;
+              })}
+            </div>
+            {sorted.length === 0 && (
+              <div style={{ padding: "24px 16px", color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "12px" }}>
+                No posts found.
+              </div>
+            )}
+          </div>
+        ) : (
         <div className="post-list">
           <div className="table-scroll table-scroll--flush">
             <table className="post-table post-table--public post-table--articles">
@@ -359,6 +396,7 @@ export default function WritingIndex({ initialPosts }: Props) {
             </div>
           )}
         </div>
+        )}
 
         <Pagination
           className="wri-pagination"

@@ -1,13 +1,17 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PostItem } from "../lib/api";
 import { deriveTopic, topicColor, topicCssClass } from "../lib/topic";
 import { postSeries } from "../lib/metadata";
 import { seriesSlug } from "../lib/series";
+import { readViewMode, writeViewMode, type ViewMode } from "../lib/viewMode";
 import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
+import { ViewToggle } from "./ui/ViewToggle";
+import { ArticleGridCard } from "./ArticleGridCard";
 
 function formatListDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -27,6 +31,21 @@ const ROW_TAG_LIMIT = 4;
  */
 export default function ArticleTable({ posts }: { posts: PostItem[] }) {
   const router = useRouter();
+  // Shares the "blog" preference key with `WritingIndex` — same table shape,
+  // same content type, so a reader's list/grid choice on /blog carries over.
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+
+  useEffect(() => {
+    setViewMode(readViewMode("blog"));
+    const onUpdate = () => setViewMode(readViewMode("blog"));
+    window.addEventListener("view-mode-updated", onUpdate);
+    return () => window.removeEventListener("view-mode-updated", onUpdate);
+  }, []);
+
+  function changeViewMode(mode: ViewMode) {
+    setViewMode(mode);
+    writeViewMode("blog", mode);
+  }
 
   return (
     <div className="post-col">
@@ -34,8 +53,19 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
         <span className="pc-count">
           <span>{posts.length}</span> {posts.length === 1 ? "post" : "posts"}
         </span>
+        <span className="pc-sp" />
+        <ViewToggle mode={viewMode} onChange={changeViewMode} />
       </div>
 
+      {viewMode === "grid" ? (
+        <div className="post-list">
+          <div className="feat-grid">
+            {posts.map((p) => (
+              <ArticleGridCard key={p.slug} post={p} />
+            ))}
+          </div>
+        </div>
+      ) : (
       <div className="post-list">
         <div className="table-scroll table-scroll--flush">
           <table className="post-table post-table--public post-table--articles">
@@ -132,6 +162,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
           </table>
         </div>
       </div>
+      )}
     </div>
   );
 }

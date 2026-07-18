@@ -1,12 +1,16 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import type { Series } from "../lib/series";
 import { totalReadingMin } from "../lib/series";
 import { topicColor } from "../lib/topic";
+import { readViewMode, writeViewMode, type ViewMode } from "../lib/viewMode";
 import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
 import { PageHeader } from "./ui/PageHeader";
+import { ViewToggle } from "./ui/ViewToggle";
+import { SeriesGridCard } from "./SeriesGridCard";
 
 interface Props {
   series: Series[];
@@ -15,6 +19,19 @@ interface Props {
 /** Series index rendered in the shared flush-list table style used by /projects. */
 export default function SeriesList({ series }: Props) {
   const router = useRouter();
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
+
+  useEffect(() => {
+    setViewMode(readViewMode("series"));
+    const onUpdate = () => setViewMode(readViewMode("series"));
+    window.addEventListener("view-mode-updated", onUpdate);
+    return () => window.removeEventListener("view-mode-updated", onUpdate);
+  }, []);
+
+  function changeViewMode(mode: ViewMode) {
+    setViewMode(mode);
+    writeViewMode("series", mode);
+  }
 
   return (
     <div className="projects-shell series-shell">
@@ -27,8 +44,20 @@ export default function SeriesList({ series }: Props) {
           <span className="pc-count">
             <span>{series.length}</span> {series.length === 1 ? "series" : "series"}
           </span>
+          <span className="pc-sp" />
+          <ViewToggle mode={viewMode} onChange={changeViewMode} />
         </div>
 
+        {viewMode === "grid" ? (
+          <div className="post-list">
+            <div className="feat-grid">
+              {series.map((s) => (
+                <SeriesGridCard key={s.slug} series={s} />
+              ))}
+            </div>
+            {series.length === 0 && <p className="projects-empty">No series yet.</p>}
+          </div>
+        ) : (
         <div className="post-list">
           <div className="table-scroll table-scroll--flush">
             <table className="post-table post-table--public post-table--series">
@@ -93,6 +122,7 @@ export default function SeriesList({ series }: Props) {
             <p className="projects-empty">No series yet.</p>
           )}
         </div>
+        )}
       </div>
     </div>
   );
