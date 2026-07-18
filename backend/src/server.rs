@@ -73,6 +73,26 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
 
     crate::api::router()
         .nest_service("/uploads", uploads)
+        // Production's Caddyfile already sets these at the TLS-terminating edge
+        // (HSTS there too, which only makes sense over HTTPS — that's Caddy's
+        // job, not this backend's). Setting them here too is defense in depth
+        // for anything that reaches this backend directly — the docker-internal
+        // network, a local dev server with no reverse proxy in front — so the
+        // API doesn't rely on the proxy always being there. Caddy's `header`
+        // directive overwrites rather than duplicates, so this is harmless
+        // when both are in the response path.
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_FRAME_OPTIONS,
+            HeaderValue::from_static("DENY"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::X_CONTENT_TYPE_OPTIONS,
+            HeaderValue::from_static("nosniff"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            header::REFERRER_POLICY,
+            HeaderValue::from_static("strict-origin-when-cross-origin"),
+        ))
         // First-party request metrics for the analytics dashboard (off the hot path).
         // Scoped to just these routes so Prometheus scraping /metrics below doesn't
         // pollute visitor analytics.

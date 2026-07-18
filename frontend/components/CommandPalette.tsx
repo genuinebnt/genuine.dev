@@ -451,13 +451,19 @@ export default function CommandPalette() {
   if (chatOpen) {
     return (
       <div className="cmdk-overlay" onClick={() => setOpen(false)}>
-        <div className="cmdk-modal cmdk-modal-ai" onClick={(e) => e.stopPropagation()}>
+        <div
+          className="cmdk-modal cmdk-modal-ai"
+          role="dialog"
+          aria-modal="true"
+          aria-label="AI chat"
+          onClick={(e) => e.stopPropagation()}
+        >
           <div className="cmdk-input-row">
             <span className="cmdk-ic">✦</span>
             <span className="cmdk-ai-modal-title">AI</span>
-            <span className="cmdk-esc" onClick={() => setOpen(false)}>
+            <button type="button" className="cmdk-esc" aria-label="Close" onClick={() => setOpen(false)}>
               esc
-            </span>
+            </button>
           </div>
           <CommandPaletteAiChat initialPrompt={chatPrompt} onClose={() => setOpen(false)} />
         </div>
@@ -467,20 +473,27 @@ export default function CommandPalette() {
 
   return (
     <div className="cmdk-overlay" onClick={() => setOpen(false)}>
-      <div className="cmdk-modal" onClick={(e) => e.stopPropagation()}>
+      <div
+        className="cmdk-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="cmdk-input-row">
           <span className="cmdk-ic">⌕</span>
           <input
             ref={inputRef}
             className="cmdk-input"
             placeholder="Search posts, projects, actions…"
+            aria-label="Search posts, projects, actions"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
           />
-          <span className="cmdk-esc" onClick={() => setOpen(false)}>
+          <button type="button" className="cmdk-esc" aria-label="Close" onClick={() => setOpen(false)}>
             esc
-          </span>
+          </button>
         </div>
 
         <div className="cmdk-sections">

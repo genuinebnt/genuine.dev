@@ -47,15 +47,11 @@ pub async fn reindex(
     let settings = ai::embeddings::load_settings(&pool).await;
     let docs = PgContentRepository::new(pool.clone()).list_all().await?;
 
-    let mut failed = 0;
-    for doc in &docs {
-        if let Err(err) =
-            ai::pipeline::reembed_document(&pool, &settings, doc.id, &doc.body_markdown).await
-        {
-            tracing::warn!(document_id = %doc.id, error = %err, "reindex: failed to embed document");
-            failed += 1;
-        }
-    }
+    let documents: Vec<(uuid::Uuid, String)> = docs
+        .iter()
+        .map(|doc| (doc.id, doc.body_markdown.clone()))
+        .collect();
+    let failed = ai::pipeline::reembed_all(&pool, &settings, &documents).await;
 
     // A summary notification, not one per document — the synchronous response
     // already gives the caller the aggregate count; per-document failures stay

@@ -87,6 +87,11 @@ pub trait ContentRepository {
     async fn get_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError>;
     async fn get_published_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError>;
     async fn list_published_posts(&self) -> Result<Vec<Document>, AppError>;
+    /// Newest-first, capped at `limit` in the query itself — for callers that
+    /// only ever want a handful (e.g. the chat agent's `list_recent_posts`
+    /// tool), rather than fetching every published post to discard most of
+    /// them in application code.
+    async fn list_recent_published_posts(&self, limit: i64) -> Result<Vec<Document>, AppError>;
     async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError>;
     async fn search_published(&self, query: &str) -> Result<Vec<Document>, AppError>;
     async fn count(&self) -> Result<i64, AppError>;

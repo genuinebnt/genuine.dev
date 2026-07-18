@@ -71,3 +71,83 @@ pub async fn reembed_document(
 
     embeddings_repo::replace_embeddings(pool, document_id, &settings.model, rows).await
 }
+
+/// Chunks that came from a specific document, tracked through a batched embed
+/// call so the resulting vectors can be routed back to the right document.
+struct PendingChunk {
+    document_id: Uuid,
+    text: String,
+}
+
+/// How many chunks go into one embedding-provider call during a reindex.
+/// Bounds request size (some providers cap batch length/payload size)
+/// without giving up the benefit of batching at all.
+const REINDEX_BATCH_SIZE: usize = 100;
+
+/// Re-embeds every document in `documents` (id, `body_markdown` pairs),
+/// batching the embedding-provider calls **across** documents rather than
+/// making one call per document like [`reembed_document`] — `reindex` runs
+/// over the whole corpus at once, and one HTTP round trip per document adds
+/// up fast as the corpus grows. Chunks from every document are pooled and
+/// embedded in fixed-size batches, then routed back and written per document
+/// (still through the same per-document lock as `reembed_document`, so a
+/// concurrent save-triggered re-embed can't race a document a reindex is
+/// also touching). Returns the number of documents that failed.
+pub async fn reembed_all(
+    pool: &PgPool,
+    settings: &EmbeddingSettings,
+    documents: &[(Uuid, String)],
+) -> usize {
+    let mut pending = Vec::new();
+    for (document_id, body_markdown) in documents {
+        for text in chunk_markdown(body_markdown) {
+            pending.push(PendingChunk {
+                document_id: *document_id,
+                text,
+            });
+        }
+    }
+
+    let provider = RigEmbeddingProvider::new(settings.clone());
+    let mut rows_by_document: HashMap<Uuid, Vec<EmbeddingRow>> = HashMap::new();
+    let mut failed_documents: std::collections::HashSet<Uuid> = std::collections::HashSet::new();
+
+    for batch in pending.chunks(REINDEX_BATCH_SIZE) {
+        let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
+        match provider.embed(texts).await {
+            Ok(vectors) => {
+                for (chunk, embedding) in batch.iter().zip(vectors) {
+                    rows_by_document
+                        .entry(chunk.document_id)
+                        .or_default()
+                        .push(EmbeddingRow {
+                            chunk_text: chunk.text.clone(),
+                            embedding,
+                        });
+                }
+            }
+            Err(err) => {
+                tracing::warn!(error = %err, "reindex: batch embedding call failed");
+                failed_documents.extend(batch.iter().map(|c| c.document_id));
+            }
+        }
+    }
+
+    let mut failed = 0;
+    for (document_id, _) in documents {
+        if failed_documents.contains(document_id) {
+            failed += 1;
+            continue;
+        }
+        let rows = rows_by_document.remove(document_id).unwrap_or_default();
+        let lock = document_lock(*document_id);
+        let _guard = lock.lock().await;
+        if let Err(err) =
+            embeddings_repo::replace_embeddings(pool, *document_id, &settings.model, rows).await
+        {
+            tracing::warn!(document_id = %document_id, error = %err, "reindex: failed to store embeddings");
+            failed += 1;
+        }
+    }
+    failed
+}

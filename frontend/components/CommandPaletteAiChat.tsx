@@ -230,12 +230,25 @@ export function CommandPaletteAiChat({
         <div className="cmdk-ai-conv-list">
           {conversations.length === 0 && <div className="cmdk-empty">No conversations yet.</div>}
           {conversations.map((c) => (
-            <div key={c.id} className="cmdk-ai-conv-row" onClick={() => openConversation(c.id)}>
+            <div
+              key={c.id}
+              className="cmdk-ai-conv-row"
+              role="button"
+              tabIndex={0}
+              onClick={() => openConversation(c.id)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  openConversation(c.id);
+                }
+              }}
+            >
               <span className="cmdk-ai-conv-title">{c.title}</span>
               <button
                 type="button"
                 className="cmdk-ai-conv-del"
                 title="Delete conversation"
+                aria-label={`Delete conversation: ${c.title}`}
                 onClick={(e) => deleteConversation(c.id, e)}
               >
                 ✕

@@ -66,14 +66,13 @@ impl Tool for ListRecentPostsTool {
 
     async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
         let repo = PgContentRepository::new(self.pool.clone());
+        let limit = i64::try_from(args.limit.unwrap_or(5)).unwrap_or(i64::MAX);
         let posts = repo
-            .list_published_posts()
+            .list_recent_published_posts(limit)
             .await
             .map_err(|e| ToolFailure(e.to_string()))?;
-        let limit = args.limit.unwrap_or(5);
         Ok(posts
             .into_iter()
-            .take(limit)
             .map(|d| PostSummary {
                 title: d.title,
                 slug: d.slug,

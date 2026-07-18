@@ -1,17 +1,32 @@
 "use client";
 
 import { useEffect } from "react";
-import mermaid from "mermaid";
-import katex from "katex";
+import type { default as Mermaid } from "mermaid";
 import "katex/dist/katex.min.css";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
+
+/**
+ * Both libraries are only needed on pages that actually contain a mermaid
+ * diagram or a math block — most posts have neither. Loading them eagerly
+ * for every article would ship their (non-trivial) JS to every reader;
+ * dynamic `import()` defers that cost to the pages that actually use them.
+ * The CSS import above stays static — Next only supports global CSS imports
+ * at module scope, not through a dynamic `import()`.
+ */
+async function loadMermaid(): Promise<typeof Mermaid> {
+  return (await import("mermaid")).default;
+}
+
+async function loadKatex(): Promise<typeof import("katex")["default"]> {
+  return (await import("katex")).default;
+}
 
 /**
  * Configure Mermaid to render in the app's own palette + mono font instead of its
  * default theme, so diagrams blend into posts. Re-read on every render so the current
  * theme + per-post topic accent are picked up (e.g. after client-side navigation).
  */
-function configureMermaid() {
+function configureMermaid(mermaid: typeof Mermaid) {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   const bg = v("--bg", "#0d0f12");
@@ -84,7 +99,8 @@ let mermaidQueue: Promise<void> = Promise.resolve();
 async function renderMermaidBlocks(root: ParentNode) {
   const blocks = root.querySelectorAll<HTMLElement>("pre.mermaid");
   if (blocks.length === 0) return;
-  configureMermaid();
+  const mermaid = await loadMermaid();
+  configureMermaid(mermaid);
   const nodes = Array.from(blocks);
   mermaidQueue = mermaidQueue.then(async () => {
     try {
@@ -96,8 +112,15 @@ async function renderMermaidBlocks(root: ParentNode) {
   await mermaidQueue;
 }
 
-function renderMathBlocks(root: ParentNode) {
-  root.querySelectorAll<HTMLElement>(".math-block[data-math]").forEach((el) => {
+async function renderMathBlocks(root: ParentNode) {
+  const blocks = Array.from(root.querySelectorAll<HTMLElement>(".math-block[data-math]"));
+  const paragraphs = Array.from(root.querySelectorAll<HTMLElement>(".prose p, .panel-prose p")).filter(
+    (p) => !p.querySelector(".katex") && (p.innerHTML.includes("$$") || /(?<!\$)\$(?!\$)/.test(p.innerHTML)),
+  );
+  if (blocks.length === 0 && paragraphs.length === 0) return;
+  const katex = await loadKatex();
+
+  blocks.forEach((el) => {
     if (el.dataset.rendered) return;
     const tex = el.textContent?.trim() ?? "";
     if (!tex) return;
@@ -109,10 +132,8 @@ function renderMathBlocks(root: ParentNode) {
     }
   });
 
-  root.querySelectorAll<HTMLElement>(".prose p, .panel-prose p").forEach((p) => {
-    if (p.querySelector(".katex")) return;
+  paragraphs.forEach((p) => {
     const html = p.innerHTML;
-    if (!html.includes("$$") && !html.match(/(?<!\$)\$(?!\$)/)) return;
     let next = html.replace(/\$\$([\s\S]+?)\$\$/g, (_, tex: string) => {
       try {
         return katex.renderToString(tex.trim(), { displayMode: true, throwOnError: false });
@@ -342,7 +363,7 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
   attachHeadingAnchors(root);
   attachImageLightbox(root);
   void renderMermaidBlocks(root);
-  renderMathBlocks(root);
+  void renderMathBlocks(root);
 
   return () => {
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));

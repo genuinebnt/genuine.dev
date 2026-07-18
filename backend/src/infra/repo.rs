@@ -184,6 +184,21 @@ impl ContentRepository for PgContentRepository {
         Ok(rows.into_iter().map(Document::from).collect())
     }
 
+    async fn list_recent_published_posts(&self, limit: i64) -> Result<Vec<Document>, AppError> {
+        let rows = sqlx::query_as::<_, DocumentRow>(concat!(
+            "select ",
+            select_cols!(),
+            " from documents \
+             where status = 'published' and kind = 'post' \
+             order by published_at desc nulls last \
+             limit $1"
+        ))
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows.into_iter().map(Document::from).collect())
+    }
+
     async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError> {
         let rows = sqlx::query_as::<_, DocumentRow>(concat!(
             "select ",

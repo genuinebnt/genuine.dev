@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { resolveTheme, themeBootScript, type ThemeInputs, type SiteTheme } from "./theme";
+import {
+  matchPageKey,
+  resolveTheme,
+  resolveThemeForPath,
+  themeBootScript,
+  type ThemeInputs,
+  type SiteTheme,
+} from "./theme";
 
 const site: SiteTheme = { theme: "nord", accent: "#7c8cff", page_overrides: {} };
 
@@ -117,6 +124,60 @@ function runBootScript(
 
   return { theme: attrs["data-theme"] ?? null, accent: style["--acc"] ?? null };
 }
+
+describe("matchPageKey", () => {
+  it("maps known top-level pages to their override key", () => {
+    expect(matchPageKey("/")).toBe("home");
+    expect(matchPageKey("/blog")).toBe("writing");
+    expect(matchPageKey("/blog/some-post")).toBe("posts");
+    expect(matchPageKey("/projects")).toBe("projects");
+    expect(matchPageKey("/about")).toBe("about");
+    expect(matchPageKey("/now")).toBe("about");
+    expect(matchPageKey("/uses")).toBe("about");
+  });
+
+  it("returns null for paths with no page override, including admin", () => {
+    // Regression check: admin pages used to have a dedicated early-return here
+    // (removed this session) that skipped theming entirely, which is why the
+    // admin theme toggle/hard-reload didn't work. `matchPageKey` needs no
+    // admin-specific branch — it's simply not one of the known page keys,
+    // exactly like any other unmatched route.
+    expect(matchPageKey("/admin")).toBeNull();
+    expect(matchPageKey("/admin/settings/ai")).toBeNull();
+    expect(matchPageKey("/wiki")).toBeNull();
+    expect(matchPageKey("/series")).toBeNull();
+  });
+});
+
+describe("resolveThemeForPath (no window — SSR/node fallback)", () => {
+  it("falls back to the site default with no page override", () => {
+    expect(resolveThemeForPath("/admin")).toEqual({
+      theme: "dark",
+      accent: "#00d4a4",
+      perTopic: false,
+    });
+  });
+
+  it("applies the projects page's static accent default", () => {
+    expect(resolveThemeForPath("/projects")).toEqual({
+      theme: "dark",
+      accent: "#7c8cff",
+      perTopic: false,
+    });
+  });
+
+  it("applies the posts page's per-topic default", () => {
+    expect(resolveThemeForPath("/blog/some-post")).toEqual({
+      theme: "dark",
+      accent: null,
+      perTopic: true,
+    });
+  });
+
+  it("resolves an admin path exactly like any other unmatched route", () => {
+    expect(resolveThemeForPath("/admin/settings/ai")).toEqual(resolveThemeForPath("/wiki"));
+  });
+});
 
 describe("themeBootScript / resolveTheme parity", () => {
   const site: SiteTheme = { theme: "nord", mode: "auto", accent: "#7c8cff", page_overrides: {} };

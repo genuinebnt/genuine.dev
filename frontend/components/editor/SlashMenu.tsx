@@ -37,18 +37,20 @@ export const SlashMenu = forwardRef<
 
   if (items.length === 0) {
     return (
-      <div className="slash-menu">
+      <div className="slash-menu" role="listbox" aria-label="Insert block">
         <div className="slash-empty">No matches</div>
       </div>
     );
   }
 
   return (
-    <div className="slash-menu">
+    <div className="slash-menu" role="listbox" aria-label="Insert block">
       {items.map((item, i) => (
         <button
           key={item.title}
           type="button"
+          role="option"
+          aria-selected={i === index}
           className={`slash-item${i === index ? " active" : ""}`}
           onMouseEnter={() => setIndex(i)}
           onMouseDown={(e) => e.preventDefault()}
