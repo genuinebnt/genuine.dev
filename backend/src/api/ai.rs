@@ -2,9 +2,12 @@
 //! nothing here is needed to render a public page). `GET` masks the stored API
 //! key; `PUT` only overwrites it when a real new value is submitted.
 
+use std::sync::Arc;
+use std::time::Duration;
+
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::StatusCode;
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::format_description::well_known::Rfc3339;
@@ -21,7 +24,50 @@ use crate::infra::ai;
 use crate::infra::ai_chat::{self, MessageRow};
 use crate::infra::embeddings_repo;
 use crate::infra::notifications::{NotificationHub, insert_notification};
+use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{self, PgContentRepository};
+
+/// Every AI call site is admin-only already, but "authenticated" isn't "free
+/// to hammer" — each request costs real money against a real provider, and
+/// `reindex` in particular re-embeds the whole corpus. Keyed by IP (same
+/// convention as the public rate-limited endpoints) rather than a fixed key,
+/// so one runaway client/tab doesn't starve a legitimate second session.
+fn check_ai_rate_limit(
+    limiter: &RateLimiter,
+    headers: &HeaderMap,
+    bucket: &str,
+    max: usize,
+    window: Duration,
+) -> Result<(), ApiError> {
+    if limiter.allow(&format!("ai:{bucket}:{}", client_ip(headers)), max, window) {
+        Ok(())
+    } else {
+        Err(ApiError::TooManyRequests)
+    }
+}
+
+/// A whole document (edit-whole-document `suggest`, or a doc-context payload
+/// from the editor) can legitimately be long, but an unbounded body is still
+/// a free way to inflate the request forwarded to the configured AI provider
+/// (cost) or to wedge the request past whatever the provider itself accepts.
+/// ~100k chars covers a genuinely long article with room to spare.
+const MAX_DOCUMENT_LEN: usize = 100_000;
+/// An instruction/chat message/context snippet is meant to be a sentence or
+/// two, not a second document — caps well above realistic use.
+const MAX_INSTRUCTION_LEN: usize = 4_000;
+const MAX_CONTEXT_LEN: usize = 20_000;
+const MAX_CHAT_MESSAGE_LEN: usize = 8_000;
+const MAX_TITLE_LEN: usize = 500;
+
+fn check_max_len(field: &str, value: &str, max: usize) -> Result<(), ApiError> {
+    if value.chars().count() > max {
+        Err(ApiError::BadRequest(format!(
+            "{field} must be at most {max} characters"
+        )))
+    } else {
+        Ok(())
+    }
+}
 
 const KEY: &str = "ai_settings";
 
@@ -40,7 +86,12 @@ pub async fn reindex(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(hub): State<NotificationHub>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
 ) -> Result<Json<ReindexOut>, ApiError> {
+    // Re-embeds the whole corpus at real provider cost — a much tighter
+    // budget than the per-message endpoints below.
+    check_ai_rate_limit(&limiter, &headers, "reindex", 2, Duration::from_secs(3600))?;
     let settings = ai::embeddings::load_settings(&pool).await;
     let docs = PgContentRepository::new(pool.clone()).list_all().await?;
 
@@ -371,8 +422,16 @@ pub struct SuggestOut {
 pub async fn suggest(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
     Json(req): Json<SuggestReq>,
 ) -> Result<Json<SuggestOut>, ApiError> {
+    check_ai_rate_limit(&limiter, &headers, "suggest", 30, Duration::from_secs(60))?;
+    check_max_len("text", &req.text, MAX_DOCUMENT_LEN)?;
+    check_max_len("instruction", &req.instruction, MAX_INSTRUCTION_LEN)?;
+    if let Some(context) = req.context.as_deref() {
+        check_max_len("context", context, MAX_CONTEXT_LEN)?;
+    }
     let settings = load(&pool).await?;
     let generating = req.text.trim().is_empty();
     let mode = if generating {
@@ -712,6 +771,15 @@ pub struct ChatMessageReq {
     doc_context: Option<DocContext>,
 }
 
+fn check_chat_message_req(req: &ChatMessageReq) -> Result<(), ApiError> {
+    check_max_len("message", &req.message, MAX_CHAT_MESSAGE_LEN)?;
+    if let Some(doc) = &req.doc_context {
+        check_max_len("doc_context.title", &doc.title, MAX_TITLE_LEN)?;
+        check_max_len("doc_context.body", &doc.body, MAX_DOCUMENT_LEN)?;
+    }
+    Ok(())
+}
+
 /// Runs one AI turn against `history` (already includes the just-appended
 /// user message) plus the site-context system prompt, and appends the reply.
 /// `query` drives retrieval — the just-sent user message, not the whole
@@ -759,8 +827,12 @@ async fn run_chat_turn(
 pub async fn create_conversation(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
     Json(req): Json<ChatMessageReq>,
 ) -> Result<Json<ConversationDetail>, ApiError> {
+    check_ai_rate_limit(&limiter, &headers, "chat", 20, Duration::from_secs(60))?;
+    check_chat_message_req(&req)?;
     let title = derive_title(&req.message);
     let convo = ai_chat::create_conversation(&pool, &title).await?;
     let user_message =
@@ -784,9 +856,13 @@ pub async fn create_conversation(
 pub async fn add_message(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
     Path(id): Path<Uuid>,
     Json(req): Json<ChatMessageReq>,
 ) -> Result<Json<ConversationDetail>, ApiError> {
+    check_ai_rate_limit(&limiter, &headers, "chat", 20, Duration::from_secs(60))?;
+    check_chat_message_req(&req)?;
     let convo = ai_chat::get_conversation(&pool, id)
         .await?
         .ok_or(ApiError::NotFound)?;
@@ -807,8 +883,11 @@ pub async fn add_message(
 pub async fn regenerate_last(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
     Path(id): Path<Uuid>,
 ) -> Result<Json<ConversationDetail>, ApiError> {
+    check_ai_rate_limit(&limiter, &headers, "chat", 20, Duration::from_secs(60))?;
     let convo = ai_chat::get_conversation(&pool, id)
         .await?
         .ok_or(ApiError::NotFound)?;

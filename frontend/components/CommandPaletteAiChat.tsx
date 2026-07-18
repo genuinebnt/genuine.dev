@@ -50,6 +50,12 @@ export function CommandPaletteAiChat({
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const startedInitialRef = useRef(false);
+  // Bumped on every wholesale conversation switch (new chat / open a different
+  // one). A preview fetch in flight when the switch happens is keyed by a
+  // message *index*, and that index can easily exist in the new conversation
+  // too — without this guard, a late-resolving fetch for the old conversation
+  // would land its HTML on the new one's message at the same index.
+  const sessionRef = useRef(0);
 
   const refreshList = () => {
     adminListAiConversations()
@@ -74,10 +80,14 @@ export function CommandPaletteAiChat({
   }, [messages, sending]);
 
   useEffect(() => {
+    const session = sessionRef.current;
     messages.forEach((m, i) => {
       if (m.role !== "assistant" || html[i] !== undefined) return;
       adminPreview(m.content)
-        .then(({ html: rendered }) => setHtml((prev) => ({ ...prev, [i]: rendered })))
+        .then(({ html: rendered }) => {
+          if (sessionRef.current !== session) return;
+          setHtml((prev) => ({ ...prev, [i]: rendered }));
+        })
         .catch(() => {
           // Rendering is a nicety, not the message itself — on failure just
           // leave that index unset, and the plain-text fallback below shows.
@@ -87,6 +97,7 @@ export function CommandPaletteAiChat({
   }, [messages]);
 
   function startNewChat() {
+    sessionRef.current += 1;
     setActiveId(null);
     setMessages([]);
     setHtml({});
@@ -99,6 +110,7 @@ export function CommandPaletteAiChat({
     setError(null);
     adminGetAiConversation(id)
       .then((detail) => {
+        sessionRef.current += 1;
         setActiveId(detail.id);
         setMessages(detail.messages.filter((m) => m.role !== "system"));
         setHtml({});

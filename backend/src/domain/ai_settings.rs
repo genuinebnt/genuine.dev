@@ -5,7 +5,10 @@
 //! a masked display copy instead, so a client can't casually read the real key back
 //! out of the settings response.
 
+use std::net::IpAddr;
+
 use serde::{Deserialize, Serialize};
+use url::Url;
 
 use crate::error::AppError;
 
@@ -50,14 +53,66 @@ impl AiSettings {
         if self.model.trim().is_empty() {
             return Err(AppError::Validation("model is required".into()));
         }
-        if self.provider == AiProviderKind::OpenAiCompatible
-            && self.base_url.as_deref().unwrap_or("").trim().is_empty()
-        {
-            return Err(AppError::Validation(
-                "base_url is required for an openai-compatible provider".into(),
-            ));
+        if self.provider == AiProviderKind::OpenAiCompatible {
+            let base_url = self.base_url.as_deref().unwrap_or("").trim();
+            if base_url.is_empty() {
+                return Err(AppError::Validation(
+                    "base_url is required for an openai-compatible provider".into(),
+                ));
+            }
+            validate_base_url(base_url)?;
         }
         Ok(())
+    }
+}
+
+/// An admin-set `base_url` is a server-initiated request target for every
+/// `suggest`/chat/reindex call — without this, a stolen/forged admin session
+/// could turn the AI endpoints into an SSRF proxy against internal services
+/// (e.g. a cloud metadata endpoint), with the response partially reflected
+/// back via `ApiError::AiProvider`. This is a literal-address check, not DNS
+/// resolution — it stops the obvious direct-IP case, not rebinding attacks.
+fn validate_base_url(raw: &str) -> Result<(), AppError> {
+    let url =
+        Url::parse(raw).map_err(|_| AppError::Validation("base_url must be a valid URL".into()))?;
+
+    if url.scheme() != "http" && url.scheme() != "https" {
+        return Err(AppError::Validation(
+            "base_url must use http or https".into(),
+        ));
+    }
+
+    let host = url
+        .host_str()
+        .ok_or_else(|| AppError::Validation("base_url must include a host".into()))?;
+
+    if host.eq_ignore_ascii_case("localhost") {
+        return Err(AppError::Validation(
+            "base_url may not target localhost".into(),
+        ));
+    }
+
+    if let Ok(ip) = host.parse::<IpAddr>()
+        && is_disallowed_ip(ip)
+    {
+        return Err(AppError::Validation(
+            "base_url may not target a loopback, link-local, or private address".into(),
+        ));
+    }
+
+    Ok(())
+}
+
+fn is_disallowed_ip(ip: IpAddr) -> bool {
+    match ip {
+        IpAddr::V4(v4) => {
+            v4.is_loopback()
+                || v4.is_link_local()
+                || v4.is_private()
+                || v4.is_unspecified()
+                || v4.is_broadcast()
+        }
+        IpAddr::V6(v6) => v6.is_loopback() || v6.is_unspecified() || v6.is_unique_local(),
     }
 }
 
@@ -134,6 +189,55 @@ mod tests {
             base_url: None,
         };
         assert!(settings.validate().is_err());
+    }
+
+    #[test]
+    fn rejects_a_base_url_targeting_a_cloud_metadata_address() {
+        let settings = AiSettings {
+            provider: AiProviderKind::OpenAiCompatible,
+            model: "local-model".to_owned(),
+            api_key: None,
+            base_url: Some("http://169.254.169.254/latest/meta-data/".to_owned()),
+        };
+        assert!(settings.validate().is_err());
+    }
+
+    #[test]
+    fn rejects_a_base_url_targeting_localhost_or_loopback() {
+        for raw in ["http://localhost:11434", "http://127.0.0.1:8080"] {
+            let settings = AiSettings {
+                provider: AiProviderKind::OpenAiCompatible,
+                model: "local-model".to_owned(),
+                api_key: None,
+                base_url: Some(raw.to_owned()),
+            };
+            assert!(
+                settings.validate().is_err(),
+                "expected {raw} to be rejected"
+            );
+        }
+    }
+
+    #[test]
+    fn rejects_a_non_http_scheme() {
+        let settings = AiSettings {
+            provider: AiProviderKind::OpenAiCompatible,
+            model: "local-model".to_owned(),
+            api_key: None,
+            base_url: Some("file:///etc/passwd".to_owned()),
+        };
+        assert!(settings.validate().is_err());
+    }
+
+    #[test]
+    fn accepts_a_normal_public_base_url() {
+        let settings = AiSettings {
+            provider: AiProviderKind::OpenAiCompatible,
+            model: "local-model".to_owned(),
+            api_key: None,
+            base_url: Some("https://api.together.xyz/v1".to_owned()),
+        };
+        assert!(settings.validate().is_ok());
     }
 
     #[test]
