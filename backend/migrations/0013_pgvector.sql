@@ -11,11 +11,19 @@
 
 create extension if not exists vector;
 
+-- `document` carries a self-contained retrieval payload (title, slug,
+-- chunk_text) alongside the normalized columns below — rig-postgres's
+-- `PostgresVectorStore::top_n` reads a fixed `(id, document, embedding)`
+-- shape with no join, so attribution has to be denormalized onto the row
+-- itself rather than looked up from `documents` at query time (ADR-026
+-- addendum). Kept fresh for free: every save re-embeds unconditionally,
+-- so a title edit's next save rewrites this along with everything else.
 create table document_embeddings (
     id           uuid primary key,
     document_id  uuid not null references documents (id) on delete cascade,
     chunk_index  int not null,
     chunk_text   text not null,
+    document     jsonb not null,
     embedding    vector(1024) not null,
     model        text not null,
     created_at   timestamptz not null default now()

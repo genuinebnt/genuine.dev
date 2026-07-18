@@ -2840,6 +2840,7 @@ dependencies = [
  "pgvector",
  "reqwest 0.13.4",
  "rig-core",
+ "rig-postgres",
  "serde",
  "serde_json",
  "sqlx",
@@ -5416,6 +5417,21 @@ dependencies = [
  "quote",
  "serde_json",
  "syn",
+]
+
+[[package]]
+name = "rig-postgres"
+version = "0.40.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "32713943c177497e5ffc7806519fc8533876880db4af1397148ca89f29424f91"
+dependencies = [
+ "pgvector",
+ "rig-core",
+ "serde",
+ "serde_json",
+ "sqlx",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]

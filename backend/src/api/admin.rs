@@ -336,6 +336,8 @@ fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
             &embed_pool,
             &settings,
             embed_doc_id,
+            &embed_doc_title,
+            &embed_doc_slug,
             &embed_body,
         )
         .await

@@ -47,9 +47,14 @@ pub async fn reindex(
     let settings = ai::embeddings::load_settings(&pool).await;
     let docs = PgContentRepository::new(pool.clone()).list_all().await?;
 
-    let documents: Vec<(uuid::Uuid, String)> = docs
+    let documents: Vec<ai::pipeline::ReembedInput> = docs
         .iter()
-        .map(|doc| (doc.id, doc.body_markdown.clone()))
+        .map(|doc| ai::pipeline::ReembedInput {
+            id: doc.id,
+            title: doc.title.clone(),
+            slug: doc.slug.clone(),
+            body_markdown: doc.body_markdown.clone(),
+        })
         .collect();
     let failed = ai::pipeline::reembed_all(&pool, &settings, &documents).await;
 

@@ -28,10 +28,9 @@ use serde::Serialize;
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::app::ports::{EmbeddingProvider, SiteSettingsRepository};
+use crate::app::ports::SiteSettingsRepository;
 use crate::domain::AiSettings;
 use crate::infra::ai;
-use crate::infra::embeddings_repo;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::PgSiteSettingsRepository;
 
@@ -115,33 +114,17 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
     }
 
     let settings = ai::embeddings::load_settings(pool).await;
-    let provider = ai::embeddings::RigEmbeddingProvider::new(settings.clone());
-    let query_embedding = match provider.embed(vec![query.to_owned()]).await {
-        Ok(mut vectors) => vectors.pop(),
-        Err(err) => {
-            tracing::debug!("retrieval embedding failed, continuing without site context: {err}");
-            None
-        }
-    };
-    let Some(query_embedding) = query_embedding else {
-        return (
-            "(no site context available — embedding provider not configured)".to_owned(),
-            Vec::new(),
-        );
-    };
-
-    let chunks = match embeddings_repo::search_similar(
-        pool,
-        query_embedding,
-        &settings.model,
-        RETRIEVAL_TOP_K,
-    )
-    .await
+    let chunks = match ai::embeddings::search_similar(pool, &settings, query, RETRIEVAL_TOP_K).await
     {
         Ok(chunks) => chunks,
         Err(err) => {
-            tracing::warn!("retrieval search failed, continuing without site context: {err}");
-            return ("(no site context available)".to_owned(), Vec::new());
+            tracing::debug!("retrieval search failed, continuing without site context: {err}");
+            return (
+                "(no site context available — embedding provider not configured, or the \
+                 search itself failed)"
+                    .to_owned(),
+                Vec::new(),
+            );
         }
     };
     if chunks.is_empty() {

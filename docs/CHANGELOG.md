@@ -6,6 +6,20 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-18 — Retrieval search moved onto `rig-postgres` (ADR-027)
+
+`infra::ai::embeddings::search_similar` now runs through
+`rig-postgres::PostgresVectorStore::top_n` instead of a hand-written `<=>`
+cosine query — see ADR-027 for why the phase-4 RAG work shipped with the
+hand-rolled version despite ADR-026 naming `rig-postgres` as the target.
+`document_embeddings` gained a `document jsonb` column (`{chunk_text, title,
+slug}`) since `top_n` reads a fixed `(id, document, embedding)` shape with no
+join back to `documents`; `pipeline::reembed_document`/`reembed_all` now take
+`title`/`slug` to populate it. The embedding *write* path (chunking, batching,
+the atomic per-document delete-then-insert) is unchanged — only the search
+side moved. No new migration file — the app isn't live yet, so migration
+`0013` was edited in place rather than adding an `ALTER TABLE`.
+
 ## 2026-07-18 — RAG on rig-core: real retrieval + embedding settings UI (Phase 5) [`feature/rag-rig`]
 
 Admin-only `GET`/`PUT /admin/ai/embedding-settings` (masked-key, same pattern

@@ -1,6 +1,10 @@
 //! Persistence for `document_embeddings` (RAG Phase 3/4 — migration 0013).
+//! Similarity *search* lives in `infra::ai::embeddings` instead (it needs a
+//! provider-specific embedding model to embed the query, via `rig-postgres` —
+//! this file stays plain `sqlx`, no `rig-core` dependency).
 
 use pgvector::Vector;
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use uuid::Uuid;
 
@@ -20,13 +24,39 @@ pub struct RetrievedChunk {
     pub document_slug: String,
 }
 
+/// The `document` column's shape — a self-contained retrieval payload stored
+/// on every row. `rig-postgres`'s search reads `(id, document, embedding)`
+/// with no join back to `documents`, so title/slug (needed to attribute a
+/// retrieved chunk to its source post) have to live here instead of being
+/// looked up at query time.
+#[derive(Serialize, Deserialize)]
+pub struct StoredDocument {
+    pub chunk_text: String,
+    pub title: String,
+    pub slug: String,
+}
+
+impl From<StoredDocument> for RetrievedChunk {
+    fn from(doc: StoredDocument) -> Self {
+        RetrievedChunk {
+            chunk_text: doc.chunk_text,
+            document_title: doc.title,
+            document_slug: doc.slug,
+        }
+    }
+}
+
 /// Replaces every stored chunk for `document_id` with `rows` in one
 /// transaction — always a full delete-then-insert, never a partial update,
 /// so a document's embeddings never end up a mix of two different edits or
-/// two different embedding models.
+/// two different embedding models. `title`/`slug` are stamped onto every
+/// row's `document` payload (see `StoredDocument`) — always the document's
+/// current values, since every save re-embeds unconditionally.
 pub async fn replace_embeddings(
     pool: &PgPool,
     document_id: Uuid,
+    title: &str,
+    slug: &str,
     model: &str,
     rows: Vec<EmbeddingRow>,
 ) -> Result<(), AppError> {
@@ -38,15 +68,23 @@ pub async fn replace_embeddings(
         .await?;
 
     for (index, row) in rows.into_iter().enumerate() {
+        let document = StoredDocument {
+            chunk_text: row.chunk_text.clone(),
+            title: title.to_owned(),
+            slug: slug.to_owned(),
+        };
+        let document_json = serde_json::to_value(&document)
+            .map_err(|e| AppError::Db(sqlx::Error::Encode(Box::new(e))))?;
         sqlx::query(
             "insert into document_embeddings \
-             (id, document_id, chunk_index, chunk_text, embedding, model) \
-             values ($1, $2, $3, $4, $5, $6)",
+             (id, document_id, chunk_index, chunk_text, document, embedding, model) \
+             values ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(Uuid::now_v7())
         .bind(document_id)
         .bind(i32::try_from(index).unwrap_or(i32::MAX))
         .bind(&row.chunk_text)
+        .bind(document_json)
         .bind(Vector::from(row.embedding))
         .bind(model)
         .execute(&mut *tx)
@@ -55,39 +93,4 @@ pub async fn replace_embeddings(
 
     tx.commit().await?;
     Ok(())
-}
-
-/// Top `limit` chunks by cosine similarity to `query_embedding`, restricted to
-/// the currently-configured `model` — mixing vectors from a since-changed
-/// embedding provider/model into one search would compare incomparable spaces.
-pub async fn search_similar(
-    pool: &PgPool,
-    query_embedding: Vec<f32>,
-    model: &str,
-    limit: i64,
-) -> Result<Vec<RetrievedChunk>, AppError> {
-    let rows: Vec<(String, String, String)> = sqlx::query_as(
-        "select e.chunk_text, d.title, d.slug \
-         from document_embeddings e \
-         join documents d on d.id = e.document_id \
-         where e.model = $1 \
-         order by e.embedding <=> $2 \
-         limit $3",
-    )
-    .bind(model)
-    .bind(Vector::from(query_embedding))
-    .bind(limit)
-    .fetch_all(pool)
-    .await?;
-
-    Ok(rows
-        .into_iter()
-        .map(
-            |(chunk_text, document_title, document_slug)| RetrievedChunk {
-                chunk_text,
-                document_title,
-                document_slug,
-            },
-        )
-        .collect())
 }

@@ -42,10 +42,19 @@ fn document_lock(document_id: Uuid) -> Arc<AsyncMutex<()>> {
 /// error — callers that don't want that distinction can match on the error
 /// themselves, but the common caller (the save hook) just logs and moves on
 /// either way.
+///
+/// Takes `title`/`slug` because each stored row carries a self-contained
+/// `document` JSON payload for retrieval attribution — `rig-postgres`'s
+/// search reads `(id, document, embedding)` with no join back to
+/// `documents`, so title/slug have to be denormalized onto the row itself.
+/// Every save re-embeds unconditionally, so this stays fresh for free on the
+/// next edit even if only the title changed.
 pub async fn reembed_document(
     pool: &PgPool,
     settings: &EmbeddingSettings,
     document_id: Uuid,
+    title: &str,
+    slug: &str,
     body_markdown: &str,
 ) -> Result<(), AppError> {
     let lock = document_lock(document_id);
@@ -53,8 +62,15 @@ pub async fn reembed_document(
 
     let chunks = chunk_markdown(body_markdown);
     if chunks.is_empty() {
-        return embeddings_repo::replace_embeddings(pool, document_id, &settings.model, Vec::new())
-            .await;
+        return embeddings_repo::replace_embeddings(
+            pool,
+            document_id,
+            title,
+            slug,
+            &settings.model,
+            Vec::new(),
+        )
+        .await;
     }
 
     let provider = RigEmbeddingProvider::new(settings.clone());
@@ -69,7 +85,15 @@ pub async fn reembed_document(
         })
         .collect();
 
-    embeddings_repo::replace_embeddings(pool, document_id, &settings.model, rows).await
+    embeddings_repo::replace_embeddings(pool, document_id, title, slug, &settings.model, rows).await
+}
+
+/// One document queued for a reindex pass.
+pub struct ReembedInput {
+    pub id: Uuid,
+    pub title: String,
+    pub slug: String,
+    pub body_markdown: String,
 }
 
 /// Chunks that came from a specific document, tracked through a batched embed
@@ -84,25 +108,25 @@ struct PendingChunk {
 /// without giving up the benefit of batching at all.
 const REINDEX_BATCH_SIZE: usize = 100;
 
-/// Re-embeds every document in `documents` (id, `body_markdown` pairs),
-/// batching the embedding-provider calls **across** documents rather than
-/// making one call per document like [`reembed_document`] — `reindex` runs
-/// over the whole corpus at once, and one HTTP round trip per document adds
-/// up fast as the corpus grows. Chunks from every document are pooled and
-/// embedded in fixed-size batches, then routed back and written per document
-/// (still through the same per-document lock as `reembed_document`, so a
-/// concurrent save-triggered re-embed can't race a document a reindex is
-/// also touching). Returns the number of documents that failed.
+/// Re-embeds every document in `documents`, batching the embedding-provider
+/// calls **across** documents rather than making one call per document like
+/// [`reembed_document`] — `reindex` runs over the whole corpus at once, and
+/// one HTTP round trip per document adds up fast as the corpus grows. Chunks
+/// from every document are pooled and embedded in fixed-size batches, then
+/// routed back and written per document (still through the same
+/// per-document lock as `reembed_document`, so a concurrent save-triggered
+/// re-embed can't race a document a reindex is also touching). Returns the
+/// number of documents that failed.
 pub async fn reembed_all(
     pool: &PgPool,
     settings: &EmbeddingSettings,
-    documents: &[(Uuid, String)],
+    documents: &[ReembedInput],
 ) -> usize {
     let mut pending = Vec::new();
-    for (document_id, body_markdown) in documents {
-        for text in chunk_markdown(body_markdown) {
+    for doc in documents {
+        for text in chunk_markdown(&doc.body_markdown) {
             pending.push(PendingChunk {
-                document_id: *document_id,
+                document_id: doc.id,
                 text,
             });
         }
@@ -134,18 +158,25 @@ pub async fn reembed_all(
     }
 
     let mut failed = 0;
-    for (document_id, _) in documents {
-        if failed_documents.contains(document_id) {
+    for doc in documents {
+        if failed_documents.contains(&doc.id) {
             failed += 1;
             continue;
         }
-        let rows = rows_by_document.remove(document_id).unwrap_or_default();
-        let lock = document_lock(*document_id);
+        let rows = rows_by_document.remove(&doc.id).unwrap_or_default();
+        let lock = document_lock(doc.id);
         let _guard = lock.lock().await;
-        if let Err(err) =
-            embeddings_repo::replace_embeddings(pool, *document_id, &settings.model, rows).await
+        if let Err(err) = embeddings_repo::replace_embeddings(
+            pool,
+            doc.id,
+            &doc.title,
+            &doc.slug,
+            &settings.model,
+            rows,
+        )
+        .await
         {
-            tracing::warn!(document_id = %document_id, error = %err, "reindex: failed to store embeddings");
+            tracing::warn!(document_id = %doc.id, error = %err, "reindex: failed to store embeddings");
             failed += 1;
         }
     }
