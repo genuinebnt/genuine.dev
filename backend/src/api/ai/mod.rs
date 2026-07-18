@@ -139,8 +139,39 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
     let mut out = String::new();
     let mut sources = Vec::new();
     for chunk in chunks {
+        // Extra signal the model can actually reason with — recency, series
+        // position, tags — rather than just enough to attribute the quote.
+        // Draft status especially: without it, a chunk from an unpublished
+        // draft (embeddings are generated on every save, published or not)
+        // would read exactly like live content.
+        let mut meta_bits = Vec::new();
+        if chunk.document_status == "draft" {
+            meta_bits.push("UNPUBLISHED DRAFT".to_owned());
+        }
+        if let Some(date) = chunk
+            .published_at
+            .as_deref()
+            .and_then(|d| d.split('T').next())
+        {
+            meta_bits.push(date.to_owned());
+        }
+        if !chunk.tags.is_empty() {
+            meta_bits.push(format!("tags: {}", chunk.tags.join(", ")));
+        }
+        if let (Some(name), Some(part)) = (&chunk.series_name, chunk.series_part) {
+            meta_bits.push(format!("series \"{name}\", part {part}"));
+        }
+        if let Some(book) = &chunk.wiki_book {
+            meta_bits.push(format!("wiki book \"{book}\""));
+        }
+        let meta_str = if meta_bits.is_empty() {
+            String::new()
+        } else {
+            format!(" [{}]", meta_bits.join(" · "))
+        };
+
         out.push_str(&format!(
-            "- from \"{}\" (/{}): {}\n",
+            "- from \"{}\" (/{}){meta_str}: {}\n",
             chunk.document_title,
             chunk.document_slug,
             chunk.chunk_text.trim()

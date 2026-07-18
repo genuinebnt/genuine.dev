@@ -35,10 +35,24 @@ const CHAT_MAX_TOKENS: u32 = 2048;
 /// never persisted to `ai_messages` (unlike the rest of the turn): re-sending
 /// the whole document on every historical message would bloat storage for no
 /// benefit, since only the *current* state of the doc being discussed matters.
+/// Everything past `title`/`body` is `#[serde(default)]` so an older cached
+/// frontend build (no metadata fields yet) still deserializes.
 #[derive(Deserialize)]
 pub struct DocContext {
     title: String,
     body: String,
+    #[serde(default)]
+    kind: String,
+    #[serde(default)]
+    status: String,
+    #[serde(default)]
+    tags: String,
+    #[serde(default)]
+    series_name: String,
+    #[serde(default)]
+    series_part: String,
+    #[serde(default)]
+    wiki_book: String,
 }
 
 fn chat_system_prompt(site_context: &str, doc_context: Option<&DocContext>) -> String {
@@ -54,11 +68,44 @@ fn chat_system_prompt(site_context: &str, doc_context: Option<&DocContext>) -> S
          here):\n{site_context}"
     );
     if let Some(doc) = doc_context {
+        let mut meta_bits = vec![format!(
+            "kind: {}",
+            if doc.kind.is_empty() {
+                "post"
+            } else {
+                &doc.kind
+            }
+        )];
+        if !doc.status.is_empty() {
+            meta_bits.push(format!("status: {}", doc.status));
+        }
+        if !doc.tags.is_empty() {
+            meta_bits.push(format!("tags: {}", doc.tags));
+        }
+        if !doc.series_name.is_empty() {
+            meta_bits.push(format!(
+                "series: \"{}\", part {}",
+                doc.series_name,
+                if doc.series_part.is_empty() {
+                    "?"
+                } else {
+                    &doc.series_part
+                }
+            ));
+        }
+        if !doc.wiki_book.is_empty() {
+            meta_bits.push(format!("wiki book: {}", doc.wiki_book));
+        }
         prompt.push_str(&format!(
             "\n\nThe owner currently has this document open in the editor — when they say \
              \"this\"/\"this doc\"/\"this article\" without naming something else, assume \
-             they mean it:\n\nTitle: {}\n\n{}",
-            doc.title, doc.body
+             they mean it. Use its length, depth, and structure as a calibration point for \
+             any \"extend this\"/\"write the next part\" request — match the scale of the \
+             owner's actual writing, not a short generic completion.\n\n\
+             Title: {}\n({})\n\n{}",
+            doc.title,
+            meta_bits.join(" · "),
+            doc.body
         ));
     }
     prompt.push_str(DIRECTIVE_REFERENCE);

@@ -9,6 +9,8 @@ use serde_json::json;
 use sqlx::PgPool;
 
 use crate::app::ports::ContentRepository;
+use crate::domain::Document;
+use crate::infra::embeddings_repo::extract_tags;
 use crate::infra::repo::PgContentRepository;
 
 #[derive(Debug, thiserror::Error)]
@@ -19,7 +21,26 @@ pub struct ToolFailure(String);
 pub struct PostSummary {
     title: String,
     slug: String,
+    kind: String,
     published_at: Option<String>,
+    /// A one-line blurb, when the post has one — enough for the model to
+    /// judge relevance without a separate retrieval call.
+    summary: Option<String>,
+    tags: Vec<String>,
+}
+
+impl From<Document> for PostSummary {
+    fn from(d: Document) -> Self {
+        let tags = extract_tags(&d.metadata);
+        PostSummary {
+            title: d.title,
+            slug: d.slug,
+            kind: d.kind.as_str().to_owned(),
+            published_at: d.published_at.map(|t| t.date().to_string()),
+            summary: d.summary,
+            tags,
+        }
+    }
 }
 
 pub struct ListRecentPostsTool {
@@ -46,9 +67,10 @@ impl Tool for ListRecentPostsTool {
     type Output = Vec<PostSummary>;
 
     fn description(&self) -> String {
-        "Lists published blog posts sorted newest first. Use this for questions about \
-         recent/latest/newest posts or counts — it has real publish dates, unlike semantic \
-         search over content. Not for topic/content questions; use search_posts for those."
+        "Lists published blog posts sorted newest first, with title, slug, kind, publish \
+         date, summary, and tags. Use this for questions about recent/latest/newest posts or \
+         counts — it has real publish dates, unlike semantic search over content. Not for \
+         topic/content questions; use search_posts for those."
             .to_owned()
     }
 
@@ -71,14 +93,7 @@ impl Tool for ListRecentPostsTool {
             .list_recent_published_posts(limit)
             .await
             .map_err(|e| ToolFailure(e.to_string()))?;
-        Ok(posts
-            .into_iter()
-            .map(|d| PostSummary {
-                title: d.title,
-                slug: d.slug,
-                published_at: d.published_at.map(|t| t.date().to_string()),
-            })
-            .collect())
+        Ok(posts.into_iter().map(PostSummary::from).collect())
     }
 }
 
@@ -106,9 +121,10 @@ impl Tool for SearchPostsTool {
 
     fn description(&self) -> String {
         "Full-text keyword search over published content (posts, projects, wiki, pages), \
-         ranked by match relevance. Use for exact-term questions like 'do I have a post about \
-         X' where you want a title/slug list, not the retrieved-excerpts context already \
-         provided in this conversation."
+         ranked by match relevance, returning title/slug/kind/date/summary/tags for each hit. \
+         Use for exact-term questions like 'do I have a post about X' where you want a \
+         title/slug list, not the retrieved-excerpts context already provided in this \
+         conversation."
             .to_owned()
     }
 
@@ -128,13 +144,6 @@ impl Tool for SearchPostsTool {
             .search_published(&args.query)
             .await
             .map_err(|e| ToolFailure(e.to_string()))?;
-        Ok(posts
-            .into_iter()
-            .map(|d| PostSummary {
-                title: d.title,
-                slug: d.slug,
-                published_at: d.published_at.map(|t| t.date().to_string()),
-            })
-            .collect())
+        Ok(posts.into_iter().map(PostSummary::from).collect())
     }
 }

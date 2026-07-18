@@ -35,13 +35,29 @@ const SUGGEST_SYSTEM_PROMPT_EDIT_BASE: &str = "You are an editing assistant embe
 /// than editing existing content. A distinct prompt rather than reusing the
 /// edit one with an empty "Selected text:" section, which invited the model
 /// to treat the empty snippet as something to preserve/reference.
+///
+/// This mode covers everything from "insert one short transition sentence"
+/// to "write the next part of my series" — the request shape can't tell
+/// those apart, so the prompt has to. Left unstated, models default to a
+/// short, generic completion for open-ended "write/continue/generate"
+/// instructions (confirmed live: asking for a full next article or series
+/// part came back as a couple of thin paragraphs) — the explicit
+/// length/depth instruction below and the larger token budget in `suggest`
+/// are both aimed at that failure mode specifically.
 const SUGGEST_SYSTEM_PROMPT_GENERATE_BASE: &str = "You are a writing assistant embedded in a \
     technical blog's article editor. The author has placed their cursor somewhere in a \
     document (with no text selected) and given an instruction for what to write there. You are \
-    optionally given the surrounding document for context/continuity. Return ONLY the new \
-    markdown content to insert at the cursor — no preamble, no explanation, no markdown code \
-    fences, no surrounding quotes. Your entire response is inserted verbatim, so anything else \
-    you write becomes part of the published article.";
+    optionally given the surrounding document, retrieved excerpts from the rest of the site, \
+    and/or the currently-open document's metadata for context/continuity — use them to gauge \
+    how long and detailed a real piece on this site actually is. If the instruction asks for \
+    something substantial (a full section, a complete article, the next part of a series), \
+    write it at FULL length and depth to match that scale — many real paragraphs of genuine \
+    explanation, not a short summary or a token gesture. Only stay brief when the instruction \
+    clearly wants something short (a single sentence, a transition, a one-line example). When \
+    unsure, err toward writing more rather than less. Return ONLY the new markdown content to \
+    insert at the cursor — no preamble, no explanation, no markdown code fences, no surrounding \
+    quotes. Your entire response is inserted verbatim, so anything else you write becomes part \
+    of the published article.";
 
 /// Used when `SuggestReq::whole_document` is true — `text` is the ENTIRE
 /// document, not a snippet. A real, distinct failure mode this guards
@@ -58,7 +74,10 @@ const SUGGEST_SYSTEM_PROMPT_WHOLE_DOC_BASE: &str = "You are an editing assistant
     document: every section, paragraph, and directive block not specifically targeted by the \
     instruction must be preserved verbatim. Do not summarize, shorten, condense, or omit any \
     part of the document the instruction didn't ask you to change — only make the specific \
-    change(s) requested. Return ONLY the new document body — no preamble, no explanation, no \
+    change(s) requested. If asked to extend, continue, or add to the document, the addition \
+    itself must be substantial — matching the length and depth of the document's existing \
+    sections (many real paragraphs, not a couple of thin ones) — a short token addition is not \
+    a genuine extension. Return ONLY the new document body — no preamble, no explanation, no \
     markdown code fences, no surrounding quotes, no meta-commentary about what you changed. \
     Your entire response replaces the whole document verbatim.";
 
@@ -144,27 +163,37 @@ pub async fn suggest(
         user_content.push_str(&req.text);
     }
 
-    // A snippet or a cursor-insert rarely needs more than a paragraph or two;
-    // a whole-document edit needs enough room to reproduce every untouched
-    // section plus whatever the instruction adds — 2048 tokens (roughly
-    // 1500 words) previously meant a real article got silently truncated,
-    // which read as "the AI deleted my document."
+    // A selection edit is scoped to what's selected, so it stays proportionate
+    // at 2048 tokens (roughly 1500 words) — no reason for "fix this sentence"
+    // to balloon. Whole-document edits and cursor-insert generation both need
+    // real room: the latter covers everything from "insert one transition" to
+    // "write the next part of my series," and a lower ceiling previously meant
+    // a real article-length request came back truncated (silently, read as
+    // "the AI barely wrote anything") — a bigger ceiling costs nothing when
+    // the model chooses to write less, but forecloses writing more.
     let max_tokens = match mode {
-        SuggestMode::EditWholeDocument => 8192,
-        SuggestMode::Generate | SuggestMode::EditSnippet => 2048,
+        SuggestMode::EditWholeDocument | SuggestMode::Generate => 8192,
+        SuggestMode::EditSnippet => 2048,
     };
 
-    // Only a whole-document edit benefits from corpus-wide retrieval — a
-    // selection or cursor-insert already has all the context it needs in
-    // `user_content`, and embedding every keystroke-driven suggest call would
-    // be pure latency/cost for no benefit.
+    // Whole-document edits and cursor-insert generation both benefit from
+    // corpus-wide retrieval — a genuine "next part of a series"/"new article"
+    // request needs to see what prior parts/related posts actually say, not
+    // just their titles, to calibrate scale and avoid repeating them. A
+    // selection edit already has all the context it needs in `user_content`,
+    // and embedding every keystroke-driven snippet edit would be pure
+    // latency/cost for no benefit.
     let mut system_content = suggest_system_prompt(&mode);
-    if matches!(mode, SuggestMode::EditWholeDocument) {
-        let query = format!(
-            "{} {}",
-            req.instruction,
-            req.text.chars().take(500).collect::<String>()
-        );
+    if matches!(mode, SuggestMode::EditWholeDocument | SuggestMode::Generate) {
+        let query = if generating {
+            req.instruction.clone()
+        } else {
+            format!(
+                "{} {}",
+                req.instruction,
+                req.text.chars().take(500).collect::<String>()
+            )
+        };
         let (site_context, _sources) = retrieve_context(&pool, &query).await;
         system_content.push_str(&format!(
             "\n\nRelevant excerpts from the rest of the site (for consistency/cross-referencing \

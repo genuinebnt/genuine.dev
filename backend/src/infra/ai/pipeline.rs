@@ -10,7 +10,7 @@ use uuid::Uuid;
 use super::chunking::chunk_markdown;
 use super::embeddings::RigEmbeddingProvider;
 use crate::app::ports::EmbeddingProvider;
-use crate::domain::EmbeddingSettings;
+use crate::domain::{Document, EmbeddingSettings};
 use crate::error::AppError;
 use crate::infra::embeddings_repo::{self, EmbeddingRow};
 
@@ -36,41 +36,31 @@ fn document_lock(document_id: Uuid) -> Arc<AsyncMutex<()>> {
         .clone()
 }
 
-/// Re-chunks and re-embeds `body_markdown`, replacing every previously stored
-/// chunk for `document_id`. A no-API-key `EmbeddingSettings` (the
+/// Re-chunks and re-embeds `doc.body_markdown`, replacing every previously
+/// stored chunk for `doc.id`. A no-API-key `EmbeddingSettings` (the
 /// zero-config default) is treated as "retrieval not set up yet", not an
 /// error — callers that don't want that distinction can match on the error
 /// themselves, but the common caller (the save hook) just logs and moves on
 /// either way.
 ///
-/// Takes `title`/`slug` because each stored row carries a self-contained
-/// `document` JSON payload for retrieval attribution — `rig-postgres`'s
+/// Takes the whole `Document`, not just its body: each stored row carries a
+/// self-contained `document` JSON payload for retrieval attribution and
+/// context (title, tags, series position, status, …) — `rig-postgres`'s
 /// search reads `(id, document, embedding)` with no join back to
-/// `documents`, so title/slug have to be denormalized onto the row itself.
+/// `documents`, so all of that has to be denormalized onto the row itself.
 /// Every save re-embeds unconditionally, so this stays fresh for free on the
-/// next edit even if only the title changed.
+/// next edit even if only metadata changed.
 pub async fn reembed_document(
     pool: &PgPool,
     settings: &EmbeddingSettings,
-    document_id: Uuid,
-    title: &str,
-    slug: &str,
-    body_markdown: &str,
+    doc: &Document,
 ) -> Result<(), AppError> {
-    let lock = document_lock(document_id);
+    let lock = document_lock(doc.id);
     let _guard = lock.lock().await;
 
-    let chunks = chunk_markdown(body_markdown);
+    let chunks = chunk_markdown(&doc.body_markdown);
     if chunks.is_empty() {
-        return embeddings_repo::replace_embeddings(
-            pool,
-            document_id,
-            title,
-            slug,
-            &settings.model,
-            Vec::new(),
-        )
-        .await;
+        return embeddings_repo::replace_embeddings(pool, doc, &settings.model, Vec::new()).await;
     }
 
     let provider = RigEmbeddingProvider::new(settings.clone());
@@ -85,15 +75,7 @@ pub async fn reembed_document(
         })
         .collect();
 
-    embeddings_repo::replace_embeddings(pool, document_id, title, slug, &settings.model, rows).await
-}
-
-/// One document queued for a reindex pass.
-pub struct ReembedInput {
-    pub id: Uuid,
-    pub title: String,
-    pub slug: String,
-    pub body_markdown: String,
+    embeddings_repo::replace_embeddings(pool, doc, &settings.model, rows).await
 }
 
 /// Chunks that came from a specific document, tracked through a batched embed
@@ -120,7 +102,7 @@ const REINDEX_BATCH_SIZE: usize = 100;
 pub async fn reembed_all(
     pool: &PgPool,
     settings: &EmbeddingSettings,
-    documents: &[ReembedInput],
+    documents: &[Document],
 ) -> usize {
     let mut pending = Vec::new();
     for doc in documents {
@@ -166,15 +148,8 @@ pub async fn reembed_all(
         let rows = rows_by_document.remove(&doc.id).unwrap_or_default();
         let lock = document_lock(doc.id);
         let _guard = lock.lock().await;
-        if let Err(err) = embeddings_repo::replace_embeddings(
-            pool,
-            doc.id,
-            &doc.title,
-            &doc.slug,
-            &settings.model,
-            rows,
-        )
-        .await
+        if let Err(err) =
+            embeddings_repo::replace_embeddings(pool, doc, &settings.model, rows).await
         {
             tracing::warn!(document_id = %doc.id, error = %err, "reindex: failed to store embeddings");
             failed += 1;

@@ -307,10 +307,18 @@ export interface AiConversationDetail {
 }
 
 /** The document currently open in the editor, if any — see `window.__getEditorDoc`
- *  in `EditorForm.tsx`. Sent fresh per-message, never stored server-side. */
+ *  in `EditorForm.tsx`. Sent fresh per-message, never stored server-side. Field
+ *  names are snake_case to match the backend's `DocContext` JSON shape directly
+ *  (no camelCase conversion layer in between). */
 export interface AiDocContext {
   title: string;
   body: string;
+  kind?: string;
+  status?: string;
+  tags?: string;
+  series_name?: string;
+  series_part?: string;
+  wiki_book?: string;
 }
 
 export const adminListAiConversations = async (): Promise<AiConversationSummary[]> =>

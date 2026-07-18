@@ -73,8 +73,18 @@ declare global {
   interface Window {
     /** Set while an `EditorForm` is mounted — lets Cmd+K's AI chat (mounted
      *  globally, no direct editor reference) read the currently-open document
-     *  as chat context. Same escape-hatch pattern as `window.__setTheme`. */
-    __getEditorDoc?: () => { title: string; body: string };
+     *  as chat context. Same escape-hatch pattern as `window.__setTheme`.
+     *  Field names match `AiDocContext`/the backend's `DocContext` directly. */
+    __getEditorDoc?: () => {
+      title: string;
+      body: string;
+      kind: string;
+      status: string;
+      tags: string;
+      series_name: string;
+      series_part: string;
+      wiki_book: string;
+    };
   }
 }
 
@@ -504,16 +514,27 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
 
   // Lets Cmd+K's AI chat (mounted globally, no direct editor reference — same
   // reason the AI/zen bridges above are window events) include the document
-  // currently open in the editor as chat context. `title` is captured in the
-  // closure (re-registered when it changes); `body` is read live via
-  // `currentBody()` at call time, so it's never stale even between renders.
+  // currently open in the editor as chat context — not just title/body, but
+  // enough metadata (kind, status, tags, series/wiki position) for the model
+  // to ground an "extend this"/"next part" request against the doc's actual
+  // scale and place in its series, rather than guessing. `body` is read live
+  // via `currentBody()` at call time, so it's never stale even between renders.
   useEffect(() => {
-    window.__getEditorDoc = () => ({ title, body: currentBody() });
+    window.__getEditorDoc = () => ({
+      title,
+      body: currentBody(),
+      kind,
+      status,
+      tags,
+      series_name: seriesName,
+      series_part: seriesPart,
+      wiki_book: wikiBook,
+    });
     return () => {
       delete window.__getEditorDoc;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [title]);
+  }, [title, kind, status, tags, seriesName, seriesPart, wikiBook]);
 
   function toggleTree() {
     setTreeCollapsed((c) => {

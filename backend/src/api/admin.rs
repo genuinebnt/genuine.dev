@@ -326,21 +326,14 @@ pub async fn duplicate(
 fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
     let embed_pool = pool.clone();
     let embed_hub = hub.clone();
+    let embed_doc = doc.clone();
     let embed_doc_id = doc.id;
     let embed_doc_slug = doc.slug.clone();
     let embed_doc_title = doc.title.clone();
-    let embed_body = doc.body_markdown.clone();
     tokio::spawn(async move {
         let settings = crate::infra::ai::embeddings::load_settings(&embed_pool).await;
-        if let Err(err) = crate::infra::ai::pipeline::reembed_document(
-            &embed_pool,
-            &settings,
-            embed_doc_id,
-            &embed_doc_title,
-            &embed_doc_slug,
-            &embed_body,
-        )
-        .await
+        if let Err(err) =
+            crate::infra::ai::pipeline::reembed_document(&embed_pool, &settings, &embed_doc).await
         {
             tracing::debug!(document_id = %embed_doc_id, error = %err, "re-embedding failed");
             let body = format!("{embed_doc_title} — {err}");
