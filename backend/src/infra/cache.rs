@@ -1,0 +1,369 @@
+//! In-process read-through cache in front of `ContentRepository`'s public
+//! read paths (moka) — these back every visitor-facing page view, and
+//! content changes rarely relative to how often it's read. See
+//! `ContentRepository`'s own doc comment: it's explicitly meant to be
+//! swappable for exactly this ("read replica / cache").
+//!
+//! Single-instance, in-process only (no Redis/shared tier) — this backend
+//! runs as one process, so an in-process cache captures the win without a
+//! second service to operate. Revisit if this ever runs as multiple replicas.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use moka::future::Cache;
+
+use crate::app::ports::{ContentRepository, DueScheduledPost};
+use crate::domain::Document;
+use crate::error::AppError;
+use crate::infra::repo::PgContentRepository;
+
+/// The one cache-wrapped `ContentRepository` every handler and background
+/// worker shares — constructing a fresh `moka` cache per caller would cache
+/// nothing across calls, defeating the point. Defined here (not in `api::state`,
+/// where it's consumed) so `infra::scheduler` can depend on it too without
+/// an `infra → api` layering violation.
+pub type SharedContentRepo = Arc<CachedContentRepository<PgContentRepository>>;
+
+/// Belt-and-suspenders, not the only thing standing between a save and a
+/// fresh page view — writes proactively invalidate (see `invalidate_all`).
+/// Short enough that a missed invalidation call site self-heals quickly.
+const TTL: Duration = Duration::from_secs(300);
+
+/// Wraps any `ContentRepository` with a cache in front of the read methods
+/// that actually see repeat traffic from public pages. Admin-only reads
+/// (`list_all`, `get_by_slug` — drafts included, used by the editor) pass
+/// straight through: the owner editing their own content should never see a
+/// stale read of it, and those paths aren't hit anywhere near often enough to
+/// need caching anyway.
+pub struct CachedContentRepository<R> {
+    inner: R,
+    by_slug: Cache<String, Option<Document>>,
+    published_posts: Cache<(), Vec<Document>>,
+    published_by_kind: Cache<String, Vec<Document>>,
+}
+
+impl<R: ContentRepository> CachedContentRepository<R> {
+    pub fn new(inner: R) -> Self {
+        Self {
+            inner,
+            // Blog-scale corpus (per this project's own sizing elsewhere) —
+            // capacities are generous headroom, not a real memory concern.
+            by_slug: Cache::builder()
+                .max_capacity(2_000)
+                .time_to_live(TTL)
+                .build(),
+            published_posts: Cache::builder().max_capacity(1).time_to_live(TTL).build(),
+            published_by_kind: Cache::builder().max_capacity(16).time_to_live(TTL).build(),
+        }
+    }
+
+    /// Drops every cached entry. Called after any write, rather than only
+    /// invalidating the affected slug/kind: a single document's fields feed
+    /// multiple cached shapes at once (its own slug lookup, the kind-listing
+    /// it belongs to, and indirectly prev/next/related neighbors computed
+    /// from those lists) — targeted invalidation would have to reason about
+    /// all of them correctly every time a new read path is added, and get it
+    /// subtly wrong exactly once to leak stale content. The whole cache is
+    /// small and cheap to repopulate on the next request either way.
+    ///
+    /// Public (not just called internally from `create`/`upsert`/`delete`):
+    /// the scheduled-publish worker updates `documents` directly via raw SQL
+    /// rather than through this trait, so it needs to signal "something
+    /// changed" explicitly rather than going through a write method here.
+    pub async fn invalidate_all(&self) {
+        self.by_slug.invalidate_all();
+        self.published_posts.invalidate_all();
+        self.published_by_kind.invalidate_all();
+        // Moka's `invalidate_all` marks entries for lazy removal rather than
+        // clearing synchronously; run pending tasks so a read that lands
+        // immediately after a write can't still observe a stale hit.
+        self.by_slug.run_pending_tasks().await;
+        self.published_posts.run_pending_tasks().await;
+        self.published_by_kind.run_pending_tasks().await;
+    }
+}
+
+impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
+    async fn create(&self, doc: &Document) -> Result<(), AppError> {
+        self.inner.create(doc).await?;
+        self.invalidate_all().await;
+        Ok(())
+    }
+
+    async fn upsert(&self, doc: &Document) -> Result<(), AppError> {
+        self.inner.upsert(doc).await?;
+        self.invalidate_all().await;
+        Ok(())
+    }
+
+    async fn delete(&self, slug: &str) -> Result<(), AppError> {
+        self.inner.delete(slug).await?;
+        self.invalidate_all().await;
+        Ok(())
+    }
+
+    async fn list_all(&self) -> Result<Vec<Document>, AppError> {
+        self.inner.list_all().await
+    }
+
+    async fn get_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+        self.inner.get_by_slug(slug).await
+    }
+
+    async fn get_published_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+        if let Some(hit) = self.by_slug.get(slug).await {
+            return Ok(hit);
+        }
+        let doc = self.inner.get_published_by_slug(slug).await?;
+        self.by_slug.insert(slug.to_owned(), doc.clone()).await;
+        Ok(doc)
+    }
+
+    async fn list_published_posts(&self) -> Result<Vec<Document>, AppError> {
+        if let Some(hit) = self.published_posts.get(&()).await {
+            return Ok(hit);
+        }
+        let docs = self.inner.list_published_posts().await?;
+        self.published_posts.insert((), docs.clone()).await;
+        Ok(docs)
+    }
+
+    async fn list_recent_published_posts(&self, limit: i64) -> Result<Vec<Document>, AppError> {
+        // Only ever called with a small, tool-driven limit (the Cmd+K chat
+        // agent's "list recent posts" tool) — not a repeat-traffic visitor
+        // path, so it isn't worth a per-limit cache key.
+        self.inner.list_recent_published_posts(limit).await
+    }
+
+    async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError> {
+        if let Some(hit) = self.published_by_kind.get(kind).await {
+            return Ok(hit);
+        }
+        let docs = self.inner.list_published_by_kind(kind).await?;
+        self.published_by_kind
+            .insert(kind.to_owned(), docs.clone())
+            .await;
+        Ok(docs)
+    }
+
+    async fn search_published(&self, query: &str) -> Result<Vec<Document>, AppError> {
+        // Unbounded key space (arbitrary search text) with low reuse per
+        // query — a cache here would mostly just hold one-hit entries.
+        self.inner.search_published(query).await
+    }
+
+    async fn count(&self) -> Result<i64, AppError> {
+        self.inner.count().await
+    }
+
+    async fn list_due_scheduled_posts(&self) -> Result<Vec<DueScheduledPost>, AppError> {
+        // The scheduler's own poll interval already bounds how often this
+        // runs; caching a "due now" query would risk delaying a publish
+        // past its scheduled time for no real benefit.
+        self.inner.list_due_scheduled_posts().await
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::sync::Mutex;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    /// Records how many times each method was actually called on the inner
+    /// repository, so tests can assert a cache hit skipped it entirely.
+    struct CountingFake {
+        docs: Mutex<Vec<Document>>,
+        get_published_by_slug_calls: AtomicUsize,
+        list_published_posts_calls: AtomicUsize,
+        list_published_by_kind_calls: AtomicUsize,
+    }
+
+    impl CountingFake {
+        fn new(docs: Vec<Document>) -> Self {
+            Self {
+                docs: Mutex::new(docs),
+                get_published_by_slug_calls: AtomicUsize::new(0),
+                list_published_posts_calls: AtomicUsize::new(0),
+                list_published_by_kind_calls: AtomicUsize::new(0),
+            }
+        }
+    }
+
+    impl ContentRepository for CountingFake {
+        async fn create(&self, doc: &Document) -> Result<(), AppError> {
+            self.docs.lock().expect("lock poisoned").push(doc.clone());
+            Ok(())
+        }
+
+        async fn upsert(&self, doc: &Document) -> Result<(), AppError> {
+            let mut docs = self.docs.lock().expect("lock poisoned");
+            docs.retain(|d| d.slug != doc.slug);
+            docs.push(doc.clone());
+            Ok(())
+        }
+
+        async fn delete(&self, slug: &str) -> Result<(), AppError> {
+            self.docs
+                .lock()
+                .expect("lock poisoned")
+                .retain(|d| d.slug != slug);
+            Ok(())
+        }
+
+        async fn list_all(&self) -> Result<Vec<Document>, AppError> {
+            Ok(self.docs.lock().expect("lock poisoned").clone())
+        }
+
+        async fn get_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+            Ok(self
+                .docs
+                .lock()
+                .expect("lock poisoned")
+                .iter()
+                .find(|d| d.slug == slug)
+                .cloned())
+        }
+
+        async fn get_published_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+            self.get_published_by_slug_calls
+                .fetch_add(1, Ordering::SeqCst);
+            self.get_by_slug(slug).await
+        }
+
+        async fn list_published_posts(&self) -> Result<Vec<Document>, AppError> {
+            self.list_published_posts_calls
+                .fetch_add(1, Ordering::SeqCst);
+            self.list_all().await
+        }
+
+        async fn list_recent_published_posts(&self, limit: i64) -> Result<Vec<Document>, AppError> {
+            let docs = self.list_all().await?;
+            Ok(docs.into_iter().take(limit as usize).collect())
+        }
+
+        async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError> {
+            self.list_published_by_kind_calls
+                .fetch_add(1, Ordering::SeqCst);
+            Ok(self
+                .docs
+                .lock()
+                .expect("lock poisoned")
+                .iter()
+                .filter(|d| d.kind.as_str() == kind)
+                .cloned()
+                .collect())
+        }
+
+        async fn search_published(&self, _query: &str) -> Result<Vec<Document>, AppError> {
+            Ok(Vec::new())
+        }
+
+        async fn count(&self) -> Result<i64, AppError> {
+            Ok(self.docs.lock().expect("lock poisoned").len() as i64)
+        }
+
+        async fn list_due_scheduled_posts(&self) -> Result<Vec<DueScheduledPost>, AppError> {
+            Ok(Vec::new())
+        }
+    }
+
+    fn sample_doc(slug: &str) -> Document {
+        Document {
+            id: uuid::Uuid::now_v7(),
+            slug: slug.to_owned(),
+            kind: crate::domain::Kind::Post,
+            title: slug.to_owned(),
+            summary: None,
+            body_markdown: String::new(),
+            body_html: String::new(),
+            reading_min: 1,
+            status: crate::domain::Status::Published,
+            cover_image: None,
+            metadata: serde_json::json!({}),
+            published_at: None,
+        }
+    }
+
+    #[tokio::test]
+    async fn repeated_slug_lookups_hit_the_inner_repository_only_once() {
+        let fake = CountingFake::new(vec![sample_doc("hello-world")]);
+        let cached = CachedContentRepository::new(fake);
+
+        cached.get_published_by_slug("hello-world").await.unwrap();
+        cached.get_published_by_slug("hello-world").await.unwrap();
+        cached.get_published_by_slug("hello-world").await.unwrap();
+
+        assert_eq!(
+            cached
+                .inner
+                .get_published_by_slug_calls
+                .load(Ordering::SeqCst),
+            1
+        );
+    }
+
+    #[tokio::test]
+    async fn repeated_listing_calls_hit_the_inner_repository_only_once() {
+        let fake = CountingFake::new(vec![sample_doc("a"), sample_doc("b")]);
+        let cached = CachedContentRepository::new(fake);
+
+        cached.list_published_posts().await.unwrap();
+        cached.list_published_posts().await.unwrap();
+
+        assert_eq!(
+            cached
+                .inner
+                .list_published_posts_calls
+                .load(Ordering::SeqCst),
+            1
+        );
+    }
+
+    #[tokio::test]
+    async fn upsert_invalidates_the_cached_slug_lookup() {
+        let fake = CountingFake::new(vec![sample_doc("hello-world")]);
+        let cached = CachedContentRepository::new(fake);
+
+        let first = cached.get_published_by_slug("hello-world").await.unwrap();
+        assert_eq!(first.unwrap().title, "hello-world");
+
+        let mut updated = sample_doc("hello-world");
+        updated.title = "updated title".to_owned();
+        cached.upsert(&updated).await.unwrap();
+
+        let second = cached.get_published_by_slug("hello-world").await.unwrap();
+        assert_eq!(second.unwrap().title, "updated title");
+        // One call before the write, one after — the cached hit in between
+        // never reached the inner repository, but the post-invalidation read did.
+        assert_eq!(
+            cached
+                .inner
+                .get_published_by_slug_calls
+                .load(Ordering::SeqCst),
+            2
+        );
+    }
+
+    #[tokio::test]
+    async fn delete_invalidates_the_cached_kind_listing() {
+        let fake = CountingFake::new(vec![sample_doc("a"), sample_doc("b")]);
+        let cached = CachedContentRepository::new(fake);
+
+        let before = cached.list_published_by_kind("post").await.unwrap();
+        assert_eq!(before.len(), 2);
+
+        cached.delete("a").await.unwrap();
+
+        let after = cached.list_published_by_kind("post").await.unwrap();
+        assert_eq!(after.len(), 1);
+        assert_eq!(
+            cached
+                .inner
+                .list_published_by_kind_calls
+                .load(Ordering::SeqCst),
+            2
+        );
+    }
+}

@@ -15,11 +15,10 @@ use crate::app::ports::{
     RevisionRepository, StorageBackend,
 };
 use crate::domain::{Document, Kind, Slug, Status};
+use crate::infra::cache::SharedContentRepo;
 use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::render::MarkdownRenderer;
-use crate::infra::repo::{
-    self, PgCommentRepository, PgContentRepository, PgMediaRepository, PgRevisionRepository,
-};
+use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::LocalDiskStorage;
 
 #[derive(Serialize)]
@@ -60,9 +59,9 @@ pub struct SaveReq {
 
 pub async fn list(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
 ) -> Result<Json<Vec<AdminItem>>, ApiError> {
-    let docs = PgContentRepository::new(pool).list_all().await?;
+    let docs = content_repo.list_all().await?;
     Ok(Json(
         docs.into_iter()
             .map(|d| AdminItem {
@@ -79,10 +78,10 @@ pub async fn list(
 
 pub async fn get(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<EditDoc>, ApiError> {
-    let doc = PgContentRepository::new(pool).get_by_slug(&slug).await?;
+    let doc = content_repo.get_by_slug(&slug).await?;
     doc.map(|d| {
         Json(EditDoc {
             slug: d.slug,
@@ -131,6 +130,7 @@ pub async fn preview(
 pub async fn save(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     State(hub): State<NotificationHub>,
     Json(req): Json<SaveReq>,
 ) -> Result<Json<SaveOut>, ApiError> {
@@ -173,7 +173,7 @@ pub async fn save(
         },
     };
 
-    PgContentRepository::new(pool.clone()).upsert(&doc).await?;
+    content_repo.upsert(&doc).await?;
     spawn_reembed(&pool, &hub, &doc);
 
     // Snapshot the saved state into the revision history. A revision failing to
@@ -265,10 +265,10 @@ pub async fn get_revision(
 
 pub async fn delete(
     _user: AuthUser,
-    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<StatusCode, ApiError> {
-    PgContentRepository::new(pool).delete(&slug).await?;
+    content_repo.delete(&slug).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -276,16 +276,19 @@ pub async fn delete(
 pub async fn duplicate(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     State(hub): State<NotificationHub>,
     Path(slug): Path<String>,
 ) -> Result<Json<SaveOut>, ApiError> {
-    let repo = PgContentRepository::new(pool.clone());
-    let source = repo.get_by_slug(&slug).await?.ok_or(ApiError::NotFound)?;
+    let source = content_repo
+        .get_by_slug(&slug)
+        .await?
+        .ok_or(ApiError::NotFound)?;
 
     let base = format!("{}-copy", source.slug);
     let mut candidate = base.clone();
     let mut n = 2u32;
-    while repo.get_by_slug(&candidate).await?.is_some() {
+    while content_repo.get_by_slug(&candidate).await?.is_some() {
         candidate = format!("{base}-{n}");
         n += 1;
     }
@@ -306,7 +309,7 @@ pub async fn duplicate(
         published_at: None,
     };
 
-    repo.upsert(&doc).await?;
+    content_repo.upsert(&doc).await?;
     // The copy is a new `document_id` with no embeddings row of its own yet —
     // without this it silently sits out of retrieval until the owner happens
     // to save it again.

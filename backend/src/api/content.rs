@@ -14,14 +14,9 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::app::ports::{CommentRepository, ContentRepository, ReactionRepository};
 use crate::domain::Document;
+use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
-use crate::infra::repo::{
-    self, AdjacentPost, PgCommentRepository, PgContentRepository, PgReactionRepository,
-};
-
-fn content_repo(pool: &PgPool) -> PgContentRepository {
-    PgContentRepository::new(pool.clone())
-}
+use crate::infra::repo::{self, AdjacentPost, PgCommentRepository, PgReactionRepository};
 
 fn comment_repo(pool: &PgPool) -> PgCommentRepository {
     PgCommentRepository::new(pool.clone())
@@ -31,8 +26,8 @@ fn reaction_repo(pool: &PgPool) -> PgReactionRepository {
     PgReactionRepository::new(pool.clone())
 }
 
-async fn published_doc(pool: &PgPool, slug: &str) -> Result<Document, ApiError> {
-    content_repo(pool)
+async fn published_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
+    content_repo
         .get_published_by_slug(slug)
         .await?
         .ok_or(ApiError::NotFound)
@@ -125,29 +120,34 @@ fn detail(
     }
 }
 
-pub async fn list_posts(State(pool): State<PgPool>) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo(&pool).list_published_posts().await?;
+pub async fn list_posts(
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<Vec<PostItem>>, ApiError> {
+    let docs = content_repo.list_published_posts().await?;
     Ok(Json(docs.into_iter().map(item).collect()))
 }
 
-pub async fn list_projects(State(pool): State<PgPool>) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo(&pool)
-        .list_published_by_kind("project")
-        .await?;
+pub async fn list_projects(
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<Vec<PostItem>>, ApiError> {
+    let docs = content_repo.list_published_by_kind("project").await?;
     Ok(Json(docs.into_iter().map(item).collect()))
 }
 
-pub async fn list_wiki(State(pool): State<PgPool>) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo(&pool).list_published_by_kind("wiki").await?;
+pub async fn list_wiki(
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<Vec<PostItem>>, ApiError> {
+    let docs = content_repo.list_published_by_kind("wiki").await?;
     Ok(Json(docs.into_iter().map(item).collect()))
 }
 
 /// Detail for any published doc by slug (posts, projects, pages).
 pub async fn get_doc(
     State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
-    let doc = published_doc(&pool, &slug).await?;
+    let doc = published_doc(&content_repo, &slug).await?;
     Ok(Json(assemble_detail(&pool, doc).await?))
 }
 
@@ -156,9 +156,10 @@ pub async fn get_doc(
 pub async fn get_doc_admin(
     _user: crate::api::auth::AuthUser,
     State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
-    let doc = content_repo(&pool)
+    let doc = content_repo
         .get_by_slug(&slug)
         .await?
         .ok_or(ApiError::NotFound)?;
@@ -252,10 +253,10 @@ pub struct SearchQ {
 }
 
 pub async fn search(
-    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     Query(query): Query<SearchQ>,
 ) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo(&pool).search_published(&query.q).await?;
+    let docs = content_repo.search_published(&query.q).await?;
     Ok(Json(docs.into_iter().map(item).collect()))
 }
 
@@ -280,9 +281,10 @@ pub struct CommentIn {
 
 pub async fn list_comments(
     State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<Vec<CommentOut>>, ApiError> {
-    let doc = published_doc(&pool, &slug).await?;
+    let doc = published_doc(&content_repo, &slug).await?;
 
     let comments = comment_repo(&pool).list(doc.id).await?;
     let out = comments
@@ -299,6 +301,7 @@ pub async fn list_comments(
 
 pub async fn create_comment(
     State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     State(limiter): State<Arc<RateLimiter>>,
     Path(slug): Path<String>,
     headers: HeaderMap,
@@ -328,7 +331,7 @@ pub async fn create_comment(
         return Err(ApiError::BadRequest("name or body too long".into()));
     }
 
-    let doc = published_doc(&pool, &slug).await?;
+    let doc = published_doc(&content_repo, &slug).await?;
 
     let comment = comment_repo(&pool)
         .insert(doc.id, body.name.trim(), body.body.trim())

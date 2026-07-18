@@ -6,8 +6,10 @@ use axum::extract::FromRef;
 use sqlx::PgPool;
 
 use crate::infra::analytics::RequestLogWriter;
+use crate::infra::cache::{CachedContentRepository, SharedContentRepo};
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
+use crate::infra::repo::PgContentRepository;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -15,17 +17,28 @@ pub struct AppState {
     pub notifications: NotificationHub,
     pub rate_limiter: Arc<RateLimiter>,
     pub request_log: RequestLogWriter,
+    pub content_repo: SharedContentRepo,
 }
 
 impl AppState {
     pub fn new(pool: PgPool) -> Self {
         let request_log = RequestLogWriter::spawn(pool.clone());
+        let content_repo = Arc::new(CachedContentRepository::new(PgContentRepository::new(
+            pool.clone(),
+        )));
         Self {
             pool,
             notifications: NotificationHub::new(),
             rate_limiter: Arc::new(RateLimiter::new()),
             request_log,
+            content_repo,
         }
+    }
+}
+
+impl FromRef<AppState> for SharedContentRepo {
+    fn from_ref(state: &AppState) -> SharedContentRepo {
+        state.content_repo.clone()
     }
 }
 

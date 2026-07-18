@@ -5,31 +5,42 @@ use sqlx::PgPool;
 use crate::app::ports::{ContentRepository, DueScheduledPost};
 use crate::domain::Kind;
 use crate::error::AppError;
+use crate::infra::cache::SharedContentRepo;
 use crate::infra::notifications::{NotificationHub, insert_notification};
-use crate::infra::repo::PgContentRepository;
 use crate::infra::subscribers::{PgSubscriberRepository, notify_new_post};
 
 const TICK_SECS: u64 = 30;
 
-/// Runs on an interval until the process shuts down.
-pub fn spawn_scheduled_publish_worker(pool: PgPool, hub: NotificationHub) {
+/// Runs on an interval until the process shuts down. Takes the same
+/// cache-wrapped `ContentRepository` every handler shares — this worker
+/// publishes drafts via a raw SQL update (see `publish_one`), bypassing
+/// `ContentRepository::upsert`, so it must invalidate the cache itself
+/// rather than get it for free through a write method.
+pub fn spawn_scheduled_publish_worker(
+    pool: PgPool,
+    content_repo: SharedContentRepo,
+    hub: NotificationHub,
+) {
     tokio::spawn(async move {
         let mut interval = tokio::time::interval(std::time::Duration::from_secs(TICK_SECS));
         loop {
             interval.tick().await;
-            if let Err(err) = publish_due_scheduled(&pool, &hub).await {
+            if let Err(err) = publish_due_scheduled(&pool, &content_repo, &hub).await {
                 tracing::warn!("scheduled publish tick failed: {err}");
             }
         }
     });
 }
 
-async fn publish_due_scheduled(pool: &PgPool, hub: &NotificationHub) -> Result<(), AppError> {
-    let content_repo = PgContentRepository::new(pool.clone());
+async fn publish_due_scheduled(
+    pool: &PgPool,
+    content_repo: &SharedContentRepo,
+    hub: &NotificationHub,
+) -> Result<(), AppError> {
     let due = content_repo.list_due_scheduled_posts().await?;
 
     for row in due {
-        if let Err(err) = publish_one(pool, hub, &row).await {
+        if let Err(err) = publish_one(pool, content_repo, hub, &row).await {
             tracing::warn!(slug = %row.slug, "scheduled publish failed: {err}");
         }
     }
@@ -38,6 +49,7 @@ async fn publish_due_scheduled(pool: &PgPool, hub: &NotificationHub) -> Result<(
 
 async fn publish_one(
     pool: &PgPool,
+    content_repo: &SharedContentRepo,
     hub: &NotificationHub,
     draft: &DueScheduledPost,
 ) -> Result<(), AppError> {
@@ -56,6 +68,11 @@ async fn publish_one(
     if updated.rows_affected() == 0 {
         return Ok(());
     }
+    // This update went straight to SQL rather than through
+    // `ContentRepository::upsert`, so the cache doesn't get invalidated for
+    // free — without this, a scheduled post could stay missing from the
+    // public listing/detail cache for up to its TTL after publishing.
+    content_repo.invalidate_all().await;
 
     let href = public_href(&draft.kind, &draft.slug, draft.wiki_book.as_deref());
     let notification_repo =

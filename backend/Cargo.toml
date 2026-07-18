@@ -13,6 +13,7 @@ path = "src/bin/seed.rs"
 
 [dependencies]
 axum = { version = "0.8", features = ["multipart", "ws"] }
+moka = { version = "0.12", features = ["future"] }
 tokio = { version = "1", features = [
     "rt-multi-thread",
     "macros",

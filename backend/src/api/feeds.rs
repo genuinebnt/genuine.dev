@@ -4,13 +4,12 @@ use axum::extract::{Query, State};
 use axum::response::IntoResponse;
 use serde::Deserialize;
 use serde_json::json;
-use sqlx::PgPool;
 use time::format_description::well_known::{Rfc2822, Rfc3339};
 
 use crate::app::ports::ContentRepository;
 use crate::config::site_url;
 use crate::domain::Document;
-use crate::infra::repo::PgContentRepository;
+use crate::infra::cache::SharedContentRepo;
 
 pub async fn healthz() -> &'static str {
     "ok"
@@ -49,8 +48,8 @@ fn post_tags(metadata: &serde_json::Value) -> Vec<String> {
 }
 
 /// Published posts, optionally narrowed to a single tag (case-insensitive).
-async fn feed_posts(pool: PgPool, tag: &Option<String>) -> Vec<Document> {
-    let posts = match PgContentRepository::new(pool).list_published_posts().await {
+async fn feed_posts(content_repo: &SharedContentRepo, tag: &Option<String>) -> Vec<Document> {
+    let posts = match content_repo.list_published_posts().await {
         Ok(posts) => posts,
         Err(err) => {
             tracing::error!("could not load posts for feed, serving empty: {err}");
@@ -70,8 +69,11 @@ async fn feed_posts(pool: PgPool, tag: &Option<String>) -> Vec<Document> {
     }
 }
 
-pub async fn feed(State(pool): State<PgPool>, Query(q): Query<FeedQuery>) -> impl IntoResponse {
-    let posts = feed_posts(pool, &q.tag).await;
+pub async fn feed(
+    State(content_repo): State<SharedContentRepo>,
+    Query(q): Query<FeedQuery>,
+) -> impl IntoResponse {
+    let posts = feed_posts(&content_repo, &q.tag).await;
     let base = site_url();
     let suffix = q
         .tag
@@ -112,10 +114,10 @@ pub async fn feed(State(pool): State<PgPool>, Query(q): Query<FeedQuery>) -> imp
 
 /// JSON Feed 1.1 — same content as the RSS feed, machine-friendlier.
 pub async fn feed_json(
-    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     Query(q): Query<FeedQuery>,
 ) -> impl IntoResponse {
-    let posts = feed_posts(pool, &q.tag).await;
+    let posts = feed_posts(&content_repo, &q.tag).await;
     let base = site_url();
     let items: Vec<_> = posts
         .iter()
@@ -153,13 +155,15 @@ pub async fn feed_json(
     )
 }
 
-pub async fn sitemap(State(pool): State<PgPool>) -> impl IntoResponse {
-    let repo = PgContentRepository::new(pool);
-    let posts = repo.list_published_posts().await.unwrap_or_else(|err| {
-        tracing::error!("could not load posts for sitemap, omitting: {err}");
-        Vec::new()
-    });
-    let projects = repo
+pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+    let posts = content_repo
+        .list_published_posts()
+        .await
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load posts for sitemap, omitting: {err}");
+            Vec::new()
+        });
+    let projects = content_repo
         .list_published_by_kind("project")
         .await
         .unwrap_or_else(|err| {

@@ -4,6 +4,7 @@ pub mod ai;
 pub mod ai_chat;
 pub mod analytics;
 pub mod auth;
+pub mod cache;
 pub mod db;
 pub mod directive;
 pub mod embeddings_repo;

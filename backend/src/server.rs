@@ -32,6 +32,7 @@ pub async fn run() -> Result<(), BoxError> {
     let state = AppState::new(pool);
     crate::infra::scheduler::spawn_scheduled_publish_worker(
         state.pool.clone(),
+        state.content_repo.clone(),
         state.notifications.clone(),
     );
 
