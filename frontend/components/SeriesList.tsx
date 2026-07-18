@@ -39,7 +39,7 @@ export default function SeriesList({ series }: Props) {
         <PageHeader eyebrow="Series" title="Multi-part deep dives" accent="var(--purple)" />
       </div>
 
-      <div className="post-col">
+      <div className={`post-col${viewMode === "grid" ? " post-col--grid" : ""}`}>
         <div className="pc-header">
           <span className="pc-count">
             <span>{series.length}</span> {series.length === 1 ? "series" : "series"}

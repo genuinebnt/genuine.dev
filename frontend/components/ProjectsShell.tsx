@@ -169,7 +169,7 @@ export default function ProjectsShell({ projects }: Props) {
         )}
       </div>
 
-      <div className="post-col">
+      <div className={`post-col${viewMode === "grid" ? " post-col--grid" : ""}`}>
         <div className="pc-header">
           <span className="pc-count">
             <span>{filtered.length}</span> projects

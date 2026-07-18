@@ -259,7 +259,7 @@ export default function WritingIndex({ initialPosts }: Props) {
         </div>
       </div>
 
-      <div className="post-col">
+      <div className={`post-col${viewMode === "grid" ? " post-col--grid" : ""}`}>
         <div className="pc-header">
           <span className="pc-count">
             <span>{sorted.length}</span> posts

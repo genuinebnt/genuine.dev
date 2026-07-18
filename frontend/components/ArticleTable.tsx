@@ -48,7 +48,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
   }
 
   return (
-    <div className="post-col">
+    <div className={`post-col${viewMode === "grid" ? " post-col--grid" : ""}`}>
       <div className="pc-header">
         <span className="pc-count">
           <span>{posts.length}</span> {posts.length === 1 ? "post" : "posts"}

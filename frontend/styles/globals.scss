@@ -2012,6 +2012,18 @@ article h1 { margin-bottom: 12px; }
 .sort-opt { font-family: var(--mono); font-size: var(--panel-rail-meta); padding: 4px 9px; border-radius: 100px; border: 1px solid var(--border); background: var(--surface2); color: var(--faint); cursor: pointer; }
 .sort-opt.sel { background: var(--section-acc-bg, var(--acc-bg)); border-color: var(--section-acc-border, var(--acc-border)); color: var(--section-acc, var(--acc)); }
 .post-col { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden; }
+// A fixed-height inner-scroll panel (above) and a variable-count grid of cards
+// fight each other: whatever isn't filled by the grid has to go *somewhere* —
+// either as a gap before pagination (pinned to the panel's bottom, matching
+// list mode) or a gap after it (pagination sits right after the grid, panel's
+// leftover height is empty below). Rather than move the same gap around,
+// let the whole column size to its own content in grid mode — same
+// `overflow: visible` escape this codebase already uses at the mobile
+// breakpoint (below) for exactly this reason. Pagination then sits flush
+// after the grid with no gap on either side; a genuinely long page just
+// scrolls the real page instead of an inner pane, which is the ordinary way
+// a card grid behaves on the web.
+.post-col--grid { height: auto; overflow: visible; }
 .pc-header { display: flex; align-items: center; gap: 8px; padding: 9px var(--list-gutter, 16px); border-bottom: 1px solid var(--border); background: transparent; }
 // Public list tables — same `post-table` as admin (no checkbox column).
 .table-scroll--flush { margin-top: 0; }
