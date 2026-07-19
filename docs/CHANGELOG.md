@@ -6,6 +6,18 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-19 — Publish notifications no longer block the save response
+
+`api::admin::save` used to `.await` `notify_new_post` inline, which sends to
+every confirmed subscriber sequentially (one SMTP round trip at a time) —
+publishing to a mailing list of any real size meant the admin's save button
+hung for however long that took, or hung entirely on a slow/unreachable mail
+server. Now fire-and-forget via `spawn_publish_notification`, matching the
+same-file precedent `spawn_reembed` already set for exactly this reason.
+Found via a targeted perf pass (N+1s, hot-path clones, render pipeline
+allocations) — the other candidates checked out clean or weren't worth
+fixing at this traffic scale (see conversation, not written up as an ADR).
+
 ## 2026-07-19 — Closed two of ADR-029's deferred items (ADR-030)
 
 `analytics::title_map` no longer runs raw SQL against `documents` — it composes

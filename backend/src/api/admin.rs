@@ -157,10 +157,24 @@ pub async fn save(
     spawn_reembed(&pool, &hub, &doc);
 
     if matches!(doc.status, crate::domain::Status::Published) {
-        let subscriber_repo = crate::infra::subscribers::PgSubscriberRepository::new(pool.clone());
-        crate::infra::subscribers::notify_new_post(&subscriber_repo, &doc.title, &doc.slug).await;
+        spawn_publish_notification(&pool, &doc.title, &doc.slug);
     }
     Ok(Json(SaveOut { slug: doc.slug }))
+}
+
+/// Fire-and-forget, same reasoning as `spawn_reembed`: `notify_new_post` sends
+/// to every confirmed subscriber sequentially, one SMTP round trip at a
+/// time — awaiting it inline would hold the save response hostage for
+/// however long that takes (seconds, for a mailing list of any real size),
+/// or hang it entirely on a slow/unreachable mail server.
+fn spawn_publish_notification(pool: &PgPool, title: &str, slug: &str) {
+    let pool = pool.clone();
+    let title = title.to_owned();
+    let slug = slug.to_owned();
+    tokio::spawn(async move {
+        let subscriber_repo = crate::infra::subscribers::PgSubscriberRepository::new(pool);
+        crate::infra::subscribers::notify_new_post(&subscriber_repo, &title, &slug).await;
+    });
 }
 
 // ── Revision history ────────────────────────────────────────────────────────────
