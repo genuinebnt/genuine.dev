@@ -1,0 +1,181 @@
+@use "sass:map";
+@use "sass:color";
+
+@function a($c, $alpha) {
+  @return color.change($c, $alpha: $alpha);
+}
+
+// Icon glyphs only — scoped via unicode-range to the Private Use Area code
+// points Nerd Fonts patch in, so this ~1MB file is fetched only on the rare
+// page that actually renders one of those glyphs (e.g. pasted terminal output
+// with file-type icons), never for ordinary code.
+@font-face {
+  font-family: 'JetBrainsMono Nerd Font Mono';
+  src: url('/fonts/JetBrainsMonoNerdFontMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+
+// ── theme tokens (ported from notiq_portfolio.html / ui_mockups.html) ──
+$themes: (
+  dark: (bg:#0d0f12, surface:#13161b, surface2:#1a1e25, border:#232830, border2:#2e3540, text:#e2e6ee, muted:#6b7280, faint:#3a4050, acc:#00d4a4, blue:#60a5fa, purple:#a78bfa, pink:#e879f9, green:#34d399, warn:#f59e0b),
+  light: (bg:#f6f7f9, surface:#ffffff, surface2:#f0f2f5, border:#e4e8ee, border2:#d3dae3, text:#1a1e25, muted:#5b6573, faint:#9aa4b2, acc:#008f6f, blue:#2563eb, purple:#7c3aed, pink:#c026d3, green:#059669, warn:#c2740a),
+  nord: (bg:#2e3440, surface:#3b4252, surface2:#434c5e, border:#4c566a, border2:#616e88, text:#eceff4, muted:#a7b0c0, faint:#727c8f, acc:#88c0d0, blue:#81a1c1, purple:#b48ead, pink:#bf616a, green:#a3be8c, warn:#ebcb8b),
+  gruvbox: (bg:#282828, surface:#32302f, surface2:#3c3836, border:#504945, border2:#665c54, text:#ebdbb2, muted:#a89984, faint:#7c6f64, acc:#fabd2f, blue:#83a598, purple:#d3869b, pink:#fb4934, green:#b8bb26, warn:#fe8019),
+  rose: (bg:#191724, surface:#1f1d2e, surface2:#26233a, border:#403d52, border2:#524f67, text:#e0def4, muted:#908caa, faint:#6e6a86, acc:#ebbcba, blue:#9ccfd8, purple:#c4a7e7, pink:#eb6f92, green:#9ccfd8, warn:#f6c177),
+  nord-light: (bg:#eceff4, surface:#e5e9f0, surface2:#d8dee9, border:#c2cad8, border2:#aab6cc, text:#2e3440, muted:#4c566a, faint:#7b88a1, acc:#5e81ac, blue:#81a1c1, purple:#b48ead, pink:#bf616a, green:#a3be8c, warn:#d08770),
+  gruvbox-light: (bg:#fbf1c7, surface:#f2e5bc, surface2:#ebdbb2, border:#d5c4a1, border2:#bdae93, text:#3c3836, muted:#665c54, faint:#928374, acc:#b57614, blue:#076678, purple:#8f3f71, pink:#9d0006, green:#79740e, warn:#af3a03),
+  rose-light: (bg:#faf4ed, surface:#fffaf3, surface2:#f2e9e1, border:#dfdad9, border2:#cecacd, text:#575279, muted:#797593, faint:#9893a5, acc:#d7827e, blue:#286983, purple:#907aa9, pink:#b4637a, green:#56949f, warn:#ea9d34),
+  catppuccin: (bg:#1e1e2e, surface:#313244, surface2:#45475a, border:#585b70, border2:#6c7086, text:#cdd6f4, muted:#a6adc8, faint:#7f849c, acc:#cba6f7, blue:#89b4fa, purple:#cba6f7, pink:#f5c2e7, green:#a6e3a1, warn:#f9e2af),
+  catppuccin-light: (bg:#eff1f5, surface:#e6e9ef, surface2:#dce0e8, border:#ccd0da, border2:#bcc0cc, text:#4c4f69, muted:#6c6f85, faint:#8c8fa1, acc:#8839ef, blue:#1e66f5, purple:#8839ef, pink:#ea76cb, green:#40a02b, warn:#df8e1d),
+  one: (bg:#282c34, surface:#2c313a, surface2:#333842, border:#3b4048, border2:#4b5263, text:#abb2bf, muted:#828997, faint:#5c6370, acc:#61afef, blue:#61afef, purple:#c678dd, pink:#e06c75, green:#98c379, warn:#e5c07b),
+  one-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e1e1e1, border2:#d0d0d0, text:#383a42, muted:#696c77, faint:#a0a1a7, acc:#4078f2, blue:#4078f2, purple:#a626a4, pink:#e45649, green:#50a14f, warn:#c18401),
+  // Ayu — the signature warm gold accent, cool cyan-blue secondary hues.
+  ayu: (bg:#0a0e14, surface:#0d1017, surface2:#131721, border:#1c212b, border2:#242c38, text:#b3b1ad, muted:#828c99, faint:#4d5566, acc:#e6b450, blue:#59c2ff, purple:#d2a6ff, pink:#f07178, green:#aad94c, warn:#ffb454),
+  ayu-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e7e8e9, border2:#d9dadb, text:#5c6166, muted:#787b80, faint:#a8abb0, acc:#fa8d3e, blue:#399ee6, purple:#a37acc, pink:#f07171, green:#86b300, warn:#f2ae49),
+);
+$topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d4, ctf:#ef5350, systems:#9270e0, compilers:#e0a92e);
+
+@mixin theme-vars($t) {
+  --bg: #{map.get($t, bg)};
+  --surface: #{map.get($t, surface)};
+  --surface2: #{map.get($t, surface2)};
+  --border: #{map.get($t, border)};
+  --border2: #{map.get($t, border2)};
+  --text: #{map.get($t, text)};
+  --muted: #{map.get($t, muted)};
+  --faint: #{map.get($t, faint)};
+  // `--acc-base` is the theme's *own* accent, never touched by a per-topic or per-page
+  // override — those only ever set `--acc` on a scoped element. The derived semantic
+  // hues below read `--acc-base`, not `--acc`, on purpose: topic colors are fixed hex
+  // now (see `$topics` below), but if a topic or page override ever borrowed one of
+  // these hues again (`--acc: var(--green)`), reading `--acc` here would create a real
+  // circular custom-property dependency (`--acc → --green → hsl(from var(--acc)…)`),
+  // which invalidates the *entire* chain per spec — every derived color silently
+  // disappears. `--acc` defaults to `--acc-base` and only diverges when a topic/page
+  // override or the accent picker sets it explicitly.
+  --acc-base: #{map.get($t, acc)};
+  --acc: var(--acc-base);
+  // Alpha blends run through CSS `color-mix` against the var (not Sass `color.change`
+  // on the map value) so this works whether the field is a literal hex (hand-authored
+  // named themes) or a derived `hsl(from …)`/`color-mix(…)` expression (invented themes).
+  --acc-bg: color-mix(in srgb, var(--acc) 8%, transparent);
+  --acc-border: color-mix(in srgb, var(--acc) 22%, transparent);
+  --blue: #{map.get($t, blue)};
+  --blue-bg: color-mix(in srgb, var(--blue) 8%, transparent);
+  --purple: #{map.get($t, purple)};
+  --purple-bg: color-mix(in srgb, var(--purple) 8%, transparent);
+  --pink: #{map.get($t, pink)};
+  --green: #{map.get($t, green)};
+  --green-bg: color-mix(in srgb, var(--green) 7%, transparent);
+  --warn: #{map.get($t, warn)};
+  --warn-bg: color-mix(in srgb, var(--warn) 8%, transparent);
+  --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
+  --red: #ef4444;
+  --red-bg: rgba(239,68,68,0.06);
+}
+
+:root {
+  @include theme-vars(map.get($themes, dark));
+  // Stable palette colours that must NOT follow the topic accent (--acc is
+  // overridden per topic). A picker labelled "teal" must always read teal.
+  --teal: #00d4a4;
+  --mono: 'IBM Plex Mono', ui-monospace, monospace;
+  // Code contexts only (editor + rendered post code blocks) — a ligature-capable
+  // face, with a self-hosted Nerd Font supplying just the icon glyphs (see the
+  // @font-face below) so pasted terminal/tool output with Nerd Font icons
+  // renders instead of showing tofu boxes.
+  --mono-code: 'JetBrains Mono', 'JetBrainsMono Nerd Font Mono', var(--mono);
+  --sans: 'Inter', system-ui, sans-serif;
+  --radius: 6px;
+  // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─
+  --shell-w: 1280px;
+  --read-w: 720px;   // readable measure for solo pages (about prose, no-TOC posts)
+  --read-measure-narrow: min(720px, 100%);
+  --read-measure-wide: min(860px, 100%);
+  --read-measure-focus: min(720px, 100%);
+  --gutter: 32px;    // home/footer horizontal padding (mockup 28px; +4px breathing room)
+  --nav-gutter: 24px; // aligned slightly inward of content gutter
+  --nav-h: 57px;     // sticky nav height; full-bleed surfaces subtract this
+  --panel-rail: minmax(240px, 280px); // sidebar rail — matches about page
+  --panel-rail-pad: 24px 20px;
+  --panel-rail-title: 18px;
+  --panel-rail-eyebrow: 11px;
+  --panel-rail-section: 10px;
+  --panel-rail-link: 13px;
+  --panel-rail-label: 12px;
+  --panel-rail-meta: 11px;
+  --grid-min: 260px; // auto-fit card grids
+  --grid-gap: 10px;
+  // ── Motion system — one easing/duration vocabulary shared across the app ──────
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   // decelerate — hovers, reveals
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); // slight overshoot — pops, arrows
+  --dur-1: 0.12s;  // micro (color/border)
+  --dur-2: 0.18s;  // standard (hover lift, background)
+  --dur-3: 0.34s;  // entrances, larger moves
+  // ── Liquid glass — the material floating chrome is made of ────────────────────
+  // Blur + saturation lifts the colour of whatever scrolls beneath; the inset top
+  // highlight is the specular edge that makes it read as a physical pane rather
+  // than a translucent rectangle. Dark themes get a dark ambient shadow, light
+  // themes a soft one and a brighter edge.
+  --glass-blur: 20px;
+  --glass-saturate: 180%;
+  --glass-tint: 70%;
+  --glass-border: color-mix(in srgb, var(--text) 13%, transparent);
+  --glass-shadow: 0 10px 34px -12px rgba(0, 0, 0, 0.5);
+  --glass-highlight: color-mix(in srgb, #fff 22%, transparent);
+}
+[data-theme="light"], [data-theme="nord-light"], [data-theme="gruvbox-light"],
+[data-theme="rose-light"], [data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"] {
+  --glass-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.26);
+  --glass-highlight: color-mix(in srgb, #fff 78%, transparent);
+  --glass-border: color-mix(in srgb, var(--text) 9%, transparent);
+}
+
+/// Floating chrome material. `$tint` is how much of `$base` stays opaque — lower is
+/// glassier. Falls back to an opaque surface where backdrop-filter is unsupported,
+/// otherwise the text would sit on near-transparent nothing.
+@mixin liquid-glass($base: var(--surface), $tint: var(--glass-tint)) {
+  background: color-mix(in srgb, #{$base} #{$tint}, transparent);
+  // Author unprefixed only — lightningcss adds -webkit- per its targets. Writing the
+  // prefix by hand makes it drop the standard property, silently leaving Firefox with
+  // a translucent, unblurred pane and no @supports fallback to catch it.
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow), inset 0 1px 0 var(--glass-highlight);
+
+  @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background: #{$base};
+  }
+}
+@each $name, $t in $themes {
+  [data-theme="#{$name}"] { @include theme-vars($t); }
+}
+// `color-scheme` makes native controls (date/time pickers, native scrollbars,
+// form widgets) match the active theme everywhere — no more dark popup on a light page.
+:root, [data-theme="dark"],
+[data-theme="nord"], [data-theme="gruvbox"], [data-theme="rose"],
+[data-theme="catppuccin"], [data-theme="one"], [data-theme="ayu"] { color-scheme: dark; }
+[data-theme="light"],
+[data-theme="nord-light"], [data-theme="gruvbox-light"], [data-theme="rose-light"],
+[data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"] { color-scheme: light; }
+@each $name, $acc in $topics {
+  [data-topic="#{$name}"] {
+    --acc: #{$acc};
+    --acc-bg: #{a($acc,0.09)};
+    --acc-border: #{a($acc,0.28)};
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
+// Flexbox "automatic minimum size": a flex item refuses to shrink below its
+// min-content width unless told to. Without this, one wide descendant (a table, a
+// code block, a nowrap row) drags the whole column past the viewport and the entire
+// page scrolls sideways on phones — clipping right-aligned nav content off-screen.
+body > * { min-width: 0; }
+a { color: inherit; }
+

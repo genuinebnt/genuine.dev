@@ -1,0 +1,247 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// ── reader enhancements ───────────────────────────────────────────────────────
+html { view-transition-name: root; }
+@view-transition { navigation: auto; }
+
+html[data-prose-width="narrow"] { --read-measure: var(--read-measure-narrow); }
+html[data-prose-width="wide"] { --read-measure: var(--read-measure-wide); }
+html.focus-mode[data-prose-width="default"] { --read-measure: var(--read-measure-focus); }
+
+// Narrow/wide prefs (and focus mode on default width) share one centered column.
+html[data-prose-width="narrow"],
+html[data-prose-width="wide"],
+html.focus-mode[data-prose-width="default"] {
+  .article-col { @include read-column-host; }
+
+  .article-solo {
+    max-width: var(--read-measure);
+    margin-inline: auto;
+    width: 100%;
+  }
+
+  .article-solo .prose {
+    max-width: none;
+  }
+
+  .about-body { @include read-column-host; }
+
+  .about-right {
+    max-width: none;
+    width: 100%;
+  }
+
+  .about-right .prose {
+    max-width: none;
+  }
+
+  .now-body,
+  .uses-body { @include read-column-host; }
+}
+
+html.focus-mode {
+  .toc-col,
+  .now-toc,
+  .about-sidebar { display: none; }
+
+  .post-shell,
+  .now-shell,
+  .uses-shell,
+  .about-shell { grid-template-columns: 1fr; }
+}
+// Reader typography — the "Aa" panel in `ReadingTools`. Targets both the
+// rendered article body (`.prose`) and the admin editor's live WYSIWYG
+// surface (`.tt-content .ProseMirror`), since both read from the same
+// `readingPrefs`/`data-*` attributes on `<html>` — one preference, same
+// typography wherever the owner is reading or writing prose.
+$reader-prose: ".prose, .tt-content .ProseMirror";
+html[data-font-scale="small"] { #{$reader-prose} { font-size: 0.92rem; } }
+html[data-font-scale="large"] { #{$reader-prose} { font-size: 1.08rem; } }
+html[data-font-scale="xlarge"] { #{$reader-prose} { font-size: 1.24rem; } }
+html[data-line-spacing="compact"] { #{$reader-prose} { line-height: 1.45; } }
+html[data-line-spacing="relaxed"] { #{$reader-prose} { line-height: 1.9; } }
+html[data-font-family="serif"] {
+  #{$reader-prose} {
+    font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+  }
+}
+html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
+
+html.focus-mode .nav,
+html.focus-mode .footer,
+html.focus-mode .read-progress { opacity: 0; pointer-events: none; transition: opacity .2s; }
+html.focus-mode .nav:hover,
+html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
+
+.prose h2.has-anchor, .prose h3.has-anchor, .prose h4.has-anchor {
+  position: relative;
+  display: block;
+}
+.prose :is(h2, h3, h4).has-anchor > a[id] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.heading-anchor {
+  opacity: 0;
+  position: absolute;
+  right: 0;
+  top: 0;
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 12px;
+  cursor: pointer;
+  padding: 0 4px;
+  transition: opacity .12s, color .12s;
+}
+.prose h2:hover .heading-anchor, .prose h3:hover .heading-anchor, .prose h4:hover .heading-anchor { opacity: 1; }
+.heading-anchor:hover { color: var(--acc); }
+
+.code-line.hl-flash, .code-line.hl-flash .ln { background: color-mix(in srgb, var(--acc) 18%, transparent); }
+
+.img-lightbox {
+  position: fixed; inset: 0; z-index: 9000;
+  background: rgba(0,0,0,.88);
+  display: flex; align-items: center; justify-content: center;
+  padding: 24px; cursor: zoom-out;
+}
+.img-lightbox img { max-width: min(96vw, 1200px); max-height: 92vh; border-radius: var(--radius); }
+
+.prose .service-grid, .prose .stack-grid, .prose .meta-row { margin: 16px 0 20px; }
+.prose .svc-details { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+
+// Diagrams float directly on the page (no card/border) like the portfolio SVGs.
+.mermaid-wrap { margin: 26px 0; overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
+// The inner <pre class="mermaid"> would otherwise inherit code-block chrome from `.prose pre`.
+.prose pre.mermaid, .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: inline-block; }
+.mermaid-wrap svg { max-width: 100%; height: auto; }
+// `:::diagram` — hand-authored inline SVG, rendered verbatim, floating on the page.
+.diagram-wrap { margin: 26px 0; overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
+.diagram-wrap svg { max-width: 100%; height: auto; }
+
+// `:::diagram-sequence` — a run of SVGs paged with prev/next + arrow keys
+// (wired in DocInteractive.tsx). Only `.active` is shown; the rest stay in
+// the DOM so paging never re-fetches or re-parses anything.
+// Capped to a comfortable reading measure by default — the article column itself
+// can be much wider than that (it's sized for prose, not diagrams), so an
+// uncapped SVG scales up to fill it and its text goes illegibly small.
+// `:::diagram-sequence wide` (→ .diagram-seq-wide) lifts the cap for a diagram
+// that genuinely needs the extra room.
+.diagram-seq-wrap { max-width: var(--read-w); margin: 26px auto; outline: none; }
+.diagram-seq-wrap.diagram-seq-wide { max-width: 100%; }
+.diagram-seq-wrap:focus-visible { outline: 2px solid var(--acc-border); outline-offset: 4px; border-radius: var(--radius); }
+.diagram-seq-steps { overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
+.diagram-seq-step { display: none; }
+.diagram-seq-step.active { display: block; }
+.diagram-seq-step svg { max-width: 100%; height: auto; }
+.diagram-seq-caption { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.diagram-seq-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
+.diagram-seq-prev, .diagram-seq-next { font-family: var(--mono); font-size: 15px; line-height: 1; color: var(--text); border: 1px solid var(--border2); border-radius: 100px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
+.diagram-seq-prev:hover:not(:disabled), .diagram-seq-next:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
+.diagram-seq-prev:disabled, .diagram-seq-next:disabled { color: var(--faint); border-color: var(--border); cursor: default; opacity: 0.5; }
+.diagram-seq-counter { font-family: var(--mono); font-size: 11px; color: var(--faint); min-width: 40px; text-align: center; }
+// Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
+.mermaid-wrap text, .mermaid-wrap .nodeLabel, .mermaid-wrap .edgeLabel, .mermaid-wrap span.nodeLabel, .mermaid-wrap .label { font-family: var(--mono) !important; }
+.mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel p { background: var(--bg) !important; color: var(--muted) !important; font-size: 11px !important; }
+// Match the hand-drawn portfolio SVGs: soft-square nodes, thin crisp borders,
+// weighted mono labels, dashed grouping boxes, thin muted connectors + arrowheads.
+// Colour override: mermaid's own theme is unreliable (init races), so we force the
+// app palette here with `!important` — deterministic and theme-adaptive regardless.
+.mermaid-wrap .node rect,
+.mermaid-wrap .node polygon,
+.mermaid-wrap .node circle,
+.mermaid-wrap .node path,
+.mermaid-wrap .basic.label-container { fill: var(--surface) !important; stroke: var(--border2) !important; rx: 6px; ry: 6px; stroke-width: 1px; }
+.mermaid-wrap .node .label, .mermaid-wrap .nodeLabel, .mermaid-wrap .nodeLabel p, .mermaid-wrap text.nodeLabel { fill: var(--text) !important; color: var(--text) !important; font-weight: 500; }
+.mermaid-wrap .cluster rect { fill: var(--surface2) !important; stroke: var(--border2) !important; rx: 8px; stroke-dasharray: 4 3; stroke-width: 1px; }
+.mermaid-wrap .edgePath .path, .mermaid-wrap .flowchart-link, .mermaid-wrap line.edge, .mermaid-wrap .edge-thickness-normal { stroke: var(--muted) !important; stroke-width: 1px !important; fill: none !important; }
+.mermaid-wrap .marker, .mermaid-wrap marker path, .mermaid-wrap .arrowMarkerPath, .mermaid-wrap defs marker path { fill: var(--muted) !important; stroke: var(--muted) !important; }
+.mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel rect, .mermaid-wrap .edgeLabel foreignObject > div, .mermaid-wrap .labelBkg { background: var(--bg) !important; fill: var(--bg) !important; color: var(--muted) !important; }
+// Sequence diagrams: crisp actor boxes + thin lifelines.
+.mermaid-wrap .actor { fill: var(--surface) !important; stroke: var(--border2) !important; stroke-width: 1px; rx: 6px; ry: 6px; }
+.mermaid-wrap text.actor, .mermaid-wrap .actor tspan { fill: var(--text) !important; }
+.mermaid-wrap .actor-line { stroke: var(--border2) !important; stroke-width: 1px; }
+.mermaid-wrap .messageText, .mermaid-wrap .loopText, .mermaid-wrap .noteText { fill: var(--muted) !important; }
+.mermaid-wrap .messageLine0, .mermaid-wrap .messageLine1 { stroke: var(--muted) !important; }
+.mermaid-wrap .note { fill: var(--surface2) !important; stroke: var(--border2) !important; }
+// ── Footnotes rendered as Tufte sidenotes ────────────────────────────────────
+// Default (narrow screens, solo layouts): the marker expands the note inline.
+// Wide reading columns open a right margin and the note floats into it.
+.sn-ref { font-family: var(--mono); font-size: 0.7em; vertical-align: super; line-height: 0; color: var(--acc); cursor: pointer; padding: 0 2px; }
+.sn-ref:hover { text-decoration: underline; }
+.sn-toggle { display: none; }
+.sn-num { font-family: var(--mono); font-size: 10px; color: var(--acc); margin-right: 6px; vertical-align: super; line-height: 0; }
+.sidenote { display: none; font-size: 12.5px; line-height: 1.6; color: var(--muted); text-align: left; }
+.sn-toggle:checked + .sidenote {
+  display: block; margin: 10px 0; padding: 10px 13px;
+  background: var(--surface2); border-left: 2px solid var(--acc);
+  border-radius: 0 var(--radius) var(--radius) 0;
+}
+@media (min-width: 1241px) {
+  .article-col.has-sidenotes { --sn-margin: 250px; }
+  // Every column child shares the same padded box so their text edges stay aligned.
+  .article-col.has-sidenotes > * {
+    max-width: calc(var(--read-measure, 760px) + var(--sn-margin));
+    padding-right: var(--sn-margin);
+  }
+  .article-col.has-sidenotes .sidenote,
+  .article-col.has-sidenotes .sn-toggle:checked + .sidenote {
+    display: block; float: right; clear: right;
+    width: calc(var(--sn-margin) - 42px);
+    margin: 4px calc(-1 * var(--sn-margin) + 14px) 16px 0;
+    padding: 0; background: none; border: none;
+  }
+}
+
+.math-block { margin: 16px 0; overflow-x: auto; }
+
+// ── CTF write-up challenge card ───────────────────────────────────────────────
+// Facts a reader wants before the prose. Difficulty is colour-coded (no icons —
+// the rung reads from the colour), reusing the semantic tokens.
+.ctf-banner {
+  margin: 0 0 22px; padding: 13px 15px; border-radius: var(--radius);
+  background: var(--surface); border: 1px solid var(--border);
+}
+.ctf-banner-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.ctf-banner-label {
+  font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border);
+  border-radius: 100px; padding: 2px 8px;
+}
+.ctf-banner-event { font-size: 14px; font-weight: 500; color: var(--text); }
+.ctf-banner-platform { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.ctf-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.ctf-pill {
+  display: inline-flex; align-items: center; gap: 6px;
+  font-family: var(--mono); font-size: 11px; color: var(--text);
+  background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; padding: 3px 10px;
+}
+.ctf-pill-k { color: var(--faint); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ctf-diff-easy { color: var(--green); border-color: color-mix(in srgb, var(--green) 34%, transparent); }
+.ctf-diff-medium { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 34%, transparent); }
+.ctf-diff-hard { color: var(--red); border-color: color-mix(in srgb, var(--red) 34%, transparent); }
+.ctf-diff-insane { color: var(--purple); border-color: color-mix(in srgb, var(--purple) 34%, transparent); }
+.ctf-diff .ctf-pill-k { color: inherit; opacity: 0.6; }
+
+.series-banner {
+  margin-bottom: 20px; padding: 12px 14px; border-radius: var(--radius);
+  background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); font-size: 13px;
+}
+.series-banner-main { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.series-banner-label { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; }
+.series-banner-nav { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.series-banner-link { color: var(--acc); text-decoration: none; max-width: 45%; }
+.series-banner-link:hover { text-decoration: underline; }
+.series-banner-link-next { text-align: right; margin-left: auto; }
+.series-banner-name { color: inherit; font-weight: 600; text-decoration: none; }
+.series-banner-name:hover { text-decoration: underline; }
+

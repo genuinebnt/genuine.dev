@@ -1,0 +1,800 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// ── Mobile navigation (burger + slide-down sheet) ─────────────────────────────
+.mobile-nav { display: none; }
+.nav-burger { position: relative; width: 38px; height: 38px; border: 1px solid var(--border2); border-radius: var(--radius); background: var(--surface2); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; flex: none; }
+.nav-burger span { position: absolute; left: 11px; width: 16px; height: 1.5px; background: var(--muted); border-radius: 2px; transition: transform 0.24s var(--ease-out), opacity 0.18s var(--ease-out), background 0.18s; }
+.nav-burger span:nth-child(1) { transform: translateY(-3.5px); }
+.nav-burger span:nth-child(2) { transform: translateY(3.5px); }
+.nav-burger.is-open { border-color: var(--acc-border); background: var(--acc-bg); }
+.nav-burger.is-open span { background: var(--acc); }
+.nav-burger.is-open span:nth-child(1) { transform: rotate(45deg); }
+.nav-burger.is-open span:nth-child(2) { transform: rotate(-45deg); }
+
+.nav-scrim { position: fixed; inset: var(--nav-h) 0 0; background: rgba(0, 0, 0, 0.5); opacity: 0; pointer-events: none; transition: opacity 0.24s var(--ease-out); z-index: 38; }
+.nav-scrim.is-open { opacity: 1; pointer-events: auto; }
+
+.nav-sheet {
+  position: fixed; top: var(--nav-h); left: 0; right: 0; z-index: 39;
+  @include liquid-glass($tint: 84%);
+  border-width: 0 0 1px;
+  padding: 12px var(--nav-gutter) 18px;
+  display: flex; flex-direction: column; gap: 4px;
+  transform: translateY(-8px); opacity: 0; pointer-events: none;
+  transition: transform 0.26s var(--ease-out), opacity 0.2s var(--ease-out);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+}
+.nav-sheet.is-open { transform: none; opacity: 1; pointer-events: auto; }
+.nav-sheet-links { display: flex; flex-direction: column; }
+.nav-sheet-link { padding: 13px 4px; font-size: 15px; color: var(--text); text-decoration: none; border-bottom: 1px solid var(--border); transition: color var(--dur-1) var(--ease-out), padding-left var(--dur-1) var(--ease-out); }
+.nav-sheet-link:hover, .nav-sheet-link.active { color: var(--seg, var(--acc)); padding-left: 8px; }
+.nav-sheet-link.admin { color: var(--warn); }
+.nav-sheet-search { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 11px 13px; border-radius: var(--radius); border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); font-size: 13px; cursor: pointer; }
+.nav-sheet-search svg { width: 15px; height: 15px; flex: none; }
+.nav-sheet-search .kbd { margin-left: auto; }
+body.nav-sheet-open { overflow: hidden; }
+
+// ── Table-of-contents sheet (phones/tablets, where the side rail is hidden) ────
+// Opened from the floating reading dial; the rail is the desktop equivalent.
+.rd-toc { display: none; }
+.toc-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.24s var(--ease-out); z-index: 44; }
+.toc-scrim.is-open { opacity: 1; pointer-events: auto; }
+.toc-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+  max-height: 70dvh; display: flex; flex-direction: column;
+  @include liquid-glass($tint: 86%);
+  border-width: 1px 0 0;
+  border-radius: 14px 14px 0 0; padding: 6px 0 max(14px, env(safe-area-inset-bottom));
+  transform: translateY(100%); transition: transform 0.3s var(--ease-out);
+}
+.toc-sheet.is-open { transform: none; }
+.toc-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--faint); border-bottom: 1px solid var(--border); }
+.toc-sheet-close { background: none; border: none; color: var(--muted); font-size: 15px; cursor: pointer; padding: 2px 6px; }
+.toc-sheet-list { overflow-y: auto; @include ui-scrollbar-hidden; padding: 6px 8px; }
+.toc-sheet-link { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--text); font-size: 14.5px; padding: 12px 12px; border-radius: var(--radius); cursor: pointer; }
+.toc-sheet-link.sub { padding-left: 28px; font-size: 13.5px; color: var(--muted); }
+.toc-sheet-link:hover { background: var(--surface2); color: var(--acc); }
+.toc-sheet-empty { color: var(--muted); font-size: 13px; padding: 14px 16px; }
+
+// Matches where `.toc-col` is hidden — above this the side rail already shows it.
+@media (max-width: 760px) {
+  .rd-toc { display: inline-flex; }
+}
+
+// Reading progress — fixed bar at the viewport top, fills with --acc as you scroll.
+.read-progress { position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 50; pointer-events: none; background: color-mix(in srgb, var(--border) 40%, transparent); }
+.read-progress-bar {
+  --read-progress: 0;
+  height: 100%;
+  width: 100%;
+  transform: scaleX(var(--read-progress));
+  transform-origin: left center;
+  will-change: transform;
+  background: var(--acc);
+  box-shadow: 0 0 6px color-mix(in srgb, var(--acc) 45%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .read-progress-bar { will-change: auto; }
+}
+
+.nav-inner { width: 100%; min-width: 0; padding: 12px var(--nav-gutter); display: flex; align-items: center; gap: 14px; }
+.logo { font-family: var(--mono); font-weight: 500; font-size: 14px; text-decoration: none; color: inherit; }
+.logo .brand-dot { color: var(--acc); }
+
+.typewriter-brand {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+}
+.brand-cursor {
+  color: var(--acc);
+  font-weight: 500;
+  margin-left: 1px;
+  flex-shrink: 0;
+}
+.brand-cursor.is-typing { animation: brand-cursor-blink 0.85s step-start infinite; }
+.brand-cursor.is-blinking { animation: brand-cursor-blink 0.85s step-start infinite; opacity: 1; transition: opacity 0.35s ease; }
+@keyframes brand-cursor-blink {
+  0%, 49% { opacity: 1; }
+  50%, 100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .brand-cursor { display: none; }
+}
+.nav-links { display: flex; gap: 4px; }
+.npill {
+  font-family: var(--mono); font-size: 11px; padding: 5px 13px; border-radius: var(--radius);
+  border: 1px solid transparent; color: var(--muted); text-decoration: none;
+  transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+              background var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+}
+.npill:hover { color: color-mix(in srgb, var(--seg, var(--acc)) 78%, var(--text)); border-color: var(--border2); transform: translateY(-1px); }
+.npill.active {
+  background: color-mix(in srgb, var(--seg, var(--acc)) 12%, transparent);
+  border-color: color-mix(in srgb, var(--seg, var(--acc)) 30%, transparent);
+  color: var(--seg, var(--acc));
+}
+.nav-spacer { flex: 1; }
+.kbd {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--muted);
+  border: 1px solid var(--border2);
+  border-radius: 5px;
+  padding: 3px 8px;
+  background: var(--surface2);
+  cursor: pointer;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.kbd:hover { color: var(--acc); border-color: var(--acc-border); }
+
+// Navbar tray — utility widgets (preview only; persist theme in admin settings).
+.nav-tray-wrap {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  position: relative;
+}
+.nav-tray-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 6px 2px 10px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface);
+  white-space: nowrap;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 46;
+  max-width: calc(100vw - 2 * var(--nav-gutter) - 48px);
+  overflow-x: auto;
+  overflow-y: hidden;
+  @include ui-scrollbar-hidden;
+}
+// Notification dropdown extends below the rail pill — allow hit-testing outside the bar.
+.nav-tray-bar:has(.nav-tray-notif-btn.is-open) {
+  overflow: visible;
+}
+.nav-tray-search {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--muted);
+  cursor: pointer;
+  line-height: 0;
+  flex-shrink: 0;
+  overflow: visible;
+  opacity: 0.88;
+  transition: color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.nav-tray-search .nav-ic {
+  width: 14px;
+  height: 14px;
+}
+.nav-tray-search:hover {
+  color: var(--acc);
+  opacity: 1;
+  border-color: var(--acc-border);
+  background: var(--acc-bg);
+  transform: scale(1.05);
+}
+.nav-tray-search-cell {
+  padding: 0;
+}
+
+// Notification bell + dropdown (admin, logged in)
+.nav-tray-notif-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+.nav-tray-notif-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  flex-shrink: 0;
+  opacity: 0.88;
+  transition: color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+}
+.nav-tray-notif-btn:hover,
+.nav-tray-notif-btn.is-open {
+  color: var(--acc);
+  opacity: 1;
+  border-color: var(--acc-border);
+  background: var(--acc-bg);
+}
+.nav-tray-notif-ic {
+  font-family: var(--mono);
+  font-size: 14px;
+  line-height: 1;
+}
+.nav-tray-notif-badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 100px;
+  background: var(--acc);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 14px;
+  text-align: center;
+  box-shadow: 0 0 0 1px var(--bg);
+}
+.nav-notif-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(340px, calc(100vw - 2 * var(--nav-gutter)));
+  max-height: min(420px, 70dvh);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--border2);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  z-index: 55;
+  overflow: hidden;
+  transform-origin: top right;
+  animation: nav-notif-panel-in 0.16s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@keyframes nav-notif-panel-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.nav-notif-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.nav-notif-tab {
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.12s ease;
+}
+.nav-notif-tab:hover { color: var(--text); }
+.nav-notif-tab.active { color: var(--acc); border-bottom-color: var(--acc); }
+.nav-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface2);
+}
+.nav-notif-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--faint);
+}
+.nav-notif-mark-all {
+  border: none;
+  background: transparent;
+  color: var(--acc);
+  font-family: var(--mono);
+  font-size: 10px;
+  cursor: pointer;
+  padding: 0;
+}
+.nav-notif-mark-all:hover { text-decoration: underline; }
+.nav-notif-list {
+  overflow-y: auto;
+  overflow-x: hidden;
+  @include ui-scrollbar;
+}
+.nav-notif-empty {
+  padding: 20px 14px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+}
+.nav-notif-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-bottom: 1px solid var(--border);
+  background: transparent;
+  transition: background 0.12s ease, opacity 0.2s ease, transform 0.2s ease;
+  // Room for the dismiss button, which sits absolutely over the top-right
+  // of the row rather than fighting the main button's own flex layout.
+  padding-right: 26px;
+}
+.nav-notif-item:last-child { border-bottom: none; }
+.nav-notif-item:hover { background: var(--surface2); }
+.nav-notif-item:hover .nav-notif-dismiss { opacity: 1; }
+.nav-notif-item.is-unread {
+  background: color-mix(in srgb, var(--acc-bg) 45%, transparent);
+}
+.nav-notif-item.is-unread:hover {
+  background: color-mix(in srgb, var(--acc-bg) 70%, transparent);
+}
+// Severity persists after the item is marked read — an unresolved failure
+// shouldn't fade to looking like routine history just because it's been
+// seen once. The unread accent tint (above) still layers on top for the
+// separate "is this new" signal. Kind-label color (below) carries the
+// severity signal instead of a border stripe.
+.nav-notif-item--error { background: color-mix(in srgb, var(--red) 5%, transparent); }
+.nav-notif-item--error:hover { background: color-mix(in srgb, var(--red) 9%, transparent); }
+.nav-notif-item.is-new { animation: nav-notif-item-in 0.32s cubic-bezier(0.34, 1.4, 0.64, 1); }
+@keyframes nav-notif-item-in {
+  from { opacity: 0; transform: translateX(10px); background: color-mix(in srgb, var(--acc-bg) 80%, transparent); }
+  to { opacity: 1; transform: none; }
+}
+.nav-notif-item.is-dismissing {
+  opacity: 0;
+  transform: translateX(16px);
+  pointer-events: none;
+}
+.nav-notif-item-main {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  min-width: 0;
+}
+.nav-notif-dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+.nav-notif-dismiss:hover { color: var(--text); background: var(--surface); }
+// Always visible on touch (no hover state to reveal it there).
+@media (hover: none) {
+  .nav-notif-dismiss { opacity: 0.6; }
+}
+.nav-notif-count {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+}
+.nav-notif-retry {
+  display: block;
+  margin: 0 12px 10px;
+  padding: 3px 9px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--red);
+  background: var(--red-bg);
+  border: 1px solid color-mix(in srgb, var(--red) 30%, transparent);
+  border-radius: 100px;
+  cursor: pointer;
+}
+.nav-notif-retry:hover:not(:disabled) { background: color-mix(in srgb, var(--red) 14%, transparent); }
+.nav-notif-retry:disabled { opacity: 0.6; cursor: default; }
+.nav-notif-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.nav-notif-kind {
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--faint);
+}
+.nav-notif-kind.is-unread { color: var(--acc); }
+// Severity wins over the plain unread accent for the kind label specifically —
+// "failed" should read red whether or not it's been seen yet.
+.nav-notif-item--error .nav-notif-kind { color: var(--red); }
+.nav-notif-item--success .nav-notif-kind { color: var(--green); }
+.nav-notif-time {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--faint);
+  flex-shrink: 0;
+}
+.nav-notif-item-title {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 2px;
+  color: var(--text);
+}
+.nav-notif-item-title-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nav-notif-item-body {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.45;
+  // The parent `.nav-notif-item-main` is a `<button>` — the UA stylesheet
+  // defaults buttons to `white-space: nowrap`, which inherits down here and
+  // silently defeats wrapping/line-clamp alike unless reset explicitly.
+  white-space: normal;
+  overflow-wrap: break-word;
+  // Clamp to 2 lines with an ellipsis rather than wrapping indefinitely — a
+  // long DB-error message shouldn't be able to blow the panel out tall.
+  // "Show more" (below) lifts the clamp per-item when it's worth reading in full.
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.nav-notif-item-body.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.nav-notif-expand {
+  display: inline-block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--acc);
+  cursor: pointer;
+}
+.nav-notif-expand:hover { text-decoration: underline; }
+
+.nav-tray-rail-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.nav-tray-rail-clock {
+  padding: 0;
+  min-width: 0;
+  line-height: 1;
+  align-self: center;
+}
+.nav-tray-rail-timer {
+  min-width: auto;
+  font-size: 10px;
+}
+.nav-tray-rail-pill {
+  padding: 1px 7px;
+  font-size: 9px;
+}
+.nav-tray-mode-btn-compact {
+  height: 22px;
+  padding: 0 8px;
+  font-size: 10px;
+}
+.nav-tray-theme-compact {
+  gap: 4px;
+}
+.nav-tray-theme-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1px solid var(--border2);
+  flex-shrink: 0;
+}
+.nav-tray-rail-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--faint);
+  letter-spacing: 0.06em;
+  text-transform: lowercase;
+}
+.nav-tray {
+  position: absolute;
+  right: calc(100% + 6px);
+  top: 50%;
+  z-index: 45;
+  display: flex;
+  max-width: calc(100vw - 2 * var(--nav-gutter) - 88px);
+  opacity: 0;
+  visibility: hidden;
+  overflow: hidden;
+  pointer-events: none;
+  transform: translateY(-50%) translateX(8px);
+  transition:
+    opacity 0.28s ease,
+    transform 0.36s cubic-bezier(0.4, 0, 0.2, 1),
+    visibility 0.36s ease;
+}
+.nav-tray.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(-50%) translateX(0);
+}
+.nav-tray-inner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: min(680px, calc(100vw - 2 * var(--nav-gutter) - 88px));
+  padding: 4px 10px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface);
+  white-space: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  @include ui-scrollbar-hidden;
+}
+.nav-tray-widget {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.nav-tray-widget.nav-tray-clock {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 7.25rem;
+  padding: 1px 6px 1px 2px;
+  line-height: 1.2;
+}
+.nav-clock-time {
+  display: block;
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+}
+.nav-clock-meta {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.nav-tray-clock-compact {
+  display: inline;
+  font-family: var(--mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  letter-spacing: 0.03em;
+  line-height: 1;
+  white-space: nowrap;
+}
+.nav-tray-theme {
+  flex-wrap: nowrap;
+}
+.nav-tray-label {
+  font-family: var(--mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--faint);
+  padding-right: 2px;
+}
+.nav-tray-themes,
+.nav-tray-accents {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.nav-tray-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--border2);
+  flex-shrink: 0;
+}
+// A widget that renders nothing (e.g. an empty status line) leaves its separator
+// orphaned; collapse doubled-up and edge separators so no "||" gap appears.
+.nav-tray-sep + .nav-tray-sep,
+.nav-tray-inner > .nav-tray-sep:first-child,
+.nav-tray-bar > .nav-tray-sep:first-child {
+  display: none;
+}
+.nav-tray-pipe {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  color: var(--faint);
+  line-height: 1;
+  user-select: none;
+  flex-shrink: 0;
+  opacity: 0.65;
+}
+.nav-tray-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 100px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.nav-tray-toggle:hover,
+.nav-tray-toggle[aria-expanded="true"] {
+  color: var(--acc);
+  border-color: var(--acc-border);
+  background: var(--acc-bg);
+}
+.nav-tray-chevron {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+  flex-shrink: 0;
+  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.nav-tray-chevron .nav-ic {
+  width: 15px;
+  height: 15px;
+}
+.nav-tray-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.nav-tray-empty {
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  letter-spacing: 0.04em;
+  padding: 2px 4px;
+}
+
+.nav-timer-display {
+  font-family: var(--mono);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  letter-spacing: 0.04em;
+  min-width: 2.6em;
+  text-align: center;
+}
+
+// One consistent line-icon size/style across all tray widgets.
+.nav-ic {
+  width: 13px;
+  height: 13px;
+  display: block;
+}
+
+.nav-tray-ic-btn {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+.nav-tray-ic-btn .nav-ic {
+  width: 11px;
+  height: 11px;
+}
+.nav-tray-ic-btn.nav-tray-reset:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.nav-tray-ic-btn.nav-tray-reset:disabled:hover {
+  color: var(--muted);
+  border-color: var(--border2);
+}
+
+.nav-tray-pill {
+  padding: 2px 8px;
+  font-size: 10px;
+  cursor: pointer;
+  border-color: var(--border2);
+  background: var(--surface2);
+}
+.nav-tray-pill:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+// Timers stay muted at rest; only the active (running) one takes the accent, so
+// the tray doesn't read as several always-on highlights.
+.nav-tray-pomodoro.is-running .nav-timer-display,
+.nav-tray-countdown.is-running .nav-timer-display { color: var(--acc); }
+
+.nav-tray-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 22px;
+  padding: 0 10px;
+  border-radius: 100px;
+  border: 1px solid var(--border2);
+  background: var(--surface2);
+  color: var(--muted);
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+}
+.nav-tray-mode-btn:hover {
+  color: var(--acc);
+  border-color: var(--acc-border);
+  background: var(--acc-bg);
+}
+.nav-tray-mode-ic {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+.nav-tray-mode-lbl {
+  text-transform: lowercase;
+  letter-spacing: 0.06em;
+}
+
+.navbar-admin-table { margin-top: 18px; }
+.navbar-order-btns {
+  display: flex;
+  gap: 4px;
+}
+

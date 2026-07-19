@@ -1,0 +1,559 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// ── tablet: tighten editor rails, keep auto-fit grids fluid ─────────────────
+@media (max-width: 1024px) {
+  .editor-shell { grid-template-columns: 1fr 280px; }
+  .editor-shell .file-tree { display: none; }
+  .article-layout { grid-template-columns: 160px 1fr; gap: 24px; }
+}
+
+// ── mobile: single column; panels stack and scroll naturally ─────────────────
+// Reader-sized screens: the pill row + widget tray move into the burger sheet. The
+// tray was wrapping onto a cramped second row; the pills overflowed the bar.
+// Scoped under `.nav` so specificity (not source order) decides the override.
+@media (max-width: 1024px) {
+  .nav .nav-links, .nav .nav-tray-wrap { display: none; }
+  // `margin-left: auto` + `flex: none` pin the burger to the right edge; a shrinkable
+  // logo keeps a long brand from crowding it on narrow phones.
+  .nav .mobile-nav { display: flex; align-items: center; flex: none; margin-left: auto; }
+  // The logo is a flex item: letting it shrink (min-width:0) collapsed it to zero
+  // width on narrow bars, making the home link untappable. Pin its intrinsic size —
+  // `.nav-spacer` already absorbs the slack.
+  .nav .logo { flex: 0 0 auto; }
+}
+
+@media (max-width: 760px) {
+  :root { --gutter: 24px; --nav-gutter: 20px; }
+
+  h1 { font-size: 24px; }
+  main.shell { padding: 0 var(--gutter); }
+  // Mobile nav lives entirely in the burger sheet — no wrapped second row.
+  .nav-inner { padding: 10px var(--nav-gutter); flex-wrap: nowrap; gap: 10px; overflow-x: visible; }
+  main.page { padding-block: 32px 44px; }
+  .footer-inner { padding-left: var(--gutter); padding-right: var(--gutter); }
+  .footer-news { flex-direction: column; align-items: stretch; }
+  // `.subscribe` sets `flex: 1 1 240px` for the desktop row. Once `.footer-news`
+  // becomes a column that basis lands on the *vertical* axis, giving the field and
+  // button a 240px-tall flex-basis. Size it by content instead.
+  .subscribe { flex: 0 0 auto; max-width: none; width: 100%; }
+  .footer-meta { flex-direction: column; align-items: flex-start; }
+
+  .page-header { flex-direction: column; align-items: flex-start; }
+  .ph-title { font-size: 20px; }
+  .admin-head { flex-wrap: wrap; }
+
+  .post-row { flex-direction: column; gap: 6px; }
+  .post-row .date { width: auto; padding-top: 0; }
+
+  .hpr-content { flex-direction: column; align-items: flex-start; gap: 10px; }
+  .hpr-link { white-space: normal; }
+
+  .art-prevnext { flex-direction: column; }
+  .prevnext { grid-template-columns: 1fr; }
+
+  .about-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
+  .about-sidebar { border-right: none; border-bottom: 1px solid var(--border); }
+  .about-body { overflow: visible; }
+  .about-right { max-width: none; }
+  .hero { max-width: none; }
+  .article-layout { grid-template-columns: 1fr; }
+  .toc { display: none; }
+  .phase-header { grid-template-columns: 40px 1fr; }
+  .editor-layout { grid-template-columns: 1fr; }
+  .editor-side { position: static; }
+  .wri-shell { height: auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
+  .wri-shell,
+  .projects-shell { --list-gutter: var(--gutter); }
+  .post-col { overflow: visible; min-height: calc(100dvh - var(--nav-h)); }
+  .post-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
+  .toc-col { display: none; }
+  .article-col { overflow: visible; }
+  .now-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
+  .now-toc { display: none; }
+  .now-body { overflow: visible; padding: 20px var(--gutter) 40px; }
+  .uses-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
+  .uses-body { overflow: visible; padding: 20px var(--gutter) 40px; }
+  .uses-item { flex-direction: column; gap: 4px; }
+  .ui-name { width: auto; }
+  .ui-tag { margin-left: 0; }
+  .projects-shell { height: auto; overflow: visible; }
+  .rail-toggle { display: none; } // collapse is a desktop affordance
+  .stat-cards { --grid-min: 120px; }
+  .ts-admin-shell,
+  .ts-admin-shell.ts-collapsed { grid-template-columns: 1fr; height: auto; overflow: visible; }
+  .ts-admin-nav { display: none; }
+  .ts-admin-mobile-nav { display: flex; }
+  .ts-main { overflow: visible; padding: 20px var(--gutter) 40px; }
+
+  .portfolio-hero { padding: 28px 0 24px; }
+  .portfolio-section { margin-bottom: 36px; }
+  .portfolio-title { font-size: 22px; }
+  .edit-fab, .reading-dial-wrap { right: var(--gutter); bottom: 16px; }
+
+  .cmdk-overlay { padding: 12vh 16px 16px; }
+  .cmdk-modal { max-width: none; }
+
+  // Panel pages stack on small screens but still fill the viewport below the nav.
+  .editor-fullbleed,
+  .panel-fullbleed { height: auto; max-height: none; flex: 1 1 auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
+  .editor-shell { display: flex; flex-direction: column; height: auto; overflow: visible; }
+  .editor-shell .file-tree { display: none; }
+  // The status bar is a single nowrap flex row on desktop; on a phone its pills and
+  // panel toggles ran off the right edge. Let it wrap, and drop the spacer that only
+  // makes sense while everything is on one line.
+  .editor-status-bar { flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; }
+  .editor-status-bar .esb-spacer { display: none; }
+  .editor-shell .editor-main { min-height: 60dvh; }
+  .editor-shell .editor-content-area.split { flex-direction: column; }
+  .editor-preview-pane { border-left: none; border-top: 1px solid var(--border); }
+  .ed-sidebar { border-left: none; border-top: 1px solid var(--border); }
+}
+
+/* ── Admin analytics (Datadog-style dashboard) ──────────────────────────────── */
+.dd-loading, .dd-error, .dd-empty { font-family: var(--mono); font-size: 12px; color: var(--faint); padding: 24px 4px; }
+.dd-error { color: var(--warn); }
+.dd-empty { padding: 18px 12px; }
+
+.dd-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.dd-tag { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); display: flex; gap: 4px; }
+.dd-tag b { color: var(--muted); font-weight: 400; }
+.dd-spacer { flex: 1; }
+.dd-live { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--green); padding: 5px 10px; border: 1px solid rgba(52,211,153,.25); background: var(--green-bg); border-radius: 4px; }
+.dd-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 0 rgba(52,211,153,.5); animation: dd-pulse 1.8s infinite; }
+@keyframes dd-pulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.45); } 70% { box-shadow: 0 0 0 6px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+.dd-btn { font-family: var(--mono); font-size: 11px; padding: 5px 12px; border-radius: 4px; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); cursor: pointer; }
+.dd-btn:hover { border-color: var(--acc-border); color: var(--acc); }
+.dd-btn.dd-primary { background: var(--acc); border-color: var(--acc); color: #04130f; font-weight: 500; }
+.dd-btn.dd-primary:hover { color: #04130f; opacity: .9; }
+
+.dd-window-bar { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; }
+.dd-window-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.dd-window-icon { color: var(--acc); font-size: 12px; }
+.dd-window-label { font-family: var(--mono); font-size: 12.5px; color: var(--text); font-weight: 500; }
+.dd-window-days { font-family: var(--mono); font-size: 10px; color: var(--faint); padding: 2px 7px; border: 1px solid var(--border2); border-radius: 100px; }
+.dd-window-compare { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.dd-compare-select { font-family: var(--mono); font-size: 11px; padding: 5px 8px; border-radius: 4px; border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); cursor: pointer; }
+.dd-time-group { display: flex; }
+.dd-time-btn { font-family: var(--mono); font-size: 11px; padding: 5px 10px; border: 1px solid var(--border); border-left: none; background: var(--surface2); color: var(--muted); cursor: pointer; }
+.dd-time-btn:first-child { border-radius: 4px 0 0 4px; border-left: 1px solid var(--border); }
+.dd-time-btn:last-child { border-radius: 0 4px 4px 0; }
+.dd-time-btn.dd-sel { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); position: relative; z-index: 1; }
+.dd-custom-wrap { position: relative; }
+.dd-time-btn-custom { border-radius: 0 4px 4px 0; }
+.dd-custom-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 20; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 12px; box-shadow: 0 8px 24px rgba(0,0,0,.35); width: 200px; }
+.dd-date-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.dd-date-row label { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.dd-date-row input[type="date"] { font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 4px; padding: 3px 6px; color: var(--text); }
+.dd-custom-actions { display: flex; justify-content: flex-end; gap: 6px; margin-top: 10px; }
+
+.dd-status-strip { display: flex; align-items: center; gap: 14px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; flex-wrap: wrap; }
+.dd-status-item { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.dd-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.dd-status-dot.warn { background: var(--warn); }
+.dd-status-divider { width: 1px; height: 14px; background: var(--border); }
+.dd-status-time { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+
+.dd-subtabs { display: flex; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.dd-subtab { font-family: var(--mono); font-size: 12px; padding: 8px 2px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--faint); cursor: pointer; }
+.dd-subtab:hover { color: var(--muted); }
+.dd-subtab.dd-subtab-active { color: var(--acc); border-bottom-color: var(--acc); }
+
+.dd-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.dd-grid-31 { display: grid; grid-template-columns: 3fr 1fr; gap: 10px; margin-bottom: 10px; align-items: stretch; }
+.dd-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+
+.dd-w { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; margin-bottom: 10px; }
+.dd-grid-4 .dd-w, .dd-grid-31 .dd-w, .dd-grid-2 .dd-w { margin-bottom: 0; }
+.dd-w-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px 7px; }
+.dd-w-title { font-size: 11px; color: var(--text); font-weight: 500; flex: 1; letter-spacing: .01em; }
+.dd-w-menu { color: var(--faint); font-size: 13px; cursor: pointer; line-height: 1; }
+.dd-w-menu:hover { color: var(--muted); }
+.dd-w-query { font-family: var(--mono); font-size: 9.5px; color: var(--faint); padding: 0 12px 9px; border-bottom: 1px solid var(--border); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-w-body { padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+.dd-bignum { font-family: var(--mono); font-size: 27px; font-weight: 500; color: var(--text); line-height: 1; }
+.dd-bignum-unit { font-size: 13px; color: var(--faint); font-weight: 400; }
+.dd-bignum.acc { color: var(--acc); } .dd-bignum.blue { color: var(--blue); }
+.dd-bignum.warn { color: var(--warn); } .dd-bignum.green { color: var(--green); }
+.dd-bignum-delta { font-family: var(--mono); font-size: 10px; margin-top: 5px; }
+.dd-bignum-delta.up { color: var(--green); } .dd-bignum-delta.down { color: var(--red); }
+.dd-spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-top: 10px; }
+.dd-spark div { flex: 1; background: var(--acc-border); border-radius: 1px 1px 0 0; }
+.dd-spark.blue div { background: rgba(96,165,250,.35); }
+.dd-spark.warn div { background: rgba(245,158,11,.4); }
+.dd-spark.green div { background: rgba(52,211,153,.35); }
+
+// Bars and gridlines must measure against the same box, or the tallest bar overshoots
+// the top line. `--dd-axis-h` is the x-axis strip both of them subtract: the label's
+// own height plus the gap above it.
+.dd-stack-chart { display: flex; align-items: flex-end; gap: 5px; height: 150px; width: 100%; }
+.dd-stack-col-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; min-width: 0; }
+.dd-stack-plot { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
+.dd-stack-col {
+  width: 100%; max-width: 26px; display: flex; flex-direction: column-reverse;
+  border-radius: 2px 2px 0 0; overflow: hidden; cursor: pointer;
+  // Rise from the baseline, swept left-to-right. The stagger is capped so a 90-day
+  // range doesn't take a second and a half to finish drawing.
+  transform-origin: bottom;
+  animation: bar-rise var(--dur-3) var(--ease-out) both;
+  animation-delay: min(calc(var(--i, 0) * 14ms), 320ms);
+}
+.dd-stack-col:hover { filter: brightness(1.12); }
+@keyframes bar-rise { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.dd-stack-seg { width: 100%; }
+.dd-stack-seg.s2xx { background: var(--green); }
+.dd-stack-seg.s3xx { background: var(--blue); }
+.dd-stack-seg.s4xx { background: var(--warn); }
+.dd-stack-seg.s5xx { background: var(--red); }
+.dd-stack-label { flex: 0 0 auto; height: 12px; line-height: 12px; margin-top: 6px; font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; overflow: hidden; max-width: 100%; }
+.dd-leg { display: flex; gap: 14px; padding: 10px 0 0; flex-wrap: wrap; }
+.dd-leg-item { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.dd-leg-dot { width: 7px; height: 7px; border-radius: 2px; }
+
+.dd-toplist { width: 100%; }
+.dd-top-row { display: flex; align-items: center; gap: 8px; padding: 7px 0; }
+.dd-top-rank { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 13px; flex-shrink: 0; }
+.dd-top-label { font-family: var(--mono); font-size: 10.5px; color: var(--text); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-top-bar-wrap { width: 54px; height: 5px; background: var(--surface2); border-radius: 100px; overflow: hidden; flex-shrink: 0; }
+.dd-top-bar-fill { height: 100%; background: var(--blue); border-radius: 100px; }
+.dd-top-val { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 44px; text-align: right; flex-shrink: 0; }
+
+.dd-heatmap-wrap { width: 100%; }
+// The grid shades but never states; the summary answers "when is it busy?" directly.
+.dd-heat-summary { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 10px; }
+.dd-heat-stat { font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.dd-heat-stat b { color: var(--acc); font-weight: 500; }
+.dd-heat-stat.dim { color: var(--faint); }
+.dd-heat-stat.dim b { color: var(--muted); }
+.dd-heat-cell.is-peak { outline: 1px solid var(--text); outline-offset: 1px; }
+.dd-heatmap { display: flex; flex-direction: column; gap: 3px; }
+.dd-heat-row { display: flex; align-items: center; gap: 4px; }
+.dd-heat-daylabel { font-family: var(--mono); font-size: 9px; color: var(--faint); width: 26px; flex-shrink: 0; }
+.dd-heat-cells { display: flex; gap: 3px; flex: 1; }
+.dd-heat-cell {
+  flex: 1; aspect-ratio: 1; border-radius: 2px; background: var(--surface2);
+  transition: transform var(--dur-1) var(--ease-out);
+}
+.dd-heat-cells .dd-heat-cell:hover { transform: scale(1.35); position: relative; z-index: 1; }
+.dd-heat-cell.l0 { background: var(--surface2); }
+.dd-heat-cell.l1 { background: rgba(0,212,164,0.18); }
+.dd-heat-cell.l2 { background: rgba(0,212,164,0.4); }
+.dd-heat-cell.l3 { background: rgba(0,212,164,0.68); }
+.dd-heat-cell.l4 { background: var(--acc); }
+.dd-heat-hourlabels { display: flex; gap: 3px; padding-left: 30px; margin-top: 5px; }
+.dd-heat-hourlabels span { flex: 1; font-family: var(--mono); font-size: 8px; color: var(--faint); text-align: center; }
+.dd-heat-legend { display: flex; align-items: center; gap: 4px; margin-top: 9px; justify-content: flex-end; padding-right: 2px; }
+.dd-heat-legend-lab { font-family: var(--mono); font-size: 9px; color: var(--faint); margin: 0 3px; }
+.dd-heat-legend-cell { width: 9px; height: 9px; border-radius: 2px; aspect-ratio: auto; flex: none; }
+
+.dd-content-table { width: 100%; }
+.dd-content-head { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+.dd-content-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.dd-content-row:last-child { border-bottom: none; }
+.dd-content-rank { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 16px; flex-shrink: 0; }
+.dd-content-info { flex: 1; min-width: 0; }
+.dd-content-title { font-size: 12px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-content-path { font-family: var(--mono); font-size: 10px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-content-views { font-family: var(--mono); font-size: 11.5px; color: var(--text); text-align: right; width: 56px; flex-shrink: 0; }
+.dd-content-time { font-family: var(--mono); font-size: 11px; color: var(--muted); text-align: right; width: 56px; flex-shrink: 0; }
+.dd-content-trend { font-family: var(--mono); font-size: 10px; min-width: 60px; text-align: right; flex-shrink: 0; white-space: nowrap; }
+.dd-content-trend.up { color: var(--green); } .dd-content-trend.down { color: var(--red); }
+
+.dd-log-filter-row { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.dd-log-search { flex: 0 0 240px; font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 4px; padding: 5px 8px; color: var(--text); }
+.dd-log-search::placeholder { color: var(--faint); }
+.dd-log-chip { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 100px; border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); cursor: pointer; }
+.dd-log-chip.sel { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+.dd-log-head { display: flex; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
+.dd-log-row { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); align-items: center; font-family: var(--mono); font-size: 11px; }
+.dd-log-row:last-child { border-bottom: none; }
+.dd-log-row:hover { background: var(--surface2); }
+.dd-log-time, .dd-c-time { color: var(--faint); width: 62px; flex-shrink: 0; }
+.dd-log-method, .dd-c-method { width: 40px; flex-shrink: 0; font-weight: 500; }
+.dd-log-method.get { color: var(--blue); } .dd-log-method.post { color: var(--purple); }
+.dd-log-path, .dd-c-path { flex: 1; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.dd-log-status, .dd-c-status { width: 40px; flex-shrink: 0; text-align: center; }
+.dd-log-status { border-radius: 3px; font-size: 10px; padding: 1px 0; }
+.dd-log-status.s2 { background: var(--green-bg); color: var(--green); }
+.dd-log-status.s3 { background: var(--blue-bg); color: var(--blue); }
+.dd-log-status.s4 { background: var(--warn-bg); color: var(--warn); }
+.dd-log-status.s5 { background: var(--red-bg); color: var(--red); }
+.dd-log-latency, .dd-c-latency { width: 52px; flex-shrink: 0; text-align: right; color: var(--muted); }
+.dd-log-ip, .dd-c-ip { width: 96px; flex-shrink: 0; text-align: right; color: var(--faint); }
+
+@media (max-width: 900px) {
+  .dd-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .dd-grid-31, .dd-grid-2 { grid-template-columns: 1fr; }
+}
+
+/* ── Analytics Phase 4: widget grid, drag, menus, catalog, zoom ─────────────── */
+.dd-widget-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 10px; align-items: start; }
+.dd-widget-grid .dd-w { margin-bottom: 0; }
+.dd-w-drag { cursor: grab; user-select: none; }
+.dd-w-drag:active { cursor: grabbing; }
+.dd-w-grip { color: var(--faint); font-size: 11px; line-height: 1; letter-spacing: -1px; }
+.dd-w-head .dd-w-menu { position: relative; }
+.dd-w-menu-pop { position: absolute; top: 100%; right: 0; margin-top: 4px; background: var(--surface); border: 1px solid var(--border2); border-radius: 4px; padding: 4px; font-family: var(--mono); font-size: 10.5px; white-space: nowrap; z-index: 30; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+.dd-w-menu-item { padding: 5px 9px; border-radius: 3px; cursor: pointer; color: var(--red); }
+.dd-w-menu-item:hover { background: var(--red-bg); }
+
+.dd-addw-wrap { position: relative; }
+.dd-addw-pop { position: absolute; top: calc(100% + 6px); right: 0; z-index: 25; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 10px; box-shadow: 0 8px 24px rgba(0,0,0,.35); width: 260px; }
+.dd-addw-head { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; padding: 2px 4px 8px; }
+.dd-addw-empty { font-family: var(--mono); font-size: 10.5px; color: var(--faint); padding: 6px 4px; }
+.dd-addw-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 7px 4px; border-top: 1px solid var(--border); }
+.dd-addw-name { font-size: 12px; color: var(--text); }
+.dd-addw-sub { font-family: var(--mono); font-size: 9.5px; color: var(--faint); margin-top: 2px; text-transform: capitalize; }
+.dd-addw-btn { font-family: var(--mono); font-size: 10px; padding: 4px 9px; border-radius: 4px; border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); cursor: pointer; flex-shrink: 0; }
+.dd-addw-btn:hover { background: var(--acc); color: #04130f; }
+.dd-addw-reset { font-family: var(--mono); font-size: 10px; color: var(--faint); padding: 8px 4px 2px; margin-top: 6px; border-top: 1px solid var(--border); cursor: pointer; }
+.dd-addw-reset:hover { color: var(--muted); }
+
+// `--dd-axis-h` is the x-axis strip (label height + its gap). The bars' plot area, the
+// gridlines and the drag overlay all subtract it, so `bottom: 100%` is exactly the top
+// of the tallest bar rather than 18px above it. `--dd-axis-w` is the y-axis gutter the
+// tick values live in, kept outside the plot so they never overlap a column.
+// Gutter fits the widest label compactNumber emits (e.g. "112.5k") at 9.5px mono.
+.dd-chart-zoom-wrap { --dd-axis-h: 18px; --dd-axis-w: 44px; padding-left: var(--dd-axis-w); cursor: crosshair; user-select: none; width: 100%; }
+// Drag-to-zoom maps columns against this box, so it must span exactly the bars.
+.dd-chart-body { position: relative; width: 100%; height: 100%; }
+.dd-drag-overlay { position: absolute; top: 0; bottom: var(--dd-axis-h); background: rgba(0,212,164,0.12); border-left: 1px solid var(--acc); border-right: 1px solid var(--acc); pointer-events: none; }
+.dd-chart-grid { position: absolute; inset: 0 0 var(--dd-axis-h) 0; pointer-events: none; }
+.dd-grid-line { position: absolute; left: 0; right: 0; z-index: 0; border-top: 1px dashed color-mix(in srgb, var(--border2) 70%, transparent); }
+// Sits in the gutter to the left of the plot, vertically centred on its own line.
+.dd-grid-tick {
+  position: absolute; right: calc(100% + 6px); top: -1px; transform: translateY(-50%);
+  font-family: var(--mono); font-size: 9.5px; color: var(--faint);
+  white-space: nowrap; line-height: 1;
+}
+.dd-chart-zoom-wrap .dd-stack-chart { position: relative; z-index: 1; }
+.dd-zoom-chip { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10px; color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border); border-radius: 100px; padding: 3px 6px 3px 9px; }
+.dd-zoom-chip-x { cursor: pointer; opacity: .75; }
+.dd-zoom-chip-x:hover { opacity: 1; }
+.dd-ref-badge { width: 16px; height: 16px; border-radius: 3px; background: var(--surface2); border: 1px solid var(--border2); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 9px; color: var(--faint); font-family: var(--mono); }
+.dd-status-footer { margin-top: 4px; }
+
+@media (max-width: 900px) {
+  .dd-widget-grid { grid-template-columns: 1fr; }
+  .dd-widget-grid .dd-w { grid-column: span 1 !important; }
+}
+
+/* ── Analytics: react-grid-layout theming (drag/resize/animate) ─────────────── */
+.dd-rgl { position: relative; margin-bottom: 10px; }
+.dd-rgl .dd-w { overflow: visible; height: 100%; }
+.dd-rgl .dd-w.dd-menu-open { z-index: 50; }
+.dd-w-body-scroll { overflow: auto; }
+.dd-w-body-scroll::-webkit-scrollbar { width: 8px; height: 8px; }
+.dd-w-body-scroll::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 8px; }
+
+.react-grid-item.react-grid-placeholder {
+  background: var(--acc) !important;
+  opacity: 0.14;
+  border-radius: var(--radius);
+  transition-duration: 100ms;
+}
+.react-grid-item.react-draggable-dragging {
+  z-index: 40;
+  box-shadow: 0 12px 30px rgba(0,0,0,.4);
+  cursor: grabbing;
+}
+.react-grid-item.resizing { z-index: 40; opacity: 0.96; }
+
+/* Clean themed resize handle (bottom-right) instead of the default png */
+.react-resizable-handle { background: none !important; padding: 0; }
+.react-resizable-handle::after {
+  content: ""; position: absolute; right: 5px; bottom: 5px;
+  width: 8px; height: 8px;
+  border-right: 2px solid var(--border2); border-bottom: 2px solid var(--border2);
+  border-bottom-right-radius: 2px; transition: border-color .15s ease;
+}
+.dd-w:hover .react-resizable-handle::after { border-color: var(--muted); }
+.react-resizable-handle-se { cursor: se-resize; }
+
+/* ── Analytics: widgets fit their tile (iOS-style discrete sizes) ───────────── */
+/* Sizes are chosen per-widget to fit content; anything taller than its tile
+   scrolls (data widgets) rather than overflowing under the header. */
+.dd-rgl .dd-w-body { justify-content: flex-start; overflow: auto; }
+
+/* Status chart scales to the widget height instead of a fixed 150px */
+.dd-rgl .dd-chart-zoom-wrap { flex: 1; display: flex; min-height: 0; }
+.dd-rgl .dd-chart-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.dd-rgl .dd-stack-chart { flex: 1; height: auto; min-height: 0; }
+
+/* Top-lists keep natural row height but center as a block, so a widget sized a
+   touch taller than its rows reads as intentional padding, not a dead gap. */
+.dd-rgl .dd-toplist { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+
+/* Heatmap fills the whole body: cells stretch rather than staying square */
+.dd-rgl .dd-heatmap-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.dd-rgl .dd-heatmap { flex: 1; min-height: 0; }
+.dd-rgl .dd-heat-row { flex: 1; min-height: 0; align-items: stretch; }
+.dd-rgl .dd-heat-daylabel { align-self: center; }
+.dd-rgl .dd-heat-cells { align-items: stretch; }
+.dd-rgl .dd-heat-cell { aspect-ratio: auto; height: auto; min-height: 0; }
+.dd-rgl .dd-heat-hourlabels, .dd-rgl .dd-heat-legend { flex: 0 0 auto; }
+.dd-rgl .dd-heat-legend-cell { height: 9px; aspect-ratio: auto; min-height: 0; }
+
+/* New vs Returning — a proper summary widget instead of two lonely bars */
+.dd-nr { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.dd-nr-empty { align-items: center; justify-content: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+// Wraps to one metric per line when the widget is at its "Small" (1-column) size.
+.dd-nr-heads { display: flex; flex-wrap: wrap; gap: 10px 28px; }
+.dd-nr-rate .dd-nr-num { color: var(--acc); }
+.dd-nr-total { display: flex; align-items: baseline; gap: 8px; }
+.dd-nr-num { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--text); line-height: 1; }
+.dd-nr-lab { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.dd-nr-bar { display: flex; height: 12px; border-radius: 100px; overflow: hidden; background: var(--surface2); }
+// Segments sweep out from the left on mount, and ease between widths when the range changes.
+.dd-nr-seg { animation: nr-fill var(--dur-3) var(--ease-out) both; transition: width var(--dur-3) var(--ease-out); }
+.dd-nr-seg.new { background: var(--blue); }
+.dd-nr-seg.ret { background: var(--acc); animation-delay: 90ms; }
+@keyframes nr-fill { from { transform: scaleX(0); transform-origin: left; } to { transform: scaleX(1); transform-origin: left; } }
+.dd-nr-legend { display: flex; flex-direction: column; gap: 9px; }
+.dd-nr-leg { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11.5px; color: var(--muted); }
+.dd-nr-leg b { color: var(--text); font-weight: 500; }
+.dd-nr-dot { width: 9px; height: 9px; border-radius: 2px; flex: none; }
+.dd-nr-dot.new { background: var(--blue); }
+.dd-nr-dot.ret { background: var(--acc); }
+.dd-nr-cnt { margin-left: auto; color: var(--faint); }
+
+/* Widget ⋯ menu: size picker (iOS-style) + remove */
+.dd-w-menu-label { font-family: var(--mono); font-size: 8.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; padding: 3px 6px 4px; }
+.dd-w-sizes { display: flex; gap: 4px; padding: 0 4px 6px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.dd-w-size { font-family: var(--mono); font-size: 10px; padding: 4px 9px; border-radius: 4px; border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); cursor: pointer; }
+.dd-w-size:hover { border-color: var(--acc-border); color: var(--acc); }
+.dd-w-size.sel { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
+/* Thin, unobtrusive scrollbar for data widgets that overflow their tile */
+.dd-rgl .dd-w-body::-webkit-scrollbar { width: 7px; height: 7px; }
+.dd-rgl .dd-w-body::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 8px; }
+.dd-rgl .dd-w-body::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Analytics: list widget bar polish ─────────────────────────────────────── */
+.dd-top-bar-wrap { height: 6px; }
+.dd-top-val { width: 40px; }
+
+/* ── Analytics: donut (pie) charts with hover (text in centre, no legend) ───── */
+// Donut + linked legend: the legend occupies the width a lone donut wasted, and
+// wraps below the chart when the widget is resized narrow.
+.dd-donut-wrap { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 0; flex-wrap: wrap; }
+.dd-donut { flex: 0 1 auto; width: min(160px, 100%); max-height: 100%; aspect-ratio: 1; }
+.dd-donut svg { width: 100%; height: 100%; display: block; }
+// Capped so the % / count sit near their label instead of drifting to the far edge.
+.dd-donut-legend { flex: 1 1 150px; min-width: 0; max-width: 260px; max-height: 100%; overflow-y: auto; @include ui-scrollbar-hidden; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
+.dd-dl-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; cursor: pointer; transition: background var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out); }
+.dd-dl-row.active { background: var(--surface2); }
+.dd-dl-row.dim { opacity: 0.45; }
+.dd-dl-dot { width: 8px; height: 8px; border-radius: 2px; }
+.dd-dl-label { font-size: 11.5px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dd-dl-pct { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.dd-dl-val { font-family: var(--mono); font-size: 10px; color: var(--faint); min-width: 34px; text-align: right; }
+.dd-donut-num { fill: var(--text); font-family: var(--mono); font-size: 18px; font-weight: 600; text-anchor: middle; }
+.dd-donut-lab { fill: var(--faint); font-family: var(--mono); font-size: 7.5px; letter-spacing: .04em; text-anchor: middle; }
+
+/* pie ⇄ list view toggle in the widget header */
+.dd-view-toggle { display: inline-flex; border: 1px solid var(--border2); border-radius: 5px; overflow: hidden; margin-right: 2px; }
+.dd-view-toggle button { font-family: var(--mono); font-size: 9px; padding: 2px 6px; background: var(--surface2); color: var(--faint); border: none; cursor: pointer; }
+.dd-view-toggle button.sel { background: var(--acc-bg); color: var(--acc); }
+.dd-view-toggle button:hover { color: var(--muted); }
+
+/* ── Editor: inline link + tag/series suggestions ──────────────────────────── */
+.mf-link { background: none; border: none; padding: 0; font: inherit; color: var(--acc); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
+.mf-link:hover { opacity: 0.85; }
+.tag-suggest { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.tag-suggest-chip { font-family: var(--mono); font-size: 10px; padding: 3px 7px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); color: var(--faint); cursor: pointer; }
+.tag-suggest-chip:hover { border-color: var(--acc-border); color: var(--acc); }
+
+/* ── Admin: series management overview ─────────────────────────────────────── */
+.series-mod-list { display: flex; flex-direction: column; gap: 10px; }
+// Accent bar: teal when the series is contiguous, amber when it has gaps/dupes.
+.series-mod { border: 1px solid var(--border); border-left: 3px solid var(--teal); border-radius: var(--radius); background: var(--surface); overflow: hidden; transition: border-color .14s var(--ease-out), background .14s var(--ease-out), transform .14s var(--ease-out), box-shadow .14s var(--ease-out); }
+.series-mod:hover { background: var(--surface2); transform: translateY(-1px); box-shadow: 0 6px 18px rgba(0,0,0,.16); }
+.series-mod.has-issue { border-left-color: var(--warn); }
+.series-mod-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.series-mod-name { font-size: 13px; color: var(--text); font-weight: 500; }
+.series-mod-count { font-family: var(--mono); font-size: 10px; color: var(--faint); padding: 2px 7px; border: 1px solid var(--border2); border-radius: 100px; }
+.series-mod-spacer { flex: 1; }
+.series-mod-warn { font-family: var(--mono); font-size: 10px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: 100px; padding: 2px 8px; }
+.series-mod-ok { font-family: var(--mono); font-size: 10px; color: var(--teal); border: 1px solid color-mix(in srgb, var(--teal) 28%, transparent); border-radius: 100px; padding: 2px 8px; }
+.series-mod-parts { display: flex; flex-direction: column; }
+.series-mod-part { display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-bottom: 1px solid var(--border); cursor: grab; user-select: none; touch-action: none; }
+.series-mod-part:last-child { border-bottom: none; }
+.series-mod-part:hover { background: var(--surface2); }
+.series-mod-part.dragging { opacity: 0.4; }
+.series-mod-part-overlay { border: 1px solid var(--acc-border); border-radius: var(--radius); background: var(--surface); box-shadow: 0 10px 26px -8px rgba(0,0,0,.4); cursor: grabbing; }
+.series-mod-num { font-family: var(--mono); font-size: 11px; color: var(--faint); width: 20px; flex: none; text-align: right; }
+.series-mod-title { flex: 1; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.series-mod-part:hover .series-mod-title { color: var(--acc); }
+.series-mod-status { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 100px; text-transform: uppercase; letter-spacing: .05em; flex: none; }
+.series-mod-status.s-published { background: var(--green-bg); color: var(--green); }
+.series-mod-status.s-draft { background: var(--surface2); color: var(--faint); }
+.series-mod-status.s-scheduled { background: var(--blue-bg); color: var(--blue); }
+// Separate edit link inside a now-draggable row — stopPropagation on
+// pointerdown keeps it from starting a drag, so it navigates like a normal link.
+.series-mod-edit { font-family: var(--mono); font-size: 10px; color: var(--faint); text-decoration: none; border: 1px solid var(--border2); border-radius: 100px; padding: 2px 8px; flex: none; cursor: pointer; }
+.series-mod-edit:hover { color: var(--acc); border-color: var(--acc-border); }
+.series-mod-empty { padding: 14px; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+// Dashed highlight while a drag hovers over this column, including empty ones.
+.series-mod-drop-zone { border-color: var(--acc-border); box-shadow: 0 0 0 1px var(--acc-border) inset; }
+.series-mod-error { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; }
+
+/* ── Admin: wiki book tree management ──────────────────────────────────────── */
+// Separate family from .series-mod-* (not an extension of it) — depth needs
+// per-node indent, which the flat series list never needed.
+.wiki-mod-list { display: flex; flex-direction: column; gap: 10px; }
+.wiki-mod { border: 1px solid var(--border); border-left: 3px solid var(--acc); border-radius: var(--radius); background: var(--surface); overflow: hidden; }
+.wiki-mod-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.wiki-mod-name { font-size: 13px; color: var(--text); font-weight: 500; }
+.wiki-mod-count { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.wiki-mod-tree { display: flex; flex-direction: column; padding: 4px 0; }
+.wiki-mod-node { display: flex; flex-direction: column; }
+.wiki-mod-children { display: flex; flex-direction: column; }
+.wiki-mod-row { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px calc(14px + var(--depth, 0) * 22px); border-bottom: 1px solid var(--border); }
+.wiki-mod-node:last-child > .wiki-mod-row { border-bottom: none; }
+.wiki-mod-row:hover { background: var(--surface2); }
+.wiki-mod-title { flex: 1; font-size: 12.5px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wiki-mod-status { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 100px; text-transform: uppercase; letter-spacing: .05em; flex: none; }
+.wiki-mod-status.s-published { background: var(--green-bg); color: var(--green); }
+.wiki-mod-status.s-draft { background: var(--surface2); color: var(--faint); }
+.wiki-mod-status.s-scheduled { background: var(--blue-bg); color: var(--blue); }
+.wiki-mod-spacer { flex: 1; }
+.wiki-mod-controls { display: flex; align-items: center; gap: 4px; flex: none; }
+.wiki-mod-btn { font-family: var(--mono); font-size: 11px; color: var(--faint); background: none; border: 1px solid var(--border2); border-radius: var(--radius); width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.wiki-mod-btn:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
+.wiki-mod-btn:disabled { opacity: 0.3; cursor: default; }
+.wiki-mod-edit { font-family: var(--mono); font-size: 10px; color: var(--faint); text-decoration: none; border: 1px solid var(--border2); border-radius: 100px; padding: 2px 8px; flex: none; margin-left: 4px; }
+.wiki-mod-edit:hover { color: var(--acc); border-color: var(--acc-border); }
+.wiki-mod-empty { padding: 14px; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+
+/* ── Floating like ─────────────────────────────────────────────────────────── */
+/* Bottom-left FAB (the reading dial owns bottom-right). Heart fills + bursts on like. */
+.like-fab-wrap { position: fixed; bottom: 24px; left: var(--gutter); z-index: 30; }
+.like-fab {
+  position: relative; display: inline-flex; align-items: center; gap: 8px;
+  height: 44px; padding: 0 16px; border-radius: 999px;
+  color: var(--muted); cursor: pointer;
+  @include liquid-glass(var(--surface), 82%);
+  transition: color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out),
+              background var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring);
+}
+.like-fab:hover { color: var(--acc); border-color: var(--acc-border); background: var(--surface2); transform: translateY(-1px); }
+.like-fab.liked { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
+.like-fab svg { display: block; }
+.like-fab.liked > svg path { animation: like-pop .28s cubic-bezier(0.34, 1.56, 0.64, 1); }
+.like-fab-count { font-family: var(--mono); font-size: 13px; min-width: 8px; }
+@keyframes like-pop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
+
+/* Heart-burst: six little hearts fan out and fade on each new like. */
+.like-burst { position: absolute; inset: 0; display: block; pointer-events: none; color: var(--acc); }
+.like-burst svg { position: absolute; top: 10px; left: 14px; width: 14px; height: 14px; opacity: 0; transform-origin: center; animation: heart-burst .7s ease-out forwards; }
+@keyframes heart-burst {
+  0%   { opacity: 1; transform: rotate(calc(var(--i) * 60deg)) translateY(0) scale(.4); }
+  70%  { opacity: 1; }
+  100% { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-34px) scale(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .like-fab.liked > svg path, .like-burst svg { animation: none; }
+  .like-burst { display: none; }
+}
+
