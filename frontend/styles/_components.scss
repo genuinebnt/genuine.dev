@@ -234,8 +234,8 @@ article h1 { margin-bottom: 12px; }
 .prose hr { border: none; border-top: 1px solid var(--border); margin: 34px 0; }
 .prose img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 22px auto; }
 .prose pre { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; margin: 18px 0; font-size: 13px; }
-.prose :not(pre) > code { font-family: var(--mono-code); font-variant-ligatures: contextual; font-feature-settings: "calt" 1; font-size: 0.88em; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
-.prose pre code { font-family: var(--mono-code); font-variant-ligatures: contextual; font-feature-settings: "calt" 1; }
+.prose :not(pre) > code { font-family: var(--mono-code); font-size: 0.88em; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+.prose pre code { font-family: var(--mono-code); }
 .prose table { border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 13.5px; }
 .prose th, .prose td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }
 .prose th { background: var(--surface2); font-weight: 600; }
@@ -495,7 +495,7 @@ article h1 { margin-bottom: 12px; }
 // Confirming the copy landed: the label turns accent and gives one small pop.
 .code .ccopy.is-copied { color: var(--acc); border-color: var(--acc-border); animation: copy-pop var(--dur-2) var(--ease-spring); }
 @keyframes copy-pop { from { transform: scale(0.9); } to { transform: scale(1); } }
-.code pre { --code-ln-col: 2ch; padding: 14px 0; overflow-x: auto; font-family: var(--mono-code); font-variant-ligatures: contextual; font-feature-settings: "calt" 1; font-size: 12.5px; line-height: 1.75; margin: 0; border: none; border-radius: 0; white-space: normal; }
+.code pre { --code-ln-col: 2ch; padding: 14px 0; overflow-x: auto; font-family: var(--mono-code); font-size: 12.5px; line-height: 1.75; margin: 0; border: none; border-radius: 0; white-space: normal; }
 .code .code-line { display: flex; align-items: flex-start; padding: 0 16px; line-height: 1.75; font-size: 12.5px; }
 .code .code-line .ln { flex: 0 0 var(--code-ln-col); text-align: right; padding-right: 14px; color: var(--faint); user-select: none; font-size: 11px; line-height: 1.75; padding-top: 1px; }
 // `overflow-x` lives on `.code pre` only — the whole block scrolls as one unit. No

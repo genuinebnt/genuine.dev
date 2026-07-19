@@ -250,8 +250,6 @@
 }
 .tt-content .ProseMirror .cb-scroll pre code {
   font-family: var(--mono-code);
-  font-variant-ligatures: contextual;
-  font-feature-settings: "calt" 1;
   display: block;
   white-space: pre;
   background: none;

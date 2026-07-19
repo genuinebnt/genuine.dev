@@ -197,7 +197,19 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-html { scroll-behavior: smooth; }
+// Ligatures on by default, everywhere — both `--mono` and `--mono-code` now
+// resolve to Lilex (see the `--mono` comment above), and `font-variant-
+// ligatures`/`font-feature-settings` are inherited properties, so setting
+// them once here covers every current and future spot that uses either
+// font (code blocks, inline code, nav/meta labels, the reader's "mono" font
+// preference on article titles, …) instead of chasing down each selector
+// individually. Harmless no-op for `--sans` (Inter) text, which defines no
+// `calt` ligatures of its own to trigger.
+html {
+  scroll-behavior: smooth;
+  font-variant-ligatures: contextual;
+  font-feature-settings: "calt" 1;
+}
 body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
 // Flexbox "automatic minimum size": a flex item refuses to shrink below its
 // min-content width unless told to. Without this, one wide descendant (a table, a
