@@ -4,7 +4,7 @@ use serde_json::Value as JsonValue;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::domain::Document;
+use crate::domain::{Document, Slug};
 use crate::error::AppError;
 
 /// Something the renderer understood well enough to render, but not the way the
@@ -84,12 +84,12 @@ pub trait ContentRepository {
     async fn create(&self, doc: &Document) -> Result<(), AppError>;
     /// Insert or update by slug (admin save). Preserves an existing `published_at`.
     async fn upsert(&self, doc: &Document) -> Result<(), AppError>;
-    async fn delete(&self, slug: &str) -> Result<(), AppError>;
+    async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
     /// All documents incl. drafts (admin dashboard).
     async fn list_all(&self) -> Result<Vec<Document>, AppError>;
     /// By slug, any status (admin edit — drafts included).
-    async fn get_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError>;
-    async fn get_published_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError>;
+    async fn get_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError>;
+    async fn get_published_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError>;
     async fn list_published_posts(&self) -> Result<Vec<Document>, AppError>;
     /// Newest-first, capped at `limit` in the query itself — for callers that
     /// only ever want a handful (e.g. the chat agent's `list_recent_posts`

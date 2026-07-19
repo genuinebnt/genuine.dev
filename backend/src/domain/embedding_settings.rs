@@ -7,7 +7,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use crate::error::AppError;
+use super::DomainError;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum EmbeddingProviderKind {
@@ -38,9 +38,9 @@ impl EmbeddingSettings {
         }
     }
 
-    pub fn validate(&self) -> Result<(), AppError> {
+    pub fn validate(&self) -> Result<(), DomainError> {
         if self.model.trim().is_empty() {
-            return Err(AppError::Validation("model is required".into()));
+            return Err(DomainError::Validation("model is required".into()));
         }
         Ok(())
     }

@@ -13,7 +13,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::app::ports::{CommentRepository, ContentRepository, ReactionRepository};
-use crate::domain::Document;
+use crate::domain::{Document, Slug};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{self, AdjacentPost, PgCommentRepository, PgReactionRepository};
@@ -27,8 +27,9 @@ fn reaction_repo(pool: &PgPool) -> PgReactionRepository {
 }
 
 async fn published_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
+    let slug = Slug::parse(slug).map_err(|_| ApiError::NotFound)?;
     content_repo
-        .get_published_by_slug(slug)
+        .get_published_by_slug(&slug)
         .await?
         .ok_or(ApiError::NotFound)
 }
@@ -159,6 +160,7 @@ pub async fn get_doc_admin(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
+    let slug = Slug::parse(&slug).map_err(|_| ApiError::NotFound)?;
     let doc = content_repo
         .get_by_slug(&slug)
         .await?

@@ -14,7 +14,7 @@ use std::time::Duration;
 use moka::future::Cache;
 
 use crate::app::ports::{ContentRepository, DueScheduledPost};
-use crate::domain::Document;
+use crate::domain::{Document, Slug};
 use crate::error::AppError;
 use crate::infra::repo::PgContentRepository;
 
@@ -97,7 +97,7 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
         Ok(())
     }
 
-    async fn delete(&self, slug: &str) -> Result<(), AppError> {
+    async fn delete(&self, slug: &Slug) -> Result<(), AppError> {
         self.inner.delete(slug).await?;
         self.invalidate_all().await;
         Ok(())
@@ -107,16 +107,18 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
         self.inner.list_all().await
     }
 
-    async fn get_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+    async fn get_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError> {
         self.inner.get_by_slug(slug).await
     }
 
-    async fn get_published_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
-        if let Some(hit) = self.by_slug.get(slug).await {
+    async fn get_published_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError> {
+        if let Some(hit) = self.by_slug.get(slug.as_str()).await {
             return Ok(hit);
         }
         let doc = self.inner.get_published_by_slug(slug).await?;
-        self.by_slug.insert(slug.to_owned(), doc.clone()).await;
+        self.by_slug
+            .insert(slug.as_str().to_owned(), doc.clone())
+            .await;
         Ok(doc)
     }
 
@@ -204,11 +206,11 @@ mod tests {
             Ok(())
         }
 
-        async fn delete(&self, slug: &str) -> Result<(), AppError> {
+        async fn delete(&self, slug: &Slug) -> Result<(), AppError> {
             self.docs
                 .lock()
                 .expect("lock poisoned")
-                .retain(|d| d.slug != slug);
+                .retain(|d| d.slug != slug.as_str());
             Ok(())
         }
 
@@ -216,17 +218,17 @@ mod tests {
             Ok(self.docs.lock().expect("lock poisoned").clone())
         }
 
-        async fn get_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+        async fn get_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError> {
             Ok(self
                 .docs
                 .lock()
                 .expect("lock poisoned")
                 .iter()
-                .find(|d| d.slug == slug)
+                .find(|d| d.slug == slug.as_str())
                 .cloned())
         }
 
-        async fn get_published_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+        async fn get_published_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError> {
             self.get_published_by_slug_calls
                 .fetch_add(1, Ordering::SeqCst);
             self.get_by_slug(slug).await
@@ -269,6 +271,10 @@ mod tests {
         }
     }
 
+    fn slug(s: &str) -> Slug {
+        Slug::parse(s).expect("valid test slug")
+    }
+
     fn sample_doc(slug: &str) -> Document {
         Document {
             id: uuid::Uuid::now_v7(),
@@ -291,9 +297,18 @@ mod tests {
         let fake = CountingFake::new(vec![sample_doc("hello-world")]);
         let cached = CachedContentRepository::new(fake);
 
-        cached.get_published_by_slug("hello-world").await.unwrap();
-        cached.get_published_by_slug("hello-world").await.unwrap();
-        cached.get_published_by_slug("hello-world").await.unwrap();
+        cached
+            .get_published_by_slug(&slug("hello-world"))
+            .await
+            .unwrap();
+        cached
+            .get_published_by_slug(&slug("hello-world"))
+            .await
+            .unwrap();
+        cached
+            .get_published_by_slug(&slug("hello-world"))
+            .await
+            .unwrap();
 
         assert_eq!(
             cached
@@ -326,14 +341,20 @@ mod tests {
         let fake = CountingFake::new(vec![sample_doc("hello-world")]);
         let cached = CachedContentRepository::new(fake);
 
-        let first = cached.get_published_by_slug("hello-world").await.unwrap();
+        let first = cached
+            .get_published_by_slug(&slug("hello-world"))
+            .await
+            .unwrap();
         assert_eq!(first.unwrap().title, "hello-world");
 
         let mut updated = sample_doc("hello-world");
         updated.title = "updated title".to_owned();
         cached.upsert(&updated).await.unwrap();
 
-        let second = cached.get_published_by_slug("hello-world").await.unwrap();
+        let second = cached
+            .get_published_by_slug(&slug("hello-world"))
+            .await
+            .unwrap();
         assert_eq!(second.unwrap().title, "updated title");
         // One call before the write, one after — the cached hit in between
         // never reached the inner repository, but the post-invalidation read did.
@@ -354,7 +375,7 @@ mod tests {
         let before = cached.list_published_by_kind("post").await.unwrap();
         assert_eq!(before.len(), 2);
 
-        cached.delete("a").await.unwrap();
+        cached.delete(&slug("a")).await.unwrap();
 
         let after = cached.list_published_by_kind("post").await.unwrap();
         assert_eq!(after.len(), 1);

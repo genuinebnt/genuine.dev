@@ -10,11 +10,12 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::app::document_use_cases::{DuplicateDocument, SaveDocument, SaveDocumentInput};
 use crate::app::ports::{
     CommentRepository, ContentRepository, Diagnostic, MediaRepository, Renderer,
     RevisionRepository, StorageBackend,
 };
-use crate::domain::{Document, Kind, Slug, Status};
+use crate::domain::Document;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::render::MarkdownRenderer;
@@ -81,6 +82,11 @@ pub async fn get(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<EditDoc>, ApiError> {
+    // An unparsable slug can't match any row either way — treat it as a plain
+    // miss (404) rather than surfacing a validation error from a GET.
+    let Ok(slug) = crate::domain::Slug::parse(&slug) else {
+        return Err(ApiError::NotFound);
+    };
     let doc = content_repo.get_by_slug(&slug).await?;
     doc.map(|d| {
         Json(EditDoc {
@@ -134,75 +140,24 @@ pub async fn save(
     State(hub): State<NotificationHub>,
     Json(req): Json<SaveReq>,
 ) -> Result<Json<SaveOut>, ApiError> {
-    let slug = if req.slug.trim().is_empty() {
-        Slug::from_title(&req.title)
-    } else {
-        Slug::parse(req.slug.trim())
-    }
-    .map_err(|_| ApiError::BadRequest("invalid slug/title".to_owned()))?
-    .as_str()
-    .to_owned();
+    let renderer = MarkdownRenderer::new();
+    let revision_repo = PgRevisionRepository::new(pool.clone());
+    let doc = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo)
+        .execute(SaveDocumentInput {
+            slug: req.slug,
+            kind: req.kind,
+            title: req.title,
+            summary: req.summary,
+            status: req.status,
+            body_markdown: req.body,
+            cover_image: req.cover_image,
+            metadata: req.metadata,
+        })
+        .await?;
 
-    let status = Status::parse(&req.status).unwrap_or(Status::Draft);
-    let rendered = MarkdownRenderer::new().render(&req.body);
-    // A missing/`null` metadata payload normalizes to an empty object so the column
-    // is always a JSON object rather than SQL null.
-    let metadata = match req.metadata {
-        serde_json::Value::Null => serde_json::Value::Object(Default::default()),
-        other => other,
-    };
-    let cover_image = req
-        .cover_image
-        .map(|s| s.trim().to_owned())
-        .filter(|s| !s.is_empty());
-    // `upsert` matches by slug and never overwrites an existing row's `id` on
-    // conflict — minting a fresh id unconditionally here would desync `doc.id`
-    // from the row Postgres actually kept, and every downstream use of that id
-    // (re-embedding's `document_id` foreign key, chiefly) would then fail on
-    // every save of an already-existing document, not just the first one.
-    let id = match content_repo.get_by_slug(&slug).await? {
-        Some(existing) => existing.id,
-        None => uuid::Uuid::now_v7(),
-    };
-    let doc = Document {
-        id,
-        slug,
-        kind: Kind::parse(&req.kind).unwrap_or(Kind::Post),
-        title: req.title,
-        summary: (!req.summary.trim().is_empty()).then_some(req.summary),
-        body_markdown: req.body,
-        body_html: rendered.html,
-        reading_min: rendered.reading_min,
-        status,
-        cover_image,
-        metadata,
-        published_at: match status {
-            Status::Published => Some(time::OffsetDateTime::now_utc()),
-            Status::Draft => None,
-        },
-    };
-
-    content_repo.upsert(&doc).await?;
     spawn_reembed(&pool, &hub, &doc);
 
-    // Snapshot the saved state into the revision history. A revision failing to
-    // write must not fail the save itself.
-    let snapshot = crate::app::ports::RevisionSnapshot {
-        title: &doc.title,
-        summary: doc.summary.as_deref(),
-        body_markdown: &doc.body_markdown,
-        cover_image: doc.cover_image.as_deref(),
-        status: doc.status.as_str(),
-        metadata: &doc.metadata,
-    };
-    if let Err(err) = PgRevisionRepository::new(pool.clone())
-        .insert(&doc.slug, &snapshot)
-        .await
-    {
-        tracing::warn!(error = %err, slug = %doc.slug, "failed to snapshot revision");
-    }
-
-    if matches!(doc.status, Status::Published) {
+    if matches!(doc.status, crate::domain::Status::Published) {
         let subscriber_repo = crate::infra::subscribers::PgSubscriberRepository::new(pool.clone());
         crate::infra::subscribers::notify_new_post(&subscriber_repo, &doc.title, &doc.slug).await;
     }
@@ -277,7 +232,11 @@ pub async fn delete(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<StatusCode, ApiError> {
-    content_repo.delete(&slug).await?;
+    // Deletion is already idempotent for a missing row; an unparsable slug
+    // can't match one either, so it's just another no-op delete.
+    if let Ok(slug) = crate::domain::Slug::parse(&slug) {
+        content_repo.delete(&slug).await?;
+    }
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -289,42 +248,18 @@ pub async fn duplicate(
     State(hub): State<NotificationHub>,
     Path(slug): Path<String>,
 ) -> Result<Json<SaveOut>, ApiError> {
-    let source = content_repo
-        .get_by_slug(&slug)
+    let renderer = MarkdownRenderer::new();
+    let doc = DuplicateDocument::new(content_repo.as_ref(), &renderer)
+        .execute(&slug)
         .await?
         .ok_or(ApiError::NotFound)?;
 
-    let base = format!("{}-copy", source.slug);
-    let mut candidate = base.clone();
-    let mut n = 2u32;
-    while content_repo.get_by_slug(&candidate).await?.is_some() {
-        candidate = format!("{base}-{n}");
-        n += 1;
-    }
-
-    let rendered = MarkdownRenderer::new().render(&source.body_markdown);
-    let doc = Document {
-        id: uuid::Uuid::now_v7(),
-        slug: candidate.clone(),
-        kind: source.kind,
-        title: format!("{} (copy)", source.title),
-        summary: source.summary,
-        body_markdown: source.body_markdown,
-        body_html: rendered.html,
-        reading_min: rendered.reading_min,
-        status: Status::Draft,
-        cover_image: source.cover_image,
-        metadata: source.metadata,
-        published_at: None,
-    };
-
-    content_repo.upsert(&doc).await?;
     // The copy is a new `document_id` with no embeddings row of its own yet —
     // without this it silently sits out of retrieval until the owner happens
     // to save it again.
     spawn_reembed(&pool, &hub, &doc);
 
-    Ok(Json(SaveOut { slug: candidate }))
+    Ok(Json(SaveOut { slug: doc.slug }))
 }
 
 /// Fire-and-forget: a stale/missing embedding degrades retrieval, it doesn't

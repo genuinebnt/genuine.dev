@@ -10,7 +10,7 @@ use std::net::IpAddr;
 use serde::{Deserialize, Serialize};
 use url::Url;
 
-use crate::error::AppError;
+use super::DomainError;
 
 #[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
 pub enum AiProviderKind {
@@ -49,14 +49,14 @@ impl AiSettings {
         }
     }
 
-    pub fn validate(&self) -> Result<(), AppError> {
+    pub fn validate(&self) -> Result<(), DomainError> {
         if self.model.trim().is_empty() {
-            return Err(AppError::Validation("model is required".into()));
+            return Err(DomainError::Validation("model is required".into()));
         }
         if self.provider == AiProviderKind::OpenAiCompatible {
             let base_url = self.base_url.as_deref().unwrap_or("").trim();
             if base_url.is_empty() {
-                return Err(AppError::Validation(
+                return Err(DomainError::Validation(
                     "base_url is required for an openai-compatible provider".into(),
                 ));
             }
@@ -72,22 +72,22 @@ impl AiSettings {
 /// (e.g. a cloud metadata endpoint), with the response partially reflected
 /// back via `ApiError::AiProvider`. This is a literal-address check, not DNS
 /// resolution — it stops the obvious direct-IP case, not rebinding attacks.
-fn validate_base_url(raw: &str) -> Result<(), AppError> {
-    let url =
-        Url::parse(raw).map_err(|_| AppError::Validation("base_url must be a valid URL".into()))?;
+fn validate_base_url(raw: &str) -> Result<(), DomainError> {
+    let url = Url::parse(raw)
+        .map_err(|_| DomainError::Validation("base_url must be a valid URL".into()))?;
 
     if url.scheme() != "http" && url.scheme() != "https" {
-        return Err(AppError::Validation(
+        return Err(DomainError::Validation(
             "base_url must use http or https".into(),
         ));
     }
 
     let host = url
         .host_str()
-        .ok_or_else(|| AppError::Validation("base_url must include a host".into()))?;
+        .ok_or_else(|| DomainError::Validation("base_url must include a host".into()))?;
 
     if host.eq_ignore_ascii_case("localhost") {
-        return Err(AppError::Validation(
+        return Err(DomainError::Validation(
             "base_url may not target localhost".into(),
         ));
     }
@@ -95,7 +95,7 @@ fn validate_base_url(raw: &str) -> Result<(), AppError> {
     if let Ok(ip) = host.parse::<IpAddr>()
         && is_disallowed_ip(ip)
     {
-        return Err(AppError::Validation(
+        return Err(DomainError::Validation(
             "base_url may not target a loopback, link-local, or private address".into(),
         ));
     }

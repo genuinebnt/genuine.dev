@@ -1,18 +1,51 @@
-//! Application configuration, loaded from the environment.
+//! Application configuration, loaded from the environment. Startup-only
+//! values (read exactly once, in `server::run`) live as `Config` fields;
+//! values a request handler also needs (`jwt_secret`, read on every
+//! login/auth check in `api::auth`) stay free functions here instead, so
+//! reading them doesn't require threading `Config` through every extractor.
 
 use crate::error::AppError;
+
+/// The literal shipped as `api::auth`'s zero-config dev fallback. Public so
+/// `server::require_jwt_secret` can compare against it instead of
+/// independently re-reading `JWT_SECRET` with its own copy of this string —
+/// two copies of the same fallback are exactly the kind of drift a release
+/// build refusing to start over a forgotten env var must not risk.
+pub const DEV_INSECURE_JWT_SECRET: &str = "dev-insecure-secret-change-me";
 
 #[derive(Clone, Debug)]
 pub struct Config {
     pub database_url: String,
+    /// Address the axum server binds to.
+    pub bind_addr: String,
+    /// Seeded admin login (dev default: `admin`/`admin`; release requires
+    /// `ADMIN_PASSWORD` — see `server::seed_admin`).
+    pub admin_username: String,
+    pub admin_password: Option<String>,
 }
 
 impl Config {
     pub fn from_env() -> Result<Self, AppError> {
         let database_url = std::env::var("DATABASE_URL")
             .map_err(|_| AppError::Config("DATABASE_URL is not set".into()))?;
-        Ok(Self { database_url })
+        let bind_addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3001".to_owned());
+        let admin_username = std::env::var("ADMIN_USERNAME").unwrap_or_else(|_| "admin".to_owned());
+        let admin_password = std::env::var("ADMIN_PASSWORD").ok();
+        Ok(Self {
+            database_url,
+            bind_addr,
+            admin_username,
+            admin_password,
+        })
     }
+}
+
+/// JWT signing/verification secret. The fallback exists only for zero-config
+/// dev runs; release builds refuse to start on it (see
+/// `server::require_jwt_secret`), because this literal is public and tokens
+/// signed with it are forgeable.
+pub fn jwt_secret() -> String {
+    std::env::var("JWT_SECRET").unwrap_or_else(|_| DEV_INSECURE_JWT_SECRET.to_owned())
 }
 
 /// Public base URL of the site (used in feeds, sitemap, and emails).

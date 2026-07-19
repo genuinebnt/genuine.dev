@@ -7,7 +7,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::{ContentRepository, DueScheduledPost};
-use crate::domain::{Document, Kind, Status};
+use crate::domain::{Document, Kind, Slug, Status};
 use crate::error::AppError;
 
 macro_rules! select_cols {
@@ -129,9 +129,9 @@ impl ContentRepository for PgContentRepository {
         Ok(())
     }
 
-    async fn delete(&self, slug: &str) -> Result<(), AppError> {
+    async fn delete(&self, slug: &Slug) -> Result<(), AppError> {
         sqlx::query("delete from documents where slug = $1")
-            .bind(slug)
+            .bind(slug.as_str())
             .execute(&self.pool)
             .await?;
         Ok(())
@@ -148,25 +148,25 @@ impl ContentRepository for PgContentRepository {
         Ok(rows.into_iter().map(Document::from).collect())
     }
 
-    async fn get_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+    async fn get_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError> {
         let row = sqlx::query_as::<_, DocumentRow>(concat!(
             "select ",
             select_cols!(),
             " from documents where slug = $1"
         ))
-        .bind(slug)
+        .bind(slug.as_str())
         .fetch_optional(&self.pool)
         .await?;
         Ok(row.map(Document::from))
     }
 
-    async fn get_published_by_slug(&self, slug: &str) -> Result<Option<Document>, AppError> {
+    async fn get_published_by_slug(&self, slug: &Slug) -> Result<Option<Document>, AppError> {
         let row = sqlx::query_as::<_, DocumentRow>(concat!(
             "select ",
             select_cols!(),
             " from documents where slug = $1 and status = 'published'"
         ))
-        .bind(slug)
+        .bind(slug.as_str())
         .fetch_optional(&self.pool)
         .await?;
         Ok(row.map(Document::from))

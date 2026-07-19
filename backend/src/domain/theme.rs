@@ -6,8 +6,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::DomainError;
 use crate::domain::color::valid_hex;
-use crate::error::AppError;
 
 /// Every palette variant defined in the stylesheet. Used only to stop a custom-theme
 /// slug from shadowing one; the site theme is chosen by *family*, not variant.
@@ -73,15 +73,15 @@ pub struct CustomTheme {
 }
 
 impl CustomTheme {
-    pub fn validate(&self) -> Result<(), AppError> {
+    pub fn validate(&self) -> Result<(), DomainError> {
         if !valid_slug(&self.slug) {
-            return Err(AppError::Validation(format!(
+            return Err(DomainError::Validation(format!(
                 "invalid or reserved theme slug: {}",
                 self.slug
             )));
         }
         if self.name.trim().is_empty() || self.name.len() > 60 {
-            return Err(AppError::Validation("theme name required".to_owned()));
+            return Err(DomainError::Validation("theme name required".to_owned()));
         }
         for (label, colour) in [
             ("background", &self.bg),
@@ -90,7 +90,7 @@ impl CustomTheme {
             ("accent", &self.accent),
         ] {
             if !valid_hex(colour) {
-                return Err(AppError::Validation(format!(
+                return Err(DomainError::Validation(format!(
                     "{label} must be a #rrggbb colour"
                 )));
             }
@@ -100,12 +100,12 @@ impl CustomTheme {
 }
 
 /// Validate a whole custom-theme list and reject duplicate slugs.
-pub fn validate_custom_themes(themes: &[CustomTheme]) -> Result<(), AppError> {
+pub fn validate_custom_themes(themes: &[CustomTheme]) -> Result<(), DomainError> {
     let mut seen = std::collections::HashSet::new();
     for theme in themes {
         theme.validate()?;
         if !seen.insert(theme.slug.as_str()) {
-            return Err(AppError::Validation(format!(
+            return Err(DomainError::Validation(format!(
                 "duplicate theme slug: {}",
                 theme.slug
             )));
@@ -183,41 +183,44 @@ impl SiteTheme {
     /// Reject anything we wouldn't want written into the boot script. Built-in palettes
     /// only; use [`validate_with_custom`](Self::validate_with_custom) when the owner has
     /// defined custom themes.
-    pub fn validate(&self) -> Result<(), AppError> {
+    pub fn validate(&self) -> Result<(), DomainError> {
         self.validate_with_custom(&[])
     }
 
     /// As `validate`, but a theme key may also be one of `custom` (owner-defined slugs).
-    pub fn validate_with_custom(&self, custom: &[String]) -> Result<(), AppError> {
+    pub fn validate_with_custom(&self, custom: &[String]) -> Result<(), DomainError> {
         let known = |t: &str| valid_theme(t) || custom.iter().any(|s| s == t);
         if !known(&self.theme) {
-            return Err(AppError::Validation(format!(
+            return Err(DomainError::Validation(format!(
                 "unknown theme: {}",
                 self.theme
             )));
         }
         if !MODES.contains(&self.mode.as_str()) {
-            return Err(AppError::Validation(format!("unknown mode: {}", self.mode)));
+            return Err(DomainError::Validation(format!(
+                "unknown mode: {}",
+                self.mode
+            )));
         }
         if !valid_site_accent(&self.accent) {
-            return Err(AppError::Validation(
+            return Err(DomainError::Validation(
                 "accent must be a #rrggbb colour".to_owned(),
             ));
         }
         let check_overrides = |overrides: &std::collections::BTreeMap<String, PageOverride>| {
             for (page, override_) in overrides {
                 if !PAGE_KEYS.contains(&page.as_str()) {
-                    return Err(AppError::Validation(format!("unknown page: {page}")));
+                    return Err(DomainError::Validation(format!("unknown page: {page}")));
                 }
                 if let Some(theme) = &override_.theme
                     && !known(theme)
                 {
-                    return Err(AppError::Validation(format!("unknown theme: {theme}")));
+                    return Err(DomainError::Validation(format!("unknown theme: {theme}")));
                 }
                 if let Some(accent) = &override_.accent
                     && !valid_accent(accent)
                 {
-                    return Err(AppError::Validation(format!("invalid accent: {accent}")));
+                    return Err(DomainError::Validation(format!("invalid accent: {accent}")));
                 }
             }
             Ok(())
@@ -225,7 +228,7 @@ impl SiteTheme {
         check_overrides(&self.page_overrides)?;
         for (family, overrides) in &self.family_overrides {
             if !known(family) {
-                return Err(AppError::Validation(format!("unknown theme: {family}")));
+                return Err(DomainError::Validation(format!("unknown theme: {family}")));
             }
             check_overrides(overrides)?;
         }

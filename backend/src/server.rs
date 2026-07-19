@@ -19,15 +19,15 @@ type BoxError = Box<dyn std::error::Error>;
 
 pub async fn run() -> Result<(), BoxError> {
     load_env();
+    let config = Config::from_env()?;
     require_jwt_secret()?;
 
-    let config = Config::from_env()?;
     let pool = crate::infra::db::connect(&config.database_url).await?;
     crate::infra::db::migrate(&pool).await?;
     tracing::info!("database connected, migrations applied");
 
     seed_dev_content(&pool).await?;
-    seed_admin(&pool).await?;
+    seed_admin(&pool, &config).await?;
 
     let state = AppState::new(pool);
     crate::infra::scheduler::spawn_scheduled_publish_worker(
@@ -41,9 +41,8 @@ pub async fn run() -> Result<(), BoxError> {
     tokio::fs::create_dir_all(&upload_dir).await?;
 
     let app = build_router(state, upload_dir);
-    let addr = std::env::var("BIND_ADDR").unwrap_or_else(|_| "127.0.0.1:3001".to_owned());
-    let listener = tokio::net::TcpListener::bind(&addr).await?;
-    tracing::info!("listening on http://{addr}");
+    let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
+    tracing::info!("listening on http://{}", config.bind_addr);
     axum::serve(listener, app.into_make_service())
         .with_graceful_shutdown(shutdown_signal())
         .await?;
@@ -198,11 +197,11 @@ fn load_env() {
 /// forgeable — a deploy that forgot the variable must fail here, not serve.
 fn require_jwt_secret() -> Result<(), BoxError> {
     #[cfg(not(debug_assertions))]
-    if std::env::var("JWT_SECRET")
-        .map(|s| s.trim().is_empty())
-        .unwrap_or(true)
     {
-        return Err("JWT_SECRET must be set in release builds".into());
+        let secret = crate::config::jwt_secret();
+        if secret.trim().is_empty() || secret == crate::config::DEV_INSECURE_JWT_SECRET {
+            return Err("JWT_SECRET must be set in release builds".into());
+        }
     }
     Ok(())
 }
@@ -223,17 +222,16 @@ async fn seed_dev_content(_pool: &sqlx::PgPool) -> Result<(), BoxError> {
 }
 
 /// Admin user: requires `ADMIN_PASSWORD` in production; defaults to admin/admin in dev.
-async fn seed_admin(pool: &sqlx::PgPool) -> Result<(), BoxError> {
-    let user = std::env::var("ADMIN_USERNAME").unwrap_or_else(|_| "admin".to_owned());
+async fn seed_admin(pool: &sqlx::PgPool, config: &Config) -> Result<(), BoxError> {
     let fallback = if cfg!(debug_assertions) {
         Some("admin".to_owned())
     } else {
         None
     };
-    let Some(password) = std::env::var("ADMIN_PASSWORD").ok().or(fallback) else {
+    let Some(password) = config.admin_password.clone().or(fallback) else {
         return Ok(());
     };
-    crate::infra::auth::seed_admin(pool, &user, &password).await?;
+    crate::infra::auth::seed_admin(pool, &config.admin_username, &password).await?;
     Ok(())
 }
 

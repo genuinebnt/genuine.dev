@@ -7,8 +7,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::DomainError;
 use crate::domain::color::valid_hex;
-use crate::error::AppError;
 
 /// A topic key: lowercase, hyphenated — matches how `deriveTopic` normalises a post's
 /// topic/tag on the frontend.
@@ -28,15 +28,15 @@ pub struct TopicColor {
 }
 
 impl TopicColor {
-    pub fn validate(&self) -> Result<(), AppError> {
+    pub fn validate(&self) -> Result<(), DomainError> {
         if !valid_topic_key(&self.key) {
-            return Err(AppError::Validation(format!(
+            return Err(DomainError::Validation(format!(
                 "invalid topic key: {}",
                 self.key
             )));
         }
         if !valid_hex(&self.color) {
-            return Err(AppError::Validation(
+            return Err(DomainError::Validation(
                 "topic colour must be a #rrggbb value".to_owned(),
             ));
         }
@@ -45,12 +45,12 @@ impl TopicColor {
 }
 
 /// Validate a whole topic-colour list and reject duplicate keys.
-pub fn validate_topic_colors(colors: &[TopicColor]) -> Result<(), AppError> {
+pub fn validate_topic_colors(colors: &[TopicColor]) -> Result<(), DomainError> {
     let mut seen = std::collections::HashSet::new();
     for color in colors {
         color.validate()?;
         if !seen.insert(color.key.as_str()) {
-            return Err(AppError::Validation(format!(
+            return Err(DomainError::Validation(format!(
                 "duplicate topic key: {}",
                 color.key
             )));

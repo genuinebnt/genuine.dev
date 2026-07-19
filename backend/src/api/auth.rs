@@ -16,13 +16,6 @@ struct Claims {
     exp: usize,
 }
 
-/// Signing secret. The fallback exists only for zero-config dev runs; release
-/// builds refuse to start without `JWT_SECRET` (see `server::require_jwt_secret`),
-/// because this literal is public and tokens signed with it are forgeable.
-fn secret() -> String {
-    std::env::var("JWT_SECRET").unwrap_or_else(|_| "dev-insecure-secret-change-me".to_owned())
-}
-
 pub fn encode_jwt(user_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> {
     let exp = (time::OffsetDateTime::now_utc() + time::Duration::days(7)).unix_timestamp() as usize;
     let claims = Claims {
@@ -32,14 +25,14 @@ pub fn encode_jwt(user_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> 
     encode(
         &Header::default(),
         &claims,
-        &EncodingKey::from_secret(secret().as_bytes()),
+        &EncodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
     )
 }
 
 fn decode_jwt(token: &str) -> Option<Uuid> {
     let data = decode::<Claims>(
         token,
-        &DecodingKey::from_secret(secret().as_bytes()),
+        &DecodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
         &Validation::default(),
     )
     .ok()?;

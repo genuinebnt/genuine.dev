@@ -6,6 +6,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
+use crate::domain::DomainError;
 use crate::error::AppError;
 
 #[derive(Debug)]
@@ -42,6 +43,17 @@ impl IntoResponse for ApiError {
             ),
         };
         (status, Json(json!({ "error": message }))).into_response()
+    }
+}
+
+/// A domain validation failure reaching the web edge directly (not wrapped in
+/// `AppError` first) — a caller's fault either way, so it maps the same as
+/// `AppError::Validation`.
+impl From<DomainError> for ApiError {
+    fn from(err: DomainError) -> Self {
+        match err {
+            DomainError::Validation(message) => ApiError::BadRequest(message),
+        }
     }
 }
 

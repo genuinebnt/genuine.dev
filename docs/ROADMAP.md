@@ -195,8 +195,9 @@ see §2/§9 for the ✅/⬜ detail). What's actually left, roughly in order:
    `StorageBackend` port already exists for exactly this swap.
 5. **Phase 8+** — Wow features (WASM playground, live demos, `/colophon`, digital garden).
 6. **Technical debt, whenever it's blocking rather than by schedule** — the
-   deferred hexagonal refactor and `globals.scss` split (`docs/ARCHITECTURE.md`
-   §13 "Known gap").
+   hexagonal refactor and `globals.scss` split are done (see §13 "Known gap");
+   remaining lower-priority items are `noUncheckedIndexedAccess`, splitting
+   oversized components, and the ratelimit trusted-proxy allowlist.
 
 ---
 
@@ -489,30 +490,34 @@ Hexagonal layout — dependencies point inward. Ports at known seams:
 | `Mailer` | LogMailer 🔶 | Resend/SES |
 | `ThemeProvider` | `site_settings` (families/custom themes/topic colors) ✅ | — |
 
-### Known gap: full hexagonal refactor (deferred)
+### Known gap: full hexagonal refactor — ✅ closed 2026-07-19
 
-`backend/src/app/` today only holds `ports.rs` — there's no real use-case layer.
-Handlers in `api/admin.rs` call `infra::repo` directly, and `AppError`
-(`error.rs`) spans all layers via `#[from] sqlx::Error`, so `domain` transitively
-depends on `sqlx` types through the shared error enum. A 2026-07 codebase audit
-(security/quality pass) flagged this but scoped it out as a full refactor, not a
-quick fix — tracked here instead of attempted piecemeal. Follow-up work, in order:
+`backend/src/app/` used to hold only `ports.rs` — no real use-case layer — and
+`AppError` (`error.rs`) spanned all layers via `#[from] sqlx::Error`, so `domain`
+transitively depended on `sqlx` types through the shared error enum. A 2026-07
+codebase audit (security/quality pass) flagged this but scoped it out as a full
+refactor, not a quick fix. Closed in one pass:
 
-1. Extract use cases (`PublishDocument`, `DuplicateDocument`, …) out of
-   `api/admin.rs`'s handler bodies into `app/`, taking ports as constructor args.
-2. Split `AppError` into a per-layer error type (`DomainError` with no `sqlx`
-   dependency; `infra`/`api` map into it at the boundary) instead of one enum
-   used everywhere.
-3. Use the `Slug` newtype (`domain/slug.rs`) on read paths, not just at
-   construction — several repo queries still take a bare `&str`.
-4. `testcontainers`-backed integration tests for `infra/repo.rs` (filters,
-   pagination, FTS) — currently only unit-tested via domain/render fakes.
-5. Consolidate scattered `std::env::var` reads (`config.rs`, `server.rs`,
-   `api/auth.rs`) into one typed `Config`.
+1. ✅ `app/document_use_cases.rs` — `SaveDocument`/`DuplicateDocument` extracted
+   out of `api/admin.rs`'s handler bodies, taking ports as constructor args.
+2. ✅ `domain::DomainError` (no `sqlx` dependency) — domain validation now
+   returns it directly; `app`/`infra` convert into `AppError` at the boundary
+   via `From<DomainError>`.
+3. ✅ `ContentRepository::{get_by_slug, get_published_by_slug, delete}` now take
+   `&Slug`, not a bare `&str` — callers parse at the HTTP boundary (an
+   unparsable slug just can't match a row, so it resolves to the same
+   404/no-op the bare-`&str` version gave, not a new validation error).
+4. ✅ `backend/tests/repo_integration.rs` — `testcontainers`-backed (spins up
+   `pgvector/pgvector`, the same image the dev stack runs, and runs real
+   migrations) covering filters, pagination, and FTS against a live Postgres.
+5. ✅ `BIND_ADDR`/`JWT_SECRET`/`ADMIN_USERNAME`/`ADMIN_PASSWORD` consolidated
+   into `Config`/`config::jwt_secret()` — `server.rs` and `api/auth.rs` no
+   longer independently re-read `JWT_SECRET` with their own copy of the dev
+   fallback literal.
 
 Also deferred from the same audit, lower priority: split `frontend/styles/globals.scss`
-(4,400+ lines) into `@use` partials (mechanical, no rule changes — high effort/low risk
-ratio for a pass focused on correctness); enable `noUncheckedIndexedAccess` in
+✅ done 2026-07-19 (16 `@use` partials, byte-identical compiled CSS — see the
+2026-07-19 changelog entry); enable `noUncheckedIndexedAccess` in
 `tsconfig.json`; split oversized components (`EditorForm` ~970 LOC, `AnalyticsDashboard`
 ~870, the theme settings page ~780); add a trusted-proxy IP allowlist to
 `infra/ratelimit.rs` (it currently trusts `X-Forwarded-For` unconditionally).

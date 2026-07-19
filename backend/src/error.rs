@@ -2,6 +2,8 @@
 
 use thiserror::Error;
 
+use crate::domain::DomainError;
+
 #[derive(Debug, Error)]
 pub enum AppError {
     #[error("configuration error: {0}")]
@@ -35,4 +37,16 @@ pub enum AppError {
     /// Caller-supplied input the domain rejects. Maps to 4xx at the web edge, never 500.
     #[error("invalid input: {0}")]
     Validation(String),
+}
+
+/// `domain` has no `sqlx`/IO dependency of its own (see `DomainError`'s own
+/// doc comment) — this is the one place that dependency gets introduced,
+/// at the boundary where `app`/`infra` propagate a domain validation
+/// failure via `?` into the shared error type.
+impl From<DomainError> for AppError {
+    fn from(err: DomainError) -> Self {
+        match err {
+            DomainError::Validation(message) => AppError::Validation(message),
+        }
+    }
 }

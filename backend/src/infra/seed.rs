@@ -593,10 +593,7 @@ async fn insert(
     metadata: serde_json::Value,
     days_ago: i64,
 ) -> Result<(), AppError> {
-    let slug = Slug::parse(slug)
-        .expect("seed slug is valid")
-        .as_str()
-        .to_owned();
+    let slug = Slug::parse(slug).expect("seed slug is valid");
     let existing = repo.get_by_slug(&slug).await?;
     if skip_existing && existing.is_some() {
         tracing::debug!("seed skip existing '{slug}'");
@@ -605,7 +602,7 @@ async fn insert(
     let rendered = renderer.render(markdown);
     let doc = Document {
         id: existing.as_ref().map(|d| d.id).unwrap_or_else(Uuid::now_v7),
-        slug,
+        slug: slug.as_str().to_owned(),
         kind,
         title: title.to_owned(),
         summary: summary.map(str::to_owned),

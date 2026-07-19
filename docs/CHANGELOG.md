@@ -6,6 +6,33 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-19 — Hexagonal refactor known gap closed (ADR-028) + `globals.scss` split
+
+Closed all five follow-up items ROADMAP §13 tracked from the 2026-07-12 audit:
+`SaveDocument`/`DuplicateDocument` use cases extracted out of `api/admin.rs`
+into `app/document_use_cases.rs` (ports as constructor args, handlers now a
+thin HTTP translation); `domain::DomainError` (no `sqlx` dependency) with a
+`From<DomainError> for AppError` conversion at the `app`/`infra` boundary,
+so domain code no longer transitively depends on `sqlx` through the shared
+error enum; `ContentRepository::{get_by_slug, get_published_by_slug, delete}`
+now take `&Slug` instead of a bare `&str`, with callers parsing at the HTTP
+boundary (an unparsable slug resolves to the same 404/no-op the old bare-`&str`
+version gave, not a new validation error); `backend/tests/repo_integration.rs`
+— `testcontainers`-backed integration tests against a real `pgvector/pgvector`
+container running actual migrations, covering filters/pagination/FTS that were
+previously only unit-tested via fakes; `BIND_ADDR`/`JWT_SECRET`/
+`ADMIN_USERNAME`/`ADMIN_PASSWORD` consolidated into `Config`/
+`config::jwt_secret()` (`server.rs` and `api/auth.rs` no longer independently
+re-read `JWT_SECRET` with their own copy of the dev fallback literal). See ADR-028.
+
+Also split `frontend/styles/globals.scss` (5,051 lines, no internal structure)
+into 16 `@use` partials along the file's own existing section markers —
+`_tokens`/`_base` hold the shared `$themes`/`$topics` map and mixins
+(`liquid-glass`, `ui-scrollbar*`, `read-column-host`), one partial per feature
+area otherwise. Assembled back via `@use "..." as *;` in the original source
+order so the cascade is unchanged; verified equivalence by diffing `sass`-compiled
+CSS before/after (byte-identical) rather than relying on review alone.
+
 ## 2026-07-18 — Retrieval search moved onto `rig-postgres` (ADR-027)
 
 `infra::ai::embeddings::search_similar` now runs through
