@@ -10,6 +10,9 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::app::content_ordering::{
+    ReorderBook, ReorderBookInput, ReorderSeries, ReorderSeriesInput,
+};
 use crate::app::document_use_cases::{DuplicateDocument, SaveDocument, SaveDocumentInput};
 use crate::app::ports::{
     CommentRepository, ContentRepository, Diagnostic, MediaRepository, Renderer,
@@ -311,14 +314,13 @@ pub async fn reorder_series(
     State(pool): State<PgPool>,
     Json(req): Json<SeriesReorderReq>,
 ) -> Result<StatusCode, ApiError> {
-    let name = req.name.trim();
-    if name.is_empty() {
-        return Err(ApiError::BadRequest("series name required".to_owned()));
-    }
-    if req.slugs.is_empty() {
-        return Err(ApiError::BadRequest("slugs required".to_owned()));
-    }
-    repo::set_series_order(&pool, name, &req.slugs).await?;
+    let ordering = repo::PgContentOrderingRepository::new(pool);
+    ReorderSeries::new(&ordering)
+        .execute(ReorderSeriesInput {
+            name: req.name,
+            slugs: req.slugs,
+        })
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -343,32 +345,22 @@ pub async fn reorder_book(
     State(pool): State<PgPool>,
     Json(req): Json<BookReorderReq>,
 ) -> Result<StatusCode, ApiError> {
-    let book = req.book.trim();
-    if book.is_empty() {
-        return Err(ApiError::BadRequest("book required".to_owned()));
-    }
-    if req.nodes.is_empty() {
-        return Err(ApiError::BadRequest("nodes required".to_owned()));
-    }
-    if req
-        .nodes
-        .iter()
-        .any(|n| n.parent.as_deref() == Some(n.slug.as_str()))
-    {
-        return Err(ApiError::BadRequest(
-            "a chapter cannot be its own parent".to_owned(),
-        ));
-    }
-    let nodes: Vec<repo::BookNode> = req
+    let nodes = req
         .nodes
         .into_iter()
-        .map(|n| repo::BookNode {
+        .map(|n| crate::app::ports::BookNode {
             slug: n.slug,
             parent: n.parent,
             order: n.order,
         })
         .collect();
-    repo::set_book_order(&pool, book, &nodes).await?;
+    let ordering = repo::PgContentOrderingRepository::new(pool);
+    ReorderBook::new(&ordering)
+        .execute(ReorderBookInput {
+            book: req.book,
+            nodes,
+        })
+        .await?;
     Ok(StatusCode::NO_CONTENT)
 }
 

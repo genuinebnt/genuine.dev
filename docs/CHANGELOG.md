@@ -6,6 +6,25 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-19 — Closed two of ADR-029's deferred items (ADR-030)
+
+`analytics::title_map` no longer runs raw SQL against `documents` — it composes
+`SharedContentRepo::list_published_posts`/`list_published_by_kind("project")`,
+the same data the injected, cached repo already serves. `api/admin.rs`'s
+`reorder_series`/`reorder_book` validation logic extracted into
+`app::content_ordering::{ReorderSeries, ReorderBook}` behind a new
+`ContentOrderingRepository` port (`PgContentOrderingRepository` delegates to
+the existing, unchanged SQL) — same pattern as `SaveDocument`/`DuplicateDocument`,
+with 7 new unit tests against a fake.
+
+Explicitly **not** done, after actually scoping it: wiring every remaining
+repo through `AppState` instead of per-handler construction. It would touch
+~30 call sites for no real gain — these ports aren't trait objects (`async fn`
+in trait isn't object-safe without boxing), so moving `Repo::new(pool.clone())`
+into `AppState` doesn't add testability, only code motion. `SharedContentRepo`
+lives in `AppState` because it wraps a cache, not because DI-through-state is
+inherently better. See ADR-030 for the full reasoning.
+
 ## 2026-07-19 — Backend audit fixes (ADR-029)
 
 Ran a 4-track self-audit (architecture/layering, security, code quality/idioms/DRY,

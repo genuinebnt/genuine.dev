@@ -146,6 +146,32 @@ pub trait DocumentAdjacencyRepository {
     async fn wiki_book_pages(&self, book: &str) -> Result<Vec<WikiRow>, AppError>;
 }
 
+// ── Content ordering (series membership + wiki tree placement) ───────────────────
+
+/// Target wiki-tree placement for one chapter — see
+/// `ContentOrderingRepository::set_book_order`.
+pub struct BookNode {
+    pub slug: String,
+    pub parent: Option<String>,
+    pub order: i32,
+}
+
+/// Bulk placement writes for content that's ordered relative to its siblings
+/// (series parts, wiki chapters) rather than read one document at a time —
+/// split from `ContentRepository` because both operations are atomic,
+/// whole-set writes (the caller always passes every affected slug's target
+/// placement, not a delta) with no read counterpart on this port.
+#[allow(async_fn_in_trait)]
+pub trait ContentOrderingRepository {
+    /// Bulk-sets series membership + part order for `name` in one atomic
+    /// statement. `ordered_slugs` is the complete, ordered slug list for the
+    /// series after the move.
+    async fn set_series_order(&self, name: &str, ordered_slugs: &[String]) -> Result<(), AppError>;
+    /// Atomically (re)assigns book/parent/order for every node in `nodes` —
+    /// chapters omitted keep whatever wiki metadata they already had.
+    async fn set_book_order(&self, book: &str, nodes: &[BookNode]) -> Result<(), AppError>;
+}
+
 // ── Comments ─────────────────────────────────────────────────────────────────────
 
 pub struct Comment {

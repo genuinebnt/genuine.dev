@@ -538,6 +538,40 @@ impl crate::app::ports::DocumentAdjacencyRepository for PgDocumentAdjacencyRepos
     }
 }
 
+/// `ContentOrderingRepository` over `set_series_order`/`set_book_order` above —
+/// thin delegation, same reasoning as `PgDocumentAdjacencyRepository`.
+pub struct PgContentOrderingRepository {
+    pool: PgPool,
+}
+
+impl PgContentOrderingRepository {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+impl crate::app::ports::ContentOrderingRepository for PgContentOrderingRepository {
+    async fn set_series_order(&self, name: &str, ordered_slugs: &[String]) -> Result<(), AppError> {
+        set_series_order(&self.pool, name, ordered_slugs).await
+    }
+
+    async fn set_book_order(
+        &self,
+        book: &str,
+        nodes: &[crate::app::ports::BookNode],
+    ) -> Result<(), AppError> {
+        let nodes: Vec<BookNode> = nodes
+            .iter()
+            .map(|n| BookNode {
+                slug: n.slug.clone(),
+                parent: n.parent.clone(),
+                order: n.order,
+            })
+            .collect();
+        set_book_order(&self.pool, book, &nodes).await
+    }
+}
+
 // ── Comments ───────────────────────────────────────────────────────────────────
 
 use crate::app::ports::{

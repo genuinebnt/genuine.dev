@@ -15,8 +15,11 @@ use time::OffsetDateTime;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{AnalyticsRepository, ContentStat, RequestMetrics, StatusBucket};
+use crate::app::ports::{
+    AnalyticsRepository, ContentRepository, ContentStat, RequestMetrics, StatusBucket,
+};
 use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
+use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::PgAnalyticsRepository;
 
@@ -326,6 +329,7 @@ pub struct Dashboard {
 pub async fn dashboard(
     _user: AuthUser,
     State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
     Query(query): Query<RangeQuery>,
 ) -> Result<Json<Dashboard>, ApiError> {
     let window = resolve_window(&query);
@@ -367,7 +371,7 @@ pub async fn dashboard(
         repo.request_metrics(start, end),
         compare_metrics,
         repo.status_timeseries(start, end, trunc),
-        title_map(&pool),
+        title_map(&content_repo),
         repo.traffic_heatmap(start, end),
         repo.top_paths(start, end, 5),
         repo.new_vs_returning(start, end),
@@ -673,21 +677,20 @@ fn title_case(s: &str) -> String {
     out
 }
 
+/// Path → title, for labeling raw paths in the top-paths/top-content rankings.
+/// Built from the already-injected, already-cached `content_repo` rather than
+/// a query straight against `documents` — this is exactly the read
+/// `ContentRepository` exists to serve, so a second, repo-bypassing query
+/// here would just be a second source of truth for the same data.
 async fn title_map(
-    pool: &PgPool,
+    content_repo: &SharedContentRepo,
 ) -> Result<std::collections::HashMap<String, String>, crate::error::AppError> {
-    let rows: Vec<(String, String, String)> =
-        sqlx::query_as("select kind, slug, title from documents where status = 'published'")
-            .fetch_all(pool)
-            .await?;
     let mut map = std::collections::HashMap::new();
-    for (kind, slug, title) in rows {
-        let path = match kind.as_str() {
-            "post" => format!("/blog/{slug}"),
-            "project" => format!("/projects/{slug}"),
-            _ => continue,
-        };
-        map.insert(path, title);
+    for doc in content_repo.list_published_posts().await? {
+        map.insert(format!("/blog/{}", doc.slug), doc.title);
+    }
+    for doc in content_repo.list_published_by_kind("project").await? {
+        map.insert(format!("/projects/{}", doc.slug), doc.title);
     }
     Ok(map)
 }
