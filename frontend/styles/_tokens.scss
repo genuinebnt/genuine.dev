@@ -10,8 +10,8 @@
 // page that actually renders one of those glyphs (e.g. pasted terminal output
 // with file-type icons), never for ordinary code.
 @font-face {
-  font-family: 'JetBrainsMono Nerd Font Mono';
-  src: url('/fonts/JetBrainsMonoNerdFontMono-Regular.woff2') format('woff2');
+  font-family: 'FiraCode Nerd Font Mono';
+  src: url('/fonts/FiraCodeNerdFontMono-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -87,7 +87,7 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   // face, with a self-hosted Nerd Font supplying just the icon glyphs (see the
   // @font-face below) so pasted terminal/tool output with Nerd Font icons
   // renders instead of showing tofu boxes.
-  --mono-code: 'Fira Code', 'JetBrainsMono Nerd Font Mono', var(--mono);
+  --mono-code: 'Fira Code', 'FiraCode Nerd Font Mono', var(--mono);
   --sans: 'Inter', system-ui, sans-serif;
   --radius: 6px;
   // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─
