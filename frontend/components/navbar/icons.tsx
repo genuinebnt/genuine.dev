@@ -39,6 +39,16 @@ export function MoonIcon(props: IconProps) {
   );
 }
 
+/** Half-sun/half-moon — the "follows time of day" appearance mode. */
+export function AutoIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 3v18a9 9 0 0 0 0-18z" fill="currentColor" stroke="none" />
+    </Svg>
+  );
+}
+
 export function PlayIcon(props: IconProps) {
   return (
     <Svg {...props}>

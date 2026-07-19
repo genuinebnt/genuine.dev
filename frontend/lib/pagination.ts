@@ -1,8 +1,11 @@
 /** Client-side list paging — used by admin, writing index, and projects. */
 
 export const ADMIN_PAGE_SIZE = 20;
-export const WRITING_PAGE_SIZE = 10;
-export const PROJECTS_PAGE_SIZE = 10;
+// 12, not 10: divisible by 1/2/3/4 — the fixed column counts `.feat-grid` uses
+// at its breakpoints — so a full page of grid cards always fills every row
+// exactly, at every width. See the comment on `.feat-grid` in globals.scss.
+export const WRITING_PAGE_SIZE = 12;
+export const PROJECTS_PAGE_SIZE = 12;
 
 export function parsePageParam(value: string | null | undefined): number {
   const n = Number(value);

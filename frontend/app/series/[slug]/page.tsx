@@ -5,6 +5,7 @@ import { getPosts } from "../../../lib/api";
 import { findSeries, totalReadingMin } from "../../../lib/series";
 import { topicColor } from "../../../lib/topic";
 import { PageHeader } from "../../../components/ui/PageHeader";
+import SeriesPartsList from "../../../components/SeriesPartsList";
 
 export const dynamic = "force-dynamic";
 
@@ -57,21 +58,7 @@ export default async function SeriesDetail({
         <span>{totalReadingMin(series)} min total</span>
       </div>
 
-      <ol className="series-parts">
-        {series.parts.map((part) => (
-          <li key={part.slug}>
-            <Link href={`/blog/${part.slug}`} className="series-part">
-              <span className="series-part-bar" style={{ background: color }} aria-hidden />
-              <span className="series-part-num">Part {part.part}</span>
-              <span className="series-part-body">
-                <span className="series-part-title">{part.title}</span>
-                {part.summary && <span className="series-part-summary">{part.summary}</span>}
-              </span>
-              <span className="series-part-read">{part.reading_min} min</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <SeriesPartsList series={series} color={color} />
     </div>
   );
 }

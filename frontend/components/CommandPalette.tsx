@@ -479,6 +479,7 @@ export default function CommandPalette() {
         aria-modal="true"
         aria-label="Command palette"
         onClick={(e) => e.stopPropagation()}
+        onKeyDown={onKeyDown}
       >
         <div className="cmdk-input-row">
           <span className="cmdk-ic">⌕</span>
@@ -489,7 +490,6 @@ export default function CommandPalette() {
             aria-label="Search posts, projects, actions"
             value={q}
             onChange={(e) => setQ(e.target.value)}
-            onKeyDown={onKeyDown}
           />
           <button type="button" className="cmdk-esc" aria-label="Close" onClick={() => setOpen(false)}>
             esc

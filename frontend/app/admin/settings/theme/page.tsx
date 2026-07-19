@@ -307,6 +307,7 @@ export default function ThemeSettingsPage() {
   }
 
   const themeObj = paletteFor(selectedFamily);
+  console.log("DEBUG", { mode, selectedFamily, systemLight, themeObjBg: themeObj.bg, variant: resolveFamily(selectedFamily, mode, systemLight, customSlugs) });
   const previewAccBg = accent + "18";
   const previewBorderColor = accent + "40";
 

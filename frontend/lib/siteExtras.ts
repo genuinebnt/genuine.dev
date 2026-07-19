@@ -18,7 +18,9 @@ export type RecentDoc = {
 
 export type ReadingPrefs = {
   proseWidth: "default" | "narrow" | "wide";
-  fontScale: "default" | "large";
+  fontScale: "small" | "default" | "large" | "xlarge";
+  fontFamily: "sans" | "serif" | "mono";
+  lineSpacing: "compact" | "default" | "relaxed";
   focusMode: boolean;
 };
 
@@ -31,6 +33,8 @@ export type AdminPrefs = {
 const DEFAULT_READING_PREFS: ReadingPrefs = {
   proseWidth: "default",
   fontScale: "default",
+  fontFamily: "sans",
+  lineSpacing: "default",
   focusMode: false,
 };
 
@@ -111,6 +115,8 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   const root = document.documentElement;
   root.dataset.proseWidth = prefs.proseWidth;
   root.dataset.fontScale = prefs.fontScale;
+  root.dataset.fontFamily = prefs.fontFamily;
+  root.dataset.lineSpacing = prefs.lineSpacing;
   root.classList.toggle("focus-mode", prefs.focusMode);
 }
 

@@ -278,6 +278,12 @@ export async function adminMarkAllNotificationsRead(): Promise<void> {
   await authed("/api/admin/notifications/read-all", { method: "POST", body: "{}" });
 }
 
+/** Retries embedding a single document — the "retry" action on a
+ *  `reembed_failed` notification, without re-saving the whole document. */
+export async function adminReembedDocument(slug: string): Promise<void> {
+  await authed(`/api/admin/ai/reembed/${encodeURIComponent(slug)}`, { method: "POST" });
+}
+
 // ── Cmd+K AI chat (persistent conversations) ────────────────────────────────
 
 export interface AiConversationSummary {

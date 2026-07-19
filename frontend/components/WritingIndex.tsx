@@ -45,6 +45,18 @@ interface Props {
   initialPosts: PostItem[];
 }
 
+type SortMode = "newest" | "oldest" | "quick" | "long" | "az" | "za" | "topic";
+
+const SORT_OPTIONS: { id: SortMode; label: string }[] = [
+  { id: "newest", label: "newest" },
+  { id: "oldest", label: "oldest" },
+  { id: "quick", label: "quickest read" },
+  { id: "long", label: "longest read" },
+  { id: "az", label: "A–Z" },
+  { id: "za", label: "Z–A" },
+  { id: "topic", label: "topic" },
+];
+
 export default function WritingIndex({ initialPosts }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -53,7 +65,7 @@ export default function WritingIndex({ initialPosts }: Props) {
   const [searchResults, setSearchResults] = useState<PostItem[] | null>(null);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
-  const [sort, setSort] = useState<"newest" | "oldest">("newest");
+  const [sort, setSort] = useState<SortMode>("newest");
   // Starts at "list" (matching the server-rendered markup) and is corrected
   // from localStorage after mount — reading it synchronously in the initial
   // render would mismatch server/client output and break hydration.
@@ -133,9 +145,32 @@ export default function WritingIndex({ initialPosts }: Props) {
   });
 
   const sorted = [...filtered].sort((a, b) => {
-    const da = a.date ? new Date(a.date).getTime() : 0;
-    const db = b.date ? new Date(b.date).getTime() : 0;
-    return sort === "newest" ? db - da : da - db;
+    switch (sort) {
+      case "quick":
+        return a.reading_min - b.reading_min;
+      case "long":
+        return b.reading_min - a.reading_min;
+      case "az":
+        return a.title.localeCompare(b.title);
+      case "za":
+        return b.title.localeCompare(a.title);
+      case "topic": {
+        const ta = deriveTopic(a.metadata as Record<string, unknown> | undefined) ?? "";
+        const tb = deriveTopic(b.metadata as Record<string, unknown> | undefined) ?? "";
+        return ta.localeCompare(tb) || a.title.localeCompare(b.title);
+      }
+      case "oldest": {
+        const da = a.date ? new Date(a.date).getTime() : 0;
+        const db = b.date ? new Date(b.date).getTime() : 0;
+        return da - db;
+      }
+      case "newest":
+      default: {
+        const da = a.date ? new Date(a.date).getTime() : 0;
+        const db = b.date ? new Date(b.date).getTime() : 0;
+        return db - da;
+      }
+    }
   });
 
   const page = parsePageParam(searchParams.get("page"));
@@ -165,14 +200,32 @@ export default function WritingIndex({ initialPosts }: Props) {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTopic, activeTag, sort, q]);
 
-  const byYear = useMemo(() => {
-    const map = new Map<number, PostItem[]>();
-    pagedPosts.forEach((p) => {
-      const yr = p.date ? new Date(p.date).getFullYear() : 0;
-      if (!map.has(yr)) map.set(yr, []);
-      map.get(yr)!.push(p);
-    });
-    return [...map.entries()].sort(([a], [b]) => (sort === "newest" ? b - a : a - b));
+  // Grouped table rows: year dividers for date sorts (the original behavior),
+  // topic dividers when explicitly sorting by topic, and one flat ungrouped
+  // list for the other criteria (reading time, title) where a divider
+  // wouldn't correspond to anything meaningful.
+  const groupedRows = useMemo((): { label: string | null; posts: PostItem[] }[] => {
+    if (sort === "newest" || sort === "oldest") {
+      const map = new Map<number, PostItem[]>();
+      pagedPosts.forEach((p) => {
+        const yr = p.date ? new Date(p.date).getFullYear() : 0;
+        if (!map.has(yr)) map.set(yr, []);
+        map.get(yr)!.push(p);
+      });
+      return [...map.entries()]
+        .sort(([a], [b]) => (sort === "newest" ? b - a : a - b))
+        .map(([yr, posts]) => ({ label: String(yr), posts }));
+    }
+    if (sort === "topic") {
+      const map = new Map<string, PostItem[]>();
+      pagedPosts.forEach((p) => {
+        const t = deriveTopic(p.metadata as Record<string, unknown> | undefined) || "untagged";
+        if (!map.has(t)) map.set(t, []);
+        map.get(t)!.push(p);
+      });
+      return [...map.entries()].map(([topic, posts]) => ({ label: topic, posts }));
+    }
+    return [{ label: null, posts: pagedPosts }];
   }, [pagedPosts, sort]);
 
   // Curated topics keep their intended order; author-invented ones follow, sorted.
@@ -227,34 +280,23 @@ export default function WritingIndex({ initialPosts }: Props) {
         <div className="sort-row">
           <span className="sort-label">sort</span>
           <div className="sort-opts">
-            <span
-              className={`sort-opt${sort === "newest" ? " sel" : ""}`}
-              onClick={() => setSort("newest")}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSort("newest");
-                }
-              }}
-              role="button"
-              tabIndex={0}
-            >
-              newest
-            </span>
-            <span
-              className={`sort-opt${sort === "oldest" ? " sel" : ""}`}
-              onClick={() => setSort("oldest")}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  setSort("oldest");
-                }
-              }}
-              role="button"
-              tabIndex={0}
-            >
-              oldest
-            </span>
+            {SORT_OPTIONS.map((opt) => (
+              <span
+                key={opt.id}
+                className={`sort-opt${sort === opt.id ? " sel" : ""}`}
+                onClick={() => setSort(opt.id)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setSort(opt.id);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+              >
+                {opt.label}
+              </span>
+            ))}
           </div>
         </div>
       </div>
@@ -295,17 +337,19 @@ export default function WritingIndex({ initialPosts }: Props) {
               </colgroup>
               <ListTableHead variant="articles" />
               <tbody>
-                {byYear.map(([year, posts]) => (
-                  <Fragment key={year}>
-                    <tr key={`year-${year}`} className="year-row">
-                      <td colSpan={4}>
-                        <div className="year-row-inner">
-                          <span className="yr-label">{year}</span>
-                          <span className="yr-line" />
-                          <span className="yr-count">{posts.length} posts</span>
-                        </div>
-                      </td>
-                    </tr>
+                {groupedRows.map(({ label, posts }) => (
+                  <Fragment key={label ?? "flat"}>
+                    {label !== null && (
+                      <tr className="year-row">
+                        <td colSpan={4}>
+                          <div className="year-row-inner">
+                            <span className="yr-label">{label}</span>
+                            <span className="yr-line" />
+                            <span className="yr-count">{posts.length} posts</span>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
                     {posts.map((p) => {
                       const topic = deriveTopic(p.metadata as Record<string, unknown> | undefined);
                       const cssClass = topicCssClass(topic);

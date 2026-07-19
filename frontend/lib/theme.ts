@@ -134,7 +134,32 @@ export const STORAGE = {
   // (sessionStorage; survives reloads within the tab, gone on a new session).
   sessionTheme: "themeSession",
   sessionAccent: "accentSession",
+  // Set when the navbar's appearance toggle is in "follow time of day" mode —
+  // `sessionTheme` alone can't distinguish "the visitor picked dark" from "it's
+  // currently dark because it's night", and the toggle needs to know which one
+  // it's in to keep recomputing (or not) as the clock moves.
+  sessionThemeAuto: "themeAutoSession",
 } as const;
+
+/** Simple day/night split for the navbar's "auto" appearance mode — light during
+ *  the hours a screen is usually read in daylight, dark otherwise. Not a sunrise/
+ *  sunset calculation (would need geolocation); a fixed local-hour split is the
+ *  same trade-off the OS-level "auto" already makes for `prefers-color-scheme`,
+ *  just keyed on the clock instead of the system setting. */
+export function resolveTimeOfDay(hour: number = new Date().getHours()): "light" | "dark" {
+  return hour >= 7 && hour < 19 ? "light" : "dark";
+}
+
+/** Turn on "follow time of day" for this session and apply it immediately. */
+export function setSessionThemeAutoByTime() {
+  sessionStorage.setItem(STORAGE.sessionThemeAuto, "1");
+  setSessionTheme(resolveTimeOfDay());
+}
+
+export function isSessionThemeAutoByTime(): boolean {
+  if (typeof window === "undefined") return false;
+  return sessionStorage.getItem(STORAGE.sessionThemeAuto) === "1";
+}
 
 /** Site default published by the boot script, so client code reads what SSR rendered. */
 function siteTheme(): SiteTheme {
@@ -382,6 +407,7 @@ export async function persistSiteTheme(
   window.__siteTheme = next;
   sessionStorage.removeItem(STORAGE.sessionTheme);
   sessionStorage.removeItem(STORAGE.sessionAccent);
+  sessionStorage.removeItem(STORAGE.sessionThemeAuto);
   const systemLight =
     typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
   window.__setTheme?.(resolveFamily(theme, mode, systemLight, window.__customThemeSlugs ?? []));
@@ -405,6 +431,7 @@ export function setSessionAccent(accent: string) {
 export function clearSessionTheme() {
   sessionStorage.removeItem(STORAGE.sessionTheme);
   sessionStorage.removeItem(STORAGE.sessionAccent);
+  sessionStorage.removeItem(STORAGE.sessionThemeAuto);
   if (typeof window !== "undefined") applyThemeForPath(window.location.pathname);
 }
 
@@ -535,6 +562,6 @@ function __applyRouteTheme(path){
 window.__a=__a;window.__setTheme=__setTheme;window.__setAccent=__setAccent;window.__resetAccent=__resetAccent;window.__applyRouteTheme=__applyRouteTheme;
 try{__applyRouteTheme(location.pathname);}catch(e){}
 // Reading width/focus before first paint, so articles don't flash a wider column.
-try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');document.documentElement.dataset.proseWidth=__rp.proseWidth||'default';if(__rp.focusMode)document.documentElement.classList.add('focus-mode');}catch(e){}
+try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'default';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';if(__rp.focusMode)__rd.classList.add('focus-mode');}catch(e){}
 })();`;
 }

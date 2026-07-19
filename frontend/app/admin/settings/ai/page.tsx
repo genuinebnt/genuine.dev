@@ -197,9 +197,12 @@ export default function AdminAiSettingsPage() {
             type="password"
             value={newKey}
             onChange={(e) => setNewKey(e.target.value)}
-            placeholder={maskedKey ? `Current: ${maskedKey} — leave blank to keep` : "sk-…"}
+            placeholder="sk-…"
             autoComplete="off"
           />
+          {maskedKey && (
+            <span className="settings-hint">Current: {maskedKey} — leave blank to keep</span>
+          )}
         </div>
 
         {error && <div className="ts-error">{error}</div>}
@@ -252,9 +255,12 @@ export default function AdminAiSettingsPage() {
             type="password"
             value={embedNewKey}
             onChange={(e) => setEmbedNewKey(e.target.value)}
-            placeholder={embedMaskedKey ? `Current: ${embedMaskedKey} — leave blank to keep` : "pa-…"}
+            placeholder="pa-…"
             autoComplete="off"
           />
+          {embedMaskedKey && (
+            <span className="settings-hint">Current: {embedMaskedKey} — leave blank to keep</span>
+          )}
         </div>
 
         {embedError && <div className="ts-error">{embedError}</div>}
@@ -271,7 +277,7 @@ export default function AdminAiSettingsPage() {
           <span className="ts-saved-note">Saved.</span>
         )}
 
-        <div className="settings-field">
+        <div className="settings-field settings-field--section">
           <label>Reindex</label>
           <div className="ts-page-sub" style={{ marginTop: 0 }}>
             Re-chunks and re-embeds every document — needed once after configuring a provider for

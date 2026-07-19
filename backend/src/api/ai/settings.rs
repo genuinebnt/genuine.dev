@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -72,6 +72,34 @@ pub async fn reindex(
         documents: docs.len(),
         failed,
     }))
+}
+
+/// Re-embeds a single document on demand — the "retry" action on a
+/// `reembed_failed` notification, so a transient failure (rate limit, a bad
+/// key at the time) doesn't require re-saving the whole document just to
+/// trigger another attempt. Synchronous, unlike the save-hook's fire-and-
+/// forget version: the caller here is a person watching for the result.
+pub async fn reembed_document(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Path(slug): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    check_ai_rate_limit(
+        &limiter,
+        &headers,
+        "reembed_document",
+        20,
+        Duration::from_secs(3600),
+    )?;
+    let doc = PgContentRepository::new(pool.clone())
+        .get_by_slug(&slug)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    let settings = ai::embeddings::load_settings(&pool).await;
+    ai::pipeline::reembed_document(&pool, &settings, &doc).await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub async fn get_settings(

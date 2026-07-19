@@ -17,7 +17,8 @@ pub use chat::{
     regenerate_last,
 };
 pub use settings::{
-    get_embedding_settings, get_settings, put_embedding_settings, put_settings, reindex,
+    get_embedding_settings, get_settings, put_embedding_settings, put_settings, reembed_document,
+    reindex,
 };
 pub use suggest::suggest;
 

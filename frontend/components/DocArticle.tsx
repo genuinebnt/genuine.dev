@@ -13,8 +13,8 @@ import { CtfBanner } from "./CtfBanner";
 import { WikiSidebar } from "./wiki/WikiSidebar";
 import type { WikiBook } from "../lib/wiki";
 
-// comrak renders headings as `<h2 id="slug">Heading text<a href="#slug" ...></a></h2>`
-// — the id lives on the heading element itself, not the inner anchor.
+// comrak puts the id on an inner anchor (`<h2>Heading<a id="slug" href="#slug">​</a></h2>`),
+// not the heading element itself — mirrors ReadingTools.readToc() and pageToc.ts.
 type TocLeaf = { id: string; text: string };
 type TocNode = TocLeaf & { children: TocLeaf[] };
 
@@ -24,7 +24,10 @@ function extractTOC(html: string) {
     .map((m) => {
       const attrs = m[2];
       const inner = m[3];
-      const id = attrs.match(/id="([^"]+)"/)?.[1] ?? "";
+      const id =
+        attrs.match(/id="([^"]+)"/)?.[1] ??
+        inner.match(/<a[^>]*\sid="([^"]+)"/)?.[1] ??
+        "";
       return {
         level: parseInt(m[1]),
         id,

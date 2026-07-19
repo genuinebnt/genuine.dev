@@ -155,8 +155,17 @@ pub async fn save(
         .cover_image
         .map(|s| s.trim().to_owned())
         .filter(|s| !s.is_empty());
+    // `upsert` matches by slug and never overwrites an existing row's `id` on
+    // conflict — minting a fresh id unconditionally here would desync `doc.id`
+    // from the row Postgres actually kept, and every downstream use of that id
+    // (re-embedding's `document_id` foreign key, chiefly) would then fail on
+    // every save of an already-existing document, not just the first one.
+    let id = match content_repo.get_by_slug(&slug).await? {
+        Some(existing) => existing.id,
+        None => uuid::Uuid::now_v7(),
+    };
     let doc = Document {
-        id: uuid::Uuid::now_v7(),
+        id,
         slug,
         kind: Kind::parse(&req.kind).unwrap_or(Kind::Post),
         title: req.title,

@@ -16,9 +16,9 @@ export type PostItem = {
 
 export type PostNavItem = { slug: string; title: string };
 
-export type PostDetail = PostItem & { 
-  body_html: string; 
-  kind: string; 
+export type PostDetail = PostItem & {
+  body_html: string;
+  kind: string;
   cover_image: string | null;
   prev: PostNavItem | null;
   next: PostNavItem | null;

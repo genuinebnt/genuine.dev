@@ -12,6 +12,28 @@ const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string; glyph: string }[]
   { id: "wide", label: "Wide", glyph: "W" },
 ];
 
+const FONT_FAMILIES: { id: ReadingPrefs["fontFamily"]; label: string; preview: string }[] = [
+  { id: "sans", label: "Sans", preview: "var(--sans)" },
+  { id: "serif", label: "Serif", preview: "Georgia, 'Iowan Old Style', serif" },
+  // The site's own default font (IBM Plex Mono) — not the code-block-specific
+  // ligature/Nerd Font stack (`--mono-code`), so this reads as "the site's own
+  // look," matching everywhere else `--mono` is used (nav, dates, labels).
+  { id: "mono", label: "Site default", preview: "var(--mono)" },
+];
+
+const FONT_SCALES: { id: ReadingPrefs["fontScale"]; label: string }[] = [
+  { id: "small", label: "S" },
+  { id: "default", label: "M" },
+  { id: "large", label: "L" },
+  { id: "xlarge", label: "XL" },
+];
+
+const LINE_SPACINGS: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
+  { id: "compact", label: "Tight" },
+  { id: "default", label: "Normal" },
+  { id: "relaxed", label: "Relaxed" },
+];
+
 function SlidersIcon() {
   return (
     <svg className="rd-fab-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -25,6 +47,32 @@ function FocusIcon() {
     <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
       <circle cx="12" cy="12" r="3" />
       <path d="M3 7V4a1 1 0 0 1 1-1h3M17 3h3a1 1 0 0 1 1 1v3M21 17v3a1 1 0 0 1-1 1h-3M7 21H4a1 1 0 0 1-1-1v-3" />
+    </svg>
+  );
+}
+function TypeIcon() {
+  return (
+    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 7V4h16v3" />
+      <path d="M9 20h6" />
+      <path d="M12 4v16" />
+    </svg>
+  );
+}
+function LinkIcon() {
+  return (
+    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5" />
+      <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5" />
+    </svg>
+  );
+}
+function PrinterIcon() {
+  return (
+    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M6 9V3h12v6" />
+      <rect x="4" y="9" width="16" height="8" rx="1" />
+      <path d="M6 14h12v7H6z" />
     </svg>
   );
 }
@@ -71,7 +119,15 @@ export function ReadingTools({ slug }: { slug: string }) {
   const [prefs, setPrefs] = useState<ReadingPrefs | null>(null);
   const [tocOpen, setTocOpen] = useState(false);
   const [toc, setToc] = useState<TocItem[]>([]);
+  const [typographyOpen, setTypographyOpen] = useState(false);
+  const [copiedLink, setCopiedLink] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  function copyLink() {
+    void navigator.clipboard.writeText(window.location.href);
+    setCopiedLink(true);
+    window.setTimeout(() => setCopiedLink(false), 1600);
+  }
 
   // The side rail is hidden below the panel breakpoint, so this sheet is the only
   // way to reach the outline on a phone. Read headings when it's opened, after
@@ -112,16 +168,23 @@ export function ReadingTools({ slug }: { slug: string }) {
   useEffect(() => {
     if (!open) return;
     const onPointer = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setOpen(false);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setTypographyOpen(false);
+      }
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (typographyOpen) setTypographyOpen(false);
+      else setOpen(false);
+    };
     document.addEventListener("mousedown", onPointer);
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("keydown", onKey);
     };
-  }, [open]);
+  }, [open, typographyOpen]);
 
   if (!prefs) return null;
 
@@ -185,33 +248,133 @@ export function ReadingTools({ slug }: { slug: string }) {
             <EditIcon />
           </Link>
         )}
+        <span className="rd-sep" aria-hidden />
         <button
           type="button"
-          className={`rd-btn${prefs.focusMode ? " active" : ""}`}
-          role="menuitemcheckbox"
-          aria-checked={prefs.focusMode}
-          title="Focus mode"
+          className={`rd-btn${copiedLink ? " active" : ""}`}
+          role="menuitem"
+          title={copiedLink ? "Copied!" : "Copy link"}
           tabIndex={open ? 0 : -1}
-          onClick={() => writeReadingPrefs({ focusMode: !prefs.focusMode })}
+          onClick={copyLink}
         >
-          <FocusIcon />
+          <LinkIcon />
+        </button>
+        <button
+          type="button"
+          className="rd-btn"
+          role="menuitem"
+          title="Print"
+          tabIndex={open ? 0 : -1}
+          onClick={() => window.print()}
+        >
+          <PrinterIcon />
         </button>
         <span className="rd-sep" aria-hidden />
-        {WIDTHS.map((w) => (
-          <button
-            key={w.id}
-            type="button"
-            className={`rd-btn rd-width${prefs.proseWidth === w.id ? " active" : ""}`}
-            role="menuitemradio"
-            aria-checked={prefs.proseWidth === w.id}
-            title={`${w.label} width`}
-            tabIndex={open ? 0 : -1}
-            onClick={() => writeReadingPrefs({ proseWidth: w.id })}
-          >
-            {w.glyph}
-          </button>
-        ))}
+        <button
+          type="button"
+          className={`rd-btn${typographyOpen ? " active" : ""}`}
+          aria-expanded={typographyOpen}
+          aria-haspopup="true"
+          title="Reading settings"
+          tabIndex={open ? 0 : -1}
+          onClick={() => setTypographyOpen((v) => !v)}
+        >
+          <TypeIcon />
+        </button>
       </div>
+
+      {typographyOpen && (
+        <div className="rd-typography-panel" role="menu" aria-label="Reading settings">
+          <div className="rd-typ-row">
+            <span className="rd-typ-label">Width</span>
+            <div className="rd-typ-opts">
+              {WIDTHS.map((w) => (
+                <button
+                  key={w.id}
+                  type="button"
+                  className={`rd-typ-opt${prefs.proseWidth === w.id ? " active" : ""}`}
+                  role="menuitemradio"
+                  aria-checked={prefs.proseWidth === w.id}
+                  title={`${w.label} width`}
+                  onClick={() => writeReadingPrefs({ proseWidth: w.id })}
+                >
+                  {w.glyph}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rd-typ-row">
+            <span className="rd-typ-label">Font</span>
+            <div className="rd-typ-opts">
+              {FONT_FAMILIES.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`rd-typ-opt${prefs.fontFamily === f.id ? " active" : ""}`}
+                  role="menuitemradio"
+                  aria-checked={prefs.fontFamily === f.id}
+                  title={f.label}
+                  style={{ fontFamily: f.preview }}
+                  onClick={() => writeReadingPrefs({ fontFamily: f.id })}
+                >
+                  Aa
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rd-typ-row">
+            <span className="rd-typ-label">Size</span>
+            <div className="rd-typ-opts">
+              {FONT_SCALES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`rd-typ-opt${prefs.fontScale === s.id ? " active" : ""}`}
+                  role="menuitemradio"
+                  aria-checked={prefs.fontScale === s.id}
+                  title={`${s.label} text`}
+                  onClick={() => writeReadingPrefs({ fontScale: s.id })}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="rd-typ-row">
+            <span className="rd-typ-label">Spacing</span>
+            <div className="rd-typ-opts">
+              {LINE_SPACINGS.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className={`rd-typ-opt rd-typ-opt--wide${prefs.lineSpacing === s.id ? " active" : ""}`}
+                  role="menuitemradio"
+                  aria-checked={prefs.lineSpacing === s.id}
+                  title={`${s.label} line spacing`}
+                  onClick={() => writeReadingPrefs({ lineSpacing: s.id })}
+                >
+                  {s.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            className={`rd-typ-focus${prefs.focusMode ? " active" : ""}`}
+            role="menuitemcheckbox"
+            aria-checked={prefs.focusMode}
+            onClick={() => writeReadingPrefs({ focusMode: !prefs.focusMode })}
+          >
+            <FocusIcon />
+            Focus mode
+          </button>
+        </div>
+      )}
+
       <button
         type="button"
         className={`reading-fab${open ? " open" : ""}`}

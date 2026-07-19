@@ -1,8 +1,14 @@
 "use client";
 
-import { useLayoutEffect, useState } from "react";
-import { setSessionTheme, type ThemeKey } from "../../lib/theme";
-import { MoonIcon, SunIcon } from "./icons";
+import { useEffect, useLayoutEffect, useState } from "react";
+import {
+  isSessionThemeAutoByTime,
+  resolveTimeOfDay,
+  setSessionTheme,
+  setSessionThemeAutoByTime,
+  type ThemeKey,
+} from "../../lib/theme";
+import { AutoIcon, MoonIcon, SunIcon } from "./icons";
 
 // Every theme variant (built-in and custom) sets `color-scheme` in globals.scss /
 // customTheme.ts, so it's a reliable light/dark signal — unlike comparing
@@ -12,12 +18,19 @@ function isLightTheme(): boolean {
   return getComputedStyle(document.documentElement).colorScheme === "light";
 }
 
+/** How often the "auto" mode rechecks the clock while the tab stays open —
+ *  frequent enough that crossing the day/night boundary during a long reading
+ *  session actually flips the theme, cheap enough to not matter. */
+const AUTO_RECHECK_MS = 60_000;
+
 function useAppearanceMode() {
   const [light, setLight] = useState(false);
+  const [auto, setAuto] = useState(false);
 
   useLayoutEffect(() => {
     const sync = () => setLight(isLightTheme());
     sync();
+    setAuto(isSessionThemeAutoByTime());
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, {
       attributes: true,
@@ -26,17 +39,44 @@ function useAppearanceMode() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    if (!auto) return;
+    const recheck = () => {
+      const wanted = resolveTimeOfDay();
+      if ((wanted === "light") !== isLightTheme()) setSessionTheme(wanted);
+    };
+    const id = setInterval(recheck, AUTO_RECHECK_MS);
+    document.addEventListener("visibilitychange", recheck);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", recheck);
+    };
+  }, [auto]);
+
   function toggle() {
-    const next: ThemeKey = light ? "dark" : "light";
-    setLight(!light);
-    setSessionTheme(next);
+    // Cycle: light → dark → auto (follows time of day) → light.
+    if (auto) {
+      setAuto(false);
+      const next: ThemeKey = "light";
+      setLight(true);
+      setSessionTheme(next);
+    } else if (light) {
+      setAuto(false);
+      setLight(false);
+      setSessionTheme("dark");
+    } else {
+      setAuto(true);
+      setSessionThemeAutoByTime();
+      setLight(resolveTimeOfDay() === "light");
+    }
   }
 
-  return { light, mode: light ? "light" : "dark", toggle };
+  const mode = auto ? "auto" : light ? "light" : "dark";
+  return { light, auto, mode, toggle };
 }
 
 export function NavbarAppearanceCompact() {
-  const { light, mode, toggle } = useAppearanceMode();
+  const { light, auto, mode, toggle } = useAppearanceMode();
 
   return (
     <div className="nav-tray-rail-cell nav-tray-appearance">
@@ -44,12 +84,12 @@ export function NavbarAppearanceCompact() {
         type="button"
         className="nav-tray-mode-btn nav-tray-mode-btn-compact"
         onClick={toggle}
-        title={`Switch to ${light ? "dark" : "light"} (preview)`}
-        aria-label={`Appearance: ${mode}. Switch to ${light ? "dark" : "light"}.`}
+        title={`Switch to ${auto ? "light" : light ? "dark" : "auto (time of day)"} (preview)`}
+        aria-label={`Appearance: ${mode}. Switch to ${auto ? "light" : light ? "dark" : "auto"}.`}
         aria-pressed={light}
       >
         <span className="nav-tray-mode-ic" aria-hidden>
-          {light ? <SunIcon /> : <MoonIcon />}
+          {auto ? <AutoIcon /> : light ? <SunIcon /> : <MoonIcon />}
         </span>
         <span className="nav-tray-mode-lbl">{mode}</span>
       </button>
@@ -57,9 +97,9 @@ export function NavbarAppearanceCompact() {
   );
 }
 
-/** Preview-only light/dark flip — persist via admin theme settings. */
+/** Preview-only light/dark/auto flip — persist via admin theme settings. */
 export default function NavbarAppearance() {
-  const { light, mode, toggle } = useAppearanceMode();
+  const { light, auto, mode, toggle } = useAppearanceMode();
 
   return (
     <div className="nav-tray-widget nav-tray-appearance">
@@ -67,12 +107,12 @@ export default function NavbarAppearance() {
         type="button"
         className="nav-tray-mode-btn"
         onClick={toggle}
-        title={`Switch to ${light ? "dark" : "light"} (preview)`}
-        aria-label={`Appearance: ${mode}. Switch to ${light ? "dark" : "light"}.`}
+        title={`Switch to ${auto ? "light" : light ? "dark" : "auto (time of day)"} (preview)`}
+        aria-label={`Appearance: ${mode}. Switch to ${auto ? "light" : light ? "dark" : "auto"}.`}
         aria-pressed={light}
       >
         <span className="nav-tray-mode-ic" aria-hidden>
-          {light ? <SunIcon /> : <MoonIcon />}
+          {auto ? <AutoIcon /> : light ? <SunIcon /> : <MoonIcon />}
         </span>
         <span className="nav-tray-mode-lbl">{mode}</span>
       </button>
