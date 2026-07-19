@@ -87,7 +87,7 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   // face, with a self-hosted Nerd Font supplying just the icon glyphs (see the
   // @font-face below) so pasted terminal/tool output with Nerd Font icons
   // renders instead of showing tofu boxes.
-  --mono-code: 'JetBrains Mono', 'JetBrainsMono Nerd Font Mono', var(--mono);
+  --mono-code: 'Fira Code', 'JetBrainsMono Nerd Font Mono', var(--mono);
   --sans: 'Inter', system-ui, sans-serif;
   --radius: 6px;
   // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─
