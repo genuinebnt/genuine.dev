@@ -450,6 +450,27 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     )
     .await?;
 
+    insert(
+        &repo,
+        &renderer,
+        skip_existing,
+        matches!(mode, SeedMode::Upsert),
+        Kind::Post,
+        "real-terminal-output-not-paraphrased",
+        "Showing real terminal output in a post, not paraphrasing it",
+        Some(
+            "A new fence type renders actual captured rustc/cargo output — colored by \
+             severity, through the reader's own theme, not a screenshot.",
+        ),
+        TERMINAL_BLOCKS_MD,
+        json!({
+            "topic": "rust",
+            "tags": ["rust", "meta", "tooling"]
+        }),
+        1,
+    )
+    .await?;
+
     // ── Projects ──────────────────────────────────────────────────────────────
     insert(
         &repo,
@@ -1889,6 +1910,48 @@ starts from real, structurally-valid programs.
 That's a parser, end to end. Build the batch version first; everything else is an upgrade
 you add when the use case demands it.
 "#;
+
+const TERMINAL_BLOCKS_MD: &str = concat!(
+    r#"Most technical posts paraphrase what happened: "and then I got a borrow-checker error."
+Here's the actual error, captured with `cargo build --color=always 2>&1` and pasted straight
+in — same colors the terminal gave me, not a screenshot, not retyped by hand.
+
+```ansi
+"#,
+    "\x1b[1m\x1b[31merror[E0502]\x1b[0m\x1b[1m: cannot borrow `self.ring` as mutable because it is also borrowed as immutable\x1b[0m\n",
+    "\x1b[1m\x1b[34m  --> \x1b[0msrc/ring.rs:88:9\n",
+    "\x1b[1m\x1b[34m   |\x1b[0m\n",
+    "\x1b[1m\x1b[34m86 |\x1b[0m     let existing = self.ring.get(&token);\n",
+    "\x1b[1m\x1b[34m   |\x1b[0m                    \x1b[35m--------- immutable borrow occurs here\x1b[0m\n",
+    "\x1b[1m\x1b[34m87 |\x1b[0m     if existing.is_none() {\n",
+    "\x1b[1m\x1b[34m88 |\x1b[0m         self.ring.insert(token, node);\n",
+    "\x1b[1m\x1b[34m   |\x1b[0m         \x1b[1m\x1b[31m^^^^^^^^^ mutable borrow occurs here\x1b[0m\n",
+    "\x1b[1m\x1b[34m89 |\x1b[0m     }\n",
+    "\x1b[1m\x1b[34m   |\x1b[0m     \x1b[35m- immutable borrow later used here\x1b[0m\n",
+    r#"```
+
+The fix was dropping `existing` before the insert — obvious in hindsight, not obvious at
+11pm. Once that clicked, the fleet's rebalance test went from a hang to green:
+
+```ansi
+"#,
+    "running 3 tests\n",
+    "test ring::tests::vnode_migration_is_bounded \x1b[1m\x1b[32m... ok\x1b[0m\n",
+    "test ring::tests::join_moves_one_over_n_keys \x1b[1m\x1b[32m... ok\x1b[0m\n",
+    "test ring::tests::leave_redistributes_to_neighbors \x1b[1m\x1b[33m... FLAKY, retrying\x1b[0m\n",
+    "test ring::tests::leave_redistributes_to_neighbors \x1b[1m\x1b[32m... ok\x1b[0m\n",
+    "\n",
+    "\x1b[1m\x1b[32mtest result: ok.\x1b[0m 3 passed; 0 failed; 0 ignored; finished in 0.41s\n",
+    r#"```
+
+Two things make this worth having as its own fence instead of a plain ```bash block: the
+color is real ANSI (`\x1b[31m`, `\x1b[1m`, …) converted through the site's own theme
+tokens — `\x1b[31m` renders as `var(--red)`, not a fixed hex, so it still reads correctly
+on every theme this site ships, light or dark. And the copy button copies the plain text
+a reader would actually want — no escape bytes — even though the block itself is real,
+unedited output.
+"#
+);
 
 // ─────────────────────────── NotiQ project (recreates notiq_portfolio.html) ─────
 

@@ -126,6 +126,28 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --glass-border: color-mix(in srgb, var(--text) 13%, transparent);
   --glass-shadow: 0 10px 34px -12px rgba(0, 0, 0, 0.5);
   --glass-highlight: color-mix(in srgb, #fff 22%, transparent);
+  // ── ANSI terminal-block colors (```ansi fences, infra/render.rs) ──────────────
+  // `ansi_to_html` (the Rust crate doing the SGR→HTML conversion) emits
+  // `color:var(--<name>,<fallback-hex>)` using these exact ANSI color names —
+  // `--red`/`--green`/`--blue` already match this site's own semantic tokens
+  // (defined above by `theme-vars`) with no alias needed; the rest are aliased
+  // here so pasted terminal output follows the active theme instead of a fixed
+  // ANSI palette that might clash against it. "Bright" variants collapse onto
+  // the same base tone — real CLI output (rustc, cargo, clippy) almost always
+  // reaches for bold + a base color rather than the bright-* SGR codes.
+  --yellow: var(--warn);
+  --magenta: var(--purple);
+  --cyan: var(--acc);
+  --black: var(--bg);
+  --white: var(--text);
+  --bright-black: var(--muted);
+  --bright-red: var(--red);
+  --bright-green: var(--green);
+  --bright-yellow: var(--warn);
+  --bright-blue: var(--blue);
+  --bright-magenta: var(--purple);
+  --bright-cyan: var(--acc);
+  --bright-white: var(--text);
 }
 [data-theme="light"], [data-theme="nord-light"], [data-theme="gruvbox-light"],
 [data-theme="rose-light"], [data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"] {

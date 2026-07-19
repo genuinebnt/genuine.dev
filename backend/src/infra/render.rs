@@ -15,6 +15,11 @@
 //! Fenced code blocks are highlighted with syntect *before* the comrak pass and
 //! emitted as raw `.code` HTML (filename header, copy button, per-line numbers,
 //! highlighted lines) so the frontend can attach copy-button handlers.
+//!
+//! ` ```ansi `/` ```terminal ` fences are the one exception to syntect: real
+//! captured terminal output (`cargo build --color=always 2>&1`, `cargo test`,
+//! …) gets its SGR escape codes converted to theme-aware colors/weights
+//! instead of being tokenized as a language — see `render_ansi_block`.
 
 use std::collections::HashSet;
 
@@ -966,6 +971,10 @@ impl MarkdownRenderer {
             line_numbers,
         } = parse_code_fence(info);
 
+        if language.eq_ignore_ascii_case("ansi") || language.eq_ignore_ascii_case("terminal") {
+            return render_ansi_block(code, filename, highlight, wrap, line_numbers);
+        }
+
         let syntax = self
             .syntax_set
             .find_syntax_by_token(&language)
@@ -1060,6 +1069,81 @@ impl MarkdownRenderer {
             ln_width = ln_width,
         )
     }
+}
+
+/// Renders a ` ```ansi `/` ```terminal ` fence — real captured terminal output
+/// (`cargo build --color=always 2>&1`, `cargo test`, etc.), not a language
+/// syntect knows how to tokenize. Same `.chead`/gutter/`<pre>` shell as
+/// `render_code_block` for visual consistency, but each line's SGR escape
+/// codes are converted to real color/weight/decoration instead of being
+/// syntax-highlighted.
+///
+/// Colors resolve through the site's own theme tokens (`ansi-to-html`'s
+/// default output is `color:var(--red,#a00)` etc. — the CSS variable names
+/// it emits for the 16 ANSI colors are aliased onto `--red`/`--warn`/`--acc`/
+/// etc. in `_tokens.scss`), so a pasted `rustc` error picks up the reader's
+/// active theme instead of hardcoded ANSI hex that might not read well
+/// against it.
+///
+/// Deliberately per-line, not whole-block: converting the entire block in one
+/// pass would let an unclosed SGR sequence's styling bleed across a line
+/// boundary, but splitting *that* HTML back into `.code-line` wrappers (for
+/// the shared gutter/highlight-line machinery) risks cutting a still-open
+/// `<span>` in half — the same problem `render_code_block`'s `carry_open`
+/// solves for syntect, which isn't reproducible against a black-box
+/// converter. In practice this is a non-issue: well-behaved CLI output
+/// (`rustc`, `cargo`, `clippy`) resets styling before every newline.
+fn render_ansi_block(
+    code: &str,
+    filename: Option<String>,
+    highlight: HashSet<usize>,
+    wrap: bool,
+    line_numbers: bool,
+) -> String {
+    let code = code.trim_end_matches('\n');
+    let line_count = code.lines().count().max(1);
+    let ln_width = line_count.to_string().len().max(2);
+
+    let mut pre = String::new();
+    for (i, raw_line) in code.lines().enumerate() {
+        let line_no = i + 1;
+        let hl = if highlight.contains(&line_no) {
+            " hl"
+        } else {
+            ""
+        };
+        // A malformed/unsupported escape sequence degrades to plain escaped
+        // text for that line rather than failing the whole block — consistent
+        // with every other directive here: a rendering hiccup is never fatal.
+        let converted = ansi_to_html::convert(raw_line).unwrap_or_else(|_| escape_html(raw_line));
+        let body = if converted.trim().is_empty() {
+            "<span>&nbsp;</span>".to_owned()
+        } else {
+            converted
+        };
+        pre.push_str(&format!(
+            r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">{body}</span></span>"#
+        ));
+    }
+
+    let label = filename.unwrap_or_else(|| "terminal".to_owned());
+    let mut classes = String::from("code");
+    if wrap {
+        classes.push_str(" wrap");
+    }
+    if !line_numbers {
+        classes.push_str(" nolines");
+    }
+    // Copy button grabs the plain text a reader would actually want to paste
+    // (into a search, an issue, a shell) — not raw ANSI escape bytes.
+    let plain = strip_ansi_escapes::strip_str(code);
+    format!(
+        r#"<div class="{classes}"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+        classes = classes,
+        label = escape_html(&label),
+        copy = encode_attr_value(&plain),
+        ln_width = ln_width,
+    )
 }
 
 struct CodeFence {
@@ -1198,6 +1282,68 @@ mod tests {
             out.html
         );
         assert!(!out.html.contains("style=\"color:#"), "{}", out.html);
+    }
+
+    #[test]
+    fn ansi_fence_converts_sgr_color_codes_to_theme_variables() {
+        let md = "```ansi\n\x1b[31merror[E0502]\x1b[0m: cannot borrow\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains("var(--red"), "{}", out.html);
+        assert!(out.html.contains("error[E0502]"), "{}", out.html);
+        // The escape bytes themselves must never reach the page.
+        assert!(!out.html.contains('\x1b'), "{}", out.html);
+    }
+
+    #[test]
+    fn ansi_fence_bold_becomes_a_real_tag_not_a_color_hack() {
+        let md = "```ansi\n\x1b[1mbold text\x1b[0m\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains("<b>bold text</b>"), "{}", out.html);
+    }
+
+    #[test]
+    fn ansi_fence_reuses_the_same_chrome_as_a_regular_code_block() {
+        let md = "```ansi filename=\"cargo build\"\nplain line\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(
+            out.html
+                .contains(r#"<span class="cfile">cargo build</span>"#)
+        );
+        assert!(out.html.contains("class=\"ccopy\""));
+        assert!(out.html.contains("class=\"ln\""));
+    }
+
+    #[test]
+    fn terminal_is_an_alias_for_ansi() {
+        let md = "```terminal\n\x1b[32mok\x1b[0m\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains("var(--green"), "{}", out.html);
+    }
+
+    #[test]
+    fn ansi_fence_copy_button_gets_plain_text_not_escape_codes() {
+        let md = "```ansi\n\x1b[31merror\x1b[0m: bad thing\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(
+            out.html.contains(r#"data-copy="error: bad thing""#),
+            "{}",
+            out.html
+        );
+    }
+
+    #[test]
+    fn ansi_fence_highlight_attr_still_marks_the_line() {
+        let md = "```ansi highlight=\"2\"\nfirst\nsecond\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains(r#"class="code-line hl""#), "{}", out.html);
+    }
+
+    #[test]
+    fn ansi_fence_malformed_escape_degrades_to_plain_text_instead_of_failing() {
+        // An incomplete/invalid CSI sequence must never take down the whole render.
+        let md = "```ansi\n\x1b[9999999999999999999mnot a real code\n```";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains("not a real code"), "{}", out.html);
     }
 
     #[test]

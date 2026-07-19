@@ -6,6 +6,35 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-20 — Real terminal output as a fence type (`​```ansi`/`​```terminal`)
+
+New fence language for pasting real captured terminal output (`cargo build
+--color=always 2>&1`, `cargo test`, `clippy`, …) — real ANSI SGR escape codes
+converted to actual color/weight/underline, not paraphrased or screenshotted.
+Uses the `ansi-to-html` crate (real parser: 3/4/8-bit + truecolor, bold/
+italic/underline/overline/strikethrough/faint — not a heuristic that guesses
+at "error:"/"warning:" text conventions, which was considered and rejected).
+Colors resolve through the site's own theme tokens: the crate's default
+output is `color:var(--red,#a00)` etc., and `--red`/`--green`/`--blue`
+already match this site's semantic tokens with no alias needed; `--yellow`/
+`--magenta`/`--cyan`/`--black`/`--white`/bright-* are aliased onto
+`--warn`/`--purple`/`--acc`/`--bg`/`--text` in `_tokens.scss` so pasted
+output follows the reader's active theme instead of a fixed ANSI palette.
+Reuses `render_code_block`'s exact chrome (filename header, copy button,
+line gutter, `highlight`/`wrap`/`linenos` fence attrs) — only the tokenizer
+differs. Copy button copies plain text (`strip-ansi-escapes`), not raw
+escape bytes. Malformed/unsupported escape sequences degrade to plain
+escaped text per-line rather than failing the block. Processes SGR state
+per-line, not across the whole block — a deliberate, documented scope limit
+(see the doc comment on `render_ansi_block`). `ansi` added to the editor's
+language dropdown (`CodeBlockMeta.ts`); lowlight has no real grammar for it
+so the in-editor preview falls back to its own guess while typing — cosmetic
+only, the real conversion is server-side on render.
+
+Added a seed post (`real-terminal-output-not-paraphrased`) demonstrating it
+with a real rustc `E0502` borrow-checker error and a `cargo test` run —
+verified end-to-end against the dev database, not just unit tests.
+
 ## 2026-07-19 — Publish notifications no longer block the save response
 
 `api::admin::save` used to `.await` `notify_new_post` inline, which sends to

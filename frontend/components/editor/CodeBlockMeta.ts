@@ -22,6 +22,11 @@ export const CODE_LANGUAGES = [
   "markdown",
   "html",
   "css",
+  // Real captured terminal output (`cargo build --color=always 2>&1`, etc.) —
+  // lowlight has no grammar for this (falls back to its own guess while
+  // you're typing, cosmetic only); the real SGR-to-theme-color conversion
+  // happens server-side on render (see `infra::render::render_ansi_block`).
+  "ansi",
 ] as const;
 
 /**
