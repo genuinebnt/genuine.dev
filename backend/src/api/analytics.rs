@@ -60,7 +60,7 @@ pub async fn collect(
         .read_ms
         .filter(|&ms| (0..6 * 60 * 60 * 1000).contains(&ms));
 
-    let _ = analytics_repo(&pool)
+    if let Err(err) = analytics_repo(&pool)
         .insert_page_view(
             &path,
             &referrer_class,
@@ -69,7 +69,10 @@ pub async fn collect(
             &visitor,
             read_ms,
         )
-        .await;
+        .await
+    {
+        tracing::warn!(error = %err, path = %path, "failed to record page view");
+    }
 
     StatusCode::NO_CONTENT
 }
@@ -137,7 +140,7 @@ fn resolve_window(q: &RangeQuery) -> Window {
     ) {
         let end = to + time::Duration::days(1);
         let span = end - from;
-        return finish_window(from, end, span, "custom", q.compare.as_deref(), now);
+        return finish_window(from, end, span, q.compare.as_deref(), now);
     }
 
     let range = q.range.as_deref().unwrap_or("30d");
@@ -149,14 +152,13 @@ fn resolve_window(q: &RangeQuery) -> Window {
         "90d" => time::Duration::days(90),
         _ => time::Duration::days(30),
     };
-    finish_window(now - span, now, span, range, q.compare.as_deref(), now)
+    finish_window(now - span, now, span, q.compare.as_deref(), now)
 }
 
 fn finish_window(
     start: OffsetDateTime,
     end: OffsetDateTime,
     span: time::Duration,
-    range: &str,
     compare: Option<&str>,
     now: OffsetDateTime,
 ) -> Window {
@@ -202,8 +204,6 @@ fn finish_window(
         let last = end - time::Duration::seconds(1);
         format!("{} – {}, {}", fmt_day(start), fmt_day(last), now.year())
     };
-    let _ = range;
-
     Window {
         start,
         end,
@@ -330,24 +330,59 @@ pub async fn dashboard(
 ) -> Result<Json<Dashboard>, ApiError> {
     let window = resolve_window(&query);
     let (start, end) = (window.start, window.end);
+    let trunc = if window.hourly { "hour" } else { "day" };
+    let repo = analytics_repo(&pool);
 
-    let current = analytics_repo(&pool).request_metrics(start, end).await?;
-    let compare = match window.compare {
-        Some((cs, ce)) => Some(analytics_repo(&pool).request_metrics(cs, ce).await?),
-        None => None,
+    // Every query below reads an independent slice of the same window — no
+    // result feeds into another's query — so they run concurrently instead
+    // of as ~13 round trips taken one at a time.
+    let compare_metrics = async {
+        match window.compare {
+            Some((cs, ce)) => Ok(Some(repo.request_metrics(cs, ce).await?)),
+            None => Ok(None),
+        }
     };
-    let series = analytics_repo(&pool)
-        .status_timeseries(start, end, if window.hourly { "hour" } else { "day" })
-        .await?;
+    let content_compare = async {
+        match window.compare {
+            Some((cs, ce)) => repo.path_view_counts(cs, ce).await,
+            None => Ok(Vec::new()),
+        }
+    };
 
-    let titles = title_map(&pool).await?;
+    let (
+        current,
+        compare,
+        series,
+        titles,
+        heatmap_raw,
+        top_paths_raw,
+        new_vs_returning,
+        content_compare,
+        top_content_raw,
+        sources_raw,
+        devices_raw,
+        referrers_raw,
+        countries_raw,
+    ) = tokio::try_join!(
+        repo.request_metrics(start, end),
+        compare_metrics,
+        repo.status_timeseries(start, end, trunc),
+        title_map(&pool),
+        repo.traffic_heatmap(start, end),
+        repo.top_paths(start, end, 5),
+        repo.new_vs_returning(start, end),
+        content_compare,
+        repo.top_content(start, end, 10),
+        repo.traffic_sources(start, end),
+        repo.device_breakdown(start, end),
+        repo.top_referrers(start, end),
+        repo.top_countries(start, end),
+    )?;
+
     let cards = build_cards(&current, compare.as_ref(), &series);
     let status_series = build_series(&series, window.hourly);
-    let heatmap = build_heatmap(analytics_repo(&pool).traffic_heatmap(start, end).await?);
-
-    let top_paths = analytics_repo(&pool)
-        .top_paths(start, end, 5)
-        .await?
+    let heatmap = build_heatmap(heatmap_raw);
+    let top_paths = top_paths_raw
         .into_iter()
         .map(|(path, views)| Ranked {
             label: title_for(&titles, &path),
@@ -355,10 +390,9 @@ pub async fn dashboard(
             value: views,
         })
         .collect();
-
     let new_returning = portions(
         {
-            let (new, ret) = analytics_repo(&pool).new_vs_returning(start, end).await?;
+            let (new, ret) = new_vs_returning;
             vec![
                 ("New visitors".to_owned(), new),
                 ("Returning".to_owned(), ret),
@@ -366,16 +400,7 @@ pub async fn dashboard(
         },
         false,
     );
-
-    let content_compare = match window.compare {
-        Some((cs, ce)) => analytics_repo(&pool).path_view_counts(cs, ce).await?,
-        None => Vec::new(),
-    };
-    let top_content = build_content(
-        analytics_repo(&pool).top_content(start, end, 10).await?,
-        &content_compare,
-        &titles,
-    );
+    let top_content = build_content(top_content_raw, &content_compare, &titles);
 
     Ok(Json(Dashboard {
         window: WindowMeta {
@@ -389,17 +414,9 @@ pub async fn dashboard(
         heatmap,
         new_returning,
         top_content,
-        sources: portions(
-            analytics_repo(&pool).traffic_sources(start, end).await?,
-            true,
-        ),
-        devices: portions(
-            analytics_repo(&pool).device_breakdown(start, end).await?,
-            false,
-        ),
-        referrers: analytics_repo(&pool)
-            .top_referrers(start, end)
-            .await?
+        sources: portions(sources_raw, true),
+        devices: portions(devices_raw, false),
+        referrers: referrers_raw
             .into_iter()
             .map(|(host, value)| Ranked {
                 label: host,
@@ -407,7 +424,7 @@ pub async fn dashboard(
                 value,
             })
             .collect(),
-        countries: portions(analytics_repo(&pool).top_countries(start, end).await?, true),
+        countries: portions(countries_raw, true),
     }))
 }
 
@@ -656,12 +673,13 @@ fn title_case(s: &str) -> String {
     out
 }
 
-async fn title_map(pool: &PgPool) -> Result<std::collections::HashMap<String, String>, ApiError> {
+async fn title_map(
+    pool: &PgPool,
+) -> Result<std::collections::HashMap<String, String>, crate::error::AppError> {
     let rows: Vec<(String, String, String)> =
         sqlx::query_as("select kind, slug, title from documents where status = 'published'")
             .fetch_all(pool)
-            .await
-            .map_err(crate::error::AppError::from)?;
+            .await?;
     let mut map = std::collections::HashMap::new();
     for (kind, slug, title) in rows {
         let path = match kind.as_str() {

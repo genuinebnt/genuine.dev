@@ -82,11 +82,7 @@ pub async fn get(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<EditDoc>, ApiError> {
-    // An unparsable slug can't match any row either way — treat it as a plain
-    // miss (404) rather than surfacing a validation error from a GET.
-    let Ok(slug) = crate::domain::Slug::parse(&slug) else {
-        return Err(ApiError::NotFound);
-    };
+    let slug = crate::api::parse_slug_or_404(&slug)?;
     let doc = content_repo.get_by_slug(&slug).await?;
     doc.map(|d| {
         Json(EditDoc {

@@ -4,9 +4,9 @@
 //! §13 "Known gap"). Needs a local Docker daemon; skipped implicitly (fails
 //! fast with a clear error) if one isn't reachable.
 
-use genuine_dev::app::ports::ContentRepository;
+use genuine_dev::app::ports::{CommentRepository, ContentRepository, ReactionRepository};
 use genuine_dev::domain::{Document, Kind, Slug, Status};
-use genuine_dev::infra::repo::PgContentRepository;
+use genuine_dev::infra::repo::{PgCommentRepository, PgContentRepository, PgReactionRepository};
 use sqlx::PgPool;
 use testcontainers::core::wait::LogWaitStrategy;
 use testcontainers::core::{IntoContainerPort, WaitFor};
@@ -253,4 +253,100 @@ async fn upsert_preserves_published_at_across_edits() {
         first.published_at, second.published_at,
         "re-saving a published post must not bump its original publish time"
     );
+}
+
+#[tokio::test]
+async fn reaction_toggle_adds_then_removes_on_a_published_post() {
+    let (_container, pool) = spawn_postgres().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let reactions = PgReactionRepository::new(pool);
+
+    content_repo
+        .create(&doc(
+            "reactable-post",
+            Kind::Post,
+            Status::Published,
+            "Reactable Post",
+            "Body.",
+        ))
+        .await
+        .unwrap();
+
+    let added = reactions
+        .toggle("reactable-post", "like", "reactor-1")
+        .await
+        .unwrap();
+    assert_eq!(added, Some(true), "first toggle adds the reaction");
+
+    let removed = reactions
+        .toggle("reactable-post", "like", "reactor-1")
+        .await
+        .unwrap();
+    assert_eq!(removed, Some(false), "second toggle removes it again");
+
+    let (counts, _mine) = reactions
+        .summary("reactable-post", "reactor-1")
+        .await
+        .unwrap();
+    assert!(
+        counts.iter().all(|(_, n)| *n == 0),
+        "toggled-off reaction shouldn't still be counted"
+    );
+}
+
+#[tokio::test]
+async fn reaction_toggle_on_a_missing_or_unpublished_post_returns_none() {
+    let (_container, pool) = spawn_postgres().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let reactions = PgReactionRepository::new(pool);
+
+    content_repo
+        .create(&doc(
+            "still-drafted",
+            Kind::Post,
+            Status::Draft,
+            "Still Drafted",
+            "Body.",
+        ))
+        .await
+        .unwrap();
+
+    let on_draft = reactions
+        .toggle("still-drafted", "like", "reactor-1")
+        .await
+        .unwrap();
+    assert_eq!(on_draft, None, "can't react to an unpublished post");
+
+    let on_missing = reactions
+        .toggle("does-not-exist", "like", "reactor-1")
+        .await
+        .unwrap();
+    assert_eq!(on_missing, None);
+}
+
+#[tokio::test]
+async fn comment_list_all_with_post_joins_the_owning_document() {
+    let (_container, pool) = spawn_postgres().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let comments = PgCommentRepository::new(pool);
+
+    let d = doc(
+        "commented-post",
+        Kind::Post,
+        Status::Published,
+        "Commented Post",
+        "Body.",
+    );
+    let doc_id = d.id;
+    content_repo.create(&d).await.unwrap();
+    comments
+        .insert(doc_id, "Ada", "First comment")
+        .await
+        .unwrap();
+
+    let all = comments.list_all_with_post().await.unwrap();
+    assert_eq!(all.len(), 1);
+    assert_eq!(all[0].name, "Ada");
+    assert_eq!(all[0].post_slug, "commented-post");
+    assert_eq!(all[0].post_title, "Commented Post");
 }

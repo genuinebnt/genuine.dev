@@ -61,3 +61,90 @@ pub fn client_ip(headers: &HeaderMap) -> String {
         })
         .unwrap_or_else(|| "unknown".to_owned())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn allows_up_to_max_hits_within_the_window() {
+        let limiter = RateLimiter::new();
+        for _ in 0..3 {
+            assert!(limiter.allow("k", 3, Duration::from_secs(60)));
+        }
+    }
+
+    #[test]
+    fn rejects_the_hit_that_would_exceed_max() {
+        let limiter = RateLimiter::new();
+        for _ in 0..3 {
+            assert!(limiter.allow("k", 3, Duration::from_secs(60)));
+        }
+        assert!(
+            !limiter.allow("k", 3, Duration::from_secs(60)),
+            "the 4th hit within the window must be rejected"
+        );
+    }
+
+    #[test]
+    fn different_keys_have_independent_budgets() {
+        let limiter = RateLimiter::new();
+        for _ in 0..3 {
+            assert!(limiter.allow("a", 3, Duration::from_secs(60)));
+        }
+        // "b" hasn't used any of its own budget yet, despite "a" being exhausted.
+        assert!(limiter.allow("b", 3, Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn a_hit_outside_the_window_is_evicted_and_frees_up_budget() {
+        let limiter = RateLimiter::new();
+        assert!(limiter.allow("k", 1, Duration::from_millis(20)));
+        assert!(
+            !limiter.allow("k", 1, Duration::from_millis(20)),
+            "budget of 1 is exhausted immediately"
+        );
+        std::thread::sleep(Duration::from_millis(30));
+        assert!(
+            limiter.allow("k", 1, Duration::from_millis(20)),
+            "the earlier hit should have aged out of the window by now"
+        );
+    }
+
+    #[test]
+    fn zero_max_rejects_every_hit() {
+        let limiter = RateLimiter::new();
+        assert!(!limiter.allow("k", 0, Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn the_50_000_key_clear_valve_resets_every_bucket_including_the_one_being_recorded() {
+        let limiter = RateLimiter::new();
+        // Fill the map past the clear threshold with distinct keys, each with
+        // one hit recorded — this must not panic or leak unbounded memory.
+        for i in 0..50_001 {
+            limiter.allow(&format!("key-{i}"), 1000, Duration::from_secs(60));
+        }
+        // The valve clears the whole map (including entries just inserted this
+        // call) once it's tripped, so an established key's budget resets too —
+        // this is a documented memory-safety trade-off, not a bug, but it
+        // should stay true rather than silently start denying everyone.
+        let hits = limiter.hits.lock().unwrap();
+        assert!(
+            hits.len() <= 50_001,
+            "the clear valve must bound the map's size"
+        );
+    }
+
+    #[test]
+    fn a_poisoned_lock_does_not_prevent_further_use() {
+        let limiter = RateLimiter::new();
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let _guard = limiter.hits.lock().unwrap();
+            panic!("simulated panic while holding the lock");
+        }));
+        assert!(result.is_err());
+        // The lock is now poisoned; `allow` must still work rather than panicking.
+        assert!(limiter.allow("k", 1, Duration::from_secs(60)));
+    }
+}

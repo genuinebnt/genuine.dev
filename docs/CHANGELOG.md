@@ -6,6 +6,40 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-19 — Backend audit fixes (ADR-029)
+
+Ran a 4-track self-audit (architecture/layering, security, code quality/idioms/DRY,
+test coverage) after ADR-028 closed the roadmap's known gap, then fixed everything
+flagged as worth doing in one pass:
+
+- **Security**: `/api/auth/login` now rate-limited (5/min per IP, matching every
+  other public write endpoint) — it was the sole exception guarding the single
+  admin credential. JWT expiry cut from 7 days to 1, bounding the blast radius of
+  a compromised token given there's no logout/revocation path by design.
+- **Architecture**: `api::content`'s `assemble_detail`/`wiki_neighbors` extracted
+  into `app::document_detail::AssembleDocumentDetail`, behind a new
+  `DocumentAdjacencyRepository` port (`PgDocumentAdjacencyRepository` delegates to
+  the existing, unchanged SQL) — same shape ADR-028 already fixed for save/duplicate.
+- **Silent failures**: `infra::subscribers::notify_new_post` and the analytics
+  beacon's page-view insert now log on failure instead of discarding the error
+  (`let _ = ...`).
+- **Dedup**: the "parse a slug, 404 if unparsable" pattern (5 call sites) collapsed
+  into `api::parse_slug_or_404`. Dead `range` parameter removed from
+  `api::analytics::finish_window`.
+- **Performance**: `api::analytics::dashboard()`'s ~13 independent window queries
+  now run via `tokio::try_join!` instead of one at a time.
+- **Tests** (+19): `SaveDocument`/`DuplicateDocument` unit tests against fakes;
+  `PgReactionRepository::toggle` and `PgCommentRepository::list_all_with_post`
+  integration tests (extending `repo_integration.rs`'s existing testcontainers
+  harness); `RateLimiter`'s sliding-window eviction logic (boundary, per-key
+  isolation, the 50k-key clear valve, poisoned-lock recovery); `api::auth`'s
+  `decode_jwt` rejecting expired/tampered/garbage tokens — the actual property
+  `AuthUser` depends on, previously only round-trip-tested on the happy path.
+
+Deliberately deferred (see ADR-029 for the reasoning): `AppState`'s ad-hoc
+per-handler repo construction, `api/analytics.rs`'s one raw-SQL query bypassing
+a port, and further narrowing `AppError`'s `sqlx`-typed surface in `app::ports`.
+
 ## 2026-07-19 — Hexagonal refactor known gap closed (ADR-028) + `globals.scss` split
 
 Closed all five follow-up items ROADMAP §13 tracked from the 2026-07-12 audit:

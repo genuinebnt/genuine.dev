@@ -13,7 +13,7 @@ mod notifications;
 mod state;
 mod theme;
 
-pub use error::ApiError;
+pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
 
 use axum::Router;

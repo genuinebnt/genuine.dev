@@ -6,7 +6,7 @@ use axum::http::StatusCode;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
 
-use crate::domain::DomainError;
+use crate::domain::{DomainError, Slug};
 use crate::error::AppError;
 
 #[derive(Debug)]
@@ -55,6 +55,15 @@ impl From<DomainError> for ApiError {
             DomainError::Validation(message) => ApiError::BadRequest(message),
         }
     }
+}
+
+/// Parses a raw path/query slug for a read, treating anything unparsable as a
+/// plain miss rather than a validation error — a malformed slug can't match
+/// any stored row either way, so it isn't the caller's fault to be told about,
+/// it's just another 404. Used at every read boundary that takes a slug
+/// straight off the URL (`admin::get`/`delete`, `content::*`, `ai::settings`).
+pub fn parse_slug_or_404(raw: &str) -> Result<Slug, ApiError> {
+    Slug::parse(raw).map_err(|_| ApiError::NotFound)
 }
 
 impl From<AppError> for ApiError {

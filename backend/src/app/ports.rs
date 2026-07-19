@@ -4,7 +4,7 @@ use serde_json::Value as JsonValue;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::domain::{Document, Slug};
+use crate::domain::{Document, Slug, WikiRow};
 use crate::error::AppError;
 
 /// Something the renderer understood well enough to render, but not the way the
@@ -111,6 +111,39 @@ pub struct DueScheduledPost {
     pub kind: String,
     pub title: String,
     pub wiki_book: Option<String>,
+}
+
+// ── Document adjacency (prev/next, related, series/wiki neighbors) ───────────────
+
+/// A neighboring document — just enough to link to it (public detail pages
+/// never need the full `Document`).
+pub struct AdjacentDoc {
+    pub slug: String,
+    pub title: String,
+}
+
+/// The queries `AssembleDocumentDetail` needs to attach prev/next/related/series
+/// links to a document. Split from `ContentRepository` rather than added to it:
+/// these are read-only navigation lookups scoped to the detail-assembly use
+/// case, not core content persistence.
+#[allow(async_fn_in_trait)]
+pub trait DocumentAdjacencyRepository {
+    /// (prev, next) published documents of the same `kind`, adjacent by date.
+    async fn adjacent(
+        &self,
+        slug: &str,
+        kind: &str,
+    ) -> Result<(Option<AdjacentDoc>, Option<AdjacentDoc>), AppError>;
+    /// Up to `limit` published posts sharing a tag with `slug`.
+    async fn related_posts(&self, slug: &str, limit: i64) -> Result<Vec<AdjacentDoc>, AppError>;
+    /// (prev, next) within the same named series, ordered by `part`.
+    async fn series_neighbors(
+        &self,
+        slug: &str,
+    ) -> Result<(Option<AdjacentDoc>, Option<AdjacentDoc>), AppError>;
+    /// Every published wiki page in `book`, flat (unordered tree) — the caller
+    /// builds/walks the tree itself (see `domain::build_tree`/`dfs_flatten`).
+    async fn wiki_book_pages(&self, book: &str) -> Result<Vec<WikiRow>, AppError>;
 }
 
 // ── Comments ─────────────────────────────────────────────────────────────────────

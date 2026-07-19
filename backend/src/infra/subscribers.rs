@@ -89,8 +89,11 @@ pub async fn notify_new_post(repo: &impl SubscriberRepository, title: &str, slug
             "New post: {title}\n{base}/blog/{slug}\n\nUnsubscribe: {base}/newsletter/unsubscribe/{}",
             s.token
         );
-        let _ = mailer
+        if let Err(err) = mailer
             .send(&s.email, &format!("New post: {title}"), &body)
-            .await;
+            .await
+        {
+            tracing::warn!(email = %s.email, error = %err, "failed to send new-post notification");
+        }
     }
 }

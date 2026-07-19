@@ -460,6 +460,84 @@ pub async fn list_book_flat(pool: &PgPool, book: &str) -> Result<Vec<WikiChapter
     Ok(rows)
 }
 
+impl From<WikiChapterRow> for crate::domain::WikiRow {
+    fn from(row: WikiChapterRow) -> Self {
+        crate::domain::WikiRow {
+            slug: row.slug,
+            title: row.title,
+            parent: row.parent,
+            order: row.order,
+        }
+    }
+}
+
+impl From<AdjacentPost> for crate::app::ports::AdjacentDoc {
+    fn from(p: AdjacentPost) -> Self {
+        crate::app::ports::AdjacentDoc {
+            slug: p.slug,
+            title: p.title,
+        }
+    }
+}
+
+/// `DocumentAdjacencyRepository` over the free functions above — kept as thin
+/// delegation rather than folding their SQL directly into these methods, so
+/// the queries stay callable (and tested) without going through the trait.
+pub struct PgDocumentAdjacencyRepository {
+    pool: PgPool,
+}
+
+impl PgDocumentAdjacencyRepository {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+}
+
+impl crate::app::ports::DocumentAdjacencyRepository for PgDocumentAdjacencyRepository {
+    async fn adjacent(
+        &self,
+        slug: &str,
+        kind: &str,
+    ) -> Result<
+        (
+            Option<crate::app::ports::AdjacentDoc>,
+            Option<crate::app::ports::AdjacentDoc>,
+        ),
+        AppError,
+    > {
+        let (prev, next) = get_adjacent_docs(&self.pool, slug, kind).await?;
+        Ok((prev.map(Into::into), next.map(Into::into)))
+    }
+
+    async fn related_posts(
+        &self,
+        slug: &str,
+        limit: i64,
+    ) -> Result<Vec<crate::app::ports::AdjacentDoc>, AppError> {
+        let rows = get_related_posts(&self.pool, slug, limit).await?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn series_neighbors(
+        &self,
+        slug: &str,
+    ) -> Result<
+        (
+            Option<crate::app::ports::AdjacentDoc>,
+            Option<crate::app::ports::AdjacentDoc>,
+        ),
+        AppError,
+    > {
+        let (prev, next) = get_series_neighbors(&self.pool, slug).await?;
+        Ok((prev.map(Into::into), next.map(Into::into)))
+    }
+
+    async fn wiki_book_pages(&self, book: &str) -> Result<Vec<crate::domain::WikiRow>, AppError> {
+        let rows = list_book_flat(&self.pool, book).await?;
+        Ok(rows.into_iter().map(Into::into).collect())
+    }
+}
+
 // ── Comments ───────────────────────────────────────────────────────────────────
 
 use crate::app::ports::{

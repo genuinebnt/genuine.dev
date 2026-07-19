@@ -1,7 +1,11 @@
 //! JWT auth: login issues a token; `AuthUser` extractor guards admin routes.
 
+use std::sync::Arc;
+use std::time::Duration as StdDuration;
+
 use axum::Json;
 use axum::extract::{FromRequestParts, State};
+use axum::http::HeaderMap;
 use axum::http::request::Parts;
 use jsonwebtoken::{DecodingKey, EncodingKey, Header, Validation, decode, encode};
 use serde::{Deserialize, Serialize};
@@ -9,6 +13,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
+use crate::infra::ratelimit::{RateLimiter, client_ip};
 
 #[derive(Serialize, Deserialize)]
 struct Claims {
@@ -16,8 +21,15 @@ struct Claims {
     exp: usize,
 }
 
+/// One day, not the 7-day window this used to run — there's no logout/revocation
+/// path (no server-side session store, by design: ADR — stateless JWT auth), so
+/// a compromised token stays valid for its full lifetime with the only recourse
+/// being rotating `JWT_SECRET`, which invalidates every session at once. A
+/// shorter window bounds that blast radius without adding a refresh flow.
+const TOKEN_LIFETIME: time::Duration = time::Duration::days(1);
+
 pub fn encode_jwt(user_id: Uuid) -> Result<String, jsonwebtoken::errors::Error> {
-    let exp = (time::OffsetDateTime::now_utc() + time::Duration::days(7)).unix_timestamp() as usize;
+    let exp = (time::OffsetDateTime::now_utc() + TOKEN_LIFETIME).unix_timestamp() as usize;
     let claims = Claims {
         sub: user_id.to_string(),
         exp,
@@ -78,8 +90,19 @@ pub struct TokenResp {
 #[tracing::instrument(skip_all, fields(username = %body.username))]
 pub async fn login(
     State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
     Json(body): Json<LoginReq>,
 ) -> Result<Json<TokenResp>, ApiError> {
+    // The one endpoint guarding the single admin credential — every other
+    // public write route already sits behind this same limiter.
+    if !limiter.allow(
+        &format!("login:{}", client_ip(&headers)),
+        5,
+        StdDuration::from_secs(60),
+    ) {
+        return Err(ApiError::TooManyRequests);
+    }
     let creds = crate::infra::auth::find_credentials(&pool, &body.username).await?;
     let (id, hash) = creds.ok_or(ApiError::Unauthorized)?;
     if !crate::infra::auth::verify_password(&body.password, &hash) {
@@ -102,5 +125,44 @@ mod tests {
         let user_id = Uuid::now_v7();
         let token = encode_jwt(user_id).expect("encode should succeed");
         assert_eq!(decode_jwt(&token), Some(user_id));
+    }
+
+    /// The actual security property `AuthUser` relies on: a token past its
+    /// `exp` must not decode successfully just because the signature is valid.
+    #[test]
+    fn decode_jwt_rejects_an_expired_token() {
+        let exp =
+            (time::OffsetDateTime::now_utc() - time::Duration::hours(1)).unix_timestamp() as usize;
+        let claims = Claims {
+            sub: Uuid::now_v7().to_string(),
+            exp,
+        };
+        let token = encode(
+            &Header::default(),
+            &claims,
+            &EncodingKey::from_secret(crate::config::jwt_secret().as_bytes()),
+        )
+        .expect("encode should succeed");
+        assert_eq!(decode_jwt(&token), None);
+    }
+
+    /// A single flipped character anywhere in the token (payload or
+    /// signature) must invalidate the signature check — this is what stops a
+    /// caller from forging or altering claims without knowing `JWT_SECRET`.
+    #[test]
+    fn decode_jwt_rejects_a_tampered_token() {
+        let user_id = Uuid::now_v7();
+        let token = encode_jwt(user_id).expect("encode should succeed");
+        let mut tampered = token.into_bytes();
+        let last = tampered.len() - 1;
+        tampered[last] = if tampered[last] == b'A' { b'B' } else { b'A' };
+        let tampered = String::from_utf8(tampered).unwrap();
+        assert_eq!(decode_jwt(&tampered), None);
+    }
+
+    #[test]
+    fn decode_jwt_rejects_garbage_input() {
+        assert_eq!(decode_jwt("not.a.jwt"), None);
+        assert_eq!(decode_jwt(""), None);
     }
 }

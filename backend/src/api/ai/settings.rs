@@ -93,7 +93,7 @@ pub async fn reembed_document(
         20,
         Duration::from_secs(3600),
     )?;
-    let slug = crate::domain::Slug::parse(&slug).map_err(|_| ApiError::NotFound)?;
+    let slug = crate::api::parse_slug_or_404(&slug)?;
     let doc = PgContentRepository::new(pool.clone())
         .get_by_slug(&slug)
         .await?

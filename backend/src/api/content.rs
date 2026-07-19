@@ -12,11 +12,14 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
-use crate::app::ports::{CommentRepository, ContentRepository, ReactionRepository};
-use crate::domain::{Document, Slug};
+use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
+use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
+use crate::domain::Document;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
-use crate::infra::repo::{self, AdjacentPost, PgCommentRepository, PgReactionRepository};
+use crate::infra::repo::{
+    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
+};
 
 fn comment_repo(pool: &PgPool) -> PgCommentRepository {
     PgCommentRepository::new(pool.clone())
@@ -27,7 +30,7 @@ fn reaction_repo(pool: &PgPool) -> PgReactionRepository {
 }
 
 async fn published_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
-    let slug = Slug::parse(slug).map_err(|_| ApiError::NotFound)?;
+    let slug = crate::api::parse_slug_or_404(slug)?;
     content_repo
         .get_published_by_slug(&slug)
         .await?
@@ -50,8 +53,8 @@ pub struct PostNavItem {
     title: String,
 }
 
-impl From<AdjacentPost> for PostNavItem {
-    fn from(a: AdjacentPost) -> Self {
+impl From<AdjacentDoc> for PostNavItem {
+    fn from(a: AdjacentDoc) -> Self {
         PostNavItem {
             slug: a.slug,
             title: a.title,
@@ -90,34 +93,27 @@ fn item(d: Document) -> PostItem {
     }
 }
 
-#[allow(clippy::too_many_arguments)]
-fn detail(
-    d: Document,
-    prev: Option<AdjacentPost>,
-    next: Option<AdjacentPost>,
-    related: Vec<AdjacentPost>,
-    series_prev: Option<AdjacentPost>,
-    series_next: Option<AdjacentPost>,
-    wiki_prev: Option<PostNavItem>,
-    wiki_next: Option<PostNavItem>,
-) -> PostDetail {
-    PostDetail {
-        slug: d.slug.clone(),
-        title: d.title,
-        summary: d.summary,
-        body_html: d.body_html,
-        reading_min: d.reading_min,
-        date: d.published_at.map(|t| t.date().to_string()),
-        kind: d.kind.as_str().to_owned(),
-        cover_image: d.cover_image,
-        metadata: d.metadata,
-        prev: prev.map(PostNavItem::from),
-        next: next.map(PostNavItem::from),
-        related: related.into_iter().map(PostNavItem::from).collect(),
-        series_prev: series_prev.map(PostNavItem::from),
-        series_next: series_next.map(PostNavItem::from),
-        wiki_prev,
-        wiki_next,
+impl From<DocumentDetail> for PostDetail {
+    fn from(d: DocumentDetail) -> Self {
+        let doc = d.doc;
+        PostDetail {
+            slug: doc.slug,
+            title: doc.title,
+            summary: doc.summary,
+            body_html: doc.body_html,
+            reading_min: doc.reading_min,
+            date: doc.published_at.map(|t| t.date().to_string()),
+            kind: doc.kind.as_str().to_owned(),
+            cover_image: doc.cover_image,
+            metadata: doc.metadata,
+            prev: d.prev.map(PostNavItem::from),
+            next: d.next.map(PostNavItem::from),
+            related: d.related.into_iter().map(PostNavItem::from).collect(),
+            series_prev: d.series_prev.map(PostNavItem::from),
+            series_next: d.series_next.map(PostNavItem::from),
+            wiki_prev: d.wiki_prev.map(PostNavItem::from),
+            wiki_next: d.wiki_next.map(PostNavItem::from),
+        }
     }
 }
 
@@ -149,7 +145,7 @@ pub async fn get_doc(
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
     let doc = published_doc(&content_repo, &slug).await?;
-    Ok(Json(assemble_detail(&pool, doc).await?))
+    Ok(Json(assemble_detail(pool, doc).await?))
 }
 
 /// Rendered detail for a doc of any status — the admin draft preview. Guarded by
@@ -160,93 +156,20 @@ pub async fn get_doc_admin(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
-    let slug = Slug::parse(&slug).map_err(|_| ApiError::NotFound)?;
+    let slug = crate::api::parse_slug_or_404(&slug)?;
     let doc = content_repo
         .get_by_slug(&slug)
         .await?
         .ok_or(ApiError::NotFound)?;
-    Ok(Json(assemble_detail(&pool, doc).await?))
+    Ok(Json(assemble_detail(pool, doc).await?))
 }
 
 /// Attach adjacency/related/series links and build the response. Shared so the public
 /// and admin-preview endpoints render a doc identically.
-async fn assemble_detail(pool: &PgPool, doc: Document) -> Result<PostDetail, ApiError> {
-    // Posts and projects both get prev/next within their own kind; related posts
-    // and series links stay post-only. Pages have no adjacency.
-    let (prev, next) = match doc.kind {
-        crate::domain::Kind::Post | crate::domain::Kind::Project => {
-            repo::get_adjacent_docs(pool, &doc.slug, doc.kind.as_str()).await?
-        }
-        _ => (None, None),
-    };
-    let (related, series_prev, series_next) = if doc.kind == crate::domain::Kind::Post {
-        let related = repo::get_related_posts(pool, &doc.slug, 4).await?;
-        let (series_prev, series_next) = repo::get_series_neighbors(pool, &doc.slug).await?;
-        (related, series_prev, series_next)
-    } else {
-        (vec![], None, None)
-    };
-    let (wiki_prev, wiki_next) = if doc.kind == crate::domain::Kind::Wiki {
-        wiki_neighbors(pool, &doc).await?
-    } else {
-        (None, None)
-    };
-    Ok(detail(
-        doc,
-        prev,
-        next,
-        related,
-        series_prev,
-        series_next,
-        wiki_prev,
-        wiki_next,
-    ))
-}
-
-/// Book-wide prev/next in depth-first reading order. Unlike series' flat
-/// `part` comparison, DFS order isn't a sortable SQL column, so this fetches
-/// the whole book flat (one non-recursive query) and walks the tree in
-/// process — the codebase has no recursive CTEs, and a book's chapter count
-/// is small enough that this is simpler than one.
-async fn wiki_neighbors(
-    pool: &PgPool,
-    doc: &Document,
-) -> Result<(Option<PostNavItem>, Option<PostNavItem>), ApiError> {
-    let Some(book) = doc
-        .metadata
-        .get("wiki")
-        .and_then(|w| w.get("book"))
-        .and_then(|b| b.as_str())
-    else {
-        return Ok((None, None));
-    };
-    let rows = repo::list_book_flat(pool, book).await?;
-    let wiki_rows: Vec<crate::domain::WikiRow> = rows
-        .into_iter()
-        .map(|r| crate::domain::WikiRow {
-            slug: r.slug,
-            title: r.title,
-            parent: r.parent,
-            order: r.order,
-        })
-        .collect();
-    let tree = crate::domain::build_tree(wiki_rows);
-    let flat = crate::domain::dfs_flatten(&tree);
-    let Some(idx) = flat.iter().position(|n| n.slug == doc.slug) else {
-        return Ok((None, None));
-    };
-    let prev = idx
-        .checked_sub(1)
-        .and_then(|i| flat.get(i))
-        .map(|n| PostNavItem {
-            slug: n.slug.clone(),
-            title: n.title.clone(),
-        });
-    let next = flat.get(idx + 1).map(|n| PostNavItem {
-        slug: n.slug.clone(),
-        title: n.title.clone(),
-    });
-    Ok((prev, next))
+async fn assemble_detail(pool: PgPool, doc: Document) -> Result<PostDetail, ApiError> {
+    let adjacency = PgDocumentAdjacencyRepository::new(pool);
+    let detail = AssembleDocumentDetail::new(&adjacency).execute(doc).await?;
+    Ok(detail.into())
 }
 
 #[derive(Deserialize)]
