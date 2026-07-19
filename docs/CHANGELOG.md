@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-20 — DEPLOY.md gets a domain-registration step; go-live planning starts
+
+`docs/DEPLOY.md` assumed a domain already existed (started at "point DNS at the box").
+Added it as a real numbered step 1 (Cloudflare Registrar / Porkbun / Namecheap), and
+renumbered the rest — provision → DNS → harden/Docker → deploy files → `.env` → uploads
+dir → build → smoke test → backups → updating — into one continuous sequence meant to
+be run by hand with each step verified before the next, not a script to fire and walk
+away from. Also noted explicitly that leaving `SMTP_*` blank at launch is a legitimate
+choice (subscribe/confirm/unsubscribe all still work against `LogMailer`), not a
+placeholder — swapping in a real provider later is an env-var change, no code/migration.
+
+Decisions for this go-live pass: Hetzner CX22 (matches the runbook's existing target),
+commands run by the owner directly with step-by-step guidance rather than handing over
+SSH access, real SMTP deferred past initial launch.
+
 ## 2026-07-20 — Real terminal output as a fence type (`​```ansi`/`​```terminal`)
 
 New fence language for pasting real captured terminal output (`cargo build

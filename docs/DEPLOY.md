@@ -7,15 +7,30 @@ to **one small VPS** via `docker-compose.prod.yml`. Target box: **Hetzner CX22**
 Expected memory footprint (mem_limits in the compose file):
 Postgres ≤512 MB · frontend ≤512 MB · backend ≤256 MB · Caddy ≤64 MB — comfortable on 4 GB.
 
+Written to be run by hand, step by step, with each smoke-test/checkpoint verified
+before moving on — not a script to fire and walk away from.
+
 ---
 
-## 1. Provision the box
+## 1. Register a domain
 
-- Create a Hetzner CX22 with **Ubuntu 24.04**. Add your SSH key.
-- Point DNS: an **A record** for your domain (and `www` if wanted) → the box's IPv4
-  (and an **AAAA** → IPv6). Caddy provisions TLS automatically once DNS resolves.
+Skip if you already own one. Cloudflare Registrar or Porkbun are both cheap with a
+clean DNS UI; Namecheap works fine too. Nothing else to configure here yet — the A/AAAA
+records get added in step 3, once the box has an IP to point at.
 
-## 2. Harden + install Docker (as root, first login)
+## 2. Provision the box
+
+- Create a Hetzner CX22 with **Ubuntu 24.04**. Add your SSH key at creation time.
+- Note the box's public IPv4 (and IPv6, if assigned).
+
+## 3. Point DNS at the box
+
+In your registrar/DNS provider: add an **A record** (`@` → the box's IPv4, and `www`
+if wanted) and an **AAAA** → IPv6 if you have one. Caddy provisions TLS automatically
+once DNS resolves — confirm with `dig <domain>` before moving on; the build in step 8
+will otherwise succeed but Caddy will sit retrying the cert issuance.
+
+## 4. Harden + install Docker (as root, first login)
 
 ```bash
 apt update && apt upgrade -y
@@ -33,7 +48,7 @@ echo '/swapfile none swap sw 0 0' >> /etc/fstab
 
 Re-login as `deploy` for the rest.
 
-## 3. Get the deploy files
+## 5. Get the deploy files
 
 ```bash
 sudo mkdir -p /srv/folio && sudo chown deploy:deploy /srv/folio
@@ -41,7 +56,7 @@ cd /srv/folio
 git clone <your-repo-url> .            # or scp just the repo
 ```
 
-## 4. Configure `.env` (next to `docker-compose.prod.yml`)
+## 6. Configure `.env` (next to `docker-compose.prod.yml`)
 
 ```bash
 cat > .env <<'EOF'
@@ -63,7 +78,12 @@ chmod 600 .env
 
 Generate secrets with `openssl rand -base64 48`. **Never** ship the dev `admin/admin`.
 
-## 5. Prepare the uploads directory
+Leaving `SMTP_*` blank is a legitimate launch choice, not a placeholder to feel bad
+about — subscribe/confirm/unsubscribe all still work, `LogMailer` just logs the email
+instead of sending it. Add a real provider (Resend/SES/Postmark/etc.) later; it's an
+env-var change + restart, no code change, no migration.
+
+## 7. Prepare the uploads directory
 
 The backend runs as distroless **nonroot (uid 65532)** and bind-mounts `./uploads`,
 so uploaded images survive redeploys. Give the host dir to that uid:
@@ -72,9 +92,9 @@ so uploaded images survive redeploys. Give the host dir to that uid:
 mkdir -p uploads && sudo chown -R 65532:65532 uploads
 ```
 
-## 6. Build + start
+## 8. Build + start
 
-**Option A — build on the box** (simplest; the 2 GB swap from step 2 covers the Rust LTO build):
+**Option A — build on the box** (simplest; the 2 GB swap from step 4 covers the Rust LTO build):
 
 ```bash
 docker compose -f docker-compose.prod.yml up -d --build
@@ -82,7 +102,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 
 **Option B — pull prebuilt images from GHCR** (keeps the box light; recommended once CI runs).
 The `.github/workflows/deploy.yml` action pushes `ghcr.io/<owner>/<repo>-{backend,frontend}`
-on every push to `main`. Make those packages public (or `docker login ghcr.io`), then:
+on every push to `master`. Make those packages public (or `docker login ghcr.io`), then:
 
 ```bash
 # in .env, point at your images:
@@ -95,7 +115,7 @@ docker compose -f docker-compose.prod.yml up -d
 > If you change the domain, rebuild the **frontend** — `NEXT_PUBLIC_SITE_URL` is
 > inlined at build time (it comes from `SITE_URL` via the compose build arg).
 
-## 7. Smoke test
+## 9. Smoke test
 
 ```bash
 curl -fsS https://<domain>/healthz            # backend up
@@ -109,7 +129,7 @@ Then in a browser: load the site, open `/admin/login` (your `ADMIN_PASSWORD`),
 (spam the form to see the 429 rate-limit), and, if SMTP is set, subscribe and confirm
 the email arrives.
 
-## 8. Backups (do this before writing real posts)
+## 10. Backups (do this before writing real posts)
 
 Postgres is the **only** source of truth. Schedule the included script and add an
 offsite copy (edit the TODO in `scripts/backup.sh` — Backblaze B2 / Hetzner Storage Box):
@@ -120,7 +140,7 @@ crontab -e
 0 3 * * * cd /srv/folio && ./scripts/backup.sh >> backup.log 2>&1
 ```
 
-## 9. Updating
+## 11. Updating
 
 - **Option A:** `git pull && docker compose -f docker-compose.prod.yml up -d --build`
 - **Option B:** `docker compose -f docker-compose.prod.yml pull && ... up -d`
