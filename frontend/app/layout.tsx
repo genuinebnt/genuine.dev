@@ -75,7 +75,7 @@ export default async function RootLayout({
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link
-          href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&family=Fira+Code:wght@400;500&display=swap"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Lilex:wght@400;500&display=swap"
           rel="stylesheet"
         />
         {/* Custom-theme variables, in the head so a custom theme applies before paint —

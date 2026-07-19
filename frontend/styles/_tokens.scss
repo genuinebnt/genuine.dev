@@ -10,8 +10,8 @@
 // page that actually renders one of those glyphs (e.g. pasted terminal output
 // with file-type icons), never for ordinary code.
 @font-face {
-  font-family: 'FiraCode Nerd Font Mono';
-  src: url('/fonts/FiraCodeNerdFontMono-Regular.woff2') format('woff2');
+  font-family: 'Lilex Nerd Font Mono';
+  src: url('/fonts/LilexNerdFontMono-Regular.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -82,12 +82,17 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   // Stable palette colours that must NOT follow the topic accent (--acc is
   // overridden per topic). A picker labelled "teal" must always read teal.
   --teal: #00d4a4;
-  --mono: 'IBM Plex Mono', ui-monospace, monospace;
-  // Code contexts only (editor + rendered post code blocks) — a ligature-capable
-  // face, with a self-hosted Nerd Font supplying just the icon glyphs (see the
-  // @font-face below) so pasted terminal/tool output with Nerd Font icons
-  // renders instead of showing tofu boxes.
-  --mono-code: 'Fira Code', 'FiraCode Nerd Font Mono', var(--mono);
+  // One family across UI chrome and code — Lilex is IBM Plex Mono's own
+  // lineage (its `name` table credits Plex Mono's original designers) with
+  // ligatures (`calt`) added, unlike plain IBM Plex Mono or even the
+  // Nerd-Font-patched "BlexMono" variant of it, neither of which have any
+  // ligature glyphs at all (verified against their GSUB tables — patching in
+  // Nerd Font icons doesn't add OpenType features the base font never had).
+  --mono: 'Lilex', ui-monospace, monospace;
+  // A self-hosted Nerd Font supplies just the icon glyphs (see the @font-face
+  // below) so pasted terminal/tool output with Nerd Font icons renders
+  // instead of showing tofu boxes.
+  --mono-code: 'Lilex', 'Lilex Nerd Font Mono', var(--mono);
   --sans: 'Inter', system-ui, sans-serif;
   --radius: 6px;
   // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─

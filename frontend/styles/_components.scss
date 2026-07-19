@@ -234,7 +234,7 @@ article h1 { margin-bottom: 12px; }
 .prose hr { border: none; border-top: 1px solid var(--border); margin: 34px 0; }
 .prose img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 22px auto; }
 .prose pre { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; margin: 18px 0; font-size: 13px; }
-.prose :not(pre) > code { font-family: var(--mono-code); font-size: 0.88em; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+.prose :not(pre) > code { font-family: var(--mono-code); font-variant-ligatures: contextual; font-feature-settings: "calt" 1; font-size: 0.88em; background: var(--surface2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
 .prose pre code { font-family: var(--mono-code); font-variant-ligatures: contextual; font-feature-settings: "calt" 1; }
 .prose table { border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 13.5px; }
 .prose th, .prose td { border: 1px solid var(--border); padding: 8px 12px; text-align: left; }

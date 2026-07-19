@@ -15,9 +15,9 @@ const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string; glyph: string }[]
 const FONT_FAMILIES: { id: ReadingPrefs["fontFamily"]; label: string; preview: string }[] = [
   { id: "sans", label: "Sans", preview: "var(--sans)" },
   { id: "serif", label: "Serif", preview: "Georgia, 'Iowan Old Style', serif" },
-  // The site's own default font (IBM Plex Mono) — not the code-block-specific
-  // ligature/Nerd Font stack (`--mono-code`), so this reads as "the site's own
-  // look," matching everywhere else `--mono` is used (nav, dates, labels).
+  // The site's own default mono font — not the code-block-specific Nerd Font
+  // icon stack (`--mono-code`'s fallback chain), so this reads as "the site's
+  // own look," matching everywhere else `--mono` is used (nav, dates, labels).
   { id: "mono", label: "Site default", preview: "var(--mono)" },
 ];
 
