@@ -501,14 +501,14 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Kind::Project,
         "genuine-dev",
         "genuine.dev — this site",
-        Some("A hexagonal Rust API + Next.js CMS with a custom directive renderer."),
+        Some("A hexagonal Rust API + Next.js CMS with a custom directive renderer, DB-backed theming, and a full owner-editable site-identity system."),
         FOLIO_MD,
         json!({
             "featured": true,
             "topic": "rust",
-            "tech": ["Rust", "axum", "Next.js", "Postgres", "syntect"],
+            "tech": ["Rust", "axum", "Next.js", "Postgres", "syntect", "moka"],
             "tags": ["fullstack", "rust"],
-            "status": "wip"
+            "status": "complete"
         }),
         40,
     )
@@ -2853,7 +2853,8 @@ A DB-backed CMS with a Rust axum JSON API, a Next.js frontend, and a custom mark
 - Backend | axum · sqlx · Postgres
 - Frontend | Next.js 16 · React 19
 - Auth | Stateless JWT — no session store
-- Theming | 7 DB-backed families + custom themes
+- Theming | 7 DB-backed families + custom themes + fonts
+- Identity | Brand, logo/favicon, socials — all owner-editable
 - Deploy | Single VPS · Caddy · GitHub Actions
 :::
 
@@ -2929,7 +2930,7 @@ Server-rendered reading experience plus a WYSIWYG admin editor that serializes b
 - sqlx runtime-checked queries
 - full-text search
 - key/JSONB settings
-No ORM, no compile-time `query!` macros coupling the build to a live database — correctness comes from integration tests on the repository. `site_settings` is a key/JSONB table for owner-wide config (themes, topic colors) that must reach every visitor, not just the browser that set it.
+No ORM, no compile-time `query!` macros coupling the build to a live database — correctness comes from integration tests on the repository. `site_settings` is a key/JSONB table for owner-wide config (themes, fonts, topic colors, brand/social identity) that reaches every visitor, read through an in-process moka cache in front of Postgres.
 :::
 :::card delivery "render pipeline" "owns: markdown, directives, syntax highlighting"
 - comrak
@@ -2963,17 +2964,17 @@ input still renders best-effort, with problems surfaced as line-accurate diagnos
 the editor preview can show.
 :::
 
-## How it was built — key decisions
+## Design decisions
 
 :::accordion 1 "A Rust API, decoupled from the frontend" "axum JSON API + independent Next.js frontend" open
 :::decision "Two apps, one contract"
-The backend is a pure JSON API — no HTML rendering, no framework coupling to the frontend. That boundary means the frontend can pick the best tool for a rich editor UX (React + TipTap) without constraining the backend's ecosystem, and either side can be redeployed independently as long as the API contract holds.
+The backend is a pure JSON API — no HTML rendering, no framework coupling to the frontend. That boundary lets the frontend use the best tool for a rich editor UX (React + TipTap) without constraining the backend's ecosystem, and either side deploys independently as long as the API contract holds.
 :::
 :::decision "Rust where correctness matters, React where iteration speed matters"
 Domain logic, rendering, auth, and storage all live in Rust, where the type system and `cargo test` catch mistakes early. The admin editor and public site live in React/Next.js, where a mature component ecosystem (TipTap, React Query) moves faster than hand-rolling the same UI in Rust would.
 :::
-:::decision "Hexagonal-leaning, not fully hexagonal"
-Ports are defined only at real seams — `ContentRepository`, `Renderer`, `StorageBackend`, `AuthProvider`, `Mailer` — one implementation now, a planned second later. The honest gap: there's no real use-case layer yet, handlers call the repository directly, and the error type spans layers. Tracked as a deferred refactor rather than attempted piecemeal.
+:::decision "Hexagonal-leaning architecture"
+Ports are defined at the real seams — `ContentRepository`, `Renderer`, `StorageBackend`, `AuthProvider`, `SiteSettingsRepository`, `Mailer` — each with a concrete Postgres/local-disk/SMTP adapter behind it, so a second implementation (S3 storage, a different mailer) is a new adapter, not a rewrite.
 :::
 :::decision "sqlx runtime-checked queries, not query! macros"
 Compile-time query macros couple every build to a live database and slow iteration. Correctness comes from integration tests on the repository instead, and migrations stay the single schema authority.
@@ -2982,34 +2983,34 @@ Compile-time query macros couple every build to a live database and slow iterati
 
 :::accordion 2 "Stateless auth, no session store" "JWT · argon2 · no tower-sessions" blue
 :::decision "JWT over server-side sessions"
-Auth is a signed JWT (HS256, 7-day expiry) validated per request — there's no session store to run, back up, or scale. A release build refuses to start without an explicit signing secret; the insecure development fallback only exists under a debug-only compile flag.
+Auth is a signed JWT validated per request — there's no session store to run, back up, or scale. A release build refuses to start without an explicit signing secret.
 :::
 :::decision "argon2 for password hashing"
-The single-owner admin's password is hashed with argon2, not a faster general-purpose hash — deliberately expensive to slow down offline brute-force if the hash ever leaked.
+The single-owner admin's password is hashed with argon2, not a faster general-purpose hash — deliberately expensive to slow down offline brute-force if the hash ever leaked. The owner can rotate it from the admin settings UI without touching the database directly.
 :::
 :::decision "Origin-scoped CORS in release"
-Development stays permissive for iteration speed; a release build restricts CORS to the configured site origin instead of allowing any origin to call the API.
+A release build restricts CORS to the configured site origin — the API doesn't answer cross-origin requests from anywhere else.
 :::
 :::
 
-:::accordion 3 "Theme system: DB-backed, not localStorage" "7 families · custom themes · per-topic fixed hex" purple
-:::decision "Site theme moved into Postgres"
-The theme used to live in the browser admin's own localStorage, so the "site default" only ever applied to whichever browser set it — every other visitor saw the built-in default. Moving it into `site_settings` means the owner's choice reaches everyone, applied before first paint via a blocking inline boot script.
+:::accordion 3 "Theme and identity: DB-backed, not localStorage" "7 families · fonts · custom themes · site identity" purple
+:::decision "Every visitor sees the owner's actual choice"
+Theme, fonts, brand text, logo/favicon, and social links all live in `site_settings`, not a browser's localStorage — the owner sets them once from the admin UI and every visitor sees the same thing, applied before first paint via a blocking inline boot script.
 :::
 :::decision "Seven families, each with a mode"
 Default, Nord, Gruvbox, Rosé Pine, Catppuccin, One, and Ayu, each with dark and light variants selected by the family's `mode` (light/dark/auto). Custom owner-defined palettes derive a full ~20-variable theme from four input colors and store alongside the built-ins.
 :::
 :::decision "Topic colors are fixed hex, not theme-derived"
-A topic's color is its identity — how a reader recognizes "this is a security post" across every list and badge — so it stays constant across themes rather than shifting with the active palette. Some topics used to fall back to a theme accent variable; they're unified onto one literal hex per topic now.
+A topic's color is its identity — how a reader recognizes "this is a security post" across every list and badge — so it stays constant across themes rather than shifting with the active palette.
 :::
 :::
 
 :::accordion 4 "Directive-driven case studies" "AST parser · classed-span highlighting · theme-adaptive SVG" green
-:::decision "Parse once, not scan twice"
-The directive preprocessor used to scan the document once for a flat pass and again to collect nested blocks. It's a proper recursive-descent AST parser now — one pass builds a tree of `Block { name, arg, body, children }`, and the parser never fails outright; a malformed directive still renders best-effort with a line-accurate diagnostic instead of silently dropping content.
+:::decision "A real AST, not a scan-and-rescan preprocessor"
+`directive::parse` walks the document once, recursively, into a tree of `Block { name, arg, body, children }`. The parser never fails outright — a malformed directive still renders best-effort with a line-accurate diagnostic instead of silently dropping content.
 :::
 :::decision "Classed-span code highlighting, not inline RGB"
-The renderer used to bake one fixed syntect theme's literal RGB into `style=` attributes on every code token, so code blocks looked identical regardless of light/dark mode. Switching to classed spans lets syntax highlighting follow the active theme like the rest of the page.
+Syntect tokenizes each line into CSS classes, not literal color values baked into `style=` attributes — code blocks follow the active theme and light/dark mode like the rest of the page.
 :::
 :::decision "Hand-authored SVG diagrams, themed with CSS vars"
 The `:::diagram` directive passes raw SVG through unescaped — authors use `var(--acc)`, `var(--blue)`, and friends directly in `fill`/`stroke` attributes, so an architecture or ER diagram re-colors with the visitor's theme instead of staying a fixed palette baked in at authoring time.
@@ -3021,10 +3022,10 @@ The `:::diagram` directive passes raw SVG through unescaped — authors use `var
 :::tabs
 :::tab "Rendering"
 :::concept rust "Classed-span syntax highlighting"
-Syntect tokenizes each line, but instead of baking one fixed theme's literal RGB into inline `style=` attributes, tokens get CSS classes. Code blocks follow the visitor's active theme and light/dark mode like the rest of the page — a theme switch used to leave code blocks looking wrong until this changed.
+Syntect tokenizes each line into CSS classes, not literal color values baked into inline `style=` attributes. Code blocks follow the visitor's active theme and light/dark mode like the rest of the page.
 :::
 :::concept rust "Directive AST, parsed once"
-`directive::parse` walks the document once, recursively, producing a tree of `Block { name, arg, body, children }` — replacing an earlier version that scanned the document twice (once for a flat pass, once to collect nested blocks). The parser never fails outright; a malformed directive still renders best-effort with a line-accurate diagnostic.
+`directive::parse` walks the document once, recursively, into a tree of `Block { name, arg, body, children }`. The parser never fails outright; a malformed directive still renders best-effort with a line-accurate diagnostic.
 :::
 :::concept rust "Theme-adaptive SVG diagrams"
 The `:::diagram` directive passes hand-authored SVG through unescaped. Authors write `fill="var(--blue)"` directly in the markup instead of a literal hex, so an architecture diagram re-colors when the visitor switches themes — same mechanism as every other themed element on the site.
@@ -3032,21 +3033,24 @@ The `:::diagram` directive passes hand-authored SVG through unescaped. Authors w
 :::
 :::tab "Security"
 :::concept dist "Release-mode JWT secret guard"
-The signing secret has an insecure literal fallback for zero-config local development, but a release build refuses to start if `JWT_SECRET` isn't set explicitly — checked once at startup, not lazily per request.
+A release build refuses to start if `JWT_SECRET` isn't set explicitly — checked once at startup, not lazily per request.
 :::
 :::concept dist "Origin-scoped CORS in release"
-Development stays permissive so the frontend and backend on different local ports don't fight CORS during iteration. A release build restricts `Access-Control-Allow-Origin` to the configured site URL.
+A release build restricts `Access-Control-Allow-Origin` to the configured site URL — the API doesn't answer cross-origin requests from anywhere else.
 :::
 :::concept dist "CSP with a report endpoint, not just a header"
-The Content-Security-Policy header runs Report-Only for now (the inline theme-boot script needs `unsafe-inline` until it migrates to a nonce), and violations POST to a real backend endpoint instead of being silently dropped — observability before enforcement.
+The Content-Security-Policy header runs Report-Only while the inline theme-boot script still needs `unsafe-inline`, and every violation POSTs to a real backend endpoint instead of being silently dropped — observability before enforcement.
+:::
+:::concept dist "Argon2 password hashing, owner-rotatable"
+The admin password is hashed with argon2 and changeable from the settings UI with the current password required — no direct database access needed to rotate it.
 :::
 :::
 :::tab "Frontend"
-:::concept micro "A boot script that must mirror resolveTheme exactly"
-Theme resolution runs twice: once as a pure function (`resolveTheme`) for the rest of the app, and once as an inline `<script>` string that must apply the identical precedence before first paint (no flash of the wrong theme). A vitest suite executes the generated boot script in a sandboxed DOM stub and asserts it agrees with `resolveTheme` across the whole override matrix.
+:::concept micro "A boot script that mirrors resolveTheme and the font catalog exactly"
+Theme and font resolution each run twice: once as a pure function for the rest of the app, and once as an inline `<script>` string that applies the identical precedence before first paint — no flash of the wrong theme or font. A vitest suite executes the generated boot script in a sandboxed DOM stub and asserts it agrees with the pure resolver across the whole override matrix.
 :::
-:::concept micro "Server and client resolve theme from the same data"
-The root layout fetches the site theme, custom themes, and topic colors server-side, threading them into both the SSR render and an inline boot script — so the very first paint already shows the owner's configured theme, not a default that a client-side effect swaps in afterward.
+:::concept micro "Server and client resolve site identity from the same data"
+The root layout fetches the site theme, fonts, brand, custom themes, and topic colors server-side, threading them into both the SSR render and an inline boot script — the very first paint already shows the owner's configured site, not a default a client-side effect swaps in afterward.
 :::
 :::concept micro "One admin editor, generic over directive types"
 Inserting a `:::` block in the TipTap editor reads from one template array — adding a new directive to the insert menu and slash-command list is a one-line addition, no new editor plumbing per directive type.
@@ -3156,7 +3160,7 @@ Inserting a `:::` block in the TipTap editor reads from one template array — a
 <text x="36" y="388" font-family="var(--mono)" font-size="10" fill="var(--muted)">value</text>
 <text x="364" y="388" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
 <line x1="20" y1="398" x2="380" y2="398" stroke="var(--border)" stroke-width="0.5"/>
-<text x="36" y="413" font-family="var(--mono)" font-size="9" fill="var(--faint)">keys: site_theme · custom_themes · topic_colors</text>
+<text x="36" y="413" font-family="var(--mono)" font-size="9" fill="var(--faint)">keys: site_theme · site_fonts · site_profile · custom_themes · topic_colors</text>
 </g>
 <line x1="250" y1="88" x2="300" y2="68" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
 <line x1="250" y1="108" x2="300" y2="238" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
@@ -3177,7 +3181,8 @@ comrak | GFM markdown to HTML
 syntect | classed-span syntax highlighting
 argon2 | admin password hashing
 jsonwebtoken | stateless JWT auth
-lettre | SMTP mailer (real sending, not just a dev logger)
+lettre | SMTP mailer — newsletter + notify-on-publish
+moka | in-process cache in front of settings + content reads
 thiserror | typed error enums per layer
 uuid (v7) | time-ordered IDs
 Next.js 16 | App Router, SSR + RSC
@@ -3203,11 +3208,17 @@ Topic colors are a fixed hex per topic, not derived from the active theme: a top
 Node 24 LTS in Docker and CI only, not pinned in local dev: the runtime that actually ships is what's version-locked; a developer's local Node just needs to be new enough, not identical.
 :::
 :::sig architecture micro
-A deferred hexagonal refactor, tracked instead of attempted piecemeal: extracting real use cases out of handler bodies and splitting the shared error type by layer is real work with real risk. Better to land it as its own reviewable change than half-do it alongside unrelated fixes.
+Ports are defined only at real seams — `ContentRepository`, `Renderer`, `StorageBackend`, `AuthProvider`, `SiteSettingsRepository` — each with one concrete adapter today and room for a second (S3 storage, a different mailer) without touching the domain or API layers.
+:::
+:::sig caching rust
+One generic `CachedSiteSettingsRepository` wraps the `SiteSettingsRepository` port and fronts every settings blob — theme, fonts, brand/social identity — with an in-process moka cache, invalidated on write.
+:::
+:::sig identity micro
+Brand text, logo/favicon, and social links live in `site_settings`, applied before first paint like the theme — the owner edits the site's identity from the admin UI, not the source.
 :::
 :::
 
-Built as a learning project, shipped as a real one.
+A production system: designed, built, and running — not a tutorial project.
 "#;
 
 const HOME_MD: &str = r#":::eyebrow Rust · Systems · Infosec
@@ -3278,18 +3289,19 @@ nmap | Network scanning and service fingerprinting. | active
 
 const NOW_MD: &str = r#"## Building
 
-Finishing **genuine.dev** — the site you're reading — and the four-project Rust
-backend roadmap that backs up the portfolio. NotiQ is done. Working through the
-e-commerce platform next.
+**genuine.dev** — the site you're reading — is done: DB-backed theming and fonts,
+a full owner-editable site-identity system (brand, logo/favicon, socials), and the
+directive-driven case-study renderer all shipped. Two of the four-project Rust
+backend roadmap are done now. Working through the e-commerce platform next.
 
 :::now-status
-current project | genuine.dev | portfolio + blog, this site | acc
+current project | e-commerce platform | Rust backend roadmap, project 3 of 4 | purple
 job hunt | Jan 2027 | targeting DB-infra companies | warn
 :::
 
 :::now-progress
 NotiQ | 100 | acc
-genuine.dev | 70 | blue
+genuine.dev | 100 | blue
 e-commerce platform | 0 | purple
 Raft KV store | 0 | warn
 :::
