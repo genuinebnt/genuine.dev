@@ -216,6 +216,23 @@ export async function adminSetStatus(slug: string, status: string): Promise<void
   });
 }
 
+/** Toggle a project's "Featured on homepage" flag from the content list, without
+ *  the full editor round-trip — same fetch-patch-resave shape as `adminSetStatus`. */
+export async function adminSetFeatured(slug: string, featured: boolean): Promise<void> {
+  const doc = await adminGet(slug);
+  const metadata = { ...(doc.metadata ?? {}), featured };
+  await adminSave({
+    slug: doc.slug,
+    kind: doc.kind,
+    title: doc.title,
+    summary: doc.summary ?? "",
+    status: doc.status,
+    body: doc.body_markdown,
+    cover_image: doc.cover_image,
+    metadata,
+  });
+}
+
 /** Bulk-sets series membership + part order for `name` in one atomic call —
  *  covers within-series reorder and inserting a post into a series at a
  *  position. `slugs` must be the complete, ordered membership for `name`. */

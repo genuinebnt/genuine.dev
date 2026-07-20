@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { adminDelete, adminList, adminSetStatus, getToken, type AdminItem } from "../../lib/auth";
+import { adminDelete, adminList, adminSetFeatured, adminSetStatus, getToken, type AdminItem } from "../../lib/auth";
 import {
   adminRowAccent,
   adminRowDateDisplay,
@@ -33,7 +33,6 @@ import UiCheckbox from "../../components/ui/UiCheckbox";
 import Pagination from "../../components/ui/Pagination";
 import { publicDocPath } from "../../lib/cmsPages";
 import { PageHeader } from "../../components/ui/PageHeader";
-import { readAdminPrefs, type AdminFilterLayout } from "../../lib/siteExtras";
 
 export default function Admin() {
   const router = useRouter();
@@ -43,7 +42,6 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [filterLayout, setFilterLayout] = useState<AdminFilterLayout>("toprow");
   const skipFilterReset = useRef(true);
 
   function load() {
@@ -57,13 +55,6 @@ export default function Admin() {
     }
     load();
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  useEffect(() => {
-    setFilterLayout(readAdminPrefs().filterLayout);
-    const onPrefs = () => setFilterLayout(readAdminPrefs().filterLayout);
-    window.addEventListener("admin-prefs-updated", onPrefs);
-    return () => window.removeEventListener("admin-prefs-updated", onPrefs);
   }, []);
 
   useEffect(() => {
@@ -100,6 +91,15 @@ export default function Admin() {
   async function setStatus(slug: string, status: string) {
     try {
       await adminSetStatus(slug, status);
+      load();
+    } catch {
+      router.push("/admin/login");
+    }
+  }
+
+  async function toggleFeatured(slug: string, featured: boolean) {
+    try {
+      await adminSetFeatured(slug, featured);
       load();
     } catch {
       router.push("/admin/login");
@@ -301,6 +301,16 @@ export default function Admin() {
                       <Link className="ra" href={`/admin/edit/${r.slug}`}>
                         edit
                       </Link>
+                      {r.kind === "project" && (
+                        <button
+                          className={`ra${r.metadata?.featured === true ? " ra-featured-on" : ""}`}
+                          type="button"
+                          title="Show on homepage's selected-projects section"
+                          onClick={() => void toggleFeatured(r.slug, r.metadata?.featured !== true)}
+                        >
+                          {r.metadata?.featured === true ? "★ featured" : "☆ feature"}
+                        </button>
+                      )}
                       {live &&
                         (displayStatus === "draft" || displayStatus === "scheduled" ? (
                           <Link className="ra" href={live} target="_blank">
@@ -378,23 +388,9 @@ export default function Admin() {
 
       {rows === null ? (
         <p className="muted">Loading…</p>
-      ) : filterLayout === "sidebar" ? (
-        <div className="admin-shell" data-rail-shell>
-          <AdminFilterPanel
-            variant="sidebar"
-            stats={stats}
-            activeFilter={activeFilter}
-            activeTag={activeTag}
-            tagsInUse={tagsInUse}
-            onFilterChange={setActiveFilter}
-            onTagChange={setActiveTag}
-          />
-          <div className="admin-shell-main">{contentList}</div>
-        </div>
       ) : (
         <>
           <AdminFilterPanel
-            variant="toprow"
             stats={stats}
             activeFilter={activeFilter}
             activeTag={activeTag}

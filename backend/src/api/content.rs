@@ -15,7 +15,7 @@ use crate::api::ApiError;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
 use crate::domain::Document;
-use crate::infra::cache::SharedContentRepo;
+use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
     PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
@@ -228,10 +228,16 @@ pub async fn create_comment(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     State(limiter): State<Arc<RateLimiter>>,
+    State(settings): State<SharedSiteSettingsRepo>,
     Path(slug): Path<String>,
     headers: HeaderMap,
     Json(body): Json<CommentIn>,
 ) -> Result<Json<CommentOut>, ApiError> {
+    // The frontend already hides the form when disabled — this is the real
+    // gate, so a direct API call can't post a comment nobody can see anyway.
+    if !crate::api::profile::load(&settings).await?.comments_enabled {
+        return Err(ApiError::NotFound);
+    }
     // Honeypot filled → accept-but-drop, so the bot doesn't learn it was caught.
     if !body.website.trim().is_empty() {
         return Ok(Json(CommentOut {

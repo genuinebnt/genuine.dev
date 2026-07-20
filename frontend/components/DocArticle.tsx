@@ -55,6 +55,7 @@ export default function DocArticle({
   meta = true,
   topicColors,
   wikiBook,
+  commentsEnabled = true,
 }: {
   doc: PostDetail;
   meta?: boolean;
@@ -64,6 +65,8 @@ export default function DocArticle({
   /** The doc's own book tree, for the wiki sidebar. Only relevant when `doc.kind === "wiki"`;
    *  pages that don't have it yet (e.g. the admin preview pane) simply render without a sidebar. */
   wikiBook?: WikiBook;
+  /** Site settings → comments toggle. Pass explicitly from a server component. */
+  commentsEnabled?: boolean;
 }) {
   const toc = extractTOC(doc.body_html);
   const isWiki = doc.kind === "wiki";
@@ -207,11 +210,11 @@ export default function DocArticle({
 
         {ctf && <CtfBanner ctf={ctf} />}
 
-        <PostCommentsProvider slug={doc.slug}>
+        <PostCommentsProvider slug={doc.slug} enabled={commentsEnabled}>
           <div className="art-meta">
             {doc.date && <span>{doc.date}</span>}
             <span>{doc.reading_min} min read</span>
-            <CommentMeta />
+            {commentsEnabled && <CommentMeta />}
             {topic && (
               <span
                 className="art-topic-pill"
@@ -285,7 +288,7 @@ export default function DocArticle({
             )}
           </nav>
 
-          <Comments />
+          {commentsEnabled && <Comments />}
         </PostCommentsProvider>
       </div>
       </div>

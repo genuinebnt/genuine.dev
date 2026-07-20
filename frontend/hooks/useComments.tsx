@@ -21,13 +21,24 @@ export function useComments(): CommentsContextValue {
   return ctx;
 }
 
-export function CommentsProvider({ slug, children }: { slug: string; children: ReactNode }) {
+export function CommentsProvider({
+  slug,
+  enabled = true,
+  children,
+}: {
+  slug: string;
+  /** Site settings → comments toggle. `false` skips the fetch entirely
+   *  rather than fetching and then hiding the result. */
+  enabled?: boolean;
+  children: ReactNode;
+}) {
   const [comments, setComments] = useState<CommentOut[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(enabled);
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
+    if (!enabled) return;
     setLoading(true);
     setError("");
     getComments(slug)
@@ -39,7 +50,7 @@ export function CommentsProvider({ slug, children }: { slug: string; children: R
         setError("Failed to load comments.");
         setLoading(false);
       });
-  }, [slug]);
+  }, [slug, enabled]);
 
   async function submit(name: string, body: string, website = "") {
     setSubmitting(true);

@@ -6,6 +6,59 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-20 — Site font settings, site-profile settings, and a backend-unreachable crash fix
+
+**Font settings** — new `admin/settings/theme` "Fonts" section: separate UI-font and
+coding-font catalogs (7 UI faces, 8 coding faces incl. self-hosted Nerd Font icon
+subsets), a ligature on/off toggle (auto-disabled for fonts with no ligature glyphs),
+and a "use coding font everywhere" override. Backend: `domain::FontSettings` (key
+`site_fonts`), public `GET /api/fonts` + admin `PUT /api/admin/fonts`. Frontend catalog
+lives in `lib/fonts.ts`; the theme boot script applies the choice before first paint.
+Caching: added `CachedSiteSettingsRepository` (moka, wraps `SiteSettingsRepository`)
+wired into `AppState` as `site_settings` — theme/fonts/profile settings all read
+through it now instead of hitting Postgres per request.
+
+**Site profile settings** — new `admin/settings/site` page: editable site brand
+(replaces the hardcoded "genuine.dev" in the nav, hero typewriter animation, and page
+metadata), logo/favicon upload (reuses the existing `StorageBackend`/`/api/admin/upload`
+media pipeline), toggleable GitHub/LinkedIn/Twitter links (rendered on `/about` when
+enabled), a comments on/off toggle (frontend hides the form/list; `create_comment` also
+rejects server-side when off — the toggle is enforced, not just cosmetic), and an admin
+password-change form. Backend: `domain::SiteProfile` (key `site_profile`), public
+`GET /api/profile` + admin `PUT /api/admin/profile`; `PUT /api/admin/auth/password`
+requires the current password, not just a valid JWT.
+
+**Admin content list** — projects get a "featured" toggle in `row-actions` (patches
+`metadata.featured` via the existing save endpoint) so the homepage's selected-projects
+section doesn't require opening the full editor to add/remove a project.
+
+**Fixed:** `lib/api.ts`'s `get`/`getDoc` threw uncaught on a network-level fetch failure
+(backend unreachable/restarting) — thrown from a blocking top-level `await` in a
+`force-dynamic` page, this happens too early for `error.tsx` to catch, so a backend
+restart flashed Next's raw unstyled crash page instead of the site's own error/not-found
+UI. Listing fetchers now return `[]` and `getDoc` returns `null` on a network failure
+(same "degrade, don't crash" call already made for theme/font/profile settings), so a
+backend blip renders an empty list or the site's own not-found page instead of crashing.
+
+**Fixed:** `/series` (the index) was missing from `AppChrome`'s panel-page list, so it
+got the default padded shell + footer/Subscribe even though it uses the same
+`.projects-shell` layout as `/projects` (which correctly has no footer) — added it
+alongside `/projects`.
+
+**Removed:** the admin content list's sidebar filter layout and its settings toggle —
+top-row was the only layout actually in use; the sidebar variant, its `AdminFilterPanel`
+code path, `RailToggle` (now unreferenced), and the `adminPrefs`/`filterLayout`
+localStorage key are all deleted rather than left as dead code.
+
+**Also:** redesigned `/offline` (was a single 72px word stretched to the same size as a
+404/500 3-digit code — an icon glyph + styled link cards + a "retry connection" button
+match `not-found.tsx`'s visual language instead); topic-color swatches on
+`admin/settings/topics` now render as a flush circle (was the browser's native
+`<input type=color>` chrome, which reads as an inconsistent little chip next to the
+site's other circular swatches).
+
+---
+
 ## 2026-07-20 — DEPLOY.md gets a domain-registration step; go-live planning starts
 
 `docs/DEPLOY.md` assumed a domain already existed (started at "point DNS at the box").

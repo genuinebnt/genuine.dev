@@ -2,6 +2,7 @@ import { API } from "./api";
 import { authed } from "./admin/client";
 import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
 import type { CustomTheme } from "./customTheme";
+import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
 
 /**
  * Fetches a public (unauthenticated) endpoint, falling back to `fallback` on any
@@ -52,4 +53,14 @@ export async function saveTopicColors(colors: TopicColor[]): Promise<void> {
  *  reader/page component needs to resolve a topic's accent. */
 export function topicColorMap(colors: TopicColor[]): Record<string, string> {
   return Object.fromEntries(colors.map((t) => [t.key, t.color]));
+}
+
+/** The site's chosen fonts, read from the server. Same "before first paint" reasoning
+ *  as `fetchSiteTheme` — a visitor's first render must already be in the owner's fonts. */
+export const fetchFontSettings = (): Promise<FontSettings> =>
+  publicGet("/api/fonts", DEFAULT_FONT_SETTINGS);
+
+/** Admin save. */
+export async function saveFontSettings(fonts: FontSettings): Promise<void> {
+  await authed("/api/admin/fonts", { method: "PUT", body: JSON.stringify(fonts) });
 }

@@ -38,6 +38,25 @@ pub async fn find_credentials(
     Ok(row)
 }
 
+/// Current hash for an already-authenticated user, so a password change can
+/// verify the caller actually knows the old one before setting a new one.
+pub async fn find_password_hash(pool: &PgPool, user_id: Uuid) -> Result<Option<String>, AppError> {
+    let row = sqlx::query_as::<_, (String,)>("select password_hash from users where id = $1")
+        .bind(user_id)
+        .fetch_optional(pool)
+        .await?;
+    Ok(row.map(|(hash,)| hash))
+}
+
+pub async fn update_password(pool: &PgPool, user_id: Uuid, new_hash: &str) -> Result<(), AppError> {
+    sqlx::query("update users set password_hash = $1 where id = $2")
+        .bind(new_hash)
+        .bind(user_id)
+        .execute(pool)
+        .await?;
+    Ok(())
+}
+
 /// Creates the admin user if absent.
 pub async fn seed_admin(pool: &PgPool, username: &str, password: &str) -> Result<(), AppError> {
     let (count,): (i64,) = sqlx::query_as("select count(*) from users where username = $1")

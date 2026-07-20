@@ -116,6 +116,35 @@ pub async fn me(user: AuthUser) -> Json<serde_json::Value> {
     Json(serde_json::json!({ "user_id": user.user_id.to_string() }))
 }
 
+#[derive(Deserialize)]
+pub struct ChangePasswordReq {
+    pub current_password: String,
+    pub new_password: String,
+}
+
+/// Requires the current password, not just a valid JWT — a stolen-but-live
+/// token shouldn't be enough to lock the real owner out.
+pub async fn change_password(
+    user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(body): Json<ChangePasswordReq>,
+) -> Result<axum::http::StatusCode, ApiError> {
+    if body.new_password.len() < 8 {
+        return Err(ApiError::BadRequest(
+            "new password must be at least 8 characters".to_owned(),
+        ));
+    }
+    let hash = crate::infra::auth::find_password_hash(&pool, user.user_id)
+        .await?
+        .ok_or(ApiError::Unauthorized)?;
+    if !crate::infra::auth::verify_password(&body.current_password, &hash) {
+        return Err(ApiError::Unauthorized);
+    }
+    let new_hash = crate::infra::auth::hash_password(&body.new_password)?;
+    crate::infra::auth::update_password(&pool, user.user_id, &new_hash).await?;
+    Ok(axum::http::StatusCode::NO_CONTENT)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

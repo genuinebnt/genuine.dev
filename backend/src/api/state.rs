@@ -6,10 +6,13 @@ use axum::extract::FromRef;
 use sqlx::PgPool;
 
 use crate::infra::analytics::RequestLogWriter;
-use crate::infra::cache::{CachedContentRepository, SharedContentRepo};
+use crate::infra::cache::{
+    CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
+    SharedSiteSettingsRepo,
+};
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
-use crate::infra::repo::PgContentRepository;
+use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -18,6 +21,7 @@ pub struct AppState {
     pub rate_limiter: Arc<RateLimiter>,
     pub request_log: RequestLogWriter,
     pub content_repo: SharedContentRepo,
+    pub site_settings: SharedSiteSettingsRepo,
 }
 
 impl AppState {
@@ -26,12 +30,16 @@ impl AppState {
         let content_repo = Arc::new(CachedContentRepository::new(PgContentRepository::new(
             pool.clone(),
         )));
+        let site_settings = Arc::new(CachedSiteSettingsRepository::new(
+            PgSiteSettingsRepository::new(pool.clone()),
+        ));
         Self {
             pool,
             notifications: NotificationHub::new(),
             rate_limiter: Arc::new(RateLimiter::new()),
             request_log,
             content_repo,
+            site_settings,
         }
     }
 }
@@ -39,6 +47,12 @@ impl AppState {
 impl FromRef<AppState> for SharedContentRepo {
     fn from_ref(state: &AppState) -> SharedContentRepo {
         state.content_repo.clone()
+    }
+}
+
+impl FromRef<AppState> for SharedSiteSettingsRepo {
+    fn from_ref(state: &AppState) -> SharedSiteSettingsRepo {
+        state.site_settings.clone()
     }
 }
 

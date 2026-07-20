@@ -153,8 +153,13 @@
 .e404-link:hover { border-color: var(--border2); }
 .e404-link:hover .ell-title { color: var(--acc); }
 .ell-bar { width: 3px; height: 28px; border-radius: 2px; flex-shrink: 0; }
+.ell-glyph { width: 28px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border-radius: var(--radius); background: var(--surface2); border: 1px solid var(--border); color: var(--muted); font-size: 13px; }
+.e404-link:hover .ell-glyph { color: var(--acc); border-color: var(--acc-border); }
 .ell-title { font-size: 13px; font-weight: 500; flex: 1; transition: color .12s; color: var(--text); }
 .ell-url { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-left: auto; flex-shrink: 0; }
+// A short glyph (⊘, etc.) shouldn't inherit the 3-digit "404"/"500" size —
+// that stretched a single character into an oversized, ungainly mark.
+.e404-code-glyph { font-size: 44px; color: var(--acc); margin-bottom: 10px; }
 .e404-search { display: flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--border2); border-radius: var(--radius); padding: 9px 12px; }
 .e404-search input { flex: 1; background: none; border: none; outline: none; color: var(--text); font-family: var(--mono); font-size: 12px; }
 .e404-search input::placeholder { color: var(--faint); }

@@ -12,11 +12,12 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use moka::future::Cache;
+use serde_json::Value as JsonValue;
 
-use crate::app::ports::{ContentRepository, DueScheduledPost};
+use crate::app::ports::{ContentRepository, DueScheduledPost, SiteSettingsRepository};
 use crate::domain::{Document, Slug};
 use crate::error::AppError;
-use crate::infra::repo::PgContentRepository;
+use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
 
 /// The one cache-wrapped `ContentRepository` every handler and background
 /// worker shares — constructing a fresh `moka` cache per caller would cache
@@ -164,6 +165,56 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
         // runs; caching a "due now" query would risk delaying a publish
         // past its scheduled time for no real benefit.
         self.inner.list_due_scheduled_posts().await
+    }
+}
+
+/// The one cache-wrapped `SiteSettingsRepository` every handler shares. Same
+/// reasoning as `SharedContentRepo`: `site_theme`/`custom_themes`/
+/// `topic_colors`/`site_fonts` are all read on effectively every page render
+/// (the root layout fetches all four before first paint) and change only
+/// when the owner edits settings — a cold Postgres round trip per key, per
+/// request, for data that's cheap to keep warm in-process.
+pub type SharedSiteSettingsRepo = Arc<CachedSiteSettingsRepository<PgSiteSettingsRepository>>;
+
+/// Wraps any `SiteSettingsRepository` with a per-key cache. Unlike content's
+/// `invalidate_all` (where one document's fields feed several derived
+/// listings), site-settings keys are genuinely independent of each other —
+/// a `put("site_fonts", ..)` can't make `"site_theme"`'s cached value stale,
+/// so `put` only ever invalidates the one key it wrote.
+pub struct CachedSiteSettingsRepository<R> {
+    inner: R,
+    by_key: Cache<String, Option<JsonValue>>,
+}
+
+impl<R: SiteSettingsRepository> CachedSiteSettingsRepository<R> {
+    pub fn new(inner: R) -> Self {
+        Self {
+            inner,
+            // A handful of well-known keys (theme, fonts, custom themes, topic
+            // colors, …) — generous headroom, not a real memory concern.
+            by_key: Cache::builder().max_capacity(200).time_to_live(TTL).build(),
+        }
+    }
+}
+
+impl<R: SiteSettingsRepository> SiteSettingsRepository for CachedSiteSettingsRepository<R> {
+    async fn get(&self, key: &str) -> Result<Option<JsonValue>, AppError> {
+        if let Some(hit) = self.by_key.get(key).await {
+            return Ok(hit);
+        }
+        let value = self.inner.get(key).await?;
+        self.by_key.insert(key.to_owned(), value.clone()).await;
+        Ok(value)
+    }
+
+    async fn put(&self, key: &str, value: &JsonValue) -> Result<(), AppError> {
+        self.inner.put(key, value).await?;
+        self.by_key.invalidate(key).await;
+        // Same reasoning as content's `invalidate_all`: a write landing just
+        // after this returns must not still observe the pre-invalidation
+        // cached value.
+        self.by_key.run_pending_tasks().await;
+        Ok(())
     }
 }
 

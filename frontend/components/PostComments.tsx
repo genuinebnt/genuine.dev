@@ -3,8 +3,20 @@
 import { useState, type ReactNode } from "react";
 import { CommentsProvider, formatRelativeTime, useComments } from "../hooks/useComments";
 
-export function PostCommentsProvider({ slug, children }: { slug: string; children: ReactNode }) {
-  return <CommentsProvider slug={slug}>{children}</CommentsProvider>;
+export function PostCommentsProvider({
+  slug,
+  enabled = true,
+  children,
+}: {
+  slug: string;
+  enabled?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <CommentsProvider slug={slug} enabled={enabled}>
+      {children}
+    </CommentsProvider>
+  );
 }
 
 export function CommentMeta() {

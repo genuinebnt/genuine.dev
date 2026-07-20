@@ -12,7 +12,9 @@ import Footer from "./Footer";
  *
  * Auth pages centre their card with a full-height flex container, also no footer.
  *
- * Home, portfolio case studies, and 404 use padded shell + footer.
+ * Home, portfolio case studies, series detail, and 404 use padded shell + footer.
+ * `/series` (the index) is a panel page, same as `/projects` — both use the same
+ * `.projects-shell` layout, which the footer doesn't fit under.
  * Admin content list (`/admin`) uses padded shell without footer; settings keep panel shell.
  */
 export default function AppChrome({ children }: { children: React.ReactNode }) {
@@ -30,6 +32,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     path === "/blog" ||
     path.startsWith("/blog/") ||
     path === "/projects" ||
+    path === "/series" ||
     path === "/about" ||
     path === "/now" ||
     path === "/uses";

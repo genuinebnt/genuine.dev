@@ -9,7 +9,7 @@ import MobileNav, { type MobileNavLink } from "./MobileNav";
 import { TypewriterBrand } from "./TypewriterBrand";
 import { useHideNavOnScroll } from "../hooks/useHideNavOnScroll";
 
-export default function Nav() {
+export default function Nav({ brand }: { brand?: string }) {
   const path = usePathname();
   useHideNavOnScroll(path);
   const onArticles = path.startsWith("/blog");
@@ -45,8 +45,8 @@ export default function Nav() {
   return (
     <header className="nav">
       <nav className="nav-inner">
-        <Link className="logo" href="/" aria-label="genuine.dev home">
-          <TypewriterBrand />
+        <Link className="logo" href="/" aria-label={`${brand ?? "genuine.dev"} home`}>
+          <TypewriterBrand brand={brand} />
         </Link>
         <div className="nav-links">
           {links.map((link) => (

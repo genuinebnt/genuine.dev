@@ -1,4 +1,5 @@
 import { saveSiteTheme } from "./siteTheme";
+import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
 
 export const THEME_PRESETS = [
   "dark", "light", "nord", "gruvbox", "rose",
@@ -494,7 +495,20 @@ export function themeBootScript(
   site: SiteTheme,
   customSlugs: string[] = [],
   topicColors: Record<string, string> = {},
+  fonts: FontSettings = DEFAULT_FONT_SETTINGS,
 ): string {
+  // Resolved before the template literal below so the boot script only ever
+  // writes plain CSS strings — no font-catalog lookup logic needs to exist
+  // client-side at all, unlike the theme resolver above (which genuinely
+  // needs to react to `prefers-color-scheme`/session overrides at runtime).
+  const uiFont = UI_FONTS.find((f) => f.key === fonts.ui_font) ?? UI_FONTS[0];
+  const codeFont = CODE_FONTS.find((f) => f.key === fonts.code_font) ?? CODE_FONTS[0];
+  const codeStack = fontFamilyStack(codeFont, "ui-monospace, monospace");
+  const sansStack = fonts.use_code_font_for_ui ? codeStack : fontFamilyStack(uiFont, "system-ui, sans-serif");
+  // Turning a feature a font has no rule for on/off is a no-op either way
+  // (verified repeatedly this session) — no need to also gate this on
+  // whichever font happens to be active, `ligatures_enabled` alone is enough.
+  const ligaturesOn = fonts.ligatures_enabled;
   const defaults = Object.fromEntries(
     PAGE_OVERRIDE_DEFS.filter((d) => d.defaultOverride).map((d) => [d.key, d.defaultOverride]),
   );
@@ -563,5 +577,16 @@ window.__a=__a;window.__setTheme=__setTheme;window.__setAccent=__setAccent;windo
 try{__applyRouteTheme(location.pathname);}catch(e){}
 // Reading width/focus before first paint, so articles don't flash a wider column.
 try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'default';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';if(__rp.focusMode)__rd.classList.add('focus-mode');}catch(e){}
+// Owner-chosen fonts, before first paint — inline styles win over the SCSS
+// defaults on --sans/--mono/--mono-code (higher specificity than a class-
+// level rule), and over the global ligature rule on html itself, without
+// needing a second stylesheet pass.
+try{
+  var __fd=document.documentElement.style;
+  __fd.setProperty('--sans','${sansStack.replace(/'/g, "\\'")}');
+  __fd.setProperty('--mono','${codeStack.replace(/'/g, "\\'")}');
+  __fd.setProperty('--mono-code','${codeStack.replace(/'/g, "\\'")}');
+  ${ligaturesOn ? "" : "__fd.setProperty('font-feature-settings','normal');__fd.setProperty('font-variant-ligatures','none');"}
+}catch(e){}
 })();`;
 }

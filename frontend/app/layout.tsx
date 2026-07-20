@@ -6,8 +6,16 @@ import AppChrome from "../components/AppChrome";
 import CommandPalette from "../components/CommandPalette";
 import ThemeRoute from "../components/ThemeRoute";
 import ThemeBootScript from "../components/ThemeBootScript";
-import { fetchSiteTheme, fetchCustomThemes, fetchTopicColors, topicColorMap } from "../lib/siteTheme";
+import {
+  fetchSiteTheme,
+  fetchCustomThemes,
+  fetchTopicColors,
+  fetchFontSettings,
+  topicColorMap,
+} from "../lib/siteTheme";
+import { fetchSiteProfile } from "../lib/siteProfile";
 import { customThemesCss } from "../lib/customTheme";
+import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import Analytics from "../components/Analytics";
@@ -15,35 +23,42 @@ import Analytics from "../components/Analytics";
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://genuine.dev";
 const description = "Writing on Rust, systems, and security.";
 
-export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
-  title: { default: "genuine.dev", template: "%s · genuine.dev" },
-  description,
-  openGraph: {
-    siteName: "genuine.dev",
-    type: "website",
-    url: siteUrl,
-    title: "genuine.dev",
+export async function generateMetadata(): Promise<Metadata> {
+  const profile = await fetchSiteProfile();
+  const brand = profile.brand;
+  return {
+    metadataBase: new URL(siteUrl),
+    title: { default: brand, template: `%s · ${brand}` },
     description,
-  },
-  twitter: { card: "summary", title: "genuine.dev", description },
-  alternates: {
-    types: {
-      "application/rss+xml": "/feed.xml",
-      "application/feed+json": "/feed.json",
+    openGraph: {
+      siteName: brand,
+      type: "website",
+      url: siteUrl,
+      title: brand,
+      description,
+      ...(profile.logo_url ? { images: [{ url: profile.logo_url }] } : {}),
     },
-  },
-  manifest: "/manifest.webmanifest",
-  icons: {
-    icon: [
-      { url: "/favicon.ico" },
-      { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
-      { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
-    ],
-    apple: "/icons/apple-touch-icon.png",
-  },
-  appleWebApp: { capable: true, title: "genuine.dev", statusBarStyle: "black-translucent" },
-};
+    twitter: { card: "summary", title: brand, description },
+    alternates: {
+      types: {
+        "application/rss+xml": "/feed.xml",
+        "application/feed+json": "/feed.json",
+      },
+    },
+    manifest: "/manifest.webmanifest",
+    icons: {
+      icon: profile.favicon_url
+        ? [{ url: profile.favicon_url }]
+        : [
+            { url: "/favicon.ico" },
+            { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+            { url: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
+          ],
+      apple: profile.favicon_url ?? "/icons/apple-touch-icon.png",
+    },
+    appleWebApp: { capable: true, title: brand, statusBarStyle: "black-translucent" },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: [
@@ -59,12 +74,17 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, customThemes, topicColorList] = await Promise.all([
+  const [siteTheme, customThemes, topicColorList, fonts, profile] = await Promise.all([
     fetchSiteTheme(),
     fetchCustomThemes(),
     fetchTopicColors(),
+    fetchFontSettings(),
+    fetchSiteProfile(),
   ]);
   const topicColors = topicColorMap(topicColorList);
+  // Only the two fonts actually in play ever load on the public site — the
+  // admin settings page loads the full catalog separately, for live preview.
+  const fontsQuery = googleFontsQuery([findUiFont(fonts.ui_font), findCodeFont(fonts.code_font)]);
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
@@ -72,12 +92,12 @@ export default async function RootLayout({
           siteTheme={siteTheme}
           customSlugs={customThemes.map((c) => c.slug)}
           topicColors={topicColors}
+          fonts={fonts}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link
-          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Lilex:wght@400;500&display=swap"
-          rel="stylesheet"
-        />
+        {fontsQuery && (
+          <link href={`https://fonts.googleapis.com/css2?${fontsQuery}&display=swap`} rel="stylesheet" />
+        )}
         {/* Custom-theme variables, in the head so a custom theme applies before paint —
             just like a built-in `[data-theme]` rule, but generated from DB palettes. */}
         {customThemes.length > 0 && (
@@ -87,7 +107,7 @@ export default async function RootLayout({
       <body>
         <ThemeRoute />
         <SiteEnhancements />
-        <Nav />
+        <Nav brand={profile.brand} />
         <AppChrome>{children}</AppChrome>
         <CommandPalette />
         <KeyboardShortcuts />

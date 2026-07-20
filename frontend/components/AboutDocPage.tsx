@@ -8,6 +8,13 @@ import { useScrollSpy } from "../hooks/useScrollSpy";
 import { scrollToHashTarget } from "../lib/scrollRoot";
 import { DocInteractive } from "./DocInteractive";
 import { EditButton } from "./EditButton";
+import type { SiteProfile } from "../lib/siteProfile";
+
+const SOCIAL_LABELS: { key: "github" | "linkedin" | "twitter"; label: string }[] = [
+  { key: "github", label: "GitHub" },
+  { key: "linkedin", label: "LinkedIn" },
+  { key: "twitter", label: "Twitter" },
+];
 
 const SKILLS = [
   "Rust",
@@ -19,9 +26,11 @@ const SKILLS = [
 ];
 
 /** About page — profile rail + on-page TOC + CMS prose. */
-export default function AboutDocPage({ doc }: { doc: PostDetail }) {
+export default function AboutDocPage({ doc, profile }: { doc: PostDetail; profile?: SiteProfile }) {
   const sections = useMemo(() => extractPanelSections(doc.body_html), [doc.body_html]);
   const [active, setActive] = useState(sections[0]?.label ?? "");
+  const socialLinks = SOCIAL_LABELS.map(({ key, label }) => ({ key, label, url: profile?.[`${key}_url`] }))
+    .filter((s): s is { key: typeof s.key; label: string; url: string } => !!s.url && !!profile?.[`${s.key}_enabled`]);
 
   useScrollSpy(sections, setActive, "about-scroll-root");
 
@@ -63,6 +72,22 @@ export default function AboutDocPage({ doc }: { doc: PostDetail }) {
                 Projects
               </Link>
             </div>
+
+            {socialLinks.length > 0 && (
+              <div className="about-nav-links" style={{ marginTop: "8px" }}>
+                {socialLinks.map(({ key, label, url }) => (
+                  <a
+                    key={key}
+                    href={url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="about-link-pill"
+                  >
+                    {label}
+                  </a>
+                ))}
+              </div>
+            )}
 
             <div className="meta-row" style={{ marginTop: "18px" }}>
               <span className="meta-pill">

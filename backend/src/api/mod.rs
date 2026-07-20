@@ -10,6 +10,7 @@ mod feeds;
 mod grammar;
 mod newsletter;
 mod notifications;
+mod profile;
 mod state;
 mod theme;
 
@@ -40,6 +41,8 @@ fn api_routes() -> Router<AppState> {
         .route("/theme", get(theme::get))
         .route("/custom-themes", get(theme::get_custom))
         .route("/topic-colors", get(theme::get_topic_colors))
+        .route("/fonts", get(theme::get_fonts))
+        .route("/profile", get(profile::get))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
         .route(
@@ -60,6 +63,7 @@ fn api_routes() -> Router<AppState> {
         .route("/csp-report", post(feeds::csp_report))
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
+        .route("/admin/auth/password", put(auth::change_password))
         .route("/admin/docs", get(admin::list).post(admin::save))
         .route("/admin/preview", post(admin::preview))
         .route("/admin/grammar-check", post(grammar::check))
@@ -113,6 +117,8 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/theme", put(theme::put))
         .route("/admin/custom-themes", put(theme::put_custom))
         .route("/admin/topic-colors", put(theme::put_topic_colors))
+        .route("/admin/fonts", put(theme::put_fonts))
+        .route("/admin/profile", put(profile::put))
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics", get(analytics::dashboard))

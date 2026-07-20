@@ -22,6 +22,7 @@ export {
   adminRevision,
   adminRevisions,
   adminSave,
+  adminSetFeatured,
   adminSetStatus,
   uploadImage,
 } from "./admin/client";

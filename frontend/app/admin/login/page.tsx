@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { TypewriterBrand } from "../../../components/TypewriterBrand";
 import { login } from "../../../lib/auth";
+import { fetchSiteProfile } from "../../../lib/siteProfile";
 
 const MAX_ATTEMPTS = 5;
 
@@ -15,6 +16,14 @@ export default function Login() {
   const [err, setErr] = useState<string | null>(null);
   const [attempts, setAttempts] = useState(0);
   const [loading, setLoading] = useState(false);
+  const [brand, setBrand] = useState<string | undefined>(undefined);
+
+  // No pre-paint requirement here (unlike the boot script) — the typewriter
+  // animation starts from an empty string anyway, so a brand that resolves a
+  // beat after mount is invisible to the user.
+  useEffect(() => {
+    void fetchSiteProfile().then((p) => setBrand(p.brand));
+  }, []);
 
   const locked = attempts >= MAX_ATTEMPTS;
 
@@ -40,7 +49,7 @@ export default function Login() {
       <div className="login-card">
         <div className="lc-head">
           <div className="lc-logo">
-            <TypewriterBrand />
+            <TypewriterBrand brand={brand} />
           </div>
           <div className="lc-title">Admin access</div>
           <div className="lc-sub">This area is not for you — unless it is.</div>
@@ -67,7 +76,7 @@ export default function Login() {
           </div>
           <div className="lc-hint">
             <div className="lc-hint-dot" />
-            <span>session stored in this browser · JWT in localStorage</span>
+            <span>this session stays on this device only</span>
           </div>
           {err && <div className="lc-error">{err}</div>}
           <button className="lc-submit" type="submit" disabled={locked || loading || !passphrase}>

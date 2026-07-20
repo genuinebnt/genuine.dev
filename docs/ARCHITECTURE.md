@@ -290,10 +290,16 @@ way to recover a file's original name/type/size (migration `0009`).
 `site_settings` is a key/JSONB table for owner-wide config that must reach every
 visitor, not just the browser that set it: `site_theme` (the active theme family,
 mode, accent, and per-page-family overrides), `custom_themes` (owner-defined
-palettes), `topic_colors` (per-topic accent overrides/additions), and
+palettes), `topic_colors` (per-topic accent overrides/additions), `site_fonts`
+(UI/coding font choice, ligatures, use-coding-font-for-UI — read before first
+paint by the boot script, same as `site_theme`), `site_profile` (brand text,
+logo/favicon URLs, toggleable social links, the comments feature flag), and
 `ai_settings` (provider/model/API-key/base-url for `AiProvider` — admin-only
 both directions, unlike the others, since nothing here is needed to render a
-public page) (migration `0010`). `ai_conversations`/`ai_messages` hold
+public page) (migration `0010`). Every key above is read through
+`CachedSiteSettingsRepository` (in-process moka cache in front of the Postgres
+repo, invalidated on write) rather than hitting Postgres per request.
+`ai_conversations`/`ai_messages` hold
 persistent Cmd+K AI chat history — single-owner admin, so no per-user scoping,
 just one flat recency-ordered conversation list; deleting a conversation
 cascades its messages (migration `0012`). Further post-MVP tables

@@ -59,9 +59,28 @@
 .ts-build-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; }
 .ts-build-field { display: flex; flex-direction: column; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
 .ts-build-name { flex: 1 1 140px; }
-.ts-build-color { display: inline-flex; align-items: center; gap: 7px; }
-.ts-build-color input[type="color"] { width: 30px; height: 26px; padding: 0; border: 1px solid var(--border2); border-radius: 5px; background: none; cursor: pointer; }
-.ts-build-hex { font-size: 11px; color: var(--muted); text-transform: none; }
+.ts-build-color { display: inline-flex; align-items: center; gap: 8px; }
+// The browser-native color swatch (Chrome/Safari especially) paints its own inset
+// padding + border inside the input box, which reads as a mismatched little chip
+// next to this app's other circular swatches (`.ts-acc-sw`). `appearance: none` +
+// zero padding + a matching border-radius on both the input and its own internal
+// `::-webkit-color-swatch` make it read as one flush, deliberate circle instead.
+.ts-build-color input[type="color"] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--border2);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+.ts-build-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.ts-build-color input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
+.ts-build-color input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
+.ts-build-hex { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: none; }
 // Live-accurate swatch for a topic still following the theme's own var (e.g. --acc,
 // --blue) — a native color input can't render a CSS var() as its own swatch, so this
 // sits alongside it to show the real current color.

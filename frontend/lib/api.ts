@@ -35,17 +35,40 @@ async function get<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-export const getPosts = () => get<PostItem[]>("/api/posts");
-export const getProjects = () => get<PostItem[]>("/api/projects");
-export const getWiki = () => get<PostItem[]>("/api/wiki");
+/** A network-level failure (backend unreachable/restarting) thrown from a
+ *  blocking top-level `await` in a `force-dynamic` page render happens too
+ *  early for Next's `error.tsx` boundary to catch — no shell has streamed
+ *  yet for it to swap into, so the visitor gets Next's raw unstyled crash
+ *  page instead of the site's own error UI. A listing page rendering empty
+ *  (rather than crashing) is the same "degrade, don't crash" call already
+ *  made for theme/font/profile settings in `siteTheme.ts`/`siteProfile.ts`. */
+async function listOrEmpty<T>(path: string): Promise<T[]> {
+  try {
+    return await get<T[]>(path);
+  } catch {
+    return [];
+  }
+}
+
+export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
+export const getProjects = () => listOrEmpty<PostItem>("/api/projects");
+export const getWiki = () => listOrEmpty<PostItem>("/api/wiki");
 export const searchPosts = (q: string) =>
-  get<PostItem[]>(`/api/search?q=${encodeURIComponent(q)}`);
+  listOrEmpty<PostItem>(`/api/search?q=${encodeURIComponent(q)}`);
 
 export async function getDoc(
   kind: "posts" | "projects" | "pages" | "wiki",
   slug: string,
 ): Promise<PostDetail | null> {
-  const res = await fetch(`${API}/api/${kind}/${slug}`, { cache: "no-store" });
+  let res: Response;
+  try {
+    res = await fetch(`${API}/api/${kind}/${slug}`, { cache: "no-store" });
+  } catch {
+    // Same reasoning as `listOrEmpty`: a single doc rendering the (already
+    // well-styled) not-found page beats a raw crash — indistinguishable to
+    // the visitor from "temporarily can't reach the site," which is true.
+    return null;
+  }
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`GET /api/${kind}/${slug} → ${res.status}`);
   return res.json() as Promise<PostDetail>;

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
+import FontSettingsPanel from "../../../../components/admin/FontSettingsPanel";
 import { fetchCustomThemes, saveCustomThemes } from "../../../../lib/siteTheme";
 import { parseWildTheme, validateCustomTheme, type CustomTheme } from "../../../../lib/customTheme";
 import { THEME_PALETTES, PALETTE_BY_KEY } from "../../../../lib/themePalettes";
@@ -307,7 +308,6 @@ export default function ThemeSettingsPage() {
   }
 
   const themeObj = paletteFor(selectedFamily);
-  console.log("DEBUG", { mode, selectedFamily, systemLight, themeObjBg: themeObj.bg, variant: resolveFamily(selectedFamily, mode, systemLight, customSlugs) });
   const previewAccBg = accent + "18";
   const previewBorderColor = accent + "40";
 
@@ -495,6 +495,8 @@ export default function ThemeSettingsPage() {
             </div>
           </div>
         </div>
+
+        <FontSettingsPanel />
 
         <div className="ts-sec-h">accent color</div>
         <div className="ts-accent-panel">

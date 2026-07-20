@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc } from "../../../lib/api";
 import { fetchTopicColors, topicColorMap } from "../../../lib/siteTheme";
+import { fetchSiteProfile } from "../../../lib/siteProfile";
 import DocArticle from "../../../components/DocArticle";
 
 export const dynamic = "force-dynamic";
@@ -53,7 +54,13 @@ export default async function Post({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [doc, topicColors] = await Promise.all([getDoc("posts", slug), fetchTopicColors()]);
+  const [doc, topicColors, profile] = await Promise.all([
+    getDoc("posts", slug),
+    fetchTopicColors(),
+    fetchSiteProfile(),
+  ]);
   if (!doc) notFound();
-  return <DocArticle doc={doc} topicColors={topicColorMap(topicColors)} />;
+  return (
+    <DocArticle doc={doc} topicColors={topicColorMap(topicColors)} commentsEnabled={profile.comments_enabled} />
+  );
 }

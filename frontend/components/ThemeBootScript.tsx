@@ -2,6 +2,7 @@
 
 import { useServerInsertedHTML } from "next/navigation";
 import { themeBootScript, type SiteTheme } from "../lib/theme";
+import { DEFAULT_FONT_SETTINGS, type FontSettings } from "../lib/fonts";
 
 /**
  * Blocking theme boot — must run before first paint (no flash). Injected via
@@ -22,15 +23,19 @@ export default function ThemeBootScript({
   siteTheme,
   customSlugs = [],
   topicColors = {},
+  fonts = DEFAULT_FONT_SETTINGS,
 }: {
   siteTheme: SiteTheme;
   customSlugs?: string[];
   topicColors?: Record<string, string>;
+  fonts?: FontSettings;
 }) {
   useServerInsertedHTML(() => (
     <script
       id="theme-boot"
-      dangerouslySetInnerHTML={{ __html: themeBootScript(siteTheme, customSlugs, topicColors) }}
+      dangerouslySetInnerHTML={{
+        __html: themeBootScript(siteTheme, customSlugs, topicColors, fonts),
+      }}
     />
   ));
   return null;
