@@ -6,6 +6,17 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — `just` recipes for the Docker Compose production deploy
+
+Added `prod-up`, `prod-deploy`, `prod-logs`, `prod-down`, `prod-backup` to `justfile`,
+wrapping the already-documented `docker-compose.prod.yml` + `Caddyfile` flow from
+`docs/INDEX.md` — first real VPS deploy (Hetzner CX22, Falkenstein) driven by these
+instead of ad-hoc commands. Removed an earlier bare-metal attempt (manual `cargo build
+--release` + hand-rolled systemd units + a directly-installed Postgres) once we
+realized it diverged from the documented Docker path and was re-fighting problems
+(pgvector extension setup, OOM during LTO linking) the `pgvector/pgvector` prod image
+and container memory limits already solve.
+
 ## 2026-07-20 — Site font settings, site-profile settings, and a backend-unreachable crash fix
 
 **Font settings** — new `admin/settings/theme` "Fonts" section: separate UI-font and

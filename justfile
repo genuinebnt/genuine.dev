@@ -81,6 +81,33 @@ test-frontend:
 build-frontend:
     cd frontend && npm run build
 
+# ── production deploy (VPS, Docker Compose) ──────────────────────────────────
+# See docs/INDEX.md "Deploy to production" — postgres + backend + frontend +
+# caddy as containers, driven by docker-compose.prod.yml + a host .env.
+
+# First-time (or full rebuild): bring the stack up, building images locally
+prod-up:
+    docker compose -f docker-compose.prod.yml up -d --build
+
+# Pull latest code + images (CI-built, if BACKEND_IMAGE/FRONTEND_IMAGE set in .env)
+# and restart the stack
+prod-deploy:
+    git pull
+    docker compose -f docker-compose.prod.yml pull
+    docker compose -f docker-compose.prod.yml up -d
+
+# Tail logs for all services (or one: `just prod-logs backend`)
+prod-logs *service:
+    docker compose -f docker-compose.prod.yml logs -f {{service}}
+
+# Stop the stack (keeps volumes/data)
+prod-down:
+    docker compose -f docker-compose.prod.yml down
+
+# Nightly Postgres backup (see scripts/backup.sh)
+prod-backup:
+    ./scripts/backup.sh
+
 # ESLint (Next.js app router rules)
 lint-frontend:
     cd frontend && npm run lint
