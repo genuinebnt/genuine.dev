@@ -1,4 +1,13 @@
-//! Dev CLI: insert or refresh seed documents.
+//! Seed CLI: inserts demo/placeholder content so a fresh database has something
+//! to render. Safe to run against production (operator-triggered, not automatic)
+//! but the content itself is sample data — replace it via the admin editor
+//! before sharing the site.
+//!
+//! Flags:
+//!   (none)       seed content + analytics, skipping what already exists
+//!   --content    seed content only
+//!   --analytics  seed analytics only
+//!   --refresh    re-render and upsert every seed document (content group only)
 
 use std::env;
 
@@ -10,7 +19,16 @@ async fn main() {
     #[cfg(not(debug_assertions))]
     let _ = dotenvy::dotenv();
 
-    let refresh = env::args().any(|a| a == "--refresh");
+    let args: Vec<String> = env::args().collect();
+    let refresh = args.iter().any(|a| a == "--refresh");
+    let content_flag = args.iter().any(|a| a == "--content");
+    let analytics_flag = args.iter().any(|a| a == "--analytics");
+    // No group flag means "seed everything" — the common case for populating a fresh DB.
+    let (seed_content, seed_analytics) = if content_flag || analytics_flag {
+        (content_flag, analytics_flag)
+    } else {
+        (true, true)
+    };
 
     let config = match genuine_dev::config::Config::from_env() {
         Ok(c) => c,
@@ -33,21 +51,34 @@ async fn main() {
         std::process::exit(1);
     }
 
-    if refresh {
-        if let Err(e) = genuine_dev::infra::seed::seed_refresh(&pool).await {
-            eprintln!("seed_refresh error: {e}");
-            std::process::exit(1);
-        }
-    } else {
-        if let Err(e) = genuine_dev::infra::seed::seed_if_empty(&pool).await {
-            eprintln!("seed_if_empty error: {e}");
-            std::process::exit(1);
-        }
-        if let Err(e) = genuine_dev::infra::seed::seed_missing(&pool).await {
-            eprintln!("seed_missing error: {e}");
-            std::process::exit(1);
+    if seed_content {
+        if refresh {
+            if let Err(e) = genuine_dev::infra::seed::seed_refresh(&pool).await {
+                eprintln!("seed_refresh error: {e}");
+                std::process::exit(1);
+            }
+        } else {
+            if let Err(e) = genuine_dev::infra::seed::seed_if_empty(&pool).await {
+                eprintln!("seed_if_empty error: {e}");
+                std::process::exit(1);
+            }
+            if let Err(e) = genuine_dev::infra::seed::seed_missing(&pool).await {
+                eprintln!("seed_missing error: {e}");
+                std::process::exit(1);
+            }
         }
     }
 
-    tracing::info!("seed complete");
+    if seed_analytics && let Err(e) = genuine_dev::infra::seed_analytics::seed_if_empty(&pool).await
+    {
+        eprintln!("seed_analytics error: {e}");
+        std::process::exit(1);
+    }
+
+    tracing::info!(
+        content = seed_content,
+        analytics = seed_analytics,
+        refresh,
+        "seed complete"
+    );
 }

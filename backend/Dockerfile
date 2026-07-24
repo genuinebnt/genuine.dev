@@ -2,8 +2,9 @@
 FROM rust:1-bookworm AS builder
 WORKDIR /app
 COPY . .
-# Only the server binary is needed at runtime (it self-migrates/seeds on start).
-RUN cargo build --release --bin genuine-dev
+# Server binary runs the app; `seed` is an operator-triggered CLI for demo/
+# placeholder content (see backend/src/bin/seed.rs) — not run automatically.
+RUN cargo build --release --bin genuine-dev --bin seed
 
 # ---- runtime ----
 # Distroless: glibc + ca-certificates, no shell or package manager — tiny (~25 MB
@@ -12,6 +13,7 @@ RUN cargo build --release --bin genuine-dev
 FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
 WORKDIR /app
 COPY --from=builder /app/target/release/genuine-dev /app/genuine-dev
+COPY --from=builder /app/target/release/seed /app/seed
 ENV BIND_ADDR=0.0.0.0:3001 \
     RUST_LOG=info \
     UPLOAD_DIR=/app/uploads

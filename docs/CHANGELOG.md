@@ -6,6 +6,18 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Configurable seed CLI, now shipped in the production image
+
+`backend/src/bin/seed.rs` gained `--content`/`--analytics`/`--refresh` flags (no
+flags = seed both, skipping what already exists) and is now built + copied into
+the release Docker image (`backend/Dockerfile`), plus a `just prod-seed` recipe
+running it against the live stack. Previously the binary was dev-only in
+practice (not present in the runtime image, and the server's own auto-seed-on-
+start is `#[cfg(debug_assertions)]`-gated, so release deploys start empty by
+design). This gives an explicit, operator-triggered way to populate a fresh
+production database with demo/placeholder content — real posts should still go
+through the admin editor; seeded content is sample data, not meant to stay.
+
 ## 2026-07-25 — `just` recipes for the Docker Compose production deploy
 
 Added `prod-up`, `prod-deploy`, `prod-logs`, `prod-down`, `prod-backup` to `justfile`,
