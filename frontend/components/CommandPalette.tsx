@@ -9,6 +9,7 @@ import { docMetadata } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
 import { projectCaseStudyHref } from "../lib/projectLinks";
 import { readRecentDocs, writeReadingPrefs, readReadingPrefs, type RecentDoc } from "../lib/siteExtras";
+import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../lib/theme";
 import { CommandPaletteAiChat } from "./CommandPaletteAiChat";
 
 type Action = { kind: "action"; id: string; label: string; icon: string };
@@ -366,8 +367,13 @@ export default function CommandPalette() {
       return;
     }
     if (item.id === "theme") {
-      const cur = document.documentElement.getAttribute("data-theme");
-      window.__setTheme?.(cur === "dark" ? "light" : "dark");
+      // Must persist via setSessionTheme (session storage), not just mutate the DOM —
+      // a DOM-only change is what applyThemeForPath re-resolves away on the very next
+      // route change, which is why the old theme silently came back on navigation.
+      // resolveVariantForMode also keeps a custom family (Nord, Gruvbox, ...) intact
+      // instead of collapsing to the literal default "light"/"dark".
+      const wanted = isLightTheme() ? "dark" : "light";
+      setSessionTheme(resolveVariantForMode(wanted));
       return;
     }
     if (item.id === "focus") {
@@ -431,15 +437,14 @@ export default function CommandPalette() {
       e.preventDefault();
       const item = allItems[sel];
       if (item) go(item);
-    } else if (e.key === "Tab" && q.trim()) {
+    } else if (e.key === "Tab") {
       // Jump straight into AI chat with whatever's typed, instead of making
       // the owner arrow/click down to "Ask AI…" first — the palette's only
       // open here (this handler is on the search input, not the chat panel's
-      // own input), so there's no other Tab behavior to preserve. Guarded on
-      // a non-empty query: `CommandPaletteAiChat` only opens straight into
-      // chat when `initialPrompt` is truthy, so an empty `q` would silently
-      // land on the conversation list instead — not the jump-into-chat the
-      // key is meant to do.
+      // own input), so there's no other Tab behavior to preserve. An empty
+      // `q` still opens the panel; `CommandPaletteAiChat` falls back to its
+      // conversation list when `initialPrompt` is falsy, which is exactly
+      // the right landing spot for a bare Tab press.
       e.preventDefault();
       setChatPrompt(q);
       setChatOpen(true);

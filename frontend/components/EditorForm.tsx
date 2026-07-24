@@ -698,20 +698,33 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   // correctly skips re-touching the DOM and Mermaid's output survives.
   const previewHtmlProp = useMemo(() => ({ __html: previewHtml }), [previewHtml]);
 
+  // `title`/`slug`/`summary`/`isDirty` change on every keystroke like `body` does, so
+  // depending on them directly (as an earlier version did) tore down and recreated this
+  // interval on every character typed — the 8-second timer never survived 8 uninterrupted
+  // seconds of continuous writing, so autosave silently never fired while someone was
+  // actively composing. A ref snapshot lets the interval depend only on `autosaveKey`
+  // (recreated only when switching documents) while still reading current values.
+  const latestDraftRef = useRef({ title, slug, summary, isDirty });
+  useEffect(() => {
+    latestDraftRef.current = { title, slug, summary, isDirty };
+  });
+
   useEffect(() => {
     const id = window.setInterval(() => {
-      if (!isDirty && !title && !body) return;
+      const draft = latestDraftRef.current;
+      const currentBodyValue = currentBody();
+      if (!draft.isDirty && !draft.title && !currentBodyValue) return;
       writeEditorAutosave(autosaveKey, {
-        title,
-        slug,
-        summary,
-        body: currentBody(),
+        title: draft.title,
+        slug: draft.slug,
+        summary: draft.summary,
+        body: currentBodyValue,
         savedAt: Date.now(),
       });
     }, 8000);
     return () => window.clearInterval(id);
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [autosaveKey, title, slug, summary, body, isDirty]);
+  }, [autosaveKey]);
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
