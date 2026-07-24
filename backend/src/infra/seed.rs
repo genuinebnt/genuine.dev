@@ -2979,6 +2979,9 @@ Ports are defined at the real seams — `ContentRepository`, `Renderer`, `Storag
 :::decision "sqlx runtime-checked queries, not query! macros"
 Compile-time query macros couple every build to a live database and slow iteration. Correctness comes from integration tests on the repository instead, and migrations stay the single schema authority.
 :::
+:::decision "Two API URLs, one for SSR, one for the browser"
+The frontend calls the backend through `API_INTERNAL_URL` during server-side rendering (a direct container-to-container hop in production) and through the public URL from the browser — same API, no CORS dance for the common case, and Caddy only has to proxy one path publicly.
+:::
 :::
 
 :::accordion 2 "Stateless auth, no session store" "JWT · argon2 · no tower-sessions" blue
@@ -3003,6 +3006,9 @@ Default, Nord, Gruvbox, Rosé Pine, Catppuccin, One, and Ayu, each with dark and
 :::decision "Topic colors are fixed hex, not theme-derived"
 A topic's color is its identity — how a reader recognizes "this is a security post" across every list and badge — so it stays constant across themes rather than shifting with the active palette.
 :::
+:::decision "Coding fonts ship self-hosted, subsetted per font"
+Nerd Font icon glyphs are subsetted and self-hosted per coding font rather than pulled from a CDN — the public site loads only the two fonts actually in use, while the admin settings page loads the full catalog once for live preview across every option.
+:::
 :::
 
 :::accordion 4 "Directive-driven case studies" "AST parser · classed-span highlighting · theme-adaptive SVG" green
@@ -3014,6 +3020,18 @@ Syntect tokenizes each line into CSS classes, not literal color values baked int
 :::
 :::decision "Hand-authored SVG diagrams, themed with CSS vars"
 The `:::diagram` directive passes raw SVG through unescaped — authors use `var(--acc)`, `var(--blue)`, and friends directly in `fill`/`stroke` attributes, so an architecture or ER diagram re-colors with the visitor's theme instead of staying a fixed palette baked in at authoring time.
+:::
+:::
+
+:::accordion 5 "Admin authoring: no git, no markdown ingest" "browser editor · revisions · media library" pink
+:::decision "One browser editor, not a git workflow"
+The entire site is authored from a browser admin — no local markdown files, no git push to publish. Postgres is the single source of truth; the WYSIWYG editor round-trips to markdown so the same renderer produces the final HTML for every save.
+:::
+:::decision "Every save is a revision"
+Each admin save snapshots the previous version into `document_revisions` before writing the new one — the editor can browse, diff, and restore any past revision without a separate versioning system.
+:::
+:::decision "A real media library, not orphaned uploads"
+Every upload is recorded in `media` — original filename, MIME type, byte size — even though the stored file itself sits under a random UUID name on disk. The library can always answer "what was this?" without touching the filesystem.
 :::
 :::
 
@@ -3056,117 +3074,276 @@ The root layout fetches the site theme, fonts, brand, custom themes, and topic c
 Inserting a `:::` block in the TipTap editor reads from one template array — adding a new directive to the insert menu and slash-command list is a one-line addition, no new editor plumbing per directive type.
 :::
 :::
+:::tab "Data & Ops"
+:::concept perf "One cache abstraction, several settings blobs"
+`CachedSiteSettingsRepository` wraps `SiteSettingsRepository` with an in-process moka cache, invalidated synchronously on write — theme, font, and site-identity reads never round-trip to Postgres on a warm cache.
+:::
+:::concept dist "Two analytics sources, one dashboard"
+The Rust backend only sees API traffic behind the reverse proxy, so `request_logs` (axum middleware) and `page_views` (first-party frontend beacons) feed the same analytics dashboard from two different vantage points — infra metrics from one source, content metrics from the other.
+:::
+:::concept sysdes "Revision history without a version-control system"
+`document_revisions` snapshots the full document — markdown, metadata, status — on every admin save, keyed to the document's stable id. Browsing, diffing, and restoring a past version is a query, not a git operation.
+:::
+:::concept sysdes "Retrieval-augmented search over the content corpus"
+Every save re-embeds the document unconditionally into `document_embeddings`, chunked and stored with a self-contained retrieval payload — a title edit's next save keeps the index fresh for free, and the similarity search filters on the currently-configured embedding model so a provider change can't silently mix incompatible vectors.
+:::
+:::
 :::
 
 ## Data model
 
+Sixteen tables across five areas: content (documents, tags, revisions, comments,
+reactions, embeddings), site-wide config, auth, growth (subscribers, notifications,
+media), and analytics/AI. `site_settings` alone carries five keys — `site_theme`,
+`site_fonts`, `site_profile`, `custom_themes`, `topic_colors`.
+
 :::diagram
-<svg width="100%" viewBox="0 0 940 460" style="display:block;min-width:700px;">
+<svg width="100%" viewBox="0 0 984 560" style="display:block;min-width:760px;">
 <g>
-<rect x="20" y="20" width="230" height="238" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
-<rect x="20" y="20" width="230" height="30" rx="6" fill="color-mix(in srgb, var(--acc) 12%, transparent)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
-<rect x="20" y="43" width="230" height="7" rx="0" fill="color-mix(in srgb, var(--acc) 12%, transparent)" stroke="none"/>
-<text x="135" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--acc)">documents</text>
-<line x1="20" y1="50" x2="250" y2="50" stroke="color-mix(in srgb, var(--acc) 20%, transparent)" stroke-width="0.5"/>
-<text x="36" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
-<text x="234" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
-<text x="36" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">slug</text>
-<text x="234" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text UK</text>
-<text x="36" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">kind</text>
-<text x="234" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">post|project|page</text>
-<text x="36" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">status</text>
-<text x="234" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">draft|published</text>
-<text x="36" y="148" font-family="var(--mono)" font-size="10" fill="var(--muted)">body_markdown</text>
-<text x="234" y="148" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
-<text x="36" y="168" font-family="var(--mono)" font-size="10" fill="var(--muted)">body_html</text>
-<text x="234" y="168" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
-<text x="36" y="188" font-family="var(--mono)" font-size="10" fill="var(--muted)">metadata</text>
-<text x="234" y="188" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
-<text x="36" y="208" font-family="var(--mono)" font-size="10" fill="var(--muted)">search_tsv</text>
-<text x="234" y="208" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">tsvector</text>
-<text x="36" y="228" font-family="var(--mono)" font-size="10" fill="var(--muted)">published_at</text>
-<text x="234" y="228" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
-<line x1="20" y1="238" x2="250" y2="238" stroke="var(--border)" stroke-width="0.5"/>
-<text x="36" y="252" font-family="var(--mono)" font-size="9" fill="var(--faint)">rendered on save</text>
+<rect x="20" y="20" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="20" width="220" height="26" rx="6" fill="var(--acc-bg)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="39" width="220" height="7" fill="var(--acc-bg)" stroke="none"/>
+<text x="130" y="33" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--acc)">documents</text>
+<line x1="20" y1="46" x2="240" y2="46" stroke="color-mix(in srgb, var(--acc) 20%, transparent)" stroke-width="0.5"/>
+<text x="34" y="64" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="226" y="64" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="34" y="80" font-family="var(--mono)" font-size="9" fill="var(--muted)">slug</text>
+<text x="226" y="80" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text UK</text>
+<text x="34" y="96" font-family="var(--mono)" font-size="9" fill="var(--muted)">metadata</text>
+<text x="226" y="96" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">jsonb</text>
+<line x1="20" y1="106" x2="240" y2="106" stroke="var(--border)" stroke-width="0.5"/>
+<text x="34" y="120" font-family="var(--mono)" font-size="8" fill="var(--faint)">core content table</text>
 </g>
 <g>
-<rect x="300" y="20" width="180" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
-<rect x="300" y="20" width="180" height="30" rx="6" fill="color-mix(in srgb, var(--blue) 10%, transparent)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
-<rect x="300" y="43" width="180" height="7" rx="0" fill="color-mix(in srgb, var(--blue) 10%, transparent)" stroke="none"/>
-<text x="390" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--blue)">document_tags</text>
-<line x1="300" y1="50" x2="480" y2="50" stroke="color-mix(in srgb, var(--blue) 20%, transparent)" stroke-width="0.5"/>
-<text x="316" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">document_id</text>
-<text x="464" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
-<text x="316" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">tag_id</text>
-<text x="464" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
-<line x1="300" y1="98" x2="480" y2="98" stroke="var(--border)" stroke-width="0.5"/>
-<text x="316" y="112" font-family="var(--mono)" font-size="9" fill="var(--faint)">join table</text>
+<rect x="256" y="20" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="256" y="20" width="220" height="26" rx="6" fill="var(--purple-bg)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="256" y="39" width="220" height="7" fill="var(--purple-bg)" stroke="none"/>
+<text x="366" y="33" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--purple)">tags</text>
+<line x1="256" y1="46" x2="476" y2="46" stroke="color-mix(in srgb, var(--purple) 20%, transparent)" stroke-width="0.5"/>
+<text x="270" y="64" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="462" y="64" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="270" y="80" font-family="var(--mono)" font-size="9" fill="var(--muted)">slug</text>
+<text x="462" y="80" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text UK</text>
+<text x="270" y="96" font-family="var(--mono)" font-size="9" fill="var(--muted)">accent</text>
+<text x="462" y="96" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text?</text>
+<line x1="256" y1="106" x2="476" y2="106" stroke="var(--border)" stroke-width="0.5"/>
+<text x="270" y="120" font-family="var(--mono)" font-size="8" fill="var(--faint)">flat tag list</text>
 </g>
 <g>
-<rect x="300" y="170" width="180" height="108" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
-<rect x="300" y="170" width="180" height="30" rx="6" fill="color-mix(in srgb, var(--purple) 10%, transparent)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
-<rect x="300" y="193" width="180" height="7" rx="0" fill="color-mix(in srgb, var(--purple) 10%, transparent)" stroke="none"/>
-<text x="390" y="190" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--purple)">tags</text>
-<line x1="300" y1="200" x2="480" y2="200" stroke="color-mix(in srgb, var(--purple) 20%, transparent)" stroke-width="0.5"/>
-<text x="316" y="218" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
-<text x="464" y="218" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
-<text x="316" y="238" font-family="var(--mono)" font-size="10" fill="var(--muted)">slug</text>
-<text x="464" y="238" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text UK</text>
-<text x="316" y="258" font-family="var(--mono)" font-size="10" fill="var(--muted)">accent</text>
-<text x="464" y="258" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text?</text>
+<rect x="492" y="20" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="492" y="20" width="220" height="26" rx="6" fill="var(--blue-bg)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="492" y="39" width="220" height="7" fill="var(--blue-bg)" stroke="none"/>
+<text x="602" y="33" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--blue)">document_tags</text>
+<line x1="492" y1="46" x2="712" y2="46" stroke="color-mix(in srgb, var(--blue) 20%, transparent)" stroke-width="0.5"/>
+<text x="506" y="64" font-family="var(--mono)" font-size="9" fill="var(--muted)">document_id</text>
+<text x="698" y="64" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--acc)">uuid FK</text>
+<text x="506" y="80" font-family="var(--mono)" font-size="9" fill="var(--muted)">tag_id</text>
+<text x="698" y="80" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--purple)">uuid FK</text>
+<line x1="492" y1="106" x2="712" y2="106" stroke="var(--border)" stroke-width="0.5"/>
+<text x="506" y="120" font-family="var(--mono)" font-size="8" fill="var(--faint)">documents × tags join</text>
 </g>
 <g>
-<rect x="560" y="20" width="180" height="128" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
-<rect x="560" y="20" width="180" height="30" rx="6" fill="color-mix(in srgb, var(--green) 10%, transparent)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
-<rect x="560" y="43" width="180" height="7" rx="0" fill="color-mix(in srgb, var(--green) 10%, transparent)" stroke="none"/>
-<text x="650" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--green)">comments</text>
-<line x1="560" y1="50" x2="740" y2="50" stroke="color-mix(in srgb, var(--green) 20%, transparent)" stroke-width="0.5"/>
-<text x="576" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
-<text x="724" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
-<text x="576" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">document_id</text>
-<text x="724" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
-<text x="576" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">name</text>
-<text x="724" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
-<text x="576" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">body</text>
-<text x="724" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">text</text>
-<line x1="560" y1="138" x2="740" y2="138" stroke="var(--border)" stroke-width="0.5"/>
-<text x="576" y="153" font-family="var(--mono)" font-size="9" fill="var(--faint)">unauthenticated, flat</text>
+<rect x="728" y="20" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="728" y="20" width="220" height="26" rx="6" fill="var(--green-bg)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="728" y="39" width="220" height="7" fill="var(--green-bg)" stroke="none"/>
+<text x="838" y="33" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--green)">document_revisions</text>
+<line x1="728" y1="46" x2="948" y2="46" stroke="color-mix(in srgb, var(--green) 20%, transparent)" stroke-width="0.5"/>
+<text x="742" y="64" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="934" y="64" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="742" y="80" font-family="var(--mono)" font-size="9" fill="var(--muted)">document_id</text>
+<text x="934" y="80" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--acc)">uuid FK</text>
+<text x="742" y="96" font-family="var(--mono)" font-size="9" fill="var(--muted)">metadata</text>
+<text x="934" y="96" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">jsonb</text>
+<line x1="728" y1="106" x2="948" y2="106" stroke="var(--border)" stroke-width="0.5"/>
+<text x="742" y="120" font-family="var(--mono)" font-size="8" fill="var(--faint)">snapshot on save</text>
 </g>
 <g>
-<rect x="770" y="20" width="150" height="128" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
-<rect x="770" y="20" width="150" height="30" rx="6" fill="color-mix(in srgb, var(--green) 10%, transparent)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
-<rect x="770" y="43" width="150" height="7" rx="0" fill="color-mix(in srgb, var(--green) 10%, transparent)" stroke="none"/>
-<text x="845" y="40" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--green)">document_revisions</text>
-<line x1="770" y1="50" x2="920" y2="50" stroke="color-mix(in srgb, var(--green) 20%, transparent)" stroke-width="0.5"/>
-<text x="786" y="68" font-family="var(--mono)" font-size="10" fill="var(--muted)">id</text>
-<text x="904" y="68" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">uuid PK</text>
-<text x="786" y="88" font-family="var(--mono)" font-size="10" fill="var(--muted)">document_id</text>
-<text x="904" y="88" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--blue)">uuid FK</text>
-<text x="786" y="108" font-family="var(--mono)" font-size="10" fill="var(--muted)">metadata</text>
-<text x="904" y="108" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
-<text x="786" y="128" font-family="var(--mono)" font-size="10" fill="var(--muted)">created_at</text>
-<text x="904" y="128" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">timestamptz</text>
-<line x1="770" y1="138" x2="920" y2="138" stroke="var(--border)" stroke-width="0.5"/>
-<text x="786" y="153" font-family="var(--mono)" font-size="9" fill="var(--faint)">snapshot-on-save</text>
+<rect x="20" y="154" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="154" width="220" height="26" rx="6" fill="var(--green-bg)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="173" width="220" height="7" fill="var(--green-bg)" stroke="none"/>
+<text x="130" y="167" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--green)">comments</text>
+<line x1="20" y1="180" x2="240" y2="180" stroke="color-mix(in srgb, var(--green) 20%, transparent)" stroke-width="0.5"/>
+<text x="34" y="198" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="226" y="198" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="34" y="214" font-family="var(--mono)" font-size="9" fill="var(--muted)">document_id</text>
+<text x="226" y="214" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--acc)">uuid FK</text>
+<text x="34" y="230" font-family="var(--mono)" font-size="9" fill="var(--muted)">body</text>
+<text x="226" y="230" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text</text>
+<line x1="20" y1="240" x2="240" y2="240" stroke="var(--border)" stroke-width="0.5"/>
+<text x="34" y="254" font-family="var(--mono)" font-size="8" fill="var(--faint)">unauthenticated, flat</text>
 </g>
 <g>
-<rect x="20" y="320" width="360" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--faint) 60%, transparent)" stroke-width="1.5"/>
-<rect x="20" y="320" width="360" height="30" rx="6" fill="color-mix(in srgb, var(--faint) 20%, transparent)" stroke="color-mix(in srgb, var(--faint) 60%, transparent)" stroke-width="1.5"/>
-<rect x="20" y="343" width="360" height="7" rx="0" fill="color-mix(in srgb, var(--faint) 20%, transparent)" stroke="none"/>
-<text x="200" y="340" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="12" font-weight="500" fill="var(--text)">site_settings</text>
-<line x1="20" y1="350" x2="380" y2="350" stroke="color-mix(in srgb, var(--faint) 30%, transparent)" stroke-width="0.5"/>
-<text x="36" y="368" font-family="var(--mono)" font-size="10" fill="var(--muted)">key</text>
-<text x="364" y="368" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--warn)">text PK</text>
-<text x="36" y="388" font-family="var(--mono)" font-size="10" fill="var(--muted)">value</text>
-<text x="364" y="388" text-anchor="end" font-family="var(--mono)" font-size="10" fill="var(--faint)">jsonb</text>
-<line x1="20" y1="398" x2="380" y2="398" stroke="var(--border)" stroke-width="0.5"/>
-<text x="36" y="413" font-family="var(--mono)" font-size="9" fill="var(--faint)">keys: site_theme · site_fonts · site_profile · custom_themes · topic_colors</text>
+<rect x="256" y="154" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="256" y="154" width="220" height="26" rx="6" fill="var(--green-bg)" stroke="color-mix(in srgb, var(--green) 35%, transparent)" stroke-width="1.5"/>
+<rect x="256" y="173" width="220" height="7" fill="var(--green-bg)" stroke="none"/>
+<text x="366" y="167" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--green)">reactions</text>
+<line x1="256" y1="180" x2="476" y2="180" stroke="color-mix(in srgb, var(--green) 20%, transparent)" stroke-width="0.5"/>
+<text x="270" y="198" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="462" y="198" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="270" y="214" font-family="var(--mono)" font-size="9" fill="var(--muted)">document_id</text>
+<text x="462" y="214" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--acc)">uuid FK</text>
+<text x="270" y="230" font-family="var(--mono)" font-size="9" fill="var(--muted)">reactor</text>
+<text x="462" y="230" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text</text>
+<line x1="256" y1="240" x2="476" y2="240" stroke="var(--border)" stroke-width="0.5"/>
+<text x="270" y="254" font-family="var(--mono)" font-size="8" fill="var(--faint)">anonymous, deduped</text>
 </g>
-<line x1="250" y1="88" x2="300" y2="68" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
-<line x1="250" y1="108" x2="300" y2="238" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
-<line x1="250" y1="68" x2="560" y2="88" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
-<line x1="250" y1="88" x2="770" y2="88" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
-<text x="260" y="80" font-family="var(--mono)" font-size="9" fill="var(--faint)">1:N</text>
+<g>
+<rect x="492" y="154" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--teal) 35%, transparent)" stroke-width="1.5"/>
+<rect x="492" y="154" width="220" height="26" rx="6" fill="color-mix(in srgb, var(--teal) 10%, transparent)" stroke="color-mix(in srgb, var(--teal) 35%, transparent)" stroke-width="1.5"/>
+<rect x="492" y="173" width="220" height="7" fill="color-mix(in srgb, var(--teal) 10%, transparent)" stroke="none"/>
+<text x="602" y="167" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--teal)">document_embeddings</text>
+<line x1="492" y1="180" x2="712" y2="180" stroke="color-mix(in srgb, var(--teal) 20%, transparent)" stroke-width="0.5"/>
+<text x="506" y="198" font-family="var(--mono)" font-size="9" fill="var(--muted)">document_id</text>
+<text x="698" y="198" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--acc)">uuid FK</text>
+<text x="506" y="214" font-family="var(--mono)" font-size="9" fill="var(--muted)">embedding</text>
+<text x="698" y="214" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">vector(1024)</text>
+<text x="506" y="230" font-family="var(--mono)" font-size="9" fill="var(--muted)">model</text>
+<text x="698" y="230" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text</text>
+<line x1="492" y1="240" x2="712" y2="240" stroke="var(--border)" stroke-width="0.5"/>
+<text x="506" y="254" font-family="var(--mono)" font-size="8" fill="var(--faint)">RAG chunks, HNSW index</text>
+</g>
+<g>
+<rect x="728" y="154" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--faint) 60%, transparent)" stroke-width="1.5"/>
+<rect x="728" y="154" width="220" height="26" rx="6" fill="color-mix(in srgb, var(--faint) 20%, transparent)" stroke="color-mix(in srgb, var(--faint) 60%, transparent)" stroke-width="1.5"/>
+<rect x="728" y="173" width="220" height="7" fill="color-mix(in srgb, var(--faint) 20%, transparent)" stroke="none"/>
+<text x="838" y="167" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--text)">site_settings</text>
+<line x1="728" y1="180" x2="948" y2="180" stroke="color-mix(in srgb, var(--faint) 30%, transparent)" stroke-width="0.5"/>
+<text x="742" y="198" font-family="var(--mono)" font-size="9" fill="var(--muted)">key</text>
+<text x="934" y="198" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">text PK</text>
+<text x="742" y="214" font-family="var(--mono)" font-size="9" fill="var(--muted)">value</text>
+<text x="934" y="214" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">jsonb</text>
+<line x1="728" y1="224" x2="948" y2="224" stroke="var(--border)" stroke-width="0.5"/>
+<text x="742" y="238" font-family="var(--mono)" font-size="8" fill="var(--faint)">5 keys — theme, fonts,</text>
+<text x="742" y="250" font-family="var(--mono)" font-size="8" fill="var(--faint)">profile, themes, topics</text>
+</g>
+<g>
+<rect x="20" y="288" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="288" width="220" height="26" rx="6" fill="var(--purple-bg)" stroke="color-mix(in srgb, var(--purple) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="307" width="220" height="7" fill="var(--purple-bg)" stroke="none"/>
+<text x="130" y="301" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--purple)">users</text>
+<line x1="20" y1="314" x2="240" y2="314" stroke="color-mix(in srgb, var(--purple) 20%, transparent)" stroke-width="0.5"/>
+<text x="34" y="332" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="226" y="332" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="34" y="348" font-family="var(--mono)" font-size="9" fill="var(--muted)">username</text>
+<text x="226" y="348" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text UK</text>
+<text x="34" y="364" font-family="var(--mono)" font-size="9" fill="var(--muted)">password_hash</text>
+<text x="226" y="364" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text</text>
+<line x1="20" y1="374" x2="240" y2="374" stroke="var(--border)" stroke-width="0.5"/>
+<text x="34" y="388" font-family="var(--mono)" font-size="8" fill="var(--faint)">single-owner admin</text>
+</g>
+<g>
+<rect x="256" y="288" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--pink) 35%, transparent)" stroke-width="1.5"/>
+<rect x="256" y="288" width="220" height="26" rx="6" fill="color-mix(in srgb, var(--pink) 10%, transparent)" stroke="color-mix(in srgb, var(--pink) 35%, transparent)" stroke-width="1.5"/>
+<rect x="256" y="307" width="220" height="7" fill="color-mix(in srgb, var(--pink) 10%, transparent)" stroke="none"/>
+<text x="366" y="301" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--pink)">media</text>
+<line x1="256" y1="314" x2="476" y2="314" stroke="color-mix(in srgb, var(--pink) 20%, transparent)" stroke-width="0.5"/>
+<text x="270" y="332" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="462" y="332" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="270" y="348" font-family="var(--mono)" font-size="9" fill="var(--muted)">url</text>
+<text x="462" y="348" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text UK</text>
+<text x="270" y="364" font-family="var(--mono)" font-size="9" fill="var(--muted)">byte_size</text>
+<text x="462" y="364" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">bigint</text>
+<line x1="256" y1="374" x2="476" y2="374" stroke="var(--border)" stroke-width="0.5"/>
+<text x="270" y="388" font-family="var(--mono)" font-size="8" fill="var(--faint)">uploads library</text>
+</g>
+<g>
+<rect x="492" y="288" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--warn) 35%, transparent)" stroke-width="1.5"/>
+<rect x="492" y="288" width="220" height="26" rx="6" fill="var(--warn-bg)" stroke="color-mix(in srgb, var(--warn) 35%, transparent)" stroke-width="1.5"/>
+<rect x="492" y="307" width="220" height="7" fill="var(--warn-bg)" stroke="none"/>
+<text x="602" y="301" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--warn)">subscribers</text>
+<line x1="492" y1="314" x2="712" y2="314" stroke="color-mix(in srgb, var(--warn) 20%, transparent)" stroke-width="0.5"/>
+<text x="506" y="332" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="698" y="332" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="506" y="348" font-family="var(--mono)" font-size="9" fill="var(--muted)">email</text>
+<text x="698" y="348" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text UK</text>
+<text x="506" y="364" font-family="var(--mono)" font-size="9" fill="var(--muted)">status</text>
+<text x="698" y="364" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">pending|confirmed</text>
+<line x1="492" y1="374" x2="712" y2="374" stroke="var(--border)" stroke-width="0.5"/>
+<text x="506" y="388" font-family="var(--mono)" font-size="8" fill="var(--faint)">double opt-in</text>
+</g>
+<g>
+<rect x="728" y="288" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--warn) 35%, transparent)" stroke-width="1.5"/>
+<rect x="728" y="288" width="220" height="26" rx="6" fill="var(--warn-bg)" stroke="color-mix(in srgb, var(--warn) 35%, transparent)" stroke-width="1.5"/>
+<rect x="728" y="307" width="220" height="7" fill="var(--warn-bg)" stroke="none"/>
+<text x="838" y="301" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--warn)">notifications</text>
+<line x1="728" y1="314" x2="948" y2="314" stroke="color-mix(in srgb, var(--warn) 20%, transparent)" stroke-width="0.5"/>
+<text x="742" y="332" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="934" y="332" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="742" y="348" font-family="var(--mono)" font-size="9" fill="var(--muted)">kind</text>
+<text x="934" y="348" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text</text>
+<text x="742" y="364" font-family="var(--mono)" font-size="9" fill="var(--muted)">document_slug</text>
+<text x="934" y="364" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text?</text>
+<line x1="728" y1="374" x2="948" y2="374" stroke="var(--border)" stroke-width="0.5"/>
+<text x="742" y="388" font-family="var(--mono)" font-size="8" fill="var(--faint)">admin-only alerts</text>
+</g>
+<g>
+<rect x="20" y="422" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="422" width="220" height="26" rx="6" fill="var(--blue-bg)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="20" y="441" width="220" height="7" fill="var(--blue-bg)" stroke="none"/>
+<text x="130" y="435" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--blue)">request_logs</text>
+<line x1="20" y1="448" x2="240" y2="448" stroke="color-mix(in srgb, var(--blue) 20%, transparent)" stroke-width="0.5"/>
+<text x="34" y="466" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="226" y="466" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">bigserial PK</text>
+<text x="34" y="482" font-family="var(--mono)" font-size="9" fill="var(--muted)">path</text>
+<text x="226" y="482" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text</text>
+<text x="34" y="498" font-family="var(--mono)" font-size="9" fill="var(--muted)">latency_ms</text>
+<text x="226" y="498" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">int</text>
+<line x1="20" y1="508" x2="240" y2="508" stroke="var(--border)" stroke-width="0.5"/>
+<text x="34" y="522" font-family="var(--mono)" font-size="8" fill="var(--faint)">axum middleware</text>
+</g>
+<g>
+<rect x="256" y="422" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="256" y="422" width="220" height="26" rx="6" fill="var(--blue-bg)" stroke="color-mix(in srgb, var(--blue) 35%, transparent)" stroke-width="1.5"/>
+<rect x="256" y="441" width="220" height="7" fill="var(--blue-bg)" stroke="none"/>
+<text x="366" y="435" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--blue)">page_views</text>
+<line x1="256" y1="448" x2="476" y2="448" stroke="color-mix(in srgb, var(--blue) 20%, transparent)" stroke-width="0.5"/>
+<text x="270" y="466" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="462" y="466" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">bigserial PK</text>
+<text x="270" y="482" font-family="var(--mono)" font-size="9" fill="var(--muted)">path</text>
+<text x="462" y="482" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text</text>
+<text x="270" y="498" font-family="var(--mono)" font-size="9" fill="var(--muted)">visitor_hash</text>
+<text x="462" y="498" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text?</text>
+<line x1="256" y1="508" x2="476" y2="508" stroke="var(--border)" stroke-width="0.5"/>
+<text x="270" y="522" font-family="var(--mono)" font-size="8" fill="var(--faint)">first-party beacons</text>
+</g>
+<g>
+<rect x="492" y="422" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="492" y="422" width="220" height="26" rx="6" fill="var(--acc-bg)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="492" y="441" width="220" height="7" fill="var(--acc-bg)" stroke="none"/>
+<text x="602" y="435" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--acc)">ai_conversations</text>
+<line x1="492" y1="448" x2="712" y2="448" stroke="color-mix(in srgb, var(--acc) 20%, transparent)" stroke-width="0.5"/>
+<text x="506" y="466" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="698" y="466" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="506" y="482" font-family="var(--mono)" font-size="9" fill="var(--muted)">title</text>
+<text x="698" y="482" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">text</text>
+<text x="506" y="498" font-family="var(--mono)" font-size="9" fill="var(--muted)">updated_at</text>
+<text x="698" y="498" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">timestamptz</text>
+<line x1="492" y1="508" x2="712" y2="508" stroke="var(--border)" stroke-width="0.5"/>
+<text x="506" y="522" font-family="var(--mono)" font-size="8" fill="var(--faint)">Cmd+K chat history</text>
+</g>
+<g>
+<rect x="728" y="422" width="220" height="118" rx="6" fill="var(--surface2)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="728" y="422" width="220" height="26" rx="6" fill="var(--acc-bg)" stroke="color-mix(in srgb, var(--acc) 35%, transparent)" stroke-width="1.5"/>
+<rect x="728" y="441" width="220" height="7" fill="var(--acc-bg)" stroke="none"/>
+<text x="838" y="435" text-anchor="middle" dominant-baseline="central" font-family="var(--mono)" font-size="11" font-weight="500" fill="var(--acc)">ai_messages</text>
+<line x1="728" y1="448" x2="948" y2="448" stroke="color-mix(in srgb, var(--acc) 20%, transparent)" stroke-width="0.5"/>
+<text x="742" y="466" font-family="var(--mono)" font-size="9" fill="var(--muted)">id</text>
+<text x="934" y="466" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--warn)">uuid PK</text>
+<text x="742" y="482" font-family="var(--mono)" font-size="9" fill="var(--muted)">conversation_id</text>
+<text x="934" y="482" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--acc)">uuid FK</text>
+<text x="742" y="498" font-family="var(--mono)" font-size="9" fill="var(--muted)">role</text>
+<text x="934" y="498" text-anchor="end" font-family="var(--mono)" font-size="9" fill="var(--faint)">system|user|assistant</text>
+<line x1="728" y1="508" x2="948" y2="508" stroke="var(--border)" stroke-width="0.5"/>
+<text x="742" y="522" font-family="var(--mono)" font-size="8" fill="var(--faint)">chat turns</text>
+</g>
+<line x1="240" y1="60" x2="492" y2="70" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="240" y1="80" x2="728" y2="70" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="130" y1="138" x2="130" y2="154" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="240" y1="120" x2="366" y2="154" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="240" y1="130" x2="602" y2="180" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="476" y1="60" x2="492" y2="60" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<line x1="712" y1="470" x2="728" y2="470" stroke="var(--faint)" stroke-width="1" stroke-dasharray="4 3"/>
+<text x="250" y="58" font-family="var(--mono)" font-size="8" fill="var(--faint)">1:N from documents</text>
 </svg>
 :::
 
@@ -3217,8 +3394,6 @@ One generic `CachedSiteSettingsRepository` wraps the `SiteSettingsRepository` po
 Brand text, logo/favicon, and social links live in `site_settings`, applied before first paint like the theme — the owner edits the site's identity from the admin UI, not the source.
 :::
 :::
-
-A production system: designed, built, and running — not a tutorial project.
 "#;
 
 const HOME_MD: &str = r#":::eyebrow Rust · Systems · Infosec
