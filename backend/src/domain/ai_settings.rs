@@ -103,7 +103,13 @@ fn validate_base_url(raw: &str) -> Result<(), DomainError> {
     Ok(())
 }
 
-fn is_disallowed_ip(ip: IpAddr) -> bool {
+/// Exposed so the `infra` outbound adapter can re-check *resolved* addresses at
+/// request time — this literal check alone (see [`validate_base_url`]) can't catch
+/// DNS rebinding, since the hostname might resolve safely now and to an internal
+/// address later. Re-validating every request's actual resolved IP closes that gap
+/// down to the brief window between the check and the connection, rather than
+/// leaving it open indefinitely between one save-time check and all future requests.
+pub fn is_disallowed_ip(ip: IpAddr) -> bool {
     match ip {
         IpAddr::V4(v4) => {
             v4.is_loopback()

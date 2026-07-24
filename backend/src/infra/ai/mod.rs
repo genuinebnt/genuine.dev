@@ -12,9 +12,10 @@ use rig_core::client::CompletionClient;
 use rig_core::completion::{Message, Prompt, PromptError};
 use rig_core::providers::{anthropic, openai};
 use sqlx::PgPool;
+use url::Url;
 
 use crate::app::ports::{AiRequest, Role};
-use crate::domain::{AiProviderKind, AiSettings};
+use crate::domain::{AiProviderKind, AiSettings, is_disallowed_ip};
 use crate::error::AppError;
 use tools::{ListRecentPostsTool, SearchPostsTool};
 
@@ -106,9 +107,34 @@ fn build_anthropic_agent(
     })
 }
 
+/// Re-validates the *resolved* address of an OpenAI-compatible `base_url` at request
+/// time. `AiSettings::validate` only checks the literal host string when settings are
+/// saved, which can't catch DNS rebinding — a hostname that resolves safely at save
+/// time but to an internal address later. Re-resolving on every request narrows that
+/// gap down to the brief window between this resolve and the client's own connect,
+/// instead of leaving a single save-time check as the only defense indefinitely.
+async fn validate_resolved_base_url(raw: &str) -> Result<(), AppError> {
+    let url = Url::parse(raw).map_err(|_| AppError::Ai("base_url is not a valid URL".into()))?;
+    let host = url
+        .host_str()
+        .ok_or_else(|| AppError::Ai("base_url must include a host".into()))?;
+    let port = url.port_or_known_default().unwrap_or(443);
+    let addrs = tokio::net::lookup_host((host, port))
+        .await
+        .map_err(|e| AppError::Ai(format!("could not resolve base_url host: {e}")))?;
+    for addr in addrs {
+        if is_disallowed_ip(addr.ip()) {
+            return Err(AppError::Ai(
+                "base_url resolves to a loopback, link-local, or private address".into(),
+            ));
+        }
+    }
+    Ok(())
+}
+
 /// Builds the OpenAI (or OpenAI-compatible) agent for one request. See
 /// [`build_anthropic_agent`] for why this isn't unified across providers.
-fn build_openai_agent(
+async fn build_openai_agent(
     api_key: String,
     base_url: Option<&str>,
     model: &str,
@@ -118,6 +144,7 @@ fn build_openai_agent(
 ) -> Result<Agent<openai::responses_api::ResponsesCompletionModel>, AppError> {
     let mut client_builder = openai::Client::builder().api_key(api_key);
     if let Some(base_url) = base_url {
+        validate_resolved_base_url(base_url).await?;
         client_builder = client_builder.base_url(base_url);
     }
     let client = client_builder
@@ -181,7 +208,8 @@ pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<String, A
                 &preamble,
                 max_tokens,
                 None,
-            )?;
+            )
+            .await?;
             run_agent(agent, prompt, history, "openai").await
         }
     }
@@ -220,7 +248,8 @@ pub async fn chat_complete_with_tools(
                 &preamble,
                 max_tokens,
                 tools,
-            )?;
+            )
+            .await?;
             run_agent(agent, prompt, history, "openai").await
         }
     }
