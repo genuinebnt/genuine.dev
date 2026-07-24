@@ -33,7 +33,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
   const router = useRouter();
   // Shares the "blog" preference key with `WritingIndex` — same table shape,
   // same content type, so a reader's list/grid choice on /blog carries over.
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   useEffect(() => {
     setViewMode(readViewMode("blog"));

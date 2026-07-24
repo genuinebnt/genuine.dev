@@ -18,7 +18,7 @@ interface Props {
  *  /projects, and /series — instead of the plain `<ol>` this page used to have. */
 export default function SeriesPartsList({ series, color }: Props) {
   const router = useRouter();
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   useEffect(() => {
     setViewMode(readViewMode("series-detail"));

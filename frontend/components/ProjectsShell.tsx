@@ -61,7 +61,7 @@ export default function ProjectsShell({ projects }: Props) {
   const [activeStack, setActiveStack] = useState<string | null>(null);
   const [activeStatus, setActiveStatus] = useState<string | null>(null);
   const skipFilterReset = useRef(true);
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   useEffect(() => {
     setViewMode(readViewMode("projects"));

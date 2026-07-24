@@ -20,9 +20,9 @@ function readViewModePrefs(): ViewModePrefs {
   }
 }
 
-/** Defaults to "list" — existing visitors see no change until they opt into grid. */
+/** Defaults to "grid" for a visitor with no stored preference yet. */
 export function readViewMode(section: ViewModeSection): ViewMode {
-  return readViewModePrefs()[section] ?? "list";
+  return readViewModePrefs()[section] ?? "grid";
 }
 
 export function writeViewMode(section: ViewModeSection, mode: ViewMode) {
