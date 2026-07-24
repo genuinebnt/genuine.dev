@@ -109,7 +109,7 @@ prod-backup:
     ./scripts/backup.sh
 
 # Seed demo/placeholder content into the running prod stack (backend/src/bin/seed.rs).
-# Flags: --content, --analytics, --refresh (default with none: seed both, skip existing).
+# Flags: --content, --analytics, --landing, --refresh (default with none: seed content + analytics).
 prod-seed *flags:
     docker compose -f docker-compose.prod.yml exec backend /app/seed {{flags}}
 

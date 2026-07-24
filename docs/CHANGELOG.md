@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — `--landing` seed flag (home + about only)
+
+Added `seed_landing_page()` (`backend/src/infra/seed.rs`) and a `--landing` flag
+on the seed CLI, upserting just the "home" and "about" pages — for populating
+the landing experience without the demo posts/projects/wiki that `--content`
+brings along.
+
 ## 2026-07-25 — Wiki seed content
 
 Added three `Kind::Wiki` seed documents (`rust-ownership-cheatsheet`,
