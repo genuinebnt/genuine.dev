@@ -9,7 +9,7 @@ import { docMetadata } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
 import { projectCaseStudyHref } from "../lib/projectLinks";
 import { readRecentDocs, writeReadingPrefs, readReadingPrefs, type RecentDoc } from "../lib/siteExtras";
-import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../lib/theme";
+import { isLightTheme, resolveVariantForMode, setSessionTheme, THEME_FAMILIES } from "../lib/theme";
 import { CommandPaletteAiChat } from "./CommandPaletteAiChat";
 
 type Action = { kind: "action"; id: string; label: string; icon: string };
@@ -83,6 +83,15 @@ const STATIC_ACTIONS: Action[] = [
   { kind: "action", id: "filter-rust", label: "Filter articles: rust", icon: "⊞" },
   { kind: "action", id: "filter-infosec", label: "Filter articles: infosec", icon: "⊞" },
 ];
+
+// Only surfaced once the owner types (see `filteredActions`) — always showing all
+// 7 alongside the dozen base actions would swamp the palette's default view.
+const THEME_FAMILY_ACTIONS: Action[] = THEME_FAMILIES.map((f) => ({
+  kind: "action",
+  id: `theme:${f.key}`,
+  label: `Theme: ${f.name}`,
+  icon: "◑",
+}));
 
 function buildSections(groups: { label: string; items: PaletteItem[] }[]): {
   sections: { label: string; items: IndexedItem[] }[];
@@ -291,7 +300,7 @@ export default function CommandPalette() {
     );
     if (!q.trim()) return base;
     const lower = q.toLowerCase();
-    return base.filter((a) => a.label.toLowerCase().includes(lower));
+    return [...base, ...THEME_FAMILY_ACTIONS].filter((a) => a.label.toLowerCase().includes(lower));
   }, [q, pathname]);
 
   const filteredRecent = useMemo(() => (q.trim() ? [] : recent.slice(0, 6)), [q, recent]);
@@ -374,6 +383,15 @@ export default function CommandPalette() {
       // instead of collapsing to the literal default "light"/"dark".
       const wanted = isLightTheme() ? "dark" : "light";
       setSessionTheme(resolveVariantForMode(wanted));
+      return;
+    }
+    if (item.id.startsWith("theme:")) {
+      const family = THEME_FAMILIES.find((f) => f.key === item.id.slice("theme:".length));
+      if (!family) return;
+      // Same family-switch precedence as the navbar's theme picker: preserve the
+      // current light/dark mode, just change which family renders it.
+      const variant = (isLightTheme() ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "dark";
+      setSessionTheme(variant);
       return;
     }
     if (item.id === "focus") {

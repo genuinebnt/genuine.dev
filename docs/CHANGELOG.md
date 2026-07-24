@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Cmd+K: pick a theme family, not just toggle light/dark
+
+Added a `Theme: <family>` action per entry in `THEME_FAMILIES`, surfaced only
+once the owner types (not in the palette's default view, to avoid swamping
+the dozen base actions with 7 more). Picking one uses the same family-switch
+precedence as the navbar's theme picker: preserves the current light/dark
+mode, only changes which family renders it.
+
 ## 2026-07-25 — Codebase-wide bug sweep: 7 findings fixed, plus several more caught along the way
 
 A full backend + frontend correctness/security sweep (independently verified before
