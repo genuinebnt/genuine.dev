@@ -67,6 +67,55 @@ pub async fn seed_landing_page(pool: &PgPool) -> Result<(), AppError> {
     .await
 }
 
+/// Seeds only the wiki entries — for populating that section without the demo
+/// posts/projects/pages that `--content` brings along.
+pub async fn seed_wiki(pool: &PgPool) -> Result<(), AppError> {
+    let repo = PgContentRepository::new(pool.clone());
+    let renderer = MarkdownRenderer::new();
+    insert(
+        &repo,
+        &renderer,
+        false,
+        true,
+        Kind::Wiki,
+        "rust-ownership-cheatsheet",
+        "Rust ownership cheat sheet",
+        Some("Move, borrow, or copy — the three questions that resolve most compiler fights."),
+        RUST_OWNERSHIP_MD,
+        json!({ "topic": "rust", "tags": ["rust", "reference"] }),
+        0,
+    )
+    .await?;
+    insert(
+        &repo,
+        &renderer,
+        false,
+        true,
+        Kind::Wiki,
+        "cap-theorem-briefly",
+        "CAP theorem, briefly",
+        Some("Pick two — but the interesting part is which two, and when."),
+        CAP_THEOREM_MD,
+        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"] }),
+        0,
+    )
+    .await?;
+    insert(
+        &repo,
+        &renderer,
+        false,
+        true,
+        Kind::Wiki,
+        "http-status-codes-that-matter",
+        "HTTP status codes worth actually knowing",
+        Some("The dozen codes that show up in real API design, and what they promise callers."),
+        HTTP_STATUS_MD,
+        json!({ "topic": "systems", "tags": ["http", "reference"] }),
+        0,
+    )
+    .await
+}
+
 #[derive(Clone, Copy)]
 enum SeedMode {
     /// Used when the database is empty — always insert.
