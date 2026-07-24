@@ -5,8 +5,9 @@
 //!
 //! Flags:
 //!   (none)       seed content + analytics, skipping what already exists
-//!   --content    seed content only
+//!   --content    seed content only (posts/projects/pages/wiki)
 //!   --analytics  seed analytics only
+//!   --landing    seed only the "home" and "about" pages — no demo posts/projects/wiki
 //!   --refresh    re-render and upsert every seed document (content group only)
 
 use std::env;
@@ -23,8 +24,9 @@ async fn main() {
     let refresh = args.iter().any(|a| a == "--refresh");
     let content_flag = args.iter().any(|a| a == "--content");
     let analytics_flag = args.iter().any(|a| a == "--analytics");
+    let landing_flag = args.iter().any(|a| a == "--landing");
     // No group flag means "seed everything" — the common case for populating a fresh DB.
-    let (seed_content, seed_analytics) = if content_flag || analytics_flag {
+    let (seed_content, seed_analytics) = if content_flag || analytics_flag || landing_flag {
         (content_flag, analytics_flag)
     } else {
         (true, true)
@@ -75,9 +77,15 @@ async fn main() {
         std::process::exit(1);
     }
 
+    if landing_flag && let Err(e) = genuine_dev::infra::seed::seed_landing_page(&pool).await {
+        eprintln!("seed_landing_page error: {e}");
+        std::process::exit(1);
+    }
+
     tracing::info!(
         content = seed_content,
         analytics = seed_analytics,
+        landing = landing_flag,
         refresh,
         "seed complete"
     );

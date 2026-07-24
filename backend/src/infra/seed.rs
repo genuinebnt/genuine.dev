@@ -32,6 +32,41 @@ pub async fn seed_refresh(pool: &PgPool) -> Result<(), AppError> {
     run_seed(pool, SeedMode::Upsert).await
 }
 
+/// Seeds only the "home" and "about" pages — for sites that want the landing
+/// experience populated without the demo posts/projects/wiki entries alongside it.
+pub async fn seed_landing_page(pool: &PgPool) -> Result<(), AppError> {
+    let repo = PgContentRepository::new(pool.clone());
+    let renderer = MarkdownRenderer::new();
+    insert(
+        &repo,
+        &renderer,
+        false,
+        true,
+        Kind::Page,
+        "home",
+        "I build systems and write about how they break.",
+        None,
+        HOME_MD,
+        json!({}),
+        0,
+    )
+    .await?;
+    insert(
+        &repo,
+        &renderer,
+        false,
+        true,
+        Kind::Page,
+        "about",
+        "About",
+        Some("Systems engineer, Rustacean, and bug-bounty hunter."),
+        ABOUT_MD,
+        json!({}),
+        0,
+    )
+    .await
+}
+
 #[derive(Clone, Copy)]
 enum SeedMode {
     /// Used when the database is empty — always insert.
