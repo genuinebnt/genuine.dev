@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — `--wiki` seed flag
+
+Added `seed_wiki()` (`backend/src/infra/seed.rs`) and a `--wiki` flag on the
+seed CLI, upserting just the 3 wiki entries — same pattern as `--landing`, for
+populating one section without the full `--content` demo set. Verified both
+`cargo build`/`clippy` (dev and `--release`) clean before pushing, after the
+release-build miss on the previous flag.
+
 ## 2026-07-25 — Fix: seed CLI failed to compile in release mode
 
 `--analytics` referenced `infra::seed_analytics` unconditionally, but that

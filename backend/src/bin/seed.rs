@@ -9,6 +9,7 @@
 //!   --analytics  seed analytics only (dev builds only — fabricated traffic data
 //!                is never compiled into release builds; see infra/seed_analytics.rs)
 //!   --landing    seed only the "home" and "about" pages — no demo posts/projects/wiki
+//!   --wiki       seed only the wiki entries — no demo posts/projects/pages
 //!   --refresh    re-render and upsert every seed document (content group only)
 
 use std::env;
@@ -26,8 +27,10 @@ async fn main() {
     let content_flag = args.iter().any(|a| a == "--content");
     let analytics_flag = args.iter().any(|a| a == "--analytics");
     let landing_flag = args.iter().any(|a| a == "--landing");
+    let wiki_flag = args.iter().any(|a| a == "--wiki");
     // No group flag means "seed everything" — the common case for populating a fresh DB.
-    let (seed_content, seed_analytics) = if content_flag || analytics_flag || landing_flag {
+    let any_specific = content_flag || analytics_flag || landing_flag || wiki_flag;
+    let (seed_content, seed_analytics) = if any_specific {
         (content_flag, analytics_flag)
     } else {
         (true, true)
@@ -81,10 +84,16 @@ async fn main() {
         std::process::exit(1);
     }
 
+    if wiki_flag && let Err(e) = genuine_dev::infra::seed::seed_wiki(&pool).await {
+        eprintln!("seed_wiki error: {e}");
+        std::process::exit(1);
+    }
+
     tracing::info!(
         content = seed_content,
         analytics = seed_analytics,
         landing = landing_flag,
+        wiki = wiki_flag,
         refresh,
         "seed complete"
     );
