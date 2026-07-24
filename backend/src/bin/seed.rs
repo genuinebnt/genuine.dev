@@ -6,7 +6,8 @@
 //! Flags:
 //!   (none)       seed content + analytics, skipping what already exists
 //!   --content    seed content only (posts/projects/pages/wiki)
-//!   --analytics  seed analytics only
+//!   --analytics  seed analytics only (dev builds only — fabricated traffic data
+//!                is never compiled into release builds; see infra/seed_analytics.rs)
 //!   --landing    seed only the "home" and "about" pages — no demo posts/projects/wiki
 //!   --refresh    re-render and upsert every seed document (content group only)
 
@@ -71,10 +72,8 @@ async fn main() {
         }
     }
 
-    if seed_analytics && let Err(e) = genuine_dev::infra::seed_analytics::seed_if_empty(&pool).await
-    {
-        eprintln!("seed_analytics error: {e}");
-        std::process::exit(1);
+    if seed_analytics {
+        seed_analytics_if_available(&pool).await;
     }
 
     if landing_flag && let Err(e) = genuine_dev::infra::seed::seed_landing_page(&pool).await {
@@ -88,5 +87,20 @@ async fn main() {
         landing = landing_flag,
         refresh,
         "seed complete"
+    );
+}
+
+#[cfg(debug_assertions)]
+async fn seed_analytics_if_available(pool: &sqlx::PgPool) {
+    if let Err(e) = genuine_dev::infra::seed_analytics::seed_if_empty(pool).await {
+        eprintln!("seed_analytics error: {e}");
+        std::process::exit(1);
+    }
+}
+
+#[cfg(not(debug_assertions))]
+async fn seed_analytics_if_available(_pool: &sqlx::PgPool) {
+    eprintln!(
+        "--analytics is dev-only: fabricated traffic data is never compiled into release builds; ignoring"
     );
 }

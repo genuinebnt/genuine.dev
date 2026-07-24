@@ -6,6 +6,17 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: seed CLI failed to compile in release mode
+
+`--analytics` referenced `infra::seed_analytics` unconditionally, but that
+module is `#[cfg(debug_assertions)]`-gated (fabricated analytics data is
+deliberately never compiled into release builds — see its doc comment). Split
+the call into a `seed_analytics_if_available` helper with one impl per cfg: the
+real seeding call in dev, a clear "dev-only, ignoring" stderr message in
+release. `cargo build --release --bin seed` now succeeds; verified
+fmt/clippy/build clean in both profiles before this was caught — should've been
+checked in release mode from the start when the flag was added.
+
 ## 2026-07-25 — `--landing` seed flag (home + about only)
 
 Added `seed_landing_page()` (`backend/src/infra/seed.rs`) and a `--landing` flag
