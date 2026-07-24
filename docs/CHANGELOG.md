@@ -6,6 +6,18 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: navbar theme-family switch always forced dark mode
+
+`NavbarThemePreview.tsx`'s `readEffectiveTheme()` computed the picker's
+`activeTheme` via `resolveAuto(site.theme)`, which passes a family key (e.g.
+`"nord"`) through unchanged rather than resolving it against `site.mode` —
+so it never actually returned a concrete light variant like `"nord-light"`.
+`pickFamily`'s `isLightVariant(activeTheme)` check then always saw a
+non-light value and took the dark branch, so switching theme family silently
+discarded the visitor's current light/dark/auto preference. Fixed by reusing
+`resolveThemeForPath` (the same precedence function the boot script and SSR
+already use) instead of reimplementing resolution ad hoc.
+
 ## 2026-07-25 — `--wiki` seed flag
 
 Added `seed_wiki()` (`backend/src/infra/seed.rs`) and a `--wiki` flag on the

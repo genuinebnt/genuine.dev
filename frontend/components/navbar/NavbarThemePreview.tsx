@@ -8,8 +8,7 @@ import {
   clearSessionTheme,
   familyOfVariant,
   hasSessionTheme,
-  isThemeKey,
-  resolveAuto,
+  resolveThemeForPath,
   SITE_THEME_FALLBACK,
   setSessionAccent,
   setSessionTheme,
@@ -19,13 +18,14 @@ import { PALETTE_BY_KEY } from "../../lib/themePalettes";
 
 const ACCENT_PRESETS = ["#00d4a4", "#f0703c", "#60a5fa", "#a78bfa", "#ef5350", "#f59e0b"] as const;
 
-/** Effective theme/accent = session override (navbar) → site default (database). */
-function readEffectiveTheme(): { theme: string; accent: string } {
+/** Effective theme/accent = session override (navbar) → per-page override → site default,
+ *  resolved through the same precedence the boot script and SSR use — reimplementing this
+ *  ad hoc (as an earlier version did, via `resolveAuto(site.theme)`) drops the site's `mode`
+ *  and any page override, so it disagrees with what's actually applied to the document. */
+function readEffectiveTheme(pathname: string): { theme: string; accent: string } {
   const site = window.__siteTheme ?? SITE_THEME_FALLBACK;
-  const stored = sessionStorage.getItem(STORAGE.sessionTheme);
-  const theme: string = stored && isThemeKey(stored) ? stored : resolveAuto(site.theme);
-  const accent = sessionStorage.getItem(STORAGE.sessionAccent) ?? site.accent;
-  return { theme, accent };
+  const resolved = resolveThemeForPath(pathname);
+  return { theme: resolved.theme, accent: resolved.accent ?? site.accent };
 }
 
 /** Is this variant the *light* half of its family? Used to keep the current light/dark
@@ -48,18 +48,19 @@ export default function NavbarThemePreview({
 
   const syncFromSaved = useCallback(() => {
     clearSessionTheme();
-    const saved = readEffectiveTheme();
+    const saved = readEffectiveTheme(pathname);
     setActiveTheme(saved.theme);
     setActiveAccent(saved.accent);
     setIsPreviewing(false);
     onRestore?.();
-  }, [onRestore]);
+  }, [onRestore, pathname]);
 
   useEffect(() => {
-    const saved = readEffectiveTheme();
+    const saved = readEffectiveTheme(pathname);
     setActiveTheme(saved.theme);
     setActiveAccent(saved.accent);
     setIsPreviewing(hasSessionTheme());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   useEffect(() => {
