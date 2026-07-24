@@ -108,6 +108,11 @@ prod-down:
 prod-backup:
     ./scripts/backup.sh
 
+# Seed demo/placeholder content into the running prod stack (backend/src/bin/seed.rs).
+# Flags: --content, --analytics, --refresh (default with none: seed both, skip existing).
+prod-seed *flags:
+    docker compose -f docker-compose.prod.yml exec backend /app/seed {{flags}}
+
 # ESLint (Next.js app router rules)
 lint-frontend:
     cd frontend && npm run lint
