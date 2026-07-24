@@ -597,6 +597,52 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     )
     .await?;
 
+    // ── Wiki ──────────────────────────────────────────────────────────────────
+    insert(
+        &repo,
+        &renderer,
+        skip_existing,
+        matches!(mode, SeedMode::Upsert),
+        Kind::Wiki,
+        "rust-ownership-cheatsheet",
+        "Rust ownership cheat sheet",
+        Some("Move, borrow, or copy — the three questions that resolve most compiler fights."),
+        RUST_OWNERSHIP_MD,
+        json!({ "topic": "rust", "tags": ["rust", "reference"] }),
+        0,
+    )
+    .await?;
+
+    insert(
+        &repo,
+        &renderer,
+        skip_existing,
+        matches!(mode, SeedMode::Upsert),
+        Kind::Wiki,
+        "cap-theorem-briefly",
+        "CAP theorem, briefly",
+        Some("Pick two — but the interesting part is which two, and when."),
+        CAP_THEOREM_MD,
+        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"] }),
+        0,
+    )
+    .await?;
+
+    insert(
+        &repo,
+        &renderer,
+        skip_existing,
+        matches!(mode, SeedMode::Upsert),
+        Kind::Wiki,
+        "http-status-codes-that-matter",
+        "HTTP status codes worth actually knowing",
+        Some("The dozen codes that show up in real API design, and what they promise callers."),
+        HTTP_STATUS_MD,
+        json!({ "topic": "systems", "tags": ["http", "reference"] }),
+        0,
+    )
+    .await?;
+
     Ok(())
 }
 
@@ -3540,4 +3586,111 @@ for what's live.
 - **Systems programming** — lock-free concurrency, memory models, OS interfaces
 - **Distributed systems** — consensus, gossip, consistent hashing, backpressure
 - **Offensive security** — SSRF, IDOR, logic bugs; active bug-bounty hunter
+"#;
+
+const RUST_OWNERSHIP_MD: &str = r#"Three questions resolve most ownership errors, in order:
+
+1. **Does this value need to outlive the function call?** If yes, don't borrow —
+   move it, or clone if the caller still needs their copy.
+2. **Do I need to mutate it?** If yes, you need `&mut T`, and the borrow checker
+   will enforce that nothing else can read or write it at the same time.
+3. **Is it `Copy`?** Small stack types (`i32`, `bool`, tuples of `Copy` types)
+   duplicate silently on assignment — no move semantics apply, so half the
+   "why did this still work" confusion disappears once you check this first.
+
+## The rules, compressed
+
+- Exactly one owner at a time; assignment *moves* unless the type is `Copy`.
+- Any number of `&T` (shared, read-only) **or** exactly one `&mut T` (exclusive,
+  read-write) — never both at once, in the same scope.
+- A reference cannot outlive the value it points to (that's what lifetimes
+  check, not runtime — it's fully erased by the time the binary runs).
+
+## Where people actually get stuck
+
+- **Returning a reference to a local** — the value drops at the end of the
+  function; return an owned value (`String`, not `&str`, unless borrowing from
+  a parameter) instead.
+- **Mutating through a shared reference** — if you have `&T`, you cannot get to
+  `&mut T` from it without `RefCell`/`Mutex`, which move the check to runtime
+  on purpose.
+- **Fighting the borrow checker in a loop** — usually means the loop variable
+  is being borrowed and mutated in the same iteration; restructure to collect
+  indices first, or use `.iter_mut()` instead of indexing.
+
+None of this is arbitrary — it's the compiler proving, at zero runtime cost,
+that two things are never simultaneously true: mutation and aliasing.
+"#;
+
+const CAP_THEOREM_MD: &str = r#"Given a network partition (the **P** you don't get to opt out of — networks
+fail), a distributed system must choose between:
+
+- **Consistency** — every read sees the most recent write, or an error.
+- **Availability** — every request gets a (non-error) response, even if it's
+  not the latest data.
+
+"Pick two" is misleading, because partition tolerance isn't actually optional —
+real networks partition. The real choice is **CP vs AP** *during* a partition:
+
+- **CP systems** (e.g. a Raft-backed config store, most SQL clusters in
+  synchronous replication mode) refuse to serve a request they can't guarantee
+  is current — you get an error or a timeout instead of stale data.
+- **AP systems** (e.g. DNS, Cassandra in its default settings, most CDNs)
+  answer anyway, using whatever data the node currently has, and reconcile
+  later — you get an answer, possibly stale.
+
+## The part people skip
+
+CAP only describes behavior *during* a partition. Outside of one, there's no
+tradeoff — you can have consistency and availability simultaneously, because
+every node can talk to every other node. The theorem is about a failure mode,
+not a permanent architectural ceiling — which is also why "eventually
+consistent" is a real, useful middle ground rather than a cop-out: it's an AP
+system that bounds *how* stale the data can get once the partition heals.
+"#;
+
+const HTTP_STATUS_MD: &str = r#"Most APIs only need about a dozen status codes. Here's what each one actually
+promises the caller — not just the RFC name.
+
+## 2xx — it worked
+
+- **200 OK** — generic success; body contains the result.
+- **201 Created** — a resource now exists; `Location` header should point to it.
+- **204 No Content** — worked, nothing to return (common for `DELETE`).
+
+## 3xx — go elsewhere
+
+- **301 / 308** — permanent redirect; caches and clients may remember this.
+- **304 Not Modified** — the client's cached copy is still valid (conditional
+  `GET` with `If-None-Match`/`If-Modified-Since`).
+
+## 4xx — the caller's problem
+
+- **400 Bad Request** — malformed input; the caller sent something the server
+  can't even parse or validate.
+- **401 Unauthorized** — no valid identity attached to the request (despite the
+  name, this is about *authentication*, not authorization).
+- **403 Forbidden** — identity is known, but not allowed to do this.
+- **404 Not Found** — either the resource doesn't exist, or you don't want to
+  reveal that it does (a common, deliberate choice for private resources).
+- **409 Conflict** — the request is valid but clashes with current state (e.g.
+  a slug that already exists).
+- **422 Unprocessable Entity** — parsed fine, but failed semantic/domain
+  validation (distinct from 400 when the framework parses JSON separately from
+  your own validation layer).
+- **429 Too Many Requests** — rate limited; should come with a `Retry-After`.
+
+## 5xx — the server's problem
+
+- **500 Internal Server Error** — the catch-all; something broke that wasn't
+  anticipated.
+- **502 Bad Gateway** — a proxy (Caddy, load balancer) couldn't get a valid
+  response from the upstream service.
+- **503 Service Unavailable** — temporarily can't serve (overloaded,
+  maintenance) — distinct from 500 in that it implies "try again later."
+
+The dividing line to remember: **4xx means the caller should change the
+request; 5xx means the caller should retry the same request later** (with
+backoff). Getting that distinction right in your own API is worth more than
+memorizing the full list.
 "#;
