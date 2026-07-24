@@ -19,7 +19,7 @@ interface Props {
 /** Series index rendered in the shared flush-list table style used by /projects. */
 export default function SeriesList({ series }: Props) {
   const router = useRouter();
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   useEffect(() => {
     setViewMode(readViewMode("series"));

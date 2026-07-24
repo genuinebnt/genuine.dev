@@ -66,10 +66,10 @@ export default function WritingIndex({ initialPosts }: Props) {
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("newest");
-  // Starts at "list" (matching the server-rendered markup) and is corrected
+  // Starts at "grid" (matching the server-rendered markup) and is corrected
   // from localStorage after mount — reading it synchronously in the initial
   // render would mismatch server/client output and break hydration.
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   useEffect(() => {
     setViewMode(readViewMode("blog"));
