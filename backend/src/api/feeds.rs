@@ -78,7 +78,7 @@ pub async fn feed(
     let suffix = q
         .tag
         .as_deref()
-        .map(|t| format!(" · #{t}"))
+        .map(|t| format!(" · #{}", xml_escape(t)))
         .unwrap_or_default();
     let items: String = posts
         .iter()

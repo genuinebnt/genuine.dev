@@ -12,7 +12,7 @@ mod theme;
 mod topic;
 mod wiki;
 
-pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView};
+pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use document::{Document, Kind, Status};
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;

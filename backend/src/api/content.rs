@@ -324,7 +324,10 @@ pub async fn create_reaction(
     if !REACTION_KINDS.contains(&req.kind.as_str()) {
         return Err(ApiError::BadRequest("unknown reaction".to_owned()));
     }
-    if req.reactor.trim().is_empty() || req.reactor.len() > 100 {
+    // The frontend generates a `crypto.randomUUID()` (36 chars) as this identity, so a
+    // reasonable minimum blocks a non-browser caller from picking a trivially guessable
+    // value (e.g. "a") that another visitor's own generated id might collide with.
+    if req.reactor.len() < 16 || req.reactor.len() > 100 {
         return Err(ApiError::BadRequest("invalid reactor".to_owned()));
     }
     let ip = client_ip(&headers);

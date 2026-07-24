@@ -47,11 +47,17 @@ impl RateLimiter {
 }
 
 /// Best-effort client IP for rate-limit keys — trusts the proxy's forwarded header.
+///
+/// Caddy *appends* to an existing `X-Forwarded-For` rather than replacing it, so a
+/// client can prepend an arbitrary value of its own; only the *last* entry is the one
+/// Caddy itself added for the connection it actually saw. Reading the first entry (an
+/// earlier version did) let a client rotate that value per request to dodge the limit
+/// entirely, since it's fully client-controlled.
 pub fn client_ip(headers: &HeaderMap) -> String {
     headers
         .get("x-forwarded-for")
         .and_then(|value| value.to_str().ok())
-        .and_then(|value| value.split(',').next())
+        .and_then(|value| value.rsplit(',').next())
         .map(|value| value.trim().to_owned())
         .or_else(|| {
             headers
@@ -146,5 +152,14 @@ mod tests {
         assert!(result.is_err());
         // The lock is now poisoned; `allow` must still work rather than panicking.
         assert!(limiter.allow("k", 1, Duration::from_secs(60)));
+    }
+
+    #[test]
+    fn client_ip_trusts_the_last_forwarded_for_entry_not_the_first() {
+        let mut headers = HeaderMap::new();
+        // A client can freely prepend anything to X-Forwarded-For; Caddy appends the
+        // address it actually saw as the last entry, which is the only trustworthy one.
+        headers.insert("x-forwarded-for", "9.9.9.9, 203.0.113.5".parse().unwrap());
+        assert_eq!(client_ip(&headers), "203.0.113.5");
     }
 }

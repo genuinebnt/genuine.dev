@@ -1,6 +1,6 @@
 //! JWT auth: login issues a token; `AuthUser` extractor guards admin routes.
 
-use std::sync::Arc;
+use std::sync::{Arc, LazyLock};
 use std::time::Duration as StdDuration;
 
 use axum::Json;
@@ -103,11 +103,28 @@ pub async fn login(
     ) {
         return Err(ApiError::TooManyRequests);
     }
+    // A fixed Argon2 hash to verify against for an unknown username, so a login attempt
+    // takes roughly the same time whether or not the username exists — otherwise the
+    // near-instant DB miss vs. the tens-of-milliseconds Argon2 verify is a timing
+    // side-channel an attacker can use to enumerate valid usernames.
+    static DUMMY_HASH: LazyLock<String> = LazyLock::new(|| {
+        crate::infra::auth::hash_password("not-a-real-password")
+            .expect("hashing a fixed literal cannot fail")
+    });
+
     let creds = crate::infra::auth::find_credentials(&pool, &body.username).await?;
-    let (id, hash) = creds.ok_or(ApiError::Unauthorized)?;
-    if !crate::infra::auth::verify_password(&body.password, &hash) {
-        return Err(ApiError::Unauthorized);
-    }
+    let id = match creds {
+        Some((id, hash)) => {
+            if !crate::infra::auth::verify_password(&body.password, &hash) {
+                return Err(ApiError::Unauthorized);
+            }
+            id
+        }
+        None => {
+            let _ = crate::infra::auth::verify_password(&body.password, &DUMMY_HASH);
+            return Err(ApiError::Unauthorized);
+        }
+    };
     let token = encode_jwt(id).map_err(|_| ApiError::Internal)?;
     Ok(Json(TokenResp { token }))
 }

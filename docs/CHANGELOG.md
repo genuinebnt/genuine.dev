@@ -6,6 +6,88 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Codebase-wide bug sweep: 7 findings fixed, plus several more caught along the way
+
+A full backend + frontend correctness/security sweep (independently verified before
+fixing) turned up:
+
+**Backend:**
+- `api/feeds.rs` — the RSS feed's `?tag=` query param was spliced into `<title>`
+  without `xml_escape`, unlike every other field in the same function — reflected
+  XML injection via `GET /feed.xml?tag=`. Now escaped.
+- `infra/ratelimit.rs` — `client_ip` trusted the *first* comma-separated entry in
+  `X-Forwarded-For`; Caddy appends rather than replaces, so that entry is fully
+  client-controlled, letting an attacker rotate it per request to dodge rate
+  limits (e.g. login brute-forcing). Now reads the *last* entry — the one Caddy
+  itself appended. Added a regression test.
+- `api/auth.rs` — login skipped the Argon2 verify entirely for an unknown
+  username (only ever called it for a known one), a timing side-channel for
+  username enumeration. Now always runs a real Argon2 verify (against a fixed
+  dummy hash when the username doesn't exist) so response timing doesn't leak
+  which usernames are valid.
+- `domain/ai_settings.rs` / `infra/ai/mod.rs` — the SSRF guard on an
+  OpenAI-compatible `base_url` only checked the literal host string once, at
+  settings-save time — a DNS-rebinding hostname (resolves safely at save time,
+  to an internal address later) would bypass it. Added `validate_resolved_base_url`
+  in the infra layer (DNS resolution is IO, so it can't live in the pure `domain`
+  layer) that re-resolves and re-checks the actual IP on *every* request, closing
+  the gap down to the brief window between resolve and connect instead of leaving
+  a single save-time check as the only defense indefinitely.
+- `api/content.rs` — reactions used an unauthenticated, client-supplied `reactor`
+  string as identity with only a non-empty/max-length check. The frontend already
+  generates a proper `crypto.randomUUID()`, so added a minimum-length check to stop
+  a non-browser caller from picking a trivially guessable value.
+
+**Frontend:**
+- `components/EditorForm.tsx` — the autosave `setInterval` effect depended on
+  `title`/`slug`/`summary`/`body`/`isDirty`, all of which change on every
+  keystroke, so the interval was torn down and recreated on every character
+  typed — the 8-second autosave never survived 8 uninterrupted seconds during
+  continuous writing, silently never persisting a crash-recovery snapshot. Fixed
+  with a ref snapshot so the interval depends only on `autosaveKey`.
+- `components/navbar/NavbarThemePreview.tsx` — the swatch/accent-dot display
+  state only synced on mount, not on route change, so navigating between pages
+  with different per-page overrides left the navbar's own indicator stale. Fixed
+  with a `MutationObserver` on `data-theme`/`style` (same pattern as
+  `NavbarAppearance`), which also fixes staleness from *other* widgets changing
+  the theme (see below).
+
+## 2026-07-25 — More fixes found during the sweep: admin auth flash, theme mode/family symmetry, view-mode default, Cmd+K
+
+- **`app/admin/layout.tsx` (new)** — every `/admin` page did its own client-side
+  `useEffect`-based token check + redirect, so an unauthenticated visitor briefly
+  saw a flash of admin content before the redirect fired. Added a layout-level
+  guard that gates rendering until the token check resolves, fixing it once for
+  every admin route instead of patching each page individually.
+- **`components/navbar/NavbarAppearance.tsx` / `lib/theme.ts`** — the appearance
+  toggle (and its day/night auto-recheck) set a *literal* `"light"`/`"dark"`
+  (the default theme family), discarding whatever custom family (Nord, Gruvbox,
+  ...) was active — switching mode silently reverted the family every time, not
+  just at long-session day/night boundaries. Added `resolveVariantForMode`
+  (resolves a mode against the *current* family) and used it in both places.
+- **`components/navbar/NavbarThemePreview.tsx`** — `pickFamily` decided
+  light/dark from this component's own local `activeTheme` state, which never
+  learned about a mode change made by the separate `NavbarAppearance` toggle —
+  so toggling to dark there, then picking a new family here, silently reverted
+  to light. Fixed by reading the live applied theme (`isLightTheme()`, extracted
+  to `lib/theme.ts`) instead of trusting local state that can go stale relative
+  to a sibling component.
+- **`components/CommandPalette.tsx`** — the "Toggle theme" command called
+  `window.__setTheme?.()` directly, mutating the DOM without persisting to
+  session storage, so the very next route change re-resolved the theme from
+  the (unchanged) stored state and silently reverted it. It also had the same
+  literal `"dark"`/`"light"` family-discarding bug as `NavbarAppearance` above.
+  Fixed to use `setSessionTheme(resolveVariantForMode(...))`, the same
+  persisted, family-aware path everything else uses.
+- **`components/CommandPalette.tsx`** — pressing Tab with an empty query did
+  nothing (guarded on `q.trim()`), so it fell through to the browser's native
+  focus-next-element behavior instead of opening the AI chat panel. Removed the
+  guard — `CommandPaletteAiChat` already falls back to its conversation list
+  when `initialPrompt` is empty, which is the right landing spot for a bare Tab.
+- **`lib/viewMode.ts` + all list/grid consumers** — changed the default view
+  mode from "list" to "grid" for visitors with no stored preference (was an
+  intentional design choice, not a bug — updated on request).
+
 ## 2026-07-25 — Fix: navbar theme-family switch always forced dark mode
 
 `NavbarThemePreview.tsx`'s `readEffectiveTheme()` computed the picker's
