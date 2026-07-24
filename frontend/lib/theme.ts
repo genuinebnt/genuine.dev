@@ -9,6 +9,17 @@ export const THEME_PRESETS = [
 ] as const;
 export type ThemeKey = (typeof THEME_PRESETS)[number];
 
+// Every theme variant (built-in and custom) sets `color-scheme` in globals.scss /
+// customTheme.ts, so it's a reliable light/dark signal — unlike comparing
+// `data-theme` against the literal string "light", which only matches the
+// default family and misreads every other light variant (ayu-light, etc.) as dark.
+// Reads the live DOM state rather than any component's local copy of it, so it
+// stays correct even when a *different* navbar widget changed the mode last.
+export function isLightTheme(): boolean {
+  if (typeof window === "undefined") return false;
+  return getComputedStyle(document.documentElement).colorScheme === "light";
+}
+
 export type PageOverrideKey = "home" | "writing" | "projects" | "about" | "posts";
 
 export interface PageOverride {
@@ -151,10 +162,22 @@ export function resolveTimeOfDay(hour: number = new Date().getHours()): "light" 
   return hour >= 7 && hour < 19 ? "light" : "dark";
 }
 
+/** Resolve `wanted` (light/dark) against the *current* theme family, so a mode switch
+ *  preserves whatever family (Nord, Gruvbox, ...) is active instead of reverting to the
+ *  default family's plain "light"/"dark" — mirrors how `pickFamily` (navbar) preserves
+ *  mode when switching family, just in the other direction. */
+export function resolveVariantForMode(wanted: "light" | "dark"): string {
+  const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
+  const currentVariant = resolveThemeForPath(pathname).theme;
+  const family =
+    THEME_FAMILIES.find((f) => f.key === familyOfVariant(currentVariant)) ?? THEME_FAMILIES[0];
+  return (wanted === "light" ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? wanted;
+}
+
 /** Turn on "follow time of day" for this session and apply it immediately. */
 export function setSessionThemeAutoByTime() {
   sessionStorage.setItem(STORAGE.sessionThemeAuto, "1");
-  setSessionTheme(resolveTimeOfDay());
+  setSessionTheme(resolveVariantForMode(resolveTimeOfDay()));
 }
 
 export function isSessionThemeAutoByTime(): boolean {

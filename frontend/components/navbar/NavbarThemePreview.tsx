@@ -8,6 +8,7 @@ import {
   clearSessionTheme,
   familyOfVariant,
   hasSessionTheme,
+  isLightTheme,
   resolveThemeForPath,
   SITE_THEME_FALLBACK,
   setSessionAccent,
@@ -28,12 +29,6 @@ function readEffectiveTheme(pathname: string): { theme: string; accent: string }
   return { theme: resolved.theme, accent: resolved.accent ?? site.accent };
 }
 
-/** Is this variant the *light* half of its family? Used to keep the current light/dark
- *  preference stable when switching family (hue) from this widget. */
-function isLightVariant(variant: string): boolean {
-  return THEME_FAMILIES.some((f) => f.light === variant);
-}
-
 /** Navbar theme + accent picker — applies a session-only override (resets next session). */
 export default function NavbarThemePreview({
   pathname,
@@ -46,22 +41,31 @@ export default function NavbarThemePreview({
   const [activeAccent, setActiveAccent] = useState("#00d4a4");
   const [isPreviewing, setIsPreviewing] = useState(false);
 
-  const syncFromSaved = useCallback(() => {
-    clearSessionTheme();
-    const saved = readEffectiveTheme(pathname);
-    setActiveTheme(saved.theme);
-    setActiveAccent(saved.accent);
-    setIsPreviewing(false);
-    onRestore?.();
-  }, [onRestore, pathname]);
-
-  useEffect(() => {
+  const sync = useCallback(() => {
     const saved = readEffectiveTheme(pathname);
     setActiveTheme(saved.theme);
     setActiveAccent(saved.accent);
     setIsPreviewing(hasSessionTheme());
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pathname]);
+
+  const syncFromSaved = useCallback(() => {
+    clearSessionTheme();
+    sync();
+    onRestore?.();
+  }, [onRestore, sync]);
+
+  // Re-syncs the display on route change (a per-page override can change the effective
+  // theme/accent) *and* whenever another widget — e.g. the appearance toggle — changes
+  // the applied theme, so this picker's swatch highlighting never disagrees with reality.
+  useEffect(() => {
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "style"],
+    });
+    return () => observer.disconnect();
+  }, [sync]);
 
   useEffect(() => {
     applyThemeForPath(pathname);
@@ -70,9 +74,11 @@ export default function NavbarThemePreview({
   function pickFamily(familyKey: string) {
     const family = THEME_FAMILIES.find((f) => f.key === familyKey);
     if (!family) return;
+    // Read the live applied mode rather than `activeTheme` state — a sibling widget (the
+    // appearance toggle) can change the mode without this component's state hearing about
+    // it before the click, so trusting local state here previously reverted mode on switch.
     const variant: ThemeKey =
-      (isLightVariant(activeTheme) ? (family.light ?? family.dark) : (family.dark ?? family.light)) ??
-      "dark";
+      (isLightTheme() ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "dark";
     setActiveTheme(variant);
     setIsPreviewing(true);
     setSessionTheme(variant);

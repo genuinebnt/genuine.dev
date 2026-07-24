@@ -2,21 +2,14 @@
 
 import { useEffect, useLayoutEffect, useState } from "react";
 import {
+  isLightTheme,
   isSessionThemeAutoByTime,
   resolveTimeOfDay,
+  resolveVariantForMode,
   setSessionTheme,
   setSessionThemeAutoByTime,
-  type ThemeKey,
 } from "../../lib/theme";
 import { AutoIcon, MoonIcon, SunIcon } from "./icons";
-
-// Every theme variant (built-in and custom) sets `color-scheme` in globals.scss /
-// customTheme.ts, so it's a reliable light/dark signal — unlike comparing
-// `data-theme` against the literal string "light", which only matches the
-// default family and misreads every other light variant (ayu-light, etc.) as dark.
-function isLightTheme(): boolean {
-  return getComputedStyle(document.documentElement).colorScheme === "light";
-}
 
 /** How often the "auto" mode rechecks the clock while the tab stays open —
  *  frequent enough that crossing the day/night boundary during a long reading
@@ -43,7 +36,7 @@ function useAppearanceMode() {
     if (!auto) return;
     const recheck = () => {
       const wanted = resolveTimeOfDay();
-      if ((wanted === "light") !== isLightTheme()) setSessionTheme(wanted);
+      if ((wanted === "light") !== isLightTheme()) setSessionTheme(resolveVariantForMode(wanted));
     };
     const id = setInterval(recheck, AUTO_RECHECK_MS);
     document.addEventListener("visibilitychange", recheck);
@@ -57,13 +50,12 @@ function useAppearanceMode() {
     // Cycle: light → dark → auto (follows time of day) → light.
     if (auto) {
       setAuto(false);
-      const next: ThemeKey = "light";
       setLight(true);
-      setSessionTheme(next);
+      setSessionTheme(resolveVariantForMode("light"));
     } else if (light) {
       setAuto(false);
       setLight(false);
-      setSessionTheme("dark");
+      setSessionTheme(resolveVariantForMode("dark"));
     } else {
       setAuto(true);
       setSessionThemeAutoByTime();
