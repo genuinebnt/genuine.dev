@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Wiki seed content
+
+Added three `Kind::Wiki` seed documents (`rust-ownership-cheatsheet`,
+`cap-theorem-briefly`, `http-status-codes-that-matter`) to
+`backend/src/infra/seed.rs` — the seed data previously only covered
+Post/Project/Page, leaving the wiki section empty even with `just prod-seed`.
+
 ## 2026-07-25 — Configurable seed CLI, now shipped in the production image
 
 `backend/src/bin/seed.rs` gained `--content`/`--analytics`/`--refresh` flags (no
