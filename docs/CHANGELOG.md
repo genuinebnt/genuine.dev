@@ -6,6 +6,26 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Richer analytics: latency percentiles, method breakdown, Datadog-style logs
+
+**Overview:** new "Latency percentiles" widget (p50/p90/p95/p99, scaled to p99 so
+the typical-vs-worst-case gap is legible) — backed by extending the existing
+`request_metrics` percentile query, no extra round trip. New "Requests by method"
+widget from a new `method_breakdown` query on `request_logs`, rendered via the
+existing donut/list `Distribution` component. Top Paths / Top Referrers now show
+the path as a secondary line under the title; Top Paths returns 8 rows (was 5).
+
+**Logs (Datadog-style):** a summary strip (requests loaded, error rate, p50/p95
+latency, computed client-side from the loaded window); a clickable
+status-distribution bar that replaces the plain chips (each 2xx/3xx/4xx/5xx
+segment is sized by share and is the filter control); and expandable rows — click
+a row for an inline detail drawer with the full request line, a latency bar marked
+against the window p95, status meaning, client IP, and timestamp.
+
+Both new Overview widgets are draggable/resizable and in the widget catalog. The
+layout storage key was bumped (`analyticsLayoutV2` → `V3`) so the new default
+arrangement shows up (one-time layout reset).
+
 ## 2026-07-25 — System tab widgets are now draggable/resizable, plus a new Load Average widget
 
 Memory, Disk Usage by Mount, Disk I/O, and Network I/O now live in the same
