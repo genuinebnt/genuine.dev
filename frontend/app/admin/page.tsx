@@ -29,10 +29,13 @@ import {
 } from "../../lib/pagination";
 import AdminLogout from "../../components/AdminLogout";
 import AdminFilterPanel from "../../components/admin/AdminFilterPanel";
+import { AdminGridCard } from "../../components/AdminGridCard";
 import UiCheckbox from "../../components/ui/UiCheckbox";
 import Pagination from "../../components/ui/Pagination";
+import { ViewToggle } from "../../components/ui/ViewToggle";
 import { publicDocPath } from "../../lib/cmsPages";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
 
 export default function Admin() {
   const router = useRouter();
@@ -42,7 +45,21 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [viewMode, setViewMode] = useState<ViewMode>("list");
   const skipFilterReset = useRef(true);
+
+  useEffect(() => {
+    setViewMode(readViewMode("admin"));
+    const onUpdate = () => setViewMode(readViewMode("admin"));
+    window.addEventListener("view-mode-updated", onUpdate);
+    return () => window.removeEventListener("view-mode-updated", onUpdate);
+  }, []);
+
+  function changeViewMode(mode: ViewMode) {
+    setViewMode(mode);
+    writeViewMode("admin", mode);
+    if (mode === "grid") setSelected(new Set());
+  }
 
   function load() {
     adminList().then(setRows).catch(() => router.push("/admin/login"));
@@ -182,7 +199,15 @@ export default function Admin() {
 
   const contentList = (
     <>
-      {selected.size > 0 && (
+      <div className="pc-header">
+        <span className="pc-count">
+          <span>{filtered.length}</span> {filtered.length === 1 ? "item" : "items"}
+        </span>
+        <span className="pc-sp" />
+        <ViewToggle mode={viewMode} onChange={changeViewMode} />
+      </div>
+
+      {viewMode === "list" && selected.size > 0 && (
         <div className="admin-bulk-bar">
           <span className="admin-bulk-count">{selected.size} selected</span>
           <button type="button" className="ts-btn" onClick={() => void bulkSetStatus("published")}>
@@ -200,6 +225,15 @@ export default function Admin() {
         </div>
       )}
 
+      {viewMode === "grid" ? (
+        <div className="post-list post-list--grid">
+          <div className="feat-grid">
+            {pageRows.map((r) => (
+              <AdminGridCard key={r.slug} row={r} />
+            ))}
+          </div>
+        </div>
+      ) : (
       <div className="table-scroll">
         <table className="post-table">
           <thead>
@@ -342,6 +376,7 @@ export default function Admin() {
           </tbody>
         </table>
       </div>
+      )}
 
       <Pagination
         page={page}

@@ -5,7 +5,7 @@
 
 export const VIEW_MODE_KEY = "viewModePrefs";
 
-export type ViewModeSection = "blog" | "series" | "series-detail" | "projects";
+export type ViewModeSection = "blog" | "series" | "series-detail" | "projects" | "admin" | "wiki";
 export type ViewMode = "list" | "grid";
 
 type ViewModePrefs = Partial<Record<ViewModeSection, ViewMode>>;
@@ -20,9 +20,10 @@ function readViewModePrefs(): ViewModePrefs {
   }
 }
 
-/** Defaults to "grid" for a visitor with no stored preference yet. */
+/** Defaults to "grid" for a visitor with no stored preference yet — except
+ *  "admin", which defaults to "list" since bulk select/actions are list-only. */
 export function readViewMode(section: ViewModeSection): ViewMode {
-  return readViewModePrefs()[section] ?? "grid";
+  return readViewModePrefs()[section] ?? (section === "admin" ? "list" : "grid");
 }
 
 export function writeViewMode(section: ViewModeSection, mode: ViewMode) {
