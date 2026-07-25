@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: crash when selecting the System tab in the admin Analytics dashboard
+
+`currentTab` cast `tab` to `GridTab` without excluding `"system"`, so
+`layouts["system"]` was `undefined` and the next `.some()` call threw before
+any effect (and its API call) could run.
+
 ## 2026-07-25 — New: "System" tab on the admin Analytics dashboard (ADR-031)
 
 Implements `docs/mockups/system-tab-mockup.html` — host-level CPU/memory/disk/
