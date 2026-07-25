@@ -6,6 +6,19 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — System tab widgets are now draggable/resizable, plus a new Load Average widget
+
+Memory, Disk Usage by Mount, Disk I/O, and Network I/O now live in the same
+`react-grid-layout` widget grid Overview/Content use — drag, resize, remove,
+re-add, same as any other widget. The top-line stat cards and status strip
+stay static, mirroring Overview's stat-card row.
+
+Memory/Swap now render as a used/free split reusing the New vs Returning
+bar+legend shape. Disk Usage by Mount is now a donut chart (with a list-view
+toggle) showing each mount's share of total used space; `DonutChart`/
+`Distribution` gained an optional `valueFormatter` so the legend can show
+"28.8 GB" instead of a raw byte count.
+
 ## 2026-07-25 — Fix: disk mount values overflowing their row in the System tab
 
 `.dd-top-val` is a fixed 44px column shared with narrower lists (top paths,
