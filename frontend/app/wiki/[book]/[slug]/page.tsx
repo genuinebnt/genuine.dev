@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { getDoc, getWiki } from "../../../../lib/api";
 import { fetchTopicColors, topicColorMap } from "../../../../lib/siteTheme";
 import { docWiki } from "../../../../lib/metadata";
-import { findWikiBook } from "../../../../lib/wiki";
+import { adjacentWikiBooks } from "../../../../lib/wiki";
 import DocArticle from "../../../../components/DocArticle";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +42,15 @@ export default async function WikiChapter({
   if (!doc || doc.kind !== "wiki") notFound();
 
   const wiki = docWiki(doc.metadata);
-  const wikiBook = wiki ? findWikiBook(chapters, wiki.book) : undefined;
-  return <DocArticle doc={doc} wikiBook={wikiBook} topicColors={topicColorMap(topicColors)} />;
+  const { book: wikiBook, prev, next } = wiki
+    ? adjacentWikiBooks(chapters, wiki.book)
+    : { book: undefined, prev: undefined, next: undefined };
+  return (
+    <DocArticle
+      doc={doc}
+      wikiBook={wikiBook}
+      wikiBookNav={{ prev, next }}
+      topicColors={topicColorMap(topicColors)}
+    />
+  );
 }

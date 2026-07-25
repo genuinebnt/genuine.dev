@@ -55,6 +55,7 @@ export default function DocArticle({
   meta = true,
   topicColors,
   wikiBook,
+  wikiBookNav,
   commentsEnabled = true,
 }: {
   doc: PostDetail;
@@ -65,6 +66,9 @@ export default function DocArticle({
   /** The doc's own book tree, for the wiki sidebar. Only relevant when `doc.kind === "wiki"`;
    *  pages that don't have it yet (e.g. the admin preview pane) simply render without a sidebar. */
   wikiBook?: WikiBook;
+  /** Adjacent books (by wiki index order), so chapter prev/next chains past a book's
+   *  own first/last chapter into the neighbouring book instead of dead-ending. */
+  wikiBookNav?: { prev?: { slug: string; title: string }; next?: { slug: string; title: string } };
   /** Site settings → comments toggle. Pass explicitly from a server component. */
   commentsEnabled?: boolean;
 }) {
@@ -101,6 +105,11 @@ export default function DocArticle({
   const pnHref = (slug: string) => (isWiki && wiki ? `/wiki/${wiki.book}/${slug}` : `${listBase}/${slug}`);
   const pnIndexHref = isWiki && wiki ? `/wiki/${wiki.book}` : listBase;
   const pnIndexLabel = isWiki ? "Back to book" : indexLabel;
+  // "Back to book" must be its own persistent link, not the missing-prev fallback:
+  // otherwise it only appears on the root chapter (the one page it links to itself).
+  const isWikiRoot = isWiki && !!wiki && doc.slug === wiki.book;
+  const showBackToBook = isWiki && !!wiki && !isWikiRoot;
+  const bookTitle = wikiBook?.title ?? "the book";
 
   if (!meta) {
     // A `:::hero` block carries its own title and wants the wide portfolio shell, so a
@@ -260,12 +269,31 @@ export default function DocArticle({
           )}
 
           <nav className="art-prevnext" aria-label="More posts">
+            {showBackToBook && (
+              <Link href={pnIndexHref} className="art-pn art-pn-book">
+                <span className="art-pn-arrow" aria-hidden="true">↑</span>
+                <span className="art-pn-body">
+                  <span className="art-pn-dir">Back to book</span>
+                  <span className="art-pn-title">{bookTitle}</span>
+                </span>
+              </Link>
+            )}
             {pnPrev ? (
               <Link href={pnHref(pnPrev.slug)} className="art-pn">
                 <span className="art-pn-arrow" aria-hidden="true">←</span>
                 <span className="art-pn-body">
                   <span className="art-pn-dir">Previous</span>
                   <span className="art-pn-title">{pnPrev.title}</span>
+                </span>
+              </Link>
+            ) : isWiki ? (
+              // At a book's first chapter: step back into the previous book, or to
+              // the wiki index if this is the first book.
+              <Link href={wikiBookNav?.prev ? `/wiki/${wikiBookNav.prev.slug}` : "/wiki"} className="art-pn">
+                <span className="art-pn-arrow" aria-hidden="true">←</span>
+                <span className="art-pn-body">
+                  <span className="art-pn-dir">{wikiBookNav?.prev ? "Previous book" : "Index"}</span>
+                  <span className="art-pn-title">{wikiBookNav?.prev ? wikiBookNav.prev.title : "All books"}</span>
                 </span>
               </Link>
             ) : (
@@ -277,7 +305,7 @@ export default function DocArticle({
                 </span>
               </Link>
             )}
-            {pnNext && (
+            {pnNext ? (
               <Link href={pnHref(pnNext.slug)} className="art-pn art-pn-right">
                 <span className="art-pn-body">
                   <span className="art-pn-dir">Next</span>
@@ -285,7 +313,17 @@ export default function DocArticle({
                 </span>
                 <span className="art-pn-arrow" aria-hidden="true">→</span>
               </Link>
-            )}
+            ) : isWiki ? (
+              // At a book's last chapter: step forward into the next book, or to the
+              // wiki index if this is the last book.
+              <Link href={wikiBookNav?.next ? `/wiki/${wikiBookNav.next.slug}` : "/wiki"} className="art-pn art-pn-right">
+                <span className="art-pn-body">
+                  <span className="art-pn-dir">{wikiBookNav?.next ? "Next book" : "Index"}</span>
+                  <span className="art-pn-title">{wikiBookNav?.next ? wikiBookNav.next.title : "All books"}</span>
+                </span>
+                <span className="art-pn-arrow" aria-hidden="true">→</span>
+              </Link>
+            ) : null}
           </nav>
 
           {commentsEnabled && <Comments />}
