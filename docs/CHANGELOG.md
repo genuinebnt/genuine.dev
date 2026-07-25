@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: disk mount values overflowing their row in the System tab
+
+`.dd-top-val` is a fixed 44px column shared with narrower lists (top paths,
+referrers); `"30.9 GB / 37.2 GB"` doesn't fit and wrapped across several
+lines, blowing up row height and pushing the bar off to the side.
+
 ## 2026-07-25 — Fix: Docker file bind-mounts showing up as bogus disks in the System tab
 
 `sysinfo::Disks` enumerated every mount in `/proc/mounts`, including Docker's
