@@ -19,5 +19,8 @@ ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
+# `output: standalone` does NOT bundle public/ — copy it explicitly, or /sw.js,
+# /icons/* and /fonts/* 404 in prod (breaking PWA install and the custom fonts).
+COPY --from=builder /app/public ./public
 EXPOSE 3000
 CMD ["node", "server.js"]
