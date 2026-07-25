@@ -6,6 +6,52 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: wiki chapter mobile navigation — no way to reach another chapter, or back to the book
+
+Two real bugs, both in `WikiSidebar.tsx`/`.toc-col`:
+
+1. `.toc-col { display: none; }` on mobile applied unconditionally, hiding
+   the wiki book tree along with the per-doc TOC it shares the container
+   with. The per-doc TOC is fine to drop (headings are still reachable by
+   scrolling); the wiki tree isn't — it was the only way to jump to a
+   non-adjacent chapter, and hiding it left mobile readers stuck with
+   whatever the bottom prev/next links covered. Scoped the hide to
+   `:not(:has(.wiki-tree))` and wrapped `WikiSidebar` in a native
+   `<details open>` — desktop hides the `<summary>` toggle and keeps `open`
+   always true (renders exactly as before), mobile gets a real tap-to-collapse
+   chapter list with zero extra JS state.
+2. The book title in the sidebar was plain text, not a link — there was no
+   way back to the book's landing page short of the browser's back button.
+   Now a real `<Link href="/wiki/[book]">`, kept outside `<summary>` since
+   nesting an `<a>` inside a `<summary>` is invalid HTML and the two click
+   targets would fight over the same click.
+
+Also verified `wiki_prev`/`wiki_next` (`backend/src/app/document_detail.rs`)
+is genuinely wired end-to-end to both the public and admin-preview `get_doc`
+handlers, not dead code — if prev/next still don't show after redeploying,
+that's a live-data issue (the pre-restructure orphaned single-page wiki
+"books" have no siblings to link to), not a code bug.
+
+## 2026-07-25 — Fix: mobile list-view columns overlapping (percentage math bug)
+
+The earlier mobile fix for `.post-table--public` set one width per column class
+regardless of how many `.col-meta` columns a table actually has —
+articles/projects/series/wiki all have 3, but `SeriesPartsList` (sharing the
+`--series` class) has only 1. `62% title + 3×19% meta = 119%` — well past
+100%, and under `table-layout: fixed`, percentages summing past 100% don't
+clip or wrap, they **overlap**. That's what was actually reported as
+"columns overlap on mobile."
+
+Fixed the math per real column count (60% + 3×13.3% ≈ 100% for the 3-meta
+tables) and gave `SeriesPartsList` its own `post-table--series-parts` variant
+(76% + 19% for its 1 meta column) instead of coincidentally inheriting
+`--series`'s proportions, which only happened to look fine on desktop because
+68% total left an unused gap rather than overflowing.
+
+Also reverted admin content list's default back to `"grid"` (matching every
+other section) per request — the earlier `"admin"` → `"list"` special-case
+in `readViewMode` is gone.
+
 ## 2026-07-25 — Grid mode added to admin content list + wiki book index
 
 Two pages only ever had a table/list view, with no `ViewToggle` at all —

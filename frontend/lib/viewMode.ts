@@ -20,10 +20,9 @@ function readViewModePrefs(): ViewModePrefs {
   }
 }
 
-/** Defaults to "grid" for a visitor with no stored preference yet — except
- *  "admin", which defaults to "list" since bulk select/actions are list-only. */
+/** Defaults to "grid" for a visitor with no stored preference yet. */
 export function readViewMode(section: ViewModeSection): ViewMode {
-  return readViewModePrefs()[section] ?? (section === "admin" ? "list" : "grid");
+  return readViewModePrefs()[section] ?? "grid";
 }
 
 export function writeViewMode(section: ViewModeSection, mode: ViewMode) {

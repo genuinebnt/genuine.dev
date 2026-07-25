@@ -60,16 +60,35 @@ function nodeContains(node: WikiNode, slug: string): boolean {
 
 /** Persistent tree sidebar for a wiki book — replaces the per-doc h2/h3 TOC
  *  when browsing a book, since chapters navigate to other documents rather
- *  than scrolling within one. */
+ *  than scrolling within one.
+ *
+ *  Wrapped in a native `<details>` so mobile — where `.toc-col` can't stay a
+ *  persistent sticky sidebar and was previously just `display: none`, with no
+ *  way to reach another chapter except the bottom prev/next links — gets a
+ *  tap-to-expand chapter list for free, no extra JS state. Desktop hides the
+ *  `<summary>` toggle via CSS and keeps `open` always true, so it renders
+ *  exactly as before there.
+ *
+ *  The book title is a real link to the book's landing page (`/wiki/[book]`)
+ *  — it used to be plain text, so there was no way back to the book index
+ *  short of the browser's own back button. Kept outside `<summary>` (which is
+ *  itself a click target that toggles the disclosure) rather than nested
+ *  inside it — nesting an `<a>` in a `<summary>` is invalid HTML and makes the
+ *  two click targets fight over the same click. */
 export function WikiSidebar({ book, activeSlug }: { book: WikiBook; activeSlug: string }) {
   return (
-    <div className="wiki-tree">
-      <div className="toc-head">{book.title}</div>
+    <details className="wiki-tree" open>
+      <summary className="wiki-tree-toggle-summary">
+        <span className="wiki-tree-toggle-hint">Chapters ▾</span>
+      </summary>
+      <Link href={`/wiki/${book.book}`} className="toc-head wiki-tree-book-link">
+        {book.title}
+      </Link>
       <nav className="wiki-tree-nav">
         {book.tree.map((node) => (
           <TreeItem key={node.slug} node={node} book={book.book} activeSlug={activeSlug} />
         ))}
       </nav>
-    </div>
+    </details>
   );
 }
