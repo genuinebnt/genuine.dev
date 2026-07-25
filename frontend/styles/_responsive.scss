@@ -370,17 +370,21 @@
 .dd-top-row-rich .dd-top-label { flex: none; }
 .dd-top-sub { font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
-// Latency percentiles widget.
-.dd-lat { display: flex; flex-direction: column; gap: 12px; width: 100%; }
-.dd-lat-headline { display: flex; align-items: baseline; gap: 10px; }
+// Latency percentiles widget. Rows fill the widget height so a tall widget
+// doesn't leave a gap below four thin bars.
+.dd-lat { display: flex; flex-direction: column; gap: 12px; width: 100%; height: 100%; }
+.dd-lat-headline { display: flex; align-items: baseline; gap: 10px; flex: 0 0 auto; }
 .dd-lat-big { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--text); line-height: 1; }
 .dd-lat-sub { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
-.dd-lat-rows { display: flex; flex-direction: column; gap: 8px; }
+.dd-lat-rows { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 8px; min-height: 0; }
 .dd-lat-row { display: flex; align-items: center; gap: 8px; }
 .dd-lat-label { font-family: var(--mono); font-size: 10px; color: var(--muted); width: 26px; flex-shrink: 0; }
-.dd-lat-bar-wrap { flex: 1; height: 6px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
+.dd-lat-bar-wrap { flex: 1; height: 8px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
 .dd-lat-bar { height: 100%; border-radius: 100px; transition: width var(--dur-3) var(--ease-out); }
 .dd-lat-val { font-family: var(--mono); font-size: 10.5px; color: var(--text); width: 56px; text-align: right; flex-shrink: 0; }
+
+// Load-average widget: three numbers over a 1-min-load history sparkline.
+.dd-load { height: 100%; display: flex; flex-direction: column; gap: 12px; }
 
 // Logs tab — summary strip, clickable status-distribution bar, expandable rows.
 .dd-log-summary { display: flex; gap: 8px 28px; flex-wrap: wrap; padding: 11px 12px; border-bottom: 1px solid var(--border); }
@@ -424,6 +428,10 @@
 
 .dd-log-detail { padding: 12px 12px 14px 36px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
 .dd-log-req { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; }
+.dd-log-copy { margin-left: auto; flex-shrink: 0; font-family: var(--mono); font-size: 10px; padding: 3px 9px; border-radius: 5px; border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); cursor: pointer; }
+.dd-log-copy:hover { color: var(--text); border-color: var(--border); }
+.dd-log-latnote { font-family: var(--mono); font-size: 10.5px; color: var(--faint); margin-top: -4px; }
+.dd-log-latnote b { color: var(--text); font-weight: 500; }
 .dd-log-req-path { color: var(--text); word-break: break-all; }
 .dd-log-latbar { position: relative; height: 6px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
 .dd-log-latbar-fill { height: 100%; border-radius: 100px; }
@@ -550,7 +558,9 @@
 .dd-rgl .dd-heat-legend-cell { height: 9px; aspect-ratio: auto; min-height: 0; }
 
 /* New vs Returning — a proper summary widget instead of two lonely bars */
-.dd-nr { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 16px; }
+.dd-nr { flex: 1; display: flex; flex-direction: column; justify-content: space-evenly; gap: 16px; }
+// Inside a stack (Memory + Swap) each block owns half the height and centres in it.
+.dd-nr-stack .dd-nr { justify-content: center; }
 .dd-nr-empty { align-items: center; justify-content: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
 // Wraps to one metric per line when the widget is at its "Small" (1-column) size.
 .dd-nr-heads { display: flex; flex-wrap: wrap; gap: 10px 28px; }
@@ -558,7 +568,7 @@
 .dd-nr-total { display: flex; align-items: baseline; gap: 8px; }
 .dd-nr-num { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--text); line-height: 1; }
 .dd-nr-lab { font-family: var(--mono); font-size: 11px; color: var(--faint); }
-.dd-nr-bar { display: flex; height: 12px; border-radius: 100px; overflow: hidden; background: var(--surface2); }
+.dd-nr-bar { display: flex; height: 16px; border-radius: 100px; overflow: hidden; background: var(--surface2); }
 // Segments sweep out from the left on mount, and ease between widths when the range changes.
 .dd-nr-seg { animation: nr-fill var(--dur-3) var(--ease-out) both; transition: width var(--dur-3) var(--ease-out); }
 .dd-nr-seg.new { background: var(--blue); }
@@ -579,7 +589,7 @@
 .dd-nr-seg.swap, .dd-nr-dot.swap { background: var(--purple); }
 .dd-nr-dot.free { background: var(--surface2); border: 1px solid var(--border2); }
 
-.dd-load-row { display: flex; height: 100%; align-items: center; justify-content: space-around; }
+.dd-load-row { display: flex; flex: 0 0 auto; align-items: center; justify-content: space-around; padding: 4px 0; }
 .dd-load-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .dd-load-num { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--text); }
 .dd-load-lab { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
@@ -602,7 +612,13 @@
 /* ── Analytics: donut (pie) charts with hover (text in centre, no legend) ───── */
 // Donut + linked legend: the legend occupies the width a lone donut wasted, and
 // wraps below the chart when the widget is resized narrow.
+.dd-donut-widget { height: 100%; display: flex; flex-direction: column; }
 .dd-donut-wrap { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 0; flex-wrap: wrap; }
+// Derived-stats footer so tall donut widgets don't leave dead space below the ring.
+.dd-donut-foot { flex: 0 0 auto; display: flex; gap: 8px 22px; flex-wrap: wrap; padding-top: 11px; margin-top: 10px; border-top: 1px solid var(--border); }
+.dd-donut-foot-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dd-donut-foot-num { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text); line-height: 1; }
+.dd-donut-foot-lab { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
 .dd-donut { flex: 0 1 auto; width: min(210px, 100%); max-height: 100%; aspect-ratio: 1; }
 .dd-donut svg { width: 100%; height: 100%; display: block; }
 // Capped so the % / count sit near their label instead of drifting to the far edge.
