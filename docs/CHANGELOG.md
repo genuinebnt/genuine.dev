@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: public content-list tables on mobile (series/articles/projects)
+
+Hid the muted status tick (meaningless on public lists — always muted, and it
+floated as a stray line beside tall wrapped rows) so the topic accent bar sits
+flush against the text, and widened the meta columns so "compilers"/"8 parts"/
+"20 min" stop wrapping onto two lines.
+
 ## 2026-07-25 — Fix: mobile admin settings nav chips overlapping/clipping
 
 The mobile section chips inherited `.ts-an-item`'s `margin-inline: -10px` (a
