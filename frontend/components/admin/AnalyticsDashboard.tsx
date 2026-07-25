@@ -506,6 +506,31 @@ const LOG_CLASSES = [
   { key: "5xx", cls: "s5", color: "var(--red)" },
 ] as const;
 
+/** What kind of request this path represents, from its shape alone. */
+function classifyRequest(path: string): string {
+  if (path.startsWith("/api")) return "API call";
+  if (path === "/feed.xml" || path === "/feed.json" || path === "/sitemap.xml") return "Feed / sitemap";
+  if (path.startsWith("/newsletter")) return "Newsletter action";
+  if (/\.[a-z0-9]{2,5}$/i.test(path)) return "Static asset";
+  return "Page view";
+}
+
+const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
+const IDEMPOTENT_METHODS = new Set(["GET", "HEAD", "OPTIONS", "PUT", "DELETE"]);
+function methodSemantics(method: string): string {
+  const m = method.toUpperCase();
+  return `${SAFE_METHODS.has(m) ? "safe" : "unsafe"}${IDEMPOTENT_METHODS.has(m) ? " · idempotent" : ""}`;
+}
+
+/** Where this row's latency falls among the loaded window (sorted ascending):
+ *  the share of requests at least as fast as it. */
+function latencyPercentile(sortedAsc: number[], value: number): number {
+  if (!sortedAsc.length) return 0;
+  let count = 0;
+  for (const v of sortedAsc) { if (v <= value) count += 1; else break; }
+  return Math.round((count / sortedAsc.length) * 100);
+}
+
 /** Segmented status-class bar over the loaded window; each segment is also the
  *  filter control (click to narrow the table, click again to clear). */
 function StatusDistBar({ rows, active, onPick }: { rows: LogRow[]; active: string | null; onPick: (c: string | null) => void }) {
@@ -536,9 +561,15 @@ function LogStat({ value, label, tone }: { value: string; label: string; tone?: 
   );
 }
 
-function LogRowItem({ row, p95, expanded, onToggle }: { row: LogRow; p95: number; expanded: boolean; onToggle: () => void }) {
+function LogRowItem({ row, p95, sortedLat, expanded, onToggle }: { row: LogRow; p95: number; sortedLat: number[]; expanded: boolean; onToggle: () => void }) {
+  const [copied, setCopied] = useState(false);
   const cls = Math.floor(row.status / 100);
   const slow = p95 > 0 && row.latency_ms > p95;
+  const pctile = latencyPercentile(sortedLat, row.latency_ms);
+  const copyLine = () => {
+    const line = `${row.method} ${row.path} → ${row.status} ${statusMeaning(row.status)} · ${row.latency_ms}ms · ${row.time}`;
+    navigator.clipboard?.writeText(line).then(() => { setCopied(true); window.setTimeout(() => setCopied(false), 1400); }).catch(() => {});
+  };
   return (
     <>
       <div
@@ -561,14 +592,20 @@ function LogRowItem({ row, p95, expanded, onToggle }: { row: LogRow; p95: number
           <div className="dd-log-req">
             <span className={`dd-log-method ${row.method.toLowerCase()}`}>{row.method}</span>
             <span className="dd-log-req-path">{row.path}</span>
+            <button type="button" className="dd-log-copy" onClick={(e) => { e.stopPropagation(); copyLine(); }}>{copied ? "✓ copied" : "copy"}</button>
           </div>
           <div className="dd-log-latbar" title={`p95 for the loaded window is ${p95}ms`}>
             <div className="dd-log-latbar-fill" style={{ width: `${p95 > 0 ? Math.min(100, (row.latency_ms / (p95 * 1.5)) * 100) : 6}%`, background: slow ? "var(--warn)" : "var(--blue)" }} />
             {p95 > 0 && <span className="dd-log-latbar-mark" />}
           </div>
+          <div className="dd-log-latnote">
+            {sortedLat.length > 1 ? <>faster than <b>{100 - pctile}%</b> of the {sortedLat.length} loaded requests · {slow ? "above" : "within"} p95</> : "only request in the window"}
+          </div>
           <div className="dd-log-kv-grid">
             <div className="dd-log-kv"><span className="dd-log-k">status</span><span className="dd-log-v"><span className={`dd-log-status s${cls}`}>{row.status}</span> {statusMeaning(row.status)}</span></div>
-            <div className="dd-log-kv"><span className="dd-log-k">latency</span><span className="dd-log-v">{row.latency_ms} ms · {slow ? "above" : "within"} window p95</span></div>
+            <div className="dd-log-kv"><span className="dd-log-k">latency</span><span className="dd-log-v">{row.latency_ms} ms · p{pctile}</span></div>
+            <div className="dd-log-kv"><span className="dd-log-k">category</span><span className="dd-log-v">{classifyRequest(row.path)}</span></div>
+            <div className="dd-log-kv"><span className="dd-log-k">method</span><span className="dd-log-v">{row.method} · {methodSemantics(row.method)}</span></div>
             <div className="dd-log-kv"><span className="dd-log-k">client ip</span><span className="dd-log-v">{row.ip ?? "not recorded"}</span></div>
             <div className="dd-log-kv"><span className="dd-log-k">time</span><span className="dd-log-v">{row.time}</span></div>
             <div className="dd-log-kv dd-log-kv-wide"><span className="dd-log-k">path</span><span className="dd-log-v dd-log-v-path">{row.path}</span></div>
@@ -585,6 +622,7 @@ function LogsTab({ logs }: { logs: LogRow[] | null }) {
   const [expanded, setExpanded] = useState<number | null>(null);
 
   const all = logs ?? [];
+  const sortedLat = [...all.map((r) => r.latency_ms)].sort((a, b) => a - b);
   const p95 = percentileOf(all.map((r) => r.latency_ms), 95);
   const p50 = percentileOf(all.map((r) => r.latency_ms), 50);
   const errors = all.filter((r) => r.status >= 400).length;
@@ -629,7 +667,7 @@ function LogsTab({ logs }: { logs: LogRow[] | null }) {
         <span className="dd-c-latency">latency</span><span className="dd-c-ip">ip</span>
       </div>
       {filtered.map((row, i) => (
-        <LogRowItem key={i} row={row} p95={p95} expanded={expanded === i} onToggle={() => setExpanded((e) => (e === i ? null : i))} />
+        <LogRowItem key={i} row={row} p95={p95} sortedLat={sortedLat} expanded={expanded === i} onToggle={() => setExpanded((e) => (e === i ? null : i))} />
       ))}
       {logs && filtered.length === 0 && <div className="dd-empty">No matching requests.</div>}
     </div>
@@ -878,12 +916,15 @@ function NetIoStat({ data }: { data: SystemMetricsResponse }) {
 }
 
 function LoadAverageStat({ data }: { data: SystemMetricsResponse }) {
-  const { current } = data;
+  const { current, history } = data;
   return (
-    <div className="dd-load-row">
-      <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_1.toFixed(2)}</span><span className="dd-load-lab">1 min</span></div>
-      <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_5.toFixed(2)}</span><span className="dd-load-lab">5 min</span></div>
-      <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_15.toFixed(2)}</span><span className="dd-load-lab">15 min</span></div>
+    <div className="dd-load">
+      <div className="dd-load-row">
+        <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_1.toFixed(2)}</span><span className="dd-load-lab">1 min</span></div>
+        <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_5.toFixed(2)}</span><span className="dd-load-lab">5 min</span></div>
+        <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_15.toFixed(2)}</span><span className="dd-load-lab">15 min</span></div>
+      </div>
+      <Sparkline values={history.map((h) => h.load_avg_1)} tone="acc" style={{ flex: 1, minHeight: 22, marginTop: 0 }} />
     </div>
   );
 }
@@ -1095,8 +1136,10 @@ function DonutChart({ rows, valueFormatter }: { rows: Portion[]; valueFormatter?
   });
   const shown = active != null ? rows[active] : null;
   const centerText = shown ? `${Math.round(shown.pct)}%` : fmt(total);
+  const top = rows.reduce((a, b) => (b.value > a.value ? b : a), rows[0] ?? { label: "—", value: 0, pct: 0 });
 
   return (
+    <div className="dd-donut-widget">
     <div className="dd-donut-wrap">
       <div className="dd-donut">
         <svg viewBox="0 0 120 120" role="img" aria-label="distribution">
@@ -1145,6 +1188,21 @@ function DonutChart({ rows, valueFormatter }: { rows: Portion[]; valueFormatter?
           </li>
         ))}
       </ul>
+    </div>
+      <div className="dd-donut-foot">
+        <div className="dd-donut-foot-item">
+          <span className="dd-donut-foot-num">{fmt(total)}</span>
+          <span className="dd-donut-foot-lab">total</span>
+        </div>
+        <div className="dd-donut-foot-item">
+          <span className="dd-donut-foot-num">{rows.length}</span>
+          <span className="dd-donut-foot-lab">{rows.length === 1 ? "category" : "categories"}</span>
+        </div>
+        <div className="dd-donut-foot-item">
+          <span className="dd-donut-foot-num">{Math.round(top.pct)}%</span>
+          <span className="dd-donut-foot-lab" title={top.label}>top · {top.label}</span>
+        </div>
+      </div>
     </div>
   );
 }
