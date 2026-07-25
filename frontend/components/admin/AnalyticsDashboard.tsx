@@ -496,10 +496,8 @@ function formatUptime(secs: number): string {
   return days > 0 ? `${days}d ${hours}h` : `${hours}h`;
 }
 
-/** Same `.dd-spark` bars the rest of the dashboard uses — one `div` per
- *  history sample, height as a percentage of the series' own max so a quiet
- *  metric (e.g. disk I/O at rest) doesn't look artificially flat next to a
- *  noisy one. */
+/** Bar height is a percentage of the series' own max, so a quiet metric
+ *  (e.g. disk I/O at rest) doesn't look artificially flat. */
 function Sparkline({ values, tone, style }: { values: number[]; tone?: string; style?: CSSProperties }) {
   const max = Math.max(...values, 1);
   return (
@@ -511,15 +509,9 @@ function Sparkline({ values, tone, style }: { values: number[]; tone?: string; s
   );
 }
 
-/** Host-level CPU/memory/disk/network — see `docs/mockups/system-tab-mockup.html`
- *  for the original design and `infra::system_metrics` for where the numbers
- *  come from (a background `/proc`-reading collector, not Prometheus/
- *  node_exporter — that stack is opt-in and most deployments don't run it).
- *  The mockup's "CPU BY MODE" stacked user/sys/iowait/idle chart isn't here:
- *  the collector only tracks aggregate CPU%, not per-mode jiffies, so a
- *  stacked breakdown would be fabricated rather than real — a plain CPU
- *  history bar is the honest version of that widget given what's actually
- *  collected. */
+/** Host-level CPU/memory/disk/network from `infra::system_metrics`. No
+ *  per-mode CPU breakdown: the collector only tracks aggregate CPU%, so a
+ *  plain history bar is used instead of fabricating a user/sys/iowait split. */
 function SystemTab({ data }: { data: SystemMetricsResponse | null }) {
   if (!data) {
     return (

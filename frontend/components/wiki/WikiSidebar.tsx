@@ -62,19 +62,11 @@ function nodeContains(node: WikiNode, slug: string): boolean {
  *  when browsing a book, since chapters navigate to other documents rather
  *  than scrolling within one.
  *
- *  Wrapped in a native `<details>` so mobile — where `.toc-col` can't stay a
- *  persistent sticky sidebar and was previously just `display: none`, with no
- *  way to reach another chapter except the bottom prev/next links — gets a
- *  tap-to-expand chapter list for free, no extra JS state. Desktop hides the
- *  `<summary>` toggle via CSS and keeps `open` always true, so it renders
- *  exactly as before there.
- *
- *  The book title is a real link to the book's landing page (`/wiki/[book]`)
- *  — it used to be plain text, so there was no way back to the book index
- *  short of the browser's own back button. Kept outside `<summary>` (which is
- *  itself a click target that toggles the disclosure) rather than nested
- *  inside it — nesting an `<a>` in a `<summary>` is invalid HTML and makes the
- *  two click targets fight over the same click. */
+ *  Wrapped in a native `<details>` for a tap-to-expand chapter list on mobile
+ *  with no extra JS state; desktop hides the `<summary>` toggle via CSS and
+ *  keeps `open` always true. The book title is a real link to the book's
+ *  landing page, kept outside `<summary>` since nesting an `<a>` inside one
+ *  is invalid HTML and the two click targets would fight over the same click. */
 export function WikiSidebar({ book, activeSlug }: { book: WikiBook; activeSlug: string }) {
   return (
     <details className="wiki-tree" open>

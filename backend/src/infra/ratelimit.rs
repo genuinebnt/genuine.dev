@@ -48,11 +48,9 @@ impl RateLimiter {
 
 /// Best-effort client IP for rate-limit keys — trusts the proxy's forwarded header.
 ///
-/// Caddy *appends* to an existing `X-Forwarded-For` rather than replacing it, so a
-/// client can prepend an arbitrary value of its own; only the *last* entry is the one
-/// Caddy itself added for the connection it actually saw. Reading the first entry (an
-/// earlier version did) let a client rotate that value per request to dodge the limit
-/// entirely, since it's fully client-controlled.
+/// Caddy appends to `X-Forwarded-For` rather than replacing it, so only the
+/// *last* entry is trustworthy — earlier entries are client-controlled and
+/// can be rotated to dodge the rate limit.
 pub fn client_ip(headers: &HeaderMap) -> String {
     headers
         .get("x-forwarded-for")

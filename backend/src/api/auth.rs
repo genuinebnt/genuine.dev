@@ -103,10 +103,8 @@ pub async fn login(
     ) {
         return Err(ApiError::TooManyRequests);
     }
-    // A fixed Argon2 hash to verify against for an unknown username, so a login attempt
-    // takes roughly the same time whether or not the username exists — otherwise the
-    // near-instant DB miss vs. the tens-of-milliseconds Argon2 verify is a timing
-    // side-channel an attacker can use to enumerate valid usernames.
+    // Verified against on an unknown username so a login attempt takes the same
+    // time either way, closing a timing side-channel that could enumerate usernames.
     static DUMMY_HASH: LazyLock<String> = LazyLock::new(|| {
         crate::infra::auth::hash_password("not-a-real-password")
             .expect("hashing a fixed literal cannot fail")

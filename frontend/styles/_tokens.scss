@@ -261,11 +261,8 @@ html {
   scroll-behavior: smooth;
   font-variant-ligatures: contextual;
   font-feature-settings: "calt" 1;
-  // Chrome's scroll anchoring tries to preserve visual position when layout
-  // shifts off-screen, by picking an "anchor" node heuristically — inherently
-  // non-deterministic, and exactly the kind of bug that causes the page to
-  // intermittently jump/scroll on its own right when something reflows (e.g.
-  // toggling the editor's split-h layout), with no consistent repro.
+  // Chrome's scroll anchoring picks an "anchor" node heuristically to preserve
+  // visual position on reflow, causing intermittent unprompted page jumps.
   overflow-anchor: none;
 }
 body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
