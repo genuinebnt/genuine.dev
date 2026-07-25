@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: editor page scrolled away (blank space below) after toggling stacked preview
+
+Diagnosed from a screen recording: switching the editor's preview to `split-h`
+(stacked) layout via the "stack" toolbar toggle could make the whole page
+scroll down, leaving blank space below the editor shell. `.preview-body`
+(`_admin.scss`) had `flex: 1; overflow-y: auto` but no explicit `min-height:
+0` — a flex column item defaults to `min-height: auto`, refusing to shrink
+below its own content's intrinsic height. Harmless in the default
+side-by-side layout where there's slack to absorb it, but `split-h` gives
+each pane far less vertical room, so the overflow blew past
+`.editor-shell`'s bounds into a page-level scroll instead of staying
+contained in the pane's own scrollbar. Added `min-height: 0`, matching the
+same defensive pattern already used for `.editor-write-pane`/
+`.editor-preview-pane` themselves in `split-h` mode.
+
 ## 2026-07-25 — Wiki restructured into 3 real multi-chapter books
 
 Replaced the earlier 3 single-page wiki entries with 3 proper books — Rust
