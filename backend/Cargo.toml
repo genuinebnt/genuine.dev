@@ -82,7 +82,7 @@ strip-ansi-escapes = "0.2.1"
 sysinfo = "0.39.6"
 
 [dev-dependencies]
-testcontainers = "0.25"
+testcontainers = "0.27"
 
 [profile.release]
 opt-level = "s"   # optimize for size; the workload is I/O-bound, not CPU-bound
