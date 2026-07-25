@@ -1,12 +1,9 @@
 //! Host-level system metrics (CPU/memory/disk/network) for the admin
-//! Analytics dashboard's "System" tab — see `docs/mockups/system-tab-mockup.html`.
+//! Analytics dashboard's "System" tab.
 //!
-//! Deliberately self-contained: no `node_exporter`/Prometheus dependency (that
-//! stack is opt-in, see ADR-023, and most deployments — including this one —
-//! don't run it). A background task refreshes `sysinfo::System` on an
-//! interval and keeps a short in-memory ring buffer for the dashboard's
-//! sparklines; nothing here is persisted, and history resets on restart,
-//! which is fine for a live system dashboard.
+//! Deliberately self-contained rather than node_exporter/Prometheus (that
+//! stack is opt-in, see ADR-023). An in-memory ring buffer backs the
+//! sparklines; nothing is persisted, and history resets on restart.
 
 use std::collections::VecDeque;
 use std::sync::Arc;
@@ -93,9 +90,13 @@ impl Collector {
 
         let cpu_pct = self.sys.global_cpu_usage();
 
+        // Docker bind-mounts individual files (/etc/resolv.conf, /etc/hostname, /etc/hosts)
+        // from the host, which sysinfo reports as their own "disks" sharing the root
+        // filesystem's stats — excluding non-directory mount points drops those.
         let disks = self
             .disks
             .iter()
+            .filter(|d| d.mount_point().is_dir())
             .map(|d| DiskUsage {
                 mount: d.mount_point().to_string_lossy().into_owned(),
                 used_bytes: d.total_space().saturating_sub(d.available_space()),
@@ -155,11 +156,9 @@ pub struct SystemMetrics {
 
 impl SystemMetrics {
     /// Spawns the background refresh task and returns a handle for the API
-    /// layer to read the latest snapshot/history from. One `Collector` (and
-    /// the `sysinfo`/`Disks`/`Networks` handles it owns) lives for the life of
-    /// the process, refreshed in place — building a fresh one per request
-    /// would both be wasteful and lose the previous sample every rate
-    /// (disk/network throughput) is computed from.
+    /// layer to read the latest snapshot/history from. One long-lived
+    /// `Collector` computes throughput deltas between ticks — a fresh one
+    /// per request would lose the previous sample those deltas need.
     pub fn spawn() -> Self {
         let state: Arc<RwLock<VecDeque<SystemSnapshot>>> =
             Arc::new(RwLock::new(VecDeque::with_capacity(HISTORY_LEN)));
