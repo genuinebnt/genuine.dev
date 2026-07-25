@@ -80,6 +80,7 @@ const STATIC_ACTIONS: Action[] = [
   { kind: "action", id: "now", label: "Go to /now", icon: "↗" },
   { kind: "action", id: "uses", label: "Go to /uses", icon: "↗" },
   { kind: "action", id: "admin", label: "Open admin", icon: "✦" },
+  { kind: "action", id: "login", label: "Admin login", icon: "→" },
   { kind: "action", id: "filter-rust", label: "Filter articles: rust", icon: "⊞" },
   { kind: "action", id: "filter-infosec", label: "Filter articles: infosec", icon: "⊞" },
 ];
@@ -295,8 +296,12 @@ export default function CommandPalette() {
 
   const filteredActions = useMemo(() => {
     const onEditor = pathname.startsWith("/admin/edit") || pathname === "/admin/new";
+    // "Open admin" only once signed in; "Admin login" only when signed out.
     const base = STATIC_ACTIONS.filter(
-      (a) => (a.id !== "admin" || getToken()) && (a.id !== "zen" || onEditor),
+      (a) =>
+        (a.id !== "admin" || getToken()) &&
+        (a.id !== "login" || !getToken()) &&
+        (a.id !== "zen" || onEditor),
     );
     if (!q.trim()) return base;
     const lower = q.toLowerCase();
@@ -431,6 +436,10 @@ export default function CommandPalette() {
     }
     if (item.id === "admin") {
       router.push("/admin");
+      return;
+    }
+    if (item.id === "login") {
+      router.push("/admin/login");
       return;
     }
     if (item.id === "filter-rust") {
