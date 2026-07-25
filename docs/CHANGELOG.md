@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fill widget empty space + richer log detail drawer
+
+Donut widgets gain a derived-stats footer (total, category count, top slice);
+Load Average gains a 1-min load-history sparkline; Latency percentile rows and
+the Memory/Swap and New-vs-Returning splits distribute to fill their height
+instead of floating centred with dead space. Log rows reveal more on click:
+latency percentile position, request category (API/page/feed/asset), HTTP
+method semantics (safe/idempotent), and a copy-summary button.
+
 ## 2026-07-25 — Fix: donut centre label readability + fill empty space in System widgets
 
 The donut's centre value (e.g. "62.1 GB") was wider than the ring's inner hole
