@@ -319,10 +319,6 @@
 .dd-top-bar-fill { height: 100%; background: var(--blue); border-radius: 100px; }
 .dd-top-val { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 44px; text-align: right; flex-shrink: 0; }
 
-// Disk mount values ("30.9 GB / 37.2 GB") are longer than the 44px column
-// other .dd-top-val users need, so give this list its own wider, unwrapped one.
-.dd-disk-list .dd-top-val { width: auto; white-space: nowrap; }
-
 .dd-heatmap-wrap { width: 100%; }
 // The grid shades but never states; the summary answers "when is it busy?" directly.
 .dd-heat-summary { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 10px; }
@@ -521,6 +517,18 @@
 .dd-nr-dot.new { background: var(--blue); }
 .dd-nr-dot.ret { background: var(--acc); }
 .dd-nr-cnt { margin-left: auto; color: var(--faint); }
+
+// Memory/Swap stack two `.dd-nr` blocks (used/free) in one widget instead of
+// the single new/returning split the class was originally built for.
+.dd-nr-stack { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+.dd-nr-seg.mem, .dd-nr-dot.mem { background: var(--blue); }
+.dd-nr-seg.swap, .dd-nr-dot.swap { background: var(--purple); }
+.dd-nr-dot.free { background: var(--surface2); border: 1px solid var(--border2); }
+
+.dd-load-row { display: flex; height: 100%; align-items: center; justify-content: space-around; }
+.dd-load-item { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.dd-load-num { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--text); }
+.dd-load-lab { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
 
 /* Widget ⋯ menu: size picker (iOS-style) + remove */
 .dd-w-menu-label { font-family: var(--mono); font-size: 8.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .1em; padding: 3px 6px 4px; }

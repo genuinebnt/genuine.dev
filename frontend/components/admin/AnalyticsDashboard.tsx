@@ -38,10 +38,11 @@ const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const STATUS_CHIPS = ["2xx", "3xx", "4xx", "5xx"] as const;
 
 export type Tab = "overview" | "content" | "logs" | "system";
-type GridTab = "overview" | "content";
+type GridTab = "overview" | "content" | "system";
 type WId =
   | "status" | "toppaths" | "heatmap" | "newret"
-  | "topcontent" | "sources" | "devices" | "referrers" | "countries";
+  | "topcontent" | "sources" | "devices" | "referrers" | "countries"
+  | "sysmem" | "sysdiskmount" | "sysdiskio" | "sysnetio" | "sysload";
 
 const WMETA: Record<WId, { tab: GridTab; title: string; query: string }> = {
   status: { tab: "overview", title: "REQUESTS BY STATUS CODE", query: "sum:requests{service:blog} by {status_class}.as_count()" },
@@ -53,10 +54,15 @@ const WMETA: Record<WId, { tab: GridTab; title: string; query: string }> = {
   devices: { tab: "content", title: "DEVICES", query: "sum:visitors{*} by {device_type}" },
   referrers: { tab: "content", title: "TOP REFERRERS", query: "top(sum:visitors{referrer:*} by {referrer_domain}, 6)" },
   countries: { tab: "content", title: "TOP COUNTRIES", query: "sum:visitors{*} by {country}" },
+  sysmem: { tab: "system", title: "MEMORY", query: "avg:system.mem.used{host:*} / avg:system.mem.total{host:*}" },
+  sysdiskmount: { tab: "system", title: "DISK USAGE BY MOUNT", query: "avg:system.disk.used{*} by {mount}" },
+  sysdiskio: { tab: "system", title: "DISK I/O", query: "avg:system.io.read_bytes{*}, avg:system.io.write_bytes{*}" },
+  sysnetio: { tab: "system", title: "NETWORK IN / OUT", query: "avg:system.net.bytes_rcvd{*}, avg:system.net.bytes_sent{*}" },
+  sysload: { tab: "system", title: "LOAD AVERAGE", query: "avg:system.load.1{*}, avg:system.load.5{*}, avg:system.load.15{*}" },
 };
 const CATALOG: WId[] = ["newret", "referrers", "countries"];
 // Widgets that support a donut ⇄ list view toggle.
-const DIST = new Set<WId>(["sources", "devices", "countries"]);
+const DIST = new Set<WId>(["sources", "devices", "countries", "sysdiskmount"]);
 
 // iOS-style: each widget offers only the sizes that make sense for its content
 // (no free resize). First entry is the default. Heights are chosen to fit content.
@@ -71,6 +77,11 @@ const SIZES: Record<WId, WSize[]> = {
   devices: [{ label: "Small", w: 1, h: 4 }, { label: "Wide", w: 2, h: 4 }],
   referrers: [{ label: "Small", w: 1, h: 4 }, { label: "Wide", w: 2, h: 4 }],
   countries: [{ label: "Small", w: 1, h: 5 }, { label: "Wide", w: 2, h: 5 }],
+  sysmem: [{ label: "Wide", w: 2, h: 5 }, { label: "Small", w: 1, h: 5 }, { label: "Full", w: 4, h: 5 }],
+  sysdiskmount: [{ label: "Wide", w: 2, h: 5 }, { label: "Small", w: 1, h: 5 }, { label: "Full", w: 4, h: 5 }],
+  sysdiskio: [{ label: "Wide", w: 2, h: 4 }, { label: "Full", w: 4, h: 4 }],
+  sysnetio: [{ label: "Wide", w: 2, h: 4 }, { label: "Full", w: 4, h: 4 }],
+  sysload: [{ label: "Full", w: 4, h: 3 }, { label: "Half", w: 2, h: 3 }],
 };
 
 const DEFAULT_LAYOUTS: Record<GridTab, LayoutItem[]> = {
@@ -84,6 +95,13 @@ const DEFAULT_LAYOUTS: Record<GridTab, LayoutItem[]> = {
     { i: "sources", x: 0, y: 8, w: 2, h: 5, minW: 1, minH: 3 },
     { i: "devices", x: 2, y: 8, w: 2, h: 4, minW: 1, minH: 3 },
   ],
+  system: [
+    { i: "sysmem", x: 0, y: 0, w: 2, h: 5, minW: 1, minH: 4 },
+    { i: "sysdiskmount", x: 2, y: 0, w: 2, h: 5, minW: 1, minH: 4 },
+    { i: "sysdiskio", x: 0, y: 5, w: 2, h: 4, minW: 1, minH: 3 },
+    { i: "sysnetio", x: 2, y: 5, w: 2, h: 4, minW: 1, minH: 3 },
+    { i: "sysload", x: 0, y: 9, w: 4, h: 3, minW: 2, minH: 3 },
+  ],
 };
 const CATALOG_ITEM: Record<WId, LayoutItem> = {
   newret: { i: "newret", x: 3, y: 99, w: 1, h: 5, minW: 1, minH: 4 },
@@ -95,6 +113,11 @@ const CATALOG_ITEM: Record<WId, LayoutItem> = {
   topcontent: DEFAULT_LAYOUTS.content[0],
   sources: DEFAULT_LAYOUTS.content[1],
   devices: DEFAULT_LAYOUTS.content[2],
+  sysmem: DEFAULT_LAYOUTS.system[0],
+  sysdiskmount: DEFAULT_LAYOUTS.system[1],
+  sysdiskio: DEFAULT_LAYOUTS.system[2],
+  sysnetio: DEFAULT_LAYOUTS.system[3],
+  sysload: DEFAULT_LAYOUTS.system[4],
 };
 const LAYOUT_KEY = "analyticsLayoutV2";
 
@@ -106,7 +129,7 @@ function loadLayouts(): Record<GridTab, LayoutItem[]> {
     const parsed = JSON.parse(raw) as Partial<Record<GridTab, LayoutItem[]>>;
     const pick = (tab: GridTab) =>
       Array.isArray(parsed[tab]) && parsed[tab]!.length ? parsed[tab]! : DEFAULT_LAYOUTS[tab];
-    return { overview: pick("overview"), content: pick("content") };
+    return { overview: pick("overview"), content: pick("content"), system: pick("system") };
   } catch {
     return DEFAULT_LAYOUTS;
   }
@@ -259,8 +282,9 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
     return (<><div className="ts-page-title">Analytics</div><div className="dd-loading">Loading dashboard…</div></>);
   }
 
-  // Only "overview"/"content" use the draggable widget grid; "logs"/"system" don't.
-  const currentTab: GridTab | null = tab === "overview" || tab === "content" ? tab : null;
+  // "logs" doesn't use the draggable widget grid; the other three tabs do.
+  const currentTab: GridTab | null =
+    tab === "overview" || tab === "content" || tab === "system" ? tab : null;
   const available = CATALOG.filter(
     (id) => currentTab && WMETA[id].tab === currentTab && !layouts[currentTab].some((it) => it.i === id),
   );
@@ -276,6 +300,12 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
       case "devices": return <Distribution rows={data.devices} view={distView.devices ?? "donut"} />;
       case "referrers": return <RankedList rows={data.referrers} />;
       case "countries": return <Distribution rows={data.countries} view={distView.countries ?? "donut"} />;
+      // Guarded by `currentTab !== "system" || system` at the call site below.
+      case "sysmem": return <MemorySwapStat data={system!} />;
+      case "sysdiskmount": return <Distribution rows={diskPortions(system!)} view={distView.sysdiskmount ?? "donut"} valueFormatter={formatBytes} />;
+      case "sysdiskio": return <DiskIoStat data={system!} />;
+      case "sysnetio": return <NetIoStat data={system!} />;
+      case "sysload": return <LoadAverageStat data={system!} />;
     }
   };
 
@@ -358,10 +388,11 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
       {tab === "overview" && (
         <div className="dd-grid-4">{data.cards.map((c) => (<StatCard key={c.key} card={c} />))}</div>
       )}
+      {tab === "system" && <SystemSummary data={system} />}
 
       {currentTab && (
         <div ref={setContainer} className="dd-rgl-wrap">
-          {width > 0 && (
+          {width > 0 && (currentTab !== "system" || system) && (
             <GridLayout
               key={currentTab}
               className="dd-rgl"
@@ -431,7 +462,6 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
       )}
 
       {tab === "logs" && <LogsTab logs={logs} />}
-      {tab === "system" && <SystemTab data={system} />}
 
       {tab === "overview" && <StatusStripFooter health={health} ago={ago} />}
     </div>
@@ -509,10 +539,17 @@ function Sparkline({ values, tone, style }: { values: number[]; tone?: string; s
   );
 }
 
-/** Host-level CPU/memory/disk/network from `infra::system_metrics`. No
- *  per-mode CPU breakdown: the collector only tracks aggregate CPU%, so a
- *  plain history bar is used instead of fabricating a user/sys/iowait split. */
-function SystemTab({ data }: { data: SystemMetricsResponse | null }) {
+function primaryDiskOf(current: SystemMetricsResponse["current"]): DiskUsage | undefined {
+  return current.disks.find((d) => d.mount === "/") ?? current.disks[0];
+}
+function diskPctOf(d: DiskUsage | undefined): number {
+  return d && d.total_bytes ? (d.used_bytes / d.total_bytes) * 100 : 0;
+}
+
+/** Status strip + the four always-visible stat cards for the System tab —
+ *  unlike its widgets below, this summary row isn't draggable/resizable,
+ *  mirroring how Overview keeps its stat-card row outside the widget grid. */
+function SystemSummary({ data }: { data: SystemMetricsResponse | null }) {
   if (!data) {
     return (
       <div className="dd-w">
@@ -527,8 +564,7 @@ function SystemTab({ data }: { data: SystemMetricsResponse | null }) {
   const memPctOf = (h: typeof current) => (h.mem_total_bytes ? (h.mem_used_bytes / h.mem_total_bytes) * 100 : 0);
   const memHistory = history.map(memPctOf);
   const memPct = memPctOf(current);
-  const primaryDisk = current.disks.find((d) => d.mount === "/") ?? current.disks[0];
-  const diskPctOf = (d: DiskUsage | undefined) => (d && d.total_bytes ? (d.used_bytes / d.total_bytes) * 100 : 0);
+  const primaryDisk = primaryDiskOf(current);
   const diskPct = diskPctOf(primaryDisk);
   const diskHistory = history.map((h) =>
     diskPctOf(h.disks.find((d) => d.mount === primaryDisk?.mount) ?? h.disks[0]),
@@ -604,102 +640,122 @@ function SystemTab({ data }: { data: SystemMetricsResponse | null }) {
           </div>
         </div>
       </div>
+    </>
+  );
+}
 
-      <div className="dd-grid-2">
-        <div className="dd-w">
-          <div className="dd-w-head"><span className="dd-w-title">MEMORY</span></div>
-          <div style={{ paddingTop: 6 }}>
-            <div className="dd-top-row">
-              <span className="dd-top-label">Used</span>
-              <div className="dd-top-bar-wrap">
-                <div className="dd-top-bar-fill" style={{ width: `${memPct}%`, background: "var(--blue)" }} />
-              </div>
-              <span className="dd-top-val">{formatBytes(current.mem_used_bytes)}</span>
-            </div>
-            {current.swap_total_bytes > 0 && (
-              <div className="dd-top-row">
-                <span className="dd-top-label">Swap used</span>
-                <div className="dd-top-bar-wrap">
-                  <div className="dd-top-bar-fill" style={{ width: `${swapPct}%`, background: "var(--purple)" }} />
-                </div>
-                <span className="dd-top-val">{formatBytes(current.swap_used_bytes)}</span>
-              </div>
-            )}
-          </div>
+/** A used/free split rendered with the same big-number + bar + legend shape
+ *  as `NewReturning`, so Memory and Swap read consistently with the rest of
+ *  the dashboard's two-part breakdowns. */
+function ResourceUsageStat({
+  label,
+  usedBytes,
+  totalBytes,
+  colorClass,
+}: {
+  label: string;
+  usedBytes: number;
+  totalBytes: number;
+  colorClass: "mem" | "swap";
+}) {
+  const pct = totalBytes ? (usedBytes / totalBytes) * 100 : 0;
+  const freeBytes = Math.max(totalBytes - usedBytes, 0);
+  return (
+    <div className="dd-nr">
+      <div className="dd-nr-heads">
+        <div className="dd-nr-total">
+          <span className="dd-nr-num">{formatBytes(usedBytes)}</span>
+          <span className="dd-nr-lab">{label} used</span>
         </div>
-        <div className="dd-w">
-          <div className="dd-w-head"><span className="dd-w-title">DISK USAGE BY MOUNT</span></div>
-          <div className="dd-disk-list" style={{ paddingTop: 6 }}>
-            {current.disks.map((d) => {
-              const pct = diskPctOf(d);
-              return (
-                <div className="dd-top-row" key={d.mount}>
-                  <span className="dd-top-label">{d.mount}</span>
-                  <div className="dd-top-bar-wrap">
-                    <div
-                      className="dd-top-bar-fill"
-                      style={{ width: `${pct}%`, background: pct > 80 ? "var(--warn)" : "var(--blue)" }}
-                    />
-                  </div>
-                  <span className="dd-top-val">
-                    {formatBytes(d.used_bytes)} / {formatBytes(d.total_bytes)}
-                  </span>
-                </div>
-              );
-            })}
-          </div>
+        <div className="dd-nr-total dd-nr-rate">
+          <span className="dd-nr-num">{pct.toFixed(0)}%</span>
+          <span className="dd-nr-lab">of {formatBytes(totalBytes)}</span>
         </div>
       </div>
+      <div className="dd-nr-bar">
+        <div className={`dd-nr-seg ${colorClass}`} style={{ width: `${pct}%` }} />
+      </div>
+      <div className="dd-nr-legend">
+        <div className="dd-nr-leg">
+          <span className={`dd-nr-dot ${colorClass}`} /> Used
+          <b>{pct.toFixed(0)}%</b>
+          <span className="dd-nr-cnt">{formatBytes(usedBytes)}</span>
+        </div>
+        <div className="dd-nr-leg">
+          <span className="dd-nr-dot free" /> Free
+          <b>{(100 - pct).toFixed(0)}%</b>
+          <span className="dd-nr-cnt">{formatBytes(freeBytes)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
 
-      <div className="dd-grid-2">
-        <div className="dd-w">
-          <div className="dd-w-head"><span className="dd-w-title">DISK I/O</span></div>
-          <div style={{ padding: "8px 0 12px" }}>
-            <div className="dd-dual-row">
-              <span className="dd-dual-label">read</span>
-              <Sparkline
-                values={history.map((h) => h.disk_read_bytes_per_sec)}
-                tone="blue"
-                style={{ flex: 1, height: 20, marginTop: 0 }}
-              />
-              <span className="dd-dual-val">{formatRate(current.disk_read_bytes_per_sec)}</span>
-            </div>
-            <div className="dd-dual-row">
-              <span className="dd-dual-label">write</span>
-              <Sparkline
-                values={history.map((h) => h.disk_write_bytes_per_sec)}
-                tone="purple"
-                style={{ flex: 1, height: 20, marginTop: 0 }}
-              />
-              <span className="dd-dual-val">{formatRate(current.disk_write_bytes_per_sec)}</span>
-            </div>
-          </div>
-        </div>
-        <div className="dd-w">
-          <div className="dd-w-head"><span className="dd-w-title">NETWORK IN / OUT</span></div>
-          <div style={{ padding: "8px 0 12px" }}>
-            <div className="dd-dual-row">
-              <span className="dd-dual-label">in</span>
-              <Sparkline
-                values={history.map((h) => h.net_rx_bytes_per_sec)}
-                tone="green"
-                style={{ flex: 1, height: 20, marginTop: 0 }}
-              />
-              <span className="dd-dual-val">{formatRate(current.net_rx_bytes_per_sec)}</span>
-            </div>
-            <div className="dd-dual-row">
-              <span className="dd-dual-label">out</span>
-              <Sparkline
-                values={history.map((h) => h.net_tx_bytes_per_sec)}
-                tone="acc"
-                style={{ flex: 1, height: 20, marginTop: 0 }}
-              />
-              <span className="dd-dual-val">{formatRate(current.net_tx_bytes_per_sec)}</span>
-            </div>
-          </div>
-        </div>
+function MemorySwapStat({ data }: { data: SystemMetricsResponse }) {
+  const { current } = data;
+  return (
+    <div className="dd-nr-stack">
+      <ResourceUsageStat label="Memory" usedBytes={current.mem_used_bytes} totalBytes={current.mem_total_bytes} colorClass="mem" />
+      {current.swap_total_bytes > 0 && (
+        <ResourceUsageStat label="Swap" usedBytes={current.swap_used_bytes} totalBytes={current.swap_total_bytes} colorClass="swap" />
+      )}
+    </div>
+  );
+}
+
+/** Each mount's share of total used space across all reported disks — bind
+ *  mounts of the same underlying filesystem will show up as separate, equally
+ *  weighted slices, since sysinfo reports them as distinct disks. */
+function diskPortions(data: SystemMetricsResponse): Portion[] {
+  const disks = data.current.disks;
+  const total = disks.reduce((s, d) => s + d.used_bytes, 0) || 1;
+  return disks.map((d) => ({ label: d.mount, value: d.used_bytes, pct: (d.used_bytes / total) * 100 }));
+}
+
+function DiskIoStat({ data }: { data: SystemMetricsResponse }) {
+  const { current, history } = data;
+  return (
+    <>
+      <div className="dd-dual-row">
+        <span className="dd-dual-label">read</span>
+        <Sparkline values={history.map((h) => h.disk_read_bytes_per_sec)} tone="blue" style={{ flex: 1, height: 20, marginTop: 0 }} />
+        <span className="dd-dual-val">{formatRate(current.disk_read_bytes_per_sec)}</span>
+      </div>
+      <div className="dd-dual-row">
+        <span className="dd-dual-label">write</span>
+        <Sparkline values={history.map((h) => h.disk_write_bytes_per_sec)} tone="purple" style={{ flex: 1, height: 20, marginTop: 0 }} />
+        <span className="dd-dual-val">{formatRate(current.disk_write_bytes_per_sec)}</span>
       </div>
     </>
+  );
+}
+
+function NetIoStat({ data }: { data: SystemMetricsResponse }) {
+  const { current, history } = data;
+  return (
+    <>
+      <div className="dd-dual-row">
+        <span className="dd-dual-label">in</span>
+        <Sparkline values={history.map((h) => h.net_rx_bytes_per_sec)} tone="green" style={{ flex: 1, height: 20, marginTop: 0 }} />
+        <span className="dd-dual-val">{formatRate(current.net_rx_bytes_per_sec)}</span>
+      </div>
+      <div className="dd-dual-row">
+        <span className="dd-dual-label">out</span>
+        <Sparkline values={history.map((h) => h.net_tx_bytes_per_sec)} tone="acc" style={{ flex: 1, height: 20, marginTop: 0 }} />
+        <span className="dd-dual-val">{formatRate(current.net_tx_bytes_per_sec)}</span>
+      </div>
+    </>
+  );
+}
+
+function LoadAverageStat({ data }: { data: SystemMetricsResponse }) {
+  const { current } = data;
+  return (
+    <div className="dd-load-row">
+      <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_1.toFixed(2)}</span><span className="dd-load-lab">1 min</span></div>
+      <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_5.toFixed(2)}</span><span className="dd-load-lab">5 min</span></div>
+      <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_15.toFixed(2)}</span><span className="dd-load-lab">15 min</span></div>
+    </div>
   );
 }
 
@@ -856,12 +912,13 @@ const DONUT_PALETTE = [
  * shows the total. The legend uses the width a lone donut left empty, and means the
  * values are readable without hovering at all.
  */
-function DonutChart({ rows }: { rows: Portion[] }) {
+function DonutChart({ rows, valueFormatter }: { rows: Portion[]; valueFormatter?: (v: number) => string }) {
   const [active, setActive] = useState<number | null>(null);
   const r = 42;
   const c = 2 * Math.PI * r;
   // A hairline gap between slices reads as separate wedges rather than one ring.
   const GAP = 1.2;
+  const fmt = valueFormatter ?? ((v: number) => v.toLocaleString());
   const total = rows.reduce((s, d) => s + d.value, 0) || 1;
   const slices = rows.map((d, i) => {
     const dash = (d.value / total) * c;
@@ -899,7 +956,7 @@ function DonutChart({ rows }: { rows: Portion[] }) {
             ))}
           </g>
           <text x="60" y="57" className="dd-donut-num">
-            {shown ? `${Math.round(shown.pct)}%` : total.toLocaleString()}
+            {shown ? `${Math.round(shown.pct)}%` : fmt(total)}
           </text>
           <text x="60" y="72" className="dd-donut-lab">{shown ? shown.label : "total"}</text>
         </svg>
@@ -915,7 +972,7 @@ function DonutChart({ rows }: { rows: Portion[] }) {
             <span className="dd-dl-dot" style={{ background: DONUT_PALETTE[i % DONUT_PALETTE.length] }} />
             <span className="dd-dl-label" title={row.label}>{row.label}</span>
             <span className="dd-dl-pct">{Math.round(row.pct)}%</span>
-            <span className="dd-dl-val">{row.value.toLocaleString()}</span>
+            <span className="dd-dl-val">{fmt(row.value)}</span>
           </li>
         ))}
       </ul>
@@ -957,9 +1014,17 @@ function PortionList({ rows }: { rows: Portion[] }) {
 }
 
 /** A distribution widget shown as a donut or a list; both fold extras into "Others". */
-function Distribution({ rows, view }: { rows: Portion[]; view: "donut" | "list" }) {
+function Distribution({
+  rows,
+  view,
+  valueFormatter,
+}: {
+  rows: Portion[];
+  view: "donut" | "list";
+  valueFormatter?: (v: number) => string;
+}) {
   const capped = withOthers(rows, 6);
-  return view === "list" ? <PortionList rows={capped} /> : <DonutChart rows={capped} />;
+  return view === "list" ? <PortionList rows={capped} /> : <DonutChart rows={capped} valueFormatter={valueFormatter} />;
 }
 
 function NewReturning({ rows }: { rows: Portion[] }) {
