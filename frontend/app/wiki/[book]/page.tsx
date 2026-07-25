@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc, getWiki } from "../../../lib/api";
 import { fetchTopicColors, topicColorMap } from "../../../lib/siteTheme";
-import { findWikiBook } from "../../../lib/wiki";
+import { adjacentWikiBooks } from "../../../lib/wiki";
 import DocArticle from "../../../components/DocArticle";
 
 export const dynamic = "force-dynamic";
@@ -39,6 +39,13 @@ export default async function WikiBookLanding({
   ]);
   if (!doc || doc.kind !== "wiki") notFound();
 
-  const wikiBook = findWikiBook(chapters, book);
-  return <DocArticle doc={doc} wikiBook={wikiBook} topicColors={topicColorMap(topicColors)} />;
+  const { book: wikiBook, prev, next } = adjacentWikiBooks(chapters, book);
+  return (
+    <DocArticle
+      doc={doc}
+      wikiBook={wikiBook}
+      wikiBookNav={{ prev, next }}
+      topicColors={topicColorMap(topicColors)}
+    />
+  );
 }

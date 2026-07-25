@@ -121,6 +121,27 @@ export function findWikiBook(chapters: PostItem[], book: string): WikiBook | und
   return buildWikiBooks(chapters).find((b) => b.book === book);
 }
 
+/** The book with `book` slug plus its neighbours in wiki-index order, so chapter
+ *  prev/next can chain past a book's own first/last chapter into the next book. */
+export function adjacentWikiBooks(
+  chapters: PostItem[],
+  book: string,
+): {
+  book: WikiBook | undefined;
+  prev: { slug: string; title: string } | undefined;
+  next: { slug: string; title: string } | undefined;
+} {
+  const books = buildWikiBooks(chapters);
+  const idx = books.findIndex((b) => b.book === book);
+  if (idx < 0) return { book: undefined, prev: undefined, next: undefined };
+  const toRef = (b: WikiBook) => ({ slug: b.book, title: b.title });
+  return {
+    book: books[idx],
+    prev: idx > 0 ? toRef(books[idx - 1]) : undefined,
+    next: idx < books.length - 1 ? toRef(books[idx + 1]) : undefined,
+  };
+}
+
 /** Depth-first reading order — the order a reader steps through with book-wide prev/next. */
 export function dfsFlatten(tree: WikiNode[]): WikiNode[] {
   const out: WikiNode[] = [];
