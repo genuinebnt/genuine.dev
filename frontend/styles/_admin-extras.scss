@@ -8,7 +8,7 @@
 .media-error { margin: 6px 14px; padding: 7px 10px; border-radius: var(--radius); font-family: var(--mono); font-size: 11px; color: var(--red); background: var(--red-bg); border: 1px solid var(--red); }
 .media-empty { grid-column: 1 / -1; padding: 34px 0; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
 .media-grid {
-  display: grid; gap: 10px; padding: 12px 14px 16px; overflow-y: auto;
+  display: grid; gap: 10px; padding: 12px 14px 16px; overflow-y: auto; overscroll-behavior: contain;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
 .media-tile { position: relative; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface2); }
@@ -32,7 +32,24 @@
 
 // ── Directive diagnostics (editor preview) ──────────────────────────────────────
 // Warnings, never errors: the block rendered, it just probably isn't what was meant.
-.render-diags { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--border); background: color-mix(in srgb, var(--warn) 7%, transparent); }
+// No overflow here means this isn't a valid wheel-scroll target — and neither is
+// any ancestor up to `.editor-fullbleed` (all `overflow: hidden`, which clips
+// visually but doesn't stop the browser's search for a scrollable one either).
+// With enough warnings stacked, scrolling while hovering this list had nowhere
+// valid to land until the search reached `document.body`, which has no overflow
+// constraint at all — so the whole page scrolled. Same fix as `.sb-body`/
+// `.tt-content` elsewhere in this file: give it its own bounded scroll container.
+.render-diags {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  background: color-mix(in srgb, var(--warn) 7%, transparent);
+  max-height: 30vh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
 .render-diag {
   display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left;
   padding: 4px 6px; border: 0; border-radius: 4px; background: none; cursor: pointer;

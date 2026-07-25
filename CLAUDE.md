@@ -104,6 +104,19 @@ not create friction when the owner learns/extends it later).
   on the repository, not the compiler. Versioned migrations.
 - **Module hygiene:** `pub(crate)` by default; a small `prelude` for common imports;
   `#[cfg(feature)]` to gate optional capabilities and keep MVP builds lean.
+- **Frontend: every new `overflow-y: auto`/`overflow: auto` region needs
+  `overscroll-behavior: contain`, no exceptions.** Without it, scrolling past that
+  region's own limit *chains* to the nearest scrollable ancestor — and inside a
+  viewport-height-capped shell (`.editor-fullbleed`, `.panel-fullbleed`: fixed
+  `height`/`max-height` + `overflow: hidden`), every ancestor up to `document.body`
+  is `overflow: hidden`, which clips visually but is **not** a valid scroll target,
+  so the browser's search for one skips all of them and lands on `body` — scrolling
+  the whole page and leaving blank space below the shell. Recurred at least twice
+  in the same codebase (`.render-diags`, `.insp-body`, and others — see
+  `docs/CHANGELOG.md` 2026-07-25) before this rule was written down. A flex-column
+  scroll child also needs `min-height: 0` (or its own non-`visible` `overflow`,
+  which gets the same automatic-minimum-size-0 treatment per spec) — otherwise it
+  won't shrink to the container's bounds in the first place, same failure mode.
 
 ## Testing — quality over quantity
 Test what has real risk; skip what the compiler or framework already guarantees.

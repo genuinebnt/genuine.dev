@@ -701,21 +701,12 @@ fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnosti
             continue;
         };
 
-        let split = TIMELINE_SEPARATORS
+        // A description is optional — an em-dash-separated entry gets one, a bare
+        // `year title` entry is equally valid and renders with just the title.
+        let (title, desc) = TIMELINE_SEPARATORS
             .iter()
-            .find_map(|sep| rest.split_once(sep));
-        let (title, desc) = match split {
-            Some(pair) => pair,
-            None => {
-                diagnostics.push(Diagnostic {
-                    line,
-                    message: format!(
-                        "timeline entry `{entry}` has no description — separate it with an em dash, e.g. `{year} {rest} — what happened`"
-                    ),
-                });
-                (rest, "")
-            }
-        };
+            .find_map(|sep| rest.split_once(sep))
+            .unwrap_or((rest, ""));
 
         items.push_str(&format!(
             r#"<div class="tl"><div class="ty">{year}</div><div class="tt"><b>{title}</b>{desc}</div></div>"#,
@@ -1575,6 +1566,18 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
+    fn timeline_entry_without_a_description_renders_title_only_with_no_diagnostic() {
+        let md = ":::timeline\n2026 genuine.dev\n:::";
+        let out = MarkdownRenderer::new().render(md);
+        assert!(out.html.contains("<b>genuine.dev</b>"));
+        assert!(
+            out.diagnostics.is_empty(),
+            "a description-less entry is valid, not a warning: {:?}",
+            out.diagnostics
+        );
+    }
+
+    #[test]
     fn uses_section_renders_gear_rows() {
         let md = ":::uses-section #f0703c Languages\nRust | systems lang | daily\n:::";
         let out = MarkdownRenderer::new().render(md);
@@ -1689,12 +1692,13 @@ mod diagnostic_tests {
     }
 
     #[test]
-    fn timeline_entry_without_a_separator_is_reported_with_its_line() {
+    fn timeline_entry_without_a_separator_is_not_reported_a_description_is_optional() {
         let md = "intro\n\n:::timeline\n2026 genuine.dev built this site\n:::\n";
         let diagnostics = diagnose(md);
-        assert_eq!(diagnostics.len(), 1);
-        assert_eq!(diagnostics[0].line, 4, "points at the offending entry");
-        assert!(diagnostics[0].message.contains("no description"));
+        assert!(
+            diagnostics.is_empty(),
+            "a title with no em-dash description is valid, not a warning: {diagnostics:?}"
+        );
     }
 
     #[test]
