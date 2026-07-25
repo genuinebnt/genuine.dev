@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: Docker file bind-mounts showing up as bogus disks in the System tab
+
+`sysinfo::Disks` enumerated every mount in `/proc/mounts`, including Docker's
+per-file bind mounts (`/etc/resolv.conf`, `/etc/hostname`, `/etc/hosts`), each
+reporting the root filesystem's stats as if it were a separate disk. Filtering
+to directory mount points in `system_metrics.rs` drops them.
+
 ## 2026-07-25 — Fix: crash when selecting the System tab in the admin Analytics dashboard
 
 `currentTab` cast `tab` to `GridTab` without excluding `"system"`, so
