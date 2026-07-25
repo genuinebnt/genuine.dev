@@ -122,9 +122,9 @@ body,
   @include ui-scrollbar-hidden;
 }
 
-// The one place a scrollbar belongs: the pane you actually type in.
+// Scrolls, but the bar stays hidden for a clean editor surface.
 .tt-content {
-  @include ui-scrollbar;
+  @include ui-scrollbar-hidden;
 }
 
 // Scoped to `main` (its only real usage, in AppChrome.tsx) rather than a bare
