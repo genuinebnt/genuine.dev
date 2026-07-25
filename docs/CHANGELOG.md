@@ -6,6 +6,36 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Recurring bug pattern: scroll escaping to the page, found in ~10 places
+
+Root-caused via a screen recording: hovering the editor's `.render-diags`
+warning list (in the split preview pane) and scrolling made the *whole page*
+scroll, leaving blank space below the editor. `.render-diags` had no
+`overflow` property at all — not a valid wheel-scroll target — and every
+ancestor up to `.editor-fullbleed` is `overflow: hidden`, which clips
+visually but also isn't a valid scroll target, so the browser's search for
+one skipped all of them and landed on `document.body` (no overflow
+constraint), scrolling the whole page. The earlier same-day fix
+(`.preview-body` missing `min-height: 0`) was a real, legitimate issue but
+not the actual trigger for this specific repro.
+
+Audited every `overflow-y: auto`/`overflow: auto` region in `frontend/styles/`
+and added `overscroll-behavior: contain` (the established fix already used
+by `.sb-body`/`.tt-content`/`.file-list`) to every one still missing it:
+`.render-diags`, `.insp-body`, `.modal.modal-wide .modal-body`,
+`.media-grid`, `.cmdk-results`, `.article-solo`, `.about-sidebar`,
+`.about-body`, `.filter-col .fc-body`, `.post-list`. Confirmed via an
+existing code comment (`_content-lists.scss:311-314`) that public pages
+(unlike the admin editor) have no height-bounded ancestor — the whole page
+scrolls as one flow there, so chaining to the page is expected, not a bug;
+those fixes are defensive hygiene, not confirmed-bug fixes. Also added
+`overflow-anchor: none` on `html` (Chrome's scroll-anchoring heuristic is a
+plausible contributor to the "only sometimes" flavor of this bug class).
+
+Documented as a standing convention in `CLAUDE.md` (Coding conventions) so
+future scrollable regions get this by default instead of the bug recurring a
+third time.
+
 ## 2026-07-25 — Fix: editor page scrolled away (blank space below) after toggling stacked preview
 
 Diagnosed from a screen recording: switching the editor's preview to `split-h`

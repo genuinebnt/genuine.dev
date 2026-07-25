@@ -43,8 +43,8 @@
 
 /* about / timeline — panel shell (full-height sidebar rail) */
 .about-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
-.about-sidebar { border-right: 1px solid var(--border); background: var(--surface); padding: var(--panel-rail-pad); overflow-y: auto; }
-.about-body { overflow-y: auto; padding: 24px 28px 40px; min-width: 0; }
+.about-sidebar { border-right: 1px solid var(--border); background: var(--surface); padding: var(--panel-rail-pad); overflow-y: auto; overscroll-behavior: contain; }
+.about-body { overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 40px; min-width: 0; }
 .about-page { height: 100%; }
 .about-name { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 8px; overflow-wrap: break-word; min-width: 0; }
 .about-tagline { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
