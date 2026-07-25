@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: wiki "back to book" link + chain prev/next across books
+
+"Back to book" was the footer's missing-previous fallback, so it only appeared
+on a book's root chapter — the one page it linked to itself. It's now a
+persistent full-width link on every chapter except the root. Chapter prev/next
+also chains past a book's edges: the first chapter's "Previous" steps into the
+previous book (or the wiki index), and the last chapter's "Next" into the next
+book (or the index), via a new `adjacentWikiBooks` helper.
+
 ## 2026-07-25 — Fix: public content-list tables on mobile (series/articles/projects)
 
 Hid the muted status tick (meaningless on public lists — always muted, and it
