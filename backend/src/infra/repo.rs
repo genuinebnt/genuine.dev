@@ -876,11 +876,12 @@ impl AnalyticsRepository for PgAnalyticsRepository {
         device: &str,
         visitor_hash: &str,
         read_ms: Option<i32>,
+        country: Option<&str>,
     ) -> Result<(), AppError> {
         sqlx::query(
             "insert into page_views \
-             (path, referrer_class, referrer_host, device, visitor_hash, read_ms) \
-             values ($1, $2, $3, $4, $5, $6)",
+             (path, referrer_class, referrer_host, device, visitor_hash, read_ms, country) \
+             values ($1, $2, $3, $4, $5, $6, $7)",
         )
         .bind(path)
         .bind(referrer_class)
@@ -888,6 +889,7 @@ impl AnalyticsRepository for PgAnalyticsRepository {
         .bind(device)
         .bind(visitor_hash)
         .bind(read_ms)
+        .bind(country)
         .execute(&self.pool)
         .await?;
         Ok(())

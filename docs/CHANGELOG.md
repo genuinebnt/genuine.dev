@@ -6,6 +6,19 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: "top countries" analytics widget was permanently empty
+
+`page_views.country` (migration `0007_analytics.sql:27`) existed as a column,
+but `insert_page_view`'s actual `INSERT` never included it — no code path set
+it, ever, regardless of traffic volume. Wired it through
+(`AnalyticsRepository::insert_page_view`, `PgAnalyticsRepository`, the
+`/analytics/collect` handler), reading Cloudflare's `CF-IPCountry` header
+(added automatically to every proxied request — no separate geolocation
+service/database needed, and `None` for `XX`/missing, e.g. hitting the origin
+directly). "Top referrers" was already correctly wired — it just needs a real
+browser executing the client-side JS beacon (`document.referrer`) to
+populate, which a plain HTTP fetch can't trigger.
+
 ## 2026-07-25 — Fix: wiki chapter mobile navigation — no way to reach another chapter, or back to the book
 
 Two real bugs, both in `WikiSidebar.tsx`/`.toc-col`:

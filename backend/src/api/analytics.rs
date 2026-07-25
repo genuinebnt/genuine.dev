@@ -62,6 +62,13 @@ pub async fn collect(
     let read_ms = beacon
         .read_ms
         .filter(|&ms| (0..6 * 60 * 60 * 1000).contains(&ms));
+    // Cloudflare resolves this at the edge and adds it to every proxied request —
+    // no separate geolocation lookup/database needed. `None` off Cloudflare (e.g.
+    // hitting the origin directly) or for a country Cloudflare reports as unknown ("XX").
+    let country = headers
+        .get("cf-ipcountry")
+        .and_then(|v| v.to_str().ok())
+        .filter(|c| !c.is_empty() && *c != "XX");
 
     if let Err(err) = analytics_repo(&pool)
         .insert_page_view(
@@ -71,6 +78,7 @@ pub async fn collect(
             &device,
             &visitor,
             read_ms,
+            country,
         )
         .await
     {
