@@ -6,6 +6,23 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: seeded wiki pages had no `wiki.book`, so they were published but invisible
+
+The 3 wiki seed entries (added earlier today) got generic `{topic, tags}`
+metadata but never the `metadata.wiki = {book, parent, order}` shape the
+public `/wiki` route and `wiki_book_pages` query actually require (per
+`domain::Document`'s doc comment and `infra/repo.rs`) — they were `status =
+'published'` in the DB but effectively orphaned, assigned to no book, so
+nothing on the site ever listed them. Fixed by giving each its own
+single-page book (`parent: null` marks a book root). Also rewrote all three
+into substantially more comprehensive articles using the site's directive
+system (`:::matrix`, `:::callout`, `:::timeline`, `:::quote`, `:::details`,
+highlighted code fences) instead of plain bullet lists, and added a
+`wiki_seed_content_has_no_leaked_directive_fences` test — while rewriting,
+one callout used `::::` (four colons) instead of the correct three, which
+doesn't error, it just leaks the raw fence text into the rendered HTML; this
+test guards against that exact mistake shipping unnoticed again.
+
 ## 2026-07-25 — Cmd+K AI chat input: bigger default size
 
 The input `textarea` started at `rows={1}`, so its own two-line placeholder text
