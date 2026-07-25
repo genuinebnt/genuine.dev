@@ -6,6 +6,19 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: widget scrolling, donut overlap at small sizes, donut space usage
+
+Grid widget bodies were flex children with `min-height: auto`, so tall content
+grew the body and spilled out of the `overflow: visible` widget with no
+scrollbar; `min-height: 0` + `overflow-y: auto` + `overscroll-behavior: contain`
+makes them clip and scroll. Same latent bug in the editor writing pane
+(`.tt-content` `min-height: unset` → `0`). The donut was sized by width with
+`aspect-ratio`, so at short heights it overlapped the footer — now width-clamped
+(84–156px) with a floor, and the widget fills-or-scrolls via `min-height: 100%`.
+The donut legend drops its max-width to fill the space to the donut's right and
+distributes its rows to fill vertically. Top-lists use `safe center` so long
+lists in short widgets stay reachable.
+
 ## 2026-07-25 — Fill widget empty space + richer log detail drawer
 
 Donut widgets gain a derived-stats footer (total, category count, top slice);
