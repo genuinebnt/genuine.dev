@@ -19,6 +19,7 @@ import {
   type DiskUsage,
   type Health,
   type Heatmap,
+  type LatencyBreakdown,
   type LogRow,
   type Portion,
   type Ranked,
@@ -35,20 +36,21 @@ const COMPARES: { value: CompareMode; label: string }[] = [
   { value: "none", label: "compare: none" },
 ];
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
-const STATUS_CHIPS = ["2xx", "3xx", "4xx", "5xx"] as const;
 
 export type Tab = "overview" | "content" | "logs" | "system";
 type GridTab = "overview" | "content" | "system";
 type WId =
-  | "status" | "toppaths" | "heatmap" | "newret"
+  | "status" | "toppaths" | "heatmap" | "newret" | "latency" | "methods"
   | "topcontent" | "sources" | "devices" | "referrers" | "countries"
   | "sysmem" | "sysdiskmount" | "sysdiskio" | "sysnetio" | "sysload";
 
 const WMETA: Record<WId, { tab: GridTab; title: string; query: string }> = {
   status: { tab: "overview", title: "REQUESTS BY STATUS CODE", query: "sum:requests{service:blog} by {status_class}.as_count()" },
-  toppaths: { tab: "overview", title: "TOP PATHS", query: "top(sum:requests{*} by {path}, 5, 'sum')" },
+  toppaths: { tab: "overview", title: "TOP PATHS", query: "top(sum:requests{*} by {path}, 8, 'sum')" },
   heatmap: { tab: "overview", title: "TRAFFIC BY HOUR", query: "sum:visitors{*} by {dow, hour} — UTC" },
   newret: { tab: "overview", title: "NEW VS RETURNING", query: "sum:visitors{*} by {visitor_type}" },
+  latency: { tab: "overview", title: "LATENCY PERCENTILES", query: "p50/p90/p95/p99:latency{service:blog}" },
+  methods: { tab: "overview", title: "REQUESTS BY METHOD", query: "sum:requests{*} by {http.method}" },
   topcontent: { tab: "content", title: "TOP CONTENT", query: "top(sum:visitors{*} by {path}, 10) · avg:read_time{*}" },
   sources: { tab: "content", title: "TRAFFIC SOURCES", query: "sum:visitors{*} by {referrer_class}" },
   devices: { tab: "content", title: "DEVICES", query: "sum:visitors{*} by {device_type}" },
@@ -60,18 +62,20 @@ const WMETA: Record<WId, { tab: GridTab; title: string; query: string }> = {
   sysnetio: { tab: "system", title: "NETWORK IN / OUT", query: "avg:system.net.bytes_rcvd{*}, avg:system.net.bytes_sent{*}" },
   sysload: { tab: "system", title: "LOAD AVERAGE", query: "avg:system.load.1{*}, avg:system.load.5{*}, avg:system.load.15{*}" },
 };
-const CATALOG: WId[] = ["newret", "referrers", "countries"];
+const CATALOG: WId[] = ["newret", "latency", "methods", "referrers", "countries"];
 // Widgets that support a donut ⇄ list view toggle.
-const DIST = new Set<WId>(["sources", "devices", "countries", "sysdiskmount"]);
+const DIST = new Set<WId>(["sources", "devices", "countries", "methods", "sysdiskmount"]);
 
 // iOS-style: each widget offers only the sizes that make sense for its content
 // (no free resize). First entry is the default. Heights are chosen to fit content.
 type WSize = { label: string; w: number; h: number };
 const SIZES: Record<WId, WSize[]> = {
   status: [{ label: "Wide", w: 3, h: 5 }, { label: "Full", w: 4, h: 6 }, { label: "Half", w: 2, h: 5 }],
-  toppaths: [{ label: "Tall", w: 1, h: 5 }, { label: "Wide", w: 2, h: 5 }],
+  toppaths: [{ label: "Wide", w: 2, h: 5 }, { label: "Tall", w: 1, h: 5 }, { label: "Full", w: 4, h: 5 }],
   heatmap: [{ label: "Full", w: 4, h: 6 }, { label: "Half", w: 2, h: 6 }],
   newret: [{ label: "Small", w: 1, h: 4 }, { label: "Wide", w: 2, h: 4 }],
+  latency: [{ label: "Wide", w: 2, h: 4 }, { label: "Full", w: 4, h: 4 }, { label: "Small", w: 1, h: 5 }],
+  methods: [{ label: "Small", w: 1, h: 4 }, { label: "Wide", w: 2, h: 4 }],
   topcontent: [{ label: "Full", w: 4, h: 8 }, { label: "Half", w: 2, h: 8 }],
   sources: [{ label: "Small", w: 1, h: 5 }, { label: "Wide", w: 2, h: 5 }],
   devices: [{ label: "Small", w: 1, h: 4 }, { label: "Wide", w: 2, h: 4 }],
@@ -88,7 +92,9 @@ const DEFAULT_LAYOUTS: Record<GridTab, LayoutItem[]> = {
   overview: [
     { i: "status", x: 0, y: 0, w: 3, h: 5, minW: 2, minH: 4 },
     { i: "toppaths", x: 3, y: 0, w: 1, h: 5, minW: 1, minH: 3 },
-    { i: "heatmap", x: 0, y: 5, w: 4, h: 6, minW: 2, minH: 5 },
+    { i: "latency", x: 0, y: 5, w: 2, h: 4, minW: 1, minH: 4 },
+    { i: "methods", x: 2, y: 5, w: 2, h: 4, minW: 1, minH: 3 },
+    { i: "heatmap", x: 0, y: 9, w: 4, h: 6, minW: 2, minH: 5 },
   ],
   content: [
     { i: "topcontent", x: 0, y: 0, w: 4, h: 8, minW: 2, minH: 4 },
@@ -105,11 +111,13 @@ const DEFAULT_LAYOUTS: Record<GridTab, LayoutItem[]> = {
 };
 const CATALOG_ITEM: Record<WId, LayoutItem> = {
   newret: { i: "newret", x: 3, y: 99, w: 1, h: 5, minW: 1, minH: 4 },
+  methods: { i: "methods", x: 0, y: 99, w: 1, h: 4, minW: 1, minH: 3 },
   referrers: { i: "referrers", x: 0, y: 99, w: 2, h: 4, minW: 1, minH: 3 },
   countries: { i: "countries", x: 2, y: 99, w: 2, h: 4, minW: 1, minH: 3 },
   status: DEFAULT_LAYOUTS.overview[0],
   toppaths: DEFAULT_LAYOUTS.overview[1],
-  heatmap: DEFAULT_LAYOUTS.overview[2],
+  latency: DEFAULT_LAYOUTS.overview[2],
+  heatmap: DEFAULT_LAYOUTS.overview[4],
   topcontent: DEFAULT_LAYOUTS.content[0],
   sources: DEFAULT_LAYOUTS.content[1],
   devices: DEFAULT_LAYOUTS.content[2],
@@ -119,7 +127,9 @@ const CATALOG_ITEM: Record<WId, LayoutItem> = {
   sysnetio: DEFAULT_LAYOUTS.system[3],
   sysload: DEFAULT_LAYOUTS.system[4],
 };
-const LAYOUT_KEY = "analyticsLayoutV2";
+// Bumped when the default layout changes materially (new widgets), so a stale
+// cached arrangement doesn't hide them; the cost is a one-time layout reset.
+const LAYOUT_KEY = "analyticsLayoutV3";
 
 function loadLayouts(): Record<GridTab, LayoutItem[]> {
   if (typeof window === "undefined") return DEFAULT_LAYOUTS;
@@ -295,6 +305,8 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
       case "toppaths": return <RankedList rows={data.top_paths} />;
       case "heatmap": return <HeatmapView heatmap={data.heatmap} />;
       case "newret": return <NewReturning rows={data.new_returning} />;
+      case "latency": return <LatencyPercentiles data={data.latency} />;
+      case "methods": return <Distribution rows={data.methods} view={distView.methods ?? "list"} />;
       case "topcontent": return <ContentTable rows={data.top_content} />;
       case "sources": return <Distribution rows={data.sources} view={distView.sources ?? "donut"} />;
       case "devices": return <Distribution rows={data.devices} view={distView.devices ?? "donut"} />;
@@ -468,43 +480,156 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
   );
 }
 
+const STATUS_MEANING: Record<number, string> = {
+  200: "OK", 201: "Created", 202: "Accepted", 204: "No Content", 206: "Partial Content", 304: "Not Modified",
+  301: "Moved Permanently", 302: "Found", 307: "Temporary Redirect", 308: "Permanent Redirect",
+  400: "Bad Request", 401: "Unauthorized", 403: "Forbidden", 404: "Not Found", 405: "Method Not Allowed",
+  409: "Conflict", 413: "Payload Too Large", 422: "Unprocessable Entity", 429: "Too Many Requests",
+  500: "Internal Server Error", 502: "Bad Gateway", 503: "Service Unavailable", 504: "Gateway Timeout",
+};
+function statusMeaning(status: number): string {
+  return STATUS_MEANING[status] ?? (status < 300 ? "Success" : status < 400 ? "Redirect" : status < 500 ? "Client Error" : "Server Error");
+}
+
+/** Client-side percentile over the loaded log window — exact for the ≤500 rows
+ *  the endpoint returns, no need to round-trip a query for a live tail. */
+function percentileOf(values: number[], p: number): number {
+  if (!values.length) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  return sorted[Math.min(sorted.length - 1, Math.floor((p / 100) * sorted.length))];
+}
+
+const LOG_CLASSES = [
+  { key: "2xx", cls: "s2", color: "var(--green)" },
+  { key: "3xx", cls: "s3", color: "var(--blue)" },
+  { key: "4xx", cls: "s4", color: "var(--warn)" },
+  { key: "5xx", cls: "s5", color: "var(--red)" },
+] as const;
+
+/** Segmented status-class bar over the loaded window; each segment is also the
+ *  filter control (click to narrow the table, click again to clear). */
+function StatusDistBar({ rows, active, onPick }: { rows: LogRow[]; active: string | null; onPick: (c: string | null) => void }) {
+  const counts = LOG_CLASSES.map((c) => rows.filter((r) => `${Math.floor(r.status / 100)}xx` === c.key).length);
+  const total = counts.reduce((a, b) => a + b, 0) || 1;
+  return (
+    <div className="dd-log-dist" role="group" aria-label="filter by status class">
+      {LOG_CLASSES.map((c, i) => counts[i] > 0 && (
+        <button
+          key={c.key}
+          type="button"
+          className={`dd-log-dist-seg ${c.cls}${active && active !== c.key ? " dim" : ""}${active === c.key ? " sel" : ""}`}
+          style={{ width: `${(counts[i] / total) * 100}%`, background: c.color }}
+          onClick={() => onPick(active === c.key ? null : c.key)}
+          title={`${c.key} · ${counts[i]} (${Math.round((counts[i] / total) * 100)}%) — click to ${active === c.key ? "clear" : "filter"}`}
+        />
+      ))}
+    </div>
+  );
+}
+
+function LogStat({ value, label, tone }: { value: string; label: string; tone?: string }) {
+  return (
+    <div className="dd-log-stat">
+      <span className={`dd-log-stat-num${tone ? ` ${tone}` : ""}`}>{value}</span>
+      <span className="dd-log-stat-lab">{label}</span>
+    </div>
+  );
+}
+
+function LogRowItem({ row, p95, expanded, onToggle }: { row: LogRow; p95: number; expanded: boolean; onToggle: () => void }) {
+  const cls = Math.floor(row.status / 100);
+  const slow = p95 > 0 && row.latency_ms > p95;
+  return (
+    <>
+      <div
+        className={`dd-log-row${expanded ? " expanded" : ""}`}
+        role="button"
+        tabIndex={0}
+        onClick={onToggle}
+        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onToggle(); } }}
+      >
+        <span className="dd-log-caret" aria-hidden>{expanded ? "▾" : "▸"}</span>
+        <span className="dd-log-time">{row.time}</span>
+        <span className={`dd-log-method ${row.method.toLowerCase()}`}>{row.method}</span>
+        <span className="dd-log-path">{row.path}</span>
+        <span className={`dd-log-status s${cls}`}>{row.status}</span>
+        <span className={`dd-log-latency${slow ? " slow" : ""}`}>{row.latency_ms}ms</span>
+        <span className="dd-log-ip">{row.ip ?? "—"}</span>
+      </div>
+      {expanded && (
+        <div className="dd-log-detail">
+          <div className="dd-log-req">
+            <span className={`dd-log-method ${row.method.toLowerCase()}`}>{row.method}</span>
+            <span className="dd-log-req-path">{row.path}</span>
+          </div>
+          <div className="dd-log-latbar" title={`p95 for the loaded window is ${p95}ms`}>
+            <div className="dd-log-latbar-fill" style={{ width: `${p95 > 0 ? Math.min(100, (row.latency_ms / (p95 * 1.5)) * 100) : 6}%`, background: slow ? "var(--warn)" : "var(--blue)" }} />
+            {p95 > 0 && <span className="dd-log-latbar-mark" />}
+          </div>
+          <div className="dd-log-kv-grid">
+            <div className="dd-log-kv"><span className="dd-log-k">status</span><span className="dd-log-v"><span className={`dd-log-status s${cls}`}>{row.status}</span> {statusMeaning(row.status)}</span></div>
+            <div className="dd-log-kv"><span className="dd-log-k">latency</span><span className="dd-log-v">{row.latency_ms} ms · {slow ? "above" : "within"} window p95</span></div>
+            <div className="dd-log-kv"><span className="dd-log-k">client ip</span><span className="dd-log-v">{row.ip ?? "not recorded"}</span></div>
+            <div className="dd-log-kv"><span className="dd-log-k">time</span><span className="dd-log-v">{row.time}</span></div>
+            <div className="dd-log-kv dd-log-kv-wide"><span className="dd-log-k">path</span><span className="dd-log-v dd-log-v-path">{row.path}</span></div>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function LogsTab({ logs }: { logs: LogRow[] | null }) {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string | null>(null);
-  const filtered = (logs ?? []).filter((row) => {
+  const [expanded, setExpanded] = useState<number | null>(null);
+
+  const all = logs ?? [];
+  const p95 = percentileOf(all.map((r) => r.latency_ms), 95);
+  const p50 = percentileOf(all.map((r) => r.latency_ms), 50);
+  const errors = all.filter((r) => r.status >= 400).length;
+  const errRate = all.length ? (errors / all.length) * 100 : 0;
+
+  const filtered = all.filter((row) => {
     if (statusFilter && `${Math.floor(row.status / 100)}xx` !== statusFilter) return false;
     if (search.trim()) {
       const q = search.toLowerCase();
-      if (!row.path.toLowerCase().includes(q) && !`${row.status}`.includes(q)) return false;
+      if (!row.path.toLowerCase().includes(q) && !`${row.status}`.includes(q) && !row.method.toLowerCase().includes(q)) return false;
     }
     return true;
   });
+
   return (
     <div className="dd-w">
+      <div className="dd-log-summary">
+        <LogStat value={all.length.toLocaleString()} label="requests loaded" />
+        <LogStat value={`${errRate.toFixed(1)}%`} label="error rate" tone={errors ? "warn" : "green"} />
+        <LogStat value={`${p50}ms`} label="p50 latency" />
+        <LogStat value={`${p95}ms`} label="p95 latency" tone={p95 > 500 ? "warn" : undefined} />
+      </div>
       <div className="dd-log-filter-row">
-        <input className="dd-log-search" placeholder="Search logs… e.g. 429 or /api/" value={search} onChange={(e) => setSearch(e.target.value)} />
-        {STATUS_CHIPS.map((chip) => (
-          <span key={chip} className={`dd-log-chip${statusFilter === chip ? " sel" : ""}`} onClick={() => setStatusFilter((s) => (s === chip ? null : chip))} role="button" tabIndex={0}>{chip}</span>
-        ))}
+        <input className="dd-log-search" placeholder="Search path, method or status…" value={search} onChange={(e) => setSearch(e.target.value)} />
+        <StatusDistBar rows={all} active={statusFilter} onPick={setStatusFilter} />
+        <div className="dd-log-legend">
+          {LOG_CLASSES.map((c) => (
+            <span key={c.key} className={`dd-log-legend-item${statusFilter && statusFilter !== c.key ? " dim" : ""}`}>
+              <span className="dd-log-legend-dot" style={{ background: c.color }} />{c.key}
+            </span>
+          ))}
+        </div>
         <div className="dd-spacer" />
         <span className="dd-status-time">{logs ? `${filtered.length} shown · tailing` : "loading…"}</span>
       </div>
       <div className="dd-w-head"><span className="dd-w-title">LIVE REQUEST LOG</span></div>
-      <div className="dd-w-query">logs: service:blog status:* | tail -f</div>
+      <div className="dd-w-query">logs: service:blog status:{statusFilter ?? "*"} | tail -f</div>
       <div className="dd-log-head">
+        <span style={{ width: 14, flexShrink: 0 }} />
         <span className="dd-c-time">time</span><span className="dd-c-method">method</span>
         <span className="dd-c-path">path</span><span className="dd-c-status">status</span>
         <span className="dd-c-latency">latency</span><span className="dd-c-ip">ip</span>
       </div>
       {filtered.map((row, i) => (
-        <div className="dd-log-row" key={i}>
-          <span className="dd-log-time">{row.time}</span>
-          <span className={`dd-log-method ${row.method.toLowerCase()}`}>{row.method}</span>
-          <span className="dd-log-path">{row.path}</span>
-          <span className={`dd-log-status s${Math.floor(row.status / 100)}`}>{row.status}</span>
-          <span className="dd-log-latency">{row.latency_ms}ms</span>
-          <span className="dd-log-ip">{row.ip ?? "—"}</span>
-        </div>
+        <LogRowItem key={i} row={row} p95={p95} expanded={expanded === i} onToggle={() => setExpanded((e) => (e === i ? null : i))} />
       ))}
       {logs && filtered.length === 0 && <div className="dd-empty">No matching requests.</div>}
     </div>
@@ -885,13 +1010,45 @@ function RankedList({ rows }: { rows: Ranked[] }) {
   return (
     <div className="dd-toplist">
       {rows.map((r, i) => (
-        <div className="dd-top-row" key={i}>
+        <div className="dd-top-row dd-top-row-rich" key={i}>
           <span className="dd-top-rank">{i + 1}</span>
-          <span className="dd-top-label" title={r.sub ?? r.label}>{r.label}</span>
+          <div className="dd-top-labelcol">
+            <span className="dd-top-label" title={r.sub ?? r.label}>{r.label}</span>
+            {r.sub && r.sub !== r.label && <span className="dd-top-sub">{r.sub}</span>}
+          </div>
           <div className="dd-top-bar-wrap"><div className="dd-top-bar-fill" style={{ width: `${(r.value / max) * 100}%` }} /></div>
           <span className="dd-top-val">{r.value.toLocaleString()}</span>
         </div>
       ))}
+    </div>
+  );
+}
+
+/** p50/p90/p95/p99 latency as bars scaled to p99, so the gap between typical and
+ *  worst-case is visible at a glance rather than buried in four numbers. */
+function LatencyPercentiles({ data }: { data: LatencyBreakdown }) {
+  const rows = [
+    { label: "p50", value: data.p50, tone: "var(--green)" },
+    { label: "p90", value: data.p90, tone: "var(--blue)" },
+    { label: "p95", value: data.p95, tone: "var(--warn)" },
+    { label: "p99", value: data.p99, tone: "var(--red)" },
+  ];
+  const max = Math.max(...rows.map((r) => r.value), 1);
+  return (
+    <div className="dd-lat">
+      <div className="dd-lat-headline">
+        <span className="dd-lat-big">{Math.round(data.p95)}<span className="dd-bignum-unit"> ms</span></span>
+        <span className="dd-lat-sub">p95 · avg {Math.round(data.avg)} ms</span>
+      </div>
+      <div className="dd-lat-rows">
+        {rows.map((r) => (
+          <div className="dd-lat-row" key={r.label}>
+            <span className="dd-lat-label">{r.label}</span>
+            <div className="dd-lat-bar-wrap"><div className="dd-lat-bar" style={{ width: `${(r.value / max) * 100}%`, background: r.tone }} /></div>
+            <span className="dd-lat-val">{Math.round(r.value)} ms</span>
+          </div>
+        ))}
+      </div>
     </div>
   );
 }

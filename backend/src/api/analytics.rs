@@ -318,6 +318,16 @@ struct WindowMeta {
     compare_label: Option<String>,
 }
 
+/// Latency percentiles (ms) over the window, for the Overview latency widget.
+#[derive(Serialize)]
+struct LatencyBreakdown {
+    p50: f64,
+    p90: f64,
+    p95: f64,
+    p99: f64,
+    avg: f64,
+}
+
 #[derive(Serialize)]
 pub struct Dashboard {
     window: WindowMeta,
@@ -331,6 +341,8 @@ pub struct Dashboard {
     devices: Vec<Portion>,
     referrers: Vec<Ranked>,
     countries: Vec<Portion>,
+    latency: LatencyBreakdown,
+    methods: Vec<Portion>,
 }
 
 /// Assemble the full dashboard payload for the current + comparison windows.
@@ -375,13 +387,14 @@ pub async fn dashboard(
         devices_raw,
         referrers_raw,
         countries_raw,
+        methods_raw,
     ) = tokio::try_join!(
         repo.request_metrics(start, end),
         compare_metrics,
         repo.status_timeseries(start, end, trunc),
         title_map(&content_repo),
         repo.traffic_heatmap(start, end),
-        repo.top_paths(start, end, 5),
+        repo.top_paths(start, end, 8),
         repo.new_vs_returning(start, end),
         content_compare,
         repo.top_content(start, end, 10),
@@ -389,6 +402,7 @@ pub async fn dashboard(
         repo.device_breakdown(start, end),
         repo.top_referrers(start, end),
         repo.top_countries(start, end),
+        repo.method_breakdown(start, end),
     )?;
 
     let cards = build_cards(&current, compare.as_ref(), &series);
@@ -437,6 +451,14 @@ pub async fn dashboard(
             })
             .collect(),
         countries: portions(countries_raw, true),
+        latency: LatencyBreakdown {
+            p50: current.p50_ms.round(),
+            p90: current.p90_ms.round(),
+            p95: current.p95_ms.round(),
+            p99: current.p99_ms.round(),
+            avg: current.avg_latency.round(),
+        },
+        methods: portions(methods_raw, false),
     }))
 }
 

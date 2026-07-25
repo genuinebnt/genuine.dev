@@ -55,6 +55,13 @@ export interface WindowMeta {
   days: string;
   compare_label: string | null;
 }
+export interface LatencyBreakdown {
+  p50: number;
+  p90: number;
+  p95: number;
+  p99: number;
+  avg: number;
+}
 export interface Dashboard {
   window: WindowMeta;
   cards: Card[];
@@ -67,6 +74,8 @@ export interface Dashboard {
   devices: Portion[];
   referrers: Ranked[];
   countries: Portion[];
+  latency: LatencyBreakdown;
+  methods: Portion[];
 }
 export interface LogRow {
   time: string;

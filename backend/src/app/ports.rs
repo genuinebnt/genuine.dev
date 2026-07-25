@@ -391,7 +391,10 @@ pub struct RequestMetrics {
     pub count: i64,
     pub error_count: i64,
     pub server_error_count: i64,
+    pub p50_ms: f64,
+    pub p90_ms: f64,
     pub p95_ms: f64,
+    pub p99_ms: f64,
     pub avg_latency: f64,
 }
 
@@ -477,6 +480,12 @@ pub trait AnalyticsRepository {
         end: OffsetDateTime,
     ) -> Result<Vec<(String, i64)>, AppError>;
     async fn top_referrers(
+        &self,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<Vec<(String, i64)>, AppError>;
+    /// Request counts by HTTP method (server-side `request_logs`).
+    async fn method_breakdown(
         &self,
         start: OffsetDateTime,
         end: OffsetDateTime,
