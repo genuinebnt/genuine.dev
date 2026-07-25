@@ -315,7 +315,7 @@ export function CommandPaletteAiChat({
           className="cmdk-ai-input cmdk-ai-input-multiline"
           placeholder="Ask anything about your site, or for writing help… (Enter to send, Shift+Enter for a new line)"
           value={input}
-          rows={1}
+          rows={2}
           onChange={(e) => {
             setInput(e.target.value);
             growInput();

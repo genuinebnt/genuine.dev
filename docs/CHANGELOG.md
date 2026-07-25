@@ -6,6 +6,32 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Cmd+K AI chat input: bigger default size
+
+The input `textarea` started at `rows={1}`, so its own two-line placeholder text
+was visibly clipped before you'd typed anything. Bumped to `rows={2}` and gave
+`.cmdk-ai-input` a bit more padding.
+
+## 2026-07-25 — Mobile: tag filter chips + sort row now actually adapt
+
+Both were designed as a single unbroken line and just got tighter as the viewport
+shrank — the sort row (`.sort-row`/`.sort-opts`) had no `flex-wrap` at all, so its
+options ran off the edge of the screen on a phone instead of wrapping. Added a
+`max-width: 760px` block: sort row stacks its label above a wrapping button row,
+tag chips get slightly bigger tap targets and gap.
+
+## 2026-07-25 — Reading width: "wide" is now the default, "default" renamed to "standard"
+
+`ReadingPrefs.proseWidth`'s three values were `"default" | "narrow" | "wide"`; renamed
+the middle one to `"standard"` (clearer once it's no longer the automatic choice) and
+changed the actual default to `"wide"`, across `lib/siteExtras.ts`,
+`components/ReadingTools.tsx`, `app/admin/settings/page.tsx`, and the
+`[data-prose-width="..."]` selectors in `_reader.scss`. Confirmed via the token values
+(`--read-measure-narrow: min(720px, 100%)`, `--read-measure-wide: min(860px, 100%)`)
+that narrow/wide are visually identical to each other on any mobile-width viewport
+(both collapse to 100%), so this default change has no effect on mobile — it's only
+observable on tablet-and-up viewports, where narrow/wide are genuinely distinct.
+
 ## 2026-07-25 — Cmd+K: pick a theme family, not just toggle light/dark
 
 Added a `Theme: <family>` action per entry in `THEME_FAMILIES`, surfaced only

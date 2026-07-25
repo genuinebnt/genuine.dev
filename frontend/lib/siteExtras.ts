@@ -16,7 +16,7 @@ export type RecentDoc = {
 };
 
 export type ReadingPrefs = {
-  proseWidth: "default" | "narrow" | "wide";
+  proseWidth: "narrow" | "standard" | "wide";
   fontScale: "small" | "default" | "large" | "xlarge";
   fontFamily: "sans" | "serif" | "mono";
   lineSpacing: "compact" | "default" | "relaxed";
@@ -24,7 +24,7 @@ export type ReadingPrefs = {
 };
 
 const DEFAULT_READING_PREFS: ReadingPrefs = {
-  proseWidth: "default",
+  proseWidth: "wide",
   fontScale: "default",
   fontFamily: "sans",
   lineSpacing: "default",

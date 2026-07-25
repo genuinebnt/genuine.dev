@@ -60,7 +60,7 @@ const TZ_OPTIONS = [
 export default function AdminSettingsPage() {
   const [statusLine, setStatusLine] = useState("");
   const [clockTz, setClockTz] = useState("UTC");
-  const [proseWidth, setProseWidth] = useState<"default" | "narrow" | "wide">("default");
+  const [proseWidth, setProseWidth] = useState<"narrow" | "standard" | "wide">("wide");
 
   useEffect(() => {
     setStatusLine(readStatusLine());
@@ -106,7 +106,7 @@ export default function AdminSettingsPage() {
         <div className="settings-field">
           <label>Default reading width</label>
           <div className="reading-prefs-row">
-            {(["default", "narrow", "wide"] as const).map((w) => (
+            {(["narrow", "standard", "wide"] as const).map((w) => (
               <button
                 key={w}
                 type="button"

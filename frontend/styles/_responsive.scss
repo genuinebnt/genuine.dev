@@ -43,6 +43,18 @@
   .ph-title { font-size: 20px; }
   .admin-head { flex-wrap: wrap; }
 
+  // Tag filter chips + sort row (blog/projects/series index headers): both were
+  // designed as a single unbroken line and just got tighter as the viewport shrank
+  // rather than actually adapting — the sort row in particular had no wrap at all,
+  // so its options ran off the edge of the screen on a phone. Bigger tap targets
+  // and letting both wrap turns the same content into something usable one-handed.
+  .admin-filter-row { gap: 8px; }
+  .chip.clickable { padding: 5px 12px; font-size: 11px; }
+
+  .sort-row { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .sort-opts { flex-wrap: wrap; gap: 6px; }
+  .sort-opt { padding: 6px 12px; }
+
   .post-row { flex-direction: column; gap: 6px; }
   .post-row .date { width: auto; padding-top: 0; }
 
