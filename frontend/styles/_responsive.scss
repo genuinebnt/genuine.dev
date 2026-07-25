@@ -58,6 +58,13 @@
   .post-row { flex-direction: column; gap: 6px; }
   .post-row .date { width: auto; padding-top: 0; }
 
+  // Cmd+K footer: 4 keyboard-shortcut hints + a spacer + results count, no wrap —
+  // on a phone-width viewport this overflowed the modal, clipping "N results" off
+  // the edge. The hints (↑↓, ↵, ?, tab) all name physical keys that don't exist on
+  // a touch device anyway, so hiding them is the honest fix, not just freeing space.
+  .cmdk-hint { display: none; }
+  .cmdk-results-count { margin-left: auto; }
+
   // List-view tables (articles/projects/series) — `.post-table`'s 640px min-width
   // (`_admin.scss`, shared with the admin table) is deliberate there but forces a
   // phone-width viewport into horizontal scroll here. `table-layout: fixed` with

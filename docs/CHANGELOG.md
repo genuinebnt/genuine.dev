@@ -6,6 +6,28 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Grid mode added to admin content list + wiki book index
+
+Two pages only ever had a table/list view, with no `ViewToggle` at all —
+`app/admin/page.tsx` (admin's own content table) and `WikiBookList.tsx` (the
+public `/wiki` index). Added `AdminGridCard`/`WikiGridCard` (same `.feat-card`
+shell every other grid view already uses) and wired in `ViewToggle` +
+`readViewMode`/`writeViewMode` for two new `ViewModeSection` values, `"admin"`
+and `"wiki"`. Grid mode intentionally has no checkbox/bulk-select on the admin
+side — same scope boundary every other grid view here already has; bulk
+actions stay a list-view-only feature. `"admin"` defaults to `"list"` (bulk
+workflows are the common case there) while everything else defaults to
+`"grid"`. Checked `admin/series`, `admin/wiki`, `admin/comments` — none use
+the table pattern, so grid mode isn't a natural fit for them.
+
+## 2026-07-25 — Mobile: Cmd+K footer overflow clipped the results count
+
+`.cmdk-footer` (4 keyboard-shortcut hints + spacer + "N results") had no
+`flex-wrap` and no mobile handling at all, overflowing the modal on a phone
+and clipping the results count off the edge. Hid the hints on mobile — they
+all name physical keys (↑↓, ↵, ?, tab) that don't exist on a touch device
+anyway, so this is the honest fix, not just a space hack.
+
 ## 2026-07-25 — Mobile: list-view tables no longer force horizontal scroll; reading width grayed out where it's inert
 
 - `.post-table` (articles/projects/series list view) has a `min-width: 640px`
