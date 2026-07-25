@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: donut centre label readability + fill empty space in System widgets
+
+The donut's centre value (e.g. "62.1 GB") was wider than the ring's inner hole
+and spilled behind it — the label now sizes to fit its length. Enlarged the
+donut (160→210px) so it fills the widget, and the Disk I/O / Network In/Out rows
+now grow to fill the widget height instead of two thin charts pinned to the top.
+
 ## 2026-07-25 — Richer analytics: latency percentiles, method breakdown, Datadog-style logs
 
 **Overview:** new "Latency percentiles" widget (p50/p90/p95/p99, scaled to p99 so
