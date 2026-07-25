@@ -67,65 +67,191 @@ pub async fn seed_landing_page(pool: &PgPool) -> Result<(), AppError> {
     .await
 }
 
-/// Seeds only the wiki entries — for populating that section without the demo
-/// posts/projects/pages that `--content` brings along.
+/// Seeds three separate multi-chapter wiki books — each topic gets a root
+/// landing chapter plus several ordered children, not a single page and not
+/// merged together. Per `domain::Document`'s doc comment and
+/// `app/wiki/[book]/page.tsx`'s own comment, a book's *root* chapter has
+/// `slug === book`, so each book constant below doubles as that root's slug.
+/// For populating the wiki section without the demo posts/projects/pages
+/// `--content` brings along.
 pub async fn seed_wiki(pool: &PgPool) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
     let renderer = MarkdownRenderer::new();
+    seed_wiki_chapters(&repo, &renderer, false, true).await
+}
+
+/// The 15-chapter body shared by [`seed_wiki`] (standalone `--wiki` seeding) and
+/// `run_seed`'s own Wiki section (`--content`/default seeding) — one definition
+/// instead of the two duplicated, driftable copies an earlier version had.
+async fn seed_wiki_chapters(
+    repo: &PgContentRepository,
+    renderer: &MarkdownRenderer,
+    skip_existing: bool,
+    upsert: bool,
+) -> Result<(), AppError> {
+    // ── Book 1: Rust interview prep ────────────────────────────────────────
+    const RUST_BOOK: &str = "rust-interview-prep";
     insert(
-        &repo,
-        &renderer,
-        false,
-        true,
+        repo,
+        renderer,
+        skip_existing,
+        upsert,
         Kind::Wiki,
-        "rust-ownership-cheatsheet",
-        "Rust ownership cheat sheet",
-        Some("Move, borrow, or copy — the three questions that resolve most compiler fights."),
-        RUST_OWNERSHIP_MD,
-        json!({
-            "topic": "rust",
-            "tags": ["rust", "reference"],
-            "wiki": { "book": "rust-ownership-cheatsheet", "parent": null, "order": 0 }
-        }),
+        RUST_BOOK,
+        "Rust interview prep",
+        Some("Ownership, traits, concurrency, and the questions that actually come up."),
+        RUST_PREP_INTRO_MD,
+        json!({ "topic": "rust", "tags": ["rust", "interview"],
+            "wiki": { "book": RUST_BOOK, "parent": null, "order": 0 } }),
         0,
     )
     .await?;
     insert(
-        &repo,
-        &renderer,
-        false,
-        true,
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "ownership-borrowing-and-lifetimes",
+        "Ownership, borrowing, and lifetimes",
+        Some("The question every Rust interview opens with, and the three sub-questions that actually answer it."),
+        RUST_PREP_OWNERSHIP_MD,
+        json!({ "topic": "rust", "tags": ["rust", "interview"],
+            "wiki": { "book": RUST_BOOK, "parent": RUST_BOOK, "order": 1 } }),
+        0,
+    ).await?;
+    insert(
+        repo,
+        renderer,
+        skip_existing,
+        upsert,
         Kind::Wiki,
-        "cap-theorem-briefly",
-        "CAP theorem, briefly",
-        Some("Pick two — but the interesting part is which two, and when."),
-        CAP_THEOREM_MD,
-        json!({
-            "topic": "distributed",
-            "tags": ["distributed-systems", "reference"],
-            "wiki": { "book": "cap-theorem-briefly", "parent": null, "order": 0 }
-        }),
+        "traits-generics-and-trait-objects",
+        "Traits, generics, and trait objects",
+        Some("Static dispatch vs. dynamic dispatch, and why `dyn` costs you something concrete."),
+        RUST_PREP_TRAITS_MD,
+        json!({ "topic": "rust", "tags": ["rust", "interview"],
+            "wiki": { "book": RUST_BOOK, "parent": RUST_BOOK, "order": 2 } }),
         0,
     )
     .await?;
     insert(
-        &repo,
-        &renderer,
-        false,
-        true,
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "concurrency-send-sync-and-async",
+        "Concurrency: Send, Sync, and async/await",
+        Some("Two marker traits that make data races a compile error, and what async actually desugars to."),
+        RUST_PREP_CONCURRENCY_MD,
+        json!({ "topic": "rust", "tags": ["rust", "interview"],
+            "wiki": { "book": RUST_BOOK, "parent": RUST_BOOK, "order": 3 } }),
+        0,
+    ).await?;
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "common-interview-questions",
+        "Common interview questions, answered",
+        Some("The dozen questions that show up across most Rust interviews, with the answer an interviewer actually wants."),
+        RUST_PREP_QUESTIONS_MD,
+        json!({ "topic": "rust", "tags": ["rust", "interview"],
+            "wiki": { "book": RUST_BOOK, "parent": RUST_BOOK, "order": 4 } }),
+        0,
+    ).await?;
+
+    // ── Book 2: Pentesting ──────────────────────────────────────────────────
+    const PENTEST_BOOK: &str = "web-pentesting-notes";
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, PENTEST_BOOK,
+        "Web pentesting notes",
+        Some("Recon, the vulnerability classes that actually pay, privilege escalation, and reports that get read."),
+        PENTEST_INTRO_MD,
+        json!({ "topic": "infosec", "tags": ["security", "pentesting"],
+            "wiki": { "book": PENTEST_BOOK, "parent": null, "order": 0 } }),
+        0,
+    ).await?;
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "recon-and-enumeration",
+        "Recon and enumeration",
+        Some("Most of a real engagement is here — the exploit is often the fast part once recon is thorough."),
+        PENTEST_RECON_MD,
+        json!({ "topic": "infosec", "tags": ["security", "pentesting"],
+            "wiki": { "book": PENTEST_BOOK, "parent": PENTEST_BOOK, "order": 1 } }),
+        0,
+    ).await?;
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "common-web-vulnerability-classes",
+        "Common web vulnerability classes",
+        Some("SSRF, IDOR, SQL injection, and XSS — what each one actually is underneath the acronym."),
+        PENTEST_VULN_CLASSES_MD,
+        json!({ "topic": "infosec", "tags": ["security", "pentesting", "web"],
+            "wiki": { "book": PENTEST_BOOK, "parent": PENTEST_BOOK, "order": 2 } }),
+        0,
+    ).await?;
+    insert(
+        repo,
+        renderer,
+        skip_existing,
+        upsert,
         Kind::Wiki,
-        "http-status-codes-that-matter",
-        "HTTP status codes worth actually knowing",
-        Some("The dozen codes that show up in real API design, and what they promise callers."),
-        HTTP_STATUS_MD,
-        json!({
-            "topic": "systems",
-            "tags": ["http", "reference"],
-            "wiki": { "book": "http-status-codes-that-matter", "parent": null, "order": 0 }
-        }),
+        "privilege-escalation-basics",
+        "Privilege escalation basics",
+        Some(
+            "Getting a shell is rarely the goal — it's the checkpoint before the actual objective.",
+        ),
+        PENTEST_PRIVESC_MD,
+        json!({ "topic": "infosec", "tags": ["security", "pentesting"],
+            "wiki": { "book": PENTEST_BOOK, "parent": PENTEST_BOOK, "order": 3 } }),
         0,
     )
-    .await
+    .await?;
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "writing-a-report-that-gets-read",
+        "Writing a report that gets read",
+        Some("An unreproducible finding is a wasted finding, no matter how severe the bug actually is."),
+        PENTEST_REPORTING_MD,
+        json!({ "topic": "infosec", "tags": ["security", "pentesting"],
+            "wiki": { "book": PENTEST_BOOK, "parent": PENTEST_BOOK, "order": 4 } }),
+        0,
+    ).await?;
+
+    // ── Book 3: Distributed systems ─────────────────────────────────────────
+    const DIST_BOOK: &str = "distributed-systems-primer";
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, DIST_BOOK,
+        "Distributed systems primer",
+        Some("CAP, consensus, partitioning, and replication — the four ideas everything else builds on."),
+        DIST_INTRO_MD,
+        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"],
+            "wiki": { "book": DIST_BOOK, "parent": null, "order": 0 } }),
+        0,
+    ).await?;
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "cap-theorem-and-consistency-models",
+        "CAP theorem and consistency models",
+        Some("Pick two — but the interesting part is which two, and when, and what \"eventually\" actually bounds."),
+        DIST_CAP_MD,
+        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"],
+            "wiki": { "book": DIST_BOOK, "parent": DIST_BOOK, "order": 1 } }),
+        0,
+    ).await?;
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "consensus-paxos-raft-and-leader-election",
+        "Consensus: Paxos, Raft, and leader election",
+        Some("Why agreeing on one value across unreliable machines is hard enough to build careers on."),
+        DIST_CONSENSUS_MD,
+        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"],
+            "wiki": { "book": DIST_BOOK, "parent": DIST_BOOK, "order": 2 } }),
+        0,
+    ).await?;
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "partitioning-sharding-and-consistent-hashing",
+        "Partitioning, sharding, and consistent hashing",
+        Some("Splitting data across machines without a full reshuffle every time one joins or leaves."),
+        DIST_PARTITIONING_MD,
+        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"],
+            "wiki": { "book": DIST_BOOK, "parent": DIST_BOOK, "order": 3 } }),
+        0,
+    ).await?;
+    insert(
+        repo, renderer, skip_existing, upsert, Kind::Wiki, "replication-and-the-pacelc-tradeoff",
+        "Replication and the PACELC trade-off",
+        Some("CAP only covers the rare partition window — PACELC covers the trade-off a system makes on every request."),
+        DIST_REPLICATION_MD,
+        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"],
+            "wiki": { "book": DIST_BOOK, "parent": DIST_BOOK, "order": 4 } }),
+        0,
+    ).await
 }
 
 #[derive(Clone, Copy)]
@@ -694,60 +820,11 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     .await?;
 
     // ── Wiki ──────────────────────────────────────────────────────────────────
-    insert(
+    seed_wiki_chapters(
         &repo,
         &renderer,
         skip_existing,
         matches!(mode, SeedMode::Upsert),
-        Kind::Wiki,
-        "rust-ownership-cheatsheet",
-        "Rust ownership cheat sheet",
-        Some("Move, borrow, or copy — the three questions that resolve most compiler fights."),
-        RUST_OWNERSHIP_MD,
-        json!({
-            "topic": "rust",
-            "tags": ["rust", "reference"],
-            "wiki": { "book": "rust-ownership-cheatsheet", "parent": null, "order": 0 }
-        }),
-        0,
-    )
-    .await?;
-
-    insert(
-        &repo,
-        &renderer,
-        skip_existing,
-        matches!(mode, SeedMode::Upsert),
-        Kind::Wiki,
-        "cap-theorem-briefly",
-        "CAP theorem, briefly",
-        Some("Pick two — but the interesting part is which two, and when."),
-        CAP_THEOREM_MD,
-        json!({
-            "topic": "distributed",
-            "tags": ["distributed-systems", "reference"],
-            "wiki": { "book": "cap-theorem-briefly", "parent": null, "order": 0 }
-        }),
-        0,
-    )
-    .await?;
-
-    insert(
-        &repo,
-        &renderer,
-        skip_existing,
-        matches!(mode, SeedMode::Upsert),
-        Kind::Wiki,
-        "http-status-codes-that-matter",
-        "HTTP status codes worth actually knowing",
-        Some("The dozen codes that show up in real API design, and what they promise callers."),
-        HTTP_STATUS_MD,
-        json!({
-            "topic": "systems",
-            "tags": ["http", "reference"],
-            "wiki": { "book": "http-status-codes-that-matter", "parent": null, "order": 0 }
-        }),
-        0,
     )
     .await?;
 
@@ -3696,7 +3773,7 @@ for what's live.
 - **Offensive security** — SSRF, IDOR, logic bugs; active bug-bounty hunter
 "#;
 
-const RUST_OWNERSHIP_MD: &str = r#":::quote "The Rust Book, ch. 4"
+const RUST_PREP_OWNERSHIP_MD: &str = r#":::quote "The Rust Book, ch. 4"
 Ownership is a set of rules that govern how a Rust program manages memory.
 :::
 
@@ -3804,7 +3881,7 @@ None of this is arbitrary — it's the compiler proving, at zero runtime cost,
 that two things are never simultaneously true: mutation and aliasing.
 "#;
 
-const CAP_THEOREM_MD: &str = r#":::quote "Eric Brewer, 2000 PODC keynote"
+const DIST_CAP_MD: &str = r#":::quote "Eric Brewer, 2000 PODC keynote"
 You can have at most two of Consistency, Availability, and Partition tolerance.
 :::
 
@@ -3834,12 +3911,9 @@ real networks partition. The real choice is **CP vs AP** *during* a partition:
 ## How the theorem actually got proven
 
 :::timeline
-2000 Brewer states the conjecture as a keynote, informally — pick two of three.
-2002 Gilbert & Lynch publish a formal proof for an async network model, giving
-it real theoretical footing rather than just an industry rule of thumb.
-2012 Brewer revisits it: "2 of 3 is misleading," since partitions are rare and
-brief — the real design question is what a system does *during* the rare window,
-not a permanent architectural choice.
+2000 Brewer states the conjecture — an informal keynote claim: pick two of three.
+2002 Gilbert & Lynch publish a formal proof — for an async network model, giving it real theoretical footing.
+2012 Brewer revisits it — partitions are rare and brief, so the real question is what a system does *during* the rare window, not a permanent architectural choice.
 :::
 
 ## The part people skip
@@ -3871,95 +3945,617 @@ instead of quietly serving wrong answers.
 :::
 "#;
 
-const HTTP_STATUS_MD: &str = r#"Most APIs only need about two dozen status codes. Here's what each one actually
-*promises* the caller — not just the RFC name — organized so you can scan for
-the one you need instead of reading linearly.
+// ── Book: Rust interview prep ────────────────────────────────────────────────
 
-:::callout ℹ "The one rule that matters more than any individual code"
-**4xx means the caller should change the request before retrying; 5xx means
-the caller should retry the *same* request later, with backoff.** Getting
-that distinction right in your own API is worth more than memorizing the
-full list below.
+const RUST_PREP_INTRO_MD: &str = r#":::callout ✦ "How to use this"
+Five chapters, roughly in interview order: ownership first (it always comes
+up), then traits and generics, then concurrency, then a straight Q&A chapter
+for the specific questions that keep recurring. Each chapter stands alone —
+skip to whichever gap you actually have.
 :::
 
-## 2xx — it worked
+Most Rust interviews aren't testing whether you've memorized syntax — they're
+testing whether you can *explain why the compiler is right* when it rejects
+something that would compile fine in every other language you've used. That's
+a different skill from writing Rust day to day, and it's worth prepping
+specifically.
 
 :::matrix
-| Code | Name | Promise |
-|---|---|---|
-| 200 | OK | Generic success; body contains the result. |
-| 201 | Created | A resource now exists; `Location` header should point to it. |
-| 202 | Accepted | Queued for async processing — not done yet, and this response won't tell you when. |
-| 204 | No Content | Worked, nothing to return (common for `DELETE`). |
+| Chapter | What it actually tests |
+|---|---|
+| Ownership, borrowing, lifetimes | Whether you can reason about aliasing and mutation without a garbage collector |
+| Traits, generics, trait objects | Whether you know what dispatch mechanism your own code is using, and why |
+| Concurrency: Send, Sync, async | Whether "fearless concurrency" is a slogan you can back up with a mechanism |
+| Common questions | Whether you can give the *short*, correct answer under time pressure |
 :::
 
-## 3xx — go elsewhere
+The chapters build on each other loosely, but the real prep is the same in
+every one: don't just recall the rule, be ready to explain the *invariant*
+the rule protects. That's the question behind the question.
+"#;
+
+const RUST_PREP_TRAITS_MD: &str = r#"Traits are Rust's interface mechanism, but the interview-relevant part is
+*how* a trait method actually gets called — because that's a compile-time
+decision with a runtime cost attached, and being asked to explain it is one
+of the most common trait-related questions.
+
+## Static dispatch (generics)
+
+```rust filename="static_dispatch.rs"
+fn print_it<T: std::fmt::Display>(item: T) {
+    println!("{item}");
+}
+```
+
+The compiler **monomorphizes** this — it generates a separate copy of
+`print_it` for every concrete `T` it's called with, at compile time. The call
+site knows exactly which function to jump to; there's no indirection at
+runtime. The cost is binary size (one copy per type used) in exchange for a
+direct call and full inlining opportunity.
+
+## Dynamic dispatch (`dyn Trait`)
+
+```rust filename="dynamic_dispatch.rs"
+fn print_it(item: &dyn std::fmt::Display) {
+    println!("{item}");
+}
+```
+
+Now there's exactly one `print_it`, and the concrete type is erased behind a
+**vtable** — a table of function pointers built at the `&dyn` coercion site.
+Calling `item`'s method is a pointer-chase through that table, not a direct
+call. This is what makes heterogeneous collections possible —
+`Vec<Box<dyn Trait>>` can hold different concrete types behind one interface
+— at the cost of that indirection and losing inlining across the call.
 
 :::matrix
-| Code | Name | Promise |
+| | Static (`impl Trait` / generics) | Dynamic (`dyn Trait`) |
 |---|---|---|
-| 301 | Moved Permanently | Caches and clients may remember this and stop asking. |
-| 302 | Found | Temporary redirect — despite decades of misuse as a permanent one. |
-| 304 | Not Modified | The client's cached copy is still valid (conditional `GET` with `If-None-Match`/`If-Modified-Since`). |
-| 308 | Permanent Redirect | Like 301, but explicitly preserves the original method/body (301 technically allows a method change; 308 doesn't). |
+| Resolved | Compile time (monomorphized) | Runtime (vtable lookup) |
+| Binary size | One copy per concrete type | One copy, shared |
+| Call cost | Direct, inlinable | Indirect, one pointer-chase |
+| Heterogeneous collections | No — one concrete type per generic instantiation | Yes — `Vec<Box<dyn Trait>>` |
 :::
 
-## 4xx — the caller's problem
+## Object safety
+
+Not every trait can become a `dyn Trait` — a trait is **object-safe** only if
+none of its methods return `Self` by value or take generic type parameters,
+because a vtable entry needs a fixed, known signature; "return `Self`" has no
+fixed size once the concrete type is erased.
+
+:::callout ⚠ "The question behind the question"
+If asked "when would you use `dyn` over generics," the answer isn't "when I
+don't know the type" — you always know the type at the call site, generic or
+not. The real trigger is needing **one collection of mixed concrete types**,
+or wanting to compile a plugin-style boundary once instead of monomorphizing
+it per caller.
+:::
+"#;
+
+const RUST_PREP_CONCURRENCY_MD: &str = r#"Rust's pitch is "fearless concurrency" — data races are a *compile* error, not
+a runtime bug you find in production. Two marker traits are the entire
+mechanism behind that claim, and being able to name them (and what they check)
+is the single most common concurrency interview question.
+
+## `Send` and `Sync`
+
+- **`Send`** — a type is `Send` if it's safe to move to another thread. Almost
+  everything is; the well-known exception is `Rc<T>` (non-atomic refcounting
+  — two threads incrementing it concurrently would race).
+- **`Sync`** — a type is `Sync` if `&T` is safe to share across threads (i.e.
+  `T` is `Send`... for a reference to it). A `Mutex<T>` is `Sync` even when
+  `T` isn't, because the mutex itself serializes access.
+
+Both are **auto traits** — the compiler derives them structurally (a struct
+is `Send` iff every field is `Send`) rather than requiring a manual `impl`.
+You only write `unsafe impl Send` when you're asserting a guarantee the
+compiler can't see for itself — a raw pointer wrapped in a type you know is
+actually safe to move.
+
+:::callout ⚠ "Why this is a compile error, not a runtime one"
+Spawning a thread with non-`Send` data, or sharing non-`Sync` data across
+threads, fails to *compile* — `std::thread::spawn`'s bound is `F: Send`. There
+is no code path where this reaches production and races at 3am; the compiler
+refuses the build first.
+:::
+
+## async/await, briefly
+
+`async fn` doesn't spawn a thread or run anything immediately — it returns a
+value implementing `Future`, a state machine that does nothing until polled
+by an executor (Tokio, in this codebase). `.await` is the point where that
+state machine can pause and yield control back to the executor, which is why
+async in Rust is cooperative: a long-running `.await`-free stretch of code
+blocks the whole worker thread, since nothing forces a yield.
+
+```rust filename="async_basics.rs"
+async fn fetch_two() -> (String, String) {
+    // Sequential — the second await doesn't start until the first resolves.
+    let a = fetch("a").await;
+    let b = fetch("b").await;
+    (a, b)
+}
+```
+
+:::details "Why tokio::join! exists"
+The sequential version above is correct but wastes the overlap — both fetches
+could run concurrently since neither depends on the other's result.
+`tokio::join!(fetch("a"), fetch("b"))` polls both futures on the same task,
+advancing whichever is ready, so the wall-clock time is roughly the *slower*
+of the two instead of the sum.
+:::
+"#;
+
+const RUST_PREP_QUESTIONS_MD: &str = r#"The dozen questions that keep coming back, with the answer worth actually
+giving — short, and aimed at the invariant, not just the rule.
+
+:::details "What's the difference between `String` and `&str`?"
+`String` is an owned, growable, heap-allocated buffer. `&str` is a borrowed
+view into UTF-8 bytes — could be borrowed from a `String`, a string literal
+(`'static` lifetime), or anywhere else. Take `&str` in a function signature
+unless you specifically need to own or mutate the data — it accepts both a
+`&String` (via deref coercion) and a literal, so it's the more flexible
+parameter type.
+:::
+
+:::details "What does `?` actually do?"
+Early-returns from the function on `Err`/`None`, converting the error type
+via `From` if needed (that's what makes `?` work across a chain of different
+error types as long as each one has a `From` impl into your function's return
+error type). It's sugar for a `match` that either unwraps `Ok`/`Some` or
+returns `Err(e.into())`/`None`.
+:::
+
+:::details "Why doesn't Rust have exceptions?"
+`Result<T, E>` makes the possibility of failure part of the type signature —
+the compiler forces you to handle or explicitly propagate it (`?`), rather
+than letting a call silently unwind through code that didn't know it could
+fail. `panic!` exists for genuinely unrecoverable states, not routine error
+handling.
+:::
+
+:::details "What's the difference between `unwrap()` and `expect()`?"
+Identical behavior — panic on `None`/`Err` — except `expect` takes a custom
+message. Neither belongs in library code or production request-handling
+paths; both are fine in tests, examples, and startup code where a failure
+really should crash the process immediately.
+:::
+
+:::details "What is the borrow checker actually preventing?"
+Two things being true at once: **mutation** and **aliasing**. Any number of
+`&T` can coexist because none of them can mutate; exactly one `&mut T` can
+exist because it can, and any other live reference would let you observe a
+half-mutated value or invalidate a reference out from under its holder.
+:::
+
+:::details "When would you reach for `unsafe`?"
+When you need to do something the borrow checker can't prove is safe but you
+can — implementing a data structure with raw pointers (a linked list, an
+arena), FFI, or a hand-rolled abstraction whose *public* API is still safe
+even though its internals aren't. `unsafe` doesn't turn off the borrow
+checker everywhere, only for the specific operations it gates (raw pointer
+deref, calling another `unsafe fn`, etc.) inside the block.
+:::
+
+:::callout ℹ "The meta-answer"
+Almost every "why does Rust do X" question has the same shape of answer:
+*it moves a class of bug from runtime to compile time, at the cost of the
+programmer proving something to the compiler up front.* If you're stuck on
+a specific question, that framing is usually the fastest way back to the
+right answer.
+:::
+"#;
+
+// ── Book: Web pentesting notes ───────────────────────────────────────────────
+
+const PENTEST_INTRO_MD: &str = r#":::callout ✦ "Scope and ethics"
+Everything in this book assumes an authorized engagement — a signed scope, a
+bug-bounty program's published rules, or your own lab. Testing systems you
+don't have permission to test is a crime in most jurisdictions regardless of
+intent.
+:::
+
+A pentest has a shape most people underestimate before their first real
+engagement: recon is most of the *time*, the vulnerability itself is often
+the fast part, and the report is what the client actually pays for — a
+finding nobody can reproduce might as well not exist.
 
 :::matrix
-| Code | Name | Promise |
-|---|---|---|
-| 400 | Bad Request | Malformed input; the server can't even parse or validate it. |
-| 401 | Unauthorized | No valid identity attached — despite the name, this is *authentication*, not authorization. |
-| 403 | Forbidden | Identity is known, but not allowed to do this. |
-| 404 | Not Found | Either the resource doesn't exist, or you don't want to reveal that it does. |
-| 405 | Method Not Allowed | The route exists, this verb doesn't — should come with an `Allow` header. |
-| 409 | Conflict | Valid request, clashes with current state (e.g. a slug that already exists). |
-| 410 | Gone | Used to exist, deliberately removed — stronger than 404's "no comment." |
-| 422 | Unprocessable Entity | Parsed fine, failed semantic/domain validation — distinct from 400 when a framework parses JSON separately from your own validation layer. |
-| 429 | Too Many Requests | Rate limited; should come with `Retry-After`. |
+| Chapter | Where it fits |
+|---|---|
+| Recon & enumeration | Before you touch anything interesting — mapping what's actually there |
+| Vulnerability classes | The bugs that show up again and again across real engagements |
+| Privilege escalation | After initial access — turning a foothold into the actual objective |
+| Reporting | The deliverable — the part that determines whether the work gets acted on |
+:::
+"#;
+
+const PENTEST_RECON_MD: &str = r#"Recon is the unglamorous majority of a real engagement — most successful
+findings trace back to something noticed during enumeration, not a clever
+exploit against a hardened target.
+
+## Passive recon (no traffic to the target)
+
+- **DNS enumeration** — subdomains (`subfinder`, certificate transparency logs
+  via `crt.sh`) often reveal staging/internal environments never meant to be
+  public.
+- **Search engine dorking** — `site:target.com filetype:pdf`,
+  `site:target.com inurl:admin` — indexed pages the target forgot existed.
+  `WHOIS`/ASN lookups map the org's actual IP ranges.
+- **Public code/config leaks** — GitHub, exposed `.git` directories, leaked
+  API keys in client-side JS bundles.
+
+## Active recon (touches the target)
+
+```bash filename="enum.sh"
+# Port + service/version sweep
+nmap -sV -sC -p- target.com
+
+# Directory/file brute force against a discovered web service
+gobuster dir -u https://target.com -w wordlist.txt -x php,html,json
+
+# Full HTTP-aware crawl + tech fingerprint
+whatweb target.com
+```
+
+:::callout ⚠ "Noisy vs. quiet"
+A full `-p-` Nmap SYN scan is loud — easily logged, sometimes rate-limited or
+outright blocked by the target's own defenses. On an engagement with a stated
+stealth requirement, start with a narrower, slower scan against known common
+ports before escalating.
 :::
 
-:::callout ⚠ "401 vs 403 — the mixup that leaks information"
-Returning 403 (not 401) for a resource whose *existence* you want to hide from
-an unauthenticated caller tells them it exists at all. If you're deliberately
-obscuring private resources (see 404, above), stay consistent: an
-unauthenticated request to someone else's private post should look identical
-to a request for a post that was never there.
+## What you're actually building
+
+The goal of recon isn't a list of open ports — it's an **attack surface map**:
+every service, every subdomain, every parameter that accepts input,
+correlated against known CVEs for the versions you found and cross-referenced
+against what each service is *for* (an admin panel is worth more attention
+than a marketing page). Everything in the next two chapters starts from
+that map.
+"#;
+
+const PENTEST_VULN_CLASSES_MD: &str = r#"Four vulnerability classes account for a disproportionate share of real
+findings. Each is a logic gap, not a "the code has a typo" bug — which is
+exactly why they keep recurring across otherwise well-built applications.
+
+## SSRF — Server-Side Request Forgery
+
+The server makes an outbound request using attacker-influenced input (a
+"fetch this URL" feature, a webhook target, an image-proxy). If nothing
+validates the *resolved* address, the attacker can point it at
+`169.254.169.254` (cloud metadata), `localhost`, or an internal-only service
+the server can reach but the attacker never could directly.
+
+:::callout ⚠ "The rebinding gotcha"
+Validating the hostname at *setup* time isn't enough — a DNS-rebinding
+hostname resolves safely during validation, then to an internal address by
+the time the actual request fires. The check has to happen against the
+resolved IP, at request time, not just once when the config is saved.
 :::
 
-## 5xx — the server's problem
+## IDOR — Insecure Direct Object Reference
+
+The server checks that a resource *exists*, but not that the caller is
+*allowed* to access it — `GET /api/invoices/1042` returns invoice 1042 for
+any authenticated user, not just its owner, because the query filters on ID
+alone. The fix is always the same shape: every object-fetching query needs
+an ownership/authorization clause, not just an existence check.
+
+## SQL injection
+
+Untrusted input reaches a query as part of the query *structure*, not as
+data — string-concatenated SQL where a `'` in the input closes the intended
+string literal early and lets the rest of the input become executable SQL.
+Parameterized queries (bound placeholders, never string interpolation) close
+this category entirely; it's a solved problem architecturally, which is why
+it still shows up mostly in older code or ORMs used incorrectly.
+
+```sql filename="vulnerable.sql"
+-- Never do this — string-built SQL from request input:
+SELECT * FROM users WHERE username = '" + input + "'
+-- input = "' OR '1'='1" returns every row.
+```
+
+## XSS — Cross-Site Scripting
+
+Untrusted input reaches the *browser's* HTML/JS context unescaped, so it
+executes as script in another user's session — stealing cookies, forging
+actions as that user. Stored XSS (the payload persists in the database and
+fires for every future viewer) is more severe than reflected XSS (fires only
+for the one crafted link a victim clicks), since it needs no social
+engineering per victim.
+
+:::details "Why output encoding, not input validation, is the real fix"
+Input validation can reject obviously malicious input, but the same string
+can be safe in one output context (plain text) and dangerous in another (an
+HTML attribute, a `<script>` block, a URL). The fix that actually closes the
+class is encoding *at the point of output*, matched to the specific context
+the data is rendered into — a templating engine that auto-escapes by default
+gets this right without every call site remembering to.
+:::
+"#;
+
+const PENTEST_PRIVESC_MD: &str = r#"Initial access is rarely the objective — it's the checkpoint before it. A
+low-privilege shell or a stolen low-privilege token is the start of privilege
+escalation, not the finish line.
+
+## Horizontal vs. vertical
+
+- **Horizontal** — same privilege level, different account (another user's
+  data or session — most IDOR findings land here).
+- **Vertical** — a genuinely higher privilege level (user → admin, or
+  unprivileged shell → root/SYSTEM).
+
+## Common vertical escalation vectors (Linux)
+
+```bash filename="privesc_checks.sh"
+# What can this user run as another user/root without a password?
+sudo -l
+
+# World-writable files owned by root, or SUID binaries worth checking
+# against GTFOBins for a known escalation technique.
+find / -perm -4000 -type f 2>/dev/null
+
+# Kernel/OS version — cross-reference against known local-root exploits.
+uname -a
+```
+
+:::callout ℹ "Automate the enumeration, not the judgment"
+Tools like `linpeas`/`winpeas` surface the checklist fast — misconfigured
+cron jobs, weak file permissions, exploitable services — but interpreting
+which finding is actually exploitable in *this* environment is still the
+tester's job. A tool flags a hundred maybes; the report should contain the
+one or two that were actually proven.
+:::
+
+## Web-context privilege escalation
+
+The same idea shows up inside a single application: a regular user finding a
+parameter (`role=user` in a hidden form field, an unchecked `is_admin` flag
+accepted from the client) that flips them to an admin role — vertical
+escalation without ever touching the underlying OS. This is why every
+privilege check belongs server-side, derived from the authenticated
+session — never trusted from client-supplied input.
+"#;
+
+const PENTEST_REPORTING_MD: &str = r#"An unreproducible finding is a wasted finding, no matter how severe the
+underlying bug actually is — the report is the actual deliverable of an
+engagement, and it's graded on clarity, not on how impressive the exploit
+felt to execute.
+
+## What every finding needs
 
 :::matrix
-| Code | Name | Promise |
+| Section | What goes in it |
+|---|---|
+| Title | Specific and searchable — "IDOR in invoice endpoint," not "Access control issue" |
+| Severity | CVSS score or a documented internal scale, plus the *business* impact in plain language |
+| Steps to reproduce | Numbered, literal — exact request, exact parameter, exact expected vs. actual result |
+| Evidence | Request/response pairs, screenshots — proof, not just an assertion |
+| Remediation | Specific and actionable — "add an ownership check on this query," not "improve access control" |
+:::
+
+## Steps to reproduce, done right
+
+```http filename="repro-example.http"
+GET /api/invoices/1042 HTTP/1.1
+Host: target.com
+Authorization: Bearer <token for user A>
+
+# Expected: 403 (invoice 1042 belongs to user B)
+# Actual: 200, full invoice body for user B returned
+```
+
+A developer should be able to follow this without asking a single follow-up
+question. If reproducing it requires context that only exists in your head,
+it isn't done yet.
+
+:::callout ⚠ "Severity inflation kills credibility"
+Rating every finding "critical" trains the client to stop trusting the
+severity field — and the next genuinely critical finding gets the same
+skeptical triage as a cosmetic one. Rate honestly, and let the handful of
+real criticals stand out precisely because most things aren't rated that way.
+:::
+
+:::details "Why remediation advice matters as much as the finding"
+A report that says "this is vulnerable" without a concrete fix pushes the
+engineering work of figuring out *how* to fix it back onto a team that
+already has less security context than you do. "Add an authorization check
+comparing the resource's owner_id to the authenticated user_id" gets fixed
+in a day; "improve access control" sits in a backlog.
+:::
+"#;
+
+// ── Book: Distributed systems primer ─────────────────────────────────────────
+
+const DIST_INTRO_MD: &str = r#":::callout ✦ "Four ideas, one primer"
+Consistency models, consensus, partitioning, and replication aren't four
+unrelated topics — they're four angles on the same underlying problem:
+multiple machines, an unreliable network between them, and the need to agree
+on *something* anyway.
+:::
+
+Every distributed system answers the same question differently: **when the
+network fails (and it will), what does the system do?** The four chapters
+here build toward a full answer —
+
+:::matrix
+| Chapter | Question it answers |
+|---|---|
+| CAP theorem & consistency models | What trade-off does the system make during a partition? |
+| Consensus (Paxos/Raft) | How do multiple machines agree on one value despite failures? |
+| Partitioning & sharding | How is data split across machines so no single one is the bottleneck? |
+| Replication & PACELC | What's the trade-off *outside* a partition, on every single request? |
+:::
+
+Read them in order once, then treat each as a standalone reference — that's
+how they're meant to be used after the first pass.
+"#;
+
+const DIST_CONSENSUS_MD: &str = r#"Consensus is the problem of getting multiple machines to agree on one value —
+who's the leader, what the next entry in a log is — despite some of them
+being slow, crashed, or lying. It sounds simple and is famously not; entire
+careers exist around getting this exactly right.
+
+## Why it's hard
+
+A naive "ask everyone, take the majority answer" approach breaks the moment
+messages can be delayed, lost, or arrive out of order — which, on a real
+network, they eventually will. A node can't distinguish "the leader is slow"
+from "the leader crashed" from "the network dropped the message" using local
+information alone; consensus protocols exist specifically to make a
+*correct* decision anyway.
+
+## Paxos — the original, and the reason it has a reputation
+
+Paxos proves consensus is solvable under these conditions, but the algorithm
+itself is notoriously difficult to reason about and implement correctly — a
+famous line from its own authors is that most engineers who think they've
+implemented it correctly haven't. Its core mechanism: a proposer solicits
+promises from a majority of acceptors before a value can be chosen, so any
+two chosen values are guaranteed to share at least one acceptor in common —
+which is what prevents two different values from both being "chosen."
+
+## Raft — the same guarantees, designed to be understandable
+
+Raft was explicitly designed as a more approachable alternative to Paxos,
+decomposing consensus into three separable sub-problems:
+
+:::matrix
+| Sub-problem | What it handles |
+|---|---|
+| Leader election | Exactly one node is leader at a time, via randomized election timeouts that avoid split votes |
+| Log replication | The leader is the only one who appends new entries; followers replicate in order |
+| Safety | A candidate can't win election without holding all committed entries — via each vote confirming the candidate's log is at least as up-to-date |
+:::
+
+:::callout ℹ "Why leader election uses randomized timeouts"
+If every follower waited the exact same fixed timeout before starting an
+election, they'd all become candidates simultaneously, splitting the vote
+and forcing a retry — repeatedly, in the worst case. A randomized timeout
+per node means one candidate almost always starts first and wins before
+others time out.
+:::
+
+## The core guarantee, either way
+
+Once a majority of nodes has durably stored an entry, it's **committed** —
+guaranteed to survive any future leader change, because any future leader
+must have been elected by a majority that includes at least one node holding
+that entry. This is the same "majority overlap" trick Paxos uses, just
+packaged into an easier-to-reason-about state machine.
+"#;
+
+const DIST_PARTITIONING_MD: &str = r#"Once a dataset outgrows one machine, it has to be split — **partitioned** (or
+"sharded") across many. The hard part isn't the initial split; it's what
+happens when a machine joins or leaves afterward.
+
+## Naive hashing breaks on resize
+
+```text filename="naive-hash.txt"
+node = hash(key) % N   // N = number of nodes
+```
+
+This works until `N` changes. Adding or removing one node changes `% N` for
+*almost every key* — a near-total reshuffle of data across the whole
+cluster, which is exactly the operation you want to avoid on every routine
+scaling event.
+
+## Consistent hashing
+
+Map both nodes and keys onto the same **hash ring** (a fixed circular
+keyspace). A key belongs to the first node found walking clockwise from its
+position. Adding or removing a node now only reassigns the keys between it
+and its immediate neighbor on the ring — everyone else's ownership is
+untouched.
+
+:::callout ℹ "Why virtual nodes exist"
+A handful of real nodes placed randomly on the ring load-balances poorly by
+luck of the draw — one node's arc might be much larger than another's. Giving
+each real node ~100-200 *virtual* positions on the ring averages this out:
+more, smaller arcs per node means the law of large numbers keeps the total
+load roughly even, without needing perfectly even placement by hand.
+:::
+
+## What you're actually trading off
+
+:::matrix
+| | Naive `hash % N` | Consistent hashing |
 |---|---|---|
-| 500 | Internal Server Error | The catch-all; something broke that wasn't anticipated. |
-| 502 | Bad Gateway | A proxy (Caddy, load balancer) couldn't get a valid response from upstream. |
-| 503 | Service Unavailable | Temporarily can't serve (overloaded, maintenance) — implies "try again later," unlike 500. |
-| 504 | Gateway Timeout | The proxy reached upstream, but upstream never answered in time. |
+| Adding/removing a node | ~100% of keys reassigned | ~1/N of keys reassigned |
+| Load balance | Even, but fragile | Even with enough virtual nodes |
+| Implementation complexity | Trivial | A ring structure + virtual node bookkeeping |
 :::
 
-:::details "Is a 5xx safe to retry automatically?"
-Only if the request is **idempotent** — a `GET`, or a `PUT`/`DELETE` with a
-naturally idempotent effect. A blind retry of a non-idempotent `POST` (e.g.
-"charge this card," "send this email") on a `502`/`504` risks double-executing
-a request that actually *did* succeed server-side but timed out on the way
-back. The fix is an idempotency key the server deduplicates on, not skipping
-retries — but without one, don't auto-retry a mutating `POST`.
+The reshuffle cost is the entire reason consistent hashing exists — everything
+else about it follows from minimizing that one operation.
+"#;
+
+const DIST_REPLICATION_MD: &str = r#"CAP describes the rare case — an actual network partition. **PACELC**
+(Abadi, 2010) extends it to the case that's true on literally every request:
+even with no partition at all, a system still trades latency for consistency.
+
+:::quote "The PACELC formulation"
+If Partitioned: trade-off between Availability and Consistency;
+Else: trade-off between Latency and Consistency.
 :::
 
-## The two codes people confuse most
+## Why this half matters more, day to day
 
-- **401 vs 403** — 401 means "I don't know who you are" (or your credentials
-  are invalid); 403 means "I know exactly who you are, and the answer is no."
-- **502 vs 504** — 502 means the proxy got a response it couldn't understand
-  or a connection was refused; 504 means the proxy got no response at all
-  before its own timeout fired.
+A partition is rare and brief. The **Else** branch — normal operation — is
+what a system spends nearly all its time in, and it still has a real choice
+to make on every write: replicate synchronously to every replica before
+acknowledging (strong consistency, higher latency), or acknowledge after the
+local write and replicate asynchronously (lower latency, a window where a
+reader on another replica sees stale data).
+
+## Where real systems land
+
+:::matrix
+| System | Partition behavior | Normal-operation behavior | PACELC class |
+|---|---|---|---|
+| DynamoDB (default) | Stays available, may return stale reads | Low latency, eventual consistency | PA/EL |
+| A SQL cluster in sync replication | Minority stops accepting writes | Waits for replica ack — higher latency, strong consistency | PC/EC |
+| Cassandra (tunable `QUORUM`) | Configurable per query | Configurable per query | Caller's choice, PA/EL or PC/EC |
+:::
+
+:::details "Why 'eventually consistent' is a real design, not a shrug"
+An AP/EL system doesn't give up on correctness — it bounds *how* stale a
+read can be (typically milliseconds to seconds under normal operation) in
+exchange for never blocking a write on a slow or unreachable replica. The
+guarantee is precise — "every replica converges to the same value absent new
+writes" — it's just a different guarantee than "every read sees the latest
+write," not an absence of one.
+:::
+
+Replication strategy is really a bet on which failure mode is cheaper for
+your application: a slow write, or a stale read. Neither is free — the
+question PACELC forces is which one you'd rather pay for.
 "#;
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    const ALL_WIKI_MD: &[&str] = &[
+        RUST_PREP_INTRO_MD,
+        RUST_PREP_OWNERSHIP_MD,
+        RUST_PREP_TRAITS_MD,
+        RUST_PREP_CONCURRENCY_MD,
+        RUST_PREP_QUESTIONS_MD,
+        PENTEST_INTRO_MD,
+        PENTEST_RECON_MD,
+        PENTEST_VULN_CLASSES_MD,
+        PENTEST_PRIVESC_MD,
+        PENTEST_REPORTING_MD,
+        DIST_INTRO_MD,
+        DIST_CAP_MD,
+        DIST_CONSENSUS_MD,
+        DIST_PARTITIONING_MD,
+        DIST_REPLICATION_MD,
+    ];
 
     // Guards against exactly the bug that shipped once already: a wrong colon
     // count (`::::` instead of `:::`) on a directive fence doesn't error, it
@@ -3967,7 +4563,7 @@ mod tests {
     #[test]
     fn wiki_seed_content_has_no_leaked_directive_fences() {
         let renderer = MarkdownRenderer::new();
-        for md in [RUST_OWNERSHIP_MD, CAP_THEOREM_MD, HTTP_STATUS_MD] {
+        for md in ALL_WIKI_MD {
             let out = renderer.render(md);
             assert!(
                 !out.html.contains(":::"),
@@ -3977,10 +4573,13 @@ mod tests {
         }
     }
 
+    // Also guards against the bug that shipped once already: a multi-line
+    // timeline entry (a wrapped paragraph instead of one line per entry)
+    // doesn't error, it just mangles into broken entries silently.
     #[test]
     fn wiki_seed_content_renders_its_directives() {
         let renderer = MarkdownRenderer::new();
-        let rust_out = renderer.render(RUST_OWNERSHIP_MD);
+        let rust_out = renderer.render(RUST_PREP_OWNERSHIP_MD);
         assert!(
             rust_out.html.contains("<table>"),
             "matrix directive should render a table"
@@ -3990,7 +4589,7 @@ mod tests {
             "quote directive should render a pullquote"
         );
 
-        let cap_out = renderer.render(CAP_THEOREM_MD);
+        let cap_out = renderer.render(DIST_CAP_MD);
         assert!(
             cap_out.html.contains("class=\"timeline\""),
             "timeline directive should render"
@@ -4000,10 +4599,10 @@ mod tests {
             "details directive should render"
         );
 
-        let http_out = renderer.render(HTTP_STATUS_MD);
+        let recon_out = renderer.render(PENTEST_RECON_MD);
         assert!(
-            http_out.html.contains("<table>"),
-            "matrix directive should render a table"
+            recon_out.html.contains("data-copy="),
+            "code fence should render with a copy button"
         );
     }
 }

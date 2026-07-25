@@ -6,6 +6,20 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Wiki restructured into 3 real multi-chapter books
+
+Replaced the earlier 3 single-page wiki entries with 3 proper books — Rust
+interview prep, web pentesting notes, and a distributed systems primer — each
+with a root landing chapter (`slug === book`, per `app/wiki/[book]/page.tsx`'s
+own comment) plus 4 ordered child chapters (`metadata.wiki.parent`/`order`),
+15 documents total. Extracted the insert logic into a shared
+`seed_wiki_chapters` helper so `seed_wiki` (standalone `--wiki`) and
+`run_seed`'s Wiki section (`--content`/default) share one definition instead
+of two duplicated, driftable copies. Also fixed a second content bug found
+while writing this: a timeline directive's entries wrapped across multiple
+lines, but the renderer treats one line as one entry — the continuation lines
+were silently mangled into broken extra entries instead of erroring.
+
 ## 2026-07-25 — Fix: seeded wiki pages had no `wiki.book`, so they were published but invisible
 
 The 3 wiki seed entries (added earlier today) got generic `{topic, tags}`
