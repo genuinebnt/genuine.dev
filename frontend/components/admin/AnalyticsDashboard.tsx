@@ -259,7 +259,8 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
     return (<><div className="ts-page-title">Analytics</div><div className="dd-loading">Loading dashboard…</div></>);
   }
 
-  const currentTab: GridTab | null = tab === "logs" ? null : (tab as GridTab);
+  // Only "overview"/"content" use the draggable widget grid; "logs"/"system" don't.
+  const currentTab: GridTab | null = tab === "overview" || tab === "content" ? tab : null;
   const available = CATALOG.filter(
     (id) => currentTab && WMETA[id].tab === currentTab && !layouts[currentTab].some((it) => it.i === id),
   );
