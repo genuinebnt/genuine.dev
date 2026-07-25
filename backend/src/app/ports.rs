@@ -430,6 +430,8 @@ pub struct LogRow {
 pub trait AnalyticsRepository {
     /// Record a first-party page view (from the frontend beacon). No IP is stored;
     /// `visitor_hash` is a non-identifying daily bucket for new-vs-returning.
+    /// `country` is the ISO 3166-1 alpha-2 code Cloudflare resolves at the edge
+    /// (`CF-IPCountry`) — no separate geolocation lookup needed.
     #[allow(clippy::too_many_arguments)]
     async fn insert_page_view(
         &self,
@@ -439,6 +441,7 @@ pub trait AnalyticsRepository {
         device: &str,
         visitor_hash: &str,
         read_ms: Option<i32>,
+        country: Option<&str>,
     ) -> Result<(), AppError>;
     async fn request_metrics(
         &self,
