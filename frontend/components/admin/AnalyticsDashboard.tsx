@@ -629,7 +629,7 @@ function SystemTab({ data }: { data: SystemMetricsResponse | null }) {
         </div>
         <div className="dd-w">
           <div className="dd-w-head"><span className="dd-w-title">DISK USAGE BY MOUNT</span></div>
-          <div style={{ paddingTop: 6 }}>
+          <div className="dd-disk-list" style={{ paddingTop: 6 }}>
             {current.disks.map((d) => {
               const pct = diskPctOf(d);
               return (

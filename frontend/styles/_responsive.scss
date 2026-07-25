@@ -319,6 +319,10 @@
 .dd-top-bar-fill { height: 100%; background: var(--blue); border-radius: 100px; }
 .dd-top-val { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 44px; text-align: right; flex-shrink: 0; }
 
+// Disk mount values ("30.9 GB / 37.2 GB") are longer than the 44px column
+// other .dd-top-val users need, so give this list its own wider, unwrapped one.
+.dd-disk-list .dd-top-val { width: auto; white-space: nowrap; }
+
 .dd-heatmap-wrap { width: 100%; }
 // The grid shades but never states; the summary answers "when is it busy?" directly.
 .dd-heat-summary { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-bottom: 10px; }
