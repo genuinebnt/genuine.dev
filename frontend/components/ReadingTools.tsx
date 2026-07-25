@@ -285,7 +285,7 @@ export function ReadingTools({ slug }: { slug: string }) {
 
       {typographyOpen && (
         <div className="rd-typography-panel" role="menu" aria-label="Reading settings">
-          <div className="rd-typ-row">
+          <div className="rd-typ-row rd-typ-row--width">
             <span className="rd-typ-label">Width</span>
             <div className="rd-typ-opts">
               {WIDTHS.map((w) => (
@@ -295,7 +295,7 @@ export function ReadingTools({ slug }: { slug: string }) {
                   className={`rd-typ-opt${prefs.proseWidth === w.id ? " active" : ""}`}
                   role="menuitemradio"
                   aria-checked={prefs.proseWidth === w.id}
-                  title={`${w.label} width`}
+                  title={`${w.label} width — has no visible effect below ~720px wide, since narrow and wide both collapse to full width there`}
                   onClick={() => writeReadingPrefs({ proseWidth: w.id })}
                 >
                   {w.glyph}

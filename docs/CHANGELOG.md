@@ -6,6 +6,31 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Mobile: list-view tables no longer force horizontal scroll; reading width grayed out where it's inert
+
+- `.post-table` (articles/projects/series list view) has a `min-width: 640px`
+  shared with the admin table — deliberate there, but forces a phone-width
+  viewport into horizontal scroll on the public site. Since the default view
+  just changed to grid, this had gone unnoticed until list view was tested
+  directly on mobile. Added a mobile override (`min-width: 0`, widened title
+  column, meta wraps instead of `nowrap`) — the compound selector had to match
+  the desktop per-variant rules' specificity, or it would've silently lost
+  regardless of source order.
+- Reading width (narrow/standard/wide) is genuinely inert below ~720px — both
+  non-standard options collapse to 100% width there (`_tokens.scss`'s
+  `min(720px, 100%)`/`min(860px, 100%)` tokens). Grayed out + `pointer-events:
+  none` on mobile rather than hidden, so the control isn't lost when the
+  viewport widens again.
+- Admin's own content table (`app/admin/page.tsx`, `.post-table` with no
+  `--public` modifier) has 7 columns and none of the public table's
+  `table-layout: fixed` treatment, so dropping `min-width` alone wouldn't have
+  helped — combined natural column width still exceeds a phone viewport. Hides
+  topic/kind/date columns on mobile via `nth-child` (checkbox, title, status,
+  actions carry the actual workflow); `WikiBookList.tsx` already used the
+  `--series` variant so it was covered by the public fix already, and the
+  settings pages' `.ts-ov-table` was never affected (`width: 100%`, no
+  `min-width`).
+
 ## 2026-07-25 — Recurring bug pattern: scroll escaping to the page, found in ~10 places
 
 Root-caused via a screen recording: hovering the editor's `.render-diags`

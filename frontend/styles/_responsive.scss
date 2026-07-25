@@ -58,8 +58,59 @@
   .post-row { flex-direction: column; gap: 6px; }
   .post-row .date { width: auto; padding-top: 0; }
 
+  // List-view tables (articles/projects/series) — `.post-table`'s 640px min-width
+  // (`_admin.scss`, shared with the admin table) is deliberate there but forces a
+  // phone-width viewport into horizontal scroll here. `table-layout: fixed` with
+  // percentage columns (`_content-lists.scss`) already makes it *able* to shrink;
+  // it just needed permission to. Title still gets the most room, meta wraps to a
+  // second line instead of being squeezed unreadably thin.
+  // Column widths must match the compound-class specificity of the per-variant
+  // desktop rules (`.post-table--public.post-table--articles .col-title`, etc.)
+  // — a plain `.post-table--public .col-title` here would silently lose to them
+  // regardless of source order, since specificity is compared before it.
+  .post-table--public {
+    min-width: 0;
+    &.post-table--articles .col-title,
+    &.post-table--projects .col-title,
+    &.post-table--series .col-title {
+      width: 62%;
+    }
+    &.post-table--articles .col-meta,
+    &.post-table--projects .col-meta,
+    &.post-table--series .col-meta {
+      width: 19%;
+      white-space: normal;
+    }
+  }
+
+  // Admin's own content table (`app/admin/page.tsx`) has 7 columns and none of
+  // the public table's `table-layout: fixed` treatment, so dropping min-width
+  // alone wouldn't help — the columns' combined natural content width still
+  // exceeds a phone viewport. Dropping topic/kind/date (checkbox, title, status,
+  // actions carry the actual workflow) gets it close enough to fit without them;
+  // `:not(.post-table--public)` keeps this from touching the public variant,
+  // whose columns are a different, unrelated shape.
+  .post-table:not(.post-table--public) {
+    min-width: 0;
+    th:nth-child(3), td:nth-child(3),
+    th:nth-child(4), td:nth-child(4),
+    th:nth-child(6), td:nth-child(6) {
+      display: none;
+    }
+  }
+
   .hpr-content { flex-direction: column; align-items: flex-start; gap: 10px; }
   .hpr-link { white-space: normal; }
+
+  // Reading width (narrow/standard/wide) is genuinely inert below this breakpoint —
+  // narrow's and wide's own caps (`min(720px, 100%)` / `min(860px, 100%)`, `_tokens.scss`)
+  // both resolve to 100% on a phone-width viewport, so every option renders identically.
+  // Grayed out + inert rather than hidden, so switching back to a wider viewport doesn't
+  // require rediscovering where the control went.
+  .rd-typ-row--width .rd-typ-opt {
+    opacity: 0.35;
+    pointer-events: none;
+  }
 
   .art-prevnext { flex-direction: column; }
   .prevnext { grid-template-columns: 1fr; }
