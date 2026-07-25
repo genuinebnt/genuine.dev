@@ -107,12 +107,9 @@ fn build_anthropic_agent(
     })
 }
 
-/// Re-validates the *resolved* address of an OpenAI-compatible `base_url` at request
-/// time. `AiSettings::validate` only checks the literal host string when settings are
-/// saved, which can't catch DNS rebinding — a hostname that resolves safely at save
-/// time but to an internal address later. Re-resolving on every request narrows that
-/// gap down to the brief window between this resolve and the client's own connect,
-/// instead of leaving a single save-time check as the only defense indefinitely.
+/// Re-validates the *resolved* address of `base_url` on every request, since
+/// `AiSettings::validate` only checks the literal host at save time and can't
+/// catch DNS rebinding.
 async fn validate_resolved_base_url(raw: &str) -> Result<(), AppError> {
     let url = Url::parse(raw).map_err(|_| AppError::Ai("base_url is not a valid URL".into()))?;
     let host = url

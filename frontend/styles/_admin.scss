@@ -309,12 +309,8 @@
 .editor-preview-pane .ph-status { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-right: 10px; }
 .editor-preview-pane .preview-body {
   flex: 1;
-  // A flex column item defaults to min-height: auto, refusing to shrink below
-  // its own content's intrinsic height instead of respecting the container and
-  // scrolling internally — harmless in the default side-by-side layout where
-  // there's slack to absorb it, but in split-h (stacked) mode each pane has far
-  // less vertical room, so the overflow blows past .editor-shell's bounds and
-  // leaks into a page-level scroll instead of staying contained here.
+  // Flex column items default to min-height: auto, which in split-h (stacked)
+  // mode lets overflow blow past .editor-shell into a page-level scroll.
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;

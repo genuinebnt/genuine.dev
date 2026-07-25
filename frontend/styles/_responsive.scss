@@ -43,11 +43,7 @@
   .ph-title { font-size: 20px; }
   .admin-head { flex-wrap: wrap; }
 
-  // Tag filter chips + sort row (blog/projects/series index headers): both were
-  // designed as a single unbroken line and just got tighter as the viewport shrank
-  // rather than actually adapting — the sort row in particular had no wrap at all,
-  // so its options ran off the edge of the screen on a phone. Bigger tap targets
-  // and letting both wrap turns the same content into something usable one-handed.
+  // The sort row had no wrap at all, so its options ran off-screen on a phone.
   .admin-filter-row { gap: 8px; }
   .chip.clickable { padding: 5px 12px; font-size: 11px; }
 
@@ -58,31 +54,18 @@
   .post-row { flex-direction: column; gap: 6px; }
   .post-row .date { width: auto; padding-top: 0; }
 
-  // Cmd+K footer: 4 keyboard-shortcut hints + a spacer + results count, no wrap —
-  // on a phone-width viewport this overflowed the modal, clipping "N results" off
-  // the edge. The hints (↑↓, ↵, ?, tab) all name physical keys that don't exist on
-  // a touch device anyway, so hiding them is the honest fix, not just freeing space.
+  // The keyboard-shortcut hints overflowed the modal on phone width, and name
+  // physical keys that don't exist on a touch device anyway.
   .cmdk-hint { display: none; }
   .cmdk-results-count { margin-left: auto; }
 
-  // List-view tables (articles/projects/series) — `.post-table`'s 640px min-width
-  // (`_admin.scss`, shared with the admin table) is deliberate there but forces a
-  // phone-width viewport into horizontal scroll here. `table-layout: fixed` with
-  // percentage columns (`_content-lists.scss`) already makes it *able* to shrink;
-  // it just needed permission to. Title still gets the most room, meta wraps to a
-  // second line instead of being squeezed unreadably thin.
   // Column widths must match the compound-class specificity of the per-variant
-  // desktop rules (`.post-table--public.post-table--articles .col-title`, etc.)
-  // — a plain `.post-table--public .col-title` here would silently lose to them
-  // regardless of source order, since specificity is compared before it.
+  // desktop rules (`.post-table--public.post-table--articles .col-title`, etc.),
+  // or they silently lose regardless of source order.
   //
   // Percentages must sum to ≤100% per *actual* column count, not be copy-pasted
-  // across variants — articles/projects/series/wiki each have 3 `.col-meta`
-  // columns (title 60% + 3×13.3% meta ≈ 100%), but series-*parts* has only 1
-  // (title 76% + 19% meta). An earlier version used one width for all of them
-  // regardless of count — 62% + 3×19% meta = 119%, well past 100%, which is
-  // what actually caused the reported column overlap: `table-layout: fixed`
-  // percentages summing past 100% don't clip or wrap, they overlap.
+  // across variants: `table-layout: fixed` percentages summing past 100% overlap
+  // rather than clip or wrap.
   .post-table--public {
     min-width: 0;
     &.post-table--articles .col-title,
@@ -105,13 +88,9 @@
     }
   }
 
-  // Admin's own content table (`app/admin/page.tsx`) has 7 columns and none of
-  // the public table's `table-layout: fixed` treatment, so dropping min-width
-  // alone wouldn't help — the columns' combined natural content width still
-  // exceeds a phone viewport. Dropping topic/kind/date (checkbox, title, status,
-  // actions carry the actual workflow) gets it close enough to fit without them;
-  // `:not(.post-table--public)` keeps this from touching the public variant,
-  // whose columns are a different, unrelated shape.
+  // Admin's table has no `table-layout: fixed`, so its 7 columns' natural
+  // width still exceeds a phone viewport even without min-width; dropping
+  // topic/kind/date gets it close enough to fit.
   .post-table:not(.post-table--public) {
     min-width: 0;
     th:nth-child(3), td:nth-child(3),
@@ -124,11 +103,9 @@
   .hpr-content { flex-direction: column; align-items: flex-start; gap: 10px; }
   .hpr-link { white-space: normal; }
 
-  // Reading width (narrow/standard/wide) is genuinely inert below this breakpoint —
-  // narrow's and wide's own caps (`min(720px, 100%)` / `min(860px, 100%)`, `_tokens.scss`)
-  // both resolve to 100% on a phone-width viewport, so every option renders identically.
-  // Grayed out + inert rather than hidden, so switching back to a wider viewport doesn't
-  // require rediscovering where the control went.
+  // Reading width is genuinely inert below this breakpoint — narrow/wide's caps
+  // both resolve to 100% on a phone viewport. Grayed out rather than hidden, so
+  // the control isn't lost when switching back to a wider viewport.
   .rd-typ-row--width .rd-typ-opt {
     opacity: 0.35;
     pointer-events: none;
@@ -152,11 +129,8 @@
   .projects-shell { --list-gutter: var(--gutter); }
   .post-col { overflow: visible; min-height: calc(100dvh - var(--nav-h)); }
   .post-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
-  // The per-doc TOC (in-page heading anchors) is fine to drop on mobile — the
-  // headings are still reachable by just scrolling the article. The wiki book
-  // tree is different: it's the only way to reach a chapter that isn't
-  // immediately next/previous, so hiding it unconditionally (an earlier version
-  // did) left mobile readers with no way to jump to another chapter at all.
+  // Unlike the per-doc TOC, the wiki book tree is the only way to reach a
+  // chapter that isn't immediately next/previous, so it can't be hidden outright.
   .toc-col:not(:has(.wiki-tree)) { display: none; }
   .toc-col:has(.wiki-tree) {
     position: static;

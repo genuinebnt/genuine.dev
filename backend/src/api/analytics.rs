@@ -815,9 +815,7 @@ pub async fn health(_user: AuthUser, State(pool): State<PgPool>) -> Json<Health>
 }
 
 /// Host-level CPU/memory/disk/network for the dashboard's System tab.
-/// `system_metrics` is a live, always-fresh background collector (see
-/// `infra::system_metrics`), not a DB query — `NotFound` only in the
-/// impossible-in-practice window before its first tick has landed.
+/// Reads a live background collector (`infra::system_metrics`), not the DB.
 pub async fn system(
     _user: AuthUser,
     State(system_metrics): State<crate::infra::system_metrics::SystemMetrics>,

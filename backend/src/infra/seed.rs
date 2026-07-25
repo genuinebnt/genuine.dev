@@ -67,13 +67,9 @@ pub async fn seed_landing_page(pool: &PgPool) -> Result<(), AppError> {
     .await
 }
 
-/// Seeds three separate multi-chapter wiki books — each topic gets a root
-/// landing chapter plus several ordered children, not a single page and not
-/// merged together. Per `domain::Document`'s doc comment and
-/// `app/wiki/[book]/page.tsx`'s own comment, a book's *root* chapter has
-/// `slug === book`, so each book constant below doubles as that root's slug.
-/// For populating the wiki section without the demo posts/projects/pages
-/// `--content` brings along.
+/// Seeds three separate multi-chapter wiki books, each with a root landing
+/// chapter (`slug === book`) plus several ordered children — for populating
+/// the wiki section without the demo posts/projects/pages `--content` brings.
 pub async fn seed_wiki(pool: &PgPool) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
     let renderer = MarkdownRenderer::new();

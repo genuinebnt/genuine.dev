@@ -9,12 +9,9 @@ export const THEME_PRESETS = [
 ] as const;
 export type ThemeKey = (typeof THEME_PRESETS)[number];
 
-// Every theme variant (built-in and custom) sets `color-scheme` in globals.scss /
-// customTheme.ts, so it's a reliable light/dark signal — unlike comparing
-// `data-theme` against the literal string "light", which only matches the
-// default family and misreads every other light variant (ayu-light, etc.) as dark.
-// Reads the live DOM state rather than any component's local copy of it, so it
-// stays correct even when a *different* navbar widget changed the mode last.
+// `color-scheme` is a reliable light/dark signal for every variant; comparing
+// `data-theme` against the literal "light" would misread variants like
+// ayu-light as dark.
 export function isLightTheme(): boolean {
   if (typeof window === "undefined") return false;
   return getComputedStyle(document.documentElement).colorScheme === "light";
@@ -162,10 +159,9 @@ export function resolveTimeOfDay(hour: number = new Date().getHours()): "light" 
   return hour >= 7 && hour < 19 ? "light" : "dark";
 }
 
-/** Resolve `wanted` (light/dark) against the *current* theme family, so a mode switch
- *  preserves whatever family (Nord, Gruvbox, ...) is active instead of reverting to the
- *  default family's plain "light"/"dark" — mirrors how `pickFamily` (navbar) preserves
- *  mode when switching family, just in the other direction. */
+/** Resolve `wanted` (light/dark) against the *current* theme family, so a mode
+ *  switch preserves the active family (Nord, Gruvbox, ...) instead of reverting
+ *  to the default family's plain "light"/"dark". */
 export function resolveVariantForMode(wanted: "light" | "dark"): string {
   const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
   const currentVariant = resolveThemeForPath(pathname).theme;

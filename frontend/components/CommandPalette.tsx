@@ -376,11 +376,9 @@ export default function CommandPalette() {
       return;
     }
     if (item.id === "theme") {
-      // Must persist via setSessionTheme (session storage), not just mutate the DOM —
-      // a DOM-only change is what applyThemeForPath re-resolves away on the very next
-      // route change, which is why the old theme silently came back on navigation.
-      // resolveVariantForMode also keeps a custom family (Nord, Gruvbox, ...) intact
-      // instead of collapsing to the literal default "light"/"dark".
+      // setSessionTheme persists the choice; a DOM-only change gets re-resolved
+      // away on the next route change. resolveVariantForMode keeps the active
+      // family (Nord, Gruvbox, ...) instead of collapsing to plain light/dark.
       const wanted = isLightTheme() ? "dark" : "light";
       setSessionTheme(resolveVariantForMode(wanted));
       return;
@@ -457,12 +455,7 @@ export default function CommandPalette() {
       if (item) go(item);
     } else if (e.key === "Tab") {
       // Jump straight into AI chat with whatever's typed, instead of making
-      // the owner arrow/click down to "Ask AI…" first — the palette's only
-      // open here (this handler is on the search input, not the chat panel's
-      // own input), so there's no other Tab behavior to preserve. An empty
-      // `q` still opens the panel; `CommandPaletteAiChat` falls back to its
-      // conversation list when `initialPrompt` is falsy, which is exactly
-      // the right landing spot for a bare Tab press.
+      // the owner arrow/click down to "Ask AI…" first.
       e.preventDefault();
       setChatPrompt(q);
       setChatOpen(true);

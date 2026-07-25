@@ -32,13 +32,9 @@
 
 // ── Directive diagnostics (editor preview) ──────────────────────────────────────
 // Warnings, never errors: the block rendered, it just probably isn't what was meant.
-// No overflow here means this isn't a valid wheel-scroll target — and neither is
-// any ancestor up to `.editor-fullbleed` (all `overflow: hidden`, which clips
-// visually but doesn't stop the browser's search for a scrollable one either).
-// With enough warnings stacked, scrolling while hovering this list had nowhere
-// valid to land until the search reached `document.body`, which has no overflow
-// constraint at all — so the whole page scrolled. Same fix as `.sb-body`/
-// `.tt-content` elsewhere in this file: give it its own bounded scroll container.
+// Bounded scroll container, same fix as `.sb-body`/`.tt-content` elsewhere in
+// this file — without it, `overflow: hidden` ancestors don't stop the browser's
+// search for a scrollable target and a long diagnostics list scrolls the page.
 .render-diags {
   display: flex;
   flex-direction: column;

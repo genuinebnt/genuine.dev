@@ -162,11 +162,8 @@
     .col-title { width: 52%; }
     .col-meta { width: 16%; }
   }
-  // Series *parts* (`SeriesPartsList`) has only 1 meta column, not 3 — used to
-  // (mis)share `--series`'s proportions, which happened to look fine here since
-  // 52% + 16% leaves an unused trailing gap rather than overflowing. Its own
-  // variant makes that explicit instead of relying on the coincidence, and lets
-  // the mobile override below compute correct per-column-count math.
+  // SeriesPartsList has only 1 meta column, not 3, so it needs its own
+  // width variant rather than sharing `--series`'s proportions.
   &.post-table--series-parts {
     .col-title { width: 78%; }
     .col-meta { width: 19%; }
@@ -347,12 +344,8 @@ a.wri-post-row { display: flex; }
 .toc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .toc-tag { font-family: var(--mono); font-size: var(--panel-rail-meta); padding: 2px 7px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border); color: var(--faint); }
 
-// Wiki book sidebar — sits inside the same .toc-col scaffolding as the
-// per-doc TOC above; only the content differs (a cross-document tree
-// instead of in-page headings). `.wiki-tree` is a native `<details open>` so
-// mobile (see `_responsive.scss`) gets a tap-to-collapse chapter list for
-// free — desktop hides the `<summary>` toggle entirely and relies on `open`
-// always being true, so it renders exactly like the plain sidebar it replaced.
+// `.wiki-tree` is a native `<details open>`; desktop hides the toggle and
+// relies on `open` always being true (mobile behavior is in `_responsive.scss`).
 .wiki-tree-toggle-summary { display: none; }
 // `.toc-head`'s base type styling, plus real link affordance — this is the way
 // back to the book's landing page from any chapter.
