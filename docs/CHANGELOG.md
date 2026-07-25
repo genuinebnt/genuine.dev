@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: PWA + custom fonts broken in prod (standalone image missing public/)
+
+Next's `output: standalone` doesn't bundle `public/`, and the frontend
+Dockerfile's runtime stage only copied `.next/static`. So `/sw.js`, `/icons/*`
+and `/fonts/*` 404'd in prod — the service worker never registered, the
+manifest's icons were absent (failing PWA install), and custom fonts fell back
+to system. Added `COPY --from=builder /app/public ./public`.
+
 ## 2026-07-25 — Fix: wiki "back to book" link + chain prev/next across books
 
 "Back to book" was the footer's missing-previous fallback, so it only appeared
