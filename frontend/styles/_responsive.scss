@@ -285,7 +285,7 @@
 .dd-dual-val { font-family: var(--mono); font-size: 11px; color: var(--text); width: 64px; text-align: right; flex-shrink: 0; }
 // The read/write and in/out rows grow to fill the widget so a tall widget isn't
 // mostly empty below two thin charts; each row (and its sparkline) shares the height.
-.dd-dual-fill { height: 100%; display: flex; flex-direction: column; padding: 2px 0; }
+.dd-dual-fill { min-height: 100%; display: flex; flex-direction: column; padding: 2px 0; }
 .dd-dual-fill .dd-dual-row { flex: 1; min-height: 0; }
 
 // Bars and gridlines must measure against the same box, or the tallest bar overshoots
@@ -372,7 +372,7 @@
 
 // Latency percentiles widget. Rows fill the widget height so a tall widget
 // doesn't leave a gap below four thin bars.
-.dd-lat { display: flex; flex-direction: column; gap: 12px; width: 100%; height: 100%; }
+.dd-lat { display: flex; flex-direction: column; gap: 12px; width: 100%; min-height: 100%; }
 .dd-lat-headline { display: flex; align-items: baseline; gap: 10px; flex: 0 0 auto; }
 .dd-lat-big { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--text); line-height: 1; }
 .dd-lat-sub { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
@@ -384,7 +384,7 @@
 .dd-lat-val { font-family: var(--mono); font-size: 10.5px; color: var(--text); width: 56px; text-align: right; flex-shrink: 0; }
 
 // Load-average widget: three numbers over a 1-min-load history sparkline.
-.dd-load { height: 100%; display: flex; flex-direction: column; gap: 12px; }
+.dd-load { min-height: 100%; display: flex; flex-direction: column; gap: 12px; }
 
 // Logs tab — summary strip, clickable status-distribution bar, expandable rows.
 .dd-log-summary { display: flex; gap: 8px 28px; flex-wrap: wrap; padding: 11px 12px; border-bottom: 1px solid var(--border); }
@@ -536,7 +536,10 @@
 /* ── Analytics: widgets fit their tile (iOS-style discrete sizes) ───────────── */
 /* Sizes are chosen per-widget to fit content; anything taller than its tile
    scrolls (data widgets) rather than overflowing under the header. */
-.dd-rgl .dd-w-body { justify-content: flex-start; overflow: auto; }
+// `min-height: 0` lets this flex child actually clip+scroll instead of growing
+// past the (overflow: visible) widget; without it a tall widget spills its content
+// out with no scrollbar. `overscroll-behavior: contain` per the CLAUDE.md rule.
+.dd-rgl .dd-w-body { justify-content: flex-start; overflow-y: auto; overflow-x: hidden; min-height: 0; overscroll-behavior: contain; scrollbar-width: thin; }
 
 /* Status chart scales to the widget height instead of a fixed 150px */
 .dd-rgl .dd-chart-zoom-wrap { flex: 1; display: flex; min-height: 0; }
@@ -545,7 +548,7 @@
 
 /* Top-lists keep natural row height but center as a block, so a widget sized a
    touch taller than its rows reads as intentional padding, not a dead gap. */
-.dd-rgl .dd-toplist { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.dd-rgl .dd-toplist { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: safe center; }
 
 /* Heatmap fills the whole body: cells stretch rather than staying square */
 .dd-rgl .dd-heatmap-wrap { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -584,7 +587,7 @@
 
 // Memory/Swap stack two `.dd-nr` blocks (used/free) in one widget instead of
 // the single new/returning split the class was originally built for.
-.dd-nr-stack { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+.dd-nr-stack { display: flex; flex-direction: column; gap: 14px; min-height: 100%; }
 .dd-nr-seg.mem, .dd-nr-dot.mem { background: var(--blue); }
 .dd-nr-seg.swap, .dd-nr-dot.swap { background: var(--purple); }
 .dd-nr-dot.free { background: var(--surface2); border: 1px solid var(--border2); }
@@ -610,20 +613,25 @@
 .dd-top-val { width: 40px; }
 
 /* ── Analytics: donut (pie) charts with hover (text in centre, no legend) ───── */
-// Donut + linked legend: the legend occupies the width a lone donut wasted, and
-// wraps below the chart when the widget is resized narrow.
-.dd-donut-widget { height: 100%; display: flex; flex-direction: column; }
-.dd-donut-wrap { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 0; flex-wrap: wrap; }
+// `min-height: 100%` fills a tall widget but still lets the widget grow (and the
+// body scroll) when it's too short for the donut+legend+footer, instead of the
+// donut overlapping the footer.
+.dd-donut-widget { min-height: 100%; display: flex; flex-direction: column; }
+.dd-donut-wrap { flex: 1 1 auto; display: flex; align-items: stretch; justify-content: center; gap: 16px; flex-wrap: wrap; }
 // Derived-stats footer so tall donut widgets don't leave dead space below the ring.
 .dd-donut-foot { flex: 0 0 auto; display: flex; gap: 8px 22px; flex-wrap: wrap; padding-top: 11px; margin-top: 10px; border-top: 1px solid var(--border); }
 .dd-donut-foot-item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .dd-donut-foot-num { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--text); line-height: 1; }
 .dd-donut-foot-lab { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 130px; }
-.dd-donut { flex: 0 1 auto; width: min(210px, 100%); max-height: 100%; aspect-ratio: 1; }
+// Sized by width with a floor, so it never grows taller than the row and overlaps
+// the footer; align-self centres it while the legend beside it stretches full height.
+.dd-donut { flex: 0 0 auto; align-self: center; width: clamp(84px, 40%, 156px); aspect-ratio: 1; }
 .dd-donut svg { width: 100%; height: 100%; display: block; }
-// Capped so the % / count sit near their label instead of drifting to the far edge.
-.dd-donut-legend { flex: 1 1 150px; min-width: 0; max-width: 260px; max-height: 100%; overflow-y: auto; @include ui-scrollbar-hidden; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }
-.dd-dl-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 5px; cursor: pointer; transition: background var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out); }
+// No max-width: the legend grows to fill the space to the right of the donut, and
+// distributes its rows over the full height so it isn't a small block of text
+// floating with empty space above and below.
+.dd-donut-legend { flex: 1 1 150px; min-width: 0; align-self: stretch; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; justify-content: space-evenly; gap: 2px; }
+.dd-dl-row { display: grid; grid-template-columns: 8px minmax(0, 1fr) auto auto; align-items: center; gap: 8px; padding: 5px 6px; border-radius: 5px; cursor: pointer; transition: background var(--dur-1) var(--ease-out), opacity var(--dur-1) var(--ease-out); }
 .dd-dl-row.active { background: var(--surface2); }
 .dd-dl-row.dim { opacity: 0.45; }
 .dd-dl-dot { width: 8px; height: 8px; border-radius: 2px; }
