@@ -283,6 +283,10 @@
 .dd-dual-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
 .dd-dual-label { font-family: var(--mono); font-size: 10px; color: var(--muted); width: 40px; flex-shrink: 0; }
 .dd-dual-val { font-family: var(--mono); font-size: 11px; color: var(--text); width: 64px; text-align: right; flex-shrink: 0; }
+// The read/write and in/out rows grow to fill the widget so a tall widget isn't
+// mostly empty below two thin charts; each row (and its sparkline) shares the height.
+.dd-dual-fill { height: 100%; display: flex; flex-direction: column; padding: 2px 0; }
+.dd-dual-fill .dd-dual-row { flex: 1; min-height: 0; }
 
 // Bars and gridlines must measure against the same box, or the tallest bar overshoots
 // the top line. `--dd-axis-h` is the x-axis strip both of them subtract: the label's
@@ -599,7 +603,7 @@
 // Donut + linked legend: the legend occupies the width a lone donut wasted, and
 // wraps below the chart when the widget is resized narrow.
 .dd-donut-wrap { flex: 1; display: flex; align-items: center; justify-content: center; gap: 16px; min-height: 0; flex-wrap: wrap; }
-.dd-donut { flex: 0 1 auto; width: min(160px, 100%); max-height: 100%; aspect-ratio: 1; }
+.dd-donut { flex: 0 1 auto; width: min(210px, 100%); max-height: 100%; aspect-ratio: 1; }
 .dd-donut svg { width: 100%; height: 100%; display: block; }
 // Capped so the % / count sit near their label instead of drifting to the far edge.
 .dd-donut-legend { flex: 1 1 150px; min-width: 0; max-width: 260px; max-height: 100%; overflow-y: auto; @include ui-scrollbar-hidden; list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 1px; }

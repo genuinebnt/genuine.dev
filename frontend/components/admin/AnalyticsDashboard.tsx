@@ -837,39 +837,43 @@ function diskPortions(data: SystemMetricsResponse): Portion[] {
   return disks.map((d) => ({ label: d.mount, value: d.used_bytes, pct: (d.used_bytes / total) * 100 }));
 }
 
+/** Two labelled sparkline rows (read/write, in/out) that grow to fill the widget
+ *  height so a tall widget doesn't leave dead space below the charts. */
+function DualSparkStat({ rows }: { rows: { label: string; values: number[]; tone: string; value: string }[] }) {
+  return (
+    <div className="dd-dual-fill">
+      {rows.map((r) => (
+        <div className="dd-dual-row" key={r.label}>
+          <span className="dd-dual-label">{r.label}</span>
+          <Sparkline values={r.values} tone={r.tone} style={{ flex: 1, height: "72%", marginTop: 0 }} />
+          <span className="dd-dual-val">{r.value}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function DiskIoStat({ data }: { data: SystemMetricsResponse }) {
   const { current, history } = data;
   return (
-    <>
-      <div className="dd-dual-row">
-        <span className="dd-dual-label">read</span>
-        <Sparkline values={history.map((h) => h.disk_read_bytes_per_sec)} tone="blue" style={{ flex: 1, height: 20, marginTop: 0 }} />
-        <span className="dd-dual-val">{formatRate(current.disk_read_bytes_per_sec)}</span>
-      </div>
-      <div className="dd-dual-row">
-        <span className="dd-dual-label">write</span>
-        <Sparkline values={history.map((h) => h.disk_write_bytes_per_sec)} tone="purple" style={{ flex: 1, height: 20, marginTop: 0 }} />
-        <span className="dd-dual-val">{formatRate(current.disk_write_bytes_per_sec)}</span>
-      </div>
-    </>
+    <DualSparkStat
+      rows={[
+        { label: "read", values: history.map((h) => h.disk_read_bytes_per_sec), tone: "blue", value: formatRate(current.disk_read_bytes_per_sec) },
+        { label: "write", values: history.map((h) => h.disk_write_bytes_per_sec), tone: "purple", value: formatRate(current.disk_write_bytes_per_sec) },
+      ]}
+    />
   );
 }
 
 function NetIoStat({ data }: { data: SystemMetricsResponse }) {
   const { current, history } = data;
   return (
-    <>
-      <div className="dd-dual-row">
-        <span className="dd-dual-label">in</span>
-        <Sparkline values={history.map((h) => h.net_rx_bytes_per_sec)} tone="green" style={{ flex: 1, height: 20, marginTop: 0 }} />
-        <span className="dd-dual-val">{formatRate(current.net_rx_bytes_per_sec)}</span>
-      </div>
-      <div className="dd-dual-row">
-        <span className="dd-dual-label">out</span>
-        <Sparkline values={history.map((h) => h.net_tx_bytes_per_sec)} tone="acc" style={{ flex: 1, height: 20, marginTop: 0 }} />
-        <span className="dd-dual-val">{formatRate(current.net_tx_bytes_per_sec)}</span>
-      </div>
-    </>
+    <DualSparkStat
+      rows={[
+        { label: "in", values: history.map((h) => h.net_rx_bytes_per_sec), tone: "green", value: formatRate(current.net_rx_bytes_per_sec) },
+        { label: "out", values: history.map((h) => h.net_tx_bytes_per_sec), tone: "acc", value: formatRate(current.net_tx_bytes_per_sec) },
+      ]}
+    />
   );
 }
 
@@ -1063,6 +1067,13 @@ const DONUT_PALETTE = [
   "var(--red)", "#22c8e0", "#d957d4", "var(--green)",
 ];
 
+/** Shrinks the donut's centre label so a long value (e.g. "62.1 GB") fits inside
+ *  the ring instead of spilling behind it; short values keep the full size.
+ *  Inner hole is ~60 SVG units wide, mono glyphs ~0.62em; capped at the design 18. */
+function donutCenterFontSize(text: string): number {
+  return Math.max(10, Math.min(18, 60 / (text.length * 0.62)));
+}
+
 /**
  * Donut chart paired with a linked legend. Hovering either a slice or a legend row
  * highlights both and swaps the centre to that slice's share; at rest the centre
@@ -1083,6 +1094,7 @@ function DonutChart({ rows, valueFormatter }: { rows: Portion[]; valueFormatter?
     return { i, color: DONUT_PALETTE[i % DONUT_PALETTE.length], dash, offset: -prior };
   });
   const shown = active != null ? rows[active] : null;
+  const centerText = shown ? `${Math.round(shown.pct)}%` : fmt(total);
 
   return (
     <div className="dd-donut-wrap">
@@ -1112,8 +1124,8 @@ function DonutChart({ rows, valueFormatter }: { rows: Portion[]; valueFormatter?
               />
             ))}
           </g>
-          <text x="60" y="57" className="dd-donut-num">
-            {shown ? `${Math.round(shown.pct)}%` : fmt(total)}
+          <text x="60" y="57" className="dd-donut-num" style={{ fontSize: `${donutCenterFontSize(centerText)}px` }}>
+            {centerText}
           </text>
           <text x="60" y="72" className="dd-donut-lab">{shown ? shown.label : "total"}</text>
         </svg>
