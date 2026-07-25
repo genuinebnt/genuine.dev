@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Fix: mobile admin settings nav chips overlapping/clipping
+
+The mobile section chips inherited `.ts-an-item`'s `margin-inline: -10px` (a
+desktop-rail affordance), which made the wrapped pills overlap and clip their
+labels. They now use a dedicated inline-flex pill class with no negative margin.
+
 ## 2026-07-25 — Hidden scrollbars + mobile analytics dashboard
 
 Scrollbars are now hidden (content still scrolls) on the widget bodies and the
