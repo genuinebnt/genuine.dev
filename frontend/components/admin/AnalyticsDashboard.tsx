@@ -295,6 +295,9 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
   // "logs" doesn't use the draggable widget grid; the other three tabs do.
   const currentTab: GridTab | null =
     tab === "overview" || tab === "content" || tab === "system" ? tab : null;
+  // On a phone, collapse the 4-col grid to a single stacked column and drop
+  // drag/resize (fiddly on touch, and there's no room to arrange tiles anyway).
+  const mobile = width > 0 && width < 640;
   const available = CATALOG.filter(
     (id) => currentTab && WMETA[id].tab === currentTab && !layouts[currentTab].some((it) => it.i === id),
   );
@@ -410,9 +413,9 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
               className="dd-rgl"
               width={width}
               layout={layouts[currentTab]}
-              gridConfig={{ cols: 4, rowHeight: 54, margin: [10, 10], containerPadding: [0, 0] }}
-              dragConfig={{ handle: ".dd-w-drag", cancel: ".dd-w-menu,.dd-w-menu-pop,.dd-view-toggle" }}
-              resizeConfig={{ enabled: true, handles: ["se"] }}
+              gridConfig={{ cols: mobile ? 1 : 4, rowHeight: 54, margin: [10, 10], containerPadding: [0, 0] }}
+              dragConfig={{ enabled: !mobile, handle: ".dd-w-drag", cancel: ".dd-w-menu,.dd-w-menu-pop,.dd-view-toggle" }}
+              resizeConfig={{ enabled: !mobile, handles: ["se"] }}
               compactor={verticalCompactor}
               onDragStart={() => { editingRef.current = true; }}
               onResizeStart={() => { editingRef.current = true; }}
