@@ -53,7 +53,7 @@ export default function SeriesPartsList({ series, color }: Props) {
       ) : (
         <div className="post-list">
           <div className="table-scroll table-scroll--flush">
-            <table className="post-table post-table--public post-table--series">
+            <table className="post-table post-table--public post-table--series-parts">
               <colgroup>
                 <col className="col-title" />
                 <col className="col-meta" />

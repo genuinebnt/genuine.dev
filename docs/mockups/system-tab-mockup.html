@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>genuine.dev — System tab mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root, [data-theme="dark"] {
+  --bg: #0d0f12; --surface: #13161b; --surface2: #1a1e25;
+  --border: #232830; --border2: #2e3540;
+  --text: #e2e6ee; --muted: #6b7280; --faint: #3a4050;
+  --acc: #00d4a4; --acc-bg: rgba(0,212,164,0.07); --acc-border: rgba(0,212,164,0.18);
+  --warn: #f59e0b; --warn-bg: rgba(245,158,11,0.08); --warn-border: rgba(245,158,11,0.22);
+  --blue: #60a5fa; --blue-bg: rgba(96,165,250,0.08);
+  --purple: #a78bfa; --purple-bg: rgba(167,139,250,0.08);
+  --green: #34d399; --green-bg: rgba(52,211,153,0.07);
+  --red: #ef4444; --red-bg: rgba(239,68,68,0.06); --red-border: rgba(239,68,68,0.22);
+  --shadow: 0 1px 2px rgba(0,0,0,0.4);
+}
+:root { --mono: 'IBM Plex Mono', monospace; --sans: 'Inter', sans-serif; --radius: 6px; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 13px; line-height: 1.6; min-height: 100vh; }
+.mono { font-family: var(--mono); }
+
+.wrap { max-width: 1180px; margin: 0 auto; padding: 22px 22px 80px; }
+.screen-note { font-size: 12px; color: var(--muted); margin-bottom: 16px; padding-left: 12px; border-left: 2px solid var(--acc); line-height: 1.7; }
+
+.win { border: 1px solid var(--border2); border-radius: 10px; overflow: hidden; background: var(--bg); box-shadow: var(--shadow); }
+.win-bar { background: var(--surface2); border-bottom: 1px solid var(--border); padding: 9px 14px; display: flex; align-items: center; gap: 8px; }
+.dot { width: 11px; height: 11px; border-radius: 50%; }
+.dot.r { background: #ff5f57; } .dot.y { background: #febc2e; } .dot.g { background: #28c840; }
+.win-url { flex: 1; margin-left: 10px; font-family: var(--mono); font-size: 11px; color: var(--muted); background: var(--bg); border: 1px solid var(--border); border-radius: 100px; padding: 4px 14px; }
+.ts-main { padding: 18px; }
+
+/* toolbar */
+.dd-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+.dd-tag { font-family: var(--mono); font-size: 11px; padding: 4px 10px; border-radius: 4px; background: var(--surface2); border: 1px solid var(--border2); color: var(--text); display: flex; gap: 4px; }
+.dd-tag b { color: var(--muted); font-weight: 400; }
+.dd-spacer { flex: 1; }
+.dd-live { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--green); padding: 5px 10px; border: 1px solid rgba(52,211,153,.25); background: var(--green-bg); border-radius: 4px; }
+.dd-live-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); animation: dd-pulse 1.8s infinite; }
+@keyframes dd-pulse { 0% { box-shadow: 0 0 0 0 rgba(52,211,153,.45); } 70% { box-shadow: 0 0 0 6px rgba(52,211,153,0); } 100% { box-shadow: 0 0 0 0 rgba(52,211,153,0); } }
+.dd-btn { font-family: var(--mono); font-size: 11px; padding: 5px 12px; border-radius: 4px; border: 1px solid var(--border2); background: var(--surface2); color: var(--text); cursor: pointer; }
+.dd-btn.dd-primary { background: var(--acc); border-color: var(--acc); color: #04130f; font-weight: 500; }
+
+/* subtabs */
+.dd-subtabs { display: flex; gap: 16px; margin-bottom: 16px; border-bottom: 1px solid var(--border); }
+.dd-subtab { font-family: var(--mono); font-size: 12px; padding: 8px 2px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--faint); cursor: pointer; }
+.dd-subtab:hover { color: var(--muted); }
+.dd-subtab.dd-subtab-active { color: var(--acc); border-bottom-color: var(--acc); }
+
+/* status strip */
+.dd-status-strip { display: flex; align-items: center; gap: 14px; padding: 9px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 14px; flex-wrap: wrap; }
+.dd-status-item { display: flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.dd-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.dd-status-dot.warn { background: var(--warn); }
+.dd-status-divider { width: 1px; height: 14px; background: var(--border); }
+.dd-status-time { font-family: var(--mono); font-size: 10px; color: var(--faint); }
+
+/* grids */
+.dd-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 10px; }
+.dd-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+
+/* widget shell */
+.dd-w { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; display: flex; flex-direction: column; }
+.dd-w-head { display: flex; align-items: center; gap: 8px; padding: 9px 12px 7px; }
+.dd-w-title { font-size: 11px; color: var(--text); font-weight: 500; flex: 1; letter-spacing: .01em; }
+.dd-w-menu { color: var(--faint); font-size: 13px; cursor: pointer; line-height: 1; }
+.dd-w-query { font-family: var(--mono); font-size: 9.5px; color: var(--faint); padding: 0 12px 9px; border-bottom: 1px solid var(--border); }
+.dd-w-body { padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.dd-drag-hint { color: var(--faint); font-style: italic; }
+
+/* big number */
+.dd-bignum { font-family: var(--mono); font-size: 27px; font-weight: 500; color: var(--text); line-height: 1; }
+.dd-bignum.acc { color: var(--acc); } .dd-bignum.blue { color: var(--blue); }
+.dd-bignum.warn { color: var(--warn); } .dd-bignum.green { color: var(--green); }
+.dd-bignum.red { color: var(--red); }
+.dd-bignum-delta { font-family: var(--mono); font-size: 10px; margin-top: 5px; }
+.dd-bignum-delta.up { color: var(--green); } .dd-bignum-delta.down { color: var(--red); }
+.dd-bignum-sub { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-top: 5px; }
+.dd-spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-top: 10px; }
+.dd-spark div { flex: 1; background: var(--acc-border); border-radius: 1px 1px 0 0; }
+.dd-spark.blue div { background: rgba(96,165,250,.35); }
+.dd-spark.warn div { background: rgba(245,158,11,.4); }
+.dd-spark.green div { background: rgba(52,211,153,.35); }
+.dd-spark.red div { background: rgba(239,68,68,.35); }
+.dd-spark.purple div { background: rgba(167,139,250,.35); }
+
+/* stacked chart (reused for CPU by mode) */
+.dd-stack-chart { display: flex; align-items: flex-end; gap: 5px; height: 140px; }
+.dd-stack-col-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 6px; }
+.dd-stack-col { width: 100%; max-width: 26px; display: flex; flex-direction: column-reverse; border-radius: 2px 2px 0 0; overflow: hidden; }
+.dd-stack-seg { width: 100%; }
+.dd-stack-seg.s-idle { background: var(--surface2); }
+.dd-stack-seg.s-user { background: var(--acc); }
+.dd-stack-seg.s-sys { background: var(--blue); }
+.dd-stack-seg.s-iowait { background: var(--warn); }
+.dd-stack-label { font-family: var(--mono); font-size: 9px; color: var(--faint); }
+.dd-leg { display: flex; gap: 14px; padding: 0 12px 10px; flex-wrap: wrap; }
+.dd-leg-item { display: flex; align-items: center; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--faint); }
+.dd-leg-dot { width: 7px; height: 7px; border-radius: 2px; }
+
+/* top rows (memory / disk breakdowns) */
+.dd-top-row { display: flex; align-items: center; gap: 8px; padding: 7px 12px; }
+.dd-top-label { font-family: var(--mono); font-size: 10.5px; color: var(--text); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dd-top-sub { font-family: var(--mono); font-size: 9px; color: var(--faint); margin-left: 6px; }
+.dd-top-bar-wrap { width: 90px; height: 5px; background: var(--surface2); border-radius: 100px; overflow: hidden; flex-shrink: 0; }
+.dd-top-bar-fill { height: 100%; background: var(--blue); border-radius: 100px; }
+.dd-top-val { font-family: var(--mono); font-size: 10px; color: var(--faint); width: 70px; text-align: right; flex-shrink: 0; }
+
+/* dual-line mini chart (disk i/o, network in/out) */
+.dd-dual-row { display: flex; align-items: center; gap: 10px; padding: 4px 12px; }
+.dd-dual-label { font-family: var(--mono); font-size: 10px; color: var(--muted); width: 46px; flex-shrink: 0; }
+.dd-dual-val { font-family: var(--mono); font-size: 11px; color: var(--text); width: 64px; text-align: right; flex-shrink: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="screen-note">
+    New <strong>System</strong> sub-tab for the Analytics dashboard — sits next to Overview / Content / Logs.
+    Same <code>dd-*</code> component classes as the rest of the dashboard (status strip, big-stat cards,
+    stacked chart, top-row bars), re-mapped from traffic metrics onto CPU / RAM / Disk / Network.
+  </div>
+
+  <div class="win">
+    <div class="win-bar">
+      <div class="dot r"></div><div class="dot y"></div><div class="dot g"></div>
+      <div class="win-url">genuine.dev/admin/analytics</div>
+    </div>
+    <div class="ts-main">
+
+      <div class="dd-toolbar">
+        <span class="dd-tag">host<b>:</b>vps-blr-01</span>
+        <span class="dd-tag">provider<b>:</b>hetzner</span>
+        <span class="dd-tag">region<b>:</b>blr</span>
+        <div class="dd-spacer"></div>
+        <div class="dd-live"><span class="dd-live-dot"></span>Live</div>
+        <button class="dd-btn dd-primary">+ Widget</button>
+      </div>
+
+      <div class="dd-subtabs">
+        <button class="dd-subtab">Overview</button>
+        <button class="dd-subtab">Content</button>
+        <button class="dd-subtab">Logs</button>
+        <button class="dd-subtab dd-subtab-active">System</button>
+      </div>
+
+      <!-- SYSTEM TAB -->
+
+      <div class="dd-status-strip">
+        <div class="dd-status-item"><span class="dd-status-dot"></span>host — up 14d 6h</div>
+        <div class="dd-status-divider"></div>
+        <div class="dd-status-item"><span class="dd-status-dot"></span>load avg — 0.82, 0.91, 0.85</div>
+        <div class="dd-status-divider"></div>
+        <div class="dd-status-item"><span class="dd-status-dot warn"></span>disk — 82% used (/)</div>
+        <div class="dd-status-divider"></div>
+        <div class="dd-status-item"><span class="dd-status-dot"></span>swap — 0% used</div>
+        <div class="dd-spacer"></div>
+        <span class="dd-status-time">updated 4s ago</span>
+      </div>
+
+      <div class="dd-grid-4">
+
+        <div class="dd-w">
+          <div class="dd-w-head"><span class="dd-w-title">CPU USAGE</span><span class="dd-w-menu">⋯</span></div>
+          <div class="dd-w-query">avg:node_cpu{mode!="idle"} by {instance}</div>
+          <div class="dd-w-body">
+            <div class="dd-bignum acc">34<span style="font-size:13px;color:var(--faint);font-weight:400;"> %</span></div>
+            <div class="dd-bignum-delta up">▲ 6pp vs previous period</div>
+            <div class="dd-spark">
+              <div style="height:30%;"></div><div style="height:38%;"></div><div style="height:34%;"></div><div style="height:45%;"></div><div style="height:40%;"></div><div style="height:52%;"></div><div style="height:48%;"></div><div style="height:60%;"></div><div style="height:55%;"></div><div style="height:65%;"></div><div style="height:58%;"></div><div style="height:70%;"></div><div style="height:62%;"></div><div style="height:68%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dd-w">
+          <div class="dd-w-head"><span class="dd-w-title">MEMORY USAGE</span><span class="dd-w-menu">⋯</span></div>
+          <div class="dd-w-query">(node_memory_used / node_memory_total) * 100</div>
+          <div class="dd-w-body">
+            <div class="dd-bignum blue">61<span style="font-size:13px;color:var(--faint);font-weight:400;"> %</span></div>
+            <div class="dd-bignum-delta down">▼ 2pp vs previous period</div>
+            <div class="dd-spark blue">
+              <div style="height:70%;"></div><div style="height:68%;"></div><div style="height:72%;"></div><div style="height:65%;"></div><div style="height:66%;"></div><div style="height:60%;"></div><div style="height:63%;"></div><div style="height:58%;"></div><div style="height:61%;"></div><div style="height:55%;"></div><div style="height:59%;"></div><div style="height:54%;"></div><div style="height:57%;"></div><div style="height:61%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dd-w">
+          <div class="dd-w-head"><span class="dd-w-title">DISK USAGE (/)</span><span class="dd-w-menu">⋯</span></div>
+          <div class="dd-w-query">node_filesystem_used{mountpoint="/"} / node_filesystem_size{mountpoint="/"}</div>
+          <div class="dd-w-body">
+            <div class="dd-bignum warn">82<span style="font-size:13px;color:var(--faint);font-weight:400;"> %</span></div>
+            <div class="dd-bignum-delta down">▲ 1pp vs previous period</div>
+            <div class="dd-spark warn">
+              <div style="height:74%;"></div><div style="height:75%;"></div><div style="height:76%;"></div><div style="height:76%;"></div><div style="height:77%;"></div><div style="height:78%;"></div><div style="height:78%;"></div><div style="height:79%;"></div><div style="height:80%;"></div><div style="height:80%;"></div><div style="height:81%;"></div><div style="height:81%;"></div><div style="height:82%;"></div><div style="height:82%;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="dd-w">
+          <div class="dd-w-head"><span class="dd-w-title">NETWORK I/O</span><span class="dd-w-menu">⋯</span></div>
+          <div class="dd-w-query">rate(node_network_receive_bytes[5m]) + rate(node_network_transmit_bytes[5m])</div>
+          <div class="dd-w-body">
+            <div class="dd-bignum green">4.8<span style="font-size:13px;color:var(--faint);font-weight:400;"> MB/s</span></div>
+            <div class="dd-bignum-delta up">▲ 14% vs previous period</div>
+            <div class="dd-spark green">
+              <div style="height:20%;"></div><div style="height:25%;"></div><div style="height:22%;"></div><div style="height:40%;"></div><div style="height:30%;"></div><div style="height:55%;"></div><div style="height:35%;"></div><div style="height:60%;"></div><div style="height:45%;"></div><div style="height:70%;"></div><div style="height:50%;"></div><div style="height:80%;"></div><div style="height:58%;"></div><div style="height:65%;"></div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="dd-w" style="margin-bottom:10px;">
+        <div class="dd-w-head"><span class="dd-w-title">CPU BY MODE</span><span class="dd-w-menu">⋯</span></div>
+        <div class="dd-w-query">avg:node_cpu{*} by {mode}.as_count() <span class="dd-drag-hint">— drag to zoom the dashboard to a window</span></div>
+        <div class="dd-w-body">
+          <div class="dd-stack-chart">
+            <div class="dd-stack-col-wrap"><div class="dd-stack-col" style="height:60px;" title="28% busy"><div class="dd-stack-seg s-iowait" style="height:5px;"></div><div class="dd-stack-seg s-sys" style="height:10px;"></div><div class="dd-stack-seg s-user" style="height:25px;"></div><div class="dd-stack-seg s-idle" style="height:20px;"></div></div><span class="dd-stack-label">10:00</span></div>
+            <div class="dd-stack-col-wrap"><div class="dd-stack-col" style="height:75px;" title="33% busy"><div class="dd-stack-seg s-iowait" style="height:6px;"></div><div class="dd-stack-seg s-sys" style="height:12px;"></div><div class="dd-stack-seg s-user" style="height:30px;"></div><div class="dd-stack-seg s-idle" style="height:27px;"></div></div><span class="dd-stack-label">11:00</span></div>
+            <div class="dd-stack-col-wrap"><div class="dd-stack-col" style="height:90px;" title="41% busy"><div class="dd-stack-seg s-iowait" style="height:7px;"></div><div class="dd-stack-seg s-sys" style="height:14px;"></div><div class="dd-stack-seg s-user" style="height:36px;"></div><div class="dd-stack-seg s-idle" style="height:33px;"></div></div><span class="dd-stack-label">12:00</span></div>
+            <div class="dd-stack-col-wrap"><div class="dd-stack-col" style="height:110px;" title="52% busy"><div class="dd-stack-seg s-iowait" style="height:9px;"></div><div class="dd-stack-seg s-sys" style="height:16px;"></div><div class="dd-stack-seg s-user" style="height:44px;"></div><div class="dd-stack-seg s-idle" style="height:41px;"></div></div><span class="dd-stack-label">13:00</span></div>
+            <div class="dd-stack-col-wrap"><div class="dd-stack-col" style="height:95px;" title="45% busy"><div class="dd-stack-seg s-iowait" style="height:8px;"></div><div class="dd-stack-seg s-sys" style="height:15px;"></div><div class="dd-stack-seg s-user" style="height:38px;"></div><div class="dd-stack-seg s-idle" style="height:34px;"></div></div><span class="dd-stack-label">14:00</span></div>
+            <div class="dd-stack-col-wrap"><div class="dd-stack-col" style="height:80px;" title="36% busy"><div class="dd-stack-seg s-iowait" style="height:6px;"></div><div class="dd-stack-seg s-sys" style="height:13px;"></div><div class="dd-stack-seg s-user" style="height:32px;"></div><div class="dd-stack-seg s-idle" style="height:29px;"></div></div><span class="dd-stack-label">15:00</span></div>
+            <div class="dd-stack-col-wrap"><div class="dd-stack-col" style="height:70px;" title="30% busy"><div class="dd-stack-seg s-iowait" style="height:5px;"></div><div class="dd-stack-seg s-sys" style="height:11px;"></div><div class="dd-stack-seg s-user" style="height:27px;"></div><div class="dd-stack-seg s-idle" style="height:27px;"></div></div><span class="dd-stack-label">16:00</span></div>
+            <div class="dd-stack-col-wrap"><div class="dd-stack-col" style="height:65px;" title="29% busy"><div class="dd-stack-seg s-iowait" style="height:5px;"></div><div class="dd-stack-seg s-sys" style="height:10px;"></div><div class="dd-stack-seg s-user" style="height:26px;"></div><div class="dd-stack-seg s-idle" style="height:24px;"></div></div><span class="dd-stack-label">17:00</span></div>
+          </div>
+        </div>
+        <div class="dd-leg">
+          <div class="dd-leg-item"><span class="dd-leg-dot" style="background:var(--acc);"></span>user</div>
+          <div class="dd-leg-item"><span class="dd-leg-dot" style="background:var(--blue);"></span>system</div>
+          <div class="dd-leg-item"><span class="dd-leg-dot" style="background:var(--warn);"></span>iowait</div>
+          <div class="dd-leg-item"><span class="dd-leg-dot" style="background:var(--surface2);border:1px solid var(--border2);"></span>idle</div>
+        </div>
+      </div>
+
+      <div class="dd-grid-2">
+
+        <div class="dd-w">
+          <div class="dd-w-head"><span class="dd-w-title">MEMORY BREAKDOWN</span><span class="dd-w-menu">⋯</span></div>
+          <div class="dd-w-query">node_memory{*} by {type}</div>
+          <div style="padding-top:6px;">
+            <div class="dd-top-row"><span class="dd-top-label">Used</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:100%;background:var(--blue);"></div></div><span class="dd-top-val">2.4 GB · 61%</span></div>
+            <div class="dd-top-row"><span class="dd-top-label">Cached / buffers</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:38%;background:var(--purple);"></div></div><span class="dd-top-val">0.9 GB · 23%</span></div>
+            <div class="dd-top-row"><span class="dd-top-label">Free</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:26%;"></div></div><span class="dd-top-val">0.6 GB · 16%</span></div>
+          </div>
+        </div>
+
+        <div class="dd-w">
+          <div class="dd-w-head"><span class="dd-w-title">DISK USAGE BY MOUNT</span><span class="dd-w-menu">⋯</span></div>
+          <div class="dd-w-query">node_filesystem_used{*} by {mountpoint}</div>
+          <div style="padding-top:6px;">
+            <div class="dd-top-row"><span class="dd-top-label">/</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:82%;background:var(--warn);"></div></div><span class="dd-top-val">32.8 / 40 GB</span></div>
+            <div class="dd-top-row"><span class="dd-top-label">/var/log</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:44%;background:var(--blue);"></div></div><span class="dd-top-val">4.4 / 10 GB</span></div>
+            <div class="dd-top-row"><span class="dd-top-label">/data (postgres)</span><div class="dd-top-bar-wrap"><div class="dd-top-bar-fill" style="width:58%;background:var(--purple);"></div></div><span class="dd-top-val">11.6 / 20 GB</span></div>
+          </div>
+        </div>
+
+      </div>
+
+      <div class="dd-grid-2">
+
+        <div class="dd-w">
+          <div class="dd-w-head"><span class="dd-w-title">DISK I/O</span><span class="dd-w-menu">⋯</span></div>
+          <div class="dd-w-query">rate(node_disk_read_bytes[5m]) · rate(node_disk_write_bytes[5m])</div>
+          <div style="padding:8px 0 12px;">
+            <div class="dd-dual-row">
+              <span class="dd-dual-label">read</span>
+              <div class="dd-spark blue" style="flex:1;height:20px;margin-top:0;">
+                <div style="height:30%;"></div><div style="height:40%;"></div><div style="height:35%;"></div><div style="height:55%;"></div><div style="height:45%;"></div><div style="height:60%;"></div><div style="height:50%;"></div><div style="height:70%;"></div><div style="height:58%;"></div><div style="height:65%;"></div>
+              </div>
+              <span class="dd-dual-val">1.2 MB/s</span>
+            </div>
+            <div class="dd-dual-row">
+              <span class="dd-dual-label">write</span>
+              <div class="dd-spark purple" style="flex:1;height:20px;margin-top:0;">
+                <div style="height:20%;"></div><div style="height:25%;"></div><div style="height:22%;"></div><div style="height:38%;"></div><div style="height:30%;"></div><div style="height:42%;"></div><div style="height:34%;"></div><div style="height:48%;"></div><div style="height:36%;"></div><div style="height:44%;"></div>
+              </div>
+              <span class="dd-dual-val">0.6 MB/s</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="dd-w">
+          <div class="dd-w-head"><span class="dd-w-title">NETWORK IN / OUT</span><span class="dd-w-menu">⋯</span></div>
+          <div class="dd-w-query">rate(node_network_receive_bytes[5m]) · rate(node_network_transmit_bytes[5m])</div>
+          <div style="padding:8px 0 12px;">
+            <div class="dd-dual-row">
+              <span class="dd-dual-label">in</span>
+              <div class="dd-spark green" style="flex:1;height:20px;margin-top:0;">
+                <div style="height:25%;"></div><div style="height:32%;"></div><div style="height:28%;"></div><div style="height:48%;"></div><div style="height:36%;"></div><div style="height:62%;"></div><div style="height:42%;"></div><div style="height:70%;"></div><div style="height:52%;"></div><div style="height:60%;"></div>
+              </div>
+              <span class="dd-dual-val">3.1 MB/s</span>
+            </div>
+            <div class="dd-dual-row">
+              <span class="dd-dual-label">out</span>
+              <div class="dd-spark acc" style="flex:1;height:20px;margin-top:0;">
+                <div style="height:15%;"></div><div style="height:20%;"></div><div style="height:18%;"></div><div style="height:30%;"></div><div style="height:24%;"></div><div style="height:38%;"></div><div style="height:28%;"></div><div style="height:44%;"></div><div style="height:32%;"></div><div style="height:40%;"></div>
+              </div>
+              <span class="dd-dual-val">1.7 MB/s</span>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+</div>
+</body>
+</html>
