@@ -293,11 +293,22 @@
 .dd-bignum.warn { color: var(--warn); } .dd-bignum.green { color: var(--green); }
 .dd-bignum-delta { font-family: var(--mono); font-size: 10px; margin-top: 5px; }
 .dd-bignum-delta.up { color: var(--green); } .dd-bignum-delta.down { color: var(--red); }
+// Secondary line under a big stat (e.g. "2.4 GB / 4 GB") — distinct from
+// `.dd-bignum-unit`, which is the inline suffix on the number itself ("61%").
+.dd-bignum-sub { font-family: var(--mono); font-size: 10px; color: var(--faint); margin-top: 5px; }
 .dd-spark { display: flex; align-items: flex-end; gap: 2px; height: 26px; margin-top: 10px; }
 .dd-spark div { flex: 1; background: var(--acc-border); border-radius: 1px 1px 0 0; }
 .dd-spark.blue div { background: rgba(96,165,250,.35); }
 .dd-spark.warn div { background: rgba(245,158,11,.4); }
 .dd-spark.green div { background: rgba(52,211,153,.35); }
+.dd-spark.purple div { background: rgba(167,139,250,.35); }
+.dd-spark.acc div { background: var(--acc-border); }
+// A slim inline sparkline paired with a label and value on one row (System
+// tab's disk I/O / network in-out widgets) — same bars as `.dd-spark`, just
+// sized via the caller's own inline `style` instead of the default 26px.
+.dd-dual-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; }
+.dd-dual-label { font-family: var(--mono); font-size: 10px; color: var(--muted); width: 40px; flex-shrink: 0; }
+.dd-dual-val { font-family: var(--mono); font-size: 11px; color: var(--text); width: 64px; text-align: right; flex-shrink: 0; }
 
 // Bars and gridlines must measure against the same box, or the tallest bar overshoots
 // the top line. `--dd-axis-h` is the x-axis strip both of them subtract: the label's

@@ -11,16 +11,19 @@ import {
   getAnalytics,
   getAnalyticsHealth,
   getAnalyticsLogs,
+  getAnalyticsSystem,
   type Card,
   type CompareMode,
   type ContentRow,
   type Dashboard,
+  type DiskUsage,
   type Health,
   type Heatmap,
   type LogRow,
   type Portion,
   type Ranked,
   type StatusPoint,
+  type SystemMetricsResponse,
 } from "../../lib/admin/analytics";
 
 const RANGES = ["1h", "6h", "1d", "7d", "30d", "90d"] as const;
@@ -34,7 +37,7 @@ const COMPARES: { value: CompareMode; label: string }[] = [
 const DAY_LABELS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const STATUS_CHIPS = ["2xx", "3xx", "4xx", "5xx"] as const;
 
-export type Tab = "overview" | "content" | "logs";
+export type Tab = "overview" | "content" | "logs" | "system";
 type GridTab = "overview" | "content";
 type WId =
   | "status" | "toppaths" | "heatmap" | "newret"
@@ -128,6 +131,7 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
   const [data, setData] = useState<Dashboard | null>(null);
   const [health, setHealth] = useState<Health | null>(null);
   const [logs, setLogs] = useState<LogRow[] | null>(null);
+  const [system, setSystem] = useState<SystemMetricsResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ago, setAgo] = useState(0);
 
@@ -190,6 +194,17 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
     const poll = setInterval(load, 5000);
     return () => { live = false; clearInterval(poll); };
   }, [tab, params]);
+
+  // Matches the backend collector's own 2s tick (infra::system_metrics) —
+  // polling faster would just re-fetch the same cached snapshot.
+  useEffect(() => {
+    if (tab !== "system") return;
+    let live = true;
+    const load = () => getAnalyticsSystem().then((s) => live && setSystem(s)).catch(() => {});
+    load();
+    const poll = setInterval(load, 2000);
+    return () => { live = false; clearInterval(poll); };
+  }, [tab]);
 
   const pickRange = useCallback((r: string) => {
     setCustom(null);
@@ -332,7 +347,7 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
       </div>
 
       <div className="dd-subtabs">
-        {(["overview", "content", "logs"] as Tab[]).map((t) => (
+        {(["overview", "content", "logs", "system"] as Tab[]).map((t) => (
           <button key={t} type="button" className={`dd-subtab${tab === t ? " dd-subtab-active" : ""}`} onClick={() => setTab(t)}>
             {t[0].toUpperCase() + t.slice(1)}
           </button>
@@ -415,6 +430,7 @@ export default function AnalyticsDashboard({ initialTab = "overview" }: { initia
       )}
 
       {tab === "logs" && <LogsTab logs={logs} />}
+      {tab === "system" && <SystemTab data={system} />}
 
       {tab === "overview" && <StatusStripFooter health={health} ago={ago} />}
     </div>
@@ -461,6 +477,236 @@ function LogsTab({ logs }: { logs: LogRow[] | null }) {
       ))}
       {logs && filtered.length === 0 && <div className="dd-empty">No matching requests.</div>}
     </div>
+  );
+}
+
+function formatBytes(bytes: number): string {
+  if (bytes <= 0) return "0 B";
+  const units = ["B", "KB", "MB", "GB", "TB"];
+  const i = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  return `${(bytes / 1024 ** i).toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+}
+
+const formatRate = (bytesPerSec: number) => `${formatBytes(bytesPerSec)}/s`;
+
+function formatUptime(secs: number): string {
+  const days = Math.floor(secs / 86400);
+  const hours = Math.floor((secs % 86400) / 3600);
+  return days > 0 ? `${days}d ${hours}h` : `${hours}h`;
+}
+
+/** Same `.dd-spark` bars the rest of the dashboard uses — one `div` per
+ *  history sample, height as a percentage of the series' own max so a quiet
+ *  metric (e.g. disk I/O at rest) doesn't look artificially flat next to a
+ *  noisy one. */
+function Sparkline({ values, tone, style }: { values: number[]; tone?: string; style?: CSSProperties }) {
+  const max = Math.max(...values, 1);
+  return (
+    <div className={`dd-spark${tone ? ` ${tone}` : ""}`} style={style}>
+      {values.map((v, i) => (
+        <div key={i} style={{ height: `${Math.max(4, (v / max) * 100)}%` }} />
+      ))}
+    </div>
+  );
+}
+
+/** Host-level CPU/memory/disk/network — see `docs/mockups/system-tab-mockup.html`
+ *  for the original design and `infra::system_metrics` for where the numbers
+ *  come from (a background `/proc`-reading collector, not Prometheus/
+ *  node_exporter — that stack is opt-in and most deployments don't run it).
+ *  The mockup's "CPU BY MODE" stacked user/sys/iowait/idle chart isn't here:
+ *  the collector only tracks aggregate CPU%, not per-mode jiffies, so a
+ *  stacked breakdown would be fabricated rather than real — a plain CPU
+ *  history bar is the honest version of that widget given what's actually
+ *  collected. */
+function SystemTab({ data }: { data: SystemMetricsResponse | null }) {
+  if (!data) {
+    return (
+      <div className="dd-w">
+        <div className="dd-w-body">
+          <span className="dim">Loading system metrics…</span>
+        </div>
+      </div>
+    );
+  }
+  const { current, history } = data;
+  const cpuHistory = history.map((h) => h.cpu_pct);
+  const memPctOf = (h: typeof current) => (h.mem_total_bytes ? (h.mem_used_bytes / h.mem_total_bytes) * 100 : 0);
+  const memHistory = history.map(memPctOf);
+  const memPct = memPctOf(current);
+  const primaryDisk = current.disks.find((d) => d.mount === "/") ?? current.disks[0];
+  const diskPctOf = (d: DiskUsage | undefined) => (d && d.total_bytes ? (d.used_bytes / d.total_bytes) * 100 : 0);
+  const diskPct = diskPctOf(primaryDisk);
+  const diskHistory = history.map((h) =>
+    diskPctOf(h.disks.find((d) => d.mount === primaryDisk?.mount) ?? h.disks[0]),
+  );
+  const netTotal = current.net_rx_bytes_per_sec + current.net_tx_bytes_per_sec;
+  const netHistory = history.map((h) => h.net_rx_bytes_per_sec + h.net_tx_bytes_per_sec);
+  const swapPct = current.swap_total_bytes ? (current.swap_used_bytes / current.swap_total_bytes) * 100 : 0;
+
+  return (
+    <>
+      <div className="dd-status-strip">
+        <div className="dd-status-item">
+          <span className="dd-status-dot" />host — up {formatUptime(current.uptime_secs)}
+        </div>
+        <div className="dd-status-divider" />
+        <div className="dd-status-item">
+          <span className="dd-status-dot" />
+          load avg — {current.load_avg_1.toFixed(2)}, {current.load_avg_5.toFixed(2)}, {current.load_avg_15.toFixed(2)}
+        </div>
+        <div className="dd-status-divider" />
+        <div className="dd-status-item">
+          <span className={`dd-status-dot${diskPct > 80 ? " warn" : ""}`} />
+          disk — {diskPct.toFixed(0)}% used ({primaryDisk?.mount ?? "/"})
+        </div>
+        <div className="dd-status-divider" />
+        <div className="dd-status-item">
+          <span className="dd-status-dot" />swap — {swapPct.toFixed(0)}% used
+        </div>
+      </div>
+
+      <div className="dd-grid-4">
+        <div className="dd-w">
+          <div className="dd-w-head"><span className="dd-w-title">CPU USAGE</span></div>
+          <div className="dd-w-body">
+            <div className="dd-bignum acc">
+              {current.cpu_pct.toFixed(0)}
+              <span className="dd-bignum-unit"> %</span>
+            </div>
+            <Sparkline values={cpuHistory} />
+          </div>
+        </div>
+        <div className="dd-w">
+          <div className="dd-w-head"><span className="dd-w-title">MEMORY USAGE</span></div>
+          <div className="dd-w-body">
+            <div className="dd-bignum blue">
+              {memPct.toFixed(0)}
+              <span className="dd-bignum-unit"> %</span>
+            </div>
+            <div className="dd-bignum-sub">
+              {formatBytes(current.mem_used_bytes)} / {formatBytes(current.mem_total_bytes)}
+            </div>
+            <Sparkline values={memHistory} tone="blue" />
+          </div>
+        </div>
+        <div className="dd-w">
+          <div className="dd-w-head"><span className="dd-w-title">DISK USAGE ({primaryDisk?.mount ?? "/"})</span></div>
+          <div className="dd-w-body">
+            <div className="dd-bignum warn">
+              {diskPct.toFixed(0)}
+              <span className="dd-bignum-unit"> %</span>
+            </div>
+            <div className="dd-bignum-sub">
+              {primaryDisk ? `${formatBytes(primaryDisk.used_bytes)} / ${formatBytes(primaryDisk.total_bytes)}` : "—"}
+            </div>
+            <Sparkline values={diskHistory} tone="warn" />
+          </div>
+        </div>
+        <div className="dd-w">
+          <div className="dd-w-head"><span className="dd-w-title">NETWORK I/O</span></div>
+          <div className="dd-w-body">
+            <div className="dd-bignum green">{formatRate(netTotal)}</div>
+            <Sparkline values={netHistory} tone="green" />
+          </div>
+        </div>
+      </div>
+
+      <div className="dd-grid-2">
+        <div className="dd-w">
+          <div className="dd-w-head"><span className="dd-w-title">MEMORY</span></div>
+          <div style={{ paddingTop: 6 }}>
+            <div className="dd-top-row">
+              <span className="dd-top-label">Used</span>
+              <div className="dd-top-bar-wrap">
+                <div className="dd-top-bar-fill" style={{ width: `${memPct}%`, background: "var(--blue)" }} />
+              </div>
+              <span className="dd-top-val">{formatBytes(current.mem_used_bytes)}</span>
+            </div>
+            {current.swap_total_bytes > 0 && (
+              <div className="dd-top-row">
+                <span className="dd-top-label">Swap used</span>
+                <div className="dd-top-bar-wrap">
+                  <div className="dd-top-bar-fill" style={{ width: `${swapPct}%`, background: "var(--purple)" }} />
+                </div>
+                <span className="dd-top-val">{formatBytes(current.swap_used_bytes)}</span>
+              </div>
+            )}
+          </div>
+        </div>
+        <div className="dd-w">
+          <div className="dd-w-head"><span className="dd-w-title">DISK USAGE BY MOUNT</span></div>
+          <div style={{ paddingTop: 6 }}>
+            {current.disks.map((d) => {
+              const pct = diskPctOf(d);
+              return (
+                <div className="dd-top-row" key={d.mount}>
+                  <span className="dd-top-label">{d.mount}</span>
+                  <div className="dd-top-bar-wrap">
+                    <div
+                      className="dd-top-bar-fill"
+                      style={{ width: `${pct}%`, background: pct > 80 ? "var(--warn)" : "var(--blue)" }}
+                    />
+                  </div>
+                  <span className="dd-top-val">
+                    {formatBytes(d.used_bytes)} / {formatBytes(d.total_bytes)}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="dd-grid-2">
+        <div className="dd-w">
+          <div className="dd-w-head"><span className="dd-w-title">DISK I/O</span></div>
+          <div style={{ padding: "8px 0 12px" }}>
+            <div className="dd-dual-row">
+              <span className="dd-dual-label">read</span>
+              <Sparkline
+                values={history.map((h) => h.disk_read_bytes_per_sec)}
+                tone="blue"
+                style={{ flex: 1, height: 20, marginTop: 0 }}
+              />
+              <span className="dd-dual-val">{formatRate(current.disk_read_bytes_per_sec)}</span>
+            </div>
+            <div className="dd-dual-row">
+              <span className="dd-dual-label">write</span>
+              <Sparkline
+                values={history.map((h) => h.disk_write_bytes_per_sec)}
+                tone="purple"
+                style={{ flex: 1, height: 20, marginTop: 0 }}
+              />
+              <span className="dd-dual-val">{formatRate(current.disk_write_bytes_per_sec)}</span>
+            </div>
+          </div>
+        </div>
+        <div className="dd-w">
+          <div className="dd-w-head"><span className="dd-w-title">NETWORK IN / OUT</span></div>
+          <div style={{ padding: "8px 0 12px" }}>
+            <div className="dd-dual-row">
+              <span className="dd-dual-label">in</span>
+              <Sparkline
+                values={history.map((h) => h.net_rx_bytes_per_sec)}
+                tone="green"
+                style={{ flex: 1, height: 20, marginTop: 0 }}
+              />
+              <span className="dd-dual-val">{formatRate(current.net_rx_bytes_per_sec)}</span>
+            </div>
+            <div className="dd-dual-row">
+              <span className="dd-dual-label">out</span>
+              <Sparkline
+                values={history.map((h) => h.net_tx_bytes_per_sec)}
+                tone="acc"
+                style={{ flex: 1, height: 20, marginTop: 0 }}
+              />
+              <span className="dd-dual-val">{formatRate(current.net_tx_bytes_per_sec)}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </>
   );
 }
 

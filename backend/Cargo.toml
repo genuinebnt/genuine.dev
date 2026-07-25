@@ -79,6 +79,7 @@ url = "2"
 rig-core = "0.40.0"
 ansi-to-html = "0.2.3"
 strip-ansi-escapes = "0.2.1"
+sysinfo = "0.39.6"
 
 [dev-dependencies]
 testcontainers = "0.25"
