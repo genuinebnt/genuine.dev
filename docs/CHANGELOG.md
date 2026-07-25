@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Hidden scrollbars + mobile analytics dashboard
+
+Scrollbars are now hidden (content still scrolls) on the widget bodies and the
+editor writing pane, for a cleaner surface. The analytics widget grid was
+hard-coded to 4 columns; below 640px it now collapses to a single stacked column
+with drag/resize disabled (mobile edits aren't persisted, so the desktop
+arrangement is preserved), and the chrome (toolbar, window bar, range buttons,
+subtabs, log filter) wraps/scrolls instead of overflowing.
+
 ## 2026-07-25 — Fix: widget scrolling, donut overlap at small sizes, donut space usage
 
 Grid widget bodies were flex children with `min-height: auto`, so tall content
