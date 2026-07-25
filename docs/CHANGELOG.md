@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — Cmd+K: "Admin login" action when signed out
+
+"Open admin" only appears once signed in, leaving no palette route to the login
+page. Added an "Admin login" action (→ `/admin/login`) shown only when signed
+out, the mirror of "Open admin".
+
 ## 2026-07-25 — Fix: PWA + custom fonts broken in prod (standalone image missing public/)
 
 Next's `output: standalone` doesn't bundle `public/`, and the frontend
