@@ -32,7 +32,7 @@ export function AdminSettingsMobileNav({ active }: { active: AdminSettingsSectio
         <Link
           key={link.id}
           href={link.href!}
-          className={itemClass(active === link.id, "ts-admin-mobile-chip")}
+          className={`ts-admin-mobile-chip${active === link.id ? " ts-active" : ""}`}
         >
           <span aria-hidden>{link.icon}</span> {link.label}
         </Link>
