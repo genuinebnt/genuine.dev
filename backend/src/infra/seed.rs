@@ -82,7 +82,11 @@ pub async fn seed_wiki(pool: &PgPool) -> Result<(), AppError> {
         "Rust ownership cheat sheet",
         Some("Move, borrow, or copy — the three questions that resolve most compiler fights."),
         RUST_OWNERSHIP_MD,
-        json!({ "topic": "rust", "tags": ["rust", "reference"] }),
+        json!({
+            "topic": "rust",
+            "tags": ["rust", "reference"],
+            "wiki": { "book": "rust-ownership-cheatsheet", "parent": null, "order": 0 }
+        }),
         0,
     )
     .await?;
@@ -96,7 +100,11 @@ pub async fn seed_wiki(pool: &PgPool) -> Result<(), AppError> {
         "CAP theorem, briefly",
         Some("Pick two — but the interesting part is which two, and when."),
         CAP_THEOREM_MD,
-        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"] }),
+        json!({
+            "topic": "distributed",
+            "tags": ["distributed-systems", "reference"],
+            "wiki": { "book": "cap-theorem-briefly", "parent": null, "order": 0 }
+        }),
         0,
     )
     .await?;
@@ -110,7 +118,11 @@ pub async fn seed_wiki(pool: &PgPool) -> Result<(), AppError> {
         "HTTP status codes worth actually knowing",
         Some("The dozen codes that show up in real API design, and what they promise callers."),
         HTTP_STATUS_MD,
-        json!({ "topic": "systems", "tags": ["http", "reference"] }),
+        json!({
+            "topic": "systems",
+            "tags": ["http", "reference"],
+            "wiki": { "book": "http-status-codes-that-matter", "parent": null, "order": 0 }
+        }),
         0,
     )
     .await
@@ -692,7 +704,11 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "Rust ownership cheat sheet",
         Some("Move, borrow, or copy — the three questions that resolve most compiler fights."),
         RUST_OWNERSHIP_MD,
-        json!({ "topic": "rust", "tags": ["rust", "reference"] }),
+        json!({
+            "topic": "rust",
+            "tags": ["rust", "reference"],
+            "wiki": { "book": "rust-ownership-cheatsheet", "parent": null, "order": 0 }
+        }),
         0,
     )
     .await?;
@@ -707,7 +723,11 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "CAP theorem, briefly",
         Some("Pick two — but the interesting part is which two, and when."),
         CAP_THEOREM_MD,
-        json!({ "topic": "distributed", "tags": ["distributed-systems", "reference"] }),
+        json!({
+            "topic": "distributed",
+            "tags": ["distributed-systems", "reference"],
+            "wiki": { "book": "cap-theorem-briefly", "parent": null, "order": 0 }
+        }),
         0,
     )
     .await?;
@@ -722,7 +742,11 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "HTTP status codes worth actually knowing",
         Some("The dozen codes that show up in real API design, and what they promise callers."),
         HTTP_STATUS_MD,
-        json!({ "topic": "systems", "tags": ["http", "reference"] }),
+        json!({
+            "topic": "systems",
+            "tags": ["http", "reference"],
+            "wiki": { "book": "http-status-codes-that-matter", "parent": null, "order": 0 }
+        }),
         0,
     )
     .await?;
@@ -3672,7 +3696,11 @@ for what's live.
 - **Offensive security** — SSRF, IDOR, logic bugs; active bug-bounty hunter
 "#;
 
-const RUST_OWNERSHIP_MD: &str = r#"Three questions resolve most ownership errors, in order:
+const RUST_OWNERSHIP_MD: &str = r#":::quote "The Rust Book, ch. 4"
+Ownership is a set of rules that govern how a Rust program manages memory.
+:::
+
+Three questions resolve most ownership errors, in order:
 
 1. **Does this value need to outlive the function call?** If yes, don't borrow —
    move it, or clone if the caller still needs their copy.
@@ -3690,6 +3718,56 @@ const RUST_OWNERSHIP_MD: &str = r#"Three questions resolve most ownership errors
 - A reference cannot outlive the value it points to (that's what lifetimes
   check, not runtime — it's fully erased by the time the binary runs).
 
+:::matrix
+| Form | Can read | Can mutate | Aliasing allowed | Cost |
+|---|---|---|---|---|
+| `T` (owned) | yes | yes | n/a — it's the only copy | move or stack copy |
+| `&T` | yes | no | any number, simultaneously | free — just a pointer |
+| `&mut T` | yes | yes | exactly one, exclusively | free — just a pointer |
+| `Rc<T>` | yes | no | any number, shared ownership | refcount inc/dec |
+| `RefCell<T>` | yes | yes (checked at runtime) | any number, but only one active borrow | branch per borrow |
+:::
+
+## Move vs. Copy vs. Clone
+
+```rust filename="ownership.rs" highlight="4"
+let a = String::from("hi"); // owns heap data
+let b = a;                  // moved — `a` is no longer valid
+println!("{a}");            // compile error: value borrowed after move
+println!("{b}");            // fine
+```
+
+Fix it one of three ways, depending on what you actually need:
+
+```rust filename="ownership_fixed.rs"
+let a = String::from("hi");
+let b = a.clone();      // deep copy — both valid, but you paid for the allocation
+let c = &a;              // borrow — `a` still owns it, `c` just reads it
+```
+
+:::callout ⚠ "Copy is not Clone"
+`Copy` types duplicate *implicitly*, on every assignment, with no method call —
+that's exactly why they're restricted to types with no heap allocation and no
+`Drop` impl (an `i32`, a `bool`, a tuple of `Copy` types). `Clone` is always
+explicit (`.clone()`) because it might be expensive — the compiler will never
+insert one for you.
+:::
+
+## Lifetimes, briefly
+
+A lifetime is not a duration — it's a *region of code* the compiler proves a
+reference stays valid for. You almost never write one until you return a
+reference from a function that takes more than one:
+
+```rust filename="lifetimes.rs"
+// Without an annotation, the compiler can't tell whether the return value
+// borrows from `a` or `b` — `'a` says "whichever the caller passed, the
+// output won't outlive it."
+fn longest<'a>(a: &'a str, b: &'a str) -> &'a str {
+    if a.len() > b.len() { a } else { b }
+}
+```
+
 ## Where people actually get stuck
 
 - **Returning a reference to a local** — the value drops at the end of the
@@ -3701,12 +3779,36 @@ const RUST_OWNERSHIP_MD: &str = r#"Three questions resolve most ownership errors
 - **Fighting the borrow checker in a loop** — usually means the loop variable
   is being borrowed and mutated in the same iteration; restructure to collect
   indices first, or use `.iter_mut()` instead of indexing.
+- **"Cannot borrow as mutable more than once"** on something that looks like
+  two separate borrows — check whether they're actually disjoint fields of a
+  struct (the compiler is smarter about this since NLL, but not omniscient)
+  or genuinely overlapping.
+
+:::details "When to actually reach for Rc/RefCell/Arc/Mutex"
+- **`Rc<T>`** — multiple owners, single-threaded, no mutation needed (or
+  mutation only via `RefCell` inside it).
+- **`RefCell<T>`** — you need `&mut` access through a shared reference,
+  single-threaded; panics at runtime on a conflicting borrow instead of
+  refusing to compile.
+- **`Arc<T>`** — `Rc`'s multi-threaded sibling; atomic refcounting.
+- **`Mutex<T>` / `RwLock<T>`** — `Arc<Mutex<T>>` is the multi-threaded
+  equivalent of `Rc<RefCell<T>>`: shared ownership *and* interior mutability,
+  safe across threads.
+
+Reach for the plain owned/borrowed forms first — these four exist for the
+specific shapes (shared ownership, interior mutability, thread-safety) that
+strict ownership can't express directly, not as a default toolkit.
+:::
 
 None of this is arbitrary — it's the compiler proving, at zero runtime cost,
 that two things are never simultaneously true: mutation and aliasing.
 "#;
 
-const CAP_THEOREM_MD: &str = r#"Given a network partition (the **P** you don't get to opt out of — networks
+const CAP_THEOREM_MD: &str = r#":::quote "Eric Brewer, 2000 PODC keynote"
+You can have at most two of Consistency, Availability, and Partition tolerance.
+:::
+
+Given a network partition (the **P** you don't get to opt out of — networks
 fail), a distributed system must choose between:
 
 - **Consistency** — every read sees the most recent write, or an error.
@@ -3716,12 +3818,29 @@ fail), a distributed system must choose between:
 "Pick two" is misleading, because partition tolerance isn't actually optional —
 real networks partition. The real choice is **CP vs AP** *during* a partition:
 
-- **CP systems** (e.g. a Raft-backed config store, most SQL clusters in
-  synchronous replication mode) refuse to serve a request they can't guarantee
-  is current — you get an error or a timeout instead of stale data.
-- **AP systems** (e.g. DNS, Cassandra in its default settings, most CDNs)
-  answer anyway, using whatever data the node currently has, and reconcile
-  later — you get an answer, possibly stale.
+- **CP systems** refuse to serve a request they can't guarantee is current —
+  you get an error or a timeout instead of stale data.
+- **AP systems** answer anyway, using whatever data the node currently has,
+  and reconcile later — you get an answer, possibly stale.
+
+:::matrix
+| | Chooses | During a partition | Real example |
+|---|---|---|---|
+| CP | Consistency over availability | Minority side stops answering | ZooKeeper, etcd, most SQL clusters in sync replication |
+| AP | Availability over consistency | Every side keeps answering, may diverge | DNS, Cassandra (default), most CDNs |
+| Tunable | Either, per-request | Caller picks the trade-off each time | DynamoDB, Cassandra (`QUORUM` reads/writes) |
+:::
+
+## How the theorem actually got proven
+
+:::timeline
+2000 Brewer states the conjecture as a keynote, informally — pick two of three.
+2002 Gilbert & Lynch publish a formal proof for an async network model, giving
+it real theoretical footing rather than just an industry rule of thumb.
+2012 Brewer revisits it: "2 of 3 is misleading," since partitions are rare and
+brief — the real design question is what a system does *during* the rare window,
+not a permanent architectural choice.
+:::
 
 ## The part people skip
 
@@ -3731,50 +3850,160 @@ every node can talk to every other node. The theorem is about a failure mode,
 not a permanent architectural ceiling — which is also why "eventually
 consistent" is a real, useful middle ground rather than a cop-out: it's an AP
 system that bounds *how* stale the data can get once the partition heals.
+
+:::callout ℹ "PACELC — the extension worth knowing"
+CAP only talks about behavior during a **P**artition. PACELC adds the other
+half: **E**lse (no partition), a system still trades **L**atency for
+**C**onsistency — a strongly consistent read across regions is slower than an
+eventually-consistent one, partition or not. A system's *full* character is
+its answer to both halves, e.g. DynamoDB is PA/EL (available during a
+partition, low-latency otherwise), most SQL replicas are PC/EC.
+:::
+
+:::details "A concrete CP failure you've probably seen"
+A leader-based system (Raft/Paxos-backed) loses contact with the majority of
+its cluster. The minority partition — including a former leader — can no
+longer commit writes, because it can't confirm a quorum. It has two options:
+keep serving reads of possibly-stale data (weakening consistency), or refuse
+entirely (`503`, or a client-side timeout) until the partition heals. Refusing
+is the CP choice; it's why a Raft-backed config store sometimes just... stops,
+instead of quietly serving wrong answers.
+:::
 "#;
 
-const HTTP_STATUS_MD: &str = r#"Most APIs only need about a dozen status codes. Here's what each one actually
-promises the caller — not just the RFC name.
+const HTTP_STATUS_MD: &str = r#"Most APIs only need about two dozen status codes. Here's what each one actually
+*promises* the caller — not just the RFC name — organized so you can scan for
+the one you need instead of reading linearly.
+
+:::callout ℹ "The one rule that matters more than any individual code"
+**4xx means the caller should change the request before retrying; 5xx means
+the caller should retry the *same* request later, with backoff.** Getting
+that distinction right in your own API is worth more than memorizing the
+full list below.
+:::
 
 ## 2xx — it worked
 
-- **200 OK** — generic success; body contains the result.
-- **201 Created** — a resource now exists; `Location` header should point to it.
-- **204 No Content** — worked, nothing to return (common for `DELETE`).
+:::matrix
+| Code | Name | Promise |
+|---|---|---|
+| 200 | OK | Generic success; body contains the result. |
+| 201 | Created | A resource now exists; `Location` header should point to it. |
+| 202 | Accepted | Queued for async processing — not done yet, and this response won't tell you when. |
+| 204 | No Content | Worked, nothing to return (common for `DELETE`). |
+:::
 
 ## 3xx — go elsewhere
 
-- **301 / 308** — permanent redirect; caches and clients may remember this.
-- **304 Not Modified** — the client's cached copy is still valid (conditional
-  `GET` with `If-None-Match`/`If-Modified-Since`).
+:::matrix
+| Code | Name | Promise |
+|---|---|---|
+| 301 | Moved Permanently | Caches and clients may remember this and stop asking. |
+| 302 | Found | Temporary redirect — despite decades of misuse as a permanent one. |
+| 304 | Not Modified | The client's cached copy is still valid (conditional `GET` with `If-None-Match`/`If-Modified-Since`). |
+| 308 | Permanent Redirect | Like 301, but explicitly preserves the original method/body (301 technically allows a method change; 308 doesn't). |
+:::
 
 ## 4xx — the caller's problem
 
-- **400 Bad Request** — malformed input; the caller sent something the server
-  can't even parse or validate.
-- **401 Unauthorized** — no valid identity attached to the request (despite the
-  name, this is about *authentication*, not authorization).
-- **403 Forbidden** — identity is known, but not allowed to do this.
-- **404 Not Found** — either the resource doesn't exist, or you don't want to
-  reveal that it does (a common, deliberate choice for private resources).
-- **409 Conflict** — the request is valid but clashes with current state (e.g.
-  a slug that already exists).
-- **422 Unprocessable Entity** — parsed fine, but failed semantic/domain
-  validation (distinct from 400 when the framework parses JSON separately from
-  your own validation layer).
-- **429 Too Many Requests** — rate limited; should come with a `Retry-After`.
+:::matrix
+| Code | Name | Promise |
+|---|---|---|
+| 400 | Bad Request | Malformed input; the server can't even parse or validate it. |
+| 401 | Unauthorized | No valid identity attached — despite the name, this is *authentication*, not authorization. |
+| 403 | Forbidden | Identity is known, but not allowed to do this. |
+| 404 | Not Found | Either the resource doesn't exist, or you don't want to reveal that it does. |
+| 405 | Method Not Allowed | The route exists, this verb doesn't — should come with an `Allow` header. |
+| 409 | Conflict | Valid request, clashes with current state (e.g. a slug that already exists). |
+| 410 | Gone | Used to exist, deliberately removed — stronger than 404's "no comment." |
+| 422 | Unprocessable Entity | Parsed fine, failed semantic/domain validation — distinct from 400 when a framework parses JSON separately from your own validation layer. |
+| 429 | Too Many Requests | Rate limited; should come with `Retry-After`. |
+:::
+
+:::callout ⚠ "401 vs 403 — the mixup that leaks information"
+Returning 403 (not 401) for a resource whose *existence* you want to hide from
+an unauthenticated caller tells them it exists at all. If you're deliberately
+obscuring private resources (see 404, above), stay consistent: an
+unauthenticated request to someone else's private post should look identical
+to a request for a post that was never there.
+:::
 
 ## 5xx — the server's problem
 
-- **500 Internal Server Error** — the catch-all; something broke that wasn't
-  anticipated.
-- **502 Bad Gateway** — a proxy (Caddy, load balancer) couldn't get a valid
-  response from the upstream service.
-- **503 Service Unavailable** — temporarily can't serve (overloaded,
-  maintenance) — distinct from 500 in that it implies "try again later."
+:::matrix
+| Code | Name | Promise |
+|---|---|---|
+| 500 | Internal Server Error | The catch-all; something broke that wasn't anticipated. |
+| 502 | Bad Gateway | A proxy (Caddy, load balancer) couldn't get a valid response from upstream. |
+| 503 | Service Unavailable | Temporarily can't serve (overloaded, maintenance) — implies "try again later," unlike 500. |
+| 504 | Gateway Timeout | The proxy reached upstream, but upstream never answered in time. |
+:::
 
-The dividing line to remember: **4xx means the caller should change the
-request; 5xx means the caller should retry the same request later** (with
-backoff). Getting that distinction right in your own API is worth more than
-memorizing the full list.
+:::details "Is a 5xx safe to retry automatically?"
+Only if the request is **idempotent** — a `GET`, or a `PUT`/`DELETE` with a
+naturally idempotent effect. A blind retry of a non-idempotent `POST` (e.g.
+"charge this card," "send this email") on a `502`/`504` risks double-executing
+a request that actually *did* succeed server-side but timed out on the way
+back. The fix is an idempotency key the server deduplicates on, not skipping
+retries — but without one, don't auto-retry a mutating `POST`.
+:::
+
+## The two codes people confuse most
+
+- **401 vs 403** — 401 means "I don't know who you are" (or your credentials
+  are invalid); 403 means "I know exactly who you are, and the answer is no."
+- **502 vs 504** — 502 means the proxy got a response it couldn't understand
+  or a connection was refused; 504 means the proxy got no response at all
+  before its own timeout fired.
 "#;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Guards against exactly the bug that shipped once already: a wrong colon
+    // count (`::::` instead of `:::`) on a directive fence doesn't error, it
+    // just leaves the raw fence text sitting in the rendered HTML.
+    #[test]
+    fn wiki_seed_content_has_no_leaked_directive_fences() {
+        let renderer = MarkdownRenderer::new();
+        for md in [RUST_OWNERSHIP_MD, CAP_THEOREM_MD, HTTP_STATUS_MD] {
+            let out = renderer.render(md);
+            assert!(
+                !out.html.contains(":::"),
+                "a directive fence leaked into rendered HTML: {}",
+                out.html
+            );
+        }
+    }
+
+    #[test]
+    fn wiki_seed_content_renders_its_directives() {
+        let renderer = MarkdownRenderer::new();
+        let rust_out = renderer.render(RUST_OWNERSHIP_MD);
+        assert!(
+            rust_out.html.contains("<table>"),
+            "matrix directive should render a table"
+        );
+        assert!(
+            rust_out.html.contains("pullquote"),
+            "quote directive should render a pullquote"
+        );
+
+        let cap_out = renderer.render(CAP_THEOREM_MD);
+        assert!(
+            cap_out.html.contains("class=\"timeline\""),
+            "timeline directive should render"
+        );
+        assert!(
+            cap_out.html.contains("<details"),
+            "details directive should render"
+        );
+
+        let http_out = renderer.render(HTTP_STATUS_MD);
+        assert!(
+            http_out.html.contains("<table>"),
+            "matrix directive should render a table"
+        );
+    }
+}
