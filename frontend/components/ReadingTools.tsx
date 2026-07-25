@@ -8,7 +8,7 @@ import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 
 const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string; glyph: string }[] = [
   { id: "narrow", label: "Narrow", glyph: "N" },
-  { id: "default", label: "Default", glyph: "D" },
+  { id: "standard", label: "Standard", glyph: "S" },
   { id: "wide", label: "Wide", glyph: "W" },
 ];
 

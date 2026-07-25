@@ -69,7 +69,7 @@
 .cmdk-ai-msg-actions button:disabled { opacity: 0.4; cursor: default; }
 .cmdk-ai-error { font-family: var(--mono); font-size: 11px; color: var(--red); padding: 0 12px 8px; }
 .cmdk-ai-input-row { display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border); }
-.cmdk-ai-input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 8px 10px; color: var(--text); font-size: 13px; }
+.cmdk-ai-input { flex: 1; background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 10px 12px; color: var(--text); font-size: 13px; }
 .cmdk-ai-input-multiline { resize: none; overflow-y: auto; max-height: 200px; font-family: inherit; line-height: 1.4; }
 .cmdk-ai-send { font-family: var(--mono); font-size: 12px; padding: 8px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc); color: #04130f; font-weight: 500; cursor: pointer; align-self: flex-end; }
 .cmdk-ai-send:disabled { opacity: 0.4; cursor: default; }

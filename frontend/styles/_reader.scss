@@ -7,12 +7,12 @@ html { view-transition-name: root; }
 
 html[data-prose-width="narrow"] { --read-measure: var(--read-measure-narrow); }
 html[data-prose-width="wide"] { --read-measure: var(--read-measure-wide); }
-html.focus-mode[data-prose-width="default"] { --read-measure: var(--read-measure-focus); }
+html.focus-mode[data-prose-width="standard"] { --read-measure: var(--read-measure-focus); }
 
 // Narrow/wide prefs (and focus mode on default width) share one centered column.
 html[data-prose-width="narrow"],
 html[data-prose-width="wide"],
-html.focus-mode[data-prose-width="default"] {
+html.focus-mode[data-prose-width="standard"] {
   .article-col { @include read-column-host; }
 
   .article-solo {
