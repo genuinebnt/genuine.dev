@@ -6,6 +6,27 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-25 — New: "System" tab on the admin Analytics dashboard (ADR-031)
+
+Implements `docs/mockups/system-tab-mockup.html` — host-level CPU/memory/disk/
+network, live-refreshing every 2s with a 2-minute sparkline history. No
+`node_exporter`/Prometheus dependency (that stack is opt-in per ADR-023, and
+this deployment doesn't run it): a `sysinfo`-backed background collector
+(`backend/src/infra/system_metrics.rs`) refreshes in a `tokio::spawn`'d loop
+and keeps an in-memory ring buffer, added to `AppState` the same way
+`RequestLogWriter`/`NotificationHub` already are. New JWT-guarded
+`GET /admin/analytics/system` endpoint; frontend `SystemTab` follows the
+existing `LogsTab` precedent (a static, non-draggable subtab, not part of the
+`react-grid-layout` widget-catalog system that Overview/Content use).
+
+The mockup's "CPU BY MODE" stacked user/sys/iowait/idle chart isn't
+implemented — the collector only tracks aggregate CPU%, not per-mode jiffies,
+so a stacked breakdown would be fabricated rather than real. Shows a plain
+CPU history bar instead, matching what's actually collected.
+
+Verified: cargo fmt/clippy clean (dev + release), full backend test suite
+passes; sass compiles clean, tsc/eslint/vitest (147 tests) all clean.
+
 ## 2026-07-25 — Fix: "top countries" analytics widget was permanently empty
 
 `page_views.country` (migration `0007_analytics.sql:27`) existed as a column,

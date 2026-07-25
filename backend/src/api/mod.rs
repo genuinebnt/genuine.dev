@@ -124,6 +124,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/analytics", get(analytics::dashboard))
         .route("/admin/analytics/logs", get(analytics::logs))
         .route("/admin/analytics/health", get(analytics::health))
+        .route("/admin/analytics/system", get(analytics::system))
         .route("/admin/notifications", get(notifications::list))
         .route(
             "/admin/notifications/read",

@@ -20,3 +20,4 @@ pub mod seed;
 pub mod seed_analytics;
 pub mod storage;
 pub mod subscribers;
+pub mod system_metrics;

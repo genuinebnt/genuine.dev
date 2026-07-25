@@ -132,3 +132,32 @@ export const getAnalyticsLogs = async (
 
 export const getAnalyticsHealth = async (): Promise<Health> =>
   (await authed("/api/admin/analytics/health")).json();
+
+export interface DiskUsage {
+  mount: string;
+  used_bytes: number;
+  total_bytes: number;
+}
+export interface SystemSnapshot {
+  cpu_pct: number;
+  mem_used_bytes: number;
+  mem_total_bytes: number;
+  swap_used_bytes: number;
+  swap_total_bytes: number;
+  disks: DiskUsage[];
+  disk_read_bytes_per_sec: number;
+  disk_write_bytes_per_sec: number;
+  net_rx_bytes_per_sec: number;
+  net_tx_bytes_per_sec: number;
+  load_avg_1: number;
+  load_avg_5: number;
+  load_avg_15: number;
+  uptime_secs: number;
+}
+export interface SystemMetricsResponse {
+  current: SystemSnapshot;
+  history: SystemSnapshot[];
+}
+
+export const getAnalyticsSystem = async (): Promise<SystemMetricsResponse> =>
+  (await authed("/api/admin/analytics/system")).json();

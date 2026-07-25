@@ -13,6 +13,7 @@ use crate::infra::cache::{
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
+use crate::infra::system_metrics::SystemMetrics;
 
 #[derive(Clone)]
 pub struct AppState {
@@ -22,6 +23,7 @@ pub struct AppState {
     pub request_log: RequestLogWriter,
     pub content_repo: SharedContentRepo,
     pub site_settings: SharedSiteSettingsRepo,
+    pub system_metrics: SystemMetrics,
 }
 
 impl AppState {
@@ -40,7 +42,14 @@ impl AppState {
             request_log,
             content_repo,
             site_settings,
+            system_metrics: SystemMetrics::spawn(),
         }
+    }
+}
+
+impl FromRef<AppState> for SystemMetrics {
+    fn from_ref(state: &AppState) -> SystemMetrics {
+        state.system_metrics.clone()
     }
 }
 
