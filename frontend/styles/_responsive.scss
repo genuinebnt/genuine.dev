@@ -71,21 +71,26 @@
     &.post-table--articles .col-title,
     &.post-table--projects .col-title,
     &.post-table--series .col-title {
-      width: 60%;
+      width: 46%;
     }
     &.post-table--articles .col-meta,
     &.post-table--projects .col-meta,
     &.post-table--series .col-meta {
-      width: 13.3%;
+      width: 18%;
       white-space: normal;
     }
     &.post-table--series-parts .col-title {
-      width: 76%;
+      width: 74%;
     }
     &.post-table--series-parts .col-meta {
-      width: 19%;
+      width: 21%;
       white-space: normal;
     }
+    // The muted status tick carries no meaning on public lists (always muted) and
+    // just floats as a stray line beside tall wrapped rows on a phone. Drop it and
+    // sit the topic accent bar flush against the text.
+    .status-strip { display: none; }
+    .pt-cell--bars { --bar-status-w: 0px; --bar-gap: 0px; }
   }
 
   // Admin's table has no `table-layout: fixed`, so its 7 columns' natural
