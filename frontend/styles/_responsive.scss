@@ -360,18 +360,53 @@
 .dd-content-trend { font-family: var(--mono); font-size: 10px; min-width: 60px; text-align: right; flex-shrink: 0; white-space: nowrap; }
 .dd-content-trend.up { color: var(--green); } .dd-content-trend.down { color: var(--red); }
 
-.dd-log-filter-row { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
-.dd-log-search { flex: 0 0 240px; font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 4px; padding: 5px 8px; color: var(--text); }
+// Ranked lists (top paths / referrers) carry a secondary path line under the title.
+.dd-top-row-rich { align-items: center; }
+.dd-top-labelcol { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.dd-top-row-rich .dd-top-label { flex: none; }
+.dd-top-sub { font-family: var(--mono); font-size: 9px; color: var(--faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+// Latency percentiles widget.
+.dd-lat { display: flex; flex-direction: column; gap: 12px; width: 100%; }
+.dd-lat-headline { display: flex; align-items: baseline; gap: 10px; }
+.dd-lat-big { font-family: var(--mono); font-size: 26px; font-weight: 500; color: var(--text); line-height: 1; }
+.dd-lat-sub { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+.dd-lat-rows { display: flex; flex-direction: column; gap: 8px; }
+.dd-lat-row { display: flex; align-items: center; gap: 8px; }
+.dd-lat-label { font-family: var(--mono); font-size: 10px; color: var(--muted); width: 26px; flex-shrink: 0; }
+.dd-lat-bar-wrap { flex: 1; height: 6px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
+.dd-lat-bar { height: 100%; border-radius: 100px; transition: width var(--dur-3) var(--ease-out); }
+.dd-lat-val { font-family: var(--mono); font-size: 10.5px; color: var(--text); width: 56px; text-align: right; flex-shrink: 0; }
+
+// Logs tab — summary strip, clickable status-distribution bar, expandable rows.
+.dd-log-summary { display: flex; gap: 8px 28px; flex-wrap: wrap; padding: 11px 12px; border-bottom: 1px solid var(--border); }
+.dd-log-stat { display: flex; flex-direction: column; gap: 2px; }
+.dd-log-stat-num { font-family: var(--mono); font-size: 19px; font-weight: 500; color: var(--text); line-height: 1; }
+.dd-log-stat-num.warn { color: var(--warn); } .dd-log-stat-num.green { color: var(--green); }
+.dd-log-stat-lab { font-family: var(--mono); font-size: 9.5px; color: var(--faint); text-transform: uppercase; letter-spacing: .05em; }
+
+.dd-log-filter-row { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+.dd-log-search { flex: 0 0 200px; font-family: var(--mono); font-size: 11px; background: var(--surface2); border: 1px solid var(--border2); border-radius: 4px; padding: 5px 8px; color: var(--text); }
 .dd-log-search::placeholder { color: var(--faint); }
-.dd-log-chip { font-family: var(--mono); font-size: 10px; padding: 3px 8px; border-radius: 100px; border: 1px solid var(--border2); background: var(--surface2); color: var(--muted); cursor: pointer; }
-.dd-log-chip.sel { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+.dd-log-dist { flex: 1 1 160px; min-width: 120px; display: flex; height: 8px; border-radius: 100px; overflow: hidden; background: var(--surface2); }
+.dd-log-dist-seg { border: none; height: 100%; padding: 0; cursor: pointer; transition: opacity .12s ease; }
+.dd-log-dist-seg:hover { opacity: .82; }
+.dd-log-dist-seg.dim { opacity: .28; }
+.dd-log-legend { display: flex; gap: 10px; }
+.dd-log-legend-item { display: flex; align-items: center; gap: 4px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+.dd-log-legend-item.dim { opacity: .4; }
+.dd-log-legend-dot { width: 7px; height: 7px; border-radius: 2px; }
+
 .dd-log-head { display: flex; gap: 10px; padding: 6px 12px; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .08em; }
-.dd-log-row { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); align-items: center; font-family: var(--mono); font-size: 11px; }
+.dd-log-row { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--border); align-items: center; font-family: var(--mono); font-size: 11px; cursor: pointer; }
 .dd-log-row:last-child { border-bottom: none; }
 .dd-log-row:hover { background: var(--surface2); }
+.dd-log-row.expanded { background: var(--surface2); }
+.dd-log-caret { width: 14px; flex-shrink: 0; color: var(--faint); font-size: 9px; }
 .dd-log-time, .dd-c-time { color: var(--faint); width: 62px; flex-shrink: 0; }
 .dd-log-method, .dd-c-method { width: 40px; flex-shrink: 0; font-weight: 500; }
 .dd-log-method.get { color: var(--blue); } .dd-log-method.post { color: var(--purple); }
+.dd-log-method.put { color: var(--teal); } .dd-log-method.delete { color: var(--red); } .dd-log-method.patch { color: var(--warn); }
 .dd-log-path, .dd-c-path { flex: 1; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .dd-log-status, .dd-c-status { width: 40px; flex-shrink: 0; text-align: center; }
 .dd-log-status { border-radius: 3px; font-size: 10px; padding: 1px 0; }
@@ -380,7 +415,22 @@
 .dd-log-status.s4 { background: var(--warn-bg); color: var(--warn); }
 .dd-log-status.s5 { background: var(--red-bg); color: var(--red); }
 .dd-log-latency, .dd-c-latency { width: 52px; flex-shrink: 0; text-align: right; color: var(--muted); }
+.dd-log-latency.slow { color: var(--warn); }
 .dd-log-ip, .dd-c-ip { width: 96px; flex-shrink: 0; text-align: right; color: var(--faint); }
+
+.dd-log-detail { padding: 12px 12px 14px 36px; border-bottom: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; gap: 12px; }
+.dd-log-req { display: flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 12px; }
+.dd-log-req-path { color: var(--text); word-break: break-all; }
+.dd-log-latbar { position: relative; height: 6px; background: var(--surface2); border-radius: 100px; overflow: hidden; }
+.dd-log-latbar-fill { height: 100%; border-radius: 100px; }
+// p95 sits at 1/1.5 of the track by construction (fill is scaled to p95×1.5).
+.dd-log-latbar-mark { position: absolute; top: -2px; bottom: -2px; left: 66.6%; width: 1px; background: var(--faint); }
+.dd-log-kv-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 24px; }
+.dd-log-kv { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.dd-log-kv-wide { grid-column: 1 / -1; }
+.dd-log-k { font-family: var(--mono); font-size: 9px; color: var(--faint); text-transform: uppercase; letter-spacing: .06em; }
+.dd-log-v { font-family: var(--mono); font-size: 11px; color: var(--text); display: flex; align-items: center; gap: 6px; }
+.dd-log-v-path { word-break: break-all; }
 
 @media (max-width: 900px) {
   .dd-grid-4 { grid-template-columns: repeat(2, 1fr); }

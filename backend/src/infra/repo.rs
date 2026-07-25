@@ -905,7 +905,10 @@ impl AnalyticsRepository for PgAnalyticsRepository {
                 count(*)::int8 as count, \
                 count(*) filter (where status >= 400)::int8 as error_count, \
                 count(*) filter (where status >= 500)::int8 as server_error_count, \
+                coalesce(percentile_cont(0.50) within group (order by latency_ms), 0)::float8 as p50_ms, \
+                coalesce(percentile_cont(0.90) within group (order by latency_ms), 0)::float8 as p90_ms, \
                 coalesce(percentile_cont(0.95) within group (order by latency_ms), 0)::float8 as p95_ms, \
+                coalesce(percentile_cont(0.99) within group (order by latency_ms), 0)::float8 as p99_ms, \
                 coalesce(avg(latency_ms), 0)::float8 as avg_latency \
              from request_logs where occurred_at >= $1 and occurred_at < $2",
         )
@@ -981,6 +984,23 @@ impl AnalyticsRepository for PgAnalyticsRepository {
     ) -> Result<Vec<(String, i64)>, AppError> {
         self.page_view_breakdown("referrer_host", start, end, 6)
             .await
+    }
+
+    async fn method_breakdown(
+        &self,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<Vec<(String, i64)>, AppError> {
+        let rows = sqlx::query_as::<_, (String, i64)>(
+            "select method as label, count(*)::int8 as views from request_logs \
+             where occurred_at >= $1 and occurred_at < $2 \
+             group by 1 order by views desc limit 8",
+        )
+        .bind(start)
+        .bind(end)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows)
     }
 
     async fn top_content(
