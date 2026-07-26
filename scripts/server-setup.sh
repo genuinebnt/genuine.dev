@@ -27,6 +27,13 @@ https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "${VERSION_
 fi
 systemctl enable --now docker
 
+echo "▸ just (task runner for the prod-* recipes)…"
+# Optional convenience — the scripts + `docker compose` work without it, but the
+# documented workflow uses `just prod-up` / `just prod-import`.
+if ! command -v just >/dev/null 2>&1; then
+  curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
+fi
+
 echo "▸ Firewall (SSH + HTTP/S)…"
 # NB: Docker publishes ports via its own iptables rules that bypass ufw, so the
 # real edge filter is the provider firewall (e.g. Hetzner Cloud Firewall). ufw
