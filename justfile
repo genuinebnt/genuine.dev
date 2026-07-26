@@ -108,6 +108,14 @@ prod-down:
 prod-backup:
     ./scripts/backup.sh
 
+# Export a full migration bundle (DB + uploads + .env) to move to a new server.
+prod-export:
+    ./scripts/migrate-export.sh
+
+# Restore a migration bundle onto this (freshly-cloned) server.
+prod-import bundle:
+    ./scripts/migrate-import.sh {{bundle}}
+
 # Seed demo/placeholder content into the running prod stack (backend/src/bin/seed.rs).
 # Flags: --content, --analytics, --landing, --wiki, --refresh (default with none: seed content + analytics).
 prod-seed *flags:

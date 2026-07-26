@@ -73,6 +73,23 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
    an SSH tunnel), then set `OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317` on
    the backend service. See ARCHITECTURE.md ADR-023.
 
+### Migrate to a new server
+The stateful things to move are the **Postgres DB** (named `pgdata` volume), the
+**uploaded media** (`./uploads` bind-mount, untracked by git/DB), and the host
+**`.env`** secrets. Caddy re-obtains TLS certs on the new box, so its volumes
+aren't copied.
+
+1. **New server:** run `scripts/server-setup.sh` as root (installs Docker +
+   compose, firewall, swap, unattended-upgrades), then clone the repo.
+2. **Old server:** `just prod-export` → writes `genuine-migration-<ts>.tar.gz`
+   (DB dump + uploads + `.env`).
+3. **Copy it over:** `scp genuine-migration-*.tar.gz deploy@NEW_IP:~/genuine-folio/`
+   (SSH to the origin IP, not the Cloudflare-proxied hostname).
+4. **New server:** `just prod-import genuine-migration-*.tar.gz` — restores `.env`
+   + uploads, brings Postgres up alone, restores the dump *before* the backend
+   starts, then builds/starts the full stack.
+5. **DNS cutover:** repoint the Cloudflare A record at the new IP.
+
 > Publishing workflow: log into `/admin`, write/publish — the post goes live and
 > confirmed subscribers are notified. (No git/markdown step; Postgres is the source of truth.)
 
