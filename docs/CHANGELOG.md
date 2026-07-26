@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-07-26 — Server migration + setup scripts
+
+Added `scripts/server-setup.sh` (bootstrap a fresh Ubuntu box: Docker + compose,
+firewall, swap, unattended-upgrades), `scripts/migrate-export.sh` (bundle
+pg_dump + uploads + .env), and `scripts/migrate-import.sh` (restore onto a new
+box, loading the DB before the backend starts). Exposed as `just prod-export` /
+`just prod-import`, with a "Migrate to a new server" runbook in docs/INDEX.md.
+
 ## 2026-07-25 — Cmd+K: "Admin login" action when signed out
 
 "Open admin" only appears once signed in, leaving no palette route to the login
