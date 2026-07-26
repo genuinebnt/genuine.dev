@@ -109,17 +109,29 @@ reverse-proxy) — runs as containers from `docker-compose.prod.yml`, driven by 
 > only inside the Docker builder stages, so builds and migrations happen entirely in
 > containers. `server-setup.sh` installs everything required.
 
-**1. Provision the server** (fresh Ubuntu, as root):
+**1. Provision the server** (fresh Ubuntu). `server-setup.sh` is self-contained, so
+copy just that one file over and run it — no repo or toolchain needed yet (the repo is
+private, so raw `curl` from GitHub won't work anonymously):
 
 ```bash
-sudo ./scripts/server-setup.sh   # clone the repo first, or pipe the raw file to bash
+scp scripts/server-setup.sh root@NEW_IP:/root/
+ssh root@NEW_IP 'bash /root/server-setup.sh'
 ```
 
-Installs Docker + compose, `just`, a firewall (22/80/443), a swapfile, and unattended
-security upgrades. Idempotent.
+Installs Docker + compose, git, `just`, a firewall (22/80/443), a swapfile, and
+unattended security upgrades. Idempotent.
 
-**2. Configure.** Clone the repo, then create a host `.env` next to
-`docker-compose.prod.yml`:
+**2. Get the repo onto the box.** Either clone it (auth required — a GitHub token or a
+[deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
+on the box), or copy your local checkout over:
+
+```bash
+git clone git@github.com:<you>/genuine.dev.git genuine-folio   # needs a key/token on the box
+# — or, from your machine:
+rsync -az --exclude node_modules --exclude target --exclude .next ./ deploy@NEW_IP:~/genuine-folio/
+```
+
+**3. Configure.** Create a host `.env` next to `docker-compose.prod.yml`:
 
 ```dotenv
 POSTGRES_PASSWORD=<strong>        # generate with: openssl rand -hex 24  (hex avoids URL-unsafe chars)
@@ -136,17 +148,17 @@ DOMAIN=yourdomain
 mkdir -p uploads && sudo chown -R 65532:65532 uploads   # backend runs as distroless uid 65532
 ```
 
-**3. DNS.** Point an `A` record at the server (this project uses Cloudflare with the
+**4. DNS.** Point an `A` record at the server (this project uses Cloudflare with the
 proxy on). Caddy auto-provisions TLS for `$DOMAIN` on first start.
 
-**4. Launch:**
+**5. Launch:**
 
 ```bash
 just prod-up            # build images + start; migrations run on startup
 just prod-seed --landing  # optional: seed starter content
 ```
 
-**5. Ongoing:**
+**6. Ongoing:**
 
 - Update: `just prod-deploy` (uses CI-built GHCR images if `*_IMAGE` are set, else `just prod-up` to rebuild).
 - Logs: `just prod-logs` (or `just prod-logs backend`).
@@ -162,20 +174,23 @@ The stateful things to move are the **Postgres DB**, the **`uploads/`** media
 (untracked by git/DB), and the **`.env`** secrets. Caddy re-obtains TLS on the new box.
 
 ```bash
-# 1. new box (as root):  provision + clone
-sudo ./scripts/server-setup.sh
-git clone <repo> && cd genuine-folio
+# 1. provision the new box (copy the self-contained script over first)
+scp scripts/server-setup.sh root@NEW_IP:/root/
+ssh root@NEW_IP 'bash /root/server-setup.sh'
 
-# 2. old box:  bundle everything
+# 2. get the repo onto the new box (clone with a key/token, or rsync your checkout)
+ssh deploy@NEW_IP 'git clone git@github.com:<you>/genuine.dev.git genuine-folio'
+
+# 3. old box:  bundle everything
 just prod-export                         # → genuine-migration-<ts>.tar.gz
 
-# 3. copy it over (use the origin IP, not the proxied hostname)
+# 4. copy the bundle over (use the origin IP, not the proxied hostname)
 scp genuine-migration-*.tar.gz deploy@NEW_IP:~/genuine-folio/
 
-# 4. new box:  restore + start
-just prod-import genuine-migration-*.tar.gz
+# 5. new box:  restore + start
+ssh deploy@NEW_IP 'cd genuine-folio && just prod-import genuine-migration-*.tar.gz'
 
-# 5. repoint DNS (Cloudflare A record) → new IP
+# 6. repoint DNS (Cloudflare A record) → new IP
 ```
 
 `migrate-import.sh` restores `.env` + uploads, brings Postgres up alone and loads the
