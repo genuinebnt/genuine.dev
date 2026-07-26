@@ -6,13 +6,14 @@ truth, no git/markdown ingest step.
 
 ## Stack
 
-- **Backend** (`backend/`) — Rust, `axum` JSON API, `sqlx` + Postgres, `comrak` +
-  `syntect` for markdown/code rendering, JWT auth, hexagonal-leaning module layout
-  (`domain/` → `app/` → `infra/`, with `api/` as the web edge).
+- **Backend** (`backend/`) — Rust (edition 2024), `axum` JSON API, `sqlx` + Postgres,
+  `comrak` + `syntect` for markdown/code rendering, JWT auth, hexagonal-leaning module
+  layout (`domain/` → `app/` → `infra/`, with `api/` as the web edge).
 - **Frontend** (`frontend/`) — Next.js 16 (App Router) + React 19 + TypeScript,
   SCSS theming (CSS custom properties), TipTap for the browser admin editor.
-- **Deploy** — single VPS, Docker Compose, Caddy for TLS/reverse-proxy, GitHub
-  Actions builds and pushes images to GHCR on push to `master`.
+- **Deploy** — single VPS, Docker Compose (postgres + backend + frontend + Caddy),
+  Caddy for automatic TLS + reverse-proxy, GitHub Actions builds and pushes images
+  to GHCR on push to `master`.
 
 ## Features
 
@@ -20,35 +21,175 @@ truth, no git/markdown ingest step.
   Markdown) with revision history, scheduled publishing, and a media library.
 - `:::` block directives (timelines, callouts, portfolio blocks, …) rendered
   server-side alongside syntax-highlighted code (line numbers, filenames, diffs).
-- Seven DB-backed theme families (each with dark/light variants) plus
-  owner-defined custom palettes, per-page-family overrides, and fixed per-topic
-  accent colors — all configurable from Settings, applied before first paint.
-- Newsletter (double opt-in + notify-on-publish), self-hosted comments,
-  reactions, first-party analytics (no third-party tracker), RSS/JSON feeds and
-  a sitemap.
+- Multi-chapter **wiki books**, DB-backed **theme families** (dark/light + custom
+  palettes + per-topic accents, applied before first paint), and an installable **PWA**.
+- Newsletter (double opt-in + notify-on-publish), self-hosted comments, reactions,
+  first-party analytics dashboard (no third-party tracker), RSS/JSON feeds, sitemap.
 
-## Quickstart
+## Repository layout
 
-Prerequisites: Rust 1.93+ (edition 2024), Node 22+, Docker + Docker Compose, and
-`just` (`brew install just`).
-
-```bash
-cp .env.example .env    # first time only
-just setup              # sqlx-cli + npm install (first time)
-just dev                 # Postgres + migrate + seed + backend :3001 + frontend :3000
+```
+backend/     Rust axum API — domain / app / infra / api layers, migrations/, bin/seed.rs
+frontend/    Next.js App Router — app/ routes, components/, lib/, styles/
+scripts/     backup.sh, server-setup.sh, migrate-export.sh, migrate-import.sh
+docs/        INDEX.md (entry point), ROADMAP.md, ARCHITECTURE.md, CHANGELOG.md
+docker-compose.yml         local Postgres
+docker-compose.prod.yml    full production stack
+Caddyfile                  prod reverse-proxy + TLS
+justfile                   task runner (see command reference below)
 ```
 
-- Site: http://localhost:3000 · API health check: http://localhost:3001/healthz
-- Admin: http://localhost:3000/admin/login — dev credentials `admin` / `admin`
-- Quality gates: `just check` (backend) · `cd frontend && npm run lint && npm test && npm run build`
+## Local development
+
+**Prerequisites:** Rust 1.93+ (edition 2024), Node 22+, Docker + Docker Compose, and
+[`just`](https://github.com/casey/just) (`brew install just`).
+
+```bash
+cp .env.example .env    # first time only — fill in secrets
+just setup              # install sqlx-cli + npm packages (first time only)
+just dev                # Postgres (Docker) + migrate + seed + backend :3001 + frontend :3000
+```
+
+- Site: <http://localhost:3000> · API health: <http://localhost:3001/healthz>
+- Admin: <http://localhost:3000/admin/login> — dev credentials `admin` / `admin`
+  (also reachable via the `⌘K` palette → "Admin login").
+
+`just dev` runs the whole stack with one process; `Ctrl-C` tears it all down. To run
+pieces individually, use `just db-up`, `just backend`, `just frontend` in separate shells.
+
+### Environment variables
+
+The root **`.env`** (loaded automatically by the `justfile`) drives local dev:
+
+| Var | Purpose |
+| --- | --- |
+| `DATABASE_URL` | Postgres connection (default `postgres://folio:folio@localhost:5432/folio`) |
+| `JWT_SECRET` | Signs admin JWTs — any long random string |
+| `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Single-user admin credentials |
+| `UPLOAD_DIR` | Where uploaded media is written (default `./uploads`) |
+| `SITE_URL` / `NEXT_PUBLIC_SITE_URL` | Canonical URL for feeds, OG tags, robots/sitemap |
+| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `MAIL_FROM` | Newsletter email — leave blank to log emails instead of sending |
+
+Production uses a **separate host `.env`** next to `docker-compose.prod.yml` (see below).
+
+## Command reference
+
+| Command | What it does |
+| --- | --- |
+| `just dev` | Postgres + migrate + seed + backend + frontend (one process) |
+| `just setup` | Install `sqlx-cli` and frontend npm packages (first time) |
+| `just db-up` / `just db-down` | Start / stop the local Postgres container |
+| `just migrate` | Apply pending SQL migrations (`backend/migrations/`) |
+| `just backend` / `just frontend` | Run one service on its own |
+| `just frontend-clean` | Clear the Next.js build cache (fixes HMR/500s) |
+| `just seed` | Insert missing seed documents (skips existing slugs) |
+| `just seed-refresh` | Re-render and upsert all seed documents |
+| `just check` | Backend fmt + clippy + test, then frontend Vitest |
+| `just test-frontend` / `just lint-frontend` / `just build-frontend` | Frontend Vitest / ESLint / production build |
+| `just prod-up` | Build + start the full prod stack locally on the VPS |
+| `just prod-deploy` | `git pull` + pull CI images + restart the stack |
+| `just prod-logs [service]` | Tail logs (all, or one service) |
+| `just prod-down` | Stop the stack (keeps volumes/data) |
+| `just prod-seed [flags]` | Seed content into the running prod stack |
+| `just prod-backup` | One-off Postgres backup (`scripts/backup.sh`) |
+| `just prod-export` | Bundle DB + uploads + `.env` for a server move |
+| `just prod-import <bundle>` | Restore a migration bundle onto this server |
+
+**Quality gate before declaring work done:** `just check` (backend fmt/clippy/test +
+frontend Vitest), plus `cd frontend && npm run lint && npm run build`.
+
+## Production deployment
+
+The whole stack — Postgres, the Rust API, the Next.js frontend, and Caddy (TLS +
+reverse-proxy) — runs as containers from `docker-compose.prod.yml`, driven by a host
+`.env`. `mem_limit`s target a 2 vCPU / 4 GB box.
+
+> **The server only needs Docker, Compose, and git** (plus `just` for the convenience
+> recipes). Rust, Node, and `sqlx-cli` are **not** installed on the host — they live
+> only inside the Docker builder stages, so builds and migrations happen entirely in
+> containers. `server-setup.sh` installs everything required.
+
+**1. Provision the server** (fresh Ubuntu, as root):
+
+```bash
+sudo ./scripts/server-setup.sh   # clone the repo first, or pipe the raw file to bash
+```
+
+Installs Docker + compose, `just`, a firewall (22/80/443), a swapfile, and unattended
+security upgrades. Idempotent.
+
+**2. Configure.** Clone the repo, then create a host `.env` next to
+`docker-compose.prod.yml`:
+
+```dotenv
+POSTGRES_PASSWORD=<strong>        # generate with: openssl rand -hex 24  (hex avoids URL-unsafe chars)
+JWT_SECRET=<long-random>
+ADMIN_USERNAME=admin
+ADMIN_PASSWORD=<strong>           # REQUIRED — no prod default
+SITE_URL=https://yourdomain
+DOMAIN=yourdomain
+# Optional: SMTP_HOST/PORT/USERNAME/PASSWORD/MAIL_FROM  (else emails are logged)
+# Optional: BACKEND_IMAGE / FRONTEND_IMAGE  (GHCR paths, to pull instead of build)
+```
+
+```bash
+mkdir -p uploads && sudo chown -R 65532:65532 uploads   # backend runs as distroless uid 65532
+```
+
+**3. DNS.** Point an `A` record at the server (this project uses Cloudflare with the
+proxy on). Caddy auto-provisions TLS for `$DOMAIN` on first start.
+
+**4. Launch:**
+
+```bash
+just prod-up            # build images + start; migrations run on startup
+just prod-seed --landing  # optional: seed starter content
+```
+
+**5. Ongoing:**
+
+- Update: `just prod-deploy` (uses CI-built GHCR images if `*_IMAGE` are set, else `just prod-up` to rebuild).
+- Logs: `just prod-logs` (or `just prod-logs backend`).
+- Backups: cron `just prod-backup` (pg_dump → `backup-*.sql.gz`; add an offsite upload).
+
+> **SSH note:** if the domain is Cloudflare-proxied, `ssh user@yourdomain` won't reach
+> the box (Cloudflare doesn't proxy port 22). SSH to the **origin IP** directly, or add
+> a DNS-only (grey-cloud) `ssh.` record.
+
+## Migrating to a new server
+
+The stateful things to move are the **Postgres DB**, the **`uploads/`** media
+(untracked by git/DB), and the **`.env`** secrets. Caddy re-obtains TLS on the new box.
+
+```bash
+# 1. new box (as root):  provision + clone
+sudo ./scripts/server-setup.sh
+git clone <repo> && cd genuine-folio
+
+# 2. old box:  bundle everything
+just prod-export                         # → genuine-migration-<ts>.tar.gz
+
+# 3. copy it over (use the origin IP, not the proxied hostname)
+scp genuine-migration-*.tar.gz deploy@NEW_IP:~/genuine-folio/
+
+# 4. new box:  restore + start
+just prod-import genuine-migration-*.tar.gz
+
+# 5. repoint DNS (Cloudflare A record) → new IP
+```
+
+`migrate-import.sh` restores `.env` + uploads, brings Postgres up alone and loads the
+dump **before** the backend starts (so its migrations don't race the restore), then
+builds and starts the full stack.
 
 ## Documentation
 
-Start in [`docs/INDEX.md`](docs/INDEX.md) — the project's real entry point: doc
-map, current status, and full setup/run/deploy instructions. Also see
-[`docs/ROADMAP.md`](docs/ROADMAP.md) (the plan) and
-[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (living diagrams + decision log).
-Coding conventions live in [`CLAUDE.md`](CLAUDE.md).
+Start in [`docs/INDEX.md`](docs/INDEX.md) — the project's real entry point: doc map,
+current status, and setup/run/deploy detail. See also
+[`docs/ROADMAP.md`](docs/ROADMAP.md) (the plan),
+[`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) (living diagrams + decision log), and
+[`docs/CHANGELOG.md`](docs/CHANGELOG.md) (dated history). Coding conventions live in
+[`CLAUDE.md`](CLAUDE.md).
 
 ## License
 
