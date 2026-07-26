@@ -118,8 +118,11 @@ scp scripts/server-setup.sh root@NEW_IP:/root/
 ssh root@NEW_IP 'bash /root/server-setup.sh'
 ```
 
-Installs Docker + compose, git, `just`, a firewall (22/80/443), a swapfile, and
-unattended security upgrades. Idempotent.
+Installs Docker + compose, git, `just`, a firewall (22/80/443), a swapfile,
+unattended security upgrades, and a non-root **`deploy`** user (sudo + `docker`
+group, reusing root's SSH key). Idempotent. It does **not** disable root login —
+do that manually after confirming `ssh deploy@NEW_IP` works (the script prints the
+exact command), so you can't lock yourself out. Run the app as `deploy` from here on.
 
 **2. Get the repo onto the box.** Either clone it (auth required — a GitHub token or a
 [deploy key](https://docs.github.com/en/authentication/connecting-to-github-with-ssh/managing-deploy-keys)
