@@ -34,6 +34,24 @@ if ! command -v just >/dev/null 2>&1; then
   curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
 fi
 
+echo "▸ Non-root deploy user (sudo + docker group, key-only)…"
+# Mirrors the hardened old box: a non-root `deploy` user that can run docker and
+# sudo without a password, reusing root's authorized key so the same SSH key
+# works. Root login is NOT disabled here — do that manually (see the summary)
+# only after confirming `ssh deploy@<ip>` works, to avoid locking yourself out.
+if ! id deploy >/dev/null 2>&1; then
+  adduser --disabled-password --gecos "" deploy
+fi
+usermod -aG sudo,docker deploy
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+if [ -f /root/.ssh/authorized_keys ]; then
+  install -m 600 -o deploy -g deploy /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
+else
+  echo "  ⚠ /root/.ssh/authorized_keys not found — add deploy's key before disabling root login"
+fi
+printf 'deploy ALL=(ALL) NOPASSWD:ALL\n' >/etc/sudoers.d/90-deploy
+chmod 440 /etc/sudoers.d/90-deploy
+
 echo "▸ Firewall (SSH + HTTP/S)…"
 # NB: Docker publishes ports via its own iptables rules that bypass ufw, so the
 # real edge filter is the provider firewall (e.g. Hetzner Cloud Firewall). ufw
@@ -57,13 +75,18 @@ systemctl enable --now unattended-upgrades || true
 
 cat <<'EOF'
 
-✔ server ready. Next steps:
-  1) clone the repo and cd into it
-  2) provide config, one of:
+✔ server ready. Next steps (run the app as the `deploy` user, not root):
+  1) from another terminal, confirm key login works:  ssh deploy@<this-ip>
+  2) THEN harden SSH (only after step 1 works, or you can lock yourself out):
+       printf 'PermitRootLogin no\nPasswordAuthentication no\n' \
+         | sudo tee /etc/ssh/sshd_config.d/99-hardening.conf
+       sudo systemctl restart ssh
+  3) clone the repo and cd into it
+  4) provide config, one of:
        • fresh install:  create .env  (see docker-compose.prod.yml header)
-                         mkdir -p uploads && chown -R 65532:65532 uploads
+                         mkdir -p uploads && sudo chown -R 65532:65532 uploads
                          just prod-up
        • migrate:        scp the bundle over, then
-                         ./scripts/migrate-import.sh genuine-migration-*.tar.gz
-  3) point DNS at this server (Cloudflare A record → this IP; proxy on)
+                         just prod-import genuine-migration-*.tar.gz
+  5) point DNS at this server (Cloudflare A record → this IP; proxy on)
 EOF
