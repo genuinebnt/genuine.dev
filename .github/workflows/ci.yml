@@ -20,7 +20,7 @@ jobs:
       - run: cargo clippy -- -D warnings
       - run: cargo test
       # Dependency vulnerability scan (RustSec advisory DB)
-      - uses: taiki-e/install-action@v2
+      - uses: taiki-e/install-action@v2.85.5
         with:
           tool: cargo-audit
       - run: cargo audit
