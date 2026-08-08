@@ -14,11 +14,11 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
-use crate::domain::Document;
+use crate::domain::{Document, Kind};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
-    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
+    self, PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
 };
 
 fn comment_repo(pool: &PgPool) -> PgCommentRepository {
@@ -62,6 +62,25 @@ impl From<AdjacentDoc> for PostNavItem {
     }
 }
 
+/// A backlink carries its own path — see `ports::Backlink` for why prev/next
+/// don't need to.
+#[derive(Serialize)]
+pub struct BacklinkItem {
+    slug: String,
+    title: String,
+    href: String,
+}
+
+impl From<crate::app::ports::Backlink> for BacklinkItem {
+    fn from(b: crate::app::ports::Backlink) -> Self {
+        BacklinkItem {
+            slug: b.slug,
+            title: b.title,
+            href: b.href,
+        }
+    }
+}
+
 #[derive(Serialize)]
 pub struct PostDetail {
     slug: String,
@@ -76,6 +95,7 @@ pub struct PostDetail {
     prev: Option<PostNavItem>,
     next: Option<PostNavItem>,
     related: Vec<PostNavItem>,
+    backlinks: Vec<BacklinkItem>,
     series_prev: Option<PostNavItem>,
     series_next: Option<PostNavItem>,
     wiki_prev: Option<PostNavItem>,
@@ -109,6 +129,7 @@ impl From<DocumentDetail> for PostDetail {
             prev: d.prev.map(PostNavItem::from),
             next: d.next.map(PostNavItem::from),
             related: d.related.into_iter().map(PostNavItem::from).collect(),
+            backlinks: d.backlinks.into_iter().map(BacklinkItem::from).collect(),
             series_prev: d.series_prev.map(PostNavItem::from),
             series_next: d.series_next.map(PostNavItem::from),
             wiki_prev: d.wiki_prev.map(PostNavItem::from),
@@ -177,12 +198,77 @@ pub struct SearchQ {
     q: String,
 }
 
+/// A search hit: everything a listing needs, plus why it matched and where it
+/// lives. `href`/`location` are resolved here rather than in the browser
+/// because only the server knows a wiki chapter's book.
+#[derive(Serialize)]
+pub struct SearchItem {
+    slug: String,
+    title: String,
+    summary: Option<String>,
+    reading_min: i32,
+    date: Option<String>,
+    metadata: JsonValue,
+    kind: String,
+    href: String,
+    /// Matched passage, with matches wrapped in `repo::MATCH_START`/`MATCH_END`
+    /// control characters. `None` when the match was in the title only.
+    snippet: Option<String>,
+    /// Human-readable place in the corpus — "Wiki · Rust interview prep",
+    /// "Series · Crafting a parser", or just the kind.
+    location: String,
+}
+
 pub async fn search(
-    State(content_repo): State<SharedContentRepo>,
+    State(pool): State<PgPool>,
     Query(query): Query<SearchQ>,
-) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo.search_published(&query.q).await?;
-    Ok(Json(docs.into_iter().map(item).collect()))
+) -> Result<Json<Vec<SearchItem>>, ApiError> {
+    let hits = repo::search_published_with_snippets(&pool, &query.q).await?;
+    Ok(Json(
+        hits.into_iter()
+            .filter_map(|hit| {
+                let doc = hit.document;
+                Some(SearchItem {
+                    href: crate::domain::public_path(doc.kind, &doc.slug, &doc.metadata)?,
+                    location: location_of(&doc),
+                    kind: doc.kind.as_str().to_owned(),
+                    slug: doc.slug,
+                    title: doc.title,
+                    summary: doc.summary,
+                    reading_min: doc.reading_min,
+                    date: doc.published_at.map(|t| t.date().to_string()),
+                    metadata: doc.metadata,
+                    snippet: hit.snippet,
+                })
+            })
+            .collect(),
+    ))
+}
+
+/// Where a hit sits in the corpus, as the reader would say it.
+fn location_of(doc: &Document) -> String {
+    if let Some(book) = doc
+        .metadata
+        .get("wiki")
+        .and_then(|w| w.get("book"))
+        .and_then(|b| b.as_str())
+    {
+        return format!("Wiki · {book}");
+    }
+    if let Some(series) = doc
+        .metadata
+        .get("series")
+        .and_then(|s| s.get("name"))
+        .and_then(|n| n.as_str())
+    {
+        return format!("Series · {series}");
+    }
+    match doc.kind {
+        Kind::Post => "Article".to_owned(),
+        Kind::Project => "Project".to_owned(),
+        Kind::Page => "Page".to_owned(),
+        Kind::Wiki => "Wiki".to_owned(),
+    }
 }
 
 // ── Comments ──────────────────────────────────────────────────────────────────

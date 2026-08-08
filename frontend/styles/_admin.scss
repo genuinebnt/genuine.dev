@@ -197,7 +197,7 @@
   display: flex;
   flex-direction: column;
 }
-.panel-stage > :is(.wri-shell, .post-shell, .about-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell) {
+.panel-stage > :is(.wri-shell, .post-shell, .about-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .disc-page, .graph-page) {
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -410,7 +410,11 @@
 .editor-title-input { width: 100%; background: none; border: none; border-bottom: 1px solid var(--border); outline: none; color: var(--text); font-size: 18px; font-weight: 500; padding: 14px 18px 12px; font-family: var(--sans); flex-shrink: 0; }
 .editor-title-input::placeholder { color: var(--faint); }
 
-.editor-status-bar { display: flex; align-items: center; gap: 12px; padding: 4px 12px; border-top: 1px solid var(--border); background: var(--surface2); font-family: var(--mono); font-size: 10px; color: var(--faint); flex-shrink: 0; }
+.editor-status-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 5px 12px; border-top: 1px solid var(--border); background: var(--surface2); font-family: var(--mono); font-size: 10px; color: var(--faint); flex-shrink: 0; }
+// Every control stays one line tall: flex children shrink by default, which
+// wraps a long label inside its own button. The bar wraps as a whole instead.
+.editor-status-bar > * { flex: none; white-space: nowrap; }
+.editor-status-bar > .esb-spacer { flex: 1 1 auto; min-width: 0; }
 .esb-pill { padding: 2px 8px; border-radius: 100px; background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); }
 .esb-pill.draft { background: var(--surface2); color: var(--muted); border-color: var(--border2); }
 .esb-warn { padding: 2px 8px; border-radius: 100px; background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn-border); }

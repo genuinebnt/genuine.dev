@@ -16,6 +16,8 @@ export type PostItem = {
 
 export type PostNavItem = { slug: string; title: string };
 
+export type Backlink = PostNavItem & { href: string };
+
 export type PostDetail = PostItem & {
   body_html: string;
   kind: string;
@@ -23,6 +25,9 @@ export type PostDetail = PostItem & {
   prev: PostNavItem | null;
   next: PostNavItem | null;
   related?: PostNavItem[];
+  /** Documents whose body links here with `[[this-slug]]`. Carries its own
+   *  `href` because a backlink can come from any kind, not just a post. */
+  backlinks?: Backlink[];
   series_prev?: PostNavItem | null;
   series_next?: PostNavItem | null;
   wiki_prev?: PostNavItem | null;
@@ -53,8 +58,21 @@ async function listOrEmpty<T>(path: string): Promise<T[]> {
 export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
 export const getProjects = () => listOrEmpty<PostItem>("/api/projects");
 export const getWiki = () => listOrEmpty<PostItem>("/api/wiki");
+/**
+ * A search hit. A superset of `PostItem`, so anything that lists posts can
+ * take these unchanged — the extra fields are what a *result* needs and an
+ * index doesn't: why it matched, and where it lives.
+ */
+export type SearchItem = PostItem & {
+  kind: string;
+  href: string;
+  /** Matched passage; matches delimited per `lib/searchSnippet.ts`. */
+  snippet: string | null;
+  location: string;
+};
+
 export const searchPosts = (q: string) =>
-  listOrEmpty<PostItem>(`/api/search?q=${encodeURIComponent(q)}`);
+  listOrEmpty<SearchItem>(`/api/search?q=${encodeURIComponent(q)}`);
 
 export async function getDoc(
   kind: "posts" | "projects" | "pages" | "wiki",
@@ -122,4 +140,93 @@ export async function submitComment(
   });
   if (!res.ok) throw new Error(`POST /api/posts/${slug}/comments → ${res.status}`);
   return res.json();
+}
+
+// ── Graph + Discover (ADR-032 / ADR-033) ──────────────────────────────────────
+
+export type GraphEdgeKind = "link" | "wiki" | "series" | "tag";
+
+export type GraphNode = {
+  slug: string;
+  title: string;
+  summary: string | null;
+  kind: string;
+  href: string;
+  topic: string;
+  tags: string[];
+  date: string | null;
+  reading_min: number;
+  /** Incident edges — the graph sizes each node by this. */
+  degree: number;
+};
+
+export type GraphEdge = { from: string; to: string; kind: GraphEdgeKind };
+
+export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[] };
+
+/** An empty graph renders as "nothing written yet", which is honest and not a crash. */
+export async function getGraph(): Promise<CorpusGraph> {
+  try {
+    return await get<CorpusGraph>("/api/graph");
+  } catch {
+    return { nodes: [], edges: [] };
+  }
+}
+
+export type DiscoverResult = {
+  slug: string;
+  title: string;
+  href: string;
+  kind: string;
+  summary: string | null;
+  topic: string;
+  tags: string[];
+  score: number;
+  /** Cosine distance; null when the tag fallback produced this result. */
+  distance: number | null;
+  shared_tags: string[];
+};
+
+export type ExactNeighbour = { slug: string; title: string; distance: number };
+
+/** Discriminated on `signal` — the two paths report genuinely different numbers. */
+export type DiscoverInternals =
+  | {
+      signal: "embeddings";
+      model: string;
+      documents_indexed: number;
+      chunks_indexed: number;
+      ef_search: number;
+      chunk_candidates: number;
+      approximate_micros: number;
+      exact_micros: number;
+      k: number;
+      recall_at_k: number;
+      missed: ExactNeighbour[];
+      distribution: ExactNeighbour[];
+    }
+  | { signal: "tags"; reason: string; documents_scanned: number };
+
+export type DiscoverSource = {
+  slug: string;
+  title: string;
+  href: string;
+  summary: string | null;
+};
+
+export type Discovery = {
+  /** Echoed back — with no `slug` the backend picks the starting page itself. */
+  source: DiscoverSource;
+  results: DiscoverResult[];
+  internals: DiscoverInternals;
+};
+
+/** Omit `slug` to let the backend choose a starting page that's actually embedded. */
+export async function getDiscovery(slug: string | undefined, k = 5): Promise<Discovery | null> {
+  const from = slug ? `from=${encodeURIComponent(slug)}&` : "";
+  try {
+    return await get<Discovery>(`/api/discover?${from}k=${k}`);
+  } catch {
+    return null;
+  }
 }

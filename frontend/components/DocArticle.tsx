@@ -268,6 +268,30 @@ export default function DocArticle({
             </section>
           )}
 
+          <div className="doc-discover-cta">
+            <Link href={`/discover?from=${doc.slug}`} className="doc-discover-link">
+              Discover pages like this →
+            </Link>
+          </div>
+
+          {doc.backlinks && doc.backlinks.length > 0 && (
+            <section className="backlinks" aria-label="Pages that link here">
+              <div className="backlinks-h">
+                Linked from
+                <span className="backlinks-count">{doc.backlinks.length}</span>
+              </div>
+              <ul className="backlinks-list">
+                {doc.backlinks.map((b) => (
+                  <li key={b.slug}>
+                    <Link href={b.href} className="backlink">
+                      {b.title}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <nav className="art-prevnext" aria-label="More posts">
             {showBackToBook && (
               <Link href={pnIndexHref} className="art-pn art-pn-book">

@@ -33,9 +33,18 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     path.startsWith("/blog/") ||
     path === "/projects" ||
     path === "/series" ||
+    // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
+    // which is the same two-column shape as a blog post — they were the one
+    // set of rail pages still being served the footer shell.
+    path.startsWith("/wiki/") ||
     path === "/about" ||
     path === "/now" ||
-    path === "/uses";
+    path === "/uses" ||
+    // Discover is a three-pane page: its columns only align to each other if
+    // the shell gives them one fixed height to divide up. Graph is a canvas —
+    // every pixel the shell doesn't spend on chrome is more room to lay out in.
+    path === "/discover" ||
+    path === "/graph";
 
   const isAuth = path === "/admin/login";
 
@@ -45,7 +54,14 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   if (isPanelPage || isAdminSettings) {
     return (
-      <main className="panel-fullbleed">
+      // `disc-shell` marks the one panel route whose columns stack on small
+      // screens — see `_explore.scss`, where it drops the fixed viewport
+      // height so the stacked content can scroll instead of being clipped.
+      <main
+        className={`panel-fullbleed${path === "/discover" ? " disc-shell" : ""}${
+          path === "/graph" ? " graph-shell" : ""
+        }`}
+      >
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}
         <div key={path} className="panel-stage route-fade">{children}</div>

@@ -75,3 +75,66 @@ pub struct Document {
     pub metadata: JsonValue,
     pub published_at: Option<OffsetDateTime>,
 }
+
+/// The public URL path a document is served at, or `None` when it isn't
+/// reachable — a wiki chapter with no `metadata.wiki.book` has no route to
+/// live at, since every wiki URL is `/wiki/<book>/…`.
+///
+/// Pure so a `[[wikilink]]` can be resolved to an `href` at render time
+/// without a database round trip per link (see `infra::links::SlugIndex`).
+/// This mirrors the frontend's `lib/cmsPages.ts::publicDocPath` — two copies
+/// of one routing table, because the renderer bakes hrefs into stored HTML on
+/// the server while the admin builds "view live" links in the browser. Change
+/// one, change the other.
+pub fn public_path(kind: Kind, slug: &str, metadata: &JsonValue) -> Option<String> {
+    match kind {
+        Kind::Post => Some(format!("/blog/{slug}")),
+        Kind::Project => Some(format!("/projects/{slug}")),
+        Kind::Page if slug == "home" => Some("/".to_owned()),
+        Kind::Page => Some(format!("/{slug}")),
+        Kind::Wiki => {
+            let book = metadata.get("wiki")?.get("book")?.as_str()?;
+            if slug == book {
+                Some(format!("/wiki/{book}"))
+            } else {
+                Some(format!("/wiki/{book}/{slug}"))
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn wiki_book_root_resolves_to_the_book_index_not_a_chapter_under_itself() {
+        let metadata = serde_json::json!({ "wiki": { "book": "rust" } });
+        assert_eq!(
+            public_path(Kind::Wiki, "rust", &metadata).as_deref(),
+            Some("/wiki/rust")
+        );
+        assert_eq!(
+            public_path(Kind::Wiki, "ownership", &metadata).as_deref(),
+            Some("/wiki/rust/ownership")
+        );
+    }
+
+    #[test]
+    fn wiki_chapter_without_a_book_has_no_public_path() {
+        assert!(public_path(Kind::Wiki, "orphan", &serde_json::json!({})).is_none());
+    }
+
+    #[test]
+    fn home_page_resolves_to_the_site_root() {
+        let metadata = serde_json::json!({});
+        assert_eq!(
+            public_path(Kind::Page, "home", &metadata).as_deref(),
+            Some("/")
+        );
+        assert_eq!(
+            public_path(Kind::Page, "uses", &metadata).as_deref(),
+            Some("/uses")
+        );
+    }
+}

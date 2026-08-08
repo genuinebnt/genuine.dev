@@ -331,7 +331,9 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 ### Phase 10 — Intelligence layer ★★★
 
 - **pgvector** semantic search + "ask my blog" RAG chatbot.
-- AI TL;DR, auto-tagging, embedding-based related posts, generated OG art.
+- Embedding-based related posts ✅ — `/discover`, shipped 2026-08-08 (ADR-033), with
+  per-request recall@k measured against an exhaustive scan.
+- AI TL;DR, auto-tagging, generated OG art.
 - Optional i18n.
 
 ---
@@ -361,8 +363,9 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 
 ### Phase 13 — Digital garden ★★
 
-- `[[wiki links]]`, backlinks, hover link previews.
-- Growth stages 🌱→🌳, `note` kind, force-directed graph view, MOC index pages.
+- `[[wiki links]]` ✅, backlinks ✅ (shipped 2026-08-08, ADR-032); hover link previews ⬜.
+- Force-directed graph view (`/graph`) ✅ — shipped 2026-08-08, ADR-032.
+- Growth stages 🌱→🌳 ⬜, `note` kind ⬜, MOC index pages ⬜.
 
 ---
 

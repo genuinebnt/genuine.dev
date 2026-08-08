@@ -17,17 +17,69 @@ pub struct Diagnostic {
     pub message: String,
 }
 
+/// One `[[wikilink]]` found while rendering, in source order.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct WikiLinkRef {
+    /// The slug inside the brackets — `[[ownership|how it works]]` → `ownership`.
+    pub target_slug: String,
+    /// The text the reader sees; the slug itself when no `|label` was given.
+    pub label: String,
+    /// Whether `target_slug` resolved to a real document at render time. An
+    /// unresolved link is still recorded: linking forward to a page you
+    /// haven't written yet is normal, and the graph shows it as a stub.
+    pub resolved: bool,
+}
+
 /// Output of rendering markdown.
 pub struct Rendered {
     pub html: String,
     pub reading_min: i32,
     /// Empty when the document is clean. Never fatal — always rendered anyway.
     pub diagnostics: Vec<Diagnostic>,
+    /// Outgoing `[[wikilinks]]`, deduplicated by target — what the caller
+    /// persists into `document_links`.
+    pub links: Vec<WikiLinkRef>,
+}
+
+/// Where a `[[wikilink]]` points once its slug has been looked up.
+pub struct LinkTarget {
+    pub href: String,
+    pub title: String,
+}
+
+/// Resolves a `[[wikilink]]`'s slug to the page it should link to.
+///
+/// A port rather than a repository call inside the renderer for two reasons:
+/// the renderer is pure and synchronous (no `async`, no `sqlx`), and the
+/// caller already knows the whole set of candidate targets — seeding renders
+/// a corpus it is about to insert, and a save renders against the documents
+/// that exist now. Both build the lookup once and hand it over, instead of
+/// one query per link.
+///
+/// `Send + Sync` because a `&dyn LinkTargets` is held across the awaits in
+/// `SaveDocument::execute`, which axum requires to be a `Send` future.
+pub trait LinkTargets: Send + Sync {
+    fn resolve(&self, slug: &str) -> Option<LinkTarget>;
+}
+
+/// Resolves nothing — every `[[wikilink]]` renders as an unresolved stub.
+///
+/// The honest choice for the admin's live preview: the preview re-renders on
+/// every keystroke and has no corpus loaded, so pretending a link resolves
+/// would be a guess. The real render on save has the index and gets it right.
+pub struct NoLinkTargets;
+
+impl LinkTargets for NoLinkTargets {
+    fn resolve(&self, _slug: &str) -> Option<LinkTarget> {
+        None
+    }
 }
 
 /// Renders markdown to HTML. The registry of rich blocks/directives grows here.
 pub trait Renderer: Send + Sync {
-    fn render(&self, markdown: &str) -> Rendered;
+    /// `targets` resolves `[[wikilink]]` slugs to hrefs; pass
+    /// [`NoLinkTargets`] where no corpus is available.
+    fn render(&self, markdown: &str, targets: &dyn LinkTargets) -> Rendered;
 }
 
 /// Sends transactional email. Dev uses a logging impl; prod swaps a provider.
@@ -144,6 +196,42 @@ pub trait DocumentAdjacencyRepository {
     /// Every published wiki page in `book`, flat (unordered tree) — the caller
     /// builds/walks the tree itself (see `domain::build_tree`/`dfs_flatten`).
     async fn wiki_book_pages(&self, book: &str) -> Result<Vec<WikiRow>, AppError>;
+    /// Published documents whose body contains a `[[wikilink]]` to `slug` —
+    /// "what links here", the reverse of `document_links`.
+    async fn backlinks(&self, slug: &str) -> Result<Vec<Backlink>, AppError>;
+}
+
+/// A document that links here. Unlike the other adjacency types this carries
+/// its own `href`: prev/next/related are all posts, so the caller can build
+/// `/blog/<slug>` itself, but *anything* can contain a `[[wikilink]]` — a
+/// backlink from a wiki chapter routes to `/wiki/<book>/<slug>`, which only
+/// the document's own kind and metadata can decide.
+pub struct Backlink {
+    pub slug: String,
+    pub title: String,
+    pub href: String,
+}
+
+// ── Wikilink graph ──────────────────────────────────────────────────────────────
+
+/// Persistence for the `[[wikilink]]` edges a render extracted, plus the
+/// reverse lookup a save needs to repair stale HTML.
+///
+/// Separate from `ContentRepository` because these writes are derived data:
+/// a document's links are a *product* of rendering its body, not part of the
+/// document the author edits, and they're rewritten wholesale on every save.
+#[allow(async_fn_in_trait)]
+pub trait DocumentLinkRepository {
+    /// Replaces every outgoing link of `from_document_id` with `links`.
+    async fn replace_outgoing(
+        &self,
+        from_document_id: Uuid,
+        links: &[WikiLinkRef],
+    ) -> Result<(), AppError>;
+
+    /// Slugs of the documents that link to `to_slug`, published or not — the
+    /// set whose cached `body_html` still renders that link as unresolved.
+    async fn slugs_linking_to(&self, to_slug: &str) -> Result<Vec<String>, AppError>;
 }
 
 // ── Content ordering (series membership + wiki tree placement) ───────────────────

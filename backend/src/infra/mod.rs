@@ -7,14 +7,18 @@ pub mod auth;
 pub mod cache;
 pub mod db;
 pub mod directive;
+pub mod discover;
 pub mod embeddings_repo;
 pub mod grammar;
+pub mod graph;
+pub mod links;
 pub mod mailer;
 pub mod notifications;
 pub mod ratelimit;
 pub mod render;
 pub mod repo;
 pub mod scheduler;
+pub mod search_snippet;
 pub mod seed;
 #[cfg(debug_assertions)]
 pub mod seed_analytics;

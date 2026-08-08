@@ -16,6 +16,8 @@ export default function Nav({ brand }: { brand?: string }) {
   const onSeries = path.startsWith("/series");
   const onProjects = path.startsWith("/projects");
   const onWiki = path.startsWith("/wiki");
+  const onGraph = path.startsWith("/graph");
+  const onDiscover = path.startsWith("/discover");
   const onAbout = path.startsWith("/about") || path === "/now" || path === "/uses";
   const onAdmin = path.startsWith("/admin");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -38,6 +40,8 @@ export default function Nav({ brand }: { brand?: string }) {
     { href: "/series", label: "Series", active: onSeries, tint: "var(--purple)" },
     { href: "/projects", label: "Projects", active: onProjects, tint: "var(--green)" },
     { href: "/wiki", label: "Wiki", active: onWiki, tint: "var(--teal)" },
+    { href: "/graph", label: "Graph", active: onGraph, tint: "var(--pink)" },
+    { href: "/discover", label: "Discover", active: onDiscover, tint: "var(--acc)" },
     { href: "/about", label: "About", active: onAbout, tint: "var(--warn)" },
     ...(isAdmin ? [{ href: "/admin", label: "Admin ✦", active: onAdmin, admin: true }] : []),
   ];

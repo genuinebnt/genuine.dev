@@ -6,7 +6,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::app::ports::{ContentRepository, DueScheduledPost};
+use crate::app::ports::{Backlink, ContentRepository, DueScheduledPost};
 use crate::domain::{Document, Kind, Slug, Status};
 use crate::error::AppError;
 
@@ -58,6 +58,15 @@ impl From<DocumentRow> for Document {
             published_at: r.published_at,
         }
     }
+}
+
+/// `DocumentRow` plus the generated excerpt. Flattened because `sqlx`'s
+/// derive reads columns by name off one row.
+#[derive(sqlx::FromRow)]
+struct SearchRow {
+    #[sqlx(flatten)]
+    document: DocumentRow,
+    snippet: Option<String>,
 }
 
 pub struct PgContentRepository {
@@ -334,6 +343,99 @@ pub async fn get_related_posts(
     Ok(rows)
 }
 
+/// One search hit: the document, plus the passage that matched.
+pub struct SearchHit {
+    pub document: Document,
+    /// The matching passage with each matched term wrapped in the sentinels
+    /// below. `None` when Postgres found no passage worth quoting (a title-only
+    /// match), which the caller renders as a summary instead.
+    pub snippet: Option<String>,
+}
+
+/// Delimiters `ts_headline` wraps matched terms in.
+///
+/// Control characters, not `<mark>`: the snippet crosses a JSON boundary and
+/// gets rendered by React, so emitting HTML here would mean the frontend had
+/// to `dangerouslySetInnerHTML` a string built from document content — an
+/// injection hole for the sake of two tags. These can't occur in prose, so the
+/// frontend splits on them and emits real elements (see `lib/searchSnippet.ts`).
+pub const MATCH_START: &str = "\u{2}";
+pub const MATCH_END: &str = "\u{3}";
+
+/// Full-text search with a highlighted excerpt per hit.
+///
+/// Separate from `ContentRepository::search_published` (which the AI tool uses
+/// and only wants documents): `ts_headline` re-parses each document body to
+/// find its best passage, so it's real per-row work that shouldn't be imposed
+/// on callers who won't read the result. Not cached for the same reason it
+/// isn't shared — the excerpt is a function of the query, so every distinct
+/// query is a distinct answer.
+pub async fn search_published_with_snippets(
+    pool: &PgPool,
+    query: &str,
+) -> Result<Vec<SearchHit>, AppError> {
+    let rows = sqlx::query_as::<_, SearchRow>(concat!(
+        "select ",
+        select_cols!(),
+        ", ts_headline('english', \
+             regexp_replace( \
+               regexp_replace(body_markdown, '```.*?```', '', 'gs'), \
+               '(?m)^:::.*$', '', 'g'), \
+             plainto_tsquery('english', $1), $2) as snippet \
+         from documents \
+         where status = 'published' \
+         and search_tsv @@ plainto_tsquery('english', $1) \
+         order by ts_rank(search_tsv, plainto_tsquery('english', $1)) desc \
+         limit 20"
+    ))
+    .bind(query)
+    .bind(format!(
+        "StartSel={MATCH_START}, StopSel={MATCH_END}, MaxWords=32, MinWords=12, \
+         ShortWord=3, MaxFragments=1, FragmentDelimiter= … "
+    ))
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows
+        .into_iter()
+        .map(|row| SearchHit {
+            // A headline with no sentinel in it means `ts_headline` fell back
+            // to the opening lines rather than finding the term — which happens
+            // on a title-only match, and reads as a non-sequitur next to the
+            // query. The summary is the better thing to show there.
+            snippet: row
+                .snippet
+                .filter(|text| text.contains(MATCH_START))
+                .map(|text| crate::infra::search_snippet::clean(&text)),
+            document: Document::from(row.document),
+        })
+        .collect())
+}
+
+/// Published documents whose body carries a `[[wikilink]]` to `slug` — "what
+/// links here". Ordered newest first, matching how every other list on the
+/// site reads. A referrer with no public path (an unfiled wiki chapter) is
+/// dropped rather than linked to nowhere.
+pub async fn get_backlinks(pool: &PgPool, slug: &str) -> Result<Vec<Backlink>, AppError> {
+    let rows: Vec<(String, String, String, JsonValue)> = sqlx::query_as(
+        "select d.slug, d.title, d.kind, d.metadata from document_links l \
+         join documents d on d.id = l.from_document_id \
+         where l.to_slug = $1 and d.status = 'published' and d.slug <> $1 \
+         order by d.published_at desc nulls last",
+    )
+    .bind(slug)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(rows
+        .into_iter()
+        .filter_map(|(slug, title, kind, metadata)| {
+            let href = crate::domain::public_path(Kind::parse(&kind)?, &slug, &metadata)?;
+            Some(Backlink { slug, title, href })
+        })
+        .collect())
+}
+
 /// Previous/next posts in the same series (by metadata.series.name + part).
 pub async fn get_series_neighbors(
     pool: &PgPool,
@@ -535,6 +637,10 @@ impl crate::app::ports::DocumentAdjacencyRepository for PgDocumentAdjacencyRepos
     async fn wiki_book_pages(&self, book: &str) -> Result<Vec<crate::domain::WikiRow>, AppError> {
         let rows = list_book_flat(&self.pool, book).await?;
         Ok(rows.into_iter().map(Into::into).collect())
+    }
+
+    async fn backlinks(&self, slug: &str) -> Result<Vec<Backlink>, AppError> {
+        get_backlinks(&self.pool, slug).await
     }
 }
 
