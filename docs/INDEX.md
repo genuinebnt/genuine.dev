@@ -1,7 +1,7 @@
 # genuine.dev — documentation index
 
 Entry point for the project. Everything you need to understand, run, and continue
-the project lives in this `docs/` folder. **Last updated: 2026-07-12.**
+the project lives in this `docs/` folder. **Last updated: 2026-08-08.**
 
 > **Project status: ✅ MVP COMPLETE.** React/Next frontend + Rust JSON API. Write in
 > the browser admin; Postgres is source of truth. See [BUILD-STATE.md](BUILD-STATE.md)
@@ -23,6 +23,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [REACT-MIGRATION.md](REACT-MIGRATION.md) | **Migration record (ADR-013).** Leptos → Rust JSON API + React/Next. M1–M7 ✅ complete. |
 | [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the mockup's features) — now built on React per the migration plan. |
 | [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project. |
+| [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
 | [mockups/ui-ux-mockup.html](mockups/ui-ux-mockup.html) | Interactive UI/UX mockups — all screens, light/dark + theme presets + per-topic accents. Open in a browser. Predates several shipped changes (theme roster, topic colors); treat as historical reference, not a spec to match. |
 | [mockups/notiq_portfolio.html](mockups/notiq_portfolio.html) | The design-system source (colors, type, components) and the first project case study. |
 | [`../CLAUDE.md`](../CLAUDE.md) | Coding conventions, architecture rules, project structure, self-review + documentation discipline. |

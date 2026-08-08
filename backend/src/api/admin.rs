@@ -20,6 +20,7 @@ use crate::app::ports::{
 };
 use crate::domain::Document;
 use crate::infra::cache::SharedContentRepo;
+use crate::infra::links::{PgDocumentLinkRepository, load_slug_index};
 use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::render::MarkdownRenderer;
 use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
@@ -120,11 +121,19 @@ pub struct PreviewOut {
 }
 
 /// Renders markdown through the same pipeline as publish — preview parity for the admin editor.
+///
+/// The slug index is loaded per preview rather than cached: it makes a
+/// `[[wikilink]]` to a page that doesn't exist show up as a dead stub *while
+/// the author is writing it*, which is the whole value of the diagnostic, and
+/// a preview that resolved against a stale snapshot would report a link the
+/// author just fixed as still broken.
 pub async fn preview(
     _user: AuthUser,
+    State(pool): State<PgPool>,
     Json(req): Json<PreviewReq>,
 ) -> Result<Json<PreviewOut>, ApiError> {
-    let rendered = MarkdownRenderer::new().render(&req.body);
+    let targets = load_slug_index(&pool).await?;
+    let rendered = MarkdownRenderer::new().render(&req.body, &targets);
     Ok(Json(PreviewOut {
         html: rendered.html,
         diagnostics: rendered.diagnostics,
@@ -141,17 +150,22 @@ pub async fn save(
 ) -> Result<Json<SaveOut>, ApiError> {
     let renderer = MarkdownRenderer::new();
     let revision_repo = PgRevisionRepository::new(pool.clone());
-    let doc = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo)
-        .execute(SaveDocumentInput {
-            slug: req.slug,
-            kind: req.kind,
-            title: req.title,
-            summary: req.summary,
-            status: req.status,
-            body_markdown: req.body,
-            cover_image: req.cover_image,
-            metadata: req.metadata,
-        })
+    let link_repo = PgDocumentLinkRepository::new(pool.clone());
+    let targets = load_slug_index(&pool).await?;
+    let doc = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
+        .execute(
+            SaveDocumentInput {
+                slug: req.slug,
+                kind: req.kind,
+                title: req.title,
+                summary: req.summary,
+                status: req.status,
+                body_markdown: req.body,
+                cover_image: req.cover_image,
+                metadata: req.metadata,
+            },
+            &targets,
+        )
         .await?;
 
     spawn_reembed(&pool, &hub, &doc);
@@ -262,8 +276,9 @@ pub async fn duplicate(
     Path(slug): Path<String>,
 ) -> Result<Json<SaveOut>, ApiError> {
     let renderer = MarkdownRenderer::new();
+    let targets = load_slug_index(&pool).await?;
     let doc = DuplicateDocument::new(content_repo.as_ref(), &renderer)
-        .execute(&slug)
+        .execute(&slug, &targets)
         .await?
         .ok_or(ApiError::NotFound)?;
 

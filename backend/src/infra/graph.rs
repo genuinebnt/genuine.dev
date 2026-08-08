@@ -1,0 +1,67 @@
+//! Loads the rows `domain::graph` turns into the corpus graph (ADR-032).
+//!
+//! Two queries, no joins between them: the documents that can be nodes, and
+//! the `[[wikilink]]` pairs that can be edges. Which pairs actually *become*
+//! edges — and what the other three edge kinds are — is the domain's call,
+//! not this module's.
+
+use serde_json::Value as JsonValue;
+use sqlx::PgPool;
+use time::OffsetDateTime;
+use time::format_description::well_known::Rfc3339;
+
+use crate::domain::{CorpusGraph, GraphNodeSource, Kind, build_graph};
+use crate::error::AppError;
+
+/// Kinds that appear in the graph. Pages (`/about`, `/uses`, `/now`) are
+/// excluded on purpose: they're site furniture with no topic and no place in
+/// a map of what's been written about.
+const GRAPH_KINDS: [&str; 3] = ["post", "project", "wiki"];
+
+#[derive(sqlx::FromRow)]
+struct GraphRow {
+    slug: String,
+    kind: String,
+    title: String,
+    summary: Option<String>,
+    metadata: JsonValue,
+    published_at: Option<OffsetDateTime>,
+    reading_min: i32,
+}
+
+pub async fn load_graph(pool: &PgPool) -> Result<CorpusGraph, AppError> {
+    let rows: Vec<GraphRow> = sqlx::query_as(
+        "select slug, kind, title, summary, metadata, published_at, reading_min from documents \
+         where status = 'published' and kind = any($1)",
+    )
+    .bind(GRAPH_KINDS)
+    .fetch_all(pool)
+    .await?;
+
+    let sources = rows
+        .into_iter()
+        .filter_map(|row| {
+            Some(GraphNodeSource {
+                kind: Kind::parse(&row.kind)?,
+                slug: row.slug,
+                title: row.title,
+                summary: row.summary,
+                metadata: row.metadata,
+                published_at: row.published_at.and_then(|at| at.format(&Rfc3339).ok()),
+                reading_min: row.reading_min,
+            })
+        })
+        .collect();
+
+    // Only links whose source is itself published: an unpublished draft's
+    // links must not leak the existence of what it points at.
+    let link_rows: Vec<(String, String)> = sqlx::query_as(
+        "select f.slug, l.to_slug from document_links l \
+         join documents f on f.id = l.from_document_id \
+         where f.status = 'published'",
+    )
+    .fetch_all(pool)
+    .await?;
+
+    Ok(build_graph(sources, &link_rows))
+}

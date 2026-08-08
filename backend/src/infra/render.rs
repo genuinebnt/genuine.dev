@@ -23,12 +23,13 @@
 
 use std::collections::HashSet;
 
-use comrak::{Options, markdown_to_html};
+use comrak::nodes::{Ast, AstNode, NodeValue};
+use comrak::{Arena, Options, format_html, markdown_to_html, parse_document};
 use syntect::html::{ClassStyle, line_tokens_to_classed_spans};
 use syntect::parsing::{ParseState, ScopeStack, SyntaxSet};
 use syntect::util::LinesWithEndings;
 
-use crate::app::ports::{Diagnostic, Rendered, Renderer};
+use crate::app::ports::{Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 use crate::infra::directive::{self, Args, Block, Node};
 
 pub struct MarkdownRenderer {
@@ -58,7 +59,7 @@ impl Default for MarkdownRenderer {
 
 impl Renderer for MarkdownRenderer {
     #[tracing::instrument(skip_all, fields(markdown_len = markdown.len()))]
-    fn render(&self, markdown: &str) -> Rendered {
+    fn render(&self, markdown: &str, targets: &dyn LinkTargets) -> Rendered {
         // Code fences are highlighted first (so their `filename=`/`highlight=`
         // attributes survive), then `:::` directives, then the markdown body.
         let (with_code, source_lines) = self.preprocess_code_blocks(markdown);
@@ -80,15 +81,128 @@ impl Renderer for MarkdownRenderer {
         options.extension.autolink = true;
         // Slugified ids on headings so the frontend can build an anchored TOC.
         options.extension.header_id_prefix = Some(String::new());
+        // `[[slug]]` / `[[slug|label]]` — Obsidian's order, target first. Left
+        // to comrak rather than a pre-pass of our own so the syntax inherits
+        // the inline parser's rules for free: a `[[…]]` inside a code span
+        // stays literal, which a regex over the raw source would happily
+        // rewrite into a link.
+        options.extension.wikilinks_title_after_pipe = true;
         // Allow the raw HTML emitted by our preprocessors to pass through.
         options.render.r#unsafe = true;
 
+        let arena = Arena::new();
+        let root = parse_document(&arena, &preprocessed, &options);
+        let links = resolve_wikilinks(root, &arena, targets, &mut diagnostics);
+
+        let mut html = String::new();
+        format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
+
         Rendered {
-            html: markdown_to_html(&preprocessed, &options),
+            html,
             reading_min: reading_time(markdown),
             diagnostics,
+            links,
         }
     }
+}
+
+// ── Wikilinks ─────────────────────────────────────────────────────────────────
+
+/// Rewrites every `[[wikilink]]` in the tree into an anchor pointing at the
+/// resolved page, and returns the outgoing links in source order,
+/// deduplicated by target.
+///
+/// Comrak's own wikilink output is `<a href="{raw slug}">` — the raw slug is
+/// not a URL on this site, so each node is replaced with inline HTML built
+/// from the resolved target instead. Replacing rather than editing the node
+/// in place is what buys the two states: an unresolved link renders as a
+/// `<span>`, because a link to a page that does not exist has nowhere to go
+/// and should not be clickable.
+fn resolve_wikilinks<'a>(
+    root: &'a AstNode<'a>,
+    arena: &'a Arena<'a>,
+    targets: &dyn LinkTargets,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Vec<WikiLinkRef> {
+    let mut links: Vec<WikiLinkRef> = Vec::new();
+
+    // Collected up front: detaching a node mid-walk would cut the traversal
+    // off from the rest of the tree.
+    let wikilinks: Vec<&'a AstNode<'a>> = root
+        .descendants()
+        .filter(|node| matches!(node.data().value, NodeValue::WikiLink(_)))
+        .collect();
+
+    for node in wikilinks {
+        let (target_slug, line) = {
+            let data = node.data();
+            let NodeValue::WikiLink(ref wikilink) = data.value else {
+                unreachable!("filtered to wikilinks above");
+            };
+            (wikilink.url.trim().to_owned(), data.sourcepos.start)
+        };
+        let label = {
+            let text = collect_text(node);
+            if text.trim().is_empty() {
+                target_slug.clone()
+            } else {
+                text
+            }
+        };
+
+        let resolved = targets.resolve(&target_slug);
+        let html = match &resolved {
+            Some(target) => format!(
+                r#"<a class="wikilink" href="{}" data-wikilink="{}" title="{}">{}</a>"#,
+                escape_html(&target.href),
+                escape_html(&target_slug),
+                escape_html(&target.title),
+                escape_html(&label),
+            ),
+            None => format!(
+                r#"<span class="wikilink is-unresolved" data-wikilink="{}" title="No page with slug “{}” yet">{}</span>"#,
+                escape_html(&target_slug),
+                escape_html(&target_slug),
+                escape_html(&label),
+            ),
+        };
+
+        let replacement = arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
+            NodeValue::HtmlInline(html),
+            line,
+        ))));
+        node.insert_before(replacement);
+        node.detach();
+
+        if resolved.is_none() {
+            diagnostics.push(Diagnostic {
+                line: line.line,
+                message: format!("`[[{target_slug}]]` links to a page that doesn't exist yet"),
+            });
+        }
+        // First mention wins the label: a page linked twice is one edge, and
+        // the graph names it by the first thing the author called it.
+        if !links.iter().any(|l| l.target_slug == target_slug) {
+            links.push(WikiLinkRef {
+                target_slug,
+                label,
+                resolved: resolved.is_some(),
+            });
+        }
+    }
+
+    links
+}
+
+/// The visible text under `node`, which for a wikilink is its label.
+fn collect_text<'a>(node: &'a AstNode<'a>) -> String {
+    let mut out = String::new();
+    for descendant in node.descendants() {
+        if let NodeValue::Text(ref text) = descendant.data().value {
+            out.push_str(text);
+        }
+    }
+    out
 }
 
 // ── Directive preprocessor ────────────────────────────────────────────────────
@@ -1256,12 +1370,130 @@ fn reading_time(markdown: &str) -> i32 {
 // ── Tests ─────────────────────────────────────────────────────────────────────
 
 #[cfg(test)]
+mod wikilink_tests {
+    use super::*;
+    use crate::app::ports::{LinkTarget, NoLinkTargets};
+
+    /// Knows one page, so every test can exercise both the resolved and the
+    /// unresolved branch without a second fixture.
+    struct OnePage;
+
+    impl LinkTargets for OnePage {
+        fn resolve(&self, slug: &str) -> Option<LinkTarget> {
+            (slug == "ownership").then(|| LinkTarget {
+                href: "/wiki/rust/ownership".to_owned(),
+                title: "Ownership".to_owned(),
+            })
+        }
+    }
+
+    fn render(markdown: &str) -> Rendered {
+        MarkdownRenderer::new().render(markdown, &OnePage)
+    }
+
+    #[test]
+    fn a_resolved_wikilink_becomes_an_anchor_to_the_public_path() {
+        let out = render("See [[ownership]] for details.");
+        assert!(
+            out.html
+                .contains(r#"<a class="wikilink" href="/wiki/rust/ownership""#),
+            "{}",
+            out.html
+        );
+        assert!(out.html.contains(">ownership</a>"), "{}", out.html);
+        assert!(out.diagnostics.is_empty());
+    }
+
+    #[test]
+    fn a_label_after_the_pipe_is_what_the_reader_sees() {
+        let out = render("See [[ownership|how borrowing works]].");
+        assert!(
+            out.html.contains(">how borrowing works</a>"),
+            "{}",
+            out.html
+        );
+        assert_eq!(out.links[0].target_slug, "ownership");
+        assert_eq!(out.links[0].label, "how borrowing works");
+    }
+
+    #[test]
+    fn an_unresolved_wikilink_is_not_clickable_and_reports_a_diagnostic() {
+        let out = render("See [[not-written-yet]].");
+        assert!(
+            out.html.contains(r#"<span class="wikilink is-unresolved"#),
+            "{}",
+            out.html
+        );
+        assert!(
+            !out.html.contains(r#"href="not-written-yet"#),
+            "{}",
+            out.html
+        );
+        assert_eq!(out.diagnostics.len(), 1);
+        assert!(out.diagnostics[0].message.contains("not-written-yet"));
+        assert!(!out.links[0].resolved);
+    }
+
+    #[test]
+    fn a_wikilink_inside_a_code_span_stays_literal() {
+        // The whole reason wikilinks are parsed by comrak rather than by a
+        // pass of our own: a post *about* wikilink syntax must be able to
+        // show the syntax without it turning into a link.
+        let out = render("Write `[[ownership]]` to link a page.");
+        assert!(!out.html.contains("class=\"wikilink\""), "{}", out.html);
+        assert!(out.links.is_empty());
+    }
+
+    #[test]
+    fn a_wikilink_inside_a_fenced_code_block_stays_literal() {
+        let out = render("```md\n[[ownership]]\n```\n");
+        assert!(!out.html.contains("class=\"wikilink\""), "{}", out.html);
+        assert!(out.links.is_empty());
+    }
+
+    #[test]
+    fn the_same_target_twice_is_one_outgoing_link() {
+        let out = render("[[ownership]] and again [[ownership|second time]].");
+        assert_eq!(out.links.len(), 1);
+        // First mention wins the label — the edge is named once.
+        assert_eq!(out.links[0].label, "ownership");
+    }
+
+    #[test]
+    fn a_wikilink_label_is_escaped_rather_than_injected_as_html() {
+        let out = render("[[ownership|<script>alert(1)</script>]]");
+        assert!(!out.html.contains("<script>"), "{}", out.html);
+        assert!(out.html.contains("&lt;script&gt;"), "{}", out.html);
+    }
+
+    #[test]
+    fn without_a_corpus_every_wikilink_is_an_unresolved_stub() {
+        let out = MarkdownRenderer::new().render("[[ownership]]", &NoLinkTargets);
+        assert!(out.html.contains("is-unresolved"), "{}", out.html);
+    }
+
+    #[test]
+    fn a_hero_titles_double_brackets_stay_an_accent_run_not_a_link() {
+        // `:::hero` claimed `[[…]]` first, as "paint this run in the accent
+        // colour". The two survive together only because directives are
+        // preprocessed into HTML before comrak parses anything — so comrak
+        // never sees a hero's brackets. Pinned here because that ordering is
+        // load-bearing and nothing else would fail if it changed.
+        let out = render(":::hero \"eyebrow\" \"NotiQ — [[ownership]]\"\nlead\n:::\n");
+        assert!(out.html.contains("portfolio-title"), "{}", out.html);
+        assert!(!out.html.contains("class=\"wikilink\""), "{}", out.html);
+        assert!(out.links.is_empty());
+    }
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::ports::NoLinkTargets;
 
     #[test]
     fn highlights_fenced_code() {
-        let out = MarkdownRenderer::new().render("```rust\nlet x = 1;\n```");
+        let out = MarkdownRenderer::new().render("```rust\nlet x = 1;\n```", &NoLinkTargets);
         // syntect emits classed spans (themed via CSS, not inline colors); our wrapper
         // adds `.code` chrome around them.
         assert!(out.html.contains("class=\"code\""));
@@ -1278,7 +1510,7 @@ mod tests {
     #[test]
     fn ansi_fence_converts_sgr_color_codes_to_theme_variables() {
         let md = "```ansi\n\x1b[31merror[E0502]\x1b[0m: cannot borrow\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("var(--red"), "{}", out.html);
         assert!(out.html.contains("error[E0502]"), "{}", out.html);
         // The escape bytes themselves must never reach the page.
@@ -1288,14 +1520,14 @@ mod tests {
     #[test]
     fn ansi_fence_bold_becomes_a_real_tag_not_a_color_hack() {
         let md = "```ansi\n\x1b[1mbold text\x1b[0m\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("<b>bold text</b>"), "{}", out.html);
     }
 
     #[test]
     fn ansi_fence_reuses_the_same_chrome_as_a_regular_code_block() {
         let md = "```ansi filename=\"cargo build\"\nplain line\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(
             out.html
                 .contains(r#"<span class="cfile">cargo build</span>"#)
@@ -1307,14 +1539,14 @@ mod tests {
     #[test]
     fn terminal_is_an_alias_for_ansi() {
         let md = "```terminal\n\x1b[32mok\x1b[0m\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("var(--green"), "{}", out.html);
     }
 
     #[test]
     fn ansi_fence_copy_button_gets_plain_text_not_escape_codes() {
         let md = "```ansi\n\x1b[31merror\x1b[0m: bad thing\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(
             out.html.contains(r#"data-copy="error: bad thing""#),
             "{}",
@@ -1325,7 +1557,7 @@ mod tests {
     #[test]
     fn ansi_fence_highlight_attr_still_marks_the_line() {
         let md = "```ansi highlight=\"2\"\nfirst\nsecond\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"class="code-line hl""#), "{}", out.html);
     }
 
@@ -1333,7 +1565,7 @@ mod tests {
     fn ansi_fence_malformed_escape_degrades_to_plain_text_instead_of_failing() {
         // An incomplete/invalid CSI sequence must never take down the whole render.
         let md = "```ansi\n\x1b[9999999999999999999mnot a real code\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("not a real code"), "{}", out.html);
     }
 
@@ -1341,7 +1573,8 @@ mod tests {
     fn powershell_fences_are_actually_highlighted_not_plain_text() {
         // Syntect's own bundled defaults don't include PowerShell — this would
         // silently fall back to `text plain` without the `two-face` syntax set.
-        let out = MarkdownRenderer::new().render("```powershell\n# comment\n$x = 1\n```");
+        let out =
+            MarkdownRenderer::new().render("```powershell\n# comment\n$x = 1\n```", &NoLinkTargets);
         assert!(!out.html.contains("text plain"), "{}", out.html);
         assert!(out.html.contains("comment"), "{}", out.html);
     }
@@ -1349,7 +1582,7 @@ mod tests {
     #[test]
     fn code_fence_attrs_set_filename_and_highlight() {
         let md = "```rust filename=\"queue.rs\" highlight=\"2\"\nlet a = 1;\nlet b = 2;\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"<span class="cfile">queue.rs</span>"#));
         assert!(out.html.contains(r#"class="code-line hl""#));
         assert!(out.html.contains(r#"class="code-txt""#));
@@ -1370,7 +1603,7 @@ if ready.load(Ordering::Acquire) {
     let v = data.read();
 }
 ```"#;
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(!out.html.contains("<p>if"));
         assert!(!out.html.contains("</div></p>"));
         assert!(out.html.contains("Ordering::Acquire"));
@@ -1389,7 +1622,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     break;
 }
 ```"#;
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         // Every `.code-line` fragment must be independently well-formed: each opens exactly
         // as many spans as it closes, since it's meant to stand alone inside its own
         // `.code-txt`/`.code-line` wrapper rather than as part of one continuous HTML blob.
@@ -1406,10 +1639,10 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn code_fence_wrap_and_nolines_flags_set_classes() {
         let md = "```rust wrap=\"true\" linenos=\"false\"\nlet a = 1;\n```";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"class="code wrap nolines""#));
         // Defaults: neither flag → plain `.code`.
-        let plain = MarkdownRenderer::new().render("```rust\nlet a = 1;\n```");
+        let plain = MarkdownRenderer::new().render("```rust\nlet a = 1;\n```", &NoLinkTargets);
         assert!(plain.html.contains(r#"class="code""#));
         assert!(!plain.html.contains("nolines"));
     }
@@ -1423,7 +1656,9 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn reading_time_is_at_least_one() {
         assert_eq!(
-            MarkdownRenderer::new().render("one two three").reading_min,
+            MarkdownRenderer::new()
+                .render("one two three", &NoLinkTargets)
+                .reading_min,
             1
         );
     }
@@ -1431,7 +1666,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn aside_directive_renders_character_aside() {
         let md = ":::aside 🦀 \"Ferris' hot tip\"\nwatch your pointers!\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("class=\"aside\""));
         assert!(out.html.contains("Ferris' hot tip"));
         assert!(out.html.contains("🦀"));
@@ -1440,7 +1675,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn aside_body_renders_inline_markdown_not_literal_backticks() {
         let md = ":::aside \"Tip\"\nwatch out for `unsafe` blocks\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("<code>unsafe</code>"), "{}", out.html);
         assert!(!out.html.contains('`'), "{}", out.html);
     }
@@ -1448,7 +1683,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn callout_directive_renders_callout() {
         let md = ":::callout \"Gotcha\"\nPointers are tricky.\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         // No variant keyword → historical warn look.
         assert!(out.html.contains(r#"class="callout callout-warn""#));
         assert!(out.html.contains(">Gotcha<"));
@@ -1457,7 +1692,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn callout_body_renders_inline_markdown_not_literal_backticks() {
         let md = ":::callout warn \"Careful\"\nA `SLEEP()` payload can hang the app.\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("<code>SLEEP()</code>"), "{}", out.html);
         assert!(!out.html.contains('`'), "{}", out.html);
     }
@@ -1465,7 +1700,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn callout_variant_keyword_sets_family_class() {
         let md = ":::callout info \"Heads up\"\nContext here.\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"class="callout callout-info""#));
         assert!(out.html.contains(">Heads up<"));
         // The keyword must not leak into the visible title.
@@ -1476,7 +1711,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     fn quote_directive_renders_pullquote_with_attribution() {
         let md =
             ":::quote \"Ada Lovelace\"\nThe *Analytical Engine* weaves algebraic patterns.\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"<figure class="pullquote">"#));
         assert!(out.html.contains("<em>Analytical Engine</em>"));
         assert!(
@@ -1488,7 +1723,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn details_directive_renders_native_disclosure() {
         let md = ":::details \"Show the flag\"\nThe flag is `CTF{...}`.\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(
             out.html
                 .contains(r#"<details class="details"><summary>Show the flag</summary>"#)
@@ -1499,7 +1734,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn stack_directive_renders_crate_role_grid() {
         let md = ":::stack\naxum | HTTP API\ntokio | async runtime\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"<div class="stack-grid">"#));
         assert!(out.html.contains(
             r#"<div class="stack-crate">axum</div><div class="stack-role">HTTP API</div>"#
@@ -1510,7 +1745,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     fn diagram_directive_passes_svg_through_theme_adaptive() {
         let md =
             ":::diagram\n<svg viewBox=\"0 0 10 10\">\n\n<rect fill=\"var(--acc)\"/>\n</svg>\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(r#"<div class="diagram-wrap">"#));
         // SVG + CSS-var colours pass through unescaped (not a blockquote fallback).
         assert!(out.html.contains(r#"<rect fill="var(--acc)"/>"#));
@@ -1523,7 +1758,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     fn callout_tolerates_legacy_leading_icon() {
         // Old content authored as `:::callout ⚠ "Gotcha"` must not show the icon.
         let md = ":::callout ⚠ \"Gotcha\"\nbody\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains(">Gotcha<"));
         assert!(!out.html.contains("⚠"));
     }
@@ -1536,7 +1771,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
              :::card gateway \"one\" \"owns: a\"\n- t1\nfirst card body.\n:::\n\
              :::card queue \"two\" \"owns: b\"\n- t2\nsecond card body.\n:::\n\
              :::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert_eq!(out.html.matches("svc-card").count(), 2);
         assert!(out.html.contains("one"));
         assert!(out.html.contains("two"));
@@ -1547,7 +1782,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn matrix_directive_renders_markdown_table() {
         let md = ":::matrix\n| From | To |\n|---|---|\n| a | b |\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("comm-matrix-wrap"));
         assert!(out.html.contains("<table>"));
         assert!(out.html.contains("<td>a</td>"));
@@ -1558,7 +1793,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn timeline_directive_renders_entries() {
         let md = ":::timeline\n2026 genuine.dev — built this site\n2025 NotiQ — Rust platform\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("class=\"section-label\">timeline</div>"));
         assert!(out.html.contains("class=\"timeline\""));
         assert!(out.html.contains("genuine.dev"));
@@ -1568,7 +1803,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn timeline_entry_without_a_description_renders_title_only_with_no_diagnostic() {
         let md = ":::timeline\n2026 genuine.dev\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("<b>genuine.dev</b>"));
         assert!(
             out.diagnostics.is_empty(),
@@ -1580,7 +1815,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn uses_section_renders_gear_rows() {
         let md = ":::uses-section #f0703c Languages\nRust | systems lang | daily\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("id=\"languages\""));
         assert!(out.html.contains("class=\"uses-item\""));
         assert!(out.html.contains("Rust"));
@@ -1589,7 +1824,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn home_directives_render_featured_slots() {
         let md = ":::eyebrow Rust · Systems\n:::\n\n:::featured-articles\n:::\n\n:::featured-projects selected projects\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("class=\"eyebrow\""));
         assert!(out.html.contains("data-slot=\"articles\""));
         assert!(out.html.contains("data-slot=\"projects\""));
@@ -1599,7 +1834,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn now_progress_directive_renders_roadmap_bars() {
         let md = ":::now-progress\nNotiQ | 100 | acc\ngenuine.dev | 70 | blue\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("class=\"now-prog-block\""));
         assert!(out.html.contains("roadmap progress"));
         assert!(out.html.contains("width:100%"));
@@ -1610,7 +1845,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn now_status_accent_variant_gets_acc_class() {
         let md = ":::now-status\ncurrent project | genuine.dev | this site | acc\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("nsc-val-acc"));
         assert!(out.html.contains("genuine.dev"));
     }
@@ -1618,7 +1853,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn now_reading_directive_wraps_rows_in_spaced_list() {
         let md = ":::now-reading\nvar(--acc) | Database Internals | Alex Petrov | ch. 4\nvar(--purple) | Rust Atomics | Mara Bos | done\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("now-reading-list"));
         assert_eq!(out.html.matches("class=\"now-reading\"").count(), 2);
     }
@@ -1626,7 +1861,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn diagram_sequence_renders_steps_with_first_active() {
         let md = ":::diagram-sequence\n:::step \"Client connects\"\n<svg><circle/></svg>\n:::\n:::step \"Server responds\"\n<svg><rect/></svg>\n:::\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(
             out.html
                 .contains(r#"class="diagram-seq-wrap" data-count="2""#)
@@ -1652,14 +1887,14 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     fn diagram_sequence_step_without_a_caption_omits_the_caption_div() {
         let md = ":::diagram-sequence\n:::step\n<svg></svg>\n:::\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(!out.html.contains("diagram-seq-caption"));
     }
 
     #[test]
     fn diagram_sequence_wide_arg_adds_the_wide_class() {
         let md = ":::diagram-sequence wide\n:::step\n<svg></svg>\n:::\n:::";
-        let out = MarkdownRenderer::new().render(md);
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(
             out.html
                 .contains(r#"class="diagram-seq-wrap diagram-seq-wide""#)
@@ -1670,9 +1905,12 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
 #[cfg(test)]
 mod diagnostic_tests {
     use super::*;
+    use crate::app::ports::NoLinkTargets;
 
     fn diagnose(markdown: &str) -> Vec<Diagnostic> {
-        MarkdownRenderer::new().render(markdown).diagnostics
+        MarkdownRenderer::new()
+            .render(markdown, &NoLinkTargets)
+            .diagnostics
     }
 
     #[test]
@@ -1685,8 +1923,10 @@ mod diagnostic_tests {
     fn timeline_accepts_a_hyphen_and_still_renders_the_description() {
         // The em dash is near-impossible to type; a hyphen used to leave the whole
         // line as the title and silently drop the description.
-        let out =
-            MarkdownRenderer::new().render(":::timeline\n2026 genuine.dev - built this\n:::\n");
+        let out = MarkdownRenderer::new().render(
+            ":::timeline\n2026 genuine.dev - built this\n:::\n",
+            &NoLinkTargets,
+        );
         assert!(out.html.contains("<b>genuine.dev</b>"), "{}", out.html);
         assert!(out.html.contains("built this"), "{}", out.html);
     }
@@ -1758,8 +1998,10 @@ mod diagnostic_tests {
 
     #[test]
     fn containers_still_render_their_valid_children() {
-        let out =
-            MarkdownRenderer::new().render(":::cards\n:::card blue \"A\" \"B\"\n- tag\n:::\n:::\n");
+        let out = MarkdownRenderer::new().render(
+            ":::cards\n:::card blue \"A\" \"B\"\n- tag\n:::\n:::\n",
+            &NoLinkTargets,
+        );
         assert!(out.html.contains("service-grid"), "{}", out.html);
         assert!(out.html.contains("A"), "{}", out.html);
         assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
@@ -1783,8 +2025,10 @@ mod diagnostic_tests {
     fn uses_section_keeps_a_multi_word_title() {
         // `rsplit_once(' ')` titled this section "bounty" and made the colour
         // "#f0703c Security and bug".
-        let out = MarkdownRenderer::new()
-            .render(":::uses-section #f0703c Security and bug bounty\nBurp | proxy | daily\n:::\n");
+        let out = MarkdownRenderer::new().render(
+            ":::uses-section #f0703c Security and bug bounty\nBurp | proxy | daily\n:::\n",
+            &NoLinkTargets,
+        );
         assert!(
             out.html.contains(">Security and bug bounty</h2>"),
             "{}",
@@ -1795,7 +2039,10 @@ mod diagnostic_tests {
 
     #[test]
     fn an_unterminated_quote_is_reported_and_the_block_still_renders() {
-        let out = MarkdownRenderer::new().render(":::cards\n:::card blue \"Gateway\nx\n:::\n:::\n");
+        let out = MarkdownRenderer::new().render(
+            ":::cards\n:::card blue \"Gateway\nx\n:::\n:::\n",
+            &NoLinkTargets,
+        );
         assert_eq!(out.diagnostics.len(), 1);
         assert!(out.diagnostics[0].message.contains("unterminated quote"));
         assert!(out.html.contains("Gateway"), "{}", out.html);
@@ -1805,15 +2052,20 @@ mod diagnostic_tests {
     fn a_quoted_title_may_contain_the_variant_keyword() {
         // "info" inside quotes is a title, not a variant — the old prefix split
         // could not tell the difference.
-        let out = MarkdownRenderer::new().render(":::callout \"info about caching\"\nbody\n:::\n");
+        let out = MarkdownRenderer::new().render(
+            ":::callout \"info about caching\"\nbody\n:::\n",
+            &NoLinkTargets,
+        );
         assert!(out.html.contains("callout-warn"), "{}", out.html);
         assert!(out.html.contains("info about caching"), "{}", out.html);
     }
 
     #[test]
     fn timeline_escapes_author_html() {
-        let out = MarkdownRenderer::new()
-            .render(":::timeline\n2026 <script>alert(1)</script> — x\n:::\n");
+        let out = MarkdownRenderer::new().render(
+            ":::timeline\n2026 <script>alert(1)</script> — x\n:::\n",
+            &NoLinkTargets,
+        );
         assert!(!out.html.contains("<script>"), "{}", out.html);
     }
 
@@ -1845,9 +2097,10 @@ mod diagnostic_tests {
 #[cfg(test)]
 mod portfolio_directive_tests {
     use super::*;
+    use crate::app::ports::NoLinkTargets;
 
     fn html(md: &str) -> String {
-        MarkdownRenderer::new().render(md).html
+        MarkdownRenderer::new().render(md, &NoLinkTargets).html
     }
 
     #[test]
@@ -1970,17 +2223,19 @@ mod hero_title_tests {
 #[cfg(test)]
 mod accordion_open_tests {
     use super::MarkdownRenderer;
-    use crate::app::ports::Renderer;
+    use crate::app::ports::{NoLinkTargets, Renderer};
 
     #[test]
     fn a_phase_is_closed_by_default() {
-        let out = MarkdownRenderer::new().render(":::accordion 1 \"T\" \"s\"\n:::\n");
+        let out =
+            MarkdownRenderer::new().render(":::accordion 1 \"T\" \"s\"\n:::\n", &NoLinkTargets);
         assert!(out.html.contains(r#"<div class="phase">"#), "{}", out.html);
     }
 
     #[test]
     fn a_trailing_open_expands_the_phase() {
-        let out = MarkdownRenderer::new().render(":::accordion 1 \"T\" \"s\" open\n:::\n");
+        let out = MarkdownRenderer::new()
+            .render(":::accordion 1 \"T\" \"s\" open\n:::\n", &NoLinkTargets);
         assert!(
             out.html.contains(r#"<div class="phase open">"#),
             "{}",
@@ -1990,7 +2245,8 @@ mod accordion_open_tests {
 
     #[test]
     fn a_color_word_picks_a_phase_num_variant() {
-        let out = MarkdownRenderer::new().render(":::accordion 2 \"T\" \"s\" blue\n:::\n");
+        let out = MarkdownRenderer::new()
+            .render(":::accordion 2 \"T\" \"s\" blue\n:::\n", &NoLinkTargets);
         assert!(
             out.html.contains(r#"<div class="phase-num blue">"#),
             "{}",
@@ -2000,7 +2256,10 @@ mod accordion_open_tests {
 
     #[test]
     fn color_and_open_can_combine_in_either_order() {
-        let out = MarkdownRenderer::new().render(":::accordion 3 \"T\" \"s\" purple open\n:::\n");
+        let out = MarkdownRenderer::new().render(
+            ":::accordion 3 \"T\" \"s\" purple open\n:::\n",
+            &NoLinkTargets,
+        );
         assert!(
             out.html.contains(r#"<div class="phase open">"#),
             "{}",
@@ -2017,10 +2276,10 @@ mod accordion_open_tests {
 #[cfg(test)]
 mod portfolio_extra_tests {
     use super::MarkdownRenderer;
-    use crate::app::ports::Renderer;
+    use crate::app::ports::{NoLinkTargets, Renderer};
 
     fn html(md: &str) -> String {
-        MarkdownRenderer::new().render(md).html
+        MarkdownRenderer::new().render(md, &NoLinkTargets).html
     }
 
     #[test]

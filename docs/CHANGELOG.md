@@ -6,6 +6,83 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-08 — `[[wikilinks]]`, backlinks, `/graph`, and `/discover`
+
+Ported the two surfaces from `marginal`'s UI mockups (`docs/ui-mockups/graph.html`,
+`discover.html`) onto this project's real data and design tokens. ADR-032 and
+ADR-033 carry the reasoning; the short version:
+
+**Wikilinks + backlinks (ADR-032).** `[[slug]]` / `[[slug|label]]` in markdown, via
+comrak's own wikilinks extension rather than a regex pass — so `[[…]]` inside a code
+span or fence stays literal, which a post about the syntax needs. A new `LinkTargets`
+port resolves a slug to a URL through `domain::public_path`; an unresolved link renders
+as a non-clickable stub plus a diagnostic, because in a garden a forward link is a plan,
+not a break. New `document_links` table (migration `0014`) stores the target **by slug,
+not by foreign key**, so a link can exist before its target does — and the graph's
+join-by-slug picks the edge up the moment the target is written, with no backfill.
+`SaveDocument` re-renders a slug's referrers when that slug is *created*, which is the
+only moment their cached HTML can become wrong. Every document page now shows "Linked
+from".
+
+**`/graph`.** Force-directed map of the published corpus: seeded layout, **alpha decay**
+(the simulation cools to a stop and reheats on drag or filter, instead of burning a core
+on a settled picture), drag, `/` filter, click-to-focus neighbourhood, topic legend and
+edge-kind legend as toggles, node radius from degree. Four edge kinds derived in
+`domain::graph` — authored link > wiki chapter > series order > shared tags, strongest
+wins per pair. Tag edges need **two** shared tags: one is near-universal in a focused
+blog and draws a complete subgraph that hides the structure. Labels are placed
+highest-degree-first with collision rejection, since article headlines are far longer
+than the short page names the mockup assumed.
+
+**Search results** got the treatment marginal's `search.html` uses and this site
+didn't have: `ts_headline` excerpts with the matched terms highlighted, plus the hit's
+location in the corpus ("Wiki · rust-interview-prep", "Series · …"). Matches are
+delimited with control characters rather than `<mark>` tags, so the frontend renders
+real elements and never has to `dangerouslySetInnerHTML` a string built from document
+content. Excerpts are cleaned of markdown noise (`infra::search_snippet`), and
+directive/fence lines are stripped in SQL before extraction so a fragment can't start
+mid-`:::callout`. The index keeps its table — a date-ordered corpus is what a table is
+for — while results lead with the excerpt, which is what a result is for. Table rows
+also gained real anchors, so cmd-click and "open in new tab" work.
+
+**Footer placement** made consistent: the shell follows the layout, not the URL depth.
+Pages with a full-height sidebar rail use the panel shell (no footer); everything else
+keeps the footer. `/wiki/[book]` and `/wiki/[book]/[slug]` render `DocArticle` behind a
+`WikiSidebar` and were the last rail pages still being served the footer shell. `/graph`
+joined the panel routes too, so the canvas gets the viewport instead of leaving a
+footer's worth of padding below it.
+
+**`/discover`.** Semantic neighbours from the existing pgvector HNSW index, keyed off a
+document's own stored chunk vectors (so no embedding-provider call at query time). The
+panel beside the results reports what the search *measured*: `ef_search`, both timings,
+the distance distribution, the exact ranking with the cut visible, and **recall@k
+computed per request** by re-running the same query with index scans disabled — which
+makes that answer exact by construction. Deliberately not the mockup's in-browser HNSW
+animation: there's a real index here, and a JS reimplementation of it could drift from
+the thing actually serving the results. Falls back to tag overlap, and says so, when no
+embedding provider is configured. Left rail picks the source from the whole corpus
+(articles, projects, wiki), so Discover runs from any page. `/discover` joins the
+existing `panel-fullbleed` routes: it's a three-pane page, and its columns only line
+up with each other if the shell hands them one fixed height to divide — each pane
+scrolls its own overflow, with faded edges standing in for the hidden scrollbars.
+
+Seed corpus gained real wikilinks across posts and wiki chapters so the dev graph has
+authored edges, not just inferred ones. 4 new repo integration tests, 8 renderer tests,
+8 graph-rule tests, 4 save-path tests.
+
+## 2026-07-27 — "Caching algorithms in Rust" series, part 1 (LRU)
+
+Seeded a new long-form post (`lru-cache-arena-not-rc-refcell`, ~24 min) as part 1
+of a new series, `Caching algorithms in Rust`. Angle is deliberately not a
+how-to-implement-LRU tutorial: it's why Rust's ownership model rejects the
+doubly-linked list the algorithm implies, what an arena buys and costs
+(`Rc<RefCell>` vs indices, `Option<usize>` layout, key duplication), the three
+bugs that surface along the way (`E0507` on `&mut`, the `Entry` borrow that
+blocks eviction, the `detach` head/tail repair that fails silently), why `get`
+takes `&mut self` and what that does to your locking strategy, and
+invariant/property testing as the only thing that catches the silent bug.
+Closes by setting up ARC as part 2.
+
 ## 2026-07-26 — Server migration + setup scripts
 
 Added `scripts/server-setup.sh` (bootstrap a fresh Ubuntu box: Docker + compose,

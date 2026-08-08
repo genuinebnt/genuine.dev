@@ -107,7 +107,13 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
                       />
                       <div className="pt-cell-inner">
                         <div className="pt-title-row">
-                          <div className="pt-title">{p.title}</div>
+                          <Link
+                            href={`/blog/${p.slug}`}
+                            className="pt-title pt-title-link"
+                            onClick={(e) => e.stopPropagation()}
+                          >
+                            {p.title}
+                          </Link>
                           {series && (
                             <Link
                               href={`/series/${seriesSlug(series.name)}`}

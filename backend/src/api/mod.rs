@@ -6,6 +6,7 @@ mod analytics;
 pub mod auth;
 mod content;
 mod error;
+mod explore;
 mod feeds;
 mod grammar;
 mod newsletter;
@@ -59,6 +60,8 @@ fn api_routes() -> Router<AppState> {
         .route("/wiki", get(content::list_wiki))
         .route("/wiki/{slug}", get(content::get_doc))
         .route("/search", get(content::search))
+        .route("/graph", get(explore::get_graph))
+        .route("/discover", get(explore::get_discover))
         .route("/analytics/collect", post(analytics::collect))
         .route("/csp-report", post(feeds::csp_report))
         .route("/auth/login", post(auth::login))

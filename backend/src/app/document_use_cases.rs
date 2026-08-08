@@ -5,8 +5,11 @@
 
 use uuid::Uuid;
 
-use crate::app::ports::{ContentRepository, Renderer, RevisionRepository, RevisionSnapshot};
-use crate::domain::{Document, Kind, Slug, Status};
+use crate::app::ports::{
+    ContentRepository, DocumentLinkRepository, LinkTarget, LinkTargets, Renderer,
+    RevisionRepository, RevisionSnapshot,
+};
+use crate::domain::{Document, Kind, Slug, Status, public_path};
 use crate::error::AppError;
 
 /// Fields the web edge collects from the save form. Kept separate from
@@ -30,27 +33,42 @@ pub struct SaveDocumentInput {
 /// snapshots the result into revision history. Takes ports as constructor
 /// args so handlers inject the live `SharedContentRepo`/renderer/revision
 /// repo and tests can inject fakes.
-pub struct SaveDocument<'a, C, R, V> {
+pub struct SaveDocument<'a, C, R, V, L> {
     content_repo: &'a C,
     renderer: &'a R,
     revision_repo: &'a V,
+    link_repo: &'a L,
 }
 
-impl<'a, C, R, V> SaveDocument<'a, C, R, V>
+impl<'a, C, R, V, L> SaveDocument<'a, C, R, V, L>
 where
     C: ContentRepository,
     R: Renderer,
     V: RevisionRepository,
+    L: DocumentLinkRepository,
 {
-    pub fn new(content_repo: &'a C, renderer: &'a R, revision_repo: &'a V) -> Self {
+    pub fn new(
+        content_repo: &'a C,
+        renderer: &'a R,
+        revision_repo: &'a V,
+        link_repo: &'a L,
+    ) -> Self {
         Self {
             content_repo,
             renderer,
             revision_repo,
+            link_repo,
         }
     }
 
-    pub async fn execute(&self, input: SaveDocumentInput) -> Result<Document, AppError> {
+    /// `targets` is the corpus as it stands *before* this save — the document
+    /// being saved is added to it here, so a page that links to itself, or a
+    /// referrer repaired below, resolves against the row that's about to exist.
+    pub async fn execute(
+        &self,
+        input: SaveDocumentInput,
+        targets: &dyn LinkTargets,
+    ) -> Result<Document, AppError> {
         let slug = if input.slug.trim().is_empty() {
             Slug::from_title(&input.title)
         } else {
@@ -59,13 +77,24 @@ where
         .map_err(|_| AppError::Validation("invalid slug/title".to_owned()))?;
 
         let status = Status::parse(&input.status).unwrap_or(Status::Draft);
-        let rendered = self.renderer.render(&input.body_markdown);
+        let kind = Kind::parse(&input.kind).unwrap_or(Kind::Post);
         // A missing/`null` metadata payload normalizes to an empty object so the
         // column is always a JSON object rather than SQL null.
         let metadata = match input.metadata {
             serde_json::Value::Null => serde_json::Value::Object(Default::default()),
             other => other,
         };
+
+        let targets = TargetsPlusPendingSave {
+            base: targets,
+            slug: slug.as_str(),
+            target: public_path(kind, slug.as_str(), &metadata).map(|href| LinkTarget {
+                href,
+                title: input.title.clone(),
+            }),
+        };
+        let rendered = self.renderer.render(&input.body_markdown, &targets);
+
         let cover_image = input
             .cover_image
             .map(|s| s.trim().to_owned())
@@ -75,14 +104,13 @@ where
         // from the row Postgres actually kept, and every downstream use of that id
         // (re-embedding's `document_id` foreign key, chiefly) would then fail on
         // every save of an already-existing document, not just the first one.
-        let id = match self.content_repo.get_by_slug(&slug).await? {
-            Some(existing) => existing.id,
-            None => Uuid::now_v7(),
-        };
+        let existing = self.content_repo.get_by_slug(&slug).await?;
+        let is_new = existing.is_none();
+        let id = existing.map_or_else(Uuid::now_v7, |existing| existing.id);
         let doc = Document {
             id,
             slug: slug.as_str().to_owned(),
-            kind: Kind::parse(&input.kind).unwrap_or(Kind::Post),
+            kind,
             title: input.title,
             summary: (!input.summary.trim().is_empty()).then_some(input.summary),
             body_markdown: input.body_markdown,
@@ -98,6 +126,9 @@ where
         };
 
         self.content_repo.upsert(&doc).await?;
+        self.link_repo
+            .replace_outgoing(doc.id, &rendered.links)
+            .await?;
 
         // A revision failing to write must not fail the save itself.
         let snapshot = RevisionSnapshot {
@@ -112,7 +143,79 @@ where
             tracing::warn!(error = %err, slug = %doc.slug, "failed to snapshot revision");
         }
 
+        if is_new {
+            self.repair_referrers(&doc, &targets).await;
+        }
+
         Ok(doc)
+    }
+
+    /// Re-renders the documents that already link to `doc`'s slug.
+    ///
+    /// `body_html` is rendered once at save time, so a page that linked here
+    /// before this slug existed has an unresolved stub baked into its stored
+    /// HTML. Creating the slug is the only moment those become resolvable —
+    /// and the only moment this runs, since a later save of the same document
+    /// changes nothing about whether its slug resolves. Best-effort: a stub
+    /// that survives until its referrer is next edited is cosmetic, and not
+    /// worth failing the author's save over.
+    async fn repair_referrers(&self, doc: &Document, targets: &dyn LinkTargets) {
+        let referrers = match self.link_repo.slugs_linking_to(&doc.slug).await {
+            Ok(referrers) => referrers,
+            Err(err) => {
+                tracing::warn!(error = %err, slug = %doc.slug, "failed to list referrers");
+                return;
+            }
+        };
+
+        for referrer_slug in referrers {
+            if referrer_slug == doc.slug {
+                continue;
+            }
+            let Ok(parsed) = Slug::parse(&referrer_slug) else {
+                continue;
+            };
+            match self.content_repo.get_by_slug(&parsed).await {
+                Ok(Some(mut referrer)) => {
+                    let rendered = self.renderer.render(&referrer.body_markdown, targets);
+                    referrer.body_html = rendered.html;
+                    if let Err(err) = self.content_repo.upsert(&referrer).await {
+                        tracing::warn!(error = %err, slug = %referrer_slug, "failed to re-render referrer");
+                    }
+                }
+                Ok(None) => {}
+                Err(err) => {
+                    tracing::warn!(error = %err, slug = %referrer_slug, "failed to load referrer");
+                }
+            }
+        }
+    }
+}
+
+/// The corpus plus the document currently being saved.
+///
+/// The caller builds its `LinkTargets` from what's in the database, which by
+/// definition doesn't yet include a document being created. Without this, a
+/// new page's link to itself renders as a stub, and — more visibly — the
+/// referrers repaired in `repair_referrers` would re-render against a corpus
+/// still missing the very document whose creation triggered the repair.
+struct TargetsPlusPendingSave<'a> {
+    base: &'a dyn LinkTargets,
+    slug: &'a str,
+    /// `None` when the document has no public path (an unfiled wiki chapter),
+    /// in which case links to it correctly stay unresolved.
+    target: Option<LinkTarget>,
+}
+
+impl LinkTargets for TargetsPlusPendingSave<'_> {
+    fn resolve(&self, slug: &str) -> Option<LinkTarget> {
+        if slug == self.slug {
+            return self.target.as_ref().map(|target| LinkTarget {
+                href: target.href.clone(),
+                title: target.title.clone(),
+            });
+        }
+        self.base.resolve(slug)
     }
 }
 
@@ -138,7 +241,11 @@ where
     /// `None` when `source_slug` doesn't exist (or isn't even a well-formed
     /// slug) — distinct from an error, so the caller can answer 404 rather
     /// than a generic failure.
-    pub async fn execute(&self, source_slug: &str) -> Result<Option<Document>, AppError> {
+    pub async fn execute(
+        &self,
+        source_slug: &str,
+        targets: &dyn LinkTargets,
+    ) -> Result<Option<Document>, AppError> {
         let Ok(source_slug) = Slug::parse(source_slug) else {
             return Ok(None);
         };
@@ -159,7 +266,7 @@ where
             n += 1;
         }
 
-        let rendered = self.renderer.render(&source.body_markdown);
+        let rendered = self.renderer.render(&source.body_markdown, targets);
         let doc = Document {
             id: Uuid::now_v7(),
             slug: candidate,
@@ -185,7 +292,7 @@ mod tests {
     use std::sync::Mutex;
 
     use super::*;
-    use crate::app::ports::{DueScheduledPost, Rendered, Revision};
+    use crate::app::ports::{DueScheduledPost, NoLinkTargets, Rendered, Revision, WikiLinkRef};
 
     struct FakeContentRepo {
         docs: Mutex<Vec<Document>>,
@@ -271,12 +378,74 @@ mod tests {
     struct FakeRenderer;
 
     impl Renderer for FakeRenderer {
-        fn render(&self, markdown: &str) -> Rendered {
+        fn render(&self, markdown: &str, targets: &dyn LinkTargets) -> Rendered {
+            // Enough of the real renderer's contract to test the use case:
+            // `[[slug]]` becomes an outgoing link, resolved or not.
+            let links = WIKILINK_IN_FAKE_BODY
+                .captures_iter(markdown)
+                .map(|slug| WikiLinkRef {
+                    resolved: targets.resolve(slug).is_some(),
+                    target_slug: slug.to_owned(),
+                    label: slug.to_owned(),
+                })
+                .collect();
             Rendered {
                 html: format!("<p>{markdown}</p>"),
                 reading_min: 1,
                 diagnostics: Vec::new(),
+                links,
             }
+        }
+    }
+
+    /// Stand-in for comrak's wikilink parser — the fake body syntax is just
+    /// `[[slug]]`, with no labels and no escaping to worry about.
+    struct WikilinkScanner;
+
+    impl WikilinkScanner {
+        fn captures_iter<'a>(&self, body: &'a str) -> impl Iterator<Item = &'a str> {
+            body.split("[[")
+                .skip(1)
+                .filter_map(|rest| rest.split_once("]]").map(|(slug, _)| slug))
+        }
+    }
+
+    const WIKILINK_IN_FAKE_BODY: WikilinkScanner = WikilinkScanner;
+
+    /// Records what was written so a test can assert on the edges, and
+    /// answers the reverse lookup `repair_referrers` makes.
+    #[derive(Default)]
+    struct FakeLinkRepo {
+        outgoing: Mutex<Vec<(Uuid, Vec<WikiLinkRef>)>>,
+        referrers: Mutex<Vec<(String, String)>>,
+    }
+
+    impl DocumentLinkRepository for FakeLinkRepo {
+        async fn replace_outgoing(
+            &self,
+            from_document_id: Uuid,
+            links: &[WikiLinkRef],
+        ) -> Result<(), AppError> {
+            self.outgoing
+                .lock()
+                .unwrap()
+                .retain(|(id, _)| *id != from_document_id);
+            self.outgoing
+                .lock()
+                .unwrap()
+                .push((from_document_id, links.to_vec()));
+            Ok(())
+        }
+
+        async fn slugs_linking_to(&self, to_slug: &str) -> Result<Vec<String>, AppError> {
+            Ok(self
+                .referrers
+                .lock()
+                .unwrap()
+                .iter()
+                .filter(|(_, target)| target == to_slug)
+                .map(|(from, _)| from.clone())
+                .collect())
         }
     }
 
@@ -335,10 +504,15 @@ mod tests {
     #[tokio::test]
     async fn save_with_blank_slug_derives_it_from_title() {
         let repo = FakeContentRepo::new(vec![]);
-        let doc = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo)
-            .execute(base_input())
-            .await
-            .unwrap();
+        let doc = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .execute(base_input(), &NoLinkTargets)
+        .await
+        .unwrap();
         assert_eq!(doc.slug, "hello-world");
     }
 
@@ -347,10 +521,15 @@ mod tests {
         let repo = FakeContentRepo::new(vec![]);
         let mut input = base_input();
         input.slug = "Not A Valid Slug!".to_owned();
-        let err = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo)
-            .execute(input)
-            .await
-            .unwrap_err();
+        let err = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .execute(input, &NoLinkTargets)
+        .await
+        .unwrap_err();
         assert!(matches!(err, AppError::Validation(_)));
     }
 
@@ -359,10 +538,15 @@ mod tests {
         let repo = FakeContentRepo::new(vec![]);
         let mut input = base_input();
         input.slug = "brand-new".to_owned();
-        let doc = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo)
-            .execute(input)
-            .await
-            .unwrap();
+        let doc = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .execute(input, &NoLinkTargets)
+        .await
+        .unwrap();
         assert!(
             repo.get_by_slug(&Slug::parse("brand-new").unwrap())
                 .await
@@ -380,10 +564,15 @@ mod tests {
         let mut input = base_input();
         input.slug = "already-here".to_owned();
         input.title = "Updated Title".to_owned();
-        let doc = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo)
-            .execute(input)
-            .await
-            .unwrap();
+        let doc = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .execute(input, &NoLinkTargets)
+        .await
+        .unwrap();
         assert_eq!(doc.id, existing_id);
         assert_eq!(doc.title, "Updated Title");
     }
@@ -391,10 +580,15 @@ mod tests {
     #[tokio::test]
     async fn save_normalizes_null_metadata_to_an_empty_object() {
         let repo = FakeContentRepo::new(vec![]);
-        let doc = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo)
-            .execute(base_input())
-            .await
-            .unwrap();
+        let doc = SaveDocument::new(
+            &repo,
+            &FakeRenderer,
+            &FakeRevisionRepo,
+            &FakeLinkRepo::default(),
+        )
+        .execute(base_input(), &NoLinkTargets)
+        .await
+        .unwrap();
         assert_eq!(doc.metadata, serde_json::json!({}));
     }
 
@@ -402,7 +596,7 @@ mod tests {
     async fn duplicate_of_a_missing_source_returns_none() {
         let repo = FakeContentRepo::new(vec![]);
         let result = DuplicateDocument::new(&repo, &FakeRenderer)
-            .execute("does-not-exist")
+            .execute("does-not-exist", &NoLinkTargets)
             .await
             .unwrap();
         assert!(result.is_none());
@@ -412,7 +606,7 @@ mod tests {
     async fn duplicate_of_an_unparsable_slug_returns_none_rather_than_erroring() {
         let repo = FakeContentRepo::new(vec![]);
         let result = DuplicateDocument::new(&repo, &FakeRenderer)
-            .execute("Not A Valid Slug!")
+            .execute("Not A Valid Slug!", &NoLinkTargets)
             .await
             .unwrap();
         assert!(result.is_none());
@@ -423,7 +617,7 @@ mod tests {
         let source = sample_doc("original", Status::Published);
         let repo = FakeContentRepo::new(vec![source]);
         let doc = DuplicateDocument::new(&repo, &FakeRenderer)
-            .execute("original")
+            .execute("original", &NoLinkTargets)
             .await
             .unwrap()
             .unwrap();
@@ -438,10 +632,107 @@ mod tests {
         let already_copied = sample_doc("original-copy", Status::Draft);
         let repo = FakeContentRepo::new(vec![source, already_copied]);
         let doc = DuplicateDocument::new(&repo, &FakeRenderer)
-            .execute("original")
+            .execute("original", &NoLinkTargets)
             .await
             .unwrap()
             .unwrap();
         assert_eq!(doc.slug, "original-copy-2");
+    }
+
+    #[tokio::test]
+    async fn save_records_the_outgoing_links_the_render_found() {
+        let repo = FakeContentRepo::new(vec![]);
+        let links = FakeLinkRepo::default();
+        let mut input = base_input();
+        input.slug = "referrer".to_owned();
+        input.body_markdown = "see [[somewhere]] and [[elsewhere]]".to_owned();
+
+        let doc = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links)
+            .execute(input, &NoLinkTargets)
+            .await
+            .unwrap();
+
+        let written = links.outgoing.lock().unwrap();
+        let (id, recorded) = written.first().unwrap();
+        assert_eq!(*id, doc.id);
+        let targets: Vec<&str> = recorded.iter().map(|l| l.target_slug.as_str()).collect();
+        assert_eq!(targets, ["somewhere", "elsewhere"]);
+    }
+
+    #[tokio::test]
+    async fn a_new_document_resolves_links_to_itself() {
+        // The corpus handed in never contains the document being created, so
+        // without the pending-save overlay a self-link would render as a stub.
+        let repo = FakeContentRepo::new(vec![]);
+        let links = FakeLinkRepo::default();
+        let mut input = base_input();
+        input.slug = "self-aware".to_owned();
+        input.body_markdown = "as [[self-aware]] explains".to_owned();
+
+        SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links)
+            .execute(input, &NoLinkTargets)
+            .await
+            .unwrap();
+
+        let written = links.outgoing.lock().unwrap();
+        assert!(written[0].1[0].resolved);
+    }
+
+    #[tokio::test]
+    async fn creating_a_link_target_re_renders_the_pages_that_were_waiting_for_it() {
+        let mut referrer = sample_doc("referrer", Status::Published);
+        referrer.body_markdown = "see [[finally-written]]".to_owned();
+        referrer.body_html = "<p>stale</p>".to_owned();
+        let repo = FakeContentRepo::new(vec![referrer]);
+        let links = FakeLinkRepo::default();
+        links
+            .referrers
+            .lock()
+            .unwrap()
+            .push(("referrer".to_owned(), "finally-written".to_owned()));
+
+        let mut input = base_input();
+        input.slug = "finally-written".to_owned();
+        SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links)
+            .execute(input, &NoLinkTargets)
+            .await
+            .unwrap();
+
+        let stored = repo
+            .get_by_slug(&Slug::parse("referrer").unwrap())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_ne!(stored.body_html, "<p>stale</p>");
+    }
+
+    #[tokio::test]
+    async fn re_saving_an_existing_document_does_not_re_render_its_referrers() {
+        // Nothing about an update changes whether the document's own slug
+        // resolves, so the referrer pass would be pure cost on every save.
+        let mut referrer = sample_doc("referrer", Status::Published);
+        referrer.body_html = "<p>untouched</p>".to_owned();
+        let existing = sample_doc("already-here", Status::Draft);
+        let repo = FakeContentRepo::new(vec![referrer, existing]);
+        let links = FakeLinkRepo::default();
+        links
+            .referrers
+            .lock()
+            .unwrap()
+            .push(("referrer".to_owned(), "already-here".to_owned()));
+
+        let mut input = base_input();
+        input.slug = "already-here".to_owned();
+        SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links)
+            .execute(input, &NoLinkTargets)
+            .await
+            .unwrap();
+
+        let stored = repo
+            .get_by_slug(&Slug::parse("referrer").unwrap())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(stored.body_html, "<p>untouched</p>");
     }
 }

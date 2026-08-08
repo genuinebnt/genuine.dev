@@ -4,7 +4,8 @@ import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { PostItem } from "../lib/api";
-import { searchPosts } from "../lib/api";
+import { searchPosts, type SearchItem } from "../lib/api";
+import { SearchResults } from "./SearchResults";
 import { deriveTopic, topicCssClass, topicColor, TOPIC_KEYS } from "../lib/topic";
 import { postSeries } from "../lib/metadata";
 import { groupSeries, seriesSlug } from "../lib/series";
@@ -62,7 +63,7 @@ export default function WritingIndex({ initialPosts }: Props) {
   const searchParams = useSearchParams();
   const skipFilterReset = useRef(true);
   const [q, setQ] = useState("");
-  const [searchResults, setSearchResults] = useState<PostItem[] | null>(null);
+  const [searchResults, setSearchResults] = useState<SearchItem[] | null>(null);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("newest");
@@ -301,16 +302,22 @@ export default function WritingIndex({ initialPosts }: Props) {
         </div>
       </div>
 
-      <div className={`post-col${viewMode === "grid" ? " post-col--grid" : ""}`}>
+      <div className={`post-col${viewMode === "grid" && !searchResults ? " post-col--grid" : ""}`}>
         <div className="pc-header">
           <span className="pc-count">
-            <span>{sorted.length}</span> posts
+            <span>{sorted.length}</span> {searchResults ? "results" : "posts"}
           </span>
           <span className="pc-sp" />
-          <ViewToggle mode={viewMode} onChange={changeViewMode} />
+          {/* The view toggle switches how the *index* reads; a result list has
+              one shape, because the excerpt is the point of it. */}
+          {!searchResults && <ViewToggle mode={viewMode} onChange={changeViewMode} />}
         </div>
 
-        {viewMode === "grid" ? (
+        {searchResults ? (
+          <div className="post-list">
+            <SearchResults hits={sorted as SearchItem[]} query={q} />
+          </div>
+        ) : viewMode === "grid" ? (
           <div className="post-list post-list--grid">
             <div className="feat-grid">
               {pagedPosts.map((p) => {
@@ -378,7 +385,13 @@ export default function WritingIndex({ initialPosts }: Props) {
                             />
                             <div className="pt-cell-inner">
                               <div className="pt-title-row">
-                                <div className="pt-title">{p.title}</div>
+                                <Link
+                                        href={`/blog/${p.slug}`}
+                                        className="pt-title pt-title-link"
+                                        onClick={(e) => e.stopPropagation()}
+                                >
+                                        {p.title}
+                                </Link>
                                 {isNew(p.date) && <span className="new-badge">new</span>}
                                 {(() => {
                                   const series = postSeries(p.metadata as Record<string, unknown> | undefined);

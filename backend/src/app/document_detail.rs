@@ -3,7 +3,7 @@
 //! handler bodies, mirroring `document_use_cases.rs` (see
 //! `docs/ROADMAP.md` §13 "Known gap: full hexagonal refactor").
 
-use crate::app::ports::{AdjacentDoc, DocumentAdjacencyRepository};
+use crate::app::ports::{AdjacentDoc, Backlink, DocumentAdjacencyRepository};
 use crate::domain::{Document, Kind, build_tree, dfs_flatten};
 use crate::error::AppError;
 
@@ -15,6 +15,9 @@ pub struct DocumentDetail {
     pub prev: Option<AdjacentDoc>,
     pub next: Option<AdjacentDoc>,
     pub related: Vec<AdjacentDoc>,
+    /// Documents whose body links here with `[[this-slug]]` — the reverse of
+    /// the links in this document's own body (ADR-032).
+    pub backlinks: Vec<Backlink>,
     pub series_prev: Option<AdjacentDoc>,
     pub series_next: Option<AdjacentDoc>,
     pub wiki_prev: Option<AdjacentDoc>,
@@ -53,6 +56,9 @@ where
         } else {
             (vec![], None, None)
         };
+        // Every kind can be linked to, so backlinks aren't gated on kind the
+        // way related/series are.
+        let backlinks = self.adjacency.backlinks(&doc.slug).await?;
         let (wiki_prev, wiki_next) = if doc.kind == Kind::Wiki {
             self.wiki_neighbors(&doc).await?
         } else {
@@ -63,6 +69,7 @@ where
             prev,
             next,
             related,
+            backlinks,
             series_prev,
             series_next,
             wiki_prev,

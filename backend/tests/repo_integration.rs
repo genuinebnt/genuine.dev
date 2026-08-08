@@ -4,9 +4,15 @@
 //! §13 "Known gap"). Needs a local Docker daemon; skipped implicitly (fails
 //! fast with a clear error) if one isn't reachable.
 
-use genuine_dev::app::ports::{CommentRepository, ContentRepository, ReactionRepository};
-use genuine_dev::domain::{Document, Kind, Slug, Status};
-use genuine_dev::infra::repo::{PgCommentRepository, PgContentRepository, PgReactionRepository};
+use genuine_dev::app::ports::{
+    CommentRepository, ContentRepository, DocumentLinkRepository, ReactionRepository, WikiLinkRef,
+};
+use genuine_dev::domain::{Document, EdgeKind, Kind, Slug, Status};
+use genuine_dev::infra::graph::load_graph;
+use genuine_dev::infra::links::PgDocumentLinkRepository;
+use genuine_dev::infra::repo::{
+    PgCommentRepository, PgContentRepository, PgReactionRepository, get_backlinks,
+};
 use sqlx::PgPool;
 use testcontainers::core::wait::LogWaitStrategy;
 use testcontainers::core::{IntoContainerPort, WaitFor};
@@ -349,4 +355,179 @@ async fn comment_list_all_with_post_joins_the_owning_document() {
     assert_eq!(all[0].name, "Ada");
     assert_eq!(all[0].post_slug, "commented-post");
     assert_eq!(all[0].post_title, "Commented Post");
+}
+
+// ── Wikilink graph (ADR-028) ────────────────────────────────────────────────────
+
+fn doc_with(
+    slug: &str,
+    kind: Kind,
+    status: Status,
+    title: &str,
+    metadata: serde_json::Value,
+) -> Document {
+    Document {
+        metadata,
+        ..doc(slug, kind, status, title, "Summary.")
+    }
+}
+
+#[tokio::test]
+async fn backlinks_lists_published_referrers_and_hides_draft_ones() {
+    let (_container, pool) = spawn_postgres().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let links = PgDocumentLinkRepository::new(pool.clone());
+
+    let target = doc(
+        "the-target",
+        Kind::Post,
+        Status::Published,
+        "The Target",
+        "Body.",
+    );
+    let published_referrer = doc(
+        "published-referrer",
+        Kind::Post,
+        Status::Published,
+        "Published Referrer",
+        "Body.",
+    );
+    let draft_referrer = doc(
+        "draft-referrer",
+        Kind::Post,
+        Status::Draft,
+        "Draft Referrer",
+        "Body.",
+    );
+    for d in [&target, &published_referrer, &draft_referrer] {
+        content_repo.create(d).await.unwrap();
+    }
+    for referrer in [&published_referrer, &draft_referrer] {
+        links
+            .replace_outgoing(
+                referrer.id,
+                &[WikiLinkRef {
+                    target_slug: "the-target".to_owned(),
+                    label: "the target".to_owned(),
+                    resolved: true,
+                }],
+            )
+            .await
+            .unwrap();
+    }
+
+    let found = get_backlinks(&pool, "the-target").await.unwrap();
+    let slugs: Vec<&str> = found.iter().map(|b| b.slug.as_str()).collect();
+    assert_eq!(
+        slugs,
+        ["published-referrer"],
+        "an unpublished draft must not announce itself through a backlink"
+    );
+}
+
+#[tokio::test]
+async fn replacing_a_documents_links_removes_the_ones_it_no_longer_has() {
+    let (_container, pool) = spawn_postgres().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let links = PgDocumentLinkRepository::new(pool.clone());
+
+    let referrer = doc(
+        "referrer",
+        Kind::Post,
+        Status::Published,
+        "Referrer",
+        "Body.",
+    );
+    content_repo.create(&referrer).await.unwrap();
+    let link_to = |slug: &str| WikiLinkRef {
+        target_slug: slug.to_owned(),
+        label: slug.to_owned(),
+        resolved: false,
+    };
+
+    links
+        .replace_outgoing(referrer.id, &[link_to("first"), link_to("second")])
+        .await
+        .unwrap();
+    links
+        .replace_outgoing(referrer.id, &[link_to("first")])
+        .await
+        .unwrap();
+
+    assert_eq!(
+        links.slugs_linking_to("first").await.unwrap(),
+        ["referrer"],
+        "the surviving link should still be recorded"
+    );
+    assert!(
+        links.slugs_linking_to("second").await.unwrap().is_empty(),
+        "an edge the author deleted must not linger"
+    );
+}
+
+#[tokio::test]
+async fn the_graph_joins_links_by_slug_so_a_later_written_target_connects_itself() {
+    let (_container, pool) = spawn_postgres().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let links = PgDocumentLinkRepository::new(pool.clone());
+
+    let referrer = doc_with(
+        "referrer",
+        Kind::Post,
+        Status::Published,
+        "Referrer",
+        serde_json::json!({ "topic": "rust" }),
+    );
+    content_repo.create(&referrer).await.unwrap();
+    // Written while the target did not exist — the classic forward link.
+    links
+        .replace_outgoing(
+            referrer.id,
+            &[WikiLinkRef {
+                target_slug: "written-later".to_owned(),
+                label: "written later".to_owned(),
+                resolved: false,
+            }],
+        )
+        .await
+        .unwrap();
+
+    assert!(
+        load_graph(&pool).await.unwrap().edges.is_empty(),
+        "an edge needs two endpoints to draw between"
+    );
+
+    content_repo
+        .create(&doc_with(
+            "written-later",
+            Kind::Post,
+            Status::Published,
+            "Written Later",
+            serde_json::json!({ "topic": "rust" }),
+        ))
+        .await
+        .unwrap();
+
+    // No re-render, no backfill: the edge exists because the join is by slug.
+    let graph = load_graph(&pool).await.unwrap();
+    assert_eq!(graph.edges.len(), 1);
+    assert_eq!(graph.edges[0].kind, EdgeKind::Link);
+}
+
+#[tokio::test]
+async fn the_graph_leaves_out_drafts_and_pages() {
+    let (_container, pool) = spawn_postgres().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+
+    for d in [
+        doc("a-post", Kind::Post, Status::Published, "A Post", "Body."),
+        doc("a-draft", Kind::Post, Status::Draft, "A Draft", "Body."),
+        doc("uses", Kind::Page, Status::Published, "Uses", "Body."),
+    ] {
+        content_repo.create(&d).await.unwrap();
+    }
+
+    let graph = load_graph(&pool).await.unwrap();
+    let slugs: Vec<&str> = graph.nodes.iter().map(|n| n.slug.as_str()).collect();
+    assert_eq!(slugs, ["a-post"]);
 }

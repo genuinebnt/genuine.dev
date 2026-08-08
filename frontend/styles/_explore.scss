@@ -1,0 +1,819 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// ── /graph — the corpus as a force-directed map ─────────────────────────────────
+// A full-height panel route: the canvas gets everything the header doesn't,
+// instead of a fixed-height box floating above a footer's worth of padding.
+.graph-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px var(--gutter);
+}
+.graph-lede { max-width: 64ch; font-size: 13px; line-height: 1.6; margin-bottom: 14px; }
+
+.graph-stage {
+  position: relative;
+  flex: 1 1 auto;
+  // Lets the stage shrink to the shell instead of its own content (CLAUDE.md).
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background:
+    radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--surface);
+  overflow: hidden;
+}
+.graph-canvas { position: absolute; inset: 0; cursor: grab; touch-action: none; }
+
+.graph-panel {
+  position: absolute;
+  z-index: 2;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  @include liquid-glass;
+}
+
+.graph-search {
+  top: 12px;
+  left: 12px;
+  width: 232px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    background: transparent;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+  }
+  input::placeholder { color: var(--faint); }
+  kbd {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--faint);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+}
+
+.graph-legend {
+  top: 58px;
+  left: 12px;
+  width: 232px;
+  max-height: calc(100% - 140px);
+  padding: 10px;
+  // Every scrollable region gets this — without it, scrolling past the end of
+  // this list chains to the page behind the fixed-height stage (CLAUDE.md).
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @include ui-scrollbar-hidden;
+}
+.graph-legend-h {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin: 6px 0 6px;
+
+  &:first-child { margin-top: 0; }
+}
+.graph-legend-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 4px 5px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease, opacity 0.12s ease;
+
+  &:hover { background: var(--surface2); }
+  &.is-off { opacity: 0.38; }
+}
+.graph-sw { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.graph-edge-sw {
+  width: 16px;
+  height: 0;
+  flex: none;
+  border-top: 1.5px solid var(--text);
+
+  &.is-link { border-color: var(--acc); }
+  &.is-tag { border-top-style: dashed; opacity: 0.7; }
+  &.is-series,
+  &.is-wiki { opacity: 0.7; }
+}
+.graph-count { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+
+.graph-stats {
+  bottom: 12px;
+  left: 12px;
+  display: flex;
+  gap: 14px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  color: var(--muted);
+
+  b { color: var(--text); font-variant-numeric: tabular-nums; }
+}
+.graph-alpha { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+
+.graph-detail {
+  top: 12px;
+  right: 12px;
+  width: 258px;
+  max-height: calc(100% - 24px);
+  padding: 14px 15px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @include ui-scrollbar-hidden;
+}
+.graph-detail-tag {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  margin-bottom: 9px;
+}
+.graph-detail-title { font-size: 16px; line-height: 1.25; margin: 0 0 6px; }
+.graph-detail-meta { font-size: 11.5px; color: var(--faint); margin-bottom: 12px; }
+.graph-detail-links { border-top: 1px solid var(--border); padding-top: 9px; }
+.graph-detail-link {
+  display: block;
+  width: 100%;
+  padding: 3px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover { color: var(--acc); }
+}
+.graph-detail-more { font-size: 11px; padding-top: 4px; }
+.graph-detail-actions { display: flex; flex-direction: column; gap: 6px; margin-top: 12px; }
+.graph-detail-open,
+.graph-detail-secondary {
+  display: block;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: 12.5px;
+  text-align: center;
+  text-decoration: none;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+.graph-detail-open { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
+.graph-detail-secondary { color: var(--muted); }
+.graph-detail-secondary:hover { border-color: var(--border2); background: var(--surface2); }
+
+.graph-hint {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--faint);
+  pointer-events: none;
+
+  kbd { font-family: var(--mono); }
+}
+
+// Narrow screens: the floating panels are wider than the stage they float over,
+// so they stop being an overlay and start being the page. The legend takes the
+// top-left corner at half width, and the detail panel becomes a bottom sheet —
+// neither can then cover the other or the graph between them.
+@media (max-width: 820px) {
+  // Stacked chrome eats more of a short screen, so give the canvas a floor.
+  .graph-shell { height: auto; max-height: none; overflow: visible; }
+  .graph-shell > .panel-stage { height: auto; }
+  .graph-page { min-height: 0; }
+  .graph-stage { flex: none; height: clamp(400px, 62vh, 620px); }
+  .graph-search { width: min(232px, calc(60% - 12px)); }
+  .graph-legend {
+    width: min(232px, calc(60% - 12px));
+    max-height: 34%;
+  }
+  .graph-detail {
+    top: auto;
+    bottom: 12px;
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 44%;
+  }
+  .graph-stats { bottom: auto; top: 12px; right: 12px; left: auto; }
+  // A pointer hint on a touch device is advice for hardware that isn't there.
+  .graph-hint { display: none; }
+}
+
+// ── /discover — semantic neighbours, with the search's own numbers ──────────────
+// Three panes sharing one height, so every column ends on the same line. The
+// page itself doesn't scroll (it's a `panel-fullbleed` route); each column
+// scrolls its own overflow instead.
+.disc-page {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: 20px var(--gutter) 0;
+}
+.disc-split {
+  flex: 1 1 auto;
+  // Without this the grid keeps its content height and the columns spill past
+  // the shell instead of dividing it (CLAUDE.md's flex-child rule).
+  min-height: 0;
+  padding-bottom: 20px;
+  display: grid;
+  // 380px matches the mockup's `.doc-panel`; narrower turns every card title
+  // into two lines.
+  grid-template-columns: minmax(0, 380px) minmax(0, 1fr) minmax(0, 340px);
+  // The only gutter value — columns must not add padding of their own, or the
+  // two gutters stop matching.
+  gap: 24px;
+  // Stretch, not start: every column is exactly the row's height, which is
+  // what makes all three finish on the same line.
+  align-items: stretch;
+}
+// Below this the columns stack, and stacked content is taller than one
+// viewport — so the full-height shell has to give up its fixed height and let
+// the page scroll normally. Without this the overflow it clips is unreachable.
+@media (max-width: 1180px) {
+  .disc-shell {
+    height: auto;
+    max-height: none;
+    overflow: visible;
+  }
+  .disc-shell > .panel-stage { height: auto; }
+  .disc-page { min-height: 0; padding-bottom: 40px; }
+  .disc-split {
+    min-height: 0;
+    align-items: start;
+  }
+  // Results and numbers are short enough to read in page flow; the rail is the
+  // whole corpus, so it stays bounded.
+  .disc-results,
+  .disc-internals-body {
+    overflow: visible;
+    mask-image: none;
+  }
+  .disc-internals { overflow: visible; }
+  .disc-rail { max-height: 460px; }
+}
+
+// The internals panel is the first thing to fold away: the results are the
+// product, the numbers behind them are the commentary.
+@media (max-width: 1180px) {
+  .disc-split { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
+  // Folded below both columns, the internals panel is read top-to-bottom with
+  // the page, so it takes its natural height rather than a viewport slice.
+  .disc-internals {
+    grid-column: 1 / -1;
+    position: static;
+    height: auto;
+    overflow: visible;
+    mask-image: none;
+  }
+}
+@media (max-width: 780px) {
+  .disc-split { grid-template-columns: minmax(0, 1fr); }
+  // Stacked, the rail sits above the results, so pinning it to the viewport
+  // would push the results themselves off-screen.
+  .disc-rail,
+  .disc-internals {
+    position: static;
+    height: auto;
+    max-height: 420px;
+  }
+}
+
+// The centre column scrolls its own results, so it ends where its neighbours
+// do rather than setting the page height for everyone.
+.disc-results {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @include ui-scrollbar-hidden;
+  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 22px), transparent 100%);
+  padding-bottom: 20px;
+}
+
+.disc-source { margin-bottom: 16px; flex: none; }
+.disc-source-summary { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 8px 0 0; }
+.disc-source-open {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--acc);
+  text-decoration: none;
+
+  &:hover { text-decoration: underline; }
+}
+
+// Source rail — the whole corpus, always visible. A flat panel with a rule
+// down its edge rather than a card: it's a region of the page, not an object
+// sitting on it, and card chrome around a list of cards reads as noise.
+// A viewport-height panel that scrolls inside itself, like the mockup's
+// `.doc-panel`. Bounded so a 47-card list can't set the height of a page whose
+// other columns end after 800px, and faded at the cut so a half-visible card
+// reads as "there's more" rather than as a clipped one.
+.disc-rail {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+.disc-rail-head {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  padding-top: 4px;
+  padding-bottom: 10px;
+}
+.disc-rail-list {
+  flex: 1 1 auto;
+  // A flex child needs this to shrink to its container instead of its content
+  // (CLAUDE.md) — without it the list keeps its full height and the max-height
+  // above does nothing.
+  min-height: 0;
+  overflow-y: auto;
+  // Without this, running off the end of the rail scrolls the page behind it.
+  overscroll-behavior: contain;
+  @include ui-scrollbar-hidden;
+  // The affordance that replaces the hidden scrollbar.
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0,
+    #000 14px,
+    #000 calc(100% - 22px),
+    transparent 100%
+  );
+  // Cards carry their own bottom margin; this keeps the last one clear of the
+  // fade rather than disappearing into it.
+  padding-bottom: 18px;
+}
+
+.disc-rail-input {
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  outline: none;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 12.5px;
+
+  &:focus { border-color: var(--acc-border); }
+  &::placeholder { color: var(--faint); }
+}
+
+.disc-rail-group + .disc-rail-group { margin-top: 14px; }
+.disc-rail-group-h {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 6px;
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.disc-rail-count { margin-left: auto; }
+
+// The mockup's result-card anatomy, applied to the thing you pick *from*:
+// title + value, a rule in the page's topic colour, the summary as the
+// why-line, then the topic tag. Lifts on hover like the mockup's does.
+.disc-rail-row {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 14px 15px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) ease,
+    background var(--dur-2) ease;
+
+  &:hover { transform: translateY(-2px); border-color: var(--border2); }
+  &.is-active { border-color: var(--acc-border); background: var(--acc-bg); }
+  &.is-active .disc-rail-title { color: var(--acc); }
+
+  // A card that lifts on every hover is motion sickness on a long list.
+  @media (prefers-reduced-motion: reduce) {
+    transition: border-color var(--dur-2) ease;
+    &:hover { transform: none; }
+  }
+}
+.disc-rail-top { display: flex; align-items: baseline; gap: 10px; }
+.disc-rail-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; line-height: 1.35; }
+.disc-rail-meta { font-family: var(--mono); font-size: 11.5px; color: var(--faint); flex: none; }
+.disc-rail-bar {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface2);
+  margin: 10px 0 11px;
+  overflow: hidden;
+}
+// Full width, not a score: the picker ranks nothing, and a part-filled bar
+// would imply a measurement that doesn't exist.
+.disc-rail-fill { display: block; height: 100%; width: 100%; border-radius: 2px; }
+.disc-rail-why {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--faint);
+  line-height: 1.55;
+  // Two lines whether or not the summary fills them, so a short summary
+  // doesn't make its card a different height from its neighbours.
+  min-height: calc(12px * 1.55 * 2);
+}
+.disc-rail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.disc-rail-topic { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; }
+.disc-rail-kind { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.disc-rail-empty { padding: 8px 0; font-size: 12px; }
+
+.disc-source-title { font-size: 20px; line-height: 1.25; margin: 4px 0 0; }
+.disc-source-title a { color: inherit; text-decoration: none; }
+.disc-source-title a:hover { color: var(--acc); }
+
+.doc-discover-cta { margin-top: 28px; }
+.doc-discover-link {
+  display: inline-block;
+  padding: 7px 13px;
+  border: 1px solid var(--acc-border);
+  border-radius: var(--radius);
+  background: var(--acc-bg);
+  color: var(--acc);
+  font-size: 13px;
+  text-decoration: none;
+
+  &:hover { border-color: var(--acc); }
+}
+
+.disc-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  flex: none;
+  margin-bottom: 14px;
+}
+.disc-controls-label,
+.disc-controls-note { font-size: 11.5px; color: var(--faint); }
+.disc-controls-note { margin-left: 6px; }
+.disc-k {
+  min-width: 30px;
+  padding: 3px 8px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-family: var(--mono);
+  font-size: 12px;
+  text-align: center;
+  text-decoration: none;
+  color: var(--muted);
+
+  &:hover { border-color: var(--border2); color: var(--text); }
+  &.is-active { border-color: var(--acc-border); background: var(--acc-bg); color: var(--acc); }
+}
+
+.disc-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0 0 24px; padding: 0; }
+.disc-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  transition: border-color 0.15s ease, background 0.15s ease;
+
+  &:hover { border-color: var(--border2); background: var(--surface2); }
+}
+.disc-card-link { display: block; padding: 12px 14px; text-decoration: none; color: inherit; }
+.disc-card-top { display: flex; align-items: baseline; gap: 10px; }
+.disc-card-title { flex: 1; font-size: 14px; font-weight: 500; line-height: 1.35; }
+.disc-card-bar {
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--surface2);
+  margin: 9px 0;
+  overflow: hidden;
+}
+.disc-card-fill { display: block; height: 100%; border-radius: 2px; }
+.disc-card-why {
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 0 0 8px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.disc-card-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.disc-card-tag { font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
+.disc-card-shared { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+
+// The panel keeps its own chrome — border, radius, background — and its
+// *contents* scroll inside it. Scrolling the bordered element itself clipped
+// its own bottom edge, so the card stopped looking like a card.
+.disc-internals {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  // Clips the scrolling body to the rounded corners.
+  overflow: hidden;
+}
+.disc-internals-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @include ui-scrollbar-hidden;
+  padding: 16px 18px 18px;
+}
+.disc-internals-h { font-size: 15px; margin: 0 0 4px; }
+.disc-internals-h3 {
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin: 18px 0 8px;
+}
+.disc-internals-sub { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0 0 12px; }
+
+.disc-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.disc-pill {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+
+  b { color: var(--text); }
+  &.is-good { border-color: var(--green); color: var(--green); b { color: var(--green); } }
+  &.is-warn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn); b { color: var(--warn); } }
+}
+
+.disc-bars { display: flex; flex-direction: column; gap: 6px; }
+.disc-bar-row { display: flex; align-items: center; gap: 9px; font-size: 11.5px; }
+.disc-bar-label { width: 84px; color: var(--faint); }
+.disc-bar-track { flex: 1; height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+.disc-bar-fill { display: block; height: 100%; border-radius: 3px; min-width: 2px; }
+.disc-bar-fill.is-fast { background: var(--green); }
+.disc-bar-fill.is-slow { background: var(--border2); }
+.disc-bar-value { width: 62px; text-align: right; font-family: var(--mono); color: var(--muted); }
+
+.disc-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1px;
+  margin: 14px 0 4px;
+  background: var(--border);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+
+  > div { background: var(--surface); padding: 8px 10px; }
+  dt { font-size: 10.5px; color: var(--faint); margin-bottom: 2px; }
+  dd { margin: 0; font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+}
+
+.disc-ranking { list-style: none; margin: 0; padding: 0; }
+.disc-rank-row {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 12px;
+
+  &:last-child { border-bottom: 0; }
+  // Past the requested k — shown so the cut-off is visible rather than implied.
+  &.is-beyond { opacity: 0.5; }
+  &.is-missed .disc-rank-title { color: var(--warn); }
+}
+.disc-rank-n { font-family: var(--mono); font-size: 10.5px; color: var(--faint); width: 14px; flex: none; }
+.disc-rank-title {
+  flex: 1;
+  min-width: 0;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.disc-rank-flag {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  padding: 0 5px;
+  border-radius: 3px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  flex: none;
+}
+
+.disc-note { font-size: 11.5px; color: var(--faint); line-height: 1.6; margin: 10px 0 0; }
+.disc-model { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 16px; }
+.disc-mono { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+
+// One tick per page, positioned by exact distance — the distribution the
+// top-k was drawn from, so a "92% match" can be read against its neighbours
+// instead of taken on faith.
+.disc-strip {
+  position: relative;
+  height: 34px;
+  border-radius: var(--radius);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+}
+.disc-tick {
+  position: absolute;
+  top: 8px;
+  width: 2px;
+  height: 18px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--border2);
+
+  &.is-returned { background: var(--green); top: 4px; height: 26px; width: 3px; }
+  &.is-missed { background: var(--warn); top: 4px; height: 26px; width: 3px; }
+}
+.disc-strip-axis {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--faint);
+  margin-top: 5px;
+}
+.disc-strip-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-top: 8px;
+}
+.disc-key-dot {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  background: var(--border2);
+  margin-right: 5px;
+
+  &.is-returned { background: var(--green); }
+  &.is-missed { background: var(--warn); }
+}
+// ── [[wikilinks]] in prose, and the backlinks they produce ──────────────────────
+.prose .wikilink {
+  border-bottom: 1px solid var(--acc-border);
+  text-decoration: none;
+  color: var(--acc);
+
+  &:hover { border-bottom-color: var(--acc); background: var(--acc-bg); }
+}
+// A link to a page that isn't written yet. Dotted and muted rather than red:
+// in a garden, a forward link is a plan, not a broken thing.
+.prose .wikilink.is-unresolved {
+  color: var(--faint);
+  border-bottom: 1px dotted var(--border2);
+  cursor: help;
+}
+
+.backlinks { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 18px; }
+.backlinks-h {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 10px;
+}
+.backlinks-count {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--surface2);
+  color: var(--muted);
+}
+.backlinks-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.backlink {
+  display: block;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+
+  &:hover { border-color: var(--border); background: var(--surface); color: var(--acc); }
+}
+
+// ── Search results ──────────────────────────────────────────────────────────────
+// The index and a result list answer different questions, so they look
+// different: this leads with the matched passage, where the index leads with
+// aligned columns. The topic bar is carried over from the index so a result
+// still identifies its subject at a glance.
+// Capped at a reading measure: an excerpt is prose, and prose set across
+// 1400px reads as one stranded line in a mostly-empty row.
+.sr-list {
+  display: flex;
+  flex-direction: column;
+  max-width: var(--read-measure-wide);
+}
+.sr-hit {
+  display: flex;
+  gap: 12px;
+  padding: 14px 12px 15px;
+  border-bottom: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+  transition: background 0.12s ease;
+
+  &:hover { background: var(--surface); }
+  &:hover .sr-title { color: var(--acc); }
+  &:last-child { border-bottom: 0; }
+}
+.sr-bar { width: 3px; border-radius: 2px; flex: none; align-self: stretch; }
+.sr-body { display: flex; flex-direction: column; gap: 5px; min-width: 0; flex: 1; }
+.sr-top { display: flex; align-items: baseline; gap: 10px; }
+.sr-title {
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.3;
+  transition: color 0.12s ease;
+}
+.sr-loc { font-family: var(--mono); font-size: 10.5px; color: var(--faint); flex: none; }
+.sr-snip {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+
+  mark {
+    background: var(--acc-bg);
+    color: var(--acc);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+}
+// No highlight to show, so it reads as description rather than evidence.
+.sr-snip--summary { color: var(--faint); font-style: italic; }
+.sr-meta {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+}
+.sr-topic { color: var(--muted); }
+.sr-empty { padding: 24px 12px; font-size: 13px; }
+
+// The row still navigates on click; the title is an anchor so the browser's
+// own verbs (new tab, copy link) work too.
+.pt-title-link { text-decoration: none; color: inherit; }
+.pt-title-link:hover { text-decoration: underline; }
