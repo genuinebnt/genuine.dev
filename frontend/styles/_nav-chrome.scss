@@ -102,20 +102,90 @@ body.nav-sheet-open { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .brand-cursor { display: none; }
 }
-.nav-links { display: flex; gap: 4px; }
-.npill {
-  font-family: var(--mono); font-size: 11px; padding: 5px 13px; border-radius: var(--radius);
-  border: 1px solid transparent; color: var(--muted); text-decoration: none;
-  transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
-              background var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out);
+// ── the bar's one control family ─────────────────────────────────────────────
+// Every interactive thing in the navbar — section links, icon buttons, the search
+// button, the admin CTA — is the same height with the same corner. Both come from
+// `--nav-ctl-h` / `--nav-ctl-r`, which Admin → Settings → Navbar sets per site
+// (density and corner). The fallbacks here are what an unconfigured bar renders.
+.nav-inner {
+  --nav-ctl-h: 26px;
+  --nav-ctl-r: 5px;
 }
-.npill:hover { color: color-mix(in srgb, var(--seg, var(--acc)) 78%, var(--text)); border-color: var(--border2); transform: translateY(-1px); }
-.npill.active {
-  background: color-mix(in srgb, var(--seg, var(--acc)) 12%, transparent);
-  border-color: color-mix(in srgb, var(--seg, var(--acc)) 30%, transparent);
+
+@mixin nav-control {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  height: var(--nav-ctl-h);
+  border-radius: var(--nav-ctl-r);
+  border: 1px solid transparent;
+  font-family: var(--mono);
+  line-height: 1;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out),
+              background var(--dur-2) var(--ease-out);
+}
+
+.nav-links { display: flex; align-items: center; gap: 5px; min-width: 0; }
+
+.nlink {
+  @include nav-control;
+  padding: 0 11px;
+  font-size: 11px;
+  letter-spacing: 0.01em;
+  color: var(--muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nlink:focus-visible { outline: 2px solid var(--seg, var(--acc)); outline-offset: 2px; }
+.nlink.admin { color: var(--warn); }
+
+// Three link treatments, chosen in admin. They differ only in how much chrome a
+// link carries at rest — the active state is the same tinted box in all three.
+.links-ghost .nlink:hover {
+  color: color-mix(in srgb, var(--seg, var(--acc)) 72%, var(--text));
+  background: var(--surface2);
+  border-color: var(--border2);
+}
+.links-outline .nlink { border-color: var(--border); }
+.links-outline .nlink:hover {
+  color: color-mix(in srgb, var(--seg, var(--acc)) 72%, var(--text));
+  background: var(--surface2);
+  border-color: var(--border2);
+}
+.links-boxed .nlink { background: var(--surface2); border-color: var(--border); }
+.links-boxed .nlink:hover {
+  color: color-mix(in srgb, var(--seg, var(--acc)) 72%, var(--text));
+  border-color: var(--border2);
+}
+.nav-links .nlink.active {
+  background: color-mix(in srgb, var(--seg, var(--acc)) 13%, transparent);
+  border-color: color-mix(in srgb, var(--seg, var(--acc)) 34%, transparent);
   color: var(--seg, var(--acc));
 }
-.nav-spacer { flex: 1; }
+.links-boxed .nlink.active {
+  background: color-mix(in srgb, var(--seg, var(--acc)) 15%, var(--surface2));
+}
+
+.nav-spacer { flex: 1; min-width: 12px; }
+
+// Admin's entry point — the one filled control in the bar, inverted against the
+// ground so it reads as an action rather than another destination.
+.nav-cta {
+  @include nav-control;
+  padding: 0 13px;
+  font-size: 11px;
+  font-weight: 500;
+  background: var(--text);
+  color: var(--bg);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav-cta:hover { opacity: 0.85; }
+.nav-cta.active { background: var(--acc); }
+.nav-cta:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+
 .kbd {
   font-family: var(--mono);
   font-size: 10px;
@@ -131,108 +201,240 @@ body.nav-sheet-open { overflow: hidden; }
 }
 .kbd:hover { color: var(--acc); border-color: var(--acc-border); }
 
-// Navbar tray — utility widgets (preview only; persist theme in admin settings).
-.nav-tray-wrap {
+// ── widget clusters ──────────────────────────────────────────────────────────
+.nav-cluster {
   display: flex;
   align-items: center;
+  gap: 10px;
   flex-shrink: 0;
+  min-width: 0;
+}
+.nav-cluster-left { margin-left: 6px; }
+.nav-w { display: inline-flex; align-items: center; flex-shrink: 0; }
+.nav-div {
+  width: 1px;
+  height: 18px;
+  background: var(--border2);
+  flex: none;
+}
+
+.nav-ic-btn {
+  @include nav-control;
+  justify-content: center;
+  width: var(--nav-ctl-h);
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
   position: relative;
 }
-.nav-tray-bar {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 2px 6px 2px 10px;
-  border: 1px solid var(--border);
-  border-radius: 100px;
-  background: var(--surface);
-  white-space: nowrap;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 46;
-  max-width: calc(100vw - 2 * var(--nav-gutter) - 48px);
-  overflow-x: auto;
-  overflow-y: hidden;
-  @include ui-scrollbar-hidden;
-}
-// Notification dropdown extends below the rail pill — allow hit-testing outside the bar.
-.nav-tray-bar:has(.nav-tray-notif-btn.is-open) {
-  overflow: visible;
-}
-.nav-tray-search {
+.nav-ic-btn:hover { background: var(--surface2); border-color: var(--border2); color: var(--text); }
+.nav-ic-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.nav-ic { width: 14px; height: 14px; }
+
+// Small in-widget affordances (timer play/pause/reset). Deliberately below the
+// control height — they're secondary to the value they sit next to.
+.nav-mini-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-sizing: border-box;
-  width: 26px;
-  height: 26px;
+  width: 18px;
+  height: 18px;
   padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
+}
+.nav-mini-btn:hover { color: var(--acc); background: var(--surface2); }
+.nav-mini-btn .nav-ic { width: 11px; height: 11px; }
+
+// ── clock ────────────────────────────────────────────────────────────────────
+// Two lines, both flush right, so the time and the date share one edge with the
+// divider that follows them.
+.nav-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-family: var(--mono);
+  line-height: 1.25;
+  white-space: nowrap;
+  text-align: right;
+}
+.nav-clock-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+.nav-clock-live {
+  width: 5px;
+  height: 5px;
   border-radius: 50%;
+  background: var(--green);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--green) 16%, transparent);
+  flex: none;
+}
+.nav-clock-meta {
+  font-size: 10px;
+  color: var(--faint);
+  letter-spacing: 0.02em;
+}
+
+// ── status line ──────────────────────────────────────────────────────────────
+.nav-status {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+// ── timers ───────────────────────────────────────────────────────────────────
+.nav-timer { display: inline-flex; align-items: center; gap: 4px; }
+.nav-timer-display {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+// Muted at rest; only a running timer takes the accent, so several enabled
+// timers don't read as several always-on highlights.
+.nav-timer.is-running .nav-timer-display { color: var(--acc); }
+.nav-timer-preset {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: var(--nav-ctl-r);
   border: 1px solid var(--border2);
   background: var(--surface2);
   color: var(--muted);
   cursor: pointer;
-  line-height: 0;
   flex-shrink: 0;
-  overflow: visible;
-  opacity: 0.88;
-  transition: color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
 }
-.nav-tray-search .nav-ic {
-  width: 14px;
-  height: 14px;
+.nav-timer-preset:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
+.nav-timer-preset:disabled { opacity: 0.45; cursor: default; }
+
+// ── search ───────────────────────────────────────────────────────────────────
+.nav-search-btn {
+  @include nav-control;
+  gap: 8px;
+  padding: 0 9px;
+  font-size: 11px;
+  border-color: var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  white-space: nowrap;
 }
-.nav-tray-search:hover {
-  color: var(--acc);
-  opacity: 1;
-  border-color: var(--acc-border);
-  background: var(--acc-bg);
-  transform: scale(1.05);
-}
-.nav-tray-search-cell {
-  padding: 0;
+.nav-search-btn:hover { color: var(--acc); border-color: var(--acc-border); }
+.nav-search-btn:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.nav-search-btn .nav-ic { width: 13px; height: 13px; }
+.nav-search-kbd {
+  font-size: 9.5px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  border: 1px solid var(--border2);
+  background: var(--bg);
+  color: var(--faint);
 }
 
-// Notification bell + dropdown (admin, logged in)
-.nav-tray-notif-wrap {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-.nav-tray-notif-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  width: 26px;
-  height: 26px;
-  padding: 0;
+// ── theme + accent picker ────────────────────────────────────────────────────
+.nav-theme { position: relative; display: inline-flex; align-items: center; }
+// The trigger *is* a swatch — same 12px disc as the presets it opens, so it reads
+// as "the current accent" rather than as a third kind of icon in the bar.
+.nav-theme-dot {
+  width: 12px;
+  height: 12px;
   border-radius: 50%;
-  border: 1px solid var(--border2);
-  background: var(--surface2);
-  color: var(--text);
-  cursor: pointer;
-  flex-shrink: 0;
-  opacity: 0.88;
-  transition: color 0.15s ease, opacity 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--border2);
 }
-.nav-tray-notif-btn:hover,
-.nav-tray-notif-btn.is-open {
-  color: var(--acc);
-  opacity: 1;
-  border-color: var(--acc-border);
-  background: var(--acc-bg);
-}
-.nav-tray-notif-ic {
-  font-family: var(--mono);
-  font-size: 14px;
-  line-height: 1;
-}
-.nav-tray-notif-badge {
+.nav-theme-trigger[aria-expanded="true"] { background: var(--surface2); border-color: var(--border2); }
+
+// Opens to the *left*: this widget lives in the right-hand cluster, so a panel
+// anchored the usual way would open past the viewport edge.
+.nav-theme-panel {
   position: absolute;
-  top: -4px;
-  right: -4px;
+  top: 50%;
+  right: calc(100% + 8px);
+  transform: translateY(-50%) translateX(6px);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: var(--surface);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.35);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-out);
+  z-index: 46;
+}
+.nav-theme-panel.is-open {
+  opacity: 1;
+  transform: translateY(-50%);
+  pointer-events: auto;
+}
+.nav-sw-row { display: inline-flex; align-items: center; gap: 7px; }
+.nav-sw-pipe { color: var(--faint); font-family: var(--mono); font-size: 11px; user-select: none; }
+.nav-sw {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  flex: none;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25);
+}
+.nav-sw.active { box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px currentColor; }
+.nav-sw:focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
+.nav-sw-custom {
+  position: relative;
+  display: inline-flex;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  flex: none;
+}
+.nav-sw-custom-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 0 1px var(--border2);
+}
+.nav-sw-custom.active .nav-sw-custom-dot {
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25), 0 0 0 1.5px var(--surface), 0 0 0 3px var(--acc);
+}
+.nav-sw-custom input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.nav-sw-reset {
+  border: none;
+  background: none;
+  color: var(--faint);
+  font-size: 12px;
+  line-height: 1;
+  padding: 2px;
+  cursor: pointer;
+}
+.nav-sw-reset:hover:not(:disabled) { color: var(--text); }
+.nav-sw-reset:disabled { opacity: 0.4; cursor: default; }
+
+// ── notifications ────────────────────────────────────────────────────────────
+.nav-notif { position: relative; display: inline-flex; align-items: center; }
+.nav-notif-btn.is-open { background: var(--surface2); border-color: var(--border2); color: var(--text); }
+.nav-notif-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
   min-width: 14px;
   height: 14px;
   padding: 0 3px;
@@ -493,308 +695,72 @@ body.nav-sheet-open { overflow: hidden; }
 }
 .nav-notif-expand:hover { text-decoration: underline; }
 
-.nav-tray-rail-cell {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-  line-height: 1;
+// ── narrow screens ───────────────────────────────────────────────────────────
+// Widgets flagged "hide on narrow" in admin drop out here, before the section
+// links themselves collapse into the burger sheet (see _responsive.scss).
+@media (max-width: 1080px) {
+  .nav-w.hide-narrow { display: none; }
+  .nav-search-label { display: none; }
+  .nav-cluster { gap: 8px; }
 }
-.nav-tray-rail-clock {
-  padding: 0;
-  min-width: 0;
-  line-height: 1;
-  align-self: center;
-}
-.nav-tray-rail-timer {
-  min-width: auto;
-  font-size: 10px;
-}
-.nav-tray-rail-pill {
-  padding: 1px 7px;
-  font-size: 9px;
-}
-.nav-tray-mode-btn-compact {
-  height: 22px;
-  padding: 0 8px;
-  font-size: 10px;
-}
-.nav-tray-theme-compact {
-  gap: 4px;
-}
-.nav-tray-theme-dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  border: 1px solid var(--border2);
-  flex-shrink: 0;
-}
-.nav-tray-rail-label {
-  font-family: var(--mono);
-  font-size: 9px;
-  color: var(--faint);
-  letter-spacing: 0.06em;
-  text-transform: lowercase;
-}
-.nav-tray {
-  position: absolute;
-  right: calc(100% + 6px);
-  top: 50%;
-  z-index: 45;
+
+// ── Admin → Settings → Navbar ────────────────────────────────────────────────
+.navbar-admin-table { margin-top: 18px; margin-bottom: 8px; }
+.navbar-order-btns { display: flex; gap: 4px; }
+
+.nb-opts {
   display: flex;
-  max-width: calc(100vw - 2 * var(--nav-gutter) - 88px);
-  opacity: 0;
-  visibility: hidden;
-  overflow: hidden;
-  pointer-events: none;
-  transform: translateY(-50%) translateX(8px);
-  transition:
-    opacity 0.28s ease,
-    transform 0.36s cubic-bezier(0.4, 0, 0.2, 1),
-    visibility 0.36s ease;
-}
-.nav-tray.is-open {
-  opacity: 1;
-  visibility: visible;
-  pointer-events: auto;
-  transform: translateY(-50%) translateX(0);
-}
-.nav-tray-inner {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  max-width: min(680px, calc(100vw - 2 * var(--nav-gutter) - 88px));
-  padding: 4px 10px;
-  border: 1px solid var(--border);
-  border-radius: 100px;
-  background: var(--surface);
-  white-space: nowrap;
-  overflow-x: auto;
-  overflow-y: hidden;
-  @include ui-scrollbar-hidden;
-}
-.nav-tray-widget {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex-shrink: 0;
-}
-.nav-tray-widget.nav-tray-clock {
   flex-direction: column;
-  align-items: flex-start;
-  gap: 1px;
-  min-width: 7.25rem;
-  padding: 1px 6px 1px 2px;
-  line-height: 1.2;
-}
-.nav-clock-time {
-  display: block;
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 500;
-  font-variant-numeric: tabular-nums;
-  color: var(--text);
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-}
-.nav-clock-meta {
-  display: block;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-  line-height: 1.2;
-  white-space: nowrap;
-}
-.nav-tray-clock-compact {
-  display: inline;
-  font-family: var(--mono);
-  font-size: 10px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  letter-spacing: 0.03em;
-  line-height: 1;
-  white-space: nowrap;
-}
-.nav-tray-theme {
-  flex-wrap: nowrap;
-}
-.nav-tray-label {
-  font-family: var(--mono);
-  font-size: 9px;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--faint);
-  padding-right: 2px;
-}
-.nav-tray-themes,
-.nav-tray-accents {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.nav-tray-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--border2);
-  flex-shrink: 0;
-}
-// A widget that renders nothing (e.g. an empty status line) leaves its separator
-// orphaned; collapse doubled-up and edge separators so no "||" gap appears.
-.nav-tray-sep + .nav-tray-sep,
-.nav-tray-inner > .nav-tray-sep:first-child,
-.nav-tray-bar > .nav-tray-sep:first-child {
-  display: none;
-}
-.nav-tray-pipe {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 400;
-  color: var(--faint);
-  line-height: 1;
-  user-select: none;
-  flex-shrink: 0;
-  opacity: 0.65;
-}
-.nav-tray-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  box-sizing: border-box;
-  min-width: 26px;
-  height: 26px;
-  padding: 0 8px;
-  border-radius: 100px;
   border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
-  cursor: pointer;
-  font-family: var(--mono);
-  font-size: 11px;
-  line-height: 1;
-  flex-shrink: 0;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+  border-radius: var(--radius);
+  margin-bottom: 22px;
 }
-.nav-tray-toggle:hover,
-.nav-tray-toggle[aria-expanded="true"] {
-  color: var(--acc);
-  border-color: var(--acc-border);
-  background: var(--acc-bg);
-}
-.nav-tray-chevron {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-  flex-shrink: 0;
-  transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.nav-tray-chevron .nav-ic {
-  width: 15px;
-  height: 15px;
-}
-.nav-tray-chevron.is-open {
-  transform: rotate(180deg);
-}
-
-.nav-tray-empty {
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--faint);
-  letter-spacing: 0.04em;
-  padding: 2px 4px;
-}
-
-.nav-timer-display {
-  font-family: var(--mono);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-  color: var(--muted);
-  letter-spacing: 0.04em;
-  min-width: 2.6em;
-  text-align: center;
-}
-
-// One consistent line-icon size/style across all tray widgets.
-.nav-ic {
-  width: 13px;
-  height: 13px;
-  display: block;
-}
-
-.nav-tray-ic-btn {
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-.nav-tray-ic-btn .nav-ic {
-  width: 11px;
-  height: 11px;
-}
-.nav-tray-ic-btn.nav-tray-reset:disabled {
-  opacity: 0.35;
-  cursor: default;
-}
-.nav-tray-ic-btn.nav-tray-reset:disabled:hover {
-  color: var(--muted);
-  border-color: var(--border2);
-}
-
-.nav-tray-pill {
-  padding: 2px 8px;
-  font-size: 10px;
-  cursor: pointer;
-  border-color: var(--border2);
-  background: var(--surface2);
-}
-.nav-tray-pill:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-// Timers stay muted at rest; only the active (running) one takes the accent, so
-// the tray doesn't read as several always-on highlights.
-.nav-tray-pomodoro.is-running .nav-timer-display,
-.nav-tray-countdown.is-running .nav-timer-display { color: var(--acc); }
-
-.nav-tray-mode-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 22px;
-  padding: 0 10px;
-  border-radius: 100px;
-  border: 1px solid var(--border2);
-  background: var(--surface2);
-  color: var(--muted);
-  font-family: var(--mono);
-  font-size: 11px;
-  line-height: 1;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-}
-.nav-tray-mode-btn:hover {
-  color: var(--acc);
-  border-color: var(--acc-border);
-  background: var(--acc-bg);
-}
-.nav-tray-mode-ic {
-  display: inline-flex;
-  align-items: center;
-  line-height: 1;
-}
-.nav-tray-mode-lbl {
-  text-transform: lowercase;
-  letter-spacing: 0.06em;
-}
-
-.navbar-admin-table { margin-top: 18px; }
-.navbar-order-btns {
+.nb-opt {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border);
 }
+.nb-opt:last-child { border-bottom: none; }
+.nb-opt-label { font-size: 13px; color: var(--text); }
+.nb-opt-hint { font-size: 11.5px; color: var(--faint); margin-top: 2px; }
 
+.nb-label-input {
+  width: 100%;
+  max-width: 180px;
+  padding: 5px 9px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+}
+.nb-label-input:focus-visible { outline: none; border-color: var(--acc-border); }
+.nb-label-input::placeholder { color: var(--faint); }
+
+// The preview renders the real nav classes on a bare surface, so density, corner
+// and link-style changes read exactly as they will on the site.
+.nav-preview {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  overflow-x: auto;
+  overscroll-behavior: contain;
+  margin-bottom: 22px;
+}
+.nav-preview-bar {
+  min-width: 720px;
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+// Inert: the preview is a still, so nothing inside it should invite a click.
+.nav-preview .nlink,
+.nav-preview .nav-ic-btn,
+.nav-preview .nav-search-btn,
+.nav-preview .nav-mini-btn,
+.nav-preview .nav-cta { cursor: default; pointer-events: none; }

@@ -3,23 +3,8 @@
 import { useEffect, useState } from "react";
 import { readStatusLine } from "../../lib/siteExtras";
 
-export function NavbarStatusCompact() {
-  const [line, setLine] = useState("");
-
-  useEffect(() => {
-    const sync = () => setLine(readStatusLine());
-    sync();
-    window.addEventListener("status-line-updated", sync);
-    return () => window.removeEventListener("status-line-updated", sync);
-  }, []);
-
-  if (!line) return null;
-  return (
-    <span className="nav-tray-rail-cell nav-tray-status nav-tray-status-compact" title={line}>
-      {line.length > 24 ? `${line.slice(0, 22)}…` : line}
-    </span>
-  );
-}
+/** Longer than this and the status line starts pushing the section links around. */
+const MAX_CHARS = 28;
 
 export default function NavbarStatus() {
   const [line, setLine] = useState("");
@@ -35,8 +20,8 @@ export default function NavbarStatus() {
   if (!line) return null;
 
   return (
-    <div className="nav-tray-widget nav-tray-status" title={line}>
-      <span className="nav-status-text">{line}</span>
-    </div>
+    <span className="nav-status" title={line}>
+      {line.length > MAX_CHARS ? `${line.slice(0, MAX_CHARS - 1)}…` : line}
+    </span>
   );
 }

@@ -4,21 +4,19 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
 import { getToken } from "../lib/auth";
-import NavbarTray from "./NavbarTray";
+import { isSectionActive, layoutStyle, visibleSections } from "../lib/navbar";
+import { useNavbarConfig } from "../lib/useNavbarConfig";
 import MobileNav, { type MobileNavLink } from "./MobileNav";
+import NavbarCluster from "./navbar/NavbarCluster";
+import { NavbarProviders } from "./navbar/NavbarProviders";
 import { TypewriterBrand } from "./TypewriterBrand";
 import { useHideNavOnScroll } from "../hooks/useHideNavOnScroll";
 
 export default function Nav({ brand }: { brand?: string }) {
   const path = usePathname();
-  useHideNavOnScroll(path);
-  const onArticles = path.startsWith("/blog");
-  const onSeries = path.startsWith("/series");
-  const onProjects = path.startsWith("/projects");
-  const onWiki = path.startsWith("/wiki");
-  const onGraph = path.startsWith("/graph");
-  const onDiscover = path.startsWith("/discover");
-  const onAbout = path.startsWith("/about") || path === "/now" || path === "/uses";
+  const settings = useNavbarConfig();
+  const { layout } = settings;
+  useHideNavOnScroll(path, layout.hideOnScroll);
   const onAdmin = path.startsWith("/admin");
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -33,41 +31,55 @@ export default function Nav({ brand }: { brand?: string }) {
     };
   }, [path]);
 
-  // Each section adopts one of the theme's own semantic slots, so the sections stay
-  // distinct from each other yet always harmonise with the active theme.
+  const showAdminEntry = isAdmin && layout.adminEntry !== "hidden";
+  const adminAsLink = showAdminEntry && layout.adminEntry === "link";
+
   const links: MobileNavLink[] = [
-    { href: "/blog", label: "Articles", active: onArticles, tint: "var(--blue)" },
-    { href: "/series", label: "Series", active: onSeries, tint: "var(--purple)" },
-    { href: "/projects", label: "Projects", active: onProjects, tint: "var(--green)" },
-    { href: "/wiki", label: "Wiki", active: onWiki, tint: "var(--teal)" },
-    { href: "/graph", label: "Graph", active: onGraph, tint: "var(--pink)" },
-    { href: "/discover", label: "Discover", active: onDiscover, tint: "var(--acc)" },
-    { href: "/about", label: "About", active: onAbout, tint: "var(--warn)" },
-    ...(isAdmin ? [{ href: "/admin", label: "Admin ✦", active: onAdmin, admin: true }] : []),
+    ...visibleSections(settings).map((section) => ({
+      href: section.href,
+      label: section.label,
+      active: isSectionActive(section.id, path),
+      tint: section.tint,
+    })),
+    ...(showAdminEntry ? [{ href: "/admin", label: "Admin ✦", active: onAdmin, admin: true }] : []),
   ];
+  // The mobile sheet always lists admin as a link — the sheet has no CTA slot.
+  const sectionLinks = adminAsLink ? links : links.filter((link) => !link.admin);
 
   return (
     <header className="nav">
-      <nav className="nav-inner">
-        <Link className="logo" href="/" aria-label={`${brand ?? "genuine.dev"} home`}>
-          <TypewriterBrand brand={brand} />
-        </Link>
-        <div className="nav-links">
-          {links.map((link) => (
-            <Link
-              key={link.href}
-              className={`npill${link.admin ? " admin" : ""}${link.active ? " active" : ""}`}
-              href={link.href}
-              style={link.tint ? ({ "--seg": link.tint } as CSSProperties) : undefined}
-            >
-              {link.label}
+      <NavbarProviders>
+        <nav className="nav-inner" style={layoutStyle(layout) as CSSProperties}>
+          <Link className="logo" href="/" aria-label={`${brand ?? "genuine.dev"} home`}>
+            <TypewriterBrand brand={brand} />
+          </Link>
+
+          <div className={`nav-links links-${layout.linkStyle}`}>
+            {sectionLinks.map((link) => (
+              <Link
+                key={link.href}
+                className={`nlink${link.admin ? " admin" : ""}${link.active ? " active" : ""}`}
+                href={link.href}
+                style={link.tint ? ({ "--seg": link.tint } as CSSProperties) : undefined}
+              >
+                {link.label}
+              </Link>
+            ))}
+          </div>
+
+          <NavbarCluster settings={settings} side="left" pathname={path} admin={onAdmin} />
+          <div className="nav-spacer" />
+          <NavbarCluster settings={settings} side="right" pathname={path} admin={onAdmin} />
+
+          {showAdminEntry && !adminAsLink && (
+            <Link className={`nav-cta${onAdmin ? " active" : ""}`} href="/admin">
+              Admin
             </Link>
-          ))}
-        </div>
-        <div className="nav-spacer" />
-        <NavbarTray />
-        <MobileNav links={links} />
-      </nav>
+          )}
+
+          <MobileNav links={links} />
+        </nav>
+      </NavbarProviders>
     </header>
   );
 }

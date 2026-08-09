@@ -1,9 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// ── shared nav add-ons ───────────────────────────────────────────────────────
-.npill.admin { background: var(--warn-bg); border: 1px solid var(--warn-border, rgba(245,158,11,0.22)); color: var(--warn); }
-
 // ── topic-bar colours — fixed hex (not theme vars), matching lib/topic.ts's
 // TOPIC_COLORS and the $topics map above. A topic's color is its own identity, not
 // something that should shift with the active theme.

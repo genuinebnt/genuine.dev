@@ -36,55 +36,19 @@ const timeFmt: Intl.DateTimeFormatOptions = {
   hour12: false,
 };
 
-const timeCompactFmt: Intl.DateTimeFormatOptions = {
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-};
-
 const dateFmt: Intl.DateTimeFormatOptions = {
   weekday: "short",
   month: "short",
   day: "numeric",
 };
 
-function formatTime(now: Date, tz: string, compact = false) {
-  return now.toLocaleTimeString(CLOCK_LOCALE, {
-    ...(compact ? timeCompactFmt : timeFmt),
-    timeZone: tz,
-  });
-}
-
-function formatDate(now: Date, tz: string) {
-  return now.toLocaleDateString(CLOCK_LOCALE, { ...dateFmt, timeZone: tz });
-}
-
-/** Collapsed toggle hint — time only. */
-export function NavbarClockCompact() {
-  const { mounted, now, tz } = useLiveClock(30_000);
-
-  if (!mounted || !now) {
-    return (
-      <time className="nav-tray-clock-compact" dateTime="" suppressHydrationWarning aria-hidden>
-        --:--
-      </time>
-    );
-  }
-
-  return (
-    <time className="nav-tray-clock-compact" dateTime={now.toISOString()} title={tz}>
-      {formatTime(now, tz, true)}
-    </time>
-  );
-}
-
-/** Expanded tray cell — time row + date/tz meta row. */
+/** Time over date/timezone, both flush right against the divider that follows. */
 export default function NavbarClock() {
   const { mounted, now, tz } = useLiveClock();
 
   if (!mounted || !now) {
     return (
-      <div className="nav-tray-widget nav-tray-clock" aria-hidden>
+      <div className="nav-clock" aria-hidden>
         <time className="nav-clock-time" dateTime="" suppressHydrationWarning>
           --:--:--
         </time>
@@ -96,12 +60,13 @@ export default function NavbarClock() {
   const tzShort = tz.split("/").pop() ?? tz;
 
   return (
-    <div className="nav-tray-widget nav-tray-clock">
+    <div className="nav-clock">
       <time className="nav-clock-time" dateTime={now.toISOString()}>
-        {formatTime(now, tz)}
+        <span className="nav-clock-live" aria-hidden />
+        {now.toLocaleTimeString(CLOCK_LOCALE, { ...timeFmt, timeZone: tz })}
       </time>
       <span className="nav-clock-meta" title={tz}>
-        {formatDate(now, tz)} · {tzShort}
+        {now.toLocaleDateString(CLOCK_LOCALE, { ...dateFmt, timeZone: tz })} · {tzShort}
       </span>
     </div>
   );

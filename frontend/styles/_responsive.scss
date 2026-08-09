@@ -9,11 +9,11 @@
 }
 
 // ── mobile: single column; panels stack and scroll naturally ─────────────────
-// Reader-sized screens: the pill row + widget tray move into the burger sheet. The
-// tray was wrapping onto a cramped second row; the pills overflowed the bar.
+// Reader-sized screens: the section links and widget clusters move into the burger
+// sheet — they were wrapping onto a cramped second row and overflowing the bar.
 // Scoped under `.nav` so specificity (not source order) decides the override.
 @media (max-width: 1024px) {
-  .nav .nav-links, .nav .nav-tray-wrap { display: none; }
+  .nav .nav-links, .nav .nav-cluster, .nav .nav-cta { display: none; }
   // `margin-left: auto` + `flex: none` pin the burger to the right edge; a shrinkable
   // logo keeps a long brand from crowding it on narrow phones.
   .nav .mobile-nav { display: flex; align-items: center; flex: none; margin-left: auto; }

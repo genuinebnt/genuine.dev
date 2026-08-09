@@ -6,6 +6,34 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Navbar rebuilt flat, and fully configurable from admin
+
+**One control family.** Section links, icon buttons, search and the admin entry are
+now the same height with the same corner (`--nav-ctl-h` / `--nav-ctl-r`), instead of
+6px pills next to a 100px tray capsule containing 50% circles. The bar reads simpler
+while carrying exactly what it carried before.
+
+**The collapsible widget tray is gone** (ADR-034) — widgets sit directly in the bar.
+`NavbarTray.tsx` and its open/close state machine are deleted, every widget's
+`*Compact` variant merges into its single form, and `trayWidgetIds`/`collapsedWidgetIds`
+become one `widgetsForSide`. `NavbarThemePreview` + `NavbarThemeCompact` become
+`NavbarThemePicker`, a swatch trigger opening the same family/accent rows in a flyout
+that opens leftward so it can't run off the viewport edge.
+
+**Admin → Settings → Navbar rebuilt** around what's now configurable: a layout block
+(link style ghost/outline/boxed, density, corner radius, dividers, hide-on-scroll,
+admin entry as button/link/hidden), per-section enable + reorder + custom label, and
+per-widget side/order/in-admin/on-narrow. Dropped the two columns that described the
+tray ("shown in", "rail"). Added a live preview strip: flat, every enabled widget
+spends real bar width, so the cost of enabling one should be visible as you enable it.
+
+**Config migration is automatic** — `readNavbarSettings` fills absent fields from
+defaults and range-checks each enum, so settings written before this change load fine.
+11 new tests in `lib/navbar.test.ts` cover the selectors, the label fallback, the
+section aliases (`/now`, `/uses` light up About) and the legacy-settings path.
+
+---
+
 ## 2026-08-08 — `[[wikilinks]]`, backlinks, `/graph`, and `/discover`
 
 Ported the two surfaces from `marginal`'s UI mockups (`docs/ui-mockups/graph.html`,

@@ -15,10 +15,15 @@ const REVEAL_ZONE = 64;
  * `[data-scroll-root]` rather than the window, so the listener binds to whichever
  * element is actually scrolling and re-binds on navigation.
  */
-export function useHideNavOnScroll(pathname: string) {
+export function useHideNavOnScroll(pathname: string, enabled = true) {
   useEffect(() => {
     const nav = document.querySelector<HTMLElement>(".nav");
     if (!nav) return;
+    // Turned off in Admin → Settings → Navbar: the bar then stays pinned everywhere.
+    if (!enabled) {
+      nav.classList.remove("nav--hidden");
+      return;
+    }
     // Admin surfaces (content, settings, editor) keep the nav pinned — it's the only
     // way back out, and those panels manage their own scrolling.
     if (pathname.startsWith("/admin")) {
@@ -67,5 +72,5 @@ export function useHideNavOnScroll(pathname: string) {
       media.removeEventListener("change", show);
       show();
     };
-  }, [pathname]);
+  }, [pathname, enabled]);
 }

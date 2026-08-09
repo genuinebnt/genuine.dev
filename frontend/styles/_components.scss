@@ -114,39 +114,6 @@
 .ts-error { font-family: var(--mono); font-size: 11px; color: var(--red, #ef4444); margin-bottom: 10px; }
 .ts-saved-note { font-family: var(--mono); font-size: 11px; color: var(--green, #4ade80); margin-left: 10px; }
 
-.nav-tray-theme {
-  .tp-sw,
-  .nav-acc-sw {
-    width: 16px;
-    height: 16px;
-    flex-shrink: 0;
-    box-sizing: border-box;
-    vertical-align: middle;
-  }
-
-  .accent-pick.nav-accent-custom {
-    width: 16px;
-    height: 16px;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex-shrink: 0;
-  }
-
-  .accent-pick.nav-accent-custom .accent-dot {
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    border: 1px solid color-mix(in srgb, var(--border2) 80%, transparent);
-  }
-
-  .nav-acc-sw.active,
-  .tp-sw.active,
-  .accent-pick.nav-accent-custom.active .accent-dot {
-    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--acc);
-  }
-}
-
 .nav-acc-sw {
   width: 14px;
   height: 14px;
