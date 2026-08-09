@@ -25,9 +25,10 @@ pub struct GraphNodeOut {
     tags: Vec<String>,
     date: Option<String>,
     reading_min: i32,
-    /// Incident edges — the frontend sizes the node by this, so the hubs are
-    /// visible without a legend.
+    /// Incident edges — reported so a reader can check it against the lines.
     degree: usize,
+    /// Weighted PageRank across the corpus, summing to 1. Drives node radius.
+    rank: f64,
 }
 
 #[derive(Serialize)]
@@ -73,6 +74,7 @@ impl From<CorpusGraph> for GraphOut {
                     date: n.published_at,
                     reading_min: n.reading_min,
                     degree: n.degree,
+                    rank: n.rank,
                 })
                 .collect(),
             edges: graph

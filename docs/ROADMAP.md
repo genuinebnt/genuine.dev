@@ -416,7 +416,7 @@ already shipped.
 
 | # | Feature | Algorithm | New UI? | Size |
 |---|---|---|---|---|
-| 1 | **PageRank node ranking** | Power iteration, damping, dangling-node handling | No — `/graph` sizing + `/discover` tie-break | S |
+| 1 | **PageRank node ranking** ✅ | Power iteration, damping, dangling-node handling | No — `/graph` sizing | S |
 | 2 | **β₁ structural stat** ✅ | `edges − nodes + components` | No — `/graph` legend | XS |
 | 3 | **Semantic six degrees** | Weighted Dijkstra over links + similarity edges | No — a *mode* on `/graph` | M |
 | 4 | **Reading order** | Topological sort over explicit edges | **Yes — `/paths`** | S |

@@ -156,8 +156,10 @@ export type GraphNode = {
   tags: string[];
   date: string | null;
   reading_min: number;
-  /** Incident edges — the graph sizes each node by this. */
+  /** Incident edges — reported so a reader can check it against the lines. */
   degree: number;
+  /** Weighted PageRank across the corpus, summing to 1. Drives node radius. */
+  rank: number;
 };
 
 export type GraphEdge = { from: string; to: string; kind: GraphEdgeKind };

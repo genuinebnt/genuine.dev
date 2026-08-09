@@ -6,6 +6,32 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Weighted PageRank sizes the graph (Phase 16.2)
+
+`/graph` sizes nodes by PageRank instead of degree. Degree says *many things
+touch this*; rank says *important things touch this*.
+
+**The weighting is the whole point.** On an unweighted undirected graph a random
+walk's stationary distribution is exactly proportional to degree — PageRank
+would restate the number it is meant to improve on. Edges are weighted by kind
+instead: an authored `[[wikilink]]` 1.0, a wiki chapter or series step 0.7, a
+shared-tag edge 0.25. Tag edges are 64 of 97 here, so at full strength the
+weakest, least deliberate signal would have decided the ranking.
+
+It works out on the real corpus: "Memory ordering in practice" (degree 5)
+outranks three parser posts with degree 7, because its edges were written rather
+than inferred.
+
+Power iteration with damping 0.85, dangling-node mass redistributed uniformly
+(otherwise the scores stop being a distribution), and a convergence test on the
+L1 delta rather than a fixed pass count — convergence is a property to check.
+Node *area*, not radius, tracks rank, so twice the rank looks twice as big.
+
+2 new tests: ranks sum to 1 with isolated pages present, and an authored link
+outranks a shared tag at equal degree.
+
+---
+
 ## 2026-08-10 — Graph shape: components and cycle rank (Phase 16.1)
 
 `/graph` reports **islands** (β₀, connected components) and **loops** (β₁,

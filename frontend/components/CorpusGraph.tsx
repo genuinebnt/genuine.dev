@@ -62,7 +62,7 @@ function seededRandom(seed: number): () => number {
  * Titles here are article headlines, not the short page names a graph demo
  * uses, so labelling every node produces an unreadable pile. The hovered or
  * selected node always wins its slot — whatever the reader is pointing at must
- * be named — and everything else competes by degree, which is the same thing
+ * be named — and everything else competes by rank, which is the same thing
  * that sizes the node.
  */
 /**
@@ -89,7 +89,7 @@ function drawLabels(
   view: { focus: string | null; hovered: Body | null; isDimmed: (body: Body) => boolean },
 ) {
   const priority = (body: Body) =>
-    body === view.hovered || body.slug === view.focus ? Infinity : body.degree;
+    body === view.hovered || body.slug === view.focus ? Infinity : body.rank;
 
   const candidates = bodies.filter((body) => !view.isDimmed(body)).sort((a, b) => priority(b) - priority(a));
 
@@ -351,6 +351,13 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
 
   // Seed positions in a ring by topic so the layout starts as clusters rather
   // than one blob that has to push itself apart.
+  // Radii are relative to the busiest page, so the size range fills whatever the
+  // corpus is — ranks sum to 1, so their absolute values shrink as it grows.
+  const peakRank = useMemo(
+    () => Math.max(...graph.nodes.map((node) => node.rank), Number.MIN_VALUE),
+    [graph.nodes],
+  );
+
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -372,11 +379,14 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         y: height / 2 + Math.sin(angle) * radius,
         vx: 0,
         vy: 0,
-        r: 4.5 + Math.min(node.degree, 8) * 1.15,
+        // Square-rooted so the *area* tracks rank rather than the radius: a
+        // page with twice the rank should look twice as big, and a linear
+        // radius would make it look four times as big.
+        r: 4.5 + Math.sqrt(node.rank / peakRank) * 9,
       };
     });
     reheat(1);
-  }, [graph.nodes, topics, reheat]);
+  }, [graph.nodes, topics, reheat, peakRank]);
 
   useEffect(() => {
     const stage = stageRef.current;
