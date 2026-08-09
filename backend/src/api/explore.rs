@@ -37,15 +37,28 @@ pub struct GraphEdgeOut {
     kind: &'static str,
 }
 
+/// Shape of the corpus, as two numbers the node and edge counts can't give.
+#[derive(Serialize)]
+pub struct GraphStatsOut {
+    components: usize,
+    loops: usize,
+}
+
 #[derive(Serialize)]
 pub struct GraphOut {
     nodes: Vec<GraphNodeOut>,
     edges: Vec<GraphEdgeOut>,
+    stats: GraphStatsOut,
 }
 
 impl From<CorpusGraph> for GraphOut {
     fn from(graph: CorpusGraph) -> Self {
+        let stats = GraphStatsOut {
+            components: graph.stats.components,
+            loops: graph.stats.loops,
+        };
         GraphOut {
+            stats,
             nodes: graph
                 .nodes
                 .into_iter()

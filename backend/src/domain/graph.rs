@@ -76,6 +76,68 @@ pub struct GraphEdge {
 pub struct CorpusGraph {
     pub nodes: Vec<GraphNode>,
     pub edges: Vec<GraphEdge>,
+    pub stats: GraphStats,
+}
+
+/// What the graph's *shape* is, as two numbers.
+///
+/// Both are Betti numbers of the graph read as a 1-complex, which is a fancy
+/// name for two things that are cheap to compute and say something a node count
+/// cannot: how many separate bodies of writing there are, and how densely the
+/// biggest one is cross-linked.
+pub struct GraphStats {
+    /// β₀ — connected components. Islands of writing with no path between them.
+    /// One means every page is reachable from every other.
+    pub components: usize,
+    /// β₁ — cycle rank, `edges − nodes + components`. The number of independent
+    /// loops: how many links you could cut before the corpus starts falling into
+    /// pieces. Zero means it is a forest — exactly one route between any two
+    /// pages, which for a garden means it is a hierarchy, not a web.
+    pub loops: usize,
+}
+
+/// Connected components over the undirected edge set, by union-find.
+///
+/// Union-find rather than a BFS because the edges are already a flat list of
+/// pairs: there is no adjacency map to walk, and building one to then walk it
+/// costs more than the near-constant-time unions.
+fn count_components(nodes: &[GraphNode], edges: &[GraphEdge]) -> usize {
+    let index: std::collections::HashMap<&str, usize> = nodes
+        .iter()
+        .enumerate()
+        .map(|(i, node)| (node.slug.as_str(), i))
+        .collect();
+
+    let mut parent: Vec<usize> = (0..nodes.len()).collect();
+
+    // Iterative, with path compression on the way back up: a recursive `find`
+    // would be a stack depth of the longest chain, and the corpus decides that.
+    fn find(parent: &mut [usize], mut node: usize) -> usize {
+        let mut root = node;
+        while parent[root] != root {
+            root = parent[root];
+        }
+        while parent[node] != root {
+            let next = parent[node];
+            parent[node] = root;
+            node = next;
+        }
+        root
+    }
+
+    let mut components = nodes.len();
+    for edge in edges {
+        let (Some(&from), Some(&to)) = (index.get(edge.from.as_str()), index.get(edge.to.as_str()))
+        else {
+            continue;
+        };
+        let (from_root, to_root) = (find(&mut parent, from), find(&mut parent, to));
+        if from_root != to_root {
+            parent[from_root] = to_root;
+            components -= 1;
+        }
+    }
+    components
 }
 
 /// Two documents get a tag edge only from this many shared tags. One shared
@@ -136,7 +198,19 @@ pub fn build_graph(sources: Vec<GraphNodeSource>, links: &[(String, String)]) ->
         node.degree = degrees.get(node.slug.as_str()).copied().unwrap_or(0);
     }
 
-    CorpusGraph { nodes, edges }
+    let components = count_components(&nodes, &edges);
+    let stats = GraphStats {
+        components,
+        // `EdgeSet` keeps one edge per unordered pair, so this is a simple graph
+        // and the identity holds without deduplicating first.
+        loops: (edges.len() + components).saturating_sub(nodes.len()),
+    };
+
+    CorpusGraph {
+        nodes,
+        edges,
+        stats,
+    }
 }
 
 /// Consecutive parts of a series, in reading order. Only *adjacent* parts get
@@ -390,6 +464,78 @@ mod tests {
             edge_between(&graph, "borrowing", "ownership").map(|e| e.kind),
             Some(EdgeKind::Wiki)
         );
+    }
+
+    #[test]
+    fn isolated_pages_are_each_their_own_component_and_close_no_loops() {
+        let graph = build_graph(
+            vec![
+                post("a", serde_json::json!({})),
+                post("b", serde_json::json!({})),
+                post("c", serde_json::json!({})),
+            ],
+            &[],
+        );
+        assert_eq!(graph.stats.components, 3);
+        assert_eq!(graph.stats.loops, 0);
+    }
+
+    #[test]
+    fn a_chain_is_one_component_and_still_a_tree() {
+        let graph = build_graph(
+            vec![
+                post("a", serde_json::json!({})),
+                post("b", serde_json::json!({})),
+                post("c", serde_json::json!({})),
+            ],
+            &[
+                ("a".to_owned(), "b".to_owned()),
+                ("b".to_owned(), "c".to_owned()),
+            ],
+        );
+        assert_eq!(graph.stats.components, 1);
+        // Three nodes, two edges: a path has no loop to cut.
+        assert_eq!(graph.stats.loops, 0);
+    }
+
+    #[test]
+    fn closing_a_triangle_creates_exactly_one_loop() {
+        let graph = build_graph(
+            vec![
+                post("a", serde_json::json!({})),
+                post("b", serde_json::json!({})),
+                post("c", serde_json::json!({})),
+            ],
+            &[
+                ("a".to_owned(), "b".to_owned()),
+                ("b".to_owned(), "c".to_owned()),
+                ("c".to_owned(), "a".to_owned()),
+            ],
+        );
+        assert_eq!(graph.stats.components, 1);
+        assert_eq!(graph.stats.loops, 1);
+    }
+
+    #[test]
+    fn two_separate_clusters_each_keep_their_own_loops() {
+        // A triangle and a disconnected pair: β₀ = 2, β₁ = 1 for the triangle.
+        let graph = build_graph(
+            vec![
+                post("a", serde_json::json!({})),
+                post("b", serde_json::json!({})),
+                post("c", serde_json::json!({})),
+                post("x", serde_json::json!({})),
+                post("y", serde_json::json!({})),
+            ],
+            &[
+                ("a".to_owned(), "b".to_owned()),
+                ("b".to_owned(), "c".to_owned()),
+                ("c".to_owned(), "a".to_owned()),
+                ("x".to_owned(), "y".to_owned()),
+            ],
+        );
+        assert_eq!(graph.stats.components, 2);
+        assert_eq!(graph.stats.loops, 1);
     }
 
     #[test]

@@ -18,7 +18,9 @@ pub use document::{Document, Kind, Status, public_path};
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
 pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};
-pub use graph::{CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, build_graph};
+pub use graph::{
+    CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, build_graph,
+};
 pub use profile::SiteProfile;
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};

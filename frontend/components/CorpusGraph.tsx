@@ -562,6 +562,16 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         <span>
           <b>{graph.edges.length}</b> connections
         </span>
+        {/* β₀ and β₁. Shown as plain language rather than the symbols: "3 islands"
+            is the fact, "β₀ = 3" is the notation for it. */}
+        {graph.stats.components > 1 && (
+          <span title="Groups of pages with no path between them (β₀)">
+            <b>{graph.stats.components}</b> islands
+          </span>
+        )}
+        <span title="Independent loops — links you could cut before the corpus splits (β₁)">
+          <b>{graph.stats.loops}</b> loops
+        </span>
         <span className="graph-alpha">{settled ? "settled" : "settling…"}</span>
       </div>
 

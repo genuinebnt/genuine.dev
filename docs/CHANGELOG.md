@@ -6,6 +6,25 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Graph shape: components and cycle rank (Phase 16.1)
+
+`/graph` reports **islands** (β₀, connected components) and **loops** (β₁,
+`edges − nodes + components`) alongside its page and connection counts. The
+corpus reads 47 pages · 97 connections · 8 islands · 58 loops — the last two
+say what the first two cannot: how many separate bodies of writing there are,
+and how densely the largest one is cross-linked.
+
+Components come from union-find rather than a BFS: the edges are already a flat
+list of pairs, so building an adjacency map to walk would cost more than the
+near-constant-time unions. `find` is iterative with path compression — recursion
+there would make stack depth a function of the corpus.
+
+Shown as "8 islands / 58 loops" rather than "β₀ / β₁": the count is the fact,
+the symbol is only notation for it. 4 new domain tests (isolated pages, a chain,
+a triangle, two clusters).
+
+---
+
 ## 2026-08-10 — Roadmap: Phase 16, corpus intelligence
 
 Reviewed `~/projects/marginal`'s roadmap for features this project can actually

@@ -162,14 +162,18 @@ export type GraphNode = {
 
 export type GraphEdge = { from: string; to: string; kind: GraphEdgeKind };
 
-export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[] };
+/** Shape of the corpus, as two numbers the node and edge counts can't give:
+ *  β₀ (separate bodies of writing) and β₁ (independent loops). */
+export type GraphStats = { components: number; loops: number };
+
+export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[]; stats: GraphStats };
 
 /** An empty graph renders as "nothing written yet", which is honest and not a crash. */
 export async function getGraph(): Promise<CorpusGraph> {
   try {
     return await get<CorpusGraph>("/api/graph");
   } catch {
-    return { nodes: [], edges: [] };
+    return { nodes: [], edges: [], stats: { components: 0, loops: 0 } };
   }
 }
 
