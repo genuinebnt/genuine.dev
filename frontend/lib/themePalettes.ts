@@ -11,7 +11,7 @@ export type ThemePaletteKey =
   | "nord-light" | "gruvbox-light" | "rose-light"
   | "catppuccin" | "catppuccin-light" | "one" | "one-light"
   | "ayu" | "ayu-light"
-  | "marginal";
+  | "marginal" | "marginal-light";
 
 export type ThemePalette = {
   key: ThemePaletteKey;
@@ -38,6 +38,7 @@ export const THEME_PALETTES: ThemePalette[] = [
   { key: "catppuccin-light", name: "Catppuccin Latte", bg: "#eff1f5", surface: "#e6e9ef", border: "#ccd0da", text: "#4c4f69", muted: "#6c6f85", acc: "#8839ef", dots: ["#8839ef", "#1e66f5", "#40a02b"] },
   { key: "one", name: "One Dark", bg: "#282c34", surface: "#2c313a", border: "#3b4048", text: "#abb2bf", muted: "#828997", acc: "#61afef", dots: ["#61afef", "#c678dd", "#98c379"] },
   { key: "marginal", name: "Marginal", bg: "#0f0f13", surface: "#16161c", border: "#26262e", text: "#ececef", muted: "#8c8c96", acc: "#8b7bf0", dots: ["#8b7bf0", "#4fd1b8", "#e0a35c"] },
+  { key: "marginal-light", name: "Marginal Light", bg: "#faf9fb", surface: "#ffffff", border: "#e6e4ec", text: "#17161c", muted: "#63616e", acc: "#5d4bd0", dots: ["#5d4bd0", "#0f8f79", "#a76516"] },
   { key: "one-light", name: "One Light", bg: "#fafafa", surface: "#ffffff", border: "#e1e1e1", text: "#383a42", muted: "#696c77", acc: "#4078f2", dots: ["#4078f2", "#a626a4", "#50a14f"] },
   { key: "ayu", name: "Ayu Dark", bg: "#0a0e14", surface: "#0d1017", border: "#1c212b", text: "#b3b1ad", muted: "#828c99", acc: "#e6b450", dots: ["#e6b450", "#59c2ff", "#d2a6ff"] },
   { key: "ayu-light", name: "Ayu Light", bg: "#fafafa", surface: "#ffffff", border: "#e7e8e9", text: "#5c6166", muted: "#787b80", acc: "#fa8d3e", dots: ["#fa8d3e", "#399ee6", "#a37acc"] },

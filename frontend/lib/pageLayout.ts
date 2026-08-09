@@ -95,10 +95,14 @@ const DEFAULT_WIDTHS: Record<PageSurfaceId, PageWidth> = {
   admin: "full",
 };
 
-export type PageLayoutSettings = Record<PageSurfaceId, PageWidth>;
+export type PageLayoutSettings = {
+  surfaces: Record<PageSurfaceId, PageWidth>;
+  /** The navbar's own measure — it can centre with the content or span the viewport. */
+  nav: PageWidth;
+};
 
 export function defaultPageLayout(): PageLayoutSettings {
-  return { ...DEFAULT_WIDTHS };
+  return { surfaces: { ...DEFAULT_WIDTHS }, nav: "full" };
 }
 
 export function readPageLayout(): PageLayoutSettings {
@@ -109,13 +113,18 @@ export function readPageLayout(): PageLayoutSettings {
     if (!raw) return base;
     const parsed = JSON.parse(raw) as Partial<PageLayoutSettings>;
     for (const id of SURFACE_ORDER) {
-      const value = parsed[id];
-      if (value === "full" || value === "wide" || value === "narrow") base[id] = value;
+      const value = parsed.surfaces?.[id];
+      if (isWidth(value)) base.surfaces[id] = value;
     }
+    if (isWidth(parsed.nav)) base.nav = parsed.nav;
     return base;
   } catch {
     return base;
   }
+}
+
+function isWidth(value: unknown): value is PageWidth {
+  return value === "full" || value === "wide" || value === "narrow";
 }
 
 export function writePageLayout(settings: PageLayoutSettings) {
@@ -130,5 +139,5 @@ export function writePageLayout(settings: PageLayoutSettings) {
  */
 export function widthForPath(settings: PageLayoutSettings, pathname: string): PageWidth {
   const match = SURFACE_ORDER.find((id) => PAGE_SURFACES[id].match(pathname));
-  return match ? settings[match] : "narrow";
+  return match ? settings.surfaces[match] : "narrow";
 }

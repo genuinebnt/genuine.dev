@@ -12,7 +12,9 @@ interface Props {
   tags: TagStat[];
   active: string | null;
   onToggle: (tag: string | null) => void;
-  /** Tags shown before the row collapses behind a "show all" toggle. */
+  /** Tags shown before the row collapses behind a "show all" toggle. Six keeps
+   *  this to a single line beside the topic row above it — the whole point of
+   *  the header rework was that it stopped being a wall of chips. */
   limit?: number;
 }
 
@@ -21,7 +23,7 @@ interface Props {
  * until expanded, so a site with a hundred tags doesn't push the content off-screen.
  * Callers pass tags already ordered by whatever "most useful first" means to them.
  */
-export function TagChipRow({ tags, active, onToggle, limit = 12 }: Props) {
+export function TagChipRow({ tags, active, onToggle, limit = 6 }: Props) {
   const [showAll, setShowAll] = useState(false);
 
   // An active tag from the collapsed tail stays pinned to the row, so the current

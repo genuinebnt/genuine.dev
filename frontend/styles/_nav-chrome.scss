@@ -127,6 +127,11 @@ body.nav-sheet-open { overflow: hidden; }
               background var(--dur-2) var(--ease-out);
 }
 
+// The bar spans the viewport; its *contents* take the measure set in
+// Settings → Layout, so they line up with the page underneath.
+.nav-inner.nav-w-wide { max-width: var(--page-w-wide); margin-inline: auto; }
+.nav-inner.nav-w-narrow { max-width: var(--page-w-narrow); margin-inline: auto; }
+
 .nav-links { display: flex; align-items: center; gap: 5px; min-width: 0; }
 
 .nlink {

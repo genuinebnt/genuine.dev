@@ -6,6 +6,32 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — One filter row, navbar width setting, Marginal light
+
+**Index headers collapsed to a single filter row.** Topics and tags were two
+rows of chips (20 of them on /blog); they're now ranked together by how many
+posts carry them and rendered as one row of six plus "+N more", matching the
+mockup. A facet that is a topic filters by topic, the rest filter by tag —
+selecting one clears the other axis, since two filters at once is a state a
+single row can't show. Ranking prefers the topic when a name is both.
+
+**The index title was silently 20px.** `.list-page-top .ph-title` carried a
+compact override that outranked the shared 30px/700 rule — the same
+specificity trap as the table columns. Index and admin tops now use the shared
+size the mockups lead with; only spacing stays tightened.
+
+**Navbar width joined Settings → Layout.** The bar still spans the viewport;
+its *contents* take full / wide / narrow so they line up with the page beneath.
+
+**`marginal-light`** — the family gained its light variant: the same violet key
+on a warm-neutral ground, with the accent darkened (`#8b7bf0` fails contrast on
+near-white) and the greys keeping the dark variant's violet bias. Registered in
+`$themes`, `THEME_PRESETS`, the labels map, the swatch mirror, `color-scheme`,
+and the backend's `THEME_KEYS` — as a *variant*, not a family, so the mode
+toggle switches between the two rather than listing both.
+
+---
+
 ## 2026-08-10 — Per-page width settings, the `marginal` theme, mockup-matched headers
 
 **Admin → Settings → Layout** (new). Each surface picks its own width — full

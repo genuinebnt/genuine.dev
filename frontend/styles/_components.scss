@@ -276,12 +276,12 @@ article h1 { margin-bottom: 12px; }
 .page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 0; }
 .page-header .eyebrow { margin-bottom: 0; }
 .ph-title { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 4px 0 0; }
-// Compact header — admin content + articles/projects list tops (mockup #s-admin).
+// Index and admin tops keep the shared header size — the mockups lead both with
+// the same 30px/700 title. Only the spacing is tightened here.
 .admin-page,
 .list-page-top {
   .page-header { align-items: center; margin-bottom: 18px; }
-  .eyebrow { font-size: 10px; margin-bottom: 4px; }
-  .ph-title { font-size: 20px; letter-spacing: -0.015em; }
+  .eyebrow { margin-bottom: 4px; }
 }
 .page-header-action { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
 .admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; max-width: 560px; }

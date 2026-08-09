@@ -90,6 +90,10 @@ $themes: (
   // distributed → blue, security → green) so a card tinted by topic in the
   // mockup renders in that same colour here.
   marginal: (bg:#0f0f13, surface:#16161c, surface2:#1b1b22, border:#26262e, border2:#34343f, text:#ececef, muted:#8c8c96, faint:#55555f, acc:#8b7bf0, blue:#6fa8f5, purple:#8b7bf0, pink:#ef7fa8, green:#4fd1b8, warn:#e0a35c),
+  // The same violet key on a warm-neutral ground. The accent darkens (#8b7bf0
+  // fails contrast on near-white) and the greys keep the dark variant's slight
+  // violet bias, so the two read as one family rather than two palettes.
+  marginal-light: (bg:#faf9fb, surface:#ffffff, surface2:#f3f2f7, border:#e6e4ec, border2:#d3d0dd, text:#17161c, muted:#63616e, faint:#9a97a6, acc:#5d4bd0, blue:#2f66c9, purple:#5d4bd0, pink:#c23a72, green:#0f8f79, warn:#a76516),
   // Ayu — the signature warm gold accent, cool cyan-blue secondary hues.
   ayu: (bg:#0a0e14, surface:#0d1017, surface2:#131721, border:#1c212b, border2:#242c38, text:#b3b1ad, muted:#828c99, faint:#4d5566, acc:#e6b450, blue:#59c2ff, purple:#d2a6ff, pink:#f07178, green:#aad94c, warn:#ffb454),
   ayu-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e7e8e9, border2:#d9dadb, text:#5c6166, muted:#787b80, faint:#a8abb0, acc:#fa8d3e, blue:#399ee6, purple:#a37acc, pink:#f07171, green:#86b300, warn:#f2ae49),
@@ -250,7 +254,7 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 [data-theme="catppuccin"], [data-theme="one"], [data-theme="ayu"], [data-theme="marginal"] { color-scheme: dark; }
 [data-theme="light"],
 [data-theme="nord-light"], [data-theme="gruvbox-light"], [data-theme="rose-light"],
-[data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"] { color-scheme: light; }
+[data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"], [data-theme="marginal-light"] { color-scheme: light; }
 @each $name, $acc in $topics {
   [data-topic="#{$name}"] {
     --acc: #{$acc};

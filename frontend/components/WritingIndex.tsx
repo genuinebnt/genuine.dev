@@ -23,7 +23,6 @@ import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
 import { PageHeader } from "./ui/PageHeader";
 import { FilterChipRow } from "./ui/FilterChipRow";
-import { TagChipRow } from "./ui/TagChipRow";
 import { WideSearch } from "./ui/WideSearch";
 import { ViewToggle } from "./ui/ViewToggle";
 import { ArticleGridCard } from "./ArticleGridCard";
@@ -49,6 +48,10 @@ function isNew(dateStr: string | null): boolean {
 interface Props {
   initialPosts: PostItem[];
 }
+
+/** Facets shown before the row collapses into "+N more" — the mockup's row is
+ *  one line, which is the whole point of it. */
+const FACET_LIMIT = 6;
 
 type SortMode = "newest" | "oldest" | "quick" | "long" | "az" | "za" | "topic";
 
@@ -91,27 +94,36 @@ export default function WritingIndex({ initialPosts }: Props) {
     writeViewMode("blog", mode);
   }
 
-  // Ranked by how many posts use them, so the row stays useful as the tag list grows;
-  // ties fall back to alphabetical for a stable order.
-  const allTags = useMemo(() => {
-    const counts = new Map<string, number>();
-    initialPosts.forEach((p) => {
-      (p.metadata?.tags as string[] | undefined)?.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1));
+  /**
+   * One filter row, not two. A post has exactly one topic and any number of tags,
+   * but a reader scanning the header doesn't think in those terms — they think
+   * "show me the rust ones". So both axes are ranked together by how many posts
+   * carry them and rendered as a single row; a facet that is a topic filters by
+   * topic, and the rest filter by tag. Ties fall back to alphabetical so the
+   * order is stable between renders.
+   */
+  const facets = useMemo(() => {
+    const topicCount = new Map<string, number>();
+    const tagCount = new Map<string, number>();
+    initialPosts.forEach((post) => {
+      const topic = deriveTopic(post.metadata as Record<string, unknown> | undefined);
+      if (topic) topicCount.set(topic, (topicCount.get(topic) ?? 0) + 1);
+      (post.metadata?.tags as string[] | undefined)?.forEach((tag) =>
+        tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1),
+      );
     });
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([tag, count]) => ({ tag, count }));
+
+    const merged = new Map<string, { name: string; count: number; isTopic: boolean }>();
+    topicCount.forEach((count, name) => merged.set(name, { name, count, isTopic: true }));
+    tagCount.forEach((count, name) => {
+      // A name that is both keeps its topic identity: topic is the stronger
+      // filter, and showing "rust" twice would be the noise this row removes.
+      if (!merged.has(name)) merged.set(name, { name, count, isTopic: false });
+    });
+
+    return [...merged.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [initialPosts]);
 
-
-  const topicCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    initialPosts.forEach((p) => {
-      const t = deriveTopic(p.metadata as Record<string, unknown> | undefined);
-      if (t) counts[t] = (counts[t] ?? 0) + 1;
-    });
-    return counts;
-  }, [initialPosts]);
 
   // slug → highest authored part number, so "Part 3/8" stays correct even when a
   // middle part is missing (deleted, or still a draft) rather than reading "Part 8/7".
@@ -152,6 +164,18 @@ export default function WritingIndex({ initialPosts }: Props) {
     }
     return true;
   });
+
+  /** Selecting a facet clears the other axis — two filters at once is a state the
+   *  single row can't show, so it shouldn't be a state you can reach from it. */
+  function toggleFacet(name: string | null, isTopic: boolean) {
+    if (name === null) {
+      setActiveTopic(null);
+      setActiveTag(null);
+      return;
+    }
+    setActiveTopic(isTopic ? name : null);
+    setActiveTag(isTopic ? null : name);
+  }
 
   const sorted = [...filtered].sort((a, b) => {
     switch (sort) {
@@ -241,18 +265,6 @@ export default function WritingIndex({ initialPosts }: Props) {
     return [{ label: null, posts: pagedPosts }];
   }, [pagedPosts, sort]);
 
-  // Curated topics keep their intended order; author-invented ones follow, sorted.
-  const orderedTopics = [
-    ...TOPIC_KEYS.filter((t) => topicCounts[t] !== undefined),
-    ...Object.keys(topicCounts)
-      .filter((t) => !TOPIC_KEYS.includes(t as (typeof TOPIC_KEYS)[number]))
-      .sort(),
-  ];
-  const topicFilters = [
-    { key: null as string | null, label: "all", count: initialPosts.length },
-    ...orderedTopics.map((t) => ({ key: t, label: t, count: topicCounts[t] ?? 0 })),
-  ];
-
   return (
     <div className="wri-shell">
       <div className="list-page-top">
@@ -265,17 +277,17 @@ export default function WritingIndex({ initialPosts }: Props) {
           label="Search posts"
         />
 
-        {/* Topic first, then tags: a post has exactly one topic and any number of
-            tags, so they filter differently and stay on separate rows. */}
         <FilterChipRow
-          items={topicFilters}
-          active={activeTopic}
-          onToggle={(next) => {
-            setActiveTopic(next);
-            setActiveTag(null);
-          }}
+          items={[
+            { key: null as string | null, label: "all", count: initialPosts.length },
+            ...facets.slice(0, FACET_LIMIT).map((f) => ({ key: f.name, label: f.name, count: f.count })),
+          ]}
+          active={activeTopic ?? activeTag}
+          onToggle={(next) =>
+            toggleFacet(next, next === null ? false : (facets.find((f) => f.name === next)?.isTopic ?? false))
+          }
+          overflow={facets.slice(FACET_LIMIT).map((f) => ({ key: f.name, label: f.name, count: f.count }))}
         />
-        <TagChipRow tags={allTags} active={activeTag} onToggle={setActiveTag} />
       </div>
 
       <div className={`post-col${viewMode === "grid" && !searchResults ? " post-col--grid" : ""}`}>

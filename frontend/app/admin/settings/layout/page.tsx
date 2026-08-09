@@ -25,7 +25,12 @@ export default function LayoutSettingsPage() {
   }, []);
 
   function pick(id: PageSurfaceId, width: PageWidth) {
-    setDraft((current) => ({ ...current, [id]: width }));
+    setDraft((current) => ({ ...current, surfaces: { ...current.surfaces, [id]: width } }));
+    setSaved(false);
+  }
+
+  function pickNav(width: PageWidth) {
+    setDraft((current) => ({ ...current, nav: width }));
     setSaved(false);
   }
 
@@ -52,6 +57,34 @@ export default function LayoutSettingsPage() {
         instrument, and capping it would break the layout rather than restyle it.
       </div>
 
+      <div className="ts-sec-h">navbar</div>
+      <div className="nb-opts">
+        <div className="nb-opt">
+          <div className="nb-opt-text">
+            <div className="nb-opt-label">Navbar width</div>
+            <div className="nb-opt-hint">
+              Full bleed spans the viewport. The centred measures line the bar&rsquo;s contents
+              up with the page beneath it.
+            </div>
+          </div>
+          <div className="ts-mode-switch" role="radiogroup" aria-label="Navbar width">
+            {WIDTH_ORDER.map((width) => (
+              <button
+                key={width}
+                type="button"
+                role="radio"
+                aria-checked={draft.nav === width}
+                title={PAGE_WIDTHS[width].description}
+                className={`ts-mode-btn${draft.nav === width ? " on" : ""}`}
+                onClick={() => pickNav(width)}
+              >
+                {PAGE_WIDTHS[width].label}
+              </button>
+            ))}
+          </div>
+        </div>
+      </div>
+
       <div className="ts-sec-h">surfaces</div>
       <table className="ts-ov-table navbar-admin-table">
         <thead>
@@ -76,9 +109,9 @@ export default function LayoutSettingsPage() {
                         key={width}
                         type="button"
                         role="radio"
-                        aria-checked={draft[id] === width}
+                        aria-checked={draft.surfaces[id] === width}
                         title={PAGE_WIDTHS[width].description}
-                        className={`ts-mode-btn${draft[id] === width ? " on" : ""}`}
+                        className={`ts-mode-btn${draft.surfaces[id] === width ? " on" : ""}`}
                         onClick={() => pick(id, width)}
                       >
                         {PAGE_WIDTHS[width].label}

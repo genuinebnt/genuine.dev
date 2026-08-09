@@ -6,6 +6,7 @@ import { useEffect, useState, type CSSProperties } from "react";
 import { getToken } from "../lib/auth";
 import { isSectionActive, layoutStyle, visibleSections } from "../lib/navbar";
 import { useNavbarConfig } from "../lib/useNavbarConfig";
+import { usePageLayout } from "../lib/usePageLayout";
 import MobileNav, { type MobileNavLink } from "./MobileNav";
 import NavbarCluster from "./navbar/NavbarCluster";
 import { NavbarProviders } from "./navbar/NavbarProviders";
@@ -16,6 +17,8 @@ export default function Nav({ brand }: { brand?: string }) {
   const path = usePathname();
   const settings = useNavbarConfig();
   const { layout } = settings;
+  // The bar's own measure, set alongside the page widths in Settings → Layout.
+  const navWidth = usePageLayout().nav;
   useHideNavOnScroll(path, layout.hideOnScroll);
   const onAdmin = path.startsWith("/admin");
   const [isAdmin, setIsAdmin] = useState(false);
@@ -49,7 +52,7 @@ export default function Nav({ brand }: { brand?: string }) {
   return (
     <header className="nav">
       <NavbarProviders>
-        <nav className="nav-inner" style={layoutStyle(layout) as CSSProperties}>
+        <nav className={`nav-inner nav-w-${navWidth}`} style={layoutStyle(layout) as CSSProperties}>
           <Link className="logo" href="/" aria-label={`${brand ?? "genuine.dev"} home`}>
             <TypewriterBrand brand={brand} />
           </Link>
