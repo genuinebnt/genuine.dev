@@ -759,6 +759,9 @@
   flex-direction: column;
   max-width: var(--read-measure-wide);
 }
+// Beside the link-graph panel the grid column *is* the measure, so the prose cap
+// above would only strand the results against a gap.
+.search-state .sr-list { max-width: none; }
 .sr-hit {
   display: flex;
   gap: 12px;
@@ -769,7 +772,7 @@
   transition: background 0.12s ease;
 
   &:hover { background: var(--surface); }
-  &:hover .sr-title { color: var(--acc); }
+  &:hover .sr-title { color: var(--item-acc, var(--acc)); }
   &:last-child { border-bottom: 0; }
 }
 .sr-bar { width: 3px; border-radius: 2px; flex: none; align-self: stretch; }

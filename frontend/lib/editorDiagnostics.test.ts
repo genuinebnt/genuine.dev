@@ -64,6 +64,30 @@ describe("buildEditorDiagnostics", () => {
     expect(diags.some((d) => d.msg.includes("missing language"))).toBe(true);
   });
 
+  it("does not read a tagged block's closing fence as untagged", () => {
+    const diags = buildEditorDiagnostics(
+      diagInput({ body: "```rust\nfn main() {}\n```\n\n```ts\nconst a = 1;\n```\n" }),
+    );
+    expect(diags.some((d) => d.msg.includes("missing language"))).toBe(false);
+    expect(diags.some((d) => d.msg === "code blocks have language tags")).toBe(true);
+  });
+
+  it("reports the opening line of an untagged block, not its closing line", () => {
+    const diags = buildEditorDiagnostics(
+      diagInput({ body: "Intro.\n\n```\ncode\n```\n" }),
+    );
+    const warnings = diags.filter((d) => d.msg.includes("missing language"));
+    expect(warnings).toHaveLength(1);
+    expect(warnings[0].lineNum).toBe(3);
+  });
+
+  it("ignores bare fences that sit inside a longer tagged fence", () => {
+    const diags = buildEditorDiagnostics(
+      diagInput({ body: "````md\n```\nnested sample\n```\n````\n" }),
+    );
+    expect(diags.some((d) => d.msg.includes("missing language"))).toBe(false);
+  });
+
   it("reports empty heading sections from a single parse pass", () => {
     const diags = buildEditorDiagnostics(diagInput({ body: "## Solo\n### Child\n\nText.\n" }));
     expect(diags.some((d) => d.msg.includes("no body content"))).toBe(true);

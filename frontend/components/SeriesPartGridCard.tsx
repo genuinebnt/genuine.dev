@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import type { SeriesPart } from "../lib/series";
 
 /** Grid-mode counterpart to the series-detail list row — one card per part. */
@@ -17,6 +18,7 @@ export function SeriesPartGridCard({
   return (
     <div
       className="feat-card"
+      style={{ "--item-acc": color } as CSSProperties}
       onClick={() => router.push(href)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -28,9 +30,9 @@ export function SeriesPartGridCard({
       tabIndex={0}
       aria-label={`Open part ${part.part}: ${part.title}`}
     >
-      <div className="fc-bar" style={{ background: color }} />
       <div className="fc-body">
         <div className="fc-toprow">
+          <span className="fc-dot" style={{ background: color }} aria-hidden />
           <span className="fc-tag" style={{ color }}>
             Part {part.part}
           </span>

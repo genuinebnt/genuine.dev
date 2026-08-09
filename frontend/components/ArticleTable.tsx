@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PostItem } from "../lib/api";
+import { docBreadcrumb } from "../lib/breadcrumb";
 import { deriveTopic, topicColor, topicCssClass } from "../lib/topic";
 import { postSeries } from "../lib/metadata";
 import { seriesSlug } from "../lib/series";
@@ -88,6 +89,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
                   <tr
                     key={p.slug}
                     className="public-table-row"
+                      style={{ "--item-acc": color } as CSSProperties}
                     onClick={() => router.push(`/blog/${p.slug}`)}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
@@ -125,7 +127,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
                             </Link>
                           )}
                         </div>
-                        <div className="pt-slug">{p.slug}</div>
+                        <div className="pt-slug">{docBreadcrumb("articles", p.slug, topic)}</div>
                         {p.summary && <div className="pt-summary">{p.summary}</div>}
                         {tags.length > 0 && (
                           <div className="pt-tags">

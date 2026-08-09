@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>genuine.dev — articles, Marginal UI/UX pass</title>
+<style>
+  :root{
+    --bg: #0f0f13;
+    --bg-raised: #16161c;
+    --bg-hover: #1b1b22;
+    --border: #26262e;
+    --border-hover: #34343f;
+    --text: #ececef;
+    --text-muted: #8c8c96;
+    --text-faint: #55555f;
+    --accent: #8b7bf0;
+    --accent-dim: rgba(139,123,240,0.14);
+    --accent-border: rgba(139,123,240,0.35);
+    --teal: #4fd1b8;
+    --teal-dim: rgba(79,209,184,0.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Inter", "Segoe UI", sans-serif;
+    padding: 56px 32px 100px;
+    display:flex; flex-direction:column; align-items:center;
+    gap: 56px;
+  }
+  .wrap{ width:100%; max-width:1120px; }
+  .section-label{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color: var(--text-faint);
+    margin-bottom: 14px;
+  }
+
+  /* ---------- header / stats ---------- */
+  .eyebrow{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    color: var(--text-faint);
+  }
+  h1{ font-size:30px; font-weight:700; margin-top:4px; }
+
+  /* wide, quiet search — the header's main act now */
+  .search-wide{
+    margin-top: 26px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:16px 18px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background: var(--bg-raised);
+    transition: border-color .15s ease;
+  }
+  .search-wide:focus-within, .search-wide.active{
+    border-color: var(--accent-border);
+  }
+  .search-wide svg{ width:17px; height:17px; color: var(--text-faint); flex-shrink:0; }
+  .search-wide input{
+    all:unset;
+    flex:1;
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:14.5px;
+    color: var(--text);
+  }
+  .search-wide input::placeholder{ color: var(--text-faint); }
+  .search-wide .kbd{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px;
+    color: var(--text-faint);
+    border:1px solid var(--border);
+    border-radius:5px;
+    padding:2px 6px;
+    flex-shrink:0;
+  }
+
+  /* filter tabs directly under the search box, Marginal-style */
+  .filter-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .filter{
+    font-size:12.5px;
+    padding:6px 13px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    color: var(--text-muted);
+    background: transparent;
+  }
+  .filter.selected{
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+    font-weight:600;
+  }
+
+  /* results / sort meta line */
+  .meta-row{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .meta-row .count{
+    font-size:12.5px; color: var(--text-faint);
+    font-family:"SF Mono","JetBrains Mono",monospace;
+  }
+  .sort-row{ display:flex; gap:6px; }
+  .sort{
+    font-size:12px;
+    padding:5px 11px;
+    border-radius:7px;
+    border:1px solid var(--border);
+    color: var(--text-faint);
+  }
+  .sort.selected{ color: var(--accent); border-color: var(--accent-border); background: var(--accent-dim); }
+
+  /* ---------- grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .card{
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    background: var(--bg-raised);
+    display:flex; flex-direction:column; gap:10px;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .card:hover{
+    border-color: var(--border-hover);
+    background: var(--bg-hover);
+  }
+  .card .topline{ display:flex; align-items:center; gap:8px; }
+  .dot{ width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .topic{ font-size:11.5px; color: var(--text-muted); font-weight:600; }
+  .badge{
+    margin-left:auto;
+    font-size:10.5px;
+    padding: 3px 8px;
+    border-radius:999px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    font-family:"SF Mono","JetBrains Mono",monospace;
+  }
+  .badge.new{ background: var(--teal-dim); color: var(--teal); border-color: rgba(79,209,184,0.35); }
+
+  .card .path{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px;
+    color: var(--text-faint);
+  }
+  .card h3{ font-size:16.5px; line-height:1.35; font-weight:700; }
+  .card p{ font-size:13px; line-height:1.55; color: var(--text-muted); }
+
+  .card .tags{ display:flex; gap:6px; flex-wrap:wrap; margin-top:2px; }
+  .tag{
+    font-size:11px;
+    padding:3px 9px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    color: var(--text-faint);
+  }
+  .card .meta{
+    margin-top:auto;
+    padding-top:10px;
+    border-top:1px solid var(--border);
+    display:flex; justify-content:space-between;
+    font-size:11.5px; color: var(--text-faint);
+    font-family:"SF Mono","JetBrains Mono",monospace;
+  }
+
+  /* ---------- list ---------- */
+  .list{ margin-top: 20px; }
+  .list-head{
+    display:grid; grid-template-columns: 1fr 140px 100px 70px;
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+    color: var(--text-faint);
+    padding: 0 4px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .row{
+    display:grid; grid-template-columns: 1fr 140px 100px 70px;
+    align-items:center;
+    padding: 18px 4px;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s ease;
+  }
+  .row:hover{ background: var(--bg-hover); }
+  .row .title-col h3{ font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .row .path{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; color: var(--text-faint);
+    margin: 3px 0 5px;
+  }
+  .row p{ font-size:13px; color: var(--text-muted); line-height:1.5; }
+  .row .topic{ font-size:12.5px; }
+  .row .date, .row .read{ font-size:12px; color: var(--text-faint); font-family:"SF Mono","JetBrains Mono",monospace; }
+
+  .rust{ color:#e0a35c; } .rust-dot{ background:#e0a35c; }
+  .compilers{ color:#d6c15c; } .compilers-dot{ background:#d6c15c; }
+  .security{ color:#5cd6a8; } .security-dot{ background:#5cd6a8; }
+  .distributed{ color:#6fa8f5; } .distributed-dot{ background:#6fa8f5; }  /* ---------- searching state: results + link graph sidebar ---------- */
+  .search-state{ display:grid; grid-template-columns: 1fr 300px; gap: 28px; align-items:start; }
+  .results-col .result{
+    padding: 18px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .results-col .result:first-child{ padding-top:0; }
+  .result h3{ font-size:15.5px; font-weight:700; }
+  .result .path{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; color: var(--text-faint);
+    margin: 4px 0 6px;
+  }
+  .result p{ font-size:13px; color: var(--text-muted); line-height:1.55; }
+  .hl{
+    background: var(--accent-dim);
+    color: var(--accent);
+    padding: 0 3px;
+    border-radius: 4px;
+  }
+  .result .rtags{ margin-top:8px; display:flex; gap:6px; }
+
+  .graph-card{
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px;
+    background: var(--bg-raised);
+    position: sticky;
+    top: 20px;
+  }
+  .graph-card .gc-label{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+    color: var(--text-faint);
+    margin-bottom: 14px;
+  }
+  .graph-svg{ width:100%; height:120px; display:block; margin-bottom:16px; }
+  .related-item{
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+  }
+  .related-item:first-of-type{ border-top:none; padding-top:0; }
+  .related-item .rt{ font-size:13px; font-weight:600; color: var(--text); line-height:1.4; }
+  .related-item .rw{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:10.5px; color: var(--text-faint);
+    margin-top:3px;
+  }
+  .graph-link{
+    display:block;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--accent);
+    font-weight:600;
+  }
+
+  /* ---------- selected projects ---------- */
+  .projects-card{
+    border:1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+    background: var(--bg-raised);
+  }
+  .project-row{
+    padding: 22px 22px;
+    border-bottom: 1px solid var(--border);
+    display:flex;
+    align-items:flex-start;
+    gap: 14px;
+    transition: background .15s ease;
+  }
+  .project-row:last-child{ border-bottom:none; }
+  .project-row:hover{ background: var(--bg-hover); }
+  .project-row:hover .case-link{ color: var(--accent); }
+
+  .project-row .pdot{
+    width:6px; height:6px; border-radius:50%;
+    margin-top:8px;
+    flex-shrink:0;
+  }
+  .project-main{ flex:1; min-width:0; }
+  .project-main h3{ font-size:15.5px; font-weight:700; font-family:"SF Mono","JetBrains Mono",monospace; }
+  .project-main p{ font-size:13.5px; color: var(--text-muted); margin-top:6px; line-height:1.55; }
+  .project-main .tags{ margin-top:12px; }
+
+  .case-link{
+    font-size:12.5px;
+    color: var(--text-faint);
+    white-space:nowrap;
+    flex-shrink:0;
+    padding-top: 2px;
+    transition: color .15s ease;
+  }
+
+  .edit-btn{
+    margin-top:18px;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    border:1px solid var(--border);
+    color: var(--text-muted);
+    font-size:13px;
+    padding:8px 16px;
+    border-radius:999px;
+    background:transparent;
+  }
+  .edit-btn:hover{ border-color: var(--accent-border); color: var(--accent); }
+  .edit-btn svg{ width:13px; height:13px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="section-label">before → after · stat squares cut, search made the header's main act</div>
+  <span class="eyebrow">Articles</span>
+  <h1>All posts</h1>
+
+  <div class="search-wide active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input placeholder="search posts, tags, code…" />
+    <span class="kbd">⌘K</span>
+  </div>
+
+  <div class="filter-row">
+    <div class="filter selected">all <span style="opacity:.6">29</span></div>
+    <div class="filter">rust <span style="opacity:.6">15</span></div>
+    <div class="filter">compilers <span style="opacity:.6">8</span></div>
+    <div class="filter">parsing <span style="opacity:.6">8</span></div>
+    <div class="filter">concurrency <span style="opacity:.6">4</span></div>
+    <div class="filter">security <span style="opacity:.6">4</span></div>
+    <div class="filter">distributed <span style="opacity:.6">4</span></div>
+    <div class="filter">+13 more</div>
+  </div>
+
+  <div class="meta-row">
+    <span class="count">29 posts</span>
+    <div class="sort-row">
+      <div class="sort selected">newest</div>
+      <div class="sort">oldest</div>
+      <div class="sort">quickest read</div>
+      <div class="sort">longest read</div>
+      <div class="sort">A–Z</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="section-label">grid</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="topline">
+        <span class="dot rust-dot"></span>
+        <span class="topic rust">rust</span>
+        <span class="badge new">new</span>
+      </div>
+      <div class="path">articles / rust / lru-cache-arena</div>
+      <h3>An LRU cache is easy; the data structure Rust won't let you write isn't</h3>
+      <p>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</p>
+      <div class="tags">
+        <span class="tag">rust</span><span class="tag">data-structures</span><span class="tag">caching</span>
+      </div>
+      <div class="meta"><span>Jul 2026</span><span>24 min</span></div>
+    </div>
+
+    <div class="card">
+      <div class="topline">
+        <span class="dot rust-dot"></span>
+        <span class="topic rust">rust</span>
+        <span class="badge">part 4/4</span>
+      </div>
+      <div class="path">articles / rust / lock-free-wait-free</div>
+      <h3>Lock Free != Wait Free</h3>
+      <p>Lock-free isn't enough: closing the starvation gap.</p>
+      <div class="tags">
+        <span class="tag">performance</span><span class="tag">concurrency</span>
+      </div>
+      <div class="meta"><span>Jul 2026</span><span>6 min</span></div>
+    </div>
+
+    <div class="card">
+      <div class="topline">
+        <span class="dot compilers-dot"></span>
+        <span class="topic compilers">compilers</span>
+        <span class="badge">part 8/8</span>
+      </div>
+      <div class="path">articles / compilers / crafting-a-parser</div>
+      <h3>Crafting a parser, part 8: testing, snapshots, and fuzzing</h3>
+      <p>Snapshot the tree, round-trip for fidelity, and fuzz to enforce the never-panic contract.</p>
+      <div class="tags">
+        <span class="tag">compilers</span><span class="tag">parsing</span><span class="tag">rust</span>
+      </div>
+      <div class="meta"><span>Jul 2026</span><span>3 min</span></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="section-label">list</div>
+  <div class="list">
+    <div class="list-head"><span>title</span><span>topic</span><span>date</span><span>read</span></div>
+
+    <div class="row">
+      <div class="title-col">
+        <h3>An LRU cache is easy; the data structure Rust won't let you write isn't <span class="badge new">new</span></h3>
+        <div class="path">articles / rust / lru-cache-arena</div>
+        <p>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</p>
+      </div>
+      <span class="topic rust">rust</span>
+      <span class="date">Jul 2026</span>
+      <span class="read">24 min</span>
+    </div>
+
+    <div class="row">
+      <div class="title-col">
+        <h3>Showing real terminal output in a post, not paraphrasing it</h3>
+        <div class="path">articles / rust / real-terminal-output</div>
+        <p>A new fence type renders actual captured rustc/cargo output — colored by severity, through the reader's own theme, not a screenshot.</p>
+      </div>
+      <span class="topic rust">rust</span>
+      <span class="date">Jul 2026</span>
+      <span class="read">2 min</span>
+    </div>
+
+    <div class="row">
+      <div class="title-col">
+        <h3>Heap overflow in a toy allocator</h3>
+        <div class="path">articles / security / ctf-heap-overflow</div>
+        <p>A demo CTF write-up.</p>
+      </div>
+      <span class="topic security">security</span>
+      <span class="date">Jul 2026</span>
+      <span class="read">1 min</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="section-label">searching state · appears once a query is typed</div>
+
+  <div class="search-wide active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input value="arena" />
+    <span class="kbd">⌘K</span>
+  </div>
+
+  <div class="meta-row" style="margin-top:14px; padding-top:0; border-top:none;">
+    <span class="count">4 results · matched title + tags</span>
+  </div>
+
+  <div class="search-state" style="margin-top:18px;">
+    <div class="results-col">
+
+      <div class="result">
+        <h3>An LRU cache is easy; the data structure Rust won't let you write isn't</h3>
+        <div class="path">articles / rust / lru-cache-arena</div>
+        <p>Doubly linked lists need two owners per node. What you build instead — <span class="hl">arena</span> indices, mem::replace, and the Entry borrow you can't have.</p>
+        <div class="rtags">
+          <span class="tag">rust</span><span class="tag">data-structures</span><span class="tag">caching</span>
+        </div>
+      </div>
+
+      <div class="result">
+        <h3>Reclaiming memory: hazard pointers vs epochs</h3>
+        <div class="path">articles / rust / hazard-pointers-epochs</div>
+        <p>Once the queue works, the hard part begins — freeing nodes safely without an <span class="hl">arena</span> to fall back on.</p>
+        <div class="rtags">
+          <span class="tag">rust</span><span class="tag">concurrency</span>
+        </div>
+      </div>
+
+      <div class="result">
+        <h3>Crafting a parser, part 2: grammars and recursive descent</h3>
+        <div class="path">articles / compilers / crafting-a-parser</div>
+        <p>One function per grammar rule, the call stack as the parse tree — nodes live in a bump <span class="hl">arena</span>, not individually boxed.</p>
+        <div class="rtags">
+          <span class="tag">compilers</span><span class="tag">parsing</span><span class="tag">rust</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="graph-card">
+      <div class="gc-label">Link graph</div>
+      <svg class="graph-svg" viewBox="0 0 260 120">
+        <line x1="130" y1="60" x2="60" y2="24" stroke="#34343f" stroke-width="1"/>
+        <line x1="130" y1="60" x2="200" y2="20" stroke="#34343f" stroke-width="1"/>
+        <line x1="130" y1="60" x2="40" y2="90" stroke="#34343f" stroke-width="1"/>
+        <line x1="130" y1="60" x2="210" y2="95" stroke="#34343f" stroke-width="1"/>
+        <line x1="130" y1="60" x2="130" y2="105" stroke="#34343f" stroke-width="1"/>
+        <circle cx="130" cy="60" r="7" fill="#8b7bf0"/>
+        <circle cx="60" cy="24" r="4" fill="#54545f"/>
+        <circle cx="200" cy="20" r="4" fill="#54545f"/>
+        <circle cx="40" cy="90" r="4" fill="#54545f"/>
+        <circle cx="210" cy="95" r="4" fill="#54545f"/>
+        <circle cx="130" cy="105" r="4" fill="#54545f"/>
+      </svg>
+
+      <div class="related-item">
+        <div class="rt">Reclaiming memory: hazard pointers vs epochs</div>
+        <div class="rw">shared tag · rust</div>
+      </div>
+      <div class="related-item">
+        <div class="rt">Crafting a parser, part 2</div>
+        <div class="rw">shared term · arena</div>
+      </div>
+      <div class="related-item">
+        <div class="rt">Writing a lock-free queue from scratch</div>
+        <div class="rw">same series thread</div>
+      </div>
+
+      <a class="graph-link">view full graph →</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="section-label">selected projects · one container, hairline rows, accent colors cut</div>
+
+  <div class="projects-card">
+
+    <div class="project-row">
+      <span class="pdot" style="background:#e0a35c;"></span>
+      <div class="project-main">
+        <h3>NotiQ — distributed notification platform</h3>
+        <p>Eight Rust microservices over gRPC and a Postgres-native job queue.</p>
+        <div class="tags">
+          <span class="tag">Rust</span><span class="tag">gRPC</span><span class="tag">Postgres</span><span class="tag">Redis</span><span class="tag">AWS</span><span class="tag">Terraform</span>
+        </div>
+      </div>
+      <a class="case-link">case study →</a>
+    </div>
+
+    <div class="project-row">
+      <span class="pdot" style="background:#e0a35c;"></span>
+      <div class="project-main">
+        <h3>genuine.dev — this site</h3>
+        <p>A hexagonal Rust API + Next.js CMS with a custom directive renderer, DB-backed theming, and a full owner-editable site-identity system.</p>
+        <div class="tags">
+          <span class="tag">Rust</span><span class="tag">axum</span><span class="tag">Next.js</span><span class="tag">Postgres</span><span class="tag">syntect</span><span class="tag">moka</span>
+        </div>
+      </div>
+      <a class="case-link">case study →</a>
+    </div>
+
+    <div class="project-row">
+      <span class="pdot" style="background:#e0a35c;"></span>
+      <div class="project-main">
+        <h3>Bedrock — a relational database engine</h3>
+        <p>A single-node relational database engine in Rust — buffer pool, B+ tree, executors, transactions.</p>
+        <div class="tags">
+          <span class="tag">Rust</span><span class="tag">systems</span><span class="tag">database</span>
+        </div>
+      </div>
+      <a class="case-link">case study →</a>
+    </div>
+
+  </div>
+
+  <button class="edit-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z"/></svg>
+    Edit
+  </button>
+</div>
+
+</body>
+</html>

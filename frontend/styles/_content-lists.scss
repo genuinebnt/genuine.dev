@@ -34,15 +34,11 @@
 .projects-shell { --list-gutter: 20px; }
 .list-page-top {
   flex-shrink: 0;
-  padding: 16px var(--list-gutter) 14px;
-  border-bottom: 1px solid var(--border);
-  // Blends with the panel background like the flat `/admin` content header — the
-  // border is the only separator; stat cards/chips keep their own surface fills.
+  padding: 16px var(--list-gutter) 0;
   background: transparent;
-  .stat-cards { margin-bottom: 12px; }
-  .admin-filter-row { margin-bottom: 0; }
-  .sort-row { margin-top: 12px; }
-  .searchbar { flex: 1 1 200px; max-width: 280px; min-width: 160px; }
+  // One hairline between the filters and the results, carried by `.pc-header`'s
+  // top border — a second rule here would double it.
+  .admin-filter-row { margin: 14px 0 0; }
 }
 .filter-col { border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; overflow: hidden; min-height: 0; }
 .fc-header { padding: 24px 20px 12px; border-bottom: 1px solid var(--border); }
@@ -71,9 +67,23 @@
 .fc-footer { padding: 12px 20px; border-top: 1px solid var(--border); }
 .sort-row { display: flex; align-items: center; gap: 6px; }
 .sort-label { font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--faint); }
-.sort-opts { display: flex; gap: 3px; }
-.sort-opt { font-family: var(--mono); font-size: var(--panel-rail-meta); padding: 4px 9px; border-radius: 100px; border: 1px solid var(--border); background: var(--surface2); color: var(--faint); cursor: pointer; }
-.sort-opt.sel { background: var(--section-acc-bg, var(--acc-bg)); border-color: var(--section-acc-border, var(--acc-border)); color: var(--section-acc, var(--acc)); }
+.sort-opts { display: flex; gap: 6px; flex-wrap: wrap; }
+.sort-opt {
+  font: inherit;
+  font-size: 12px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--faint);
+  cursor: pointer;
+}
+.sort-opt:hover { color: var(--text); border-color: var(--border2); }
+.sort-opt.sel {
+  background: var(--section-acc-bg, var(--acc-bg));
+  border-color: var(--section-acc-border, var(--acc-border));
+  color: var(--section-acc, var(--acc));
+}
 .post-col { display: flex; flex-direction: column; min-height: 0; height: 100%; overflow: hidden; }
 // A fixed-height inner-scroll panel (above) and a variable-count grid of cards
 // fight each other: whatever isn't filled by the grid has to go *somewhere* —
@@ -123,10 +133,19 @@
   min-height: calc(100dvh - var(--nav-h));
   overflow: visible;
 }
-.pc-header { display: flex; align-items: center; gap: 8px; padding: 9px var(--list-gutter, 16px); border-bottom: 1px solid var(--border); background: transparent; }
+.pc-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 22px var(--list-gutter, 16px) 0;
+  padding: 16px 0 12px;
+  border-top: 1px solid var(--border);
+  background: transparent;
+}
 // Public list tables — same `post-table` as admin (no checkbox column).
 .table-scroll--flush { margin-top: 0; }
-.post-table--public {
+.post-table.post-table--public {
   // Fixed layout with balanced column widths so the title can't swallow the row and
   // the meta columns spread evenly across the right instead of bunching at the edge.
   table-layout: fixed;
@@ -134,7 +153,36 @@
   td.col-meta--end,
   th:last-child { text-align: right; }
   tr.public-table-row { cursor: pointer; }
-  tr.public-table-row:hover .pt-title { color: var(--section-acc, var(--acc)); }
+  tr.public-table-row:hover td { background: var(--surface2); }
+  // The item's own topic colour, not the section's — on a mixed index the row
+  // you're pointing at should say what *it* is about.
+  tr.public-table-row:hover .pt-title { color: var(--item-acc, var(--section-acc, var(--acc))); }
+
+  th {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--faint);
+    padding: 0 4px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  td { padding: 18px 4px; border-bottom: 1px solid var(--border); }
+
+  // No accent bars: the topic column carries the colour on these tables, so a
+  // second colour channel on the left edge would say the same thing twice.
+  .pt-cell--bars .content-bars { display: none; }
+  // `td.pt-cell` stays at zero padding (it's the positioning context for the
+  // bars), so the row's breathing room has to live on the inner block.
+  td.pt-cell { padding: 0; }
+  td.pt-cell .pt-cell-inner { padding: 18px 4px; }
+
+  .pt-title { font-size: 15px; font-weight: 700; }
+  .pt-slug { font-size: 11px; margin: 3px 0 5px; }
+  .pt-summary { font-size: 13px; line-height: 1.5; margin-bottom: 0; }
+  .pt-tags { margin-top: 8px; }
+  .admin-topic { font-family: var(--sans); font-size: 12.5px; font-weight: 600; }
+  .admin-date { font-size: 12px; }
   tr.year-row td {
     padding: 0;
     background: transparent;
@@ -151,16 +199,20 @@
   // Per-variant column proportions (3 meta columns + title). Title stays the widest
   // readable column; the rest divide the remaining width evenly.
   &.post-table--articles {
-    .col-title { width: 52%; }
-    .col-meta { width: 16%; }
+    .col-title { width: auto; }
+    .col-meta { width: 140px; }
+    .col-meta + .col-meta { width: 100px; }
+    .col-meta + .col-meta + .col-meta { width: 70px; }
   }
   &.post-table--projects {
-    .col-title { width: 46%; }
-    .col-meta { width: 18%; }
+    .col-title { width: auto; }
+    .col-meta { width: 140px; }
   }
   &.post-table--series {
-    .col-title { width: 52%; }
-    .col-meta { width: 16%; }
+    .col-title { width: auto; }
+    .col-meta { width: 140px; }
+    .col-meta + .col-meta { width: 100px; }
+    .col-meta + .col-meta + .col-meta { width: 70px; }
   }
   // SeriesPartsList has only 1 meta column, not 3, so it needs its own
   // width variant rather than sharing `--series`'s proportions.
@@ -195,8 +247,8 @@
 // Title shrinks but doesn't grow, so the `new` badge sits right after the title text
 // instead of being pushed to the far edge of the (now fixed-width) title column.
 .pt-title-row .pt-title { margin-bottom: 0; flex: 0 1 auto; min-width: 0; }
-.pt-summary { font-size: 12px; color: var(--muted); line-height: 1.55; margin-bottom: 4px; }
-.pc-count { font-family: var(--mono); font-size: 11px; color: var(--muted); }
+.pt-summary { font-size: 13px; color: var(--muted); line-height: 1.55; margin-bottom: 4px; }
+.pc-count { font-family: var(--mono); font-size: 12.5px; color: var(--faint); }
 .pc-count span { color: var(--text); font-weight: 500; }
 .pc-sp { flex: 1; }
 // A segmented control, not two independent buttons: the shared container
@@ -306,9 +358,29 @@ a.wri-post-row { display: flex; }
 .wpr-meta { display: flex; gap: 10px; align-items: center; }
 .wpr-read { font-family: var(--mono); font-size: 10px; color: var(--faint); align-self: start; padding-top: 2px; }
 .wpr-views { font-family: var(--mono); font-size: 10px; color: var(--faint); }
-.new-badge { font-family: var(--mono); font-size: 9px; padding: 1px 6px; border-radius: 100px; background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); white-space: nowrap; }
+.new-badge {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 35%, transparent);
+  color: var(--green);
+  white-space: nowrap;
+}
 // Series membership pill on article rows — links to the series page.
-.series-pill { font-family: var(--mono); font-size: 9px; padding: 1px 7px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border2); color: var(--muted); white-space: nowrap; text-decoration: none; transition: color 0.12s, border-color 0.12s; }
+.series-pill {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--acc-bg);
+  border: 1px solid var(--acc-border);
+  color: var(--acc);
+  white-space: nowrap;
+  text-decoration: none;
+  transition: color 0.12s, border-color 0.12s;
+}
 .series-pill:hover { color: var(--acc); border-color: var(--acc-border); }
 
 // ── post detail — TOC rail + article fills remaining panel width (mockup) ─────
@@ -427,3 +499,110 @@ a.wri-post-row { display: flex; }
 .pc-links a { color: var(--faint); text-decoration: none; }
 .pc-links a:hover { color: var(--acc); }
 
+
+// ── index-page search (docs/mockups source: the Marginal UI/UX pass) ──────────
+// The header's main act, where a row of stat squares used to sit.
+.wide-search {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 26px;
+  padding: 16px 18px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s var(--ease-out);
+}
+.wide-search:focus-within,
+.wide-search.is-active { border-color: var(--section-acc-border, var(--acc-border)); }
+.wide-search svg { width: 17px; height: 17px; color: var(--faint); flex-shrink: 0; }
+.wide-search input {
+  all: unset;
+  flex: 1;
+  min-width: 0;
+  font-family: var(--mono);
+  font-size: 14.5px;
+  color: var(--text);
+}
+.wide-search input::placeholder { color: var(--faint); }
+.wide-search input::-webkit-search-cancel-button { display: none; }
+.wide-search-kbd {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 6px;
+  flex-shrink: 0;
+}
+.wide-search-clear {
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--faint);
+  background: none;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  padding: 2px 6px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.wide-search-clear:hover { color: var(--text); border-color: var(--border2); }
+
+// ── searching state: results beside the matched document's neighbourhood ─────
+.search-state {
+  display: grid;
+  grid-template-columns: 1fr 300px;
+  gap: 28px;
+  align-items: start;
+}
+.graph-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px;
+  background: var(--surface);
+  position: sticky;
+  top: 20px;
+}
+.gc-label {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 14px;
+}
+.gc-focus {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  line-height: 1.4;
+  margin: -8px 0 12px;
+}
+.gc-svg { width: 100%; height: 120px; display: block; margin-bottom: 16px; }
+.gc-item {
+  display: block;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  text-decoration: none;
+  color: inherit;
+}
+.gc-item:first-of-type { border-top: none; padding-top: 0; }
+.gc-item:hover .gc-title { color: var(--section-acc, var(--acc)); }
+.gc-title { font-size: 13px; font-weight: 600; color: var(--text); line-height: 1.4; transition: color 0.12s; }
+.gc-why { font-family: var(--mono); font-size: 10.5px; color: var(--faint); margin-top: 3px; }
+.gc-link {
+  display: block;
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--section-acc, var(--acc));
+  text-decoration: none;
+}
+.gc-empty { font-family: var(--mono); font-size: 11px; color: var(--faint); line-height: 1.6; }
+
+@media (max-width: 900px) {
+  .search-state { grid-template-columns: 1fr; }
+  .graph-card { position: static; }
+}

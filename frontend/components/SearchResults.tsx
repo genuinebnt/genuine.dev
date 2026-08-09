@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { SearchItem } from "../lib/api";
 import { parseSnippet } from "../lib/searchSnippet";
 import { deriveTopic, topicColor } from "../lib/topic";
@@ -12,7 +13,18 @@ import { deriveTopic, topicColor } from "../lib/topic";
  * halves are deliberate: the excerpt and the location come from the search
  * mockup this was modelled on, the topic bar and the density are ours.
  */
-export function SearchResults({ hits, query }: { hits: SearchItem[]; query: string }) {
+export function SearchResults({
+  hits,
+  query,
+  focusedSlug,
+  onFocusHit,
+}: {
+  hits: SearchItem[];
+  query: string;
+  /** The hit the link-graph panel is currently centred on, if one is shown. */
+  focusedSlug?: string | null;
+  onFocusHit?: (slug: string) => void;
+}) {
   if (hits.length === 0) {
     return (
       <p className="sr-empty muted">
@@ -29,7 +41,16 @@ export function SearchResults({ hits, query }: { hits: SearchItem[]; query: stri
           // A real anchor, so cmd-click, middle-click, "open in new tab" and
           // "copy link address" all work — none of which a click-handler row
           // gives you.
-          <Link key={hit.slug} href={hit.href} className="sr-hit">
+          <Link
+            key={hit.slug}
+            href={hit.href}
+            className={`sr-hit${focusedSlug === hit.slug ? " is-focused" : ""}`}
+            style={{ "--item-acc": topicColor(topic || undefined) } as CSSProperties}
+            // Pointer *or* keyboard: the graph beside the list should follow
+            // whichever result you're reading, however you got to it.
+            onMouseEnter={() => onFocusHit?.(hit.slug)}
+            onFocus={() => onFocusHit?.(hit.slug)}
+          >
             <span className="sr-bar" style={{ background: topicColor(topic || undefined) }} />
             <span className="sr-body">
               <span className="sr-top">

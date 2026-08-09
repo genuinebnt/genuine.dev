@@ -1,8 +1,10 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import type { Series } from "../lib/series";
 import { topicColor } from "../lib/topic";
+import { docBreadcrumb } from "../lib/breadcrumb";
 
 /** Grid-mode counterpart to `SeriesList`'s row. A full ordered part list
  *  doesn't fit a card, so this shows a part-count badge and a first/last-part
@@ -17,6 +19,7 @@ export function SeriesGridCard({ series }: { series: Series }) {
   return (
     <div
       className="feat-card"
+      style={{ "--item-acc": color } as CSSProperties}
       onClick={() => router.push(href)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -28,9 +31,9 @@ export function SeriesGridCard({ series }: { series: Series }) {
       tabIndex={0}
       aria-label={`Open ${series.name} series`}
     >
-      <div className="fc-bar" style={{ background: color }} />
       <div className="fc-body">
         <div className="fc-toprow">
+          <span className="fc-dot" style={{ background: color }} aria-hidden />
           {series.topic && (
             <span className="fc-tag" style={{ color }}>
               {series.topic}
@@ -40,6 +43,7 @@ export function SeriesGridCard({ series }: { series: Series }) {
             {series.parts.length} {series.parts.length === 1 ? "part" : "parts"}
           </span>
         </div>
+        <div className="fc-path">{docBreadcrumb("series", series.slug, series.topic)}</div>
         <div className="fc-title">{series.name}</div>
         {first?.summary && <div className="fc-summary">{first.summary}</div>}
         {first && (

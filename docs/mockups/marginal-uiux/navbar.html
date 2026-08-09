@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>genuine.dev — navbar, Marginal-styled</title>
+<style>
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{
+    font-family: -apple-system, "Inter", "Segoe UI", sans-serif;
+  }
+  body{
+    background: #0c0c0e;
+    padding: 64px 24px;
+    min-height: 100vh;
+    display:flex; flex-direction:column; align-items:center; gap:16px;
+  }
+  .label{
+    color:#5c5c62; font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    font-family: "SF Mono", "JetBrains Mono", monospace; align-self:flex-start;
+    max-width:1160px; width:100%;
+  }
+  .hint{
+    color:#5c5c62; font-size:12px;
+    max-width:1160px; width:100%;
+    margin-top:6px;
+  }
+
+  /* ---- navbar, theme driven entirely by CSS vars set on .navbar ---- */
+  .navbar{
+    --bg: #131316;
+    --bg-raised: #1c1c20;
+    --border: #28282d;
+    --text: #e9e9ec;
+    --text-muted: #8c8c93;
+    --text-faint: #57575d;
+    --accent-a: #8b7bf0;
+    --accent-b: #4f9dff;
+    --pill: #202024;
+    --pill-hover: #262629;
+    --green: #4ade80;
+
+    width:100%;
+    max-width:1160px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 0 18px;
+    height: 56px;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap: 20px;
+    font-size: 13.5px;
+    color: var(--text);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.02) inset, 0 12px 40px rgba(0,0,0,0.35);
+    transition: background .2s ease, border-color .2s ease;
+  }
+  .navbar[data-theme="light"]{
+    --bg: #f7f4ee;
+    --bg-raised: #ffffff;
+    --border: #e7e2d6;
+    --text: #17171a;
+    --text-muted: #6b6b6b;
+    --text-faint: #948f80;
+    --pill: #efece3;
+    --pill-hover: #e7e2d6;
+    box-shadow: 0 1px 0 rgba(255,255,255,0.6) inset, 0 12px 32px rgba(0,0,0,0.10);
+  }
+
+  /* Left cluster */
+  .left{ display:flex; align-items:center; gap: 26px; min-width:0; }
+  .logo-text{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:14px; font-weight:700; color:var(--text);
+    letter-spacing:-0.01em;
+    flex-shrink:0;
+  }
+  .logo-text .cursor{ color: var(--accent-a); }
+
+  nav.primary{ display:flex; align-items:center; gap:20px; min-width:0; }
+  nav.primary a{
+    color: var(--text-muted);
+    text-decoration:none;
+    font-size:13.5px;
+    padding: 4px 0;
+    white-space:nowrap;
+  }
+  nav.primary a:hover{ color: var(--text); }
+  nav.primary a.active{
+    color: var(--text);
+    border-bottom: 1.5px solid var(--text);
+  }
+  nav.primary a.pill-admin{
+    color: var(--accent-a);
+    background: rgba(139,123,240,0.12);
+    border: 1px solid rgba(139,123,240,0.30);
+    padding: 5px 10px;
+    border-radius: 7px;
+    font-size:12.5px;
+  }
+
+  /* Right cluster */
+  .right{ display:flex; align-items:center; gap:12px; flex-shrink:0; }
+
+  /* Date/time — stacked two lines, right aligned, like the original */
+  .status{
+    display:flex; flex-direction:column; align-items:flex-start; gap:2px;
+    white-space:nowrap;
+  }
+  .status .time-row{
+    display:flex; align-items:center; gap:6px;
+    color: var(--text);
+    font-size:13px;
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-weight:600;
+  }
+  .status .time-row .dot{
+    width:5px; height:5px; border-radius:50%;
+    background: var(--green);
+    box-shadow: 0 0 0 3px rgba(74,222,128,0.15);
+  }
+  .status .date-row{
+    color: var(--text-faint);
+    font-size:11px;
+    font-family:"SF Mono","JetBrains Mono",monospace;
+  }
+
+  .divider{ width:1px; height:20px; background: var(--border); flex-shrink:0; }
+
+  /* Accent picker — collapsed button, flyout opens to the LEFT */
+  .accent-picker{ position:relative; flex-shrink:0; }
+  .accent-trigger{
+    width:28px; height:28px; border-radius:7px;
+    display:flex; align-items:center; justify-content:center;
+    background: transparent;
+    border: 1px solid transparent;
+    cursor:pointer;
+  }
+  .accent-trigger:hover{ background: var(--pill-hover); }
+  .accent-trigger .preview{
+    width:16px; height:16px; border-radius:50%;
+    background: conic-gradient(#4ade80, #6fa8f5, #d97757, #a78bfa, #4ade80);
+    box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px rgba(217,119,87,0.75);
+  }
+  .accent-panel{
+    position:absolute;
+    top:50%;
+    right: calc(100% + 10px);
+    transform: translateY(-50%) translateX(6px);
+    background: var(--bg-raised);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    display:flex;
+    align-items:center;
+    gap:10px;
+    white-space:nowrap;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+    opacity:0;
+    pointer-events:none;
+    transition: opacity .14s ease, transform .14s ease;
+    z-index: 30;
+  }
+  .accent-panel.open{
+    opacity:1;
+    transform: translateY(-50%) translateX(0);
+    pointer-events:auto;
+  }
+  .accent-row{ display:flex; align-items:center; gap:7px; }
+  .swatch{
+    width:15px; height:15px; border-radius:50%;
+    cursor:pointer;
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.25) inset;
+    flex-shrink:0;
+  }
+  .swatch.selected{
+    box-shadow: 0 0 0 2px var(--bg-raised), 0 0 0 3.5px currentColor;
+  }
+
+  .icon-btn{
+    width:28px; height:28px; border-radius:7px;
+    display:flex; align-items:center; justify-content:center;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    cursor:pointer;
+    position:relative;
+    flex-shrink:0;
+  }
+  .icon-btn:hover{ background: var(--pill-hover); color: var(--text); }
+
+  /* Theme toggle — half-filled circle, same glyph as Marginal's */
+  .theme-toggle{
+    width:15px; height:15px; border-radius:50%;
+    background: linear-gradient(90deg, var(--text-muted) 50%, transparent 50%);
+    border: 1.4px solid var(--text-muted);
+    box-sizing: border-box;
+    flex-shrink:0;
+  }
+
+  .notif-dot{
+    position:absolute;
+    top:5px; right:5px;
+    width:6px; height:6px;
+    border-radius:50%;
+    background: var(--accent-b);
+    box-shadow: 0 0 0 2px var(--bg);
+  }
+
+  a.textlink{
+    color: var(--text-muted);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--border);
+    font-size: 13px;
+    white-space:nowrap;
+  }
+  a.textlink:hover{ color: var(--text); }
+
+  .search-pill{
+    display:flex; align-items:center; gap:8px;
+    background: var(--pill);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 6px 10px;
+    color: var(--text-faint);
+    font-size: 12.5px;
+    white-space:nowrap;
+    cursor:pointer;
+  }
+  .search-pill:hover{ background: var(--pill-hover); }
+  .search-pill kbd{
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 1px 5px;
+    font-size: 10.5px;
+    color: var(--text-faint);
+    font-family: "SF Mono", monospace;
+  }
+
+  /* Admin CTA — inverts against the theme, same role as Marginal's "Share" */
+  .cta{
+    background: var(--text);
+    color: var(--bg);
+    border: none;
+    border-radius: 8px;
+    padding: 7px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor:pointer;
+    white-space:nowrap;
+    flex-shrink:0;
+  }
+  .cta:hover{ opacity: 0.88; }
+
+  svg{ width:15px; height:15px; }
+
+  @media (max-width: 760px){
+    .status{ display:none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="label">genuine.dev — navbar</div>
+
+<div class="navbar" id="afterNavbar">
+  <div class="left">
+    <span class="logo-text">genuine.dev<span class="cursor">_</span></span>
+    <nav class="primary">
+      <a>Articles</a>
+      <a>Series</a>
+      <a>Projects</a>
+      <a>Wiki</a>
+      <a class="active">Graph</a>
+      <a>Discover</a>
+      <a>About</a>
+    </nav>
+  </div>
+
+  <div class="right">
+    <div class="status">
+      <div class="time-row"><span class="dot"></span>01:03:57</div>
+      <div class="date-row">Mon 10 Aug · Calcutta</div>
+    </div>
+
+    <div class="divider"></div>
+
+    <div class="accent-picker">
+      <button class="accent-trigger" title="Accent color" onclick="document.getElementById('accentPanel').classList.toggle('open')">
+        <span class="preview"></span>
+      </button>
+      <div class="accent-panel" id="accentPanel">
+        <div class="accent-row">
+          <div class="swatch" style="background:#4ade80;"></div>
+          <div class="swatch" style="background:#7dd3c8;"></div>
+          <div class="swatch" style="background:#e0b95c;"></div>
+          <div class="swatch selected" style="background:#e2a3a3; color:#e2a3a3;"></div>
+          <div class="swatch" style="background:#c4a8f0;"></div>
+          <div class="swatch" style="background:#6fa8f5;"></div>
+          <div class="swatch" style="background:#d4b565;"></div>
+        </div>
+        <div class="divider"></div>
+        <div class="accent-row">
+          <div class="swatch" style="background:#4ade80;"></div>
+          <div class="swatch" style="background:#e0764a;"></div>
+          <div class="swatch" style="background:#6fa8f5;"></div>
+          <div class="swatch" style="background:#a78bfa;"></div>
+          <div class="swatch" style="background:#e05a5a;"></div>
+          <div class="swatch" style="background:#e0a53f;"></div>
+          <div class="swatch selected" style="background:#d97757; color:#d97757;"></div>
+        </div>
+      </div>
+    </div>
+
+    <button class="icon-btn" title="Notifications">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>
+      <span class="notif-dot"></span>
+    </button>
+
+    <button class="icon-btn" title="Toggle theme" onclick="
+      var nb = document.getElementById('afterNavbar');
+      var isLight = nb.getAttribute('data-theme') === 'light';
+      nb.setAttribute('data-theme', isLight ? 'dark' : 'light');
+      document.getElementById('modeLabel').textContent = isLight ? 'dark' : 'light';
+    ">
+      <div class="theme-toggle"></div>
+    </button>
+
+    <a class="textlink">25:00</a>
+
+    <div class="search-pill">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      Search
+      <kbd>⌘K</kbd>
+    </div>
+
+    <button class="cta">Admin</button>
+  </div>
+</div>
+
+<div class="hint">Click the half-circle icon to toggle <span id="modeLabel">light</span> mode. Click the color-wheel icon to open the accent picker — it opens to the left.</div>
+
+<script>
+  document.addEventListener('click', function(e){
+    var panel = document.getElementById('accentPanel');
+    var trigger = document.querySelector('.accent-trigger');
+    if(panel && !panel.contains(e.target) && e.target !== trigger && !trigger.contains(e.target)){
+      panel.classList.remove('open');
+    }
+  });
+</script>
+
+</body>
+</html>

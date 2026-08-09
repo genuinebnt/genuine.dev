@@ -1,11 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { PostItem } from "../lib/api";
 import { searchPosts, type SearchItem } from "../lib/api";
 import { SearchResults } from "./SearchResults";
+import { LinkGraphCard } from "./LinkGraphCard";
+import { docBreadcrumb } from "../lib/breadcrumb";
 import { deriveTopic, topicCssClass, topicColor, TOPIC_KEYS } from "../lib/topic";
 import { postSeries } from "../lib/metadata";
 import { groupSeries, seriesSlug } from "../lib/series";
@@ -20,7 +22,9 @@ import Pagination from "./ui/Pagination";
 import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
 import { PageHeader } from "./ui/PageHeader";
+import { FilterChipRow } from "./ui/FilterChipRow";
 import { TagChipRow } from "./ui/TagChipRow";
+import { WideSearch } from "./ui/WideSearch";
 import { ViewToggle } from "./ui/ViewToggle";
 import { ArticleGridCard } from "./ArticleGridCard";
 
@@ -64,6 +68,9 @@ export default function WritingIndex({ initialPosts }: Props) {
   const skipFilterReset = useRef(true);
   const [q, setQ] = useState("");
   const [searchResults, setSearchResults] = useState<SearchItem[] | null>(null);
+  // Which result the link-graph panel is centred on. Null follows the top hit,
+  // so the panel is populated the moment results land rather than on first hover.
+  const [focusedHit, setFocusedHit] = useState<string | null>(null);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("newest");
@@ -118,6 +125,7 @@ export default function WritingIndex({ initialPosts }: Props) {
 
   async function onSearch(value: string) {
     setQ(value);
+    setFocusedHit(null);
     if (!value.trim()) { setSearchResults(null); return; }
     try { setSearchResults(await searchPosts(value)); } catch { setSearchResults([]); }
   }
@@ -173,6 +181,10 @@ export default function WritingIndex({ initialPosts }: Props) {
       }
     }
   });
+
+  // The panel centres on the top hit until the reader moves to another result.
+  const graphSlug =
+    focusedHit ?? ((sorted[0] as SearchItem | undefined)?.slug ?? null);
 
   const page = parsePageParam(searchParams.get("page"));
   const pagedPosts = useMemo(
@@ -236,70 +248,34 @@ export default function WritingIndex({ initialPosts }: Props) {
       .filter((t) => !TOPIC_KEYS.includes(t as (typeof TOPIC_KEYS)[number]))
       .sort(),
   ];
-  const topicCards = [
-    { key: null as string | null, label: "all posts", count: initialPosts.length },
+  const topicFilters = [
+    { key: null as string | null, label: "all", count: initialPosts.length },
     ...orderedTopics.map((t) => ({ key: t, label: t, count: topicCounts[t] ?? 0 })),
   ];
 
   return (
     <div className="wri-shell">
       <div className="list-page-top">
-        <PageHeader
-          eyebrow="Articles"
-          title="All posts"
-          accent="var(--blue)"
-          action={
-            <div className="admin-toolbar">
-              <div className="searchbar">
-                <span style={{ color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "12px" }}>⌕</span>
-                <input
-                  placeholder="search posts…"
-                  value={q}
-                  onChange={(e) => onSearch(e.target.value)}
-                />
-              </div>
-            </div>
-          }
+        <PageHeader eyebrow="Articles" title="All posts" accent="var(--blue)" />
+
+        <WideSearch
+          value={q}
+          onChange={onSearch}
+          placeholder="search posts, tags, code…"
+          label="Search posts"
         />
 
-        <div className="stat-cards">
-          {topicCards.map((card) => (
-            <button
-              key={card.key ?? "all"}
-              type="button"
-              className={`scard clickable${activeTopic === card.key && !activeTag ? " active" : ""}`}
-              onClick={() => { setActiveTopic(card.key); setActiveTag(null); }}
-            >
-              <div className="sc-val">{card.count}</div>
-              <div className="sc-lab">{card.label}</div>
-            </button>
-          ))}
-        </div>
-
+        {/* Topic first, then tags: a post has exactly one topic and any number of
+            tags, so they filter differently and stay on separate rows. */}
+        <FilterChipRow
+          items={topicFilters}
+          active={activeTopic}
+          onToggle={(next) => {
+            setActiveTopic(next);
+            setActiveTag(null);
+          }}
+        />
         <TagChipRow tags={allTags} active={activeTag} onToggle={setActiveTag} />
-
-        <div className="sort-row">
-          <span className="sort-label">sort</span>
-          <div className="sort-opts">
-            {SORT_OPTIONS.map((opt) => (
-              <span
-                key={opt.id}
-                className={`sort-opt${sort === opt.id ? " sel" : ""}`}
-                onClick={() => setSort(opt.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSort(opt.id);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                {opt.label}
-              </span>
-            ))}
-          </div>
-        </div>
       </div>
 
       <div className={`post-col${viewMode === "grid" && !searchResults ? " post-col--grid" : ""}`}>
@@ -308,14 +284,39 @@ export default function WritingIndex({ initialPosts }: Props) {
             <span>{sorted.length}</span> {searchResults ? "results" : "posts"}
           </span>
           <span className="pc-sp" />
+          <div className="sort-opts">
+            {SORT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`sort-opt${sort === opt.id ? " sel" : ""}`}
+                aria-pressed={sort === opt.id}
+                onClick={() => setSort(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
           {/* The view toggle switches how the *index* reads; a result list has
               one shape, because the excerpt is the point of it. */}
           {!searchResults && <ViewToggle mode={viewMode} onChange={changeViewMode} />}
         </div>
 
         {searchResults ? (
+          // Results answer "what matched"; the graph card beside them answers
+          // "what is the top match near", using the same edges `/graph` draws.
           <div className="post-list">
-            <SearchResults hits={sorted as SearchItem[]} query={q} />
+            <div className="search-state">
+              <div className="results-col">
+                <SearchResults
+                  hits={sorted as SearchItem[]}
+                  query={q}
+                  focusedSlug={graphSlug}
+                  onFocusHit={setFocusedHit}
+                />
+              </div>
+              <LinkGraphCard slug={graphSlug} />
+            </div>
           </div>
         ) : viewMode === "grid" ? (
           <div className="post-list post-list--grid">
@@ -366,6 +367,7 @@ export default function WritingIndex({ initialPosts }: Props) {
                         <tr
                           key={p.slug}
                           className="public-table-row"
+                          style={{ "--item-acc": color } as CSSProperties}
                           onClick={() => router.push(`/blog/${p.slug}`)}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
@@ -411,7 +413,7 @@ export default function WritingIndex({ initialPosts }: Props) {
                                   );
                                 })()}
                               </div>
-                              <div className="pt-slug">{p.slug}</div>
+                              <div className="pt-slug">{docBreadcrumb("articles", p.slug, topic)}</div>
                               {p.summary && <div className="pt-summary">{p.summary}</div>}
                               {tags.length > 0 && (
                                 <div className="pt-tags">

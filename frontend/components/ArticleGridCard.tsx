@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { CSSProperties } from "react";
 import type { PostItem } from "../lib/api";
 import { deriveTopic, topicColor } from "../lib/topic";
+import { docBreadcrumb } from "../lib/breadcrumb";
 import { postSeries } from "../lib/metadata";
 import { seriesSlug } from "../lib/series";
 
@@ -47,6 +49,7 @@ export function ArticleGridCard({ post, seriesTotal }: { post: PostItem; seriesT
   return (
     <div
       className="feat-card"
+      style={{ "--item-acc": color } as CSSProperties}
       onClick={() => router.push(href)}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -58,9 +61,9 @@ export function ArticleGridCard({ post, seriesTotal }: { post: PostItem; seriesT
       tabIndex={0}
       aria-label={`Read ${post.title}`}
     >
-      <div className="fc-bar" style={{ background: color }} />
       <div className="fc-body">
         <div className="fc-toprow">
+          <span className="fc-dot" style={{ background: color }} aria-hidden />
           <span className="fc-tag" style={{ color }}>
             {topic || tags[0] || "post"}
           </span>
@@ -77,6 +80,7 @@ export function ArticleGridCard({ post, seriesTotal }: { post: PostItem; seriesT
             </Link>
           )}
         </div>
+        <div className="fc-path">{docBreadcrumb("articles", post.slug, topic)}</div>
         <div className="fc-title">{post.title}</div>
         {post.summary && <div className="fc-summary">{post.summary}</div>}
         {tags.length > 0 && (

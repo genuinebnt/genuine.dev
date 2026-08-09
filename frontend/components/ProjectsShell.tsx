@@ -23,6 +23,9 @@ import { ProjectGridCard } from "./ProjectGridCard";
 import Pagination from "./ui/Pagination";
 import ListTableHead from "./ui/ListTableHead";
 import { PageHeader } from "./ui/PageHeader";
+import { FilterChipRow } from "./ui/FilterChipRow";
+import { TagChipRow } from "./ui/TagChipRow";
+import { WideSearch } from "./ui/WideSearch";
 import { ViewToggle } from "./ui/ViewToggle";
 
 interface Props {
@@ -58,6 +61,7 @@ function summarizeFilters(projects: PostItem[]) {
 export default function ProjectsShell({ projects }: Props) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [q, setQ] = useState("");
   const [activeStack, setActiveStack] = useState<string | null>(null);
   const [activeStatus, setActiveStatus] = useState<string | null>(null);
   const skipFilterReset = useRef(true);
@@ -79,8 +83,15 @@ export default function ProjectsShell({ projects }: Props) {
     [projects],
   );
 
+  const query = q.trim().toLowerCase();
   const filtered = projects.filter((project) => {
     const metadata = docMetadata(project);
+    if (query) {
+      const haystack = [project.title, project.summary ?? "", ...projectTech(metadata)]
+        .join(" ")
+        .toLowerCase();
+      if (!haystack.includes(query)) return false;
+    }
     if (activeStack) {
       const tech = projectTech(metadata).map((t) => t.toLowerCase());
       if (!tech.includes(activeStack)) return false;
@@ -99,7 +110,7 @@ export default function ProjectsShell({ projects }: Props) {
       return;
     }
     writePageQuery(1);
-  }, [activeStack, activeStatus]);
+  }, [activeStack, activeStatus, q]);
 
   const page = parsePageParam(searchParams.get("page"));
 
@@ -113,60 +124,42 @@ export default function ProjectsShell({ projects }: Props) {
     writePageQuery(clamped);
   }
 
-  const statusCards = [
-    { key: null as string | null, label: "all projects", count: projects.length, valueClass: "" },
-    { key: "complete", label: "complete", count: statusCounts.complete, valueClass: "acc" },
-    { key: "wip", label: "in progress", count: statusCounts.wip, valueClass: "warn" },
+  const statusFilters = [
+    { key: null as string | null, label: "all", count: projects.length },
+    { key: "complete", label: "complete", count: statusCounts.complete },
+    { key: "wip", label: "in progress", count: statusCounts.wip },
   ];
+  const stackTags = allStacks.map((stack) => ({ tag: stack, count: stackCounts[stack] ?? 0 }));
 
   return (
     <div className="projects-shell">
       <div className="list-page-top">
         <PageHeader eyebrow="Projects" title="Things I've built" accent="var(--green)" />
 
-        <div className="stat-cards">
-          {statusCards.map((card) => (
-            <button
-              key={card.key ?? "all"}
-              type="button"
-              className={`scard clickable${
-                (card.key === null && !activeStack && !activeStatus) ||
-                activeStatus === card.key
-                  ? " active"
-                  : ""
-              }`}
-              onClick={() => {
-                setActiveStatus(card.key);
-                if (card.key !== null) setActiveStack(null);
-                else {
-                  setActiveStack(null);
-                  setActiveStatus(null);
-                }
-              }}
-            >
-              <div className={`sc-val ${card.valueClass}`.trim()}>{card.count}</div>
-              <div className="sc-lab">{card.label}</div>
-            </button>
-          ))}
-        </div>
+        <WideSearch
+          value={q}
+          onChange={setQ}
+          placeholder="search projects, stack…"
+          label="Search projects"
+        />
 
-        {allStacks.length > 0 && (
-          <div className="admin-filter-row">
-            {allStacks.map((stack) => (
-              <button
-                key={stack}
-                type="button"
-                className={`chip clickable${activeStack === stack ? " active" : ""}`}
-                onClick={() => {
-                  setActiveStack(activeStack === stack ? null : stack);
-                  if (activeStack !== stack) setActiveStatus(null);
-                }}
-              >
-                {stack}
-              </button>
-            ))}
-          </div>
-        )}
+        <FilterChipRow
+          items={statusFilters}
+          active={activeStatus}
+          onToggle={(next) => {
+            setActiveStatus(next);
+            setActiveStack(null);
+          }}
+        />
+
+        <TagChipRow
+          tags={stackTags}
+          active={activeStack}
+          onToggle={(next) => {
+            setActiveStack(next);
+            if (next) setActiveStatus(null);
+          }}
+        />
       </div>
 
       <div className={`post-col${viewMode === "grid" ? " post-col--grid" : ""}`}>

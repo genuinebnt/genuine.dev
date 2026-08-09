@@ -4,6 +4,7 @@ import ProjectStatusBadge from "./ProjectStatusBadge";
 import ContentRowBars, { type RowStatusStrip } from "./ui/ContentRowBars";
 import type { ProjectStatus } from "../lib/projects";
 import { topicColor } from "../lib/topic";
+import { docBreadcrumb } from "../lib/breadcrumb";
 
 export interface ProjectCardProps {
   href: string;
@@ -59,7 +60,7 @@ export default function ProjectCard({
         <ContentRowBars status={projectStatusStrip(status)} topicColor={accentColor} />
         <div className="pt-cell-inner">
           <div className="pt-title">{name}</div>
-          <div className="pt-slug">{slug}</div>
+          <div className="pt-slug">{docBreadcrumb("projects", slug, topic)}</div>
           {description && <div className="pt-summary">{description}</div>}
           {tech.length > 0 && (
             <div className="pt-tags">

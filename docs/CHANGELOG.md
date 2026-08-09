@@ -6,6 +6,51 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Index pages: the Marginal list/grid UI/UX pass
+
+Applied `docs/mockups/marginal-uiux/articles-list-grid.html` across every index
+(ADR-035). Source mockups are now checked in under `docs/mockups/marginal-uiux/`
+with a README recording intent and the deliberate deviations.
+
+**Headers.** Stat squares cut; a full-width search field takes their place, with
+filter chips carrying the counts underneath. Sort moved out of the header into a
+meta row beside the result count and view toggle. **/projects, /series and /wiki
+gained search** — they had none.
+
+**Cards and rows, one spec.** 12px radius, 20px padding, 10px internal gap; the
+full-width `.fc-bar` replaced by a 6px topic dot beside the topic name; a
+breadcrumb path (`articles / rust / lru-cache-arena`) where a bare slug used to
+be; bordered meta footer. List rows at 18px padding on `1fr/140/100/70`, accent
+bars dropped (the topic column already carries that colour).
+
+**Hover follows the item, not the section** — a new `--item-acc` custom property
+set per card/row/hit, so a row's hover colour is its own topic's.
+
+**Searching state** — results beside a link-graph panel built from `/api/graph`:
+centres on the top hit, follows whichever result you hover or focus, names what
+it's centred on, and gives each neighbour's reason from its edge kind. Documents
+with no edges say so.
+
+**Landing page** — selected projects became one container with hairline rows and
+a 6px accent dot, replacing three separately bordered cards.
+
+### Fixes found along the way
+
+- **Every correctly tagged code block reported "missing language."**
+  `untaggedFenceLines` matched any bare ``` line, which is how a tagged block
+  *closes*. Replaced with a fence scanner that tracks open/close state per
+  CommonMark; 4 regression tests.
+- **The publish modal could not be closed with enough warnings in it.** `.modal`
+  had no height cap and `.modal-body` didn't scroll (only the `modal-wide`
+  variant did), so a tall modal overflowed both viewport edges inside a fixed,
+  centred `.modal-bg` with no scrollable ancestor — head and footer unreachable.
+  Capped to `100dvh - 48px` with a scrolling body for all modals.
+- **Mobile table column widths silently stopped applying.** Raising the desktop
+  selectors' specificity to beat `_admin.scss` pushed them past the phone
+  overrides too; both now compound the same classes.
+
+---
+
 ## 2026-08-10 — Navbar rebuilt flat, and fully configurable from admin
 
 **One control family.** Section links, icon buttons, search and the admin entry are
