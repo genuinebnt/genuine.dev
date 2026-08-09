@@ -196,13 +196,20 @@
   min-width: 0;
 }
 
-// Panel pages: edge-to-edge below the nav (mockup `.win` content — no outer inset).
+// Panel pages: full viewport height below the nav; width is capped per route.
 .panel-fullbleed > .panel-stage {
   flex: 1 1 auto;
   min-height: 0;
   width: 100%;
   display: flex;
   flex-direction: column;
+}
+// Centred measure for every panel page except the three that need the whole
+// viewport (see `AppChrome`). `margin-inline: auto` rather than a padded wrapper,
+// so the shells inside keep owning their own gutters.
+.panel-fullbleed.panel-centered > .panel-stage {
+  max-width: var(--panel-w);
+  margin-inline: auto;
 }
 .panel-stage > :is(.wri-shell, .post-shell, .about-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .disc-page, .graph-page) {
   flex: 1 1 auto;

@@ -6,6 +6,17 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Site-wide centred measure
+
+Every page now caps its content at `--panel-w` (1120px, the mockups' `.wrap`)
+and centres it, instead of stretching edge-to-edge on wide displays. Three
+routes opt out, because width *is* their content: `/graph` (a force-directed
+canvas), `/discover` (a three-pane comparison), and the admin editor (file tree
++ document + inspector at once). `AppChrome` marks the difference with a
+`panel-centered` class; `main.shell` pages take the same measure.
+
+---
+
 ## 2026-08-10 — Index pages: the Marginal list/grid UI/UX pass
 
 Applied `docs/mockups/marginal-uiux/articles-list-grid.html` across every index

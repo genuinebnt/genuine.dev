@@ -6,9 +6,13 @@ import Footer from "./Footer";
 /**
  * Chooses page chrome by route.
  *
- * Panel pages (`panel-fullbleed`) fill the viewport below the nav edge-to-edge,
- * matching the mockup `.win` shells (fixed sidebar rails + full-width content).
- * The admin editor stays true edge-to-edge (`editor-fullbleed`).
+ * Panel pages (`panel-fullbleed`) fill the viewport height below the nav. Most of
+ * them also cap their content to a centred measure (`panel-centered`) so a reading
+ * page doesn't stretch to 2000px on a wide display.
+ *
+ * Three routes opt out and stay edge-to-edge, because width *is* the content:
+ * `/graph` is a canvas, `/discover` is a three-pane comparison, and the admin
+ * editor (`editor-fullbleed`) is a file tree + document + inspector at once.
  *
  * Auth pages centre their card with a full-height flex container, also no footer.
  *
@@ -46,6 +50,10 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     path === "/discover" ||
     path === "/graph";
 
+  // Width is the content on these: a force-directed canvas, a three-pane
+  // comparison, and the editor's tree + document + inspector.
+  const needsFullWidth = path === "/discover" || path === "/graph";
+
   const isAuth = path === "/admin/login";
 
   if (isEditor) {
@@ -58,9 +66,9 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
       // screens — see `_explore.scss`, where it drops the fixed viewport
       // height so the stacked content can scroll instead of being clipped.
       <main
-        className={`panel-fullbleed${path === "/discover" ? " disc-shell" : ""}${
-          path === "/graph" ? " graph-shell" : ""
-        }`}
+        className={`panel-fullbleed${needsFullWidth ? "" : " panel-centered"}${
+          path === "/discover" ? " disc-shell" : ""
+        }${path === "/graph" ? " graph-shell" : ""}`}
       >
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}
