@@ -6,6 +6,7 @@ export const THEME_PRESETS = [
   "nord-light", "gruvbox-light", "rose-light",
   "catppuccin", "catppuccin-light", "one", "one-light",
   "ayu", "ayu-light",
+  "marginal",
 ] as const;
 export type ThemeKey = (typeof THEME_PRESETS)[number];
 
@@ -85,6 +86,9 @@ export const THEME_FAMILIES: ThemeFamily[] = [
   { key: "catppuccin", name: "Catppuccin", dark: "catppuccin", light: "catppuccin-light" },
   { key: "one", name: "One", dark: "one", light: "one-light" },
   { key: "ayu", name: "Ayu", dark: "ayu", light: "ayu-light" },
+  // Dark-only: the mockups it comes from define one ground, and inventing a
+  // light counterpart would be a different palette wearing this one's name.
+  { key: "marginal", name: "Marginal", dark: "marginal" },
 ];
 
 /** The family that owns a variant key (or a custom slug), for reverse lookup. */
@@ -188,6 +192,7 @@ function siteTheme(): SiteTheme {
 }
 
 const THEME_LABELS: Record<ThemeKey, string> = {
+  marginal: "Marginal",
   dark: "Dark",
   light: "Light",
   nord: "Nord",

@@ -204,13 +204,11 @@
   display: flex;
   flex-direction: column;
 }
-// Centred measure for every panel page except the three that need the whole
-// viewport (see `AppChrome`). `margin-inline: auto` rather than a padded wrapper,
-// so the shells inside keep owning their own gutters.
-.panel-fullbleed.panel-centered > .panel-stage {
-  max-width: var(--panel-w);
-  margin-inline: auto;
-}
+// Per-surface width, set in Admin → Settings → Layout (see `lib/pageLayout.ts`).
+// `margin-inline: auto` rather than a padded wrapper, so the shells inside keep
+// owning their own gutters.
+.panel-fullbleed.page-w-wide > .panel-stage { max-width: var(--page-w-wide); margin-inline: auto; }
+.panel-fullbleed.page-w-narrow > .panel-stage { max-width: var(--page-w-narrow); margin-inline: auto; }
 .panel-stage > :is(.wri-shell, .post-shell, .about-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .disc-page, .graph-page) {
   flex: 1 1 auto;
   min-height: 0;

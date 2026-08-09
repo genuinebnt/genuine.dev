@@ -49,7 +49,7 @@ export default function SeriesList({ series }: Props) {
   return (
     <div className="projects-shell series-shell">
       <div className="list-page-top">
-        <PageHeader eyebrow="Series" title="Multi-part deep dives" accent="var(--purple)" />
+        <PageHeader eyebrow="Series" title="Multi-part deep dives" />
         <WideSearch
           value={q}
           onChange={setQ}

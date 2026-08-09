@@ -15,7 +15,7 @@ export default async function GraphPage() {
 
   return (
     <div className="graph-page">
-      <PageHeader eyebrow="Graph" title="How the writing connects" accent="var(--purple)" />
+      <PageHeader eyebrow="Graph" title="How the writing connects" />
       <p className="graph-lede muted">
         Nodes are published pages, sized by how many things connect to them. Solid lines are
         links actually written into a page; dashed ones are inferred from shared tags.

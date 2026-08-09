@@ -34,7 +34,7 @@ export default async function DiscoverPage({
 
   return (
     <div className="disc-page">
-      <PageHeader eyebrow="Discover" title="Pages about the same thing" accent="var(--teal)" />
+      <PageHeader eyebrow="Discover" title="Pages about the same thing" />
 
       {!discovery ? (
         <p className="muted">Nothing published yet — Discover needs a corpus to search.</p>

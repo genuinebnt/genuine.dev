@@ -256,7 +256,7 @@ export default function WritingIndex({ initialPosts }: Props) {
   return (
     <div className="wri-shell">
       <div className="list-page-top">
-        <PageHeader eyebrow="Articles" title="All posts" accent="var(--blue)" />
+        <PageHeader eyebrow="Articles" title="All posts" />
 
         <WideSearch
           value={q}

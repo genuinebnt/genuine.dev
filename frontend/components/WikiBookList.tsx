@@ -49,7 +49,7 @@ export default function WikiBookList({ books }: Props) {
   return (
     <div className="projects-shell series-shell">
       <div className="list-page-top">
-        <PageHeader eyebrow="Wiki" title="Reference notes, organized as books" accent="var(--teal)" />
+        <PageHeader eyebrow="Wiki" title="Reference notes, organized as books" />
         <WideSearch
           value={q}
           onChange={setQ}

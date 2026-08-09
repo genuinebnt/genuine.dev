@@ -11,7 +11,7 @@ use crate::domain::color::valid_hex;
 
 /// Every palette variant defined in the stylesheet. Used only to stop a custom-theme
 /// slug from shadowing one; the site theme is chosen by *family*, not variant.
-pub const THEME_KEYS: [&str; 14] = [
+pub const THEME_KEYS: [&str; 15] = [
     "dark",
     "light",
     "nord",
@@ -26,11 +26,12 @@ pub const THEME_KEYS: [&str; 14] = [
     "one-light",
     "ayu",
     "ayu-light",
+    "marginal",
 ];
 
 /// Theme families the site theme (and page overrides) may reference. The dark/light
 /// variant is chosen at render time by `mode`. Must match `THEME_FAMILIES` on the frontend.
-pub const FAMILY_KEYS: [&str; 7] = [
+pub const FAMILY_KEYS: [&str; 8] = [
     "default",
     "nord",
     "gruvbox",
@@ -38,6 +39,7 @@ pub const FAMILY_KEYS: [&str; 7] = [
     "catppuccin",
     "one",
     "ayu",
+    "marginal",
 ];
 
 /// Light/dark selection.

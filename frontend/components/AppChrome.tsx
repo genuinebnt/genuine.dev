@@ -2,17 +2,19 @@
 
 import { usePathname } from "next/navigation";
 import Footer from "./Footer";
+import { usePageLayout } from "../lib/usePageLayout";
+import { widthForPath } from "../lib/pageLayout";
 
 /**
  * Chooses page chrome by route.
  *
- * Panel pages (`panel-fullbleed`) fill the viewport height below the nav. Most of
- * them also cap their content to a centred measure (`panel-centered`) so a reading
- * page doesn't stretch to 2000px on a wide display.
+ * Panel pages (`panel-fullbleed`) fill the viewport height below the nav. Their
+ * *width* is the owner's call, per surface, from Admin → Settings → Layout —
+ * reading pages default to a centred measure, canvases to full bleed. See
+ * `lib/pageLayout.ts` for the defaults and the reasoning.
  *
- * Three routes opt out and stay edge-to-edge, because width *is* the content:
- * `/graph` is a canvas, `/discover` is a three-pane comparison, and the admin
- * editor (`editor-fullbleed`) is a file tree + document + inspector at once.
+ * The admin editor is the one surface with no width setting: its file tree,
+ * document and inspector are a single three-column instrument.
  *
  * Auth pages centre their card with a full-height flex container, also no footer.
  *
@@ -23,6 +25,7 @@ import Footer from "./Footer";
  */
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const width = widthForPath(usePageLayout(), path);
 
   const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
 
@@ -50,10 +53,6 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     path === "/discover" ||
     path === "/graph";
 
-  // Width is the content on these: a force-directed canvas, a three-pane
-  // comparison, and the editor's tree + document + inspector.
-  const needsFullWidth = path === "/discover" || path === "/graph";
-
   const isAuth = path === "/admin/login";
 
   if (isEditor) {
@@ -66,9 +65,9 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
       // screens — see `_explore.scss`, where it drops the fixed viewport
       // height so the stacked content can scroll instead of being clipped.
       <main
-        className={`panel-fullbleed${needsFullWidth ? "" : " panel-centered"}${
-          path === "/discover" ? " disc-shell" : ""
-        }${path === "/graph" ? " graph-shell" : ""}`}
+        className={`panel-fullbleed page-w-${width}${path === "/discover" ? " disc-shell" : ""}${
+          path === "/graph" ? " graph-shell" : ""
+        }`}
       >
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}
@@ -79,7 +78,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   if (isAdminList) {
     return (
-      <main className="shell page">
+      <main className={`shell page page-w-${width}`}>
         <div key={path} className="route-fade">{children}</div>
       </main>
     );
@@ -91,7 +90,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <main className="shell page">
+      <main className={`shell page page-w-${width}`}>
         <div key={path} className="route-fade">{children}</div>
       </main>
       <Footer />

@@ -6,6 +6,28 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Per-page width settings, the `marginal` theme, mockup-matched headers
+
+**Admin → Settings → Layout** (new). Each surface picks its own width — full
+bleed, wide (1440px) or narrow (1120px), centred. Defaults: articles, series,
+projects and wiki centre; landing, about, graph, discover and admin run full
+bleed. The editor isn't listed — its file tree, document and inspector are one
+three-column instrument. Supersedes ADR-035's hard-coded route list.
+
+**`marginal` theme family** — the palette the UI/UX mockups are drawn in: a
+near-black ground (`#0f0f13`), barely-separated raised surfaces, violet accent
+(`#8b7bf0`). Its semantic hues come from the mockups' own topic colours, so a
+card tinted by topic renders the same there and here. Dark-only. Registered in
+the SCSS `$themes` map, `THEME_FAMILIES`, the swatch mirror, and the backend's
+`THEME_KEYS`/`FAMILY_KEYS` validation.
+
+**Header type matched to the mockups** — `.ph-title` 24px/500 → 30px/700, and
+the eyebrow is faint rather than section-tinted. `PageHeader` lost its `accent`
+prop: section colour is already carried by `--section-acc` on the shell and by
+the active nav link; the eyebrow was saying it a third time.
+
+---
+
 ## 2026-08-10 — Site-wide centred measure
 
 Every page now caps its content at `--panel-w` (1120px, the mockups' `.wrap`)

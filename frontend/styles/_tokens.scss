@@ -84,6 +84,12 @@ $themes: (
   catppuccin-light: (bg:#eff1f5, surface:#e6e9ef, surface2:#dce0e8, border:#ccd0da, border2:#bcc0cc, text:#4c4f69, muted:#6c6f85, faint:#8c8fa1, acc:#8839ef, blue:#1e66f5, purple:#8839ef, pink:#ea76cb, green:#40a02b, warn:#df8e1d),
   one: (bg:#282c34, surface:#2c313a, surface2:#333842, border:#3b4048, border2:#4b5263, text:#abb2bf, muted:#828997, faint:#5c6370, acc:#61afef, blue:#61afef, purple:#c678dd, pink:#e06c75, green:#98c379, warn:#e5c07b),
   one-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e1e1e1, border2:#d0d0d0, text:#383a42, muted:#696c77, faint:#a0a1a7, acc:#4078f2, blue:#4078f2, purple:#a626a4, pink:#e45649, green:#50a14f, warn:#c18401),
+  // Marginal — the palette the 2026-08 UI/UX mockups are drawn in: a near-black
+  // ground with barely-separated raised surfaces, and a violet accent. Its
+  // semantic hues come from the mockup's own topic colours (rust → warn,
+  // distributed → blue, security → green) so a card tinted by topic in the
+  // mockup renders in that same colour here.
+  marginal: (bg:#0f0f13, surface:#16161c, surface2:#1b1b22, border:#26262e, border2:#34343f, text:#ececef, muted:#8c8c96, faint:#55555f, acc:#8b7bf0, blue:#6fa8f5, purple:#8b7bf0, pink:#ef7fa8, green:#4fd1b8, warn:#e0a35c),
   // Ayu — the signature warm gold accent, cool cyan-blue secondary hues.
   ayu: (bg:#0a0e14, surface:#0d1017, surface2:#131721, border:#1c212b, border2:#242c38, text:#b3b1ad, muted:#828c99, faint:#4d5566, acc:#e6b450, blue:#59c2ff, purple:#d2a6ff, pink:#f07178, green:#aad94c, warn:#ffb454),
   ayu-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e7e8e9, border2:#d9dadb, text:#5c6166, muted:#787b80, faint:#a8abb0, acc:#fa8d3e, blue:#399ee6, purple:#a37acc, pink:#f07171, green:#86b300, warn:#f2ae49),
@@ -149,7 +155,11 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --radius: 6px;
   // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─
   --shell-w: 1280px;
-  --panel-w: 1120px;  // centred measure for panel pages (mockup `.wrap`)
+  // Centred measures for `page-w-wide` / `page-w-narrow`. Wider than the
+  // mockups' 1120px `.wrap`: at 1440px and up that left too much dead margin
+  // beside a grid that could carry another column.
+  --page-w-wide: 1440px;
+  --page-w-narrow: 1120px;
   --read-w: 720px;   // readable measure for solo pages (about prose, no-TOC posts)
   --read-measure-narrow: min(720px, 100%);
   --read-measure-wide: min(860px, 100%);
@@ -237,7 +247,7 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
 :root, [data-theme="dark"],
 [data-theme="nord"], [data-theme="gruvbox"], [data-theme="rose"],
-[data-theme="catppuccin"], [data-theme="one"], [data-theme="ayu"] { color-scheme: dark; }
+[data-theme="catppuccin"], [data-theme="one"], [data-theme="ayu"], [data-theme="marginal"] { color-scheme: dark; }
 [data-theme="light"],
 [data-theme="nord-light"], [data-theme="gruvbox-light"], [data-theme="rose-light"],
 [data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"] { color-scheme: light; }
