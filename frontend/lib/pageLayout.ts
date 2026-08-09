@@ -79,12 +79,14 @@ export const SURFACE_ORDER: PageSurfaceId[] = [
 ];
 
 /**
- * Reading surfaces default to a measure; the rest default to full bleed —
- * either because the page is a canvas (graph, discover) or because its layout
- * is already a composition that fills the viewport (landing, about, admin).
+ * Reading surfaces default to a measure; the rest default to full bleed, either
+ * because the page is a canvas (graph, discover) or because its layout is
+ * already a composition that fills the viewport (about, admin). The landing page
+ * is a reading surface too — it leads with prose and a card grid, both of which
+ * want the same measure the article index uses.
  */
 const DEFAULT_WIDTHS: Record<PageSurfaceId, PageWidth> = {
-  home: "full",
+  home: "wide",
   blog: "wide",
   series: "wide",
   projects: "wide",

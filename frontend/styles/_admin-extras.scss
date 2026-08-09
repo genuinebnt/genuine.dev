@@ -148,7 +148,7 @@
 }
 .admin-page .post-table td { padding: 16px 18px; }
 .admin-page .post-table td.pt-cell { padding: 0; }
-.admin-page .post-table td.pt-cell .pt-cell-inner { padding: 16px 18px 16px 22px; }
+.admin-page .post-table td.pt-cell .pt-cell-inner { padding: 16px 18px; }
 .admin-page .post-table tr:last-child td { border-bottom: none; }
 .admin-page .pt-title { font-size: 14px; font-weight: 600; }
 .admin-page .pt-slug { margin: 3px 0 8px; }
@@ -182,3 +182,10 @@
   margin-right: 0;
 }
 .admin-bulk-sep { width: 1px; height: 18px; background: var(--border); flex: none; }
+
+// The row's topic colour arrives as `--item-acc` (set per row) and shows on
+// hover, the same way every public list row works — replacing the 3px strip
+// that spent a permanent colour channel on information you only need when
+// you're looking at that row.
+.admin-page .post-table tbody tr:hover .pt-title { color: var(--item-acc, var(--acc)); }
+.admin-page .post-table tbody tr { transition: background var(--dur-1) var(--ease-out); }

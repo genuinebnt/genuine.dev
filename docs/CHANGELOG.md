@@ -6,6 +6,19 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Admin rows tint on hover; landing takes the wide measure
+
+The admin content list dropped its 3px topic strip. The row publishes its topic
+colour as `--item-acc` and shows it on hover instead — the same way every public
+list row works, and it stops spending a permanent colour channel on information
+you only need while looking at that row.
+
+The landing page now defaults to `wide` rather than full bleed: it leads with
+prose and a card grid, both of which want the same measure the article index
+uses.
+
+---
+
 ## 2026-08-10 — Admin list view: opt-in multiselect, bordered table
 
 **Selection is off by default**, behind a `☑ Select` toggle in the toolbar. A

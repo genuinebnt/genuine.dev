@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminDelete, adminList, adminSetFeatured, adminSetStatus, getToken, type AdminItem } from "../../lib/auth";
@@ -302,6 +302,7 @@ export default function Admin() {
                   tabIndex={0}
                   role="link"
                   aria-label={`Edit ${r.title}`}
+                  style={{ "--item-acc": accent.color } as CSSProperties}
                 >
                   {selectMode && (
                     <td className="post-table-check" onClick={(e) => e.stopPropagation()}>
@@ -313,11 +314,6 @@ export default function Admin() {
                     </td>
                   )}
                   <td className="pt-cell">
-                    <span
-                      className={`admin-row-bar topic-bar${accent.cssClass ? ` ${accent.cssClass}` : ""}`}
-                      style={!accent.cssClass && accent.color ? { background: accent.color } : undefined}
-                      aria-hidden
-                    />
                     <div className="pt-cell-inner">
                       <div className="pt-title">{r.title}</div>
                       <div className="pt-slug">{r.slug}</div>

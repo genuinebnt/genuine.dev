@@ -154,7 +154,6 @@
 .post-table th { font-family: var(--mono); font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.1em; padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: left; font-weight: 400; }
 .post-table td { padding: 10px; border-bottom: 1px solid var(--border); vertical-align: middle; }
 .post-table td.pt-cell { position: relative; padding: 0; vertical-align: middle; }
-.admin-row-bar { position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
 .pt-cell-inner { padding: 10px 10px 10px 14px; }
 .post-table tr:last-child td { border-bottom: none; }
 .post-table tr:hover td { background: var(--surface2); }
