@@ -43,7 +43,10 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
     // which is the same two-column shape as a blog post — they were the one
     // set of rail pages still being served the footer shell.
-    path.startsWith("/wiki/") ||
+    // The `/wiki` index belongs here too: it uses the same `.projects-shell` as
+    // /projects and /series, so in the padded shell it took the page gutter *and*
+    // the list gutter and sat visibly further in than its siblings.
+    path.startsWith("/wiki") ||
     path === "/about" ||
     path === "/now" ||
     path === "/uses" ||

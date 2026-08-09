@@ -12,7 +12,31 @@ export const CALLOUT_VARIANTS = ["note", "info", "tip", "warn", "danger", "succe
 export type CalloutVariant = (typeof CALLOUT_VARIANTS)[number];
 export type Callout = { kind: "callout"; variant: CalloutVariant; title: string; body: string };
 export type Aside = { kind: "aside"; emoji: string; title: string; body: string };
-export type TimelineItem = { year: string; title: string; desc: string };
+/** Icon names the renderer ships (`DIRECTIVE_ICONS` in `infra/render.rs`). Keep in sync. */
+export const DIRECTIVE_ICONS = [
+  "home",
+  "work",
+  "layers",
+  "book",
+  "shield",
+  "terminal",
+  "flag",
+  "star",
+  "chip",
+  "network",
+  "clock",
+] as const;
+export type DirectiveIcon = (typeof DIRECTIVE_ICONS)[number];
+
+export type TimelineItem = {
+  year: string;
+  title: string;
+  desc: string;
+  /** Blank means "let the renderer choose". */
+  icon: string;
+  /** Highlighted entry; the renderer highlights the first when none is marked. */
+  current: boolean;
+};
 export type Timeline = { kind: "timeline"; items: TimelineItem[] };
 /** Service-card accent colours. Colour-named so the picker label matches the swatch;
  *  the backend maps the key to `.svc-card.<key>` styling. (Legacy role names —
@@ -56,6 +80,9 @@ export type Tabs = { kind: "tabs"; tabs: Tab[] };
 export type DiagramStep = { caption: string; svg: string };
 /** `wide` lifts the default reading-width cap — for a diagram that needs more room. */
 export type DiagramSequence = { kind: "diagram-sequence"; wide: boolean; steps: DiagramStep[] };
+export type IconCard = { icon: string; title: string; desc: string };
+/** `accent` tints the icon wells — one highlighted card vs a run of equal ones. */
+export type IconCards = { kind: "icon-cards"; accent: boolean; cards: IconCard[] };
 /** Anything without a dedicated structured editor — edited as raw source. */
 export type Raw = { kind: "raw"; name: string; source: string };
 
@@ -71,6 +98,7 @@ export type Directive =
   | Accordion
   | Tabs
   | DiagramSequence
+  | IconCards
   | Raw;
 
 /** Families that have a structured form editor. */
@@ -80,6 +108,7 @@ export const STRUCTURED = new Set([
   "quote",
   "details",
   "timeline",
+  "icon-cards",
   "cards",
   "grid",
   "signals",
@@ -180,16 +209,49 @@ export function parseDirective(name: string, source: string): Directive {
         .split("\n")
         .map((l) => l.trim())
         .filter(Boolean)
-        .map((line) => {
+        .map((line): TimelineItem => {
+          // Pipe form (`2026 | Title | Desc | icon | current`) is detected by the
+          // separator, exactly as the renderer does, so a description containing
+          // an em dash can't be mistaken for the legacy form.
+          if (line.includes("|")) {
+            const [year = "", title = "", desc = "", ...flags] = line
+              .split("|")
+              .map((f) => f.trim());
+            return {
+              year,
+              title,
+              desc,
+              icon: flags.find((f) => f !== "current" && f !== "") ?? "",
+              current: flags.includes("current"),
+            };
+          }
           const sp = line.indexOf(" ");
           const year = sp === -1 ? "" : line.slice(0, sp);
           const rest = sp === -1 ? line : line.slice(sp + 1);
           const dash = rest.indexOf(" — ");
           return dash === -1
-            ? { year, title: rest, desc: "" }
-            : { year, title: rest.slice(0, dash), desc: rest.slice(dash + 3) };
+            ? { year, title: rest, desc: "", icon: "", current: false }
+            : {
+                year,
+                title: rest.slice(0, dash),
+                desc: rest.slice(dash + 3),
+                icon: "",
+                current: false,
+              };
         });
       return { kind: "timeline", items };
+    }
+    case "icon-cards": {
+      const { args, body } = argsAndBody(source);
+      const cards = body
+        .split("\n")
+        .map((l) => l.trim())
+        .filter(Boolean)
+        .map((line): IconCard => {
+          const [icon = "", title = "", desc = ""] = line.split("|").map((f) => f.trim());
+          return { icon, title, desc };
+        });
+      return { kind: "icon-cards", accent: args.trim() === "accent", cards };
     }
     case "cards": {
       const { body } = argsAndBody(source);
@@ -291,8 +353,19 @@ export function serializeDirective(d: Directive): string {
     case "details":
       return `:::details "${d.summary}"\n${d.body}\n:::`;
     case "timeline":
+      // Always the pipe form: it is the only one that can carry an icon or the
+      // current marker, and it round-trips a description containing an em dash.
       return `:::timeline\n${d.items
-        .map((i) => `${i.year} ${i.title} — ${i.desc}`)
+        .map((i) =>
+          [i.year, i.title, i.desc, i.icon, i.current ? "current" : ""]
+            .join(" | ")
+            // Trailing empty fields are noise in the source the owner reads.
+            .replace(/(\s*\|\s*)+$/, ""),
+        )
+        .join("\n")}\n:::`;
+    case "icon-cards":
+      return `:::icon-cards${d.accent ? " accent" : ""}\n${d.cards
+        .map((c) => [c.icon, c.title, c.desc].join(" | ").replace(/(\s*\|\s*)+$/, ""))
         .join("\n")}\n:::`;
     case "cards":
       return `:::cards\n${d.cards

@@ -4442,23 +4442,26 @@ that are fast, correct, and a little over-engineered.
 I write about systems programming, distributed systems, and security — and hunt
 bugs in my spare time.
 
-:::timeline
-2026 genuine.dev — built this site, started writing weekly.
-2025 NotiQ — distributed notification platform in Rust.
-2024 Bug bounty — first valid SSRF report, hooked since.
-2023 Systems deep-dive — started learning OS internals and concurrency.
+:::icon-cards accent
+clock | Currently | Mastering full-stack Rust by building everything myself. See the projects section for what's live.
 :::
 
-## Currently
+## Timeline
 
-Mastering full-stack Rust by building everything myself. See the projects section
-for what's live.
+:::timeline
+2026 | genuine.dev | Built this site, started writing weekly. | home | current
+2025 | NotiQ | Distributed notification platform in Rust. | work
+2024 | Bug bounty | First valid SSRF report, hooked since. | shield
+2023 | Systems deep-dive | Started learning OS internals and concurrency. | book
+:::
 
-### Focus areas
+## Focus areas
 
-- **Systems programming** — lock-free concurrency, memory models, OS interfaces
-- **Distributed systems** — consensus, gossip, consistent hashing, backpressure
-- **Offensive security** — SSRF, IDOR, logic bugs; active bug-bounty hunter
+:::icon-cards
+chip | Systems programming | Lock-free concurrency, memory models, OS interfaces.
+network | Distributed systems | Consensus, gossip, consistent hashing, backpressure.
+shield | Offensive security | SSRF, IDOR, logic bugs; active bug-bounty hunter.
+:::
 "#;
 
 const RUST_PREP_OWNERSHIP_MD: &str = r#":::quote "The Rust Book, ch. 4"

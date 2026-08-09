@@ -6,6 +6,38 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — About content seeded; editor learns the new directives
+
+**The About page is seeded with the new directives** — `:::icon-cards accent`
+for Currently, the pipe timeline with icons and a `current` entry, and
+`:::icon-cards` for Focus areas. `ABOUT_MD` in the seed carries it, and the
+stored document was re-saved through the real save path so its cached
+`body_html` matches.
+
+**The editor understands both.** `lib/directives.ts` was still parsing timelines
+with the old `YEAR Title — desc` rule, so a pipe entry landed *whole* in the
+title field and the icon/current fields were silently dropped on the next save.
+It now detects the pipe form the same way the renderer does, round-trips icon
+and `current`, and always serialises the pipe form (the only one that can carry
+them). `icon-cards` gained a structured editor too — icon picker, title,
+description, and an accent toggle — instead of falling back to raw source.
+
+**Icon wells match the mockup exactly**: 38px in the timeline, 34px in a focus
+card, 36px in the accent card, each a fixed square that can't stretch. The
+accent card also takes its own padding, radius and gradient wash — the
+difference between it and a focus card was never only the tint.
+
+**Card titles sat below their icons** because these render inside `.prose`,
+whose `h3`/`p` rhythm applied inside a flex row. Scoped resets now outrank it.
+
+**Index gutters unified.** `/blog`, `/projects` and `/series` used a 20px list
+gutter while `/wiki` — which fell through to the padded shell, because
+`AppChrome` matched `/wiki/` *with a slash* — took the page gutter *and* the
+list gutter. The list gutter is now `--gutter`, and the `/wiki` index is a panel
+page like its three siblings.
+
+---
+
 ## 2026-08-10 — About sidebar to the mockup
 
 The rail is a 260px column separated by whitespace instead of a bordered,

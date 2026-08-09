@@ -30,11 +30,16 @@
 // Shared horizontal inset so the header band, count bar, table rows (incl. accent
 // bars), and pagination all align on one gutter — matches the admin content table,
 // which sits within the page `--gutter`.
+// Matches `--gutter`, the inset every non-panel page uses. These index pages had
+// their own tighter 20px, which is why /wiki — which renders in the normal shell,
+// not the panel one — sat visibly further in than /blog, /projects and /series.
 .wri-shell,
-.projects-shell { --list-gutter: 20px; }
+.projects-shell { --list-gutter: var(--gutter); }
 .list-page-top {
   flex-shrink: 0;
-  padding: 16px var(--list-gutter) 0;
+  // Top breathing room to match `main.page`'s 40px, so a panel index opens at the
+  // same height as a shell page.
+  padding: 36px var(--list-gutter) 0;
   background: transparent;
   // One hairline between the filters and the results, carried by `.pc-header`'s
   // top border — a second rule here would double it.

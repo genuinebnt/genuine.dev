@@ -125,18 +125,19 @@
 .tl-item:last-child { border-bottom: none; }
 .tl-item:hover { background: var(--surface2); }
 .tl-icon {
+  box-sizing: border-box;
   width: 38px;
   height: 38px;
   border-radius: 10px;
-  flex-shrink: 0;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
   border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
+  background: var(--bg);
+  color: var(--faint);
 }
-.tl-icon svg { width: 17px; height: 17px; }
+.tl-icon svg { width: 17px; height: 17px; display: block; }
 // Only the current entry takes the accent — a timeline where every row is
 // highlighted has highlighted nothing.
 .tl-item.current .tl-icon {
@@ -149,7 +150,9 @@
 .tl-title { font-size: 14.5px; font-weight: 700; }
 .tl-year { font-family: var(--mono); font-size: 12px; color: var(--faint); }
 .tl-item.current .tl-year { color: var(--acc); font-weight: 700; }
-.tl-desc { font-size: 13px; color: var(--muted); margin-top: 3px; line-height: 1.5; }
+.prose .tl-desc,
+.tl-desc { font-size: 13px; color: var(--muted); margin: 3px 0 0; line-height: 1.5; }
+.prose .timeline { margin: 12px 0; }
 
 // Legacy rail form, kept for any `.tl` markup still cached in a stored body_html.
 .timeline .tl { position: relative; display: flex; gap: 14px; padding: 9px 0; }
@@ -403,34 +406,67 @@
 .icard-stack { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
 .icard {
   display: flex;
-  gap: 14px;
+  gap: 16px;
   align-items: flex-start;
-  padding: 16px;
+  padding: 18px 20px;
   border: 1px solid var(--border);
   border-radius: 12px;
   background: var(--surface);
   transition: border-color 0.15s var(--ease-out);
 }
 .icard:hover { border-color: var(--border2); }
+// The well is a fixed square that never stretches or shrinks — without both
+// `flex: none` and an explicit height, a long description stretches it and the
+// icon column stops lining up down the stack.
 .icard-icon {
+  box-sizing: border-box;
   width: 34px;
   height: 34px;
   border-radius: 9px;
-  flex-shrink: 0;
+  flex: none;
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--border);
-  background: var(--surface2);
-  color: var(--muted);
+  background: color-mix(in srgb, var(--green) 14%, transparent);
+  border: 1px solid color-mix(in srgb, var(--green) 30%, transparent);
+  color: var(--green);
 }
-.icard-icon svg { width: 16px; height: 16px; }
+.icard-icon svg { width: 16px; height: 16px; display: block; }
+.icard-body { flex: 1; min-width: 0; }
+// These render inside `.prose`, whose `h3`/`p` rules carry their own vertical
+// rhythm — inside a flex row that rhythm pushed the title below the icon it is
+// supposed to sit beside. Two classes so these outrank `.prose h3` / `.prose p`.
+.prose .icard-title,
+.icard-title {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.3;
+  margin: 0;
+}
+.prose .icard-desc,
+.icard-desc {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.55;
+  margin: 4px 0 0;
+}
+.prose .icard-stack { margin: 12px 0; }
+
+// The single highlighted card is a different weight, not just a different tint:
+// more padding, a softer corner, and a wash that fades out across the card.
+.icard-stack.is-accent .icard {
+  padding: 22px 24px;
+  border-radius: 14px;
+  border-color: var(--acc-border);
+  background: linear-gradient(155deg, var(--acc-bg), transparent 60%);
+}
 .icard-stack.is-accent .icard-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
   background: var(--acc-bg);
   border-color: var(--acc-border);
   color: var(--acc);
 }
-.icard-body { flex: 1; min-width: 0; }
-.icard-title { font-size: 14px; font-weight: 700; margin: 0; }
-.icard-stack.is-accent .icard-title { font-size: 15px; }
-.icard-desc { font-size: 13px; color: var(--muted); line-height: 1.55; margin: 4px 0 0; }
+.prose .icard-stack.is-accent .icard-title,
+.icard-stack.is-accent .icard-title { font-size: 15px; margin: 0 0 6px; }
