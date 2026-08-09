@@ -131,3 +131,54 @@
   font-weight: 600;
 }
 .btn.btn-primary:hover { opacity: 0.88; background: var(--text); color: var(--bg); }
+
+// ── Admin content table (mockup: list view) ──────────────────────────────────
+// One bordered card rather than a bare table on the page ground, matching the
+// grid cards it toggles with.
+.admin-page .table-scroll {
+  margin-top: 22px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.admin-page .post-table { min-width: 720px; }
+.admin-page .post-table th {
+  padding: 12px 18px;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+.admin-page .post-table td { padding: 16px 18px; }
+.admin-page .post-table td.pt-cell { padding: 0; }
+.admin-page .post-table td.pt-cell .pt-cell-inner { padding: 16px 18px 16px 22px; }
+.admin-page .post-table tr:last-child td { border-bottom: none; }
+.admin-page .pt-title { font-size: 14px; font-weight: 600; }
+.admin-page .pt-slug { margin: 3px 0 8px; }
+.admin-page .post-table-check { padding-inline: 18px 0; }
+
+// Selection is opt-in (see `selectMode`): the toggle reads as pressed while on.
+.btn.btn-select.on {
+  background: var(--acc-bg);
+  border-color: var(--acc-border);
+  color: var(--acc);
+}
+
+// Sticky so the count and its actions stay reachable while you scroll a long
+// list picking rows — the one thing a bulk bar must not do is scroll away.
+.admin-bulk-bar {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  margin: 16px 0 0;
+  padding: 12px 18px;
+  gap: 16px;
+  border: 1px solid var(--acc-border);
+  border-radius: 12px;
+  background: var(--surface);
+}
+.admin-bulk-count {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--acc);
+  margin-right: 0;
+}
+.admin-bulk-sep { width: 1px; height: 18px; background: var(--border); flex: none; }

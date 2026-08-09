@@ -54,6 +54,9 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Off by default: a checkbox in every row makes the list look like a form to
+  // process rather than content to read, and bulk actions are the rarer job.
+  const [selectMode, setSelectMode] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const skipFilterReset = useRef(true);
 
@@ -67,7 +70,10 @@ export default function Admin() {
   function changeViewMode(mode: ViewMode) {
     setViewMode(mode);
     writeViewMode("admin", mode);
-    if (mode === "grid") setSelected(new Set());
+    if (mode === "grid") {
+      setSelected(new Set());
+      setSelectMode(false);
+    }
   }
 
   function load() {
@@ -216,9 +222,10 @@ export default function Admin() {
         <ViewToggle mode={viewMode} onChange={changeViewMode} />
       </div>
 
-      {viewMode === "list" && selected.size > 0 && (
+      {viewMode === "list" && selectMode && selected.size > 0 && (
         <div className="admin-bulk-bar">
           <span className="admin-bulk-count">{selected.size} selected</span>
+          <span className="admin-bulk-sep" aria-hidden />
           <button type="button" className="ts-btn" onClick={() => void bulkSetStatus("published")}>
             Publish
           </button>
@@ -228,8 +235,16 @@ export default function Admin() {
           <button type="button" className="ts-btn" onClick={() => void bulkDelete()}>
             Delete
           </button>
-          <button type="button" className="ts-btn ts-ghost-inline" onClick={() => setSelected(new Set())}>
-            Clear
+          <span className="pc-sp" />
+          <button
+            type="button"
+            className="ts-btn ts-ghost-inline"
+            onClick={() => {
+              setSelected(new Set());
+              setSelectMode(false);
+            }}
+          >
+            Cancel
           </button>
         </div>
       )}
@@ -247,13 +262,15 @@ export default function Admin() {
         <table className="post-table">
           <thead>
             <tr>
-              <th className="post-table-check">
-                <UiCheckbox
-                  checked={selectableOnPage.length > 0 && selected.size === selectableOnPage.length}
-                  onChange={() => toggleSelectAll()}
-                  aria-label="Select all on page"
-                />
-              </th>
+              {selectMode && (
+                <th className="post-table-check">
+                  <UiCheckbox
+                    checked={selectableOnPage.length > 0 && selected.size === selectableOnPage.length}
+                    onChange={() => toggleSelectAll()}
+                    aria-label="Select all on page"
+                  />
+                </th>
+              )}
               <th>title / tags</th>
               <th>topic</th>
               <th>kind</th>
@@ -286,13 +303,15 @@ export default function Admin() {
                   role="link"
                   aria-label={`Edit ${r.title}`}
                 >
-                  <td className="post-table-check" onClick={(e) => e.stopPropagation()}>
-                    <UiCheckbox
-                      checked={selected.has(r.slug)}
-                      onChange={() => toggleSelect(r.slug)}
-                      aria-label={`Select ${r.slug}`}
-                    />
-                  </td>
+                  {selectMode && (
+                    <td className="post-table-check" onClick={(e) => e.stopPropagation()}>
+                      <UiCheckbox
+                        checked={selected.has(r.slug)}
+                        onChange={() => toggleSelect(r.slug)}
+                        aria-label={`Select ${r.slug}`}
+                      />
+                    </td>
+                  )}
                   <td className="pt-cell">
                     <span
                       className={`admin-row-bar topic-bar${accent.cssClass ? ` ${accent.cssClass}` : ""}`}
@@ -412,6 +431,17 @@ export default function Admin() {
         title="Content"
         action={
           <div className="admin-toolbar">
+            <button
+              type="button"
+              className={`btn btn-select${selectMode ? " on" : ""}`}
+              aria-pressed={selectMode}
+              onClick={() => {
+                setSelectMode((on) => !on);
+                setSelected(new Set());
+              }}
+            >
+              ☑ Select
+            </button>
             <Link className="btn btn-primary" href="/admin/new">
               + New
             </Link>

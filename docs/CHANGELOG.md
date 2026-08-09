@@ -6,6 +6,23 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Admin list view: opt-in multiselect, bordered table
+
+**Selection is off by default**, behind a `☑ Select` toggle in the toolbar. A
+checkbox in every row made the content list look like a form to process rather
+than content to read, and bulk actions are the rarer job. Turning it off (or
+switching to grid, which has no selection) clears the selection with it.
+
+**The bulk bar is sticky** — the one thing it must not do is scroll away while
+you're picking rows down a long list — and its "Clear" became "Cancel", which
+also leaves select mode, since that's what you actually want after a bulk action.
+
+**The table is one bordered card** with the mockup's metrics (12px/18px head,
+16px/18px rows, mono 10.5px column labels), matching the grid cards it toggles
+with instead of sitting bare on the page ground.
+
+---
+
 ## 2026-08-10 — About content seeded; editor learns the new directives
 
 **The About page is seeded with the new directives** — `:::icon-cards accent`

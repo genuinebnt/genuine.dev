@@ -13,7 +13,7 @@ so every theme family gets the same layout.
 | File | Covers | Shipped in |
 |---|---|---|
 | `navbar.html` | The flat navbar: one control family, clock, theme/accent picker, search, admin CTA | ADR-034 |
-| `articles-list-grid.html` | Index pages: wide search, filter chips, meta row, grid cards, list rows, the searching state with its link-graph sidebar, and the landing page's selected-projects container | ADR-035 |
+| `articles-list-grid.html` | Index pages: wide search, filter chips, meta row, grid cards, list rows, the searching state with its link-graph sidebar, the landing page's selected-projects container, the about page, and the admin panel (including opt-in multiselect) | ADR-035, 037, 038, 039 |
 
 ## Reading them
 
