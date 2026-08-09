@@ -174,7 +174,15 @@
 .now-toc-link:hover { color: var(--text); border-left-color: var(--border2); }
 .now-toc-link.now-cur { color: var(--acc); border-left-color: var(--acc); }
 .now-toc-sub { padding-left: 18px; font-size: calc(var(--panel-rail-link) - 1px); opacity: .92; }
-.now-toc-divider { margin: 12px 0; border: none; border-top: 1px solid var(--border); }
+.now-toc-divider { margin: 26px 0 0; border: none; border-top: 1px solid var(--border); }
+// The rule sits only under the *active* item in the mockup — a full-height rail
+// down every item competes with the sidebar's own edge.
+.about-sidebar {
+  .now-toc-divider + .now-toc-h { margin-top: 20px; }
+  .now-toc-link { font-size: 13px; color: var(--faint); padding: 8px 0 8px 12px; border-left-color: transparent; }
+  .now-toc-link:hover { color: var(--muted); border-left-color: var(--border2); }
+  .now-toc-link.now-cur { color: var(--acc); border-left-color: var(--acc); }
+}
 .now-toc-updated { font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--faint); line-height: 1.6; }
 .now-toc-updated strong { color: var(--muted); }
 .now-body { padding: 24px 28px 40px; overflow-y: auto; min-height: 0; }

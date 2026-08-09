@@ -101,17 +101,9 @@ export default function AboutDocPage({ doc, profile }: { doc: PostDetail; profil
               </span>
             </div>
 
-            <div className="divider5" style={{ margin: "22px 0" }}>
-              <div style={{ background: "var(--warn)" }} />
-              <div style={{ background: "var(--purple)" }} />
-              <div style={{ background: "var(--blue)" }} />
-              <div style={{ background: "var(--acc)" }} />
-              <div style={{ background: "var(--faint)" }} />
-            </div>
-
-            <div className="section-label" style={{ marginTop: 0 }}>
-              skills
-            </div>
+            {/* The five-colour bar went: the page carries one accent now, and a
+                rainbow rule above the skills list was the loudest thing on it. */}
+            <div className="section-label">skills</div>
             <div className="chips">
               {SKILLS.map((s) => (
                 <span key={s} className="chip">

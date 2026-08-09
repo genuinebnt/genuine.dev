@@ -42,34 +42,69 @@
 .proj .links a { color: var(--acc); text-decoration: none; }
 
 /* about / timeline — panel shell (full-height sidebar rail) */
-.about-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
-.about-sidebar { border-right: 1px solid var(--border); background: var(--surface); padding: var(--panel-rail-pad); overflow-y: auto; overscroll-behavior: contain; }
-.about-body { overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 40px; min-width: 0; }
+// A 260px rail beside the prose, separated by whitespace rather than a border and
+// a surface fill — the mockup's about page is one page with a column of context,
+// not two panels docked together.
+.about-shell {
+  display: grid;
+  grid-template-columns: 260px 1fr;
+  gap: 48px;
+  grid-template-rows: minmax(0, 1fr);
+  height: 100%;
+  overflow: hidden;
+  width: 100%;
+  // The rail used to carry its own border and surface fill, which supplied the
+  // page's left inset for free. Whitespace separates the columns now, so the
+  // shell has to own the gutter or the avatar sits on the viewport edge.
+  padding-inline: var(--gutter);
+}
+.about-sidebar { padding: 32px 0 40px; overflow-y: auto; overscroll-behavior: contain; }
+.about-body { overflow-y: auto; overscroll-behavior: contain; padding: 32px 0 40px; min-width: 0; }
 .about-page { height: 100%; }
-.about-name { font-size: 22px; font-weight: 500; letter-spacing: -0.02em; margin-bottom: 8px; overflow-wrap: break-word; min-width: 0; }
-.about-tagline { font-size: 13px; color: var(--muted); line-height: 1.6; margin-bottom: 16px; }
-.about-nav-links { display: flex; flex-wrap: wrap; gap: 6px; }
-.about-link-pill { font-family: var(--mono); font-size: var(--panel-rail-label); padding: 6px 12px; border-radius: var(--radius); border: 1px solid var(--border); background: var(--surface2); color: var(--muted); text-decoration: none; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out), transform var(--dur-1) var(--ease-out); }
-.about-link-pill:hover { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); transform: translateY(-1px); }
-.about-sidebar .chip { font-size: var(--panel-rail-meta); padding: 3px 10px; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
+.about-name { font-size: 24px; font-weight: 700; letter-spacing: -0.02em; margin: 16px 0 0; overflow-wrap: break-word; min-width: 0; }
+.about-tagline { font-size: 13.5px; color: var(--muted); line-height: 1.5; margin: 8px 0 0; }
+.about-nav-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.about-link-pill {
+  font-size: 12.5px;
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--surface);
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+.about-link-pill:hover { color: var(--acc); border-color: var(--acc-border); }
+.about-sidebar .chips { gap: 8px; margin-top: 12px; }
+.about-sidebar .chip { font-size: 11px; padding: 3px 9px; }
 .about-sidebar .chip:hover { color: var(--text); border-color: var(--border2); }
-.about-sidebar .meta-pill { font-size: var(--panel-rail-label); }
-.about-sidebar .section-label { font-size: var(--panel-rail-section); }
-.about-right { min-width: 0; max-width: var(--read-w); }
+// Stacked rows, not a wrapped pill row: each is a labelled fact, and reading
+// them down a column is what makes the label/value pairing legible.
+.about-sidebar .meta-row { flex-direction: column; align-items: stretch; gap: 8px; margin-top: 20px; }
+.about-sidebar .meta-pill {
+  font-size: 12.5px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--faint);
+}
+.about-sidebar .meta-pill strong { color: var(--text); font-weight: 600; margin-right: 6px; }
+.about-sidebar .section-label { font-size: var(--panel-rail-section); margin-top: 26px; }
+.about-right { min-width: 0; max-width: 680px; }
 // Monogram mark: accent ring + soft inner glow, echoing the installed-app icon.
 .avatar-lg {
-  position: relative; width: 96px; height: 96px; border-radius: 18px;
-  background: radial-gradient(120% 120% at 30% 20%, color-mix(in srgb, var(--acc) 14%, transparent), transparent 60%), var(--surface2);
+  position: relative; width: 64px; height: 64px; border-radius: 14px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--acc) 22%, transparent), color-mix(in srgb, var(--blue) 10%, transparent));
   border: 1px solid var(--acc-border);
-  display: flex; align-items: center; justify-content: center; margin-bottom: 16px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 8%, transparent), 0 10px 30px rgba(0, 0, 0, 0.28);
-  transition: transform var(--dur-2) var(--ease-spring), box-shadow var(--dur-2) var(--ease-out);
+  display: flex; align-items: center; justify-content: center;
+  transition: transform var(--dur-2) var(--ease-spring);
 }
-.avatar-lg:hover { transform: translateY(-2px); box-shadow: 0 0 0 1px var(--acc-border), 0 14px 34px rgba(0, 0, 0, 0.36); }
-.avatar-mark { font-family: var(--mono); font-size: 40px; font-weight: 500; color: var(--acc); letter-spacing: -0.02em; }
+.avatar-lg:hover { transform: translateY(-2px); }
+.avatar-mark { font-family: var(--mono); font-size: 22px; font-weight: 700; color: var(--acc); letter-spacing: -0.02em; }
 // Live status: a dot that breathes rather than blinks.
-.about-status { display: inline-flex; align-items: center; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 16px; }
-.about-status-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent); animation: status-breathe 2.6s var(--ease-out) infinite; }
+.about-status { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--muted); margin-top: 16px; }
+.about-status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 60%, transparent); animation: status-breathe 2.6s var(--ease-out) infinite; }
 @keyframes status-breathe {
   0%   { box-shadow: 0 0 0 0 color-mix(in srgb, var(--green) 55%, transparent); }
   70%  { box-shadow: 0 0 0 6px color-mix(in srgb, var(--green) 0%, transparent); }

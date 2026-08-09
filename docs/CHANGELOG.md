@@ -6,6 +6,29 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — About sidebar to the mockup
+
+The rail is a 260px column separated by whitespace instead of a bordered,
+filled panel — one page with a column of context, not two panels docked
+together. 64px avatar, 24px/700 name, the meta badges stacked as labelled rows
+rather than a wrapped pill row (reading them down a column is what makes the
+label/value pairing legible), and "On this page" taking the left-rule treatment
+with the rule only under the active item.
+
+The five-colour divider went: the page carries one accent now, and a rainbow
+rule above the skills list was the loudest thing on it.
+
+Two fixes the restyle exposed:
+
+- The shell had been getting its left inset from the rail's own border and
+  surface fill. With those gone the avatar sat on the viewport edge, so the
+  shell owns the gutter now.
+- `data-prose-width` (default `wide`) set `.about-right { max-width: none }`,
+  which is *no* measure rather than a wider one. The about page is prose; the
+  width preference chooses which measure it gets, not whether it has one.
+
+---
+
 ## 2026-08-10 — `:::icon-cards`, about-page sections, admin top
 
 **`:::icon-cards`** (ADR-038) — `icon | Title | Description` per line, rendering
