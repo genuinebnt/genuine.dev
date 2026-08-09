@@ -6,6 +6,31 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Roadmap: Phase 16, corpus intelligence
+
+Reviewed `~/projects/marginal`'s roadmap for features this project can actually
+reach and added the eight that survived as **Phase 16** in `docs/ROADMAP.md`.
+The filter: each one runs on `domain::graph` (ADR-032) and the pgvector index
+behind `/discover` (ADR-033), needing no new store, service or schema.
+
+PageRank + β₁ first (pure functions in `domain::graph`, and TextRank OG cards
+reuse the same iteration); weighted-Dijkstra "semantic six degrees" as the
+flagship; reading order + minimum reading set sharing one new `/paths` page;
+bridge suggestions and a near-duplicate warning as admin-only authoring aids.
+
+Two judgements recorded against copying Marginal directly: its SimHash + LSH
+machinery solves an O(n²) problem we do not have at ~50 documents (a direct
+cosine scan over the embeddings we already store is ~1,200 comparisons), and
+its edge-inference caveat for reading order is weaker here because series
+`part` numbers and wiki chapter order are already authored prerequisite edges.
+
+Explicitly rejected as out of scope for a single-author modular monolith: CRDT
+collaboration, session routing, sagas, API gateway, wasmtime plugins,
+spaces/RBAC, k8s. Comments, reactions, notifications, newsletter and analytics
+are already shipped.
+
+---
+
 ## 2026-08-10 — Admin rows tint on hover; landing takes the wide measure
 
 The admin content list dropped its 3px topic strip. The row publishes its topic
