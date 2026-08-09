@@ -233,3 +233,34 @@
 .ui-desc { font-size: 12.5px; color: var(--muted); line-height: 1.6; flex: 1; }
 .ui-tag { font-family: var(--mono); font-size: 10px; padding: 1px 7px; border-radius: 100px; background: var(--surface2); border: 1px solid var(--border); color: var(--faint); margin-left: 10px; align-self: flex-start; flex-shrink: 0; margin-top: 2px; }
 
+
+// ── About page main column ──────────────────────────────────────────────────
+// Section headings run a hairline out to the column edge, so a long page reads
+// as a set of bands rather than one undifferentiated scroll.
+.about-right .prose h2 {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 15px;
+  font-weight: 700;
+  margin: 34px 0 16px;
+}
+.about-right .prose h2::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--border);
+}
+// The opening paragraph is the page's thesis; the one after it is context.
+.about-right .prose > p:first-child {
+  font-size: 19px;
+  line-height: 1.6;
+  color: var(--text);
+  font-weight: 500;
+}
+.about-right .prose > p:first-child + p {
+  font-size: 14.5px;
+  line-height: 1.7;
+  color: var(--muted);
+  margin-top: 12px;
+}

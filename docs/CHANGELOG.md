@@ -6,6 +6,52 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — `:::icon-cards`, about-page sections, admin top
+
+**`:::icon-cards`** (ADR-038) — `icon | Title | Description` per line, rendering
+a stack of cards; `:::icon-cards accent` tints the icon wells with the page
+accent, which is the only difference between the about page's single "Currently"
+card and its run of "Focus areas" cards. Shares `:::timeline`'s icon vocabulary,
+extended with `chip`, `network`, `clock`. An unknown icon is reported and the
+card still renders. 3 new tests.
+
+**About page main column** — section headings now run a hairline out to the
+column edge, and the opening paragraph is set as the page's thesis with the one
+after it as context.
+
+**Admin content top** — search moved to its own full-width row; Series,
+Comments and Settings became navigation chips beneath it; the toolbar keeps only
+`+ New` (now the single filled control) and Log out. The stat cards stay — on the
+public indexes they were a filter whose name wasn't on the control, but here
+published/drafts/scheduled is the axis an editor actually works along.
+
+### Authoring note
+
+The about page is CMS content, so its new look needs the document to use the new
+directives:
+
+```
+:::icon-cards accent
+clock | Currently | Mastering full-stack Rust by building everything myself.
+:::
+
+:::timeline
+2026 | genuine.dev | Built this site, started writing weekly. | home | current
+2025 | NotiQ | Distributed notification platform in Rust. | work
+:::
+
+:::icon-cards
+chip | Systems programming | Lock-free concurrency, memory models, OS interfaces.
+network | Distributed systems | Consensus, gossip, consistent hashing, backpressure.
+shield | Offensive security | SSRF, IDOR, logic bugs; active bug-bounty hunter.
+:::
+```
+
+`body_html` is cached at save time, so **re-saving the document is what applies
+any of this** — including the timeline's new markup for existing entries.
+
+---
+
 ## 2026-08-10 — Rich timeline directive, topic-tinted rows, Discover rail fixes
 
 **`:::timeline` gained a rich form** (ADR-037): `2026 | genuine.dev | Built this

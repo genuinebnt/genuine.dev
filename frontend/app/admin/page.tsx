@@ -35,7 +35,16 @@ import Pagination from "../../components/ui/Pagination";
 import { ViewToggle } from "../../components/ui/ViewToggle";
 import { publicDocPath } from "../../lib/cmsPages";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { WideSearch } from "../../components/ui/WideSearch";
 import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
+
+/** Where you can go from the content list — a navigation row, not page actions. */
+const ADMIN_SECTIONS: { href: string; label: string }[] = [
+  { href: "/admin", label: "Content" },
+  { href: "/admin/series", label: "Series" },
+  { href: "/admin/comments", label: "Comments" },
+  { href: "/admin/settings", label: "Settings" },
+];
 
 export default function Admin() {
   const router = useRouter();
@@ -395,31 +404,40 @@ export default function Admin() {
 
   return (
     <div className="admin-page">
+      {/* The toolbar carries only what acts on this page. Where you *go* from
+          here is a navigation row below, not five buttons competing with the
+          one action that creates something. */}
       <PageHeader
         eyebrow="Admin"
         title="Content"
         action={
           <div className="admin-toolbar">
-            <div className="searchbar">
-              <span style={{ color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "12px" }}>⌕</span>
-              <input placeholder="search content…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
-            <Link className="btn" href="/admin/series">
-              ⊟ Series
-            </Link>
-            <Link className="btn" href="/admin/comments">
-              ✉ Comments
-            </Link>
-            <Link className="btn" href="/admin/settings">
-              ⚙ Settings
-            </Link>
-            <Link className="btn" href="/admin/new">
+            <Link className="btn btn-primary" href="/admin/new">
               + New
             </Link>
             <AdminLogout />
           </div>
         }
       />
+
+      <WideSearch
+        value={search}
+        onChange={setSearch}
+        placeholder="search content, tags, slugs…"
+        label="Search content"
+      />
+
+      <nav className="admin-filter-row admin-sections" aria-label="Admin sections">
+        {ADMIN_SECTIONS.map((section) => (
+          <Link
+            key={section.href}
+            href={section.href}
+            className={`chip clickable${section.href === "/admin" ? " active" : ""}`}
+          >
+            {section.label}
+          </Link>
+        ))}
+      </nav>
 
       {rows === null ? (
         <p className="muted">Loading…</p>

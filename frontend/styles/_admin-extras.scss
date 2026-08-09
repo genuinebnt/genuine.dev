@@ -116,3 +116,18 @@
 }
 .ts-mode-btn.on { background: var(--acc-bg); color: var(--acc); }
 .ts-mode-btn:not(.on):hover { color: var(--text); }
+
+// ── Admin content top (mockup: admin panel) ──────────────────────────────────
+// Search gets its own full-width row, the same act it leads with on the public
+// indexes; the section links become navigation chips beneath it rather than
+// buttons competing with "+ New".
+.admin-page .wide-search { margin-top: 22px; }
+.admin-sections { margin-top: 14px; }
+.admin-sections .chip { text-decoration: none; }
+.btn.btn-primary {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+.btn.btn-primary:hover { opacity: 0.88; background: var(--text); color: var(--bg); }

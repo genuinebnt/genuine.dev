@@ -7,7 +7,7 @@
 //!
 //! Directives supported (mirrors `ui_mockups.html` + `notiq_portfolio.html`):
 //!   aside, callout, cards (+ card), matrix (+ mrow), accordion (+ phase),
-//!   grid (+ gitem), signals (+ signal), tabs (+ tab, tab-panel), timeline (+ tl),
+//!   grid (+ gitem), signals (+ signal), tabs (+ tab, tab-panel), timeline, icon-cards,
 //!   uses-section, now-status, now-progress, now-chips, now-reading, portfolio-projects,
 //!   eyebrow, meta-pills, home-divider, featured-articles, featured-projects,
 //!   mermaid, math (display math block for client KaTeX).
@@ -264,6 +264,7 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         "signals" => render_signals(block, diagnostics),
         "tabs" => render_tabs(block, diagnostics),
         "timeline" => render_timeline(body, line, diagnostics),
+        "icon-cards" => render_icon_cards(block, diagnostics),
         "uses-section" => render_uses_section(block, diagnostics),
         "now-status" => render_now_status(body),
         "now-progress" => render_now_progress(body),
@@ -794,12 +795,13 @@ fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Stri
 /// the description into the title.
 const TIMELINE_SEPARATORS: [&str; 3] = [" — ", " – ", " - "];
 
-/// Icons a timeline entry may carry, as inner SVG for a 24-grid stroke icon.
+/// Icons a directive entry may carry, as inner SVG for a 24-grid stroke icon.
 ///
 /// A fixed vocabulary rather than author-supplied SVG: the entry is markdown the
 /// owner types, and accepting arbitrary markup there would put raw HTML into the
-/// rendered page from a field that is otherwise plain text.
-const TIMELINE_ICONS: [(&str, &str); 8] = [
+/// rendered page from a field that is otherwise plain text. Shared by
+/// `:::timeline` and `:::icon-cards` so one name means one glyph everywhere.
+const DIRECTIVE_ICONS: [(&str, &str); 11] = [
     (
         "home",
         r#"<path d="M3 12l2-2 7-7 7 7 2 2"/><path d="M5 10v10a1 1 0 001 1h12a1 1 0 001-1V10"/><path d="M9 21v-6h6v6"/>"#,
@@ -829,13 +831,95 @@ const TIMELINE_ICONS: [(&str, &str); 8] = [
         "star",
         r#"<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>"#,
     ),
+    (
+        "chip",
+        r#"<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>"#,
+    ),
+    (
+        "network",
+        r#"<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v5m0 0L6.8 17M12 12.5L17.2 17"/>"#,
+    ),
+    (
+        "clock",
+        r#"<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>"#,
+    ),
 ];
 
-fn timeline_icon(name: &str) -> Option<&'static str> {
-    TIMELINE_ICONS
+fn directive_icon(name: &str) -> Option<&'static str> {
+    DIRECTIVE_ICONS
         .iter()
         .find(|(key, _)| *key == name)
         .map(|(_, svg)| *svg)
+}
+
+/// Renders one 24-grid stroke icon.
+fn icon_svg(svg: &str) -> String {
+    format!(
+        r#"<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{svg}</svg>"#
+    )
+}
+
+/// `:::icon-cards` — a stack of `icon | Title | Description` cards.
+///
+/// `:::icon-cards accent` tints the icons with the page accent, which is what
+/// separates a single "Currently" card from a list of equal-weight ones.
+fn render_icon_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let accent = block.arg.trim() == "accent";
+    let mut cards = String::new();
+
+    for (offset, raw) in block.body.lines().enumerate() {
+        let entry = raw.trim();
+        if entry.is_empty() {
+            continue;
+        }
+        let line = block.line + offset + 1;
+        let fields: Vec<&str> = entry.split('|').map(str::trim).collect();
+        let (icon_name, title, desc) = match fields.as_slice() {
+            [i, t, d, ..] => (*i, *t, *d),
+            [i, t] => (*i, *t, ""),
+            _ => {
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!(
+                        "icon-cards entry `{entry}` needs `icon | Title | Description`, e.g. `clock | Currently | What I am working on.`"
+                    ),
+                });
+                continue;
+            }
+        };
+
+        // A wrong icon name shouldn't delete the card's content, so an unknown
+        // one is reported and the card renders with an empty icon well.
+        let icon = match directive_icon(icon_name) {
+            Some(svg) => icon_svg(svg),
+            None => {
+                let known: Vec<&str> = DIRECTIVE_ICONS.iter().map(|(k, _)| *k).collect();
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!(
+                        "icon-cards entry `{entry}`: unknown icon `{icon_name}` — expected one of {}",
+                        known.join(", ")
+                    ),
+                });
+                String::new()
+            }
+        };
+
+        cards.push_str(&format!(
+            r#"<div class="icard"><div class="icard-icon">{icon}</div><div class="icard-body"><h3 class="icard-title">{title}</h3>{desc}</div></div>"#,
+            title = escape_html(title),
+            desc = if desc.is_empty() {
+                String::new()
+            } else {
+                format!(r#"<p class="icard-desc">{}</p>"#, escape_html(desc))
+            }
+        ));
+    }
+
+    format!(
+        r#"<div class="icard-stack{accent}">{cards}</div>"#,
+        accent = if accent { " is-accent" } else { "" }
+    )
 }
 
 /// One parsed timeline entry, before it is turned into markup.
@@ -882,10 +966,10 @@ fn parse_timeline_entry(
         for field in fields.iter().skip(3).filter(|f| !f.is_empty()) {
             if *field == "current" {
                 current = true;
-            } else if let Some(svg) = timeline_icon(field) {
+            } else if let Some(svg) = directive_icon(field) {
                 icon = Some(svg);
             } else {
-                let known: Vec<&str> = TIMELINE_ICONS.iter().map(|(k, _)| *k).collect();
+                let known: Vec<&str> = DIRECTIVE_ICONS.iter().map(|(k, _)| *k).collect();
                 diagnostics.push(Diagnostic {
                     line,
                     message: format!(
@@ -957,11 +1041,12 @@ fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnosti
         .iter()
         .map(|entry| {
             let icon = entry.icon.unwrap_or_else(|| {
-                timeline_icon(if entry.current { "star" } else { "layers" }).unwrap_or("")
+                directive_icon(if entry.current { "star" } else { "layers" }).unwrap_or("")
             });
             format!(
-                r#"<div class="tl-item{current}"><div class="tl-icon" aria-hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{icon}</svg></div><div class="tl-body"><div class="tl-top"><span class="tl-title">{title}</span><span class="tl-year">{year}</span></div>{desc}</div></div>"#,
+                r#"<div class="tl-item{current}"><div class="tl-icon">{icon}</div><div class="tl-body"><div class="tl-top"><span class="tl-title">{title}</span><span class="tl-year">{year}</span></div>{desc}</div></div>"#,
                 current = if entry.current { " current" } else { "" },
+                icon = icon_svg(icon),
                 title = escape_html(&entry.title),
                 year = escape_html(&entry.year),
                 desc = if entry.desc.is_empty() {
@@ -1940,6 +2025,35 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
+    fn icon_cards_render_a_card_per_entry() {
+        let md = ":::icon-cards\nchip | Systems programming | Lock-free concurrency.\nnetwork | Distributed systems | Consensus and gossip.\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert_eq!(out.html.matches("class=\"icard\"").count(), 2);
+        assert!(out.html.contains("Systems programming"));
+        assert!(out.html.contains("Lock-free concurrency."));
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn icon_cards_accent_variant_is_marked_for_the_stylesheet() {
+        let md = ":::icon-cards accent\nclock | Currently | Building everything myself.\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("icard-stack is-accent"));
+    }
+
+    #[test]
+    fn icon_cards_keep_the_card_when_the_icon_name_is_wrong() {
+        let md = ":::icon-cards\nrocket | Systems programming | Lock-free concurrency.\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("Systems programming"), "content survives");
+        assert!(
+            out.diagnostics.iter().any(|d| d.message.contains("rocket")),
+            "the unknown icon is reported: {:?}",
+            out.diagnostics
+        );
+    }
+
+    #[test]
     fn timeline_highlights_the_first_entry_when_none_is_marked_current() {
         let md = ":::timeline\n2026 genuine.dev — built this site\n2025 NotiQ — Rust platform\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
@@ -1986,7 +2100,10 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let md = ":::timeline\n2026 genuine.dev\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("genuine.dev"));
-        assert!(!out.html.contains("tl-desc"), "no description element is emitted");
+        assert!(
+            !out.html.contains("tl-desc"),
+            "no description element is emitted"
+        );
         assert!(
             out.diagnostics.is_empty(),
             "a description-less entry is valid, not a warning: {:?}",
@@ -2109,7 +2226,11 @@ mod diagnostic_tests {
             ":::timeline\n2026 genuine.dev - built this\n:::\n",
             &NoLinkTargets,
         );
-        assert!(out.html.contains(r#"class="tl-title">genuine.dev<"#), "{}", out.html);
+        assert!(
+            out.html.contains(r#"class="tl-title">genuine.dev<"#),
+            "{}",
+            out.html
+        );
         assert!(out.html.contains("built this"), "{}", out.html);
     }
 

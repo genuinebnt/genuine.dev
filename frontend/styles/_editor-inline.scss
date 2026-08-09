@@ -360,3 +360,42 @@
 .tt-list-add { align-self: flex-start; font-family: var(--mono); font-size: 11px; padding: 5px 12px; border-radius: 5px; border: 1px dashed var(--border2); background: transparent; color: var(--muted); cursor: pointer; }
 .tt-list-add:hover { border-color: var(--acc-border); color: var(--acc); }
 
+
+// ── `:::icon-cards` — icon + title + description, stacked ────────────────────
+// One directive covers both jobs the about page needs: a run of equal-weight
+// "focus area" cards, and (with `accent`) a single highlighted card whose icon
+// carries the page accent.
+.icard-stack { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
+.icard {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface);
+  transition: border-color 0.15s var(--ease-out);
+}
+.icard:hover { border-color: var(--border2); }
+.icard-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+}
+.icard-icon svg { width: 16px; height: 16px; }
+.icard-stack.is-accent .icard-icon {
+  background: var(--acc-bg);
+  border-color: var(--acc-border);
+  color: var(--acc);
+}
+.icard-body { flex: 1; min-width: 0; }
+.icard-title { font-size: 14px; font-weight: 700; margin: 0; }
+.icard-stack.is-accent .icard-title { font-size: 15px; }
+.icard-desc { font-size: 13px; color: var(--muted); line-height: 1.55; margin: 4px 0 0; }
