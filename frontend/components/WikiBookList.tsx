@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import type { WikiBook } from "../lib/wiki";
 import { chapterCount, totalWikiReadingMin } from "../lib/wiki";
@@ -95,6 +95,7 @@ export default function WikiBookList({ books }: Props) {
                     <tr
                       key={b.book}
                       className="public-table-row"
+                      style={{ "--item-acc": color } as CSSProperties}
                       onClick={() => router.push(href)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {

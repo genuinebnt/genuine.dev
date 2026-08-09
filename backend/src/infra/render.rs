@@ -794,46 +794,186 @@ fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Stri
 /// the description into the title.
 const TIMELINE_SEPARATORS: [&str; 3] = [" — ", " – ", " - "];
 
-/// `:::timeline` — one entry per line: `2026 genuine.dev — built this site`.
-fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let mut items = String::new();
-    for (offset, raw) in body.lines().enumerate() {
-        let entry = raw.trim();
-        if entry.is_empty() {
-            continue;
-        }
-        // Entries start on the line after the opening `:::timeline`.
-        let line = open_line + offset + 1;
+/// Icons a timeline entry may carry, as inner SVG for a 24-grid stroke icon.
+///
+/// A fixed vocabulary rather than author-supplied SVG: the entry is markdown the
+/// owner types, and accepting arbitrary markup there would put raw HTML into the
+/// rendered page from a field that is otherwise plain text.
+const TIMELINE_ICONS: [(&str, &str); 8] = [
+    (
+        "home",
+        r#"<path d="M3 12l2-2 7-7 7 7 2 2"/><path d="M5 10v10a1 1 0 001 1h12a1 1 0 001-1V10"/><path d="M9 21v-6h6v6"/>"#,
+    ),
+    (
+        "work",
+        r#"<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M8 8V6a4 4 0 018 0v2"/>"#,
+    ),
+    (
+        "layers",
+        r#"<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>"#,
+    ),
+    (
+        "book",
+        r#"<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>"#,
+    ),
+    (
+        "shield",
+        r#"<path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z"/>"#,
+    ),
+    (
+        "terminal",
+        r#"<path d="M4 17l6-5-6-5"/><path d="M12 19h8"/>"#,
+    ),
+    ("flag", r#"<path d="M4 22V4h13l-2 4 2 4H4"/>"#),
+    (
+        "star",
+        r#"<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>"#,
+    ),
+];
 
-        let Some((year, rest)) = entry.split_once(' ') else {
+fn timeline_icon(name: &str) -> Option<&'static str> {
+    TIMELINE_ICONS
+        .iter()
+        .find(|(key, _)| *key == name)
+        .map(|(_, svg)| *svg)
+}
+
+/// One parsed timeline entry, before it is turned into markup.
+struct TimelineEntry {
+    year: String,
+    title: String,
+    desc: String,
+    icon: Option<&'static str>,
+    current: bool,
+}
+
+/// Splits one entry line into its fields.
+///
+/// Two forms, because the richer one arrived after people had already written
+/// timelines in the plain one:
+///   - `2026 genuine.dev — built this site`            (year, then free text)
+///   - `2026 | genuine.dev | Built this site. | home | current`  (pipe fields,
+///     the same convention `:::uses-section` and `:::now-status` already use)
+///
+/// The pipe form is detected by the presence of a `|`, so a description
+/// containing an em dash can't be mistaken for the other form.
+fn parse_timeline_entry(
+    entry: &str,
+    line: usize,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<TimelineEntry> {
+    if entry.contains('|') {
+        let fields: Vec<&str> = entry.split('|').map(str::trim).collect();
+        let year = fields[0];
+        let title = fields.get(1).copied().unwrap_or("");
+        if year.is_empty() || title.is_empty() {
             diagnostics.push(Diagnostic {
                 line,
                 message: format!(
-                    "timeline entry `{entry}` needs a year and a title, e.g. `2026 genuine.dev — built this site`"
+                    "timeline entry `{entry}` needs a year and a title, e.g. `2026 | genuine.dev | Built this site. | home | current`"
                 ),
             });
-            continue;
-        };
+            return None;
+        }
 
-        // A description is optional — an em-dash-separated entry gets one, a bare
-        // `year title` entry is equally valid and renders with just the title.
-        let (title, desc) = TIMELINE_SEPARATORS
-            .iter()
-            .find_map(|sep| rest.split_once(sep))
-            .unwrap_or((rest, ""));
-
-        items.push_str(&format!(
-            r#"<div class="tl"><div class="ty">{year}</div><div class="tt"><b>{title}</b>{desc}</div></div>"#,
-            year = escape_html(year),
-            title = escape_html(title.trim()),
-            desc = if desc.trim().is_empty() {
-                String::new()
+        let desc = fields.get(2).copied().unwrap_or("");
+        let mut icon = None;
+        let mut current = false;
+        for field in fields.iter().skip(3).filter(|f| !f.is_empty()) {
+            if *field == "current" {
+                current = true;
+            } else if let Some(svg) = timeline_icon(field) {
+                icon = Some(svg);
             } else {
-                format!(r#" <span>— {}</span>"#, escape_html(desc.trim()))
+                let known: Vec<&str> = TIMELINE_ICONS.iter().map(|(k, _)| *k).collect();
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!(
+                        "timeline entry `{entry}`: unknown field `{field}` — expected `current` or an icon ({})",
+                        known.join(", ")
+                    ),
+                });
             }
-        ));
+        }
+
+        return Some(TimelineEntry {
+            year: year.to_owned(),
+            title: title.to_owned(),
+            desc: desc.to_owned(),
+            icon,
+            current,
+        });
     }
-    format!(r#"<div class="section-label">timeline</div><div class="timeline">{items}</div>"#)
+
+    let Some((year, rest)) = entry.split_once(' ') else {
+        diagnostics.push(Diagnostic {
+            line,
+            message: format!(
+                "timeline entry `{entry}` needs a year and a title, e.g. `2026 genuine.dev — built this site`"
+            ),
+        });
+        return None;
+    };
+
+    // A description is optional — an em-dash-separated entry gets one, a bare
+    // `year title` entry is equally valid and renders with just the title.
+    let (title, desc) = TIMELINE_SEPARATORS
+        .iter()
+        .find_map(|sep| rest.split_once(sep))
+        .unwrap_or((rest, ""));
+
+    Some(TimelineEntry {
+        year: year.to_owned(),
+        title: title.trim().to_owned(),
+        desc: desc.trim().to_owned(),
+        icon: None,
+        current: false,
+    })
+}
+
+/// `:::timeline` — one entry per line, newest first.
+///
+/// The first entry is highlighted as the current one unless another is explicitly
+/// marked `current`: a timeline's top row is where the reader looks for "and now",
+/// and making that automatic means an existing timeline gains it without an edit.
+fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let mut entries: Vec<TimelineEntry> = body
+        .lines()
+        .enumerate()
+        .filter(|(_, raw)| !raw.trim().is_empty())
+        // Entries start on the line after the opening `:::timeline`.
+        .filter_map(|(offset, raw)| {
+            parse_timeline_entry(raw.trim(), open_line + offset + 1, diagnostics)
+        })
+        .collect();
+
+    if !entries.iter().any(|e| e.current)
+        && let Some(first) = entries.first_mut()
+    {
+        first.current = true;
+    }
+
+    let items: String = entries
+        .iter()
+        .map(|entry| {
+            let icon = entry.icon.unwrap_or_else(|| {
+                timeline_icon(if entry.current { "star" } else { "layers" }).unwrap_or("")
+            });
+            format!(
+                r#"<div class="tl-item{current}"><div class="tl-icon" aria-hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">{icon}</svg></div><div class="tl-body"><div class="tl-top"><span class="tl-title">{title}</span><span class="tl-year">{year}</span></div>{desc}</div></div>"#,
+                current = if entry.current { " current" } else { "" },
+                title = escape_html(&entry.title),
+                year = escape_html(&entry.year),
+                desc = if entry.desc.is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<p class="tl-desc">{}</p>"#, escape_html(&entry.desc))
+                }
+            )
+        })
+        .collect();
+
+    format!(r#"<div class="timeline">{items}</div>"#)
 }
 
 /// `:::uses-section #f0703c Languages` — gear list for `/uses`.
@@ -1794,17 +1934,59 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     fn timeline_directive_renders_entries() {
         let md = ":::timeline\n2026 genuine.dev — built this site\n2025 NotiQ — Rust platform\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains("class=\"section-label\">timeline</div>"));
         assert!(out.html.contains("class=\"timeline\""));
         assert!(out.html.contains("genuine.dev"));
         assert!(out.html.contains("NotiQ"));
     }
 
     #[test]
+    fn timeline_highlights_the_first_entry_when_none_is_marked_current() {
+        let md = ":::timeline\n2026 genuine.dev — built this site\n2025 NotiQ — Rust platform\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert_eq!(out.html.matches("tl-item current").count(), 1);
+        let current = out.html.find("tl-item current").unwrap();
+        let notiq = out.html.find("NotiQ").unwrap();
+        assert!(current < notiq, "the newest entry is the highlighted one");
+    }
+
+    #[test]
+    fn timeline_pipe_form_carries_an_icon_and_an_explicit_current_entry() {
+        let md = ":::timeline\n2026 | genuine.dev | Built this site. | home\n2025 | NotiQ | Rust platform. | work | current\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("Built this site."));
+        // Only the entry that asked for it is highlighted — not the first.
+        assert_eq!(out.html.matches("tl-item current").count(), 1);
+        let current = out.html.find("tl-item current").unwrap();
+        let genuine = out.html.find("genuine.dev").unwrap();
+        assert!(current > genuine, "the marked entry is the highlighted one");
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn timeline_reports_an_unknown_icon_without_dropping_the_entry() {
+        let md = ":::timeline\n2026 | genuine.dev | Built this site. | rocket\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("genuine.dev"), "the entry still renders");
+        assert!(
+            out.diagnostics.iter().any(|d| d.message.contains("rocket")),
+            "the unknown icon is reported: {:?}",
+            out.diagnostics
+        );
+    }
+
+    #[test]
+    fn timeline_pipe_form_needs_a_year_and_a_title() {
+        let md = ":::timeline\n2026 |  | no title\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(!out.diagnostics.is_empty(), "a titleless entry is reported");
+    }
+
+    #[test]
     fn timeline_entry_without_a_description_renders_title_only_with_no_diagnostic() {
         let md = ":::timeline\n2026 genuine.dev\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains("<b>genuine.dev</b>"));
+        assert!(out.html.contains("genuine.dev"));
+        assert!(!out.html.contains("tl-desc"), "no description element is emitted");
         assert!(
             out.diagnostics.is_empty(),
             "a description-less entry is valid, not a warning: {:?}",
@@ -1927,7 +2109,7 @@ mod diagnostic_tests {
             ":::timeline\n2026 genuine.dev - built this\n:::\n",
             &NoLinkTargets,
         );
-        assert!(out.html.contains("<b>genuine.dev</b>"), "{}", out.html);
+        assert!(out.html.contains(r#"class="tl-title">genuine.dev<"#), "{}", out.html);
         assert!(out.html.contains("built this"), "{}", out.html);
     }
 

@@ -22,6 +22,7 @@ import {
   exportThemeBundle,
   importThemeBundle,
   type ThemeBundle,
+  clearSessionTheme,
 } from "../../../../lib/theme";
 
 const ACCENT_PRESETS = [
@@ -234,7 +235,12 @@ export default function ThemeSettingsPage() {
     }
     setFamilyHistory(history);
     setSavedSnapshot({ family: selectedFamily, mode, accent, overrides: pageDraft, history });
-    applyThemeForPath(window.location.pathname);
+    // A navbar preview outranks the site theme by design (session > page override >
+    // site), so without this a theme saved here applies to nothing visible for the
+    // rest of the session — the owner saves and sees no change. Saving *is* the
+    // decision the preview was standing in for, so it ends the preview.
+    // `clearSessionTheme` re-applies the route theme itself.
+    clearSessionTheme();
     window.dispatchEvent(new Event("theme-updated"));
     setSaved(true);
   }

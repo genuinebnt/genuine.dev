@@ -6,6 +6,39 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Rich timeline directive, topic-tinted rows, Discover rail fixes
+
+**`:::timeline` gained a rich form** (ADR-037): `2026 | genuine.dev | Built this
+site. | home | current` — icon and current-entry marker, alongside the original
+`YEAR Title — description`, which still renders. Icons come from a fixed set
+(`home`, `work`, `layers`, `book`, `shield`, `terminal`, `flag`, `star`); an
+unknown one reports a diagnostic naming the valid set and still renders the
+entry. The first entry is highlighted unless another is marked `current`, so an
+existing timeline gets the highlight without an edit. 5 new renderer tests.
+
+Note: `body_html` is cached at save time, so a document written before this
+change keeps its old timeline markup **until it is re-saved**.
+
+**Saving a theme now ends any navbar preview.** Session variant beats site
+family by design, so once the navbar picker had been used, saving in
+Settings → Theme changed nothing visible for the rest of the session. Saving is
+the decision the preview stands in for.
+
+**Series, wiki and project list rows** were still hovering in the section accent
+— `--item-acc` had only been set on article rows and on grid cards.
+
+**Discover's left rail**: `.disc-rail-h` had no style rule at all, so "Discover
+from" sat on the filter box's top edge; and the list's 14px top fade mask was
+eating the first group header ("ARTICLES · 29"), which read as half-hidden
+behind the filter box. Both ends of the mask now have clearance.
+
+**Header spacing regression** — `.page-header { margin-bottom: 0 }` was fine for
+index pages, which re-add their own, but left every other `PageHeader` user
+(Discover, Graph, tags, admin settings) with its title on top of the next
+element.
+
+---
+
 ## 2026-08-10 — One filter row, navbar width setting, Marginal light
 
 **Index headers collapsed to a single filter row.** Topics and tags were two

@@ -351,8 +351,18 @@
   flex: none;
   display: flex;
   flex-direction: column;
+  gap: 8px;
   padding-top: 4px;
   padding-bottom: 10px;
+}
+// This label had no rule of its own, so it sat on the input's top edge with
+// only its line-height between them.
+.disc-rail-h {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 .disc-rail-list {
   flex: 1 1 auto;
@@ -372,8 +382,10 @@
     #000 calc(100% - 22px),
     transparent 100%
   );
-  // Cards carry their own bottom margin; this keeps the last one clear of the
-  // fade rather than disappearing into it.
+  // Both ends need clearance from the fade above, not just the bottom: without
+  // the top pad the first group's header ("ARTICLES · 29") starts inside the
+  // 14px transparent band and reads as half-hidden under the filter box.
+  padding-top: 14px;
   padding-bottom: 18px;
 }
 

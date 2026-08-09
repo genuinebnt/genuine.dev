@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import ProjectStatusBadge from "./ProjectStatusBadge";
 import ContentRowBars, { type RowStatusStrip } from "./ui/ContentRowBars";
 import type { ProjectStatus } from "../lib/projects";
@@ -45,6 +45,7 @@ export default function ProjectCard({
   return (
     <tr
       className="project-row public-table-row"
+      style={{ "--item-acc": accentColor } as CSSProperties}
       onClick={onNavigate}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {

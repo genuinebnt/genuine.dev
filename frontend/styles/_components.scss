@@ -273,7 +273,10 @@ article h1 { margin-bottom: 12px; }
 .admin-page { padding-block: 8px 32px; max-width: 100%; min-width: 0; box-sizing: border-box; }
 
 // Shared page header (admin / editor / auth) — consistent with the public hero.
-.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 0; }
+// The zero here was a mistake: index pages re-add their own spacing below, but
+// every *other* PageHeader user (discover, graph, tags, admin settings) had its
+// title sitting directly on the next element.
+.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
 .page-header .eyebrow { margin-bottom: 0; }
 .ph-title { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 4px 0 0; }
 // Index and admin tops keep the shared header size — the mockups lead both with
