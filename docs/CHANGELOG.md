@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Graph overlay modes
+
+The shortest-path trace became a **mode bar** across the top of the canvas,
+matching `marginal/docs/ui-mockups/graph-algorithms.html`: pills, one active,
+inverted like the index filter chips rather than introducing a second accent.
+`Structure` is plain exploration; `Shortest path` picks two pages by clicking
+them. Components, cycles, blast radius, wavefront and topology belong in this
+bar as they are built — they are **absent rather than disabled**, since a button
+that never becomes enabled is a promise the page cannot keep.
+
+The bar owns the top of the canvas, so the filter box, topic legend and node
+detail panel all start below it instead of competing for the corners.
+
+---
+
 ## 2026-08-10 — Semantic six degrees on /graph (Phase 16.3)
 
 *"How are these two pages connected?"* — click **Trace a route**, then click two

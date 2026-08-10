@@ -14,6 +14,17 @@ import type {
 import { topicColor } from "../lib/topic";
 
 /** A node with the simulation's mutable state hung off it. */
+/** Overlay modes. `structure` is plain exploration; the rest are analyses run
+ *  over the same layout. Only the two that exist are listed — Marginal's bar
+ *  also carries components, cycles, blast radius, wavefront and topology, which
+ *  belong here as they are built. */
+type GraphMode = "structure" | "path";
+
+const GRAPH_MODES: { id: GraphMode; label: string }[] = [
+  { id: "structure", label: "Structure" },
+  { id: "path", label: "Shortest path" },
+];
+
 type Body = GraphNode & { x: number; y: number; vx: number; vy: number; r: number };
 
 const EDGE_LABELS: Record<GraphEdgeKind, string> = {
@@ -156,9 +167,11 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
   const [route, setRoute] = useState<ConnectRoute | null>(null);
   const [tracing, setTracing] = useState(false);
   const [picking, setPicking] = useState(false);
+  const [mode, setMode] = useState<GraphMode>("structure");
   const searchParams = useSearchParams();
 
   const trace = useCallback(async (from: string, to: string) => {
+    setMode("path");
     setPicking(false);
     setTracing(true);
     setConnectFrom(from);
@@ -630,58 +643,39 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
       </div>
 
 
-      {/* Six degrees. Laid out as a readout at the bottom-left, following
-          `marginal/docs/ui-mockups/graph-algorithms.html`: the algorithm names
-          itself, the answer is one inline chain, and the cost line says what it
-          took. It also keeps this clear of the node-detail panel, which owns the
-          top-right corner whenever a node is selected. */}
-      <div className="graph-panel graph-connect">
-        <div className="gc-pickers">
-          {picking ? (
-            <>
-              <span className="gc-prompt">
-                {connectFrom ? "now click the second page" : "click a page on the graph"}
-              </span>
-              <button
-                type="button"
-                className="gc-clear"
-                onClick={() => {
-                  setPicking(false);
-                  setConnectFrom("");
-                }}
-              >
-                cancel
-              </button>
-            </>
-          ) : (
-            <>
-              <button
-                type="button"
-                className="gc-trace"
-                disabled={tracing}
-                onClick={() => {
-                  setPicking(true);
-                  setConnectFrom("");
-                  setConnectTo("");
-                  setRoute(null);
-                  setSelected(null);
-                }}
-              >
-                {tracing ? "tracing…" : "Trace a route"}
-              </button>
-              {route && (
-                <button type="button" className="gc-clear" onClick={() => setRoute(null)}>
-                  clear
-                </button>
-              )}
-            </>
-          )}
-        </div>
+      {/* Overlay modes, after `marginal/docs/ui-mockups/graph-algorithms.html`.
+          One bar, one active mode, and the analyses that are not built yet are
+          absent rather than present-and-dead — a disabled button that never
+          becomes enabled is a promise the page cannot keep. */}
+      <div className="graph-modes" role="group" aria-label="Overlay">
+        {GRAPH_MODES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`graph-mode${mode === item.id ? " is-active" : ""}`}
+            aria-pressed={mode === item.id}
+            onClick={() => {
+              setMode(item.id);
+              setRoute(null);
+              setConnectFrom("");
+              setSelected(null);
+              setPicking(item.id === "path");
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
 
-        {route && (
+      {mode === "path" && (
+        <div className="graph-panel graph-connect">
           <div className="gc-readout">
             <span className="gc-algo">Dijkstra · weighted shortest path</span>
-            {route.hops.length === 0 ? (
+            {!route ? (
+              <span className="gc-empty">
+                {connectFrom ? "Now click the second page." : "Click two pages on the graph."}
+              </span>
+            ) : route.hops.length === 0 ? (
               <span className="gc-empty">
                 No route — these two share no links, tags or close wording.
               </span>
@@ -692,11 +686,7 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
                   {route.hops.map((hop) => (
                     <span key={`${hop.from}-${hop.to}`}>
                       <span className={`gc-hop is-${hop.hop}`}>
-                        {hop.hop === "authored"
-                          ? "link"
-                          : hop.hop === "tag"
-                            ? "tags"
-                            : "similar"}
+                        {hop.hop === "authored" ? "link" : hop.hop === "tag" ? "tags" : "similar"}
                       </span>
                       <Link href={hop.to_href} className="gc-node">
                         {hop.to_title}
@@ -714,9 +704,22 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
                 </span>
               </>
             )}
+            {route && (
+              <button
+                type="button"
+                className="gc-clear"
+                onClick={() => {
+                  setRoute(null);
+                  setConnectFrom("");
+                  setPicking(true);
+                }}
+              >
+                trace another
+              </button>
+            )}
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       <div className="graph-panel graph-stats">
         <span>
