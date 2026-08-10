@@ -6,6 +6,33 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Fix: spaces were untypeable in timeline and icon-card fields
+
+Typing a space into a title or description did nothing. The editor round-trips
+model → serialize → parse on **every keystroke**, and the parser `.trim()`ed
+each field — so a space, which is always *trailing* at the instant it is typed,
+was deleted before the next letter arrived.
+
+Three places were doing it, and the last one is the subtle one:
+
+1. Fields were trimmed after splitting on `|`.
+2. Each line was trimmed before splitting, taking the last field's space with it.
+3. Trailing *empty* fields were dropped with a regex over the joined string,
+   whose `\s*` also ate a real trailing space in the description.
+
+Replaced with an exact inverse of `join(" | ")`. The padding is asymmetric —
+joining adds a leading space to every field after the first and a trailing space
+to every field before the last — so stripping one from each side unconditionally
+still ate the author's own space in the final field, which is exactly where a
+description lives. Empty trailing fields are now dropped by value, never by
+regex over the joined line.
+
+`lib/directives.test.ts` is new and asserts the round trip directly: 8 tests,
+including a trailing space mid-word, a trailing space in the last field, and the
+legacy `YEAR Title — description` form still parsing.
+
+---
+
 ## 2026-08-10 — Reading paths follow the whole chain; routes are drawn
 
 **A traced route was claiming hops the canvas never showed.** A semantic hop is

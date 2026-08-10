@@ -28,6 +28,36 @@ export const DIRECTIVE_ICONS = [
 ] as const;
 export type DirectiveIcon = (typeof DIRECTIVE_ICONS)[number];
 
+/**
+ * Splits a `a | b | c` line back into its fields, undoing exactly the padding
+ * `join(" | ")` added and nothing else.
+ *
+ * `.trim()` here makes the fields untypeable: the editor round-trips
+ * model → serialize → parse on **every keystroke**, so a space is always
+ * *trailing* at the instant it is typed and a trim deletes it before the next
+ * letter arrives.
+ *
+ * The padding is asymmetric, which is the part worth stating: joining adds a
+ * leading space to every field *after the first* and a trailing space to every
+ * field *before the last*. Stripping one from each side unconditionally would
+ * still eat the author's own trailing space in the final field — which is
+ * exactly where a description lives.
+ */
+function splitFields(line: string): string[] {
+  const parts = line.split("|");
+  return parts.map((part, index) => {
+    const withoutLead = index > 0 ? part.replace(/^ /, "") : part;
+    return index < parts.length - 1 ? withoutLead.replace(/ $/, "") : withoutLead;
+  });
+}
+
+/** Drops empty fields off the end, keeping at least `keep` of them. */
+function dropTrailingEmpty(fields: string[], keep: number): string[] {
+  const out = [...fields];
+  while (out.length > keep && out[out.length - 1] === "") out.pop();
+  return out;
+}
+
 export type TimelineItem = {
   year: string;
   title: string;
@@ -207,16 +237,16 @@ export function parseDirective(name: string, source: string): Directive {
       const { body } = argsAndBody(source);
       const items = body
         .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean)
+        // `trimStart` only: a trailing space belongs to the last field, and
+        // stripping it here is the same untypeable-space bug as trimming fields.
+        .filter((l) => l.trim() !== "")
+        .map((l) => l.trimStart())
         .map((line): TimelineItem => {
           // Pipe form (`2026 | Title | Desc | icon | current`) is detected by the
           // separator, exactly as the renderer does, so a description containing
           // an em dash can't be mistaken for the legacy form.
           if (line.includes("|")) {
-            const [year = "", title = "", desc = "", ...flags] = line
-              .split("|")
-              .map((f) => f.trim());
+            const [year = "", title = "", desc = "", ...flags] = splitFields(line);
             return {
               year,
               title,
@@ -245,10 +275,10 @@ export function parseDirective(name: string, source: string): Directive {
       const { args, body } = argsAndBody(source);
       const cards = body
         .split("\n")
-        .map((l) => l.trim())
-        .filter(Boolean)
+        .filter((l) => l.trim() !== "")
+        .map((l) => l.trimStart())
         .map((line): IconCard => {
-          const [icon = "", title = "", desc = ""] = line.split("|").map((f) => f.trim());
+          const [icon = "", title = "", desc = ""] = splitFields(line);
           return { icon, title, desc };
         });
       return { kind: "icon-cards", accent: args.trim() === "accent", cards };
@@ -357,15 +387,16 @@ export function serializeDirective(d: Directive): string {
       // current marker, and it round-trips a description containing an em dash.
       return `:::timeline\n${d.items
         .map((i) =>
-          [i.year, i.title, i.desc, i.icon, i.current ? "current" : ""]
-            .join(" | ")
-            // Trailing empty fields are noise in the source the owner reads.
-            .replace(/(\s*\|\s*)+$/, ""),
+          // Drops trailing *empty fields* — a regex over the joined string would
+          // also eat a space the author typed at the end of the description.
+          dropTrailingEmpty([i.year, i.title, i.desc, i.icon, i.current ? "current" : ""], 2).join(
+            " | ",
+          ),
         )
         .join("\n")}\n:::`;
     case "icon-cards":
       return `:::icon-cards${d.accent ? " accent" : ""}\n${d.cards
-        .map((c) => [c.icon, c.title, c.desc].join(" | ").replace(/(\s*\|\s*)+$/, ""))
+        .map((c) => dropTrailingEmpty([c.icon, c.title, c.desc], 2).join(" | "))
         .join("\n")}\n:::`;
     case "cards":
       return `:::cards\n${d.cards
