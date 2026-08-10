@@ -1,8 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CorpusGraph, GraphEdge, GraphEdgeKind, GraphNode } from "../lib/api";
+import { getConnection } from "../lib/api";
+import type {
+  ConnectRoute,
+  CorpusGraph,
+  GraphEdge,
+  GraphEdgeKind,
+  GraphNode,
+} from "../lib/api";
 import { topicColor } from "../lib/topic";
 
 /** A node with the simulation's mutable state hung off it. */
@@ -141,6 +149,34 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
   const [hiddenTopics, setHiddenTopics] = useState<Set<string>>(new Set());
   const [hiddenEdges, setHiddenEdges] = useState<Set<GraphEdgeKind>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
+  // Six degrees: two endpoints and the route between them. Null means the mode
+  // is off — the graph is back to plain exploration.
+  const [connectFrom, setConnectFrom] = useState("");
+  const [connectTo, setConnectTo] = useState("");
+  const [route, setRoute] = useState<ConnectRoute | null>(null);
+  const [tracing, setTracing] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const searchParams = useSearchParams();
+
+  const trace = useCallback(async (from: string, to: string) => {
+    setPicking(false);
+    setTracing(true);
+    setConnectFrom(from);
+    setConnectTo(to);
+    setSelected(null);
+    setRoute(await getConnection(from, to));
+    setTracing(false);
+  }, []);
+
+  // `?from=a&to=b` traces on load, so a route is a link you can send someone —
+  // "here is how these two connect" is exactly the kind of thing worth sharing,
+  // and it would be lost in client state otherwise.
+  useEffect(() => {
+    const from = searchParams.get("from");
+    const to = searchParams.get("to");
+    if (!from || !to || from === to) return;
+    void trace(from, to);
+  }, [searchParams, trace]);
   const [settled, setSettled] = useState(false);
 
   const topics = useMemo(() => {
@@ -181,19 +217,32 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
   const runningRef = useRef(false);
   const draggingRef = useRef<Body | null>(null);
   const hoveredRef = useRef<Body | null>(null);
-  const filterRef = useRef({ query: "", hiddenTopics: new Set<string>(), selected: null as string | null });
+  const filterRef = useRef({
+    query: "",
+    hiddenTopics: new Set<string>(),
+    selected: null as string | null,
+    path: null as Set<string> | null,
+  });
   const hiddenEdgesRef = useRef(new Set<GraphEdgeKind>());
 
   useEffect(() => {
-    filterRef.current = { query: query.trim().toLowerCase(), hiddenTopics, selected };
-  }, [query, hiddenTopics, selected]);
+    filterRef.current = {
+      query: query.trim().toLowerCase(),
+      hiddenTopics,
+      selected,
+      path: route ? new Set([route.from, ...route.hops.map((hop) => hop.to)]) : null,
+    };
+  }, [query, hiddenTopics, selected, route]);
   useEffect(() => {
     hiddenEdgesRef.current = hiddenEdges;
   }, [hiddenEdges]);
 
   const isDimmed = useCallback(
     (body: Body) => {
-      const { query: q, hiddenTopics: hidden, selected: focus } = filterRef.current;
+      const { query: q, hiddenTopics: hidden, selected: focus, path } = filterRef.current;
+      // A traced route is the whole answer, so everything off it recedes —
+      // otherwise the chain is invisible in a graph of 47 nodes.
+      if (path) return !path.has(body.slug);
       if (hidden.has(body.topic || "untagged")) return true;
       if (q && !body.title.toLowerCase().includes(q) && !body.slug.includes(q)) return true;
       if (focus && focus !== body.slug && !adjacency.get(focus)?.has(body.slug)) return true;
@@ -517,6 +566,21 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         onClick={(event) => {
           const { x, y } = pointer(event);
           const hit = nodeAt(x, y);
+          if (picking) {
+            // Clicking empty canvas while picking cancels, which is the escape
+            // hatch people reach for before they look for a button.
+            if (!hit) {
+              setPicking(false);
+              setConnectFrom("");
+              return;
+            }
+            if (!connectFrom) {
+              setConnectFrom(hit.slug);
+              return;
+            }
+            if (hit.slug !== connectFrom) void trace(connectFrom, hit.slug);
+            return;
+          }
           setSelected(hit ? hit.slug : null);
         }}
       />
@@ -563,6 +627,95 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
             <span className="graph-count">{count}</span>
           </button>
         ))}
+      </div>
+
+
+      {/* Six degrees. Laid out as a readout at the bottom-left, following
+          `marginal/docs/ui-mockups/graph-algorithms.html`: the algorithm names
+          itself, the answer is one inline chain, and the cost line says what it
+          took. It also keeps this clear of the node-detail panel, which owns the
+          top-right corner whenever a node is selected. */}
+      <div className="graph-panel graph-connect">
+        <div className="gc-pickers">
+          {picking ? (
+            <>
+              <span className="gc-prompt">
+                {connectFrom ? "now click the second page" : "click a page on the graph"}
+              </span>
+              <button
+                type="button"
+                className="gc-clear"
+                onClick={() => {
+                  setPicking(false);
+                  setConnectFrom("");
+                }}
+              >
+                cancel
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="gc-trace"
+                disabled={tracing}
+                onClick={() => {
+                  setPicking(true);
+                  setConnectFrom("");
+                  setConnectTo("");
+                  setRoute(null);
+                  setSelected(null);
+                }}
+              >
+                {tracing ? "tracing…" : "Trace a route"}
+              </button>
+              {route && (
+                <button type="button" className="gc-clear" onClick={() => setRoute(null)}>
+                  clear
+                </button>
+              )}
+            </>
+          )}
+        </div>
+
+        {route && (
+          <div className="gc-readout">
+            <span className="gc-algo">Dijkstra · weighted shortest path</span>
+            {route.hops.length === 0 ? (
+              <span className="gc-empty">
+                No route — these two share no links, tags or close wording.
+              </span>
+            ) : (
+              <>
+                <span className="gc-chain">
+                  <span className="gc-node">{route.from_title}</span>
+                  {route.hops.map((hop) => (
+                    <span key={`${hop.from}-${hop.to}`}>
+                      <span className={`gc-hop is-${hop.hop}`}>
+                        {hop.hop === "authored"
+                          ? "link"
+                          : hop.hop === "tag"
+                            ? "tags"
+                            : "similar"}
+                      </span>
+                      <Link href={hop.to_href} className="gc-node">
+                        {hop.to_title}
+                      </Link>
+                    </span>
+                  ))}
+                </span>
+                <span className="gc-cost">
+                  {route.hops.length} hop{route.hops.length === 1 ? "" : "s"} ·{" "}
+                  {route.hops.filter((h) => h.hop === "authored").length} authored,{" "}
+                  {route.hops.filter((h) => h.hop === "semantic").length} semantic
+                  {route.semantic
+                    ? " · links are cheaper than resemblance, so a written route wins when there is one"
+                    : " · nothing is embedded, so this used authored links only"}
+                </span>
+              </>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="graph-panel graph-stats">

@@ -910,3 +910,88 @@
   color: var(--text);
   font-variant-numeric: tabular-nums;
 }
+
+// ── graph: six degrees ───────────────────────────────────────────────────────
+// Bottom-left readout, per `marginal/docs/ui-mockups/graph-algorithms.html`.
+// Deliberately *not* top-right: `.graph-detail` owns that corner whenever a node
+// is selected, and two panels fighting for it was the first thing this got wrong.
+.graph-connect {
+  // Every other panel has a claim on the canvas edges: the left column
+  // (`.graph-search`/`.graph-legend`, 232px at left: 12px), the bottom row
+  // (`.graph-stats` and `.graph-hint`, both at bottom: 12px), and the top-right
+  // corner (`.graph-detail`). This sits in the gap all three leave.
+  bottom: 52px;
+  left: 268px;
+  width: 380px;
+  max-width: calc(100% - 24px);
+  max-height: 46%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @include ui-scrollbar-hidden;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.gc-pickers { display: flex; align-items: center; gap: 10px; }
+// Picking happens on the canvas, so this line is the whole instruction — it has
+// to carry the state ("click a page" → "now click the second page") on its own.
+.gc-prompt { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+.gc-trace {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+  border: 1px solid var(--acc-border);
+  background: var(--acc-bg);
+  color: var(--acc);
+  cursor: pointer;
+}
+.gc-trace:disabled { opacity: 0.4; cursor: default; }
+.gc-clear {
+  flex: none;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  border: none;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+}
+.gc-clear:hover { color: var(--text); }
+
+.gc-readout { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+// The algorithm names itself, so the readout says what produced the answer
+// rather than presenting it as a fact from nowhere.
+.gc-algo {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--purple);
+  margin-bottom: 5px;
+}
+.gc-chain { display: inline; }
+.gc-node { color: var(--text); font-weight: 500; text-decoration: none; }
+a.gc-node:hover { color: var(--acc); }
+// The hop kind sits between the two titles it joins, so the chain reads as
+// "A —link→ B —similar→ C" rather than as an undifferentiated list.
+.gc-hop {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin: 0 6px;
+}
+.gc-hop::before { content: "— "; }
+.gc-hop::after { content: " →"; }
+.gc-hop.is-authored { color: var(--acc); }
+.gc-hop.is-semantic { color: var(--purple); }
+.gc-cost {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-top: 7px;
+}
+.gc-empty { color: var(--faint); }

@@ -6,6 +6,35 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Semantic six degrees on /graph (Phase 16.3)
+
+*"How are these two pages connected?"* — click **Trace a route**, then click two
+pages on the canvas. Everything off the route dims; a readout names the
+algorithm, shows the chain inline, and reports the hop mix (ADR-040).
+
+**Dijkstra, not BFS**, because the edges are not equal. An authored `[[wikilink]]`
+costs 1000, a shared tag 2000, and a semantic edge `1000 + distance × 4000` —
+always dearer than a link, so a written route wins when one exists, while a
+near-identical pair can still beat two hops. Similarity edges form a k-NN graph
+at k=6: too high and everything is two hops from everything, which is what
+unweighted threshold edges do to a graph.
+
+Centroids load in one query and the k-NN runs in-process — forty-odd pgvector
+queries to build one graph would cost more than the arithmetic here. With
+nothing embedded it still runs over authored links alone and says so.
+
+UI follows `marginal/docs/ui-mockups/graph-algorithms.html`: algorithm named,
+answer as one chain, cost line underneath. Endpoints are picked by clicking the
+canvas rather than from dropdowns. `?from=&to=` traces on load, so a route is a
+link you can send someone.
+
+Also: `/discover`'s `k` dial is hidden in reading-path mode. It is the recall
+control for the vector search, and a path's length is bounded by how many pages
+actually link to the target — leaving it visible implied a lever that does not
+move.
+
+---
+
 ## 2026-08-10 — Reading paths on /discover (Phase 16.4 + 16.5)
 
 *"What should I read before this, and in what order?"* — a second mode on

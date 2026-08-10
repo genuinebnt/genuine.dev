@@ -179,6 +179,38 @@ export async function getGraph(): Promise<CorpusGraph> {
   }
 }
 
+/** One hop of a traced route: how you reach `to`, and by what kind of link. */
+export type ConnectHop = {
+  from: string;
+  to: string;
+  to_title: string;
+  to_href: string;
+  to_topic: string;
+  hop: "authored" | "tag" | "semantic";
+};
+
+export type ConnectRoute = {
+  from: string;
+  from_title: string;
+  to: string;
+  to_title: string;
+  hops: ConnectHop[];
+  /** False when nothing is embedded — the search used authored links only. */
+  semantic: boolean;
+};
+
+/** The shortest route between two pages. Null when the request fails; an empty
+ *  `hops` array means they are genuinely unconnected. */
+export async function getConnection(from: string, to: string): Promise<ConnectRoute | null> {
+  try {
+    return await get<ConnectRoute>(
+      `/api/connect?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    );
+  } catch {
+    return null;
+  }
+}
+
 /** One page in a reading path. `ordered_by` says whether the author's own
  *  ordering put it there, or a PageRank tie-break did. */
 export type ReadingStep = {

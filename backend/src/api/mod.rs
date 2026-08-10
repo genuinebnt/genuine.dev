@@ -62,6 +62,7 @@ fn api_routes() -> Router<AppState> {
         .route("/search", get(content::search))
         .route("/graph", get(explore::get_graph))
         .route("/paths/{slug}", get(explore::get_reading_path))
+        .route("/connect", get(explore::get_connection))
         .route("/discover", get(explore::get_discover))
         .route("/analytics/collect", post(analytics::collect))
         .route("/csp-report", post(feeds::csp_report))

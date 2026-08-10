@@ -75,12 +75,17 @@ export default async function DiscoverPage({
               </Link>
             </div>
 
+            {/* Only in neighbours mode: `k` is the recall dial for the vector
+                search. A reading path's length is bounded by how many pages
+                actually link to the target — usually one or two — so the control
+                would sit there implying a lever that does not move. */}
+            {mode === "neighbours" && (
             <div className="disc-controls">
               <span className="disc-controls-label">Show</span>
               {K_CHOICES.map((choice) => (
                 <Link
                   key={choice}
-                  href={`/discover?from=${from}&k=${choice}${mode === "path" ? "&mode=path" : ""}`}
+                  href={`/discover?from=${from}&k=${choice}`}
                   className={`disc-k${choice === k ? " is-active" : ""}`}
                   scroll={false}
                 >
@@ -88,11 +93,10 @@ export default async function DiscoverPage({
                 </Link>
               ))}
               <span className="disc-controls-note">
-                {mode === "path"
-                  ? "a longer path reaches further back through the links"
-                  : "asking for more re-runs the search — watch recall move"}
+                asking for more re-runs the search — watch recall move
               </span>
             </div>
+            )}
 
             {mode === "path" ? (
               <ReadingPathList path={path} />

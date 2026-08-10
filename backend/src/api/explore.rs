@@ -13,6 +13,7 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::domain::{self, CorpusGraph};
+use crate::infra::connect;
 use crate::infra::discover::{self, Discovery};
 use crate::infra::graph;
 
@@ -167,6 +168,77 @@ pub async fn get_reading_path(
         steps,
         covered: path.covered,
         neighbourhood: path.neighbourhood,
+    }))
+}
+
+/// One hop of a connection: how you get from `from` to `to`, and why.
+#[derive(Serialize)]
+pub struct ConnectionOut {
+    from: String,
+    to: String,
+    to_title: String,
+    to_href: String,
+    to_topic: String,
+    /// `authored`, `tag` or `semantic`.
+    hop: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct ConnectOut {
+    from: String,
+    from_title: String,
+    to: String,
+    to_title: String,
+    hops: Vec<ConnectionOut>,
+    /// False when nothing is embedded — the search ran over authored links
+    /// alone, and the UI should say so rather than imply a semantic answer.
+    semantic: bool,
+}
+
+#[derive(Deserialize)]
+pub struct ConnectQuery {
+    from: String,
+    to: String,
+}
+
+/// `GET /api/connect?from=a&to=b` — the shortest route between two pages.
+pub async fn get_connection(
+    State(pool): State<PgPool>,
+    Query(query): Query<ConnectQuery>,
+) -> Result<Json<ConnectOut>, ApiError> {
+    let corpus = graph::load_graph(&pool).await?;
+    let title_of = |slug: &str| {
+        corpus
+            .nodes
+            .iter()
+            .find(|node| node.slug == slug)
+            .map(|node| node.title.clone())
+            .unwrap_or_else(|| slug.to_owned())
+    };
+
+    let (path, semantic) = connect::connect(&pool, &query.from, &query.to).await?;
+    let hops = path
+        .iter()
+        .map(|step| {
+            let node = corpus.nodes.iter().find(|node| node.slug == step.to);
+            ConnectionOut {
+                from: step.from.clone(),
+                to: step.to.clone(),
+                to_title: node.map(|n| n.title.clone()).unwrap_or_default(),
+                to_href: node.map(|n| n.href.clone()).unwrap_or_default(),
+                to_topic: node.map(|n| n.topic.clone()).unwrap_or_default(),
+                hop: step.hop.as_str(),
+            }
+        })
+        .collect();
+
+    Ok(Json(ConnectOut {
+        from_title: title_of(&query.from),
+        to_title: title_of(&query.to),
+        from: query.from,
+        to: query.to,
+        hops,
+        semantic,
     }))
 }
 

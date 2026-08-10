@@ -2,6 +2,7 @@
 
 mod ai_settings;
 mod color;
+mod connect;
 mod document;
 mod embedding_settings;
 mod error;
@@ -15,6 +16,9 @@ mod topic;
 mod wiki;
 
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
+pub use connect::{
+    AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
+};
 pub use document::{Document, Kind, Status, public_path};
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
