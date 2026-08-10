@@ -224,6 +224,8 @@ export type ReadingStep = {
 
 export type ReadingPath = {
   steps: ReadingStep[];
+  /** What follows the destination — the same sequence read forwards. */
+  next: ReadingStep[];
   covered: number;
   neighbourhood: number;
   total_min: number;

@@ -6,6 +6,34 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Reading paths follow the whole chain; routes are drawn
+
+**A traced route was claiming hops the canvas never showed.** A semantic hop is
+computed server-side and has no edge in the corpus graph, so the readout said
+"3 hops" over a blank canvas. The route is now stroked directly — solid for a
+written link, dashed for an inferred one, the same distinction the legend makes.
+
+**Reading paths follow sequence edges transitively.** Part 5 showed only part 4;
+it now lists parts 1–4 in order, because a reader arriving at part 5 wants the
+whole chain. When the chain is longer than the budget it keeps the parts nearest
+the destination — the context the reader is missing right now. The authored
+chain is also taken *before* set cover gets a say: dropping part 3 from the path
+to part 5 leaves a gap no ranking justifies.
+
+**Paths now show what comes after** — the same sequence edges read forwards,
+capped at three, presented as a footnote to the path rather than a second list.
+
+**Picking a page in the rail keeps the mode.** Choosing another article while
+reading a path bounced back to neighbours.
+
+The mode bar's square buttons carry the instruction beside them ("trace nodes —
+click two"), the readout drops the algorithm name and leads with the hop count,
+and it aligns to the left column instead of floating against the canvas. The
+topic legend only gives up height once a route is actually on screen, so path
+mode and structure mode look identical until there is something to show.
+
+---
+
 ## 2026-08-10 — Graph overlay modes
 
 The shortest-path trace became a **mode bar** across the top of the canvas,

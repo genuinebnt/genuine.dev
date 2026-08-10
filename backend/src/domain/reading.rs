@@ -33,6 +33,10 @@ pub struct ReadingStep {
 #[derive(Debug, Clone)]
 pub struct ReadingPath {
     pub steps: Vec<ReadingStep>,
+    /// What follows the destination, nearest first. The same sequence edges read
+    /// forwards — a reader who has just arrived at part 5 wants to know there is
+    /// a part 6, and that is a fact the graph already holds.
+    pub next: Vec<ReadingStep>,
     /// Pages in the target's neighbourhood the path covers.
     pub covered: usize,
     /// Pages in the neighbourhood in total. `covered / neighbourhood` is the
@@ -70,31 +74,98 @@ fn is_authored(kind: EdgeKind) -> bool {
     !matches!(kind, EdgeKind::Tag)
 }
 
-/// Pages that could sensibly precede `slug`.
+/// The full authored chain leading to `slug`, nearest first.
 ///
-/// Sequence edges are followed **backwards only**: part 4 is not preparation
-/// for part 3, and listing it as such was the first thing this got wrong. Links
-/// have no direction worth trusting, so they count both ways.
-fn prerequisites_of<'a>(graph: &'a CorpusGraph, slug: &str) -> Vec<&'a str> {
-    let mut out: Vec<&str> = vec![];
-    for edge in &graph.edges {
-        if !is_authored(edge.kind) {
-            continue;
-        }
-        match sequence(edge) {
-            Some((before, after)) if after == slug => out.push(before),
-            Some(_) => {}
-            None => {
-                if edge.from == slug {
-                    out.push(edge.to.as_str());
-                } else if edge.to == slug {
-                    out.push(edge.from.as_str());
+/// Sequence edges are followed **backwards and transitively**: part 5 is
+/// preceded by part 4, which is preceded by part 3, and a reader starting a
+/// series at part 5 wants all of them, not just the one immediately before.
+/// (Following them *forwards* would be the earlier bug — part 6 is not
+/// preparation for part 5.)
+///
+/// Returned nearest-first so a chain longer than the step budget keeps the
+/// pages closest to where the reader is standing.
+fn chain_to<'a>(graph: &'a CorpusGraph, slug: &'a str) -> Vec<&'a str> {
+    let mut ordered: Vec<&str> = Vec::new();
+    let mut frontier: Vec<&str> = vec![slug];
+    let mut seen: Vec<&str> = vec![slug];
+
+    while !frontier.is_empty() {
+        let mut next: Vec<&str> = Vec::new();
+        for node in &frontier {
+            for edge in &graph.edges {
+                let Some((before, after)) = sequence(edge) else {
+                    continue;
+                };
+                if after == *node && !seen.contains(&before) {
+                    seen.push(before);
+                    ordered.push(before);
+                    next.push(before);
                 }
             }
+        }
+        frontier = next;
+    }
+    ordered
+}
+
+/// What follows `slug`, nearest first — `chain_to` read the other way.
+///
+/// Only sequence edges: a link forward is not a continuation, it is a mention.
+fn chain_from<'a>(graph: &'a CorpusGraph, slug: &'a str) -> Vec<&'a str> {
+    let mut ordered: Vec<&str> = Vec::new();
+    let mut frontier: Vec<&str> = vec![slug];
+    let mut seen: Vec<&str> = vec![slug];
+
+    while !frontier.is_empty() {
+        let mut next: Vec<&str> = Vec::new();
+        for node in &frontier {
+            for edge in &graph.edges {
+                let Some((before, after)) = sequence(edge) else {
+                    continue;
+                };
+                if before == *node && !seen.contains(&after) {
+                    seen.push(after);
+                    ordered.push(after);
+                    next.push(after);
+                }
+            }
+        }
+        frontier = next;
+    }
+    ordered
+}
+
+/// Pages one authored *link* from `slug`, in either direction.
+///
+/// Links carry no order worth trusting — a post links forward to its sequel as
+/// readily as back to its background — so they contribute candidates but never
+/// a chain, and they are not followed transitively.
+fn linked_to<'a>(graph: &'a CorpusGraph, slug: &str) -> Vec<&'a str> {
+    let mut out: Vec<&str> = vec![];
+    for edge in &graph.edges {
+        if !is_authored(edge.kind) || sequence(edge).is_some() {
+            continue;
+        }
+        if edge.from == slug {
+            out.push(edge.to.as_str());
+        } else if edge.to == slug {
+            out.push(edge.from.as_str());
         }
     }
     out.sort_unstable();
     out.dedup();
+    out
+}
+
+/// Everything that could sensibly precede `slug`: the whole sequence chain,
+/// then its direct links.
+fn prerequisites_of<'a>(graph: &'a CorpusGraph, slug: &'a str) -> Vec<&'a str> {
+    let mut out = chain_to(graph, slug);
+    for linked in linked_to(graph, slug) {
+        if !out.contains(&linked) {
+            out.push(linked);
+        }
+    }
     out
 }
 
@@ -139,25 +210,30 @@ pub fn reading_path(graph: &CorpusGraph, target: &str, max_steps: usize) -> Read
                 slug: target.to_owned(),
                 ordered_by: OrderedBy::Rank,
             }],
+            next: continuation(graph, target),
             covered: 0,
             neighbourhood: 0,
         };
     }
 
-    // Two phases, because a minimum cover alone makes a poor reading list.
-    //
-    // Cover first: greedily take the page that covers the most of what is still
-    // uncovered. On a three-part series that picks part 2 and stops — part 2
-    // touches parts 1 and 3, so it *covers* them — which is a correct minimum
-    // cover and a useless thing to hand a reader.
-    //
-    // Then fill: spend whatever budget is left on the remaining neighbours by
-    // rank. Set cover therefore decides *priority* when the neighbourhood is
-    // larger than the budget, which is the case it was chosen for, and stops
-    // deciding anything when everything fits.
-    let mut uncovered: Vec<&str> = goal.clone();
-    let mut chosen: Vec<&str> = Vec::new();
+    // One step is spent on the destination itself, appended at the end.
     let budget = max_steps.saturating_sub(1);
+
+    // The chain comes first and whole. A series is a sequence someone wrote:
+    // dropping part 3 from the path to part 5 leaves a gap no ranking justifies,
+    // so the authored chain is taken nearest-first up to the budget and only
+    // then do links compete for what is left.
+    let chain = chain_to(graph, target);
+    let mut chosen: Vec<&str> = chain.iter().take(budget).copied().collect();
+
+    // Set cover applies to the *links*, where it was always the useful part:
+    // a page with a dozen linked neighbours needs a few that between them touch
+    // the rest, and a series does not need covering at all.
+    let mut uncovered: Vec<&str> = goal
+        .iter()
+        .filter(|slug| !chosen.contains(slug))
+        .copied()
+        .collect();
 
     while chosen.len() < budget && !uncovered.is_empty() {
         let best = goal
@@ -180,8 +256,6 @@ pub fn reading_path(graph: &CorpusGraph, target: &str, max_steps: usize) -> Read
         let before = uncovered.len();
         uncovered.retain(|need| *need != pick && !covers.contains(need));
         chosen.push(pick);
-        // No progress means nothing left can cover the remainder; the fill
-        // phase below still gets a chance to include those pages directly.
         if uncovered.len() == before {
             break;
         }
@@ -189,16 +263,22 @@ pub fn reading_path(graph: &CorpusGraph, target: &str, max_steps: usize) -> Read
 
     let covered = total - uncovered.len();
 
-    for slug in goal.iter() {
+    // Then fill: a cover stops as soon as the neighbourhood is accounted for,
+    // which for a series means picking part 2 (it touches 1 and 3) and calling
+    // it done. Any budget left over goes to the pages the cover skipped, best
+    // ranked first, so a short list is a *complete* short list.
+    let mut leftovers: Vec<&str> = goal
+        .iter()
+        .filter(|slug| !chosen.contains(slug))
+        .copied()
+        .collect();
+    leftovers.sort_by_key(|slug| std::cmp::Reverse(ordered_rank(graph, slug)));
+    for slug in leftovers {
         if chosen.len() >= budget {
             break;
         }
-        if !chosen.contains(slug) {
-            chosen.push(slug);
-        }
+        chosen.push(slug);
     }
-    chosen.sort_by_key(|slug| std::cmp::Reverse(ordered_rank(graph, slug)));
-    chosen.truncate(budget);
 
     let mut steps = order_steps(graph, &chosen);
     steps.push(ReadingStep {
@@ -208,9 +288,27 @@ pub fn reading_path(graph: &CorpusGraph, target: &str, max_steps: usize) -> Read
 
     ReadingPath {
         steps,
+        next: continuation(graph, target),
         covered,
         neighbourhood: total,
     }
+}
+
+/// Pages worth reading *after* the destination — capped, because this is a
+/// footnote to the path, not a second list competing with it.
+const CONTINUATION_LIMIT: usize = 3;
+
+fn continuation(graph: &CorpusGraph, target: &str) -> Vec<ReadingStep> {
+    chain_from(graph, target)
+        .into_iter()
+        .take(CONTINUATION_LIMIT)
+        .map(|slug| ReadingStep {
+            slug: slug.to_owned(),
+            // Everything here came from a sequence edge, which is the author's
+            // own ordering — there is no heuristic in this list.
+            ordered_by: OrderedBy::Dependency,
+        })
+        .collect()
 }
 
 /// PageRank as a sortable integer — `f64` is not `Ord`, and scaling keeps the
@@ -381,6 +479,40 @@ mod tests {
     /// The bug this test exists for: part 4 is not preparation for part 3.
     /// Sequence edges are undirected in the graph's storage and were being read
     /// both ways, so a later part turned up as a prerequisite of an earlier one.
+    /// A reader arriving at part 5 wants parts 1–4, not just part 4. Sequence
+    /// edges are followed transitively, so the whole chain comes back in order.
+    #[test]
+    fn the_path_to_a_late_series_part_includes_every_earlier_part_in_order() {
+        let graph = build_graph(
+            vec![
+                series("part-1", 1),
+                series("part-2", 2),
+                series("part-3", 3),
+                series("part-4", 4),
+                series("part-5", 5),
+            ],
+            &[],
+        );
+        let path = reading_path(&graph, "part-5", 6);
+        let order: Vec<&str> = path.steps.iter().map(|s| s.slug.as_str()).collect();
+        assert_eq!(
+            order,
+            vec!["part-1", "part-2", "part-3", "part-4", "part-5"],
+            "the whole chain, in reading order"
+        );
+    }
+
+    /// When the chain is longer than the budget it keeps the parts nearest the
+    /// destination — the ones whose context the reader is missing right now.
+    #[test]
+    fn a_chain_longer_than_the_budget_keeps_the_nearest_parts() {
+        let sources: Vec<_> = (1..=8).map(|n| series(&format!("part-{n}"), n)).collect();
+        let graph = build_graph(sources, &[]);
+        let path = reading_path(&graph, "part-8", 4);
+        let order: Vec<&str> = path.steps.iter().map(|s| s.slug.as_str()).collect();
+        assert_eq!(order, vec!["part-5", "part-6", "part-7", "part-8"]);
+    }
+
     #[test]
     fn a_later_series_part_is_never_a_prerequisite_of_an_earlier_one() {
         let graph = build_graph(

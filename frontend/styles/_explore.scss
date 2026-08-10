@@ -70,6 +70,13 @@
   left: 12px;
   width: 232px;
   max-height: calc(100% - 184px);
+  // A traced route puts the readout in this column, so the legend gives up the
+  // room rather than the two overlapping. `padding-bottom` is inside the scroll
+  // box, so the last row keeps its breathing space when the list is clipped.
+  &.is-short {
+    max-height: calc(100% - 400px);
+    padding-bottom: 10px;
+  }
   padding: 10px;
   // Every scrollable region gets this — without it, scrolling past the end of
   // this list chains to the page behind the fixed-height stage (CLAUDE.md).
@@ -923,12 +930,23 @@
   z-index: 4;
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
+}
+// Sits on the bar's own line rather than in the readout: the instruction is
+// about the control you just pressed, so it belongs beside it.
+.graph-mode-hint {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-left: 2px;
 }
 .graph-mode {
   font-size: 12.5px;
   padding: 6px 15px;
-  border-radius: 100px;
+  // Squared, matching every other control on the site — the navbar's links, the
+  // filter chips, the sort options. A pill here would be the one round thing.
+  border-radius: var(--radius);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--muted);
@@ -949,10 +967,13 @@
 // Bottom-left, out of the way of the left column, the bottom row and the
 // top-right detail panel — the three regions already claimed.
 .graph-connect {
+  // Aligned with the filter box and legend above it — the left column is where
+  // this page's chrome lives, and the readout is chrome, not canvas.
   bottom: 52px;
-  left: 268px;
-  max-width: min(380px, calc(100% - 292px));
-  max-height: 46%;
+  left: 12px;
+  width: 380px;
+  max-width: calc(100% - 24px);
+  max-height: 40%;
   overflow-y: auto;
   overscroll-behavior: contain;
   @include ui-scrollbar-hidden;
@@ -962,14 +983,8 @@
 .gc-readout { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
 // The algorithm names itself, so the readout says what produced the answer
 // rather than presenting it as a fact from nowhere.
-.gc-algo {
-  display: block;
-  font-family: var(--mono);
-  font-size: 10.5px;
-  color: var(--purple);
-  margin-bottom: 5px;
-}
 .gc-chain { display: inline; }
+.gc-chain b { color: var(--text); font-weight: 600; }
 .gc-node { color: var(--text); font-weight: 500; text-decoration: none; }
 a.gc-node:hover { color: var(--acc); }
 // The hop kind sits between the two titles it joins, so the chain reads as
@@ -1006,3 +1021,21 @@ a.gc-node:hover { color: var(--acc); }
   padding: 0;
 }
 .gc-clear:hover { color: var(--text); }
+
+// Continuation — what follows the destination. A footnote to the path, so it
+// sits inside the list rather than starting a second one.
+.path-next { padding: 14px 4px 4px; border-top: 1px solid var(--border); }
+.path-next-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 8px;
+}
+.path-next-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.path-next-list li { display: flex; align-items: baseline; gap: 12px; }
+.path-next-link { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); text-decoration: none; }
+.path-next-link:hover { color: var(--acc); }
+.path-next-min { font-family: var(--mono); font-size: 11px; color: var(--faint); flex: none; }

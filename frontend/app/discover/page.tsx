@@ -45,7 +45,12 @@ export default async function DiscoverPage({
         <p className="muted">Nothing published yet — Discover needs a corpus to search.</p>
       ) : (
         <div className="disc-split">
-          <DiscoverSourcePicker pages={graph.nodes} current={discovery.source.slug} k={k} />
+          <DiscoverSourcePicker
+            pages={graph.nodes}
+            current={discovery.source.slug}
+            k={k}
+            mode={mode}
+          />
 
           <div className="disc-results">
             <div className="disc-source">

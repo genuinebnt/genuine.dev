@@ -56,6 +56,21 @@ export function ReadingPathList({ path }: { path: ReadingPath | null }) {
           </li>
         );
       })}
+      {path.next.length > 0 && (
+        <li className="path-next">
+          <span className="path-next-label">then, if you keep going</span>
+          <ol className="path-next-list">
+            {path.next.map((step) => (
+              <li key={step.slug}>
+                <Link href={step.href} className="path-next-link">
+                  {step.title}
+                </Link>
+                <span className="path-next-min">{step.reading_min} min</span>
+              </li>
+            ))}
+          </ol>
+        </li>
+      )}
     </ol>
   );
 }

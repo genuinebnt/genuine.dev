@@ -113,6 +113,8 @@ pub struct ReadingStepOut {
 #[derive(Serialize)]
 pub struct ReadingPathOut {
     steps: Vec<ReadingStepOut>,
+    /// What follows the destination — the same sequence read forwards.
+    next: Vec<ReadingStepOut>,
     covered: usize,
     neighbourhood: usize,
     /// Sum of the steps' reading times — the honest "this will take you" figure.
@@ -144,28 +146,32 @@ pub async fn get_reading_path(
     let path = domain::reading_path(&corpus, &slug, query.steps.clamp(2, 12));
 
     let node_of = |slug: &str| corpus.nodes.iter().find(|node| node.slug == slug);
-    let steps: Vec<ReadingStepOut> = path
-        .steps
-        .iter()
-        .filter_map(|step| {
-            let node = node_of(&step.slug)?;
-            Some(ReadingStepOut {
-                slug: node.slug.clone(),
-                title: node.title.clone(),
-                href: node.href.clone(),
-                topic: node.topic.clone(),
-                reading_min: node.reading_min,
-                ordered_by: match step.ordered_by {
-                    domain::OrderedBy::Dependency => "dependency",
-                    domain::OrderedBy::Rank => "rank",
-                },
+    let render = |steps: &[domain::ReadingStep]| -> Vec<ReadingStepOut> {
+        steps
+            .iter()
+            .filter_map(|step| {
+                let node = node_of(&step.slug)?;
+                Some(ReadingStepOut {
+                    slug: node.slug.clone(),
+                    title: node.title.clone(),
+                    href: node.href.clone(),
+                    topic: node.topic.clone(),
+                    reading_min: node.reading_min,
+                    ordered_by: match step.ordered_by {
+                        domain::OrderedBy::Dependency => "dependency",
+                        domain::OrderedBy::Rank => "rank",
+                    },
+                })
             })
-        })
-        .collect();
+            .collect()
+    };
+    let steps = render(&path.steps);
+    let next = render(&path.next);
 
     Ok(Json(ReadingPathOut {
         total_min: steps.iter().map(|step| step.reading_min).sum(),
         steps,
+        next,
         covered: path.covered,
         neighbourhood: path.neighbourhood,
     }))

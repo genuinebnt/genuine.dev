@@ -237,6 +237,9 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
     path: null as Set<string> | null,
   });
   const hiddenEdgesRef = useRef(new Set<GraphEdgeKind>());
+  // The draw loop reads the route from a ref for the same reason as everything
+  // else here — it runs per frame, outside React's render.
+  const routeRef = useRef<ConnectRoute | null>(null);
 
   useEffect(() => {
     filterRef.current = {
@@ -302,6 +305,27 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
     context.setLineDash([]);
     context.globalAlpha = 1;
 
+    const routed = routeRef.current;
+    if (routed) {
+      for (const hop of routed.hops) {
+        const from = positions.get(hop.from);
+        const to = positions.get(hop.to);
+        if (!from || !to) continue;
+        context.globalAlpha = 1;
+        context.strokeStyle = hop.hop === "semantic" ? cssVar("--purple") : accent;
+        // Dashed for a hop nobody wrote, solid for one someone did — the same
+        // distinction the legend already makes for tag edges.
+        context.setLineDash(hop.hop === "authored" ? [] : [5, 4]);
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(from.x, from.y);
+        context.lineTo(to.x, to.y);
+        context.stroke();
+      }
+      context.setLineDash([]);
+      context.globalAlpha = 1;
+    }
+
     for (const body of bodies) {
       const dim = isDimmed(body);
       const focused = body.slug === focus || body === hoveredRef.current;
@@ -324,6 +348,14 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
       isDimmed,
     });
   }, [graph.edges, isDimmed]);
+
+  // Repaint when the route changes so it appears immediately on a settled
+  // graph, rather than waiting for the next simulation tick.
+  useEffect(() => {
+    routeRef.current = route;
+    draw();
+  }, [route, draw]);
+
 
 
   const tick = useCallback(() => {
@@ -610,7 +642,7 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         <kbd>/</kbd>
       </div>
 
-      <div className="graph-panel graph-legend">
+      <div className={`graph-panel graph-legend${mode === "path" && route ? " is-short" : ""}`}>
         <div className="graph-legend-h">Topics</div>
         {topics.map(([topic, count]) => (
           <button
@@ -640,6 +672,11 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
             <span className="graph-count">{count}</span>
           </button>
         ))}
+        {mode === "path" && (
+          <span className="graph-mode-hint">
+            {connectFrom ? "now click the second node" : "trace nodes — click two"}
+          </span>
+        )}
       </div>
 
 
@@ -667,22 +704,20 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         ))}
       </div>
 
-      {mode === "path" && (
+      {mode === "path" && route && (
         <div className="graph-panel graph-connect">
           <div className="gc-readout">
-            <span className="gc-algo">Dijkstra · weighted shortest path</span>
-            {!route ? (
-              <span className="gc-empty">
-                {connectFrom ? "Now click the second page." : "Click two pages on the graph."}
-              </span>
-            ) : route.hops.length === 0 ? (
+            {route.hops.length === 0 ? (
               <span className="gc-empty">
                 No route — these two share no links, tags or close wording.
               </span>
             ) : (
               <>
                 <span className="gc-chain">
-                  <span className="gc-node">{route.from_title}</span>
+                  <b>
+                    {route.hops.length} hop{route.hops.length === 1 ? "" : "s"}
+                  </b>{" "}
+                  — <span className="gc-node">{route.from_title}</span>
                   {route.hops.map((hop) => (
                     <span key={`${hop.from}-${hop.to}`}>
                       <span className={`gc-hop is-${hop.hop}`}>
@@ -695,12 +730,11 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
                   ))}
                 </span>
                 <span className="gc-cost">
-                  {route.hops.length} hop{route.hops.length === 1 ? "" : "s"} ·{" "}
-                  {route.hops.filter((h) => h.hop === "authored").length} authored,{" "}
-                  {route.hops.filter((h) => h.hop === "semantic").length} semantic
+                  {route.hops.filter((h) => h.hop === "authored").length} written,{" "}
+                  {route.hops.filter((h) => h.hop === "semantic").length} inferred
                   {route.semantic
-                    ? " · links are cheaper than resemblance, so a written route wins when there is one"
-                    : " · nothing is embedded, so this used authored links only"}
+                    ? " · a written link costs less to cross than a resemblance, so a route someone actually wrote wins whenever one exists"
+                    : " · nothing is embedded, so only written links were available"}
                 </span>
               </>
             )}
