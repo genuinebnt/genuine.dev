@@ -142,8 +142,16 @@ crontab -e
 
 ## 11. Updating
 
-- **Option A:** `git pull && docker compose -f docker-compose.prod.yml up -d --build`
-- **Option B:** `docker compose -f docker-compose.prod.yml pull && ... up -d`
+- **Building on the box** (the default — `BACKEND_IMAGE`/`FRONTEND_IMAGE` unset,
+  so compose uses the `genuine-dev-*:local` fallbacks): `just prod-up`
+- **Running CI-built images** (`BACKEND_IMAGE`/`FRONTEND_IMAGE` set to registry
+  paths in `.env`): `just prod-deploy`. On a box without those set, `pull` fails
+  with *"repository does not exist"* — there is no registry image to pull, so
+  use `prod-up`.
+- **Re-seeding a page after changing its seed content**: deploy *first*, then
+  `just prod-seed --landing` (home + about) — `body_html` is rendered at seed
+  time by whichever binary is running, so seeding against an old image bakes in
+  the old markup.
 - Or uncomment the `deploy:` job in `.github/workflows/deploy.yml` and set the
   `VPS_HOST` / `VPS_USER` / `VPS_SSH_KEY` repo secrets for push-to-deploy.
 

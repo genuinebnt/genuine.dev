@@ -85,12 +85,18 @@ build-frontend:
 # See docs/INDEX.md "Deploy to production" — postgres + backend + frontend +
 # caddy as containers, driven by docker-compose.prod.yml + a host .env.
 
-# First-time (or full rebuild): bring the stack up, building images locally
+# Deploy on a box that builds its own images — the default, since
+# docker-compose.prod.yml falls back to `genuine-dev-*:local` when
+# BACKEND_IMAGE/FRONTEND_IMAGE are unset. Pulls code, rebuilds, restarts.
 prod-up:
+    git pull
     docker compose -f docker-compose.prod.yml up -d --build
 
-# Pull latest code + images (CI-built, if BACKEND_IMAGE/FRONTEND_IMAGE set in .env)
-# and restart the stack
+# Deploy on a box that runs CI-built images: requires BACKEND_IMAGE and
+# FRONTEND_IMAGE in .env, pointing at a registry. Without them compose falls back
+# to the `:local` names and `pull` fails, because there is nothing to pull —
+# use `prod-up` there instead. Deliberately no --build: the whole point of this
+# path is that the images were built elsewhere.
 prod-deploy:
     git pull
     docker compose -f docker-compose.prod.yml pull
