@@ -1,16 +1,18 @@
-//! The two corpus-wide read surfaces: `/api/graph` (how the writing is
-//! connected) and `/api/discover` (what else is about the same thing).
+//! The corpus-wide read surfaces: `/api/graph` (how the writing is connected),
+//! `/api/discover` (what else is about the same thing) and `/api/paths/{slug}`
+//! (what to read before a page, in order).
 //!
-//! Both are thin — the graph's edge rules live in `domain::graph`, and
-//! discover's search and its own honesty checks live in `infra::discover`.
+//! All three are thin — the graph's edge rules live in `domain::graph`, reading
+//! paths in `domain::reading`, and discover's search and its own honesty checks
+//! in `infra::discover`.
 
 use axum::Json;
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::domain::CorpusGraph;
+use crate::domain::{self, CorpusGraph};
 use crate::infra::discover::{self, Discovery};
 use crate::infra::graph;
 
@@ -92,6 +94,80 @@ impl From<CorpusGraph> for GraphOut {
 
 pub async fn get_graph(State(pool): State<PgPool>) -> Result<Json<GraphOut>, ApiError> {
     Ok(Json(graph::load_graph(&pool).await?.into()))
+}
+
+/// One page in a reading path, with the title and href the list needs so the
+/// frontend doesn't have to re-join against the graph to render a link.
+#[derive(Serialize)]
+pub struct ReadingStepOut {
+    slug: String,
+    title: String,
+    href: String,
+    topic: String,
+    reading_min: i32,
+    /// `dependency` (the author ordered it) or `rank` (a heuristic did).
+    ordered_by: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct ReadingPathOut {
+    steps: Vec<ReadingStepOut>,
+    covered: usize,
+    neighbourhood: usize,
+    /// Sum of the steps' reading times — the honest "this will take you" figure.
+    total_min: i32,
+}
+
+#[derive(Deserialize)]
+pub struct ReadingQuery {
+    #[serde(default = "default_steps")]
+    steps: usize,
+}
+
+/// Six is the roadmap's example ("here are the six pages that cover it") and is
+/// about as long a list as anyone follows without losing the thread.
+fn default_steps() -> usize {
+    6
+}
+
+/// `GET /api/paths/{slug}` — what to read before `slug`, in order.
+pub async fn get_reading_path(
+    State(pool): State<PgPool>,
+    Path(slug): Path<String>,
+    Query(query): Query<ReadingQuery>,
+) -> Result<Json<ReadingPathOut>, ApiError> {
+    let corpus = graph::load_graph(&pool).await?;
+    // Clamped: `steps` is a query parameter, and the cover loop is quadratic in
+    // the neighbourhood, so an unbounded value is a free way to make a request
+    // expensive.
+    let path = domain::reading_path(&corpus, &slug, query.steps.clamp(2, 12));
+
+    let node_of = |slug: &str| corpus.nodes.iter().find(|node| node.slug == slug);
+    let steps: Vec<ReadingStepOut> = path
+        .steps
+        .iter()
+        .filter_map(|step| {
+            let node = node_of(&step.slug)?;
+            Some(ReadingStepOut {
+                slug: node.slug.clone(),
+                title: node.title.clone(),
+                href: node.href.clone(),
+                topic: node.topic.clone(),
+                reading_min: node.reading_min,
+                ordered_by: match step.ordered_by {
+                    domain::OrderedBy::Dependency => "dependency",
+                    domain::OrderedBy::Rank => "rank",
+                },
+            })
+        })
+        .collect();
+
+    Ok(Json(ReadingPathOut {
+        total_min: steps.iter().map(|step| step.reading_min).sum(),
+        steps,
+        covered: path.covered,
+        neighbourhood: path.neighbourhood,
+    }))
 }
 
 #[derive(Deserialize)]

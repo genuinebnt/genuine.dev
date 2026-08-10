@@ -6,6 +6,34 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Reading paths on /discover (Phase 16.4 + 16.5)
+
+*"What should I read before this, and in what order?"* — a second mode on
+`/discover`, sharing its picker and its explain-the-method panel. No new route
+(ADR-039). Greedy set cover picks **which** pages, topological sort picks the
+**order**, and every step says whether the author ordered it or PageRank did.
+
+Three bugs the implementation surfaced, each caught against real content:
+
+- **Tag edges made the paths nonsense** — the path to a parser post proposed
+  *Raft leader election*, because both are tagged `rust`. Shared tags are now
+  excluded: they mean two pages are *about* similar things, which is the
+  neighbours question, not this one.
+- **Later series parts appeared as prerequisites** — the graph stores edges by
+  unordered pair, so part 4 turned up in the path to part 3. Sequence edges are
+  followed backwards only now.
+- **Series and wiki store direction in opposite conventions** (earlier→later vs
+  child→parent), so reading `from`/`to` directly ordered series right and wiki
+  backwards. One `sequence()` helper normalises both.
+
+Set cover also runs cover-then-fill: a pure minimum cover picks part 2 alone for
+a three-part series and calls it done, which is correct and useless.
+
+`GET /api/paths/{slug}?steps=n`, `steps` clamped 2–12 since the cover loop is
+quadratic in the neighbourhood. 9 new domain tests.
+
+---
+
 ## 2026-08-10 — Weighted PageRank sizes the graph (Phase 16.2)
 
 `/graph` sizes nodes by PageRank instead of degree. Degree says *many things

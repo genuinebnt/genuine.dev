@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDiscovery, getGraph } from "../../lib/api";
+import { getDiscovery, getGraph, getReadingPath } from "../../lib/api";
 import { DiscoverInternalsPanel } from "../../components/DiscoverInternals";
 import DiscoverSourcePicker from "../../components/DiscoverSourcePicker";
+import { ReadingPathList, ReadingPathMethod } from "../../components/ReadingPathList";
 import { PageHeader } from "../../components/ui/PageHeader";
 import { topicColor } from "../../lib/topic";
 
@@ -19,10 +20,13 @@ const K_CHOICES = [3, 5, 8, 12];
 export default async function DiscoverPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; k?: string }>;
+  searchParams: Promise<{ from?: string; k?: string; mode?: string }>;
 }) {
   const params = await searchParams;
   const k = K_CHOICES.includes(Number(params.k)) ? Number(params.k) : 5;
+  // Two questions over the same corpus: "what else is about this" (neighbours)
+  // and "what should I read before this" (path). Same picker, same shell.
+  const mode = params.mode === "path" ? "path" : "neighbours";
   // No `from`: the backend picks, because it's the side that knows which
   // documents are embedded — landing on one that isn't would show the
   // fallback signal to a visitor who never asked for it.
@@ -31,6 +35,7 @@ export default async function DiscoverPage({
   // maintain.
   const [graph, discovery] = await Promise.all([getGraph(), getDiscovery(params.from, k)]);
   const from = discovery?.source.slug;
+  const path = mode === "path" && from ? await getReadingPath(from, k + 1) : null;
 
   return (
     <div className="disc-page">
@@ -53,12 +58,29 @@ export default async function DiscoverPage({
               )}
             </div>
 
+            <div className="disc-controls disc-modes" role="group" aria-label="What to show">
+              <Link
+                href={`/discover?from=${from}&k=${k}`}
+                className={`disc-mode${mode === "neighbours" ? " is-active" : ""}`}
+                scroll={false}
+              >
+                Neighbours
+              </Link>
+              <Link
+                href={`/discover?from=${from}&k=${k}&mode=path`}
+                className={`disc-mode${mode === "path" ? " is-active" : ""}`}
+                scroll={false}
+              >
+                Reading path
+              </Link>
+            </div>
+
             <div className="disc-controls">
               <span className="disc-controls-label">Show</span>
               {K_CHOICES.map((choice) => (
                 <Link
                   key={choice}
-                  href={`/discover?from=${from}&k=${choice}`}
+                  href={`/discover?from=${from}&k=${choice}${mode === "path" ? "&mode=path" : ""}`}
                   className={`disc-k${choice === k ? " is-active" : ""}`}
                   scroll={false}
                 >
@@ -66,11 +88,15 @@ export default async function DiscoverPage({
                 </Link>
               ))}
               <span className="disc-controls-note">
-                asking for more re-runs the search — watch recall move
+                {mode === "path"
+                  ? "a longer path reaches further back through the links"
+                  : "asking for more re-runs the search — watch recall move"}
               </span>
             </div>
 
-            {discovery.results.length === 0 ? (
+            {mode === "path" ? (
+              <ReadingPathList path={path} />
+            ) : discovery.results.length === 0 ? (
               <p className="muted">No neighbours found for this page yet.</p>
             ) : (
               <ol className="disc-list">
@@ -121,7 +147,11 @@ export default async function DiscoverPage({
 
           </div>
 
-          <DiscoverInternalsPanel internals={discovery.internals} />
+          {mode === "path" ? (
+            <ReadingPathMethod path={path} />
+          ) : (
+            <DiscoverInternalsPanel internals={discovery.internals} />
+          )}
         </div>
       )}
     </div>

@@ -179,6 +179,34 @@ export async function getGraph(): Promise<CorpusGraph> {
   }
 }
 
+/** One page in a reading path. `ordered_by` says whether the author's own
+ *  ordering put it there, or a PageRank tie-break did. */
+export type ReadingStep = {
+  slug: string;
+  title: string;
+  href: string;
+  topic: string;
+  reading_min: number;
+  ordered_by: "dependency" | "rank";
+};
+
+export type ReadingPath = {
+  steps: ReadingStep[];
+  covered: number;
+  neighbourhood: number;
+  total_min: number;
+};
+
+/** What to read before `slug`, in order. Null when the corpus can't answer —
+ *  the page falls back to showing neighbours rather than an error. */
+export async function getReadingPath(slug: string, steps = 6): Promise<ReadingPath | null> {
+  try {
+    return await get<ReadingPath>(`/api/paths/${encodeURIComponent(slug)}?steps=${steps}`);
+  } catch {
+    return null;
+  }
+}
+
 export type DiscoverResult = {
   slug: string;
   title: string;

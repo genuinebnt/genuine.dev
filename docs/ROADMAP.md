@@ -419,8 +419,8 @@ already shipped.
 | 1 | **PageRank node ranking** ✅ | Power iteration, damping, dangling-node handling | No — `/graph` sizing | S |
 | 2 | **β₁ structural stat** ✅ | `edges − nodes + components` | No — `/graph` legend | XS |
 | 3 | **Semantic six degrees** | Weighted Dijkstra over links + similarity edges | No — a *mode* on `/graph` | M |
-| 4 | **Reading order** | Topological sort over explicit edges | **Yes — `/paths`** | S |
-| 5 | **Minimum reading set** | Greedy set cover over 1-hop neighbourhoods | No — shares `/paths` | S |
+| 4 | **Reading order** ✅ | Topological sort over explicit edges | No — a mode on `/discover` | S |
+| 5 | **Minimum reading set** ✅ | Greedy set cover over 1-hop neighbourhoods | No — same mode | S |
 | 6 | **Bridge suggestions** | Union-Find components + top-k cross-pairs | No — admin panel | M |
 | 7 | **Near-duplicate warning** | Cosine over existing embeddings | No — editor diagnostics | S |
 | 8 | **Generated OG cards** | TextRank (= #1 on a sentence graph) | No — build step + `og:image` | M |
@@ -453,7 +453,12 @@ cross-referenced body of writing is something a reader traverses, where a privat
 notebook is not. It also earns Dijkstra, which nothing else here justifies (today's graph
 is unweighted, so BFS suffices).
 
-#### 4–5. Reading order + minimum reading set — the one new page
+#### 4–5. Reading order + minimum reading set — a second mode on `/discover`
+
+**No new route.** `/discover` is already a three-pane shell — picker, results, and a
+panel explaining the method — which is exactly this feature's shape. It is also already
+the "how do these relate" surface, so a reader who wants *"what should I read before
+this?"* is in the right place rather than needing to know a second page exists.
 
 Set cover picks **which** pages, topological sort picks the **order**:
 

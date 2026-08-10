@@ -832,3 +832,81 @@
 // own verbs (new tab, copy link) work too.
 .pt-title-link { text-decoration: none; color: inherit; }
 .pt-title-link:hover { text-decoration: underline; }
+
+// ── reading path (Discover's second mode) ────────────────────────────────────
+// A segmented pair rather than two links: the two modes are one choice, and the
+// unselected half has to read as clickable rather than as disabled text.
+.disc-modes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface2);
+  margin-bottom: 14px;
+}
+.disc-mode {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 5px 13px;
+  border-radius: 100px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
+}
+.disc-mode:hover { color: var(--text); }
+.disc-mode.is-active { background: var(--acc-bg); color: var(--acc); }
+
+.path-list { list-style: none; display: flex; flex-direction: column; margin: 0; padding: 0; }
+.path-step {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.path-step:last-child { border-bottom: none; }
+// The step number is the ordering made visible, so it gets the topic colour and
+// tabular figures — a list whose numbers shift width reads as ragged.
+.path-index {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  width: 20px;
+  flex: none;
+  text-align: right;
+  padding-top: 1px;
+}
+.path-body { flex: 1; min-width: 0; display: block; text-decoration: none; color: inherit; }
+.path-top { display: flex; align-items: baseline; gap: 12px; }
+.path-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.path-body:hover .path-title { color: var(--acc); }
+.path-min { font-family: var(--mono); font-size: 11.5px; color: var(--faint); flex: none; }
+.path-meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.path-topic { font-size: 12px; font-weight: 600; }
+.path-why { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+// An authored ordering is a fact and a rank tie-break is a guess; the accent
+// marks which is which without a legend.
+.path-why.is-dependency { color: var(--acc); }
+// The destination is the page you came from — dimmer, because it is the one
+// page in the list you are not being asked to go and read.
+.path-step.is-destination { opacity: 0.72; }
+
+.path-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 16px;
+  padding: 12px 0;
+  border-block: 1px solid var(--border);
+}
+.path-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.path-facts dt { font-size: 12px; color: var(--muted); }
+.path-facts dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}

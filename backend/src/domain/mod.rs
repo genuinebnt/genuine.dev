@@ -8,6 +8,7 @@ mod error;
 mod fonts;
 mod graph;
 mod profile;
+mod reading;
 mod slug;
 mod theme;
 mod topic;
@@ -22,6 +23,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, build_graph,
 };
 pub use profile::SiteProfile;
+pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};
 pub use topic::{TopicColor, validate_topic_colors};
