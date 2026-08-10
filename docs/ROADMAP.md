@@ -400,6 +400,112 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 
 ---
 
+### Phase 16 — Corpus intelligence (from the Marginal roadmap) ★★★
+
+Ideas lifted from `~/projects/marginal`'s Phase 21 (*Related Content*) after checking
+which ones this project can actually reach. The filter was simple: **every item here
+runs on the two things we already built** — `domain::graph` (four ranked edge kinds,
+ADR-032) and the pgvector index behind `/discover` (ADR-033). Nothing below needs a new
+store, a new service, or a schema change beyond one optional cache column.
+
+Marginal's other tracks are deliberately **not** here: CRDT collaboration, session
+routing, sagas, an API gateway, `wasmtime` plugins, spaces/RBAC and k8s all assume
+multiple services and multiple authors. This is a single-author modular monolith on one
+box (§13 *Avoid*), and comments, reactions, notifications, newsletter and analytics are
+already shipped.
+
+| # | Feature | Algorithm | New UI? | Size |
+|---|---|---|---|---|
+| 1 | **PageRank node ranking** ✅ | Power iteration, damping, dangling-node handling | No — `/graph` sizing | S |
+| 2 | **β₁ structural stat** ✅ | `edges − nodes + components` | No — `/graph` legend | XS |
+| 3 | **Semantic six degrees** ✅ | Weighted Dijkstra over links + similarity edges | No — a trace mode on `/graph` | M |
+| 4 | **Reading order** ✅ | Topological sort over explicit edges | No — a mode on `/discover` | S |
+| 5 | **Minimum reading set** ✅ | Greedy set cover over 1-hop neighbourhoods | No — same mode | S |
+| 6 | **Bridge suggestions** | Union-Find components + top-k cross-pairs | No — admin panel | M |
+| 7 | **Near-duplicate warning** | Cosine over existing embeddings | No — editor diagnostics | S |
+| 8 | **Generated OG cards** | TextRank (= #1 on a sentence graph) | No — build step + `og:image` | M |
+
+#### 1–2. PageRank and β₁ — start here
+
+`GraphNode.degree` sizes the graph today. Degree says *many things touch this*; PageRank
+says *important things touch this* — a summary linked from three hubs should outrank a
+stub linked from ten. Pure functions in `domain::graph`, no IO, unit-testable against a
+hand-built graph, and #8 reuses the same iteration on a sentence graph.
+
+Convergence is a property to **check, not assume**: iterate until the L1 delta settles,
+and handle dangling nodes (a page with no outbound links is a rank sink) or the result
+converges to something useless.
+
+β₁ (`edges − nodes + components`) is one line and gives `/graph` a real structural
+number — how many independent loops the corpus has — beyond "47 pages, 105 connections".
+
+#### 3. Semantic six degrees — the flagship
+
+*"How are these two pages connected?"*, answered even when no chain of links exists.
+Augment the link graph with similarity edges, then shortest-path it. **Weight it**: an
+explicit link costs 1, a semantic edge costs more as the embeddings diverge. Unweighted
+threshold edges densify the graph until everything is two hops apart and the answer
+stops being interesting.
+
+This is the best fit on the list — it needs *exactly* the two things this project has and
+nothing else, and it is arguably more natural here than in Marginal: a published,
+cross-referenced body of writing is something a reader traverses, where a private
+notebook is not. It also earns Dijkstra, which nothing else here justifies (today's graph
+is unweighted, so BFS suffices).
+
+#### 4–5. Reading order + minimum reading set — a second mode on `/discover`
+
+**No new route.** `/discover` is already a three-pane shell — picker, results, and a
+panel explaining the method — which is exactly this feature's shape. It is also already
+the "how do these relate" surface, so a reader who wants *"what should I read before
+this?"* is in the right place rather than needing to know a second page exists.
+
+Set cover picks **which** pages, topological sort picks the **order**:
+
+- *"New to Rust here? These six posts cover it."* — greedy set cover over link-graph
+  neighbourhoods (a page covers itself plus its 1-hop links). Exact set cover is NP-hard;
+  greedy is provably within ln(n) of optimal.
+- *"Read them in this order."* — topological sort over **explicit edges only**.
+
+Marginal flags edge inference as the weak link — *"more central means more foundational"*
+is a guess, since a hub is as likely to be a summary you read last. **That objection is
+weaker here**: series `part` numbers and wiki chapter order are already real, authored
+prerequisite edges. Use those plus wikilinks, break ties by PageRank, and label in the UI
+which pages were ordered by dependency and which by heuristic.
+
+#### 6–7. Authoring aids — admin only, no public surface
+
+- **Bridge suggestions**: *"these clusters are semantically close and share no links"* —
+  Union-Find does double duty as the component detector and, if we ever want the one-shot
+  "connect the whole corpus" action, the cycle check inside Kruskal's. Inline suggestions
+  are just top-k cross-component pairs, i.e. a sort; MST is only correct for the one-shot
+  framing.
+- **Near-duplicate warning** while writing: *"you have written this already"*.
+  ⚠ **Do not copy Marginal's SimHash + LSH here.** LSH exists to dodge an O(n²)
+  comparison across *thousands of blocks*; at ~50 documents that is ~1,200 comparisons —
+  free. Use a direct cosine scan over the embeddings we already store, and revisit LSH
+  only if the corpus reaches thousands. Marginal needs the machinery; we would be
+  importing the cost without the problem.
+
+#### 8. Generated OG cards
+
+A poster per post — title, a few extracted sentences, its nearest links. **TextRank is
+PageRank on a sentence graph**, so this is #1's code in a second domain rather than a new
+algorithm. Today `social image (OG)` only falls back to the cover image.
+
+#### Correctness tooling worth stealing regardless
+
+Independent of the features above, and cheap:
+
+- **`cargo-mutants`** — §Testing is explicitly *quality over quantity*; this is the only
+  tool that grades the **suite** rather than the code, which is the obvious next question
+  for a project that writes few, deliberate tests.
+- **Doctests on `domain` public items** — one CI line, and documentation that cannot rot.
+- **`cargo-deny` / `cargo-audit`** — licences and advisories; the cheapest real security
+  work available.
+
+---
+
 ## 10. Reference — detailed capability matrix
 
 > **Note:** Sections **11–14** below retain the original deep-dive reference

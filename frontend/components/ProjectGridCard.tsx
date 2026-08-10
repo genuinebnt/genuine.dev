@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { ProjectCardProps } from "./ProjectCard";
 import ProjectStatusBadge from "./ProjectStatusBadge";
 import { topicColor } from "../lib/topic";
+import { docBreadcrumb } from "../lib/breadcrumb";
 
 /** Grid-mode counterpart to `ProjectCard`'s row — same props, `.feat-card`
  *  shell. Links footer stays pinned to the card bottom via `.fc-actions`'s
@@ -25,6 +27,7 @@ export function ProjectGridCard({
   return (
     <div
       className="feat-card"
+      style={{ "--item-acc": accentColor } as CSSProperties}
       onClick={onNavigate}
       onKeyDown={(e) => {
         if (e.key === "Enter" || e.key === " ") {
@@ -36,9 +39,9 @@ export function ProjectGridCard({
       tabIndex={0}
       aria-label={`Open ${name} case study`}
     >
-      <div className="fc-bar" style={{ background: accentColor }} />
       <div className="fc-body">
         <div className="fc-toprow">
+          <span className="fc-dot" style={{ background: accentColor }} aria-hidden />
           {topic ? (
             <span className="fc-tag" style={{ color: topicColor(topic) }}>
               {topic}
@@ -54,6 +57,7 @@ export function ProjectGridCard({
           )}
           <ProjectStatusBadge status={status} />
         </div>
+        <div className="fc-path">{docBreadcrumb("projects", slug, topic)}</div>
         <div className="fc-title">{name}</div>
         {description && <div className="fc-summary">{description}</div>}
         {tech.length > 0 && (

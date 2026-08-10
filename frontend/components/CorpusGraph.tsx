@@ -1,11 +1,30 @@
 "use client";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { CorpusGraph, GraphEdge, GraphEdgeKind, GraphNode } from "../lib/api";
+import { getConnection } from "../lib/api";
+import type {
+  ConnectRoute,
+  CorpusGraph,
+  GraphEdge,
+  GraphEdgeKind,
+  GraphNode,
+} from "../lib/api";
 import { topicColor } from "../lib/topic";
 
 /** A node with the simulation's mutable state hung off it. */
+/** Overlay modes. `structure` is plain exploration; the rest are analyses run
+ *  over the same layout. Only the two that exist are listed — Marginal's bar
+ *  also carries components, cycles, blast radius, wavefront and topology, which
+ *  belong here as they are built. */
+type GraphMode = "structure" | "path";
+
+const GRAPH_MODES: { id: GraphMode; label: string }[] = [
+  { id: "structure", label: "Structure" },
+  { id: "path", label: "Shortest path" },
+];
+
 type Body = GraphNode & { x: number; y: number; vx: number; vy: number; r: number };
 
 const EDGE_LABELS: Record<GraphEdgeKind, string> = {
@@ -62,7 +81,7 @@ function seededRandom(seed: number): () => number {
  * Titles here are article headlines, not the short page names a graph demo
  * uses, so labelling every node produces an unreadable pile. The hovered or
  * selected node always wins its slot — whatever the reader is pointing at must
- * be named — and everything else competes by degree, which is the same thing
+ * be named — and everything else competes by rank, which is the same thing
  * that sizes the node.
  */
 /**
@@ -89,7 +108,7 @@ function drawLabels(
   view: { focus: string | null; hovered: Body | null; isDimmed: (body: Body) => boolean },
 ) {
   const priority = (body: Body) =>
-    body === view.hovered || body.slug === view.focus ? Infinity : body.degree;
+    body === view.hovered || body.slug === view.focus ? Infinity : body.rank;
 
   const candidates = bodies.filter((body) => !view.isDimmed(body)).sort((a, b) => priority(b) - priority(a));
 
@@ -141,6 +160,36 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
   const [hiddenTopics, setHiddenTopics] = useState<Set<string>>(new Set());
   const [hiddenEdges, setHiddenEdges] = useState<Set<GraphEdgeKind>>(new Set());
   const [selected, setSelected] = useState<string | null>(null);
+  // Six degrees: two endpoints and the route between them. Null means the mode
+  // is off — the graph is back to plain exploration.
+  const [connectFrom, setConnectFrom] = useState("");
+  const [connectTo, setConnectTo] = useState("");
+  const [route, setRoute] = useState<ConnectRoute | null>(null);
+  const [tracing, setTracing] = useState(false);
+  const [picking, setPicking] = useState(false);
+  const [mode, setMode] = useState<GraphMode>("structure");
+  const searchParams = useSearchParams();
+
+  const trace = useCallback(async (from: string, to: string) => {
+    setMode("path");
+    setPicking(false);
+    setTracing(true);
+    setConnectFrom(from);
+    setConnectTo(to);
+    setSelected(null);
+    setRoute(await getConnection(from, to));
+    setTracing(false);
+  }, []);
+
+  // `?from=a&to=b` traces on load, so a route is a link you can send someone —
+  // "here is how these two connect" is exactly the kind of thing worth sharing,
+  // and it would be lost in client state otherwise.
+  useEffect(() => {
+    const from = searchParams.get("from");
+    const to = searchParams.get("to");
+    if (!from || !to || from === to) return;
+    void trace(from, to);
+  }, [searchParams, trace]);
   const [settled, setSettled] = useState(false);
 
   const topics = useMemo(() => {
@@ -181,19 +230,35 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
   const runningRef = useRef(false);
   const draggingRef = useRef<Body | null>(null);
   const hoveredRef = useRef<Body | null>(null);
-  const filterRef = useRef({ query: "", hiddenTopics: new Set<string>(), selected: null as string | null });
+  const filterRef = useRef({
+    query: "",
+    hiddenTopics: new Set<string>(),
+    selected: null as string | null,
+    path: null as Set<string> | null,
+  });
   const hiddenEdgesRef = useRef(new Set<GraphEdgeKind>());
+  // The draw loop reads the route from a ref for the same reason as everything
+  // else here — it runs per frame, outside React's render.
+  const routeRef = useRef<ConnectRoute | null>(null);
 
   useEffect(() => {
-    filterRef.current = { query: query.trim().toLowerCase(), hiddenTopics, selected };
-  }, [query, hiddenTopics, selected]);
+    filterRef.current = {
+      query: query.trim().toLowerCase(),
+      hiddenTopics,
+      selected,
+      path: route ? new Set([route.from, ...route.hops.map((hop) => hop.to)]) : null,
+    };
+  }, [query, hiddenTopics, selected, route]);
   useEffect(() => {
     hiddenEdgesRef.current = hiddenEdges;
   }, [hiddenEdges]);
 
   const isDimmed = useCallback(
     (body: Body) => {
-      const { query: q, hiddenTopics: hidden, selected: focus } = filterRef.current;
+      const { query: q, hiddenTopics: hidden, selected: focus, path } = filterRef.current;
+      // A traced route is the whole answer, so everything off it recedes —
+      // otherwise the chain is invisible in a graph of 47 nodes.
+      if (path) return !path.has(body.slug);
       if (hidden.has(body.topic || "untagged")) return true;
       if (q && !body.title.toLowerCase().includes(q) && !body.slug.includes(q)) return true;
       if (focus && focus !== body.slug && !adjacency.get(focus)?.has(body.slug)) return true;
@@ -240,6 +305,27 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
     context.setLineDash([]);
     context.globalAlpha = 1;
 
+    const routed = routeRef.current;
+    if (routed) {
+      for (const hop of routed.hops) {
+        const from = positions.get(hop.from);
+        const to = positions.get(hop.to);
+        if (!from || !to) continue;
+        context.globalAlpha = 1;
+        context.strokeStyle = hop.hop === "semantic" ? cssVar("--purple") : accent;
+        // Dashed for a hop nobody wrote, solid for one someone did — the same
+        // distinction the legend already makes for tag edges.
+        context.setLineDash(hop.hop === "authored" ? [] : [5, 4]);
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(from.x, from.y);
+        context.lineTo(to.x, to.y);
+        context.stroke();
+      }
+      context.setLineDash([]);
+      context.globalAlpha = 1;
+    }
+
     for (const body of bodies) {
       const dim = isDimmed(body);
       const focused = body.slug === focus || body === hoveredRef.current;
@@ -262,6 +348,14 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
       isDimmed,
     });
   }, [graph.edges, isDimmed]);
+
+  // Repaint when the route changes so it appears immediately on a settled
+  // graph, rather than waiting for the next simulation tick.
+  useEffect(() => {
+    routeRef.current = route;
+    draw();
+  }, [route, draw]);
+
 
 
   const tick = useCallback(() => {
@@ -351,6 +445,13 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
 
   // Seed positions in a ring by topic so the layout starts as clusters rather
   // than one blob that has to push itself apart.
+  // Radii are relative to the busiest page, so the size range fills whatever the
+  // corpus is — ranks sum to 1, so their absolute values shrink as it grows.
+  const peakRank = useMemo(
+    () => Math.max(...graph.nodes.map((node) => node.rank), Number.MIN_VALUE),
+    [graph.nodes],
+  );
+
   useEffect(() => {
     const stage = stageRef.current;
     if (!stage) return;
@@ -372,11 +473,14 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         y: height / 2 + Math.sin(angle) * radius,
         vx: 0,
         vy: 0,
-        r: 4.5 + Math.min(node.degree, 8) * 1.15,
+        // Square-rooted so the *area* tracks rank rather than the radius: a
+        // page with twice the rank should look twice as big, and a linear
+        // radius would make it look four times as big.
+        r: 4.5 + Math.sqrt(node.rank / peakRank) * 9,
       };
     });
     reheat(1);
-  }, [graph.nodes, topics, reheat]);
+  }, [graph.nodes, topics, reheat, peakRank]);
 
   useEffect(() => {
     const stage = stageRef.current;
@@ -507,6 +611,21 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         onClick={(event) => {
           const { x, y } = pointer(event);
           const hit = nodeAt(x, y);
+          if (picking) {
+            // Clicking empty canvas while picking cancels, which is the escape
+            // hatch people reach for before they look for a button.
+            if (!hit) {
+              setPicking(false);
+              setConnectFrom("");
+              return;
+            }
+            if (!connectFrom) {
+              setConnectFrom(hit.slug);
+              return;
+            }
+            if (hit.slug !== connectFrom) void trace(connectFrom, hit.slug);
+            return;
+          }
           setSelected(hit ? hit.slug : null);
         }}
       />
@@ -523,7 +642,7 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         <kbd>/</kbd>
       </div>
 
-      <div className="graph-panel graph-legend">
+      <div className={`graph-panel graph-legend${mode === "path" && route ? " is-short" : ""}`}>
         <div className="graph-legend-h">Topics</div>
         {topics.map(([topic, count]) => (
           <button
@@ -553,7 +672,88 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
             <span className="graph-count">{count}</span>
           </button>
         ))}
+        {mode === "path" && (
+          <span className="graph-mode-hint">
+            {connectFrom ? "now click the second node" : "trace nodes — click two"}
+          </span>
+        )}
       </div>
+
+
+      {/* Overlay modes, after `marginal/docs/ui-mockups/graph-algorithms.html`.
+          One bar, one active mode, and the analyses that are not built yet are
+          absent rather than present-and-dead — a disabled button that never
+          becomes enabled is a promise the page cannot keep. */}
+      <div className="graph-modes" role="group" aria-label="Overlay">
+        {GRAPH_MODES.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            className={`graph-mode${mode === item.id ? " is-active" : ""}`}
+            aria-pressed={mode === item.id}
+            onClick={() => {
+              setMode(item.id);
+              setRoute(null);
+              setConnectFrom("");
+              setSelected(null);
+              setPicking(item.id === "path");
+            }}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+
+      {mode === "path" && route && (
+        <div className="graph-panel graph-connect">
+          <div className="gc-readout">
+            {route.hops.length === 0 ? (
+              <span className="gc-empty">
+                No route — these two share no links, tags or close wording.
+              </span>
+            ) : (
+              <>
+                <span className="gc-chain">
+                  <b>
+                    {route.hops.length} hop{route.hops.length === 1 ? "" : "s"}
+                  </b>{" "}
+                  — <span className="gc-node">{route.from_title}</span>
+                  {route.hops.map((hop) => (
+                    <span key={`${hop.from}-${hop.to}`}>
+                      <span className={`gc-hop is-${hop.hop}`}>
+                        {hop.hop === "authored" ? "link" : hop.hop === "tag" ? "tags" : "similar"}
+                      </span>
+                      <Link href={hop.to_href} className="gc-node">
+                        {hop.to_title}
+                      </Link>
+                    </span>
+                  ))}
+                </span>
+                <span className="gc-cost">
+                  {route.hops.filter((h) => h.hop === "authored").length} written,{" "}
+                  {route.hops.filter((h) => h.hop === "semantic").length} inferred
+                  {route.semantic
+                    ? " · a written link costs less to cross than a resemblance, so a route someone actually wrote wins whenever one exists"
+                    : " · nothing is embedded, so only written links were available"}
+                </span>
+              </>
+            )}
+            {route && (
+              <button
+                type="button"
+                className="gc-clear"
+                onClick={() => {
+                  setRoute(null);
+                  setConnectFrom("");
+                  setPicking(true);
+                }}
+              >
+                trace another
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="graph-panel graph-stats">
         <span>
@@ -561,6 +761,16 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         </span>
         <span>
           <b>{graph.edges.length}</b> connections
+        </span>
+        {/* β₀ and β₁. Shown as plain language rather than the symbols: "3 islands"
+            is the fact, "β₀ = 3" is the notation for it. */}
+        {graph.stats.components > 1 && (
+          <span title="Groups of pages with no path between them (β₀)">
+            <b>{graph.stats.components}</b> islands
+          </span>
+        )}
+        <span title="Independent loops — links you could cut before the corpus splits (β₁)">
+          <b>{graph.stats.loops}</b> loops
         </span>
         <span className="graph-alpha">{settled ? "settled" : "settling…"}</span>
       </div>

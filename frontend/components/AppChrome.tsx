@@ -2,13 +2,19 @@
 
 import { usePathname } from "next/navigation";
 import Footer from "./Footer";
+import { usePageLayout } from "../lib/usePageLayout";
+import { widthForPath } from "../lib/pageLayout";
 
 /**
  * Chooses page chrome by route.
  *
- * Panel pages (`panel-fullbleed`) fill the viewport below the nav edge-to-edge,
- * matching the mockup `.win` shells (fixed sidebar rails + full-width content).
- * The admin editor stays true edge-to-edge (`editor-fullbleed`).
+ * Panel pages (`panel-fullbleed`) fill the viewport height below the nav. Their
+ * *width* is the owner's call, per surface, from Admin → Settings → Layout —
+ * reading pages default to a centred measure, canvases to full bleed. See
+ * `lib/pageLayout.ts` for the defaults and the reasoning.
+ *
+ * The admin editor is the one surface with no width setting: its file tree,
+ * document and inspector are a single three-column instrument.
  *
  * Auth pages centre their card with a full-height flex container, also no footer.
  *
@@ -19,6 +25,7 @@ import Footer from "./Footer";
  */
 export default function AppChrome({ children }: { children: React.ReactNode }) {
   const path = usePathname();
+  const width = widthForPath(usePageLayout(), path);
 
   const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
 
@@ -36,7 +43,10 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
     // which is the same two-column shape as a blog post — they were the one
     // set of rail pages still being served the footer shell.
-    path.startsWith("/wiki/") ||
+    // The `/wiki` index belongs here too: it uses the same `.projects-shell` as
+    // /projects and /series, so in the padded shell it took the page gutter *and*
+    // the list gutter and sat visibly further in than its siblings.
+    path.startsWith("/wiki") ||
     path === "/about" ||
     path === "/now" ||
     path === "/uses" ||
@@ -58,7 +68,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
       // screens — see `_explore.scss`, where it drops the fixed viewport
       // height so the stacked content can scroll instead of being clipped.
       <main
-        className={`panel-fullbleed${path === "/discover" ? " disc-shell" : ""}${
+        className={`panel-fullbleed page-w-${width}${path === "/discover" ? " disc-shell" : ""}${
           path === "/graph" ? " graph-shell" : ""
         }`}
       >
@@ -71,7 +81,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   if (isAdminList) {
     return (
-      <main className="shell page">
+      <main className={`shell page page-w-${width}`}>
         <div key={path} className="route-fade">{children}</div>
       </main>
     );
@@ -83,7 +93,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   return (
     <>
-      <main className="shell page">
+      <main className={`shell page page-w-${width}`}>
         <div key={path} className="route-fade">{children}</div>
       </main>
       <Footer />

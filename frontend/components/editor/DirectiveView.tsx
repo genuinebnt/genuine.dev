@@ -8,6 +8,7 @@ import {
   CALLOUT_VARIANTS,
   CARD_COLORS,
   CONCEPT_DOMAINS,
+  DIRECTIVE_ICONS,
   type Directive,
 } from "../../lib/directives";
 import UiCheckbox from "../ui/UiCheckbox";
@@ -157,22 +158,82 @@ function DirectiveForm({
       return (
         <ListEditor
           items={model.items}
-          blank={{ year: "", title: "", desc: "" }}
+          blank={{ year: "", title: "", desc: "", icon: "", current: false }}
           onChange={(items) => commit({ ...model, items })}
           render={(item, set) => (
-            <div className="tt-row">
-              <Field label="Year" width="72px">
-                <input value={item.year} onChange={(e) => set({ ...item, year: e.target.value })} />
-              </Field>
-              <Field label="Title" grow>
-                <input value={item.title} onChange={(e) => set({ ...item, title: e.target.value })} />
-              </Field>
-              <Field label="Description" grow>
+            <>
+              <div className="tt-row">
+                <Field label="Year" width="72px">
+                  <input value={item.year} onChange={(e) => set({ ...item, year: e.target.value })} />
+                </Field>
+                <Field label="Title" grow>
+                  <input value={item.title} onChange={(e) => set({ ...item, title: e.target.value })} />
+                </Field>
+              </div>
+              <Field label="Description">
                 <input value={item.desc} onChange={(e) => set({ ...item, desc: e.target.value })} />
               </Field>
-            </div>
+              <div className="tt-row">
+                <Field label="Icon" width="150px">
+                  <select value={item.icon} onChange={(e) => set({ ...item, icon: e.target.value })}>
+                    <option value="">auto</option>
+                    {DIRECTIVE_ICONS.map((icon) => (
+                      <option key={icon} value={icon}>
+                        {icon}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="Highlighted" width="120px">
+                  <UiCheckbox
+                    checked={item.current}
+                    onChange={(next) => set({ ...item, current: next })}
+                    label="current"
+                  />
+                </Field>
+              </div>
+            </>
           )}
         />
+      );
+    case "icon-cards":
+      return (
+        <>
+          <Field label="Emphasis">
+            <UiCheckbox
+              checked={model.accent}
+              onChange={(next) => commit({ ...model, accent: next })}
+              label="accent (tints the icon wells)"
+            />
+          </Field>
+          <ListEditor
+            items={model.cards}
+            blank={{ icon: "", title: "", desc: "" }}
+            onChange={(cards) => commit({ ...model, cards })}
+            render={(card, set) => (
+              <>
+                <div className="tt-row">
+                  <Field label="Icon" width="150px">
+                    <select value={card.icon} onChange={(e) => set({ ...card, icon: e.target.value })}>
+                      <option value="">choose…</option>
+                      {DIRECTIVE_ICONS.map((icon) => (
+                        <option key={icon} value={icon}>
+                          {icon}
+                        </option>
+                      ))}
+                    </select>
+                  </Field>
+                  <Field label="Title" grow>
+                    <input value={card.title} onChange={(e) => set({ ...card, title: e.target.value })} />
+                  </Field>
+                </div>
+                <Field label="Description">
+                  <input value={card.desc} onChange={(e) => set({ ...card, desc: e.target.value })} />
+                </Field>
+              </>
+            )}
+          />
+        </>
       );
     case "cards":
       return (

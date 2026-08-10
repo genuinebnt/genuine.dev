@@ -33,11 +33,15 @@ export default function DiscoverSourcePicker({
   pages,
   current,
   k,
+  mode,
 }: {
   pages: GraphNode[];
   current: string;
   k: number;
+  /** Carried into every link so picking a page keeps the mode you were in. */
+  mode?: "neighbours" | "path";
 }) {
+  const modeQuery = mode === "path" ? "&mode=path" : "";
   const router = useRouter();
   const [query, setQuery] = useState("");
 
@@ -77,7 +81,7 @@ export default function DiscoverSourcePicker({
             if (event.key === "Escape") setQuery("");
             const first = groups[0]?.pages[0];
             if (event.key === "Enter" && first) {
-              router.push(`/discover?from=${encodeURIComponent(first.slug)}&k=${k}`);
+              router.push(`/discover?from=${encodeURIComponent(first.slug)}&k=${k}${modeQuery}`);
             }
           }}
           aria-label="Filter pages"
@@ -101,7 +105,9 @@ export default function DiscoverSourcePicker({
                   aria-current={page.slug === current ? "true" : undefined}
                   className={`disc-rail-row${page.slug === current ? " is-active" : ""}`}
                   onClick={() =>
-                    router.push(`/discover?from=${encodeURIComponent(page.slug)}&k=${k}`)
+                    router.push(
+                      `/discover?from=${encodeURIComponent(page.slug)}&k=${k}${modeQuery}`,
+                    )
                   }
                 >
                   <span className="disc-rail-top">

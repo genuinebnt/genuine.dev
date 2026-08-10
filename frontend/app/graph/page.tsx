@@ -15,10 +15,12 @@ export default async function GraphPage() {
 
   return (
     <div className="graph-page">
-      <PageHeader eyebrow="Graph" title="How the writing connects" accent="var(--purple)" />
+      <PageHeader eyebrow="Graph" title="How the writing connects" />
       <p className="graph-lede muted">
-        Nodes are published pages, sized by how many things connect to them. Solid lines are
-        links actually written into a page; dashed ones are inferred from shared tags.
+        Nodes are published pages, sized by how much of the corpus points at them — an
+        authored <code>[[link]]</code> carries more weight than a shared tag, so a page
+        reached deliberately outranks one that merely shares a topic. Solid lines are links
+        actually written into a page; dashed ones are inferred from shared tags.
       </p>
       <CorpusGraphView graph={graph} />
     </div>

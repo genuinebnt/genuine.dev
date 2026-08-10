@@ -156,20 +156,88 @@ export type GraphNode = {
   tags: string[];
   date: string | null;
   reading_min: number;
-  /** Incident edges — the graph sizes each node by this. */
+  /** Incident edges — reported so a reader can check it against the lines. */
   degree: number;
+  /** Weighted PageRank across the corpus, summing to 1. Drives node radius. */
+  rank: number;
 };
 
 export type GraphEdge = { from: string; to: string; kind: GraphEdgeKind };
 
-export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[] };
+/** Shape of the corpus, as two numbers the node and edge counts can't give:
+ *  β₀ (separate bodies of writing) and β₁ (independent loops). */
+export type GraphStats = { components: number; loops: number };
+
+export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[]; stats: GraphStats };
 
 /** An empty graph renders as "nothing written yet", which is honest and not a crash. */
 export async function getGraph(): Promise<CorpusGraph> {
   try {
     return await get<CorpusGraph>("/api/graph");
   } catch {
-    return { nodes: [], edges: [] };
+    return { nodes: [], edges: [], stats: { components: 0, loops: 0 } };
+  }
+}
+
+/** One hop of a traced route: how you reach `to`, and by what kind of link. */
+export type ConnectHop = {
+  from: string;
+  to: string;
+  to_title: string;
+  to_href: string;
+  to_topic: string;
+  hop: "authored" | "tag" | "semantic";
+};
+
+export type ConnectRoute = {
+  from: string;
+  from_title: string;
+  to: string;
+  to_title: string;
+  hops: ConnectHop[];
+  /** False when nothing is embedded — the search used authored links only. */
+  semantic: boolean;
+};
+
+/** The shortest route between two pages. Null when the request fails; an empty
+ *  `hops` array means they are genuinely unconnected. */
+export async function getConnection(from: string, to: string): Promise<ConnectRoute | null> {
+  try {
+    return await get<ConnectRoute>(
+      `/api/connect?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
+    );
+  } catch {
+    return null;
+  }
+}
+
+/** One page in a reading path. `ordered_by` says whether the author's own
+ *  ordering put it there, or a PageRank tie-break did. */
+export type ReadingStep = {
+  slug: string;
+  title: string;
+  href: string;
+  topic: string;
+  reading_min: number;
+  ordered_by: "dependency" | "rank";
+};
+
+export type ReadingPath = {
+  steps: ReadingStep[];
+  /** What follows the destination — the same sequence read forwards. */
+  next: ReadingStep[];
+  covered: number;
+  neighbourhood: number;
+  total_min: number;
+};
+
+/** What to read before `slug`, in order. Null when the corpus can't answer —
+ *  the page falls back to showing neighbours rather than an error. */
+export async function getReadingPath(slug: string, steps = 6): Promise<ReadingPath | null> {
+  try {
+    return await get<ReadingPath>(`/api/paths/${encodeURIComponent(slug)}?steps=${steps}`);
+  } catch {
+    return null;
   }
 }
 

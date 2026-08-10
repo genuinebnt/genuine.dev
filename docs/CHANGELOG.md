@@ -6,6 +6,472 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-08-10 — Reading paths follow the whole chain; routes are drawn
+
+**A traced route was claiming hops the canvas never showed.** A semantic hop is
+computed server-side and has no edge in the corpus graph, so the readout said
+"3 hops" over a blank canvas. The route is now stroked directly — solid for a
+written link, dashed for an inferred one, the same distinction the legend makes.
+
+**Reading paths follow sequence edges transitively.** Part 5 showed only part 4;
+it now lists parts 1–4 in order, because a reader arriving at part 5 wants the
+whole chain. When the chain is longer than the budget it keeps the parts nearest
+the destination — the context the reader is missing right now. The authored
+chain is also taken *before* set cover gets a say: dropping part 3 from the path
+to part 5 leaves a gap no ranking justifies.
+
+**Paths now show what comes after** — the same sequence edges read forwards,
+capped at three, presented as a footnote to the path rather than a second list.
+
+**Picking a page in the rail keeps the mode.** Choosing another article while
+reading a path bounced back to neighbours.
+
+The mode bar's square buttons carry the instruction beside them ("trace nodes —
+click two"), the readout drops the algorithm name and leads with the hop count,
+and it aligns to the left column instead of floating against the canvas. The
+topic legend only gives up height once a route is actually on screen, so path
+mode and structure mode look identical until there is something to show.
+
+---
+
+## 2026-08-10 — Graph overlay modes
+
+The shortest-path trace became a **mode bar** across the top of the canvas,
+matching `marginal/docs/ui-mockups/graph-algorithms.html`: pills, one active,
+inverted like the index filter chips rather than introducing a second accent.
+`Structure` is plain exploration; `Shortest path` picks two pages by clicking
+them. Components, cycles, blast radius, wavefront and topology belong in this
+bar as they are built — they are **absent rather than disabled**, since a button
+that never becomes enabled is a promise the page cannot keep.
+
+The bar owns the top of the canvas, so the filter box, topic legend and node
+detail panel all start below it instead of competing for the corners.
+
+---
+
+## 2026-08-10 — Semantic six degrees on /graph (Phase 16.3)
+
+*"How are these two pages connected?"* — click **Trace a route**, then click two
+pages on the canvas. Everything off the route dims; a readout names the
+algorithm, shows the chain inline, and reports the hop mix (ADR-040).
+
+**Dijkstra, not BFS**, because the edges are not equal. An authored `[[wikilink]]`
+costs 1000, a shared tag 2000, and a semantic edge `1000 + distance × 4000` —
+always dearer than a link, so a written route wins when one exists, while a
+near-identical pair can still beat two hops. Similarity edges form a k-NN graph
+at k=6: too high and everything is two hops from everything, which is what
+unweighted threshold edges do to a graph.
+
+Centroids load in one query and the k-NN runs in-process — forty-odd pgvector
+queries to build one graph would cost more than the arithmetic here. With
+nothing embedded it still runs over authored links alone and says so.
+
+UI follows `marginal/docs/ui-mockups/graph-algorithms.html`: algorithm named,
+answer as one chain, cost line underneath. Endpoints are picked by clicking the
+canvas rather than from dropdowns. `?from=&to=` traces on load, so a route is a
+link you can send someone.
+
+Also: `/discover`'s `k` dial is hidden in reading-path mode. It is the recall
+control for the vector search, and a path's length is bounded by how many pages
+actually link to the target — leaving it visible implied a lever that does not
+move.
+
+---
+
+## 2026-08-10 — Reading paths on /discover (Phase 16.4 + 16.5)
+
+*"What should I read before this, and in what order?"* — a second mode on
+`/discover`, sharing its picker and its explain-the-method panel. No new route
+(ADR-039). Greedy set cover picks **which** pages, topological sort picks the
+**order**, and every step says whether the author ordered it or PageRank did.
+
+Three bugs the implementation surfaced, each caught against real content:
+
+- **Tag edges made the paths nonsense** — the path to a parser post proposed
+  *Raft leader election*, because both are tagged `rust`. Shared tags are now
+  excluded: they mean two pages are *about* similar things, which is the
+  neighbours question, not this one.
+- **Later series parts appeared as prerequisites** — the graph stores edges by
+  unordered pair, so part 4 turned up in the path to part 3. Sequence edges are
+  followed backwards only now.
+- **Series and wiki store direction in opposite conventions** (earlier→later vs
+  child→parent), so reading `from`/`to` directly ordered series right and wiki
+  backwards. One `sequence()` helper normalises both.
+
+Set cover also runs cover-then-fill: a pure minimum cover picks part 2 alone for
+a three-part series and calls it done, which is correct and useless.
+
+`GET /api/paths/{slug}?steps=n`, `steps` clamped 2–12 since the cover loop is
+quadratic in the neighbourhood. 9 new domain tests.
+
+---
+
+## 2026-08-10 — Weighted PageRank sizes the graph (Phase 16.2)
+
+`/graph` sizes nodes by PageRank instead of degree. Degree says *many things
+touch this*; rank says *important things touch this*.
+
+**The weighting is the whole point.** On an unweighted undirected graph a random
+walk's stationary distribution is exactly proportional to degree — PageRank
+would restate the number it is meant to improve on. Edges are weighted by kind
+instead: an authored `[[wikilink]]` 1.0, a wiki chapter or series step 0.7, a
+shared-tag edge 0.25. Tag edges are 64 of 97 here, so at full strength the
+weakest, least deliberate signal would have decided the ranking.
+
+It works out on the real corpus: "Memory ordering in practice" (degree 5)
+outranks three parser posts with degree 7, because its edges were written rather
+than inferred.
+
+Power iteration with damping 0.85, dangling-node mass redistributed uniformly
+(otherwise the scores stop being a distribution), and a convergence test on the
+L1 delta rather than a fixed pass count — convergence is a property to check.
+Node *area*, not radius, tracks rank, so twice the rank looks twice as big.
+
+2 new tests: ranks sum to 1 with isolated pages present, and an authored link
+outranks a shared tag at equal degree.
+
+---
+
+## 2026-08-10 — Graph shape: components and cycle rank (Phase 16.1)
+
+`/graph` reports **islands** (β₀, connected components) and **loops** (β₁,
+`edges − nodes + components`) alongside its page and connection counts. The
+corpus reads 47 pages · 97 connections · 8 islands · 58 loops — the last two
+say what the first two cannot: how many separate bodies of writing there are,
+and how densely the largest one is cross-linked.
+
+Components come from union-find rather than a BFS: the edges are already a flat
+list of pairs, so building an adjacency map to walk would cost more than the
+near-constant-time unions. `find` is iterative with path compression — recursion
+there would make stack depth a function of the corpus.
+
+Shown as "8 islands / 58 loops" rather than "β₀ / β₁": the count is the fact,
+the symbol is only notation for it. 4 new domain tests (isolated pages, a chain,
+a triangle, two clusters).
+
+---
+
+## 2026-08-10 — Roadmap: Phase 16, corpus intelligence
+
+Reviewed `~/projects/marginal`'s roadmap for features this project can actually
+reach and added the eight that survived as **Phase 16** in `docs/ROADMAP.md`.
+The filter: each one runs on `domain::graph` (ADR-032) and the pgvector index
+behind `/discover` (ADR-033), needing no new store, service or schema.
+
+PageRank + β₁ first (pure functions in `domain::graph`, and TextRank OG cards
+reuse the same iteration); weighted-Dijkstra "semantic six degrees" as the
+flagship; reading order + minimum reading set sharing one new `/paths` page;
+bridge suggestions and a near-duplicate warning as admin-only authoring aids.
+
+Two judgements recorded against copying Marginal directly: its SimHash + LSH
+machinery solves an O(n²) problem we do not have at ~50 documents (a direct
+cosine scan over the embeddings we already store is ~1,200 comparisons), and
+its edge-inference caveat for reading order is weaker here because series
+`part` numbers and wiki chapter order are already authored prerequisite edges.
+
+Explicitly rejected as out of scope for a single-author modular monolith: CRDT
+collaboration, session routing, sagas, API gateway, wasmtime plugins,
+spaces/RBAC, k8s. Comments, reactions, notifications, newsletter and analytics
+are already shipped.
+
+---
+
+## 2026-08-10 — Admin rows tint on hover; landing takes the wide measure
+
+The admin content list dropped its 3px topic strip. The row publishes its topic
+colour as `--item-acc` and shows it on hover instead — the same way every public
+list row works, and it stops spending a permanent colour channel on information
+you only need while looking at that row.
+
+The landing page now defaults to `wide` rather than full bleed: it leads with
+prose and a card grid, both of which want the same measure the article index
+uses.
+
+---
+
+## 2026-08-10 — Admin list view: opt-in multiselect, bordered table
+
+**Selection is off by default**, behind a `☑ Select` toggle in the toolbar. A
+checkbox in every row made the content list look like a form to process rather
+than content to read, and bulk actions are the rarer job. Turning it off (or
+switching to grid, which has no selection) clears the selection with it.
+
+**The bulk bar is sticky** — the one thing it must not do is scroll away while
+you're picking rows down a long list — and its "Clear" became "Cancel", which
+also leaves select mode, since that's what you actually want after a bulk action.
+
+**The table is one bordered card** with the mockup's metrics (12px/18px head,
+16px/18px rows, mono 10.5px column labels), matching the grid cards it toggles
+with instead of sitting bare on the page ground.
+
+---
+
+## 2026-08-10 — About content seeded; editor learns the new directives
+
+**The About page is seeded with the new directives** — `:::icon-cards accent`
+for Currently, the pipe timeline with icons and a `current` entry, and
+`:::icon-cards` for Focus areas. `ABOUT_MD` in the seed carries it, and the
+stored document was re-saved through the real save path so its cached
+`body_html` matches.
+
+**The editor understands both.** `lib/directives.ts` was still parsing timelines
+with the old `YEAR Title — desc` rule, so a pipe entry landed *whole* in the
+title field and the icon/current fields were silently dropped on the next save.
+It now detects the pipe form the same way the renderer does, round-trips icon
+and `current`, and always serialises the pipe form (the only one that can carry
+them). `icon-cards` gained a structured editor too — icon picker, title,
+description, and an accent toggle — instead of falling back to raw source.
+
+**Icon wells match the mockup exactly**: 38px in the timeline, 34px in a focus
+card, 36px in the accent card, each a fixed square that can't stretch. The
+accent card also takes its own padding, radius and gradient wash — the
+difference between it and a focus card was never only the tint.
+
+**Card titles sat below their icons** because these render inside `.prose`,
+whose `h3`/`p` rhythm applied inside a flex row. Scoped resets now outrank it.
+
+**Index gutters unified.** `/blog`, `/projects` and `/series` used a 20px list
+gutter while `/wiki` — which fell through to the padded shell, because
+`AppChrome` matched `/wiki/` *with a slash* — took the page gutter *and* the
+list gutter. The list gutter is now `--gutter`, and the `/wiki` index is a panel
+page like its three siblings.
+
+---
+
+## 2026-08-10 — About sidebar to the mockup
+
+The rail is a 260px column separated by whitespace instead of a bordered,
+filled panel — one page with a column of context, not two panels docked
+together. 64px avatar, 24px/700 name, the meta badges stacked as labelled rows
+rather than a wrapped pill row (reading them down a column is what makes the
+label/value pairing legible), and "On this page" taking the left-rule treatment
+with the rule only under the active item.
+
+The five-colour divider went: the page carries one accent now, and a rainbow
+rule above the skills list was the loudest thing on it.
+
+Two fixes the restyle exposed:
+
+- The shell had been getting its left inset from the rail's own border and
+  surface fill. With those gone the avatar sat on the viewport edge, so the
+  shell owns the gutter now.
+- `data-prose-width` (default `wide`) set `.about-right { max-width: none }`,
+  which is *no* measure rather than a wider one. The about page is prose; the
+  width preference chooses which measure it gets, not whether it has one.
+
+---
+
+## 2026-08-10 — `:::icon-cards`, about-page sections, admin top
+
+**`:::icon-cards`** (ADR-038) — `icon | Title | Description` per line, rendering
+a stack of cards; `:::icon-cards accent` tints the icon wells with the page
+accent, which is the only difference between the about page's single "Currently"
+card and its run of "Focus areas" cards. Shares `:::timeline`'s icon vocabulary,
+extended with `chip`, `network`, `clock`. An unknown icon is reported and the
+card still renders. 3 new tests.
+
+**About page main column** — section headings now run a hairline out to the
+column edge, and the opening paragraph is set as the page's thesis with the one
+after it as context.
+
+**Admin content top** — search moved to its own full-width row; Series,
+Comments and Settings became navigation chips beneath it; the toolbar keeps only
+`+ New` (now the single filled control) and Log out. The stat cards stay — on the
+public indexes they were a filter whose name wasn't on the control, but here
+published/drafts/scheduled is the axis an editor actually works along.
+
+### Authoring note
+
+The about page is CMS content, so its new look needs the document to use the new
+directives:
+
+```
+:::icon-cards accent
+clock | Currently | Mastering full-stack Rust by building everything myself.
+:::
+
+:::timeline
+2026 | genuine.dev | Built this site, started writing weekly. | home | current
+2025 | NotiQ | Distributed notification platform in Rust. | work
+:::
+
+:::icon-cards
+chip | Systems programming | Lock-free concurrency, memory models, OS interfaces.
+network | Distributed systems | Consensus, gossip, consistent hashing, backpressure.
+shield | Offensive security | SSRF, IDOR, logic bugs; active bug-bounty hunter.
+:::
+```
+
+`body_html` is cached at save time, so **re-saving the document is what applies
+any of this** — including the timeline's new markup for existing entries.
+
+---
+
+## 2026-08-10 — Rich timeline directive, topic-tinted rows, Discover rail fixes
+
+**`:::timeline` gained a rich form** (ADR-037): `2026 | genuine.dev | Built this
+site. | home | current` — icon and current-entry marker, alongside the original
+`YEAR Title — description`, which still renders. Icons come from a fixed set
+(`home`, `work`, `layers`, `book`, `shield`, `terminal`, `flag`, `star`); an
+unknown one reports a diagnostic naming the valid set and still renders the
+entry. The first entry is highlighted unless another is marked `current`, so an
+existing timeline gets the highlight without an edit. 5 new renderer tests.
+
+Note: `body_html` is cached at save time, so a document written before this
+change keeps its old timeline markup **until it is re-saved**.
+
+**Saving a theme now ends any navbar preview.** Session variant beats site
+family by design, so once the navbar picker had been used, saving in
+Settings → Theme changed nothing visible for the rest of the session. Saving is
+the decision the preview stands in for.
+
+**Series, wiki and project list rows** were still hovering in the section accent
+— `--item-acc` had only been set on article rows and on grid cards.
+
+**Discover's left rail**: `.disc-rail-h` had no style rule at all, so "Discover
+from" sat on the filter box's top edge; and the list's 14px top fade mask was
+eating the first group header ("ARTICLES · 29"), which read as half-hidden
+behind the filter box. Both ends of the mask now have clearance.
+
+**Header spacing regression** — `.page-header { margin-bottom: 0 }` was fine for
+index pages, which re-add their own, but left every other `PageHeader` user
+(Discover, Graph, tags, admin settings) with its title on top of the next
+element.
+
+---
+
+## 2026-08-10 — One filter row, navbar width setting, Marginal light
+
+**Index headers collapsed to a single filter row.** Topics and tags were two
+rows of chips (20 of them on /blog); they're now ranked together by how many
+posts carry them and rendered as one row of six plus "+N more", matching the
+mockup. A facet that is a topic filters by topic, the rest filter by tag —
+selecting one clears the other axis, since two filters at once is a state a
+single row can't show. Ranking prefers the topic when a name is both.
+
+**The index title was silently 20px.** `.list-page-top .ph-title` carried a
+compact override that outranked the shared 30px/700 rule — the same
+specificity trap as the table columns. Index and admin tops now use the shared
+size the mockups lead with; only spacing stays tightened.
+
+**Navbar width joined Settings → Layout.** The bar still spans the viewport;
+its *contents* take full / wide / narrow so they line up with the page beneath.
+
+**`marginal-light`** — the family gained its light variant: the same violet key
+on a warm-neutral ground, with the accent darkened (`#8b7bf0` fails contrast on
+near-white) and the greys keeping the dark variant's violet bias. Registered in
+`$themes`, `THEME_PRESETS`, the labels map, the swatch mirror, `color-scheme`,
+and the backend's `THEME_KEYS` — as a *variant*, not a family, so the mode
+toggle switches between the two rather than listing both.
+
+---
+
+## 2026-08-10 — Per-page width settings, the `marginal` theme, mockup-matched headers
+
+**Admin → Settings → Layout** (new). Each surface picks its own width — full
+bleed, wide (1440px) or narrow (1120px), centred. Defaults: articles, series,
+projects and wiki centre; landing, about, graph, discover and admin run full
+bleed. The editor isn't listed — its file tree, document and inspector are one
+three-column instrument. Supersedes ADR-035's hard-coded route list.
+
+**`marginal` theme family** — the palette the UI/UX mockups are drawn in: a
+near-black ground (`#0f0f13`), barely-separated raised surfaces, violet accent
+(`#8b7bf0`). Its semantic hues come from the mockups' own topic colours, so a
+card tinted by topic renders the same there and here. Dark-only. Registered in
+the SCSS `$themes` map, `THEME_FAMILIES`, the swatch mirror, and the backend's
+`THEME_KEYS`/`FAMILY_KEYS` validation.
+
+**Header type matched to the mockups** — `.ph-title` 24px/500 → 30px/700, and
+the eyebrow is faint rather than section-tinted. `PageHeader` lost its `accent`
+prop: section colour is already carried by `--section-acc` on the shell and by
+the active nav link; the eyebrow was saying it a third time.
+
+---
+
+## 2026-08-10 — Site-wide centred measure
+
+Every page now caps its content at `--panel-w` (1120px, the mockups' `.wrap`)
+and centres it, instead of stretching edge-to-edge on wide displays. Three
+routes opt out, because width *is* their content: `/graph` (a force-directed
+canvas), `/discover` (a three-pane comparison), and the admin editor (file tree
++ document + inspector at once). `AppChrome` marks the difference with a
+`panel-centered` class; `main.shell` pages take the same measure.
+
+---
+
+## 2026-08-10 — Index pages: the Marginal list/grid UI/UX pass
+
+Applied `docs/mockups/marginal-uiux/articles-list-grid.html` across every index
+(ADR-035). Source mockups are now checked in under `docs/mockups/marginal-uiux/`
+with a README recording intent and the deliberate deviations.
+
+**Headers.** Stat squares cut; a full-width search field takes their place, with
+filter chips carrying the counts underneath. Sort moved out of the header into a
+meta row beside the result count and view toggle. **/projects, /series and /wiki
+gained search** — they had none.
+
+**Cards and rows, one spec.** 12px radius, 20px padding, 10px internal gap; the
+full-width `.fc-bar` replaced by a 6px topic dot beside the topic name; a
+breadcrumb path (`articles / rust / lru-cache-arena`) where a bare slug used to
+be; bordered meta footer. List rows at 18px padding on `1fr/140/100/70`, accent
+bars dropped (the topic column already carries that colour).
+
+**Hover follows the item, not the section** — a new `--item-acc` custom property
+set per card/row/hit, so a row's hover colour is its own topic's.
+
+**Searching state** — results beside a link-graph panel built from `/api/graph`:
+centres on the top hit, follows whichever result you hover or focus, names what
+it's centred on, and gives each neighbour's reason from its edge kind. Documents
+with no edges say so.
+
+**Landing page** — selected projects became one container with hairline rows and
+a 6px accent dot, replacing three separately bordered cards.
+
+### Fixes found along the way
+
+- **Every correctly tagged code block reported "missing language."**
+  `untaggedFenceLines` matched any bare ``` line, which is how a tagged block
+  *closes*. Replaced with a fence scanner that tracks open/close state per
+  CommonMark; 4 regression tests.
+- **The publish modal could not be closed with enough warnings in it.** `.modal`
+  had no height cap and `.modal-body` didn't scroll (only the `modal-wide`
+  variant did), so a tall modal overflowed both viewport edges inside a fixed,
+  centred `.modal-bg` with no scrollable ancestor — head and footer unreachable.
+  Capped to `100dvh - 48px` with a scrolling body for all modals.
+- **Mobile table column widths silently stopped applying.** Raising the desktop
+  selectors' specificity to beat `_admin.scss` pushed them past the phone
+  overrides too; both now compound the same classes.
+
+---
+
+## 2026-08-10 — Navbar rebuilt flat, and fully configurable from admin
+
+**One control family.** Section links, icon buttons, search and the admin entry are
+now the same height with the same corner (`--nav-ctl-h` / `--nav-ctl-r`), instead of
+6px pills next to a 100px tray capsule containing 50% circles. The bar reads simpler
+while carrying exactly what it carried before.
+
+**The collapsible widget tray is gone** (ADR-034) — widgets sit directly in the bar.
+`NavbarTray.tsx` and its open/close state machine are deleted, every widget's
+`*Compact` variant merges into its single form, and `trayWidgetIds`/`collapsedWidgetIds`
+become one `widgetsForSide`. `NavbarThemePreview` + `NavbarThemeCompact` become
+`NavbarThemePicker`, a swatch trigger opening the same family/accent rows in a flyout
+that opens leftward so it can't run off the viewport edge.
+
+**Admin → Settings → Navbar rebuilt** around what's now configurable: a layout block
+(link style ghost/outline/boxed, density, corner radius, dividers, hide-on-scroll,
+admin entry as button/link/hidden), per-section enable + reorder + custom label, and
+per-widget side/order/in-admin/on-narrow. Dropped the two columns that described the
+tray ("shown in", "rail"). Added a live preview strip: flat, every enabled widget
+spends real bar width, so the cost of enabling one should be visible as you enable it.
+
+**Config migration is automatic** — `readNavbarSettings` fills absent fields from
+defaults and range-checks each enum, so settings written before this change load fine.
+11 new tests in `lib/navbar.test.ts` cover the selectors, the label fallback, the
+section aliases (`/now`, `/uses` light up About) and the legacy-settings path.
+
+---
+
 ## 2026-08-08 — `[[wikilinks]]`, backlinks, `/graph`, and `/discover`
 
 Ported the two surfaces from `marginal`'s UI mockups (`docs/ui-mockups/graph.html`,

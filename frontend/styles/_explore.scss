@@ -35,7 +35,8 @@
 }
 
 .graph-search {
-  top: 12px;
+  // Below `.graph-modes`, which spans the top of the canvas.
+  top: 56px;
   left: 12px;
   width: 232px;
   display: flex;
@@ -65,10 +66,17 @@
 }
 
 .graph-legend {
-  top: 58px;
+  top: 102px;
   left: 12px;
   width: 232px;
-  max-height: calc(100% - 140px);
+  max-height: calc(100% - 184px);
+  // A traced route puts the readout in this column, so the legend gives up the
+  // room rather than the two overlapping. `padding-bottom` is inside the scroll
+  // box, so the last row keeps its breathing space when the list is clipped.
+  &.is-short {
+    max-height: calc(100% - 400px);
+    padding-bottom: 10px;
+  }
   padding: 10px;
   // Every scrollable region gets this — without it, scrolling past the end of
   // this list chains to the page behind the fixed-height stage (CLAUDE.md).
@@ -133,10 +141,10 @@
 .graph-alpha { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
 
 .graph-detail {
-  top: 12px;
+  top: 56px;
   right: 12px;
   width: 258px;
-  max-height: calc(100% - 24px);
+  max-height: calc(100% - 68px);
   padding: 14px 15px;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -351,8 +359,18 @@
   flex: none;
   display: flex;
   flex-direction: column;
+  gap: 8px;
   padding-top: 4px;
   padding-bottom: 10px;
+}
+// This label had no rule of its own, so it sat on the input's top edge with
+// only its line-height between them.
+.disc-rail-h {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
 }
 .disc-rail-list {
   flex: 1 1 auto;
@@ -372,8 +390,10 @@
     #000 calc(100% - 22px),
     transparent 100%
   );
-  // Cards carry their own bottom margin; this keeps the last one clear of the
-  // fade rather than disappearing into it.
+  // Both ends need clearance from the fade above, not just the bottom: without
+  // the top pad the first group's header ("ARTICLES · 29") starts inside the
+  // 14px transparent band and reads as half-hidden under the filter box.
+  padding-top: 14px;
   padding-bottom: 18px;
 }
 
@@ -759,6 +779,9 @@
   flex-direction: column;
   max-width: var(--read-measure-wide);
 }
+// Beside the link-graph panel the grid column *is* the measure, so the prose cap
+// above would only strand the results against a gap.
+.search-state .sr-list { max-width: none; }
 .sr-hit {
   display: flex;
   gap: 12px;
@@ -769,7 +792,7 @@
   transition: background 0.12s ease;
 
   &:hover { background: var(--surface); }
-  &:hover .sr-title { color: var(--acc); }
+  &:hover .sr-title { color: var(--item-acc, var(--acc)); }
   &:last-child { border-bottom: 0; }
 }
 .sr-bar { width: 3px; border-radius: 2px; flex: none; align-self: stretch; }
@@ -817,3 +840,202 @@
 // own verbs (new tab, copy link) work too.
 .pt-title-link { text-decoration: none; color: inherit; }
 .pt-title-link:hover { text-decoration: underline; }
+
+// ── reading path (Discover's second mode) ────────────────────────────────────
+// A segmented pair rather than two links: the two modes are one choice, and the
+// unselected half has to read as clickable rather than as disabled text.
+.disc-modes {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: 100px;
+  background: var(--surface2);
+  margin-bottom: 14px;
+}
+.disc-mode {
+  font-family: var(--mono);
+  font-size: 11px;
+  padding: 5px 13px;
+  border-radius: 100px;
+  color: var(--muted);
+  text-decoration: none;
+  transition: color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
+}
+.disc-mode:hover { color: var(--text); }
+.disc-mode.is-active { background: var(--acc-bg); color: var(--acc); }
+
+.path-list { list-style: none; display: flex; flex-direction: column; margin: 0; padding: 0; }
+.path-step {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 16px 4px;
+  border-bottom: 1px solid var(--border);
+}
+.path-step:last-child { border-bottom: none; }
+// The step number is the ordering made visible, so it gets the topic colour and
+// tabular figures — a list whose numbers shift width reads as ragged.
+.path-index {
+  font-family: var(--mono);
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  width: 20px;
+  flex: none;
+  text-align: right;
+  padding-top: 1px;
+}
+.path-body { flex: 1; min-width: 0; display: block; text-decoration: none; color: inherit; }
+.path-top { display: flex; align-items: baseline; gap: 12px; }
+.path-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
+.path-body:hover .path-title { color: var(--acc); }
+.path-min { font-family: var(--mono); font-size: 11.5px; color: var(--faint); flex: none; }
+.path-meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
+.path-topic { font-size: 12px; font-weight: 600; }
+.path-why { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+// An authored ordering is a fact and a rank tie-break is a guess; the accent
+// marks which is which without a legend.
+.path-why.is-dependency { color: var(--acc); }
+// The destination is the page you came from — dimmer, because it is the one
+// page in the list you are not being asked to go and read.
+.path-step.is-destination { opacity: 0.72; }
+
+.path-facts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0 16px;
+  padding: 12px 0;
+  border-block: 1px solid var(--border);
+}
+.path-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.path-facts dt { font-size: 12px; color: var(--muted); }
+.path-facts dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 12px;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+// ── graph: overlay modes + shortest-path readout ─────────────────────────────
+// The mode bar owns the top of the canvas, so the left column starts below it
+// rather than fighting it for the corner.
+.graph-modes {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  z-index: 4;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+// Sits on the bar's own line rather than in the readout: the instruction is
+// about the control you just pressed, so it belongs beside it.
+.graph-mode-hint {
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-left: 2px;
+}
+.graph-mode {
+  font-size: 12.5px;
+  padding: 6px 15px;
+  // Squared, matching every other control on the site — the navbar's links, the
+  // filter chips, the sort options. A pill here would be the one round thing.
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
+}
+.graph-mode:hover { color: var(--text); border-color: var(--border2); }
+// The active mode inverts, the same emphasis the index filter chips use — one
+// selected thing, unmistakable, no second accent introduced for it.
+.graph-mode.is-active {
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  font-weight: 600;
+}
+
+// Bottom-left, out of the way of the left column, the bottom row and the
+// top-right detail panel — the three regions already claimed.
+.graph-connect {
+  // Aligned with the filter box and legend above it — the left column is where
+  // this page's chrome lives, and the readout is chrome, not canvas.
+  bottom: 52px;
+  left: 12px;
+  width: 380px;
+  max-width: calc(100% - 24px);
+  max-height: 40%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  @include ui-scrollbar-hidden;
+  padding: 10px 12px;
+}
+
+.gc-readout { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+// The algorithm names itself, so the readout says what produced the answer
+// rather than presenting it as a fact from nowhere.
+.gc-chain { display: inline; }
+.gc-chain b { color: var(--text); font-weight: 600; }
+.gc-node { color: var(--text); font-weight: 500; text-decoration: none; }
+a.gc-node:hover { color: var(--acc); }
+// The hop kind sits between the two titles it joins, so the chain reads as
+// "A —link→ B —similar→ C" rather than as an undifferentiated list.
+.gc-hop {
+  font-family: var(--mono);
+  font-size: 9.5px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin: 0 6px;
+}
+.gc-hop::before { content: "— "; }
+.gc-hop::after { content: " →"; }
+.gc-hop.is-authored { color: var(--acc); }
+.gc-hop.is-semantic { color: var(--purple); }
+.gc-cost {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  color: var(--faint);
+  margin-top: 7px;
+}
+.gc-empty { color: var(--faint); }
+.gc-clear {
+  display: inline-block;
+  margin-top: 8px;
+  font-family: var(--mono);
+  font-size: 10.5px;
+  border: none;
+  background: none;
+  color: var(--faint);
+  cursor: pointer;
+  padding: 0;
+}
+.gc-clear:hover { color: var(--text); }
+
+// Continuation — what follows the destination. A footnote to the path, so it
+// sits inside the list rather than starting a second one.
+.path-next { padding: 14px 4px 4px; border-top: 1px solid var(--border); }
+.path-next-label {
+  display: block;
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 8px;
+}
+.path-next-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.path-next-list li { display: flex; align-items: baseline; gap: 12px; }
+.path-next-link { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); text-decoration: none; }
+.path-next-link:hover { color: var(--acc); }
+.path-next-min { font-family: var(--mono); font-size: 11px; color: var(--faint); flex: none; }

@@ -12,6 +12,7 @@ import {
 import { connectNotificationWs } from "../../lib/admin/notificationsWs";
 import { getToken } from "../../lib/auth/session";
 import { formatRelativeTime } from "../../hooks/useComments";
+import { BellIcon } from "./icons";
 
 const FALLBACK_POLL_MS = 120_000;
 
@@ -393,19 +394,17 @@ export default function NavbarNotifications() {
   if (!authed) return null;
 
   return (
-    <div className="nav-tray-rail-cell nav-tray-notif-wrap" ref={wrapRef}>
+    <div className="nav-notif" ref={wrapRef}>
       <button
         type="button"
-        className={`nav-tray-notif-btn${open ? " is-open" : ""}`}
+        className={`nav-ic-btn nav-notif-btn${open ? " is-open" : ""}`}
         aria-expanded={open}
         aria-label={unread > 0 ? `${unread} unread notifications` : "Notifications"}
         onClick={() => setOpen((v) => !v)}
       >
-        <span className="nav-tray-notif-ic" aria-hidden>
-          ◔
-        </span>
+        <BellIcon />
         {unread > 0 && (
-          <span className="nav-tray-notif-badge" aria-hidden>
+          <span className="nav-notif-badge" aria-hidden>
             {unread > 9 ? "9+" : unread}
           </span>
         )}

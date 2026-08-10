@@ -1,11 +1,13 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { PostItem } from "../lib/api";
 import { searchPosts, type SearchItem } from "../lib/api";
 import { SearchResults } from "./SearchResults";
+import { LinkGraphCard } from "./LinkGraphCard";
+import { docBreadcrumb } from "../lib/breadcrumb";
 import { deriveTopic, topicCssClass, topicColor, TOPIC_KEYS } from "../lib/topic";
 import { postSeries } from "../lib/metadata";
 import { groupSeries, seriesSlug } from "../lib/series";
@@ -20,7 +22,8 @@ import Pagination from "./ui/Pagination";
 import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
 import { PageHeader } from "./ui/PageHeader";
-import { TagChipRow } from "./ui/TagChipRow";
+import { FilterChipRow } from "./ui/FilterChipRow";
+import { WideSearch } from "./ui/WideSearch";
 import { ViewToggle } from "./ui/ViewToggle";
 import { ArticleGridCard } from "./ArticleGridCard";
 
@@ -46,6 +49,10 @@ interface Props {
   initialPosts: PostItem[];
 }
 
+/** Facets shown before the row collapses into "+N more" — the mockup's row is
+ *  one line, which is the whole point of it. */
+const FACET_LIMIT = 6;
+
 type SortMode = "newest" | "oldest" | "quick" | "long" | "az" | "za" | "topic";
 
 const SORT_OPTIONS: { id: SortMode; label: string }[] = [
@@ -64,6 +71,9 @@ export default function WritingIndex({ initialPosts }: Props) {
   const skipFilterReset = useRef(true);
   const [q, setQ] = useState("");
   const [searchResults, setSearchResults] = useState<SearchItem[] | null>(null);
+  // Which result the link-graph panel is centred on. Null follows the top hit,
+  // so the panel is populated the moment results land rather than on first hover.
+  const [focusedHit, setFocusedHit] = useState<string | null>(null);
   const [activeTopic, setActiveTopic] = useState<string | null>(null);
   const [activeTag, setActiveTag] = useState<string | null>(null);
   const [sort, setSort] = useState<SortMode>("newest");
@@ -84,27 +94,36 @@ export default function WritingIndex({ initialPosts }: Props) {
     writeViewMode("blog", mode);
   }
 
-  // Ranked by how many posts use them, so the row stays useful as the tag list grows;
-  // ties fall back to alphabetical for a stable order.
-  const allTags = useMemo(() => {
-    const counts = new Map<string, number>();
-    initialPosts.forEach((p) => {
-      (p.metadata?.tags as string[] | undefined)?.forEach((t) => counts.set(t, (counts.get(t) ?? 0) + 1));
+  /**
+   * One filter row, not two. A post has exactly one topic and any number of tags,
+   * but a reader scanning the header doesn't think in those terms — they think
+   * "show me the rust ones". So both axes are ranked together by how many posts
+   * carry them and rendered as a single row; a facet that is a topic filters by
+   * topic, and the rest filter by tag. Ties fall back to alphabetical so the
+   * order is stable between renders.
+   */
+  const facets = useMemo(() => {
+    const topicCount = new Map<string, number>();
+    const tagCount = new Map<string, number>();
+    initialPosts.forEach((post) => {
+      const topic = deriveTopic(post.metadata as Record<string, unknown> | undefined);
+      if (topic) topicCount.set(topic, (topicCount.get(topic) ?? 0) + 1);
+      (post.metadata?.tags as string[] | undefined)?.forEach((tag) =>
+        tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1),
+      );
     });
-    return [...counts.entries()]
-      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
-      .map(([tag, count]) => ({ tag, count }));
+
+    const merged = new Map<string, { name: string; count: number; isTopic: boolean }>();
+    topicCount.forEach((count, name) => merged.set(name, { name, count, isTopic: true }));
+    tagCount.forEach((count, name) => {
+      // A name that is both keeps its topic identity: topic is the stronger
+      // filter, and showing "rust" twice would be the noise this row removes.
+      if (!merged.has(name)) merged.set(name, { name, count, isTopic: false });
+    });
+
+    return [...merged.values()].sort((a, b) => b.count - a.count || a.name.localeCompare(b.name));
   }, [initialPosts]);
 
-
-  const topicCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    initialPosts.forEach((p) => {
-      const t = deriveTopic(p.metadata as Record<string, unknown> | undefined);
-      if (t) counts[t] = (counts[t] ?? 0) + 1;
-    });
-    return counts;
-  }, [initialPosts]);
 
   // slug → highest authored part number, so "Part 3/8" stays correct even when a
   // middle part is missing (deleted, or still a draft) rather than reading "Part 8/7".
@@ -118,6 +137,7 @@ export default function WritingIndex({ initialPosts }: Props) {
 
   async function onSearch(value: string) {
     setQ(value);
+    setFocusedHit(null);
     if (!value.trim()) { setSearchResults(null); return; }
     try { setSearchResults(await searchPosts(value)); } catch { setSearchResults([]); }
   }
@@ -144,6 +164,18 @@ export default function WritingIndex({ initialPosts }: Props) {
     }
     return true;
   });
+
+  /** Selecting a facet clears the other axis — two filters at once is a state the
+   *  single row can't show, so it shouldn't be a state you can reach from it. */
+  function toggleFacet(name: string | null, isTopic: boolean) {
+    if (name === null) {
+      setActiveTopic(null);
+      setActiveTag(null);
+      return;
+    }
+    setActiveTopic(isTopic ? name : null);
+    setActiveTag(isTopic ? null : name);
+  }
 
   const sorted = [...filtered].sort((a, b) => {
     switch (sort) {
@@ -173,6 +205,10 @@ export default function WritingIndex({ initialPosts }: Props) {
       }
     }
   });
+
+  // The panel centres on the top hit until the reader moves to another result.
+  const graphSlug =
+    focusedHit ?? ((sorted[0] as SearchItem | undefined)?.slug ?? null);
 
   const page = parsePageParam(searchParams.get("page"));
   const pagedPosts = useMemo(
@@ -229,77 +265,29 @@ export default function WritingIndex({ initialPosts }: Props) {
     return [{ label: null, posts: pagedPosts }];
   }, [pagedPosts, sort]);
 
-  // Curated topics keep their intended order; author-invented ones follow, sorted.
-  const orderedTopics = [
-    ...TOPIC_KEYS.filter((t) => topicCounts[t] !== undefined),
-    ...Object.keys(topicCounts)
-      .filter((t) => !TOPIC_KEYS.includes(t as (typeof TOPIC_KEYS)[number]))
-      .sort(),
-  ];
-  const topicCards = [
-    { key: null as string | null, label: "all posts", count: initialPosts.length },
-    ...orderedTopics.map((t) => ({ key: t, label: t, count: topicCounts[t] ?? 0 })),
-  ];
-
   return (
     <div className="wri-shell">
       <div className="list-page-top">
-        <PageHeader
-          eyebrow="Articles"
-          title="All posts"
-          accent="var(--blue)"
-          action={
-            <div className="admin-toolbar">
-              <div className="searchbar">
-                <span style={{ color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "12px" }}>⌕</span>
-                <input
-                  placeholder="search posts…"
-                  value={q}
-                  onChange={(e) => onSearch(e.target.value)}
-                />
-              </div>
-            </div>
-          }
+        <PageHeader eyebrow="Articles" title="All posts" />
+
+        <WideSearch
+          value={q}
+          onChange={onSearch}
+          placeholder="search posts, tags, code…"
+          label="Search posts"
         />
 
-        <div className="stat-cards">
-          {topicCards.map((card) => (
-            <button
-              key={card.key ?? "all"}
-              type="button"
-              className={`scard clickable${activeTopic === card.key && !activeTag ? " active" : ""}`}
-              onClick={() => { setActiveTopic(card.key); setActiveTag(null); }}
-            >
-              <div className="sc-val">{card.count}</div>
-              <div className="sc-lab">{card.label}</div>
-            </button>
-          ))}
-        </div>
-
-        <TagChipRow tags={allTags} active={activeTag} onToggle={setActiveTag} />
-
-        <div className="sort-row">
-          <span className="sort-label">sort</span>
-          <div className="sort-opts">
-            {SORT_OPTIONS.map((opt) => (
-              <span
-                key={opt.id}
-                className={`sort-opt${sort === opt.id ? " sel" : ""}`}
-                onClick={() => setSort(opt.id)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    setSort(opt.id);
-                  }
-                }}
-                role="button"
-                tabIndex={0}
-              >
-                {opt.label}
-              </span>
-            ))}
-          </div>
-        </div>
+        <FilterChipRow
+          items={[
+            { key: null as string | null, label: "all", count: initialPosts.length },
+            ...facets.slice(0, FACET_LIMIT).map((f) => ({ key: f.name, label: f.name, count: f.count })),
+          ]}
+          active={activeTopic ?? activeTag}
+          onToggle={(next) =>
+            toggleFacet(next, next === null ? false : (facets.find((f) => f.name === next)?.isTopic ?? false))
+          }
+          overflow={facets.slice(FACET_LIMIT).map((f) => ({ key: f.name, label: f.name, count: f.count }))}
+        />
       </div>
 
       <div className={`post-col${viewMode === "grid" && !searchResults ? " post-col--grid" : ""}`}>
@@ -308,14 +296,39 @@ export default function WritingIndex({ initialPosts }: Props) {
             <span>{sorted.length}</span> {searchResults ? "results" : "posts"}
           </span>
           <span className="pc-sp" />
+          <div className="sort-opts">
+            {SORT_OPTIONS.map((opt) => (
+              <button
+                key={opt.id}
+                type="button"
+                className={`sort-opt${sort === opt.id ? " sel" : ""}`}
+                aria-pressed={sort === opt.id}
+                onClick={() => setSort(opt.id)}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
           {/* The view toggle switches how the *index* reads; a result list has
               one shape, because the excerpt is the point of it. */}
           {!searchResults && <ViewToggle mode={viewMode} onChange={changeViewMode} />}
         </div>
 
         {searchResults ? (
+          // Results answer "what matched"; the graph card beside them answers
+          // "what is the top match near", using the same edges `/graph` draws.
           <div className="post-list">
-            <SearchResults hits={sorted as SearchItem[]} query={q} />
+            <div className="search-state">
+              <div className="results-col">
+                <SearchResults
+                  hits={sorted as SearchItem[]}
+                  query={q}
+                  focusedSlug={graphSlug}
+                  onFocusHit={setFocusedHit}
+                />
+              </div>
+              <LinkGraphCard slug={graphSlug} />
+            </div>
           </div>
         ) : viewMode === "grid" ? (
           <div className="post-list post-list--grid">
@@ -366,6 +379,7 @@ export default function WritingIndex({ initialPosts }: Props) {
                         <tr
                           key={p.slug}
                           className="public-table-row"
+                          style={{ "--item-acc": color } as CSSProperties}
                           onClick={() => router.push(`/blog/${p.slug}`)}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
@@ -411,7 +425,7 @@ export default function WritingIndex({ initialPosts }: Props) {
                                   );
                                 })()}
                               </div>
-                              <div className="pt-slug">{p.slug}</div>
+                              <div className="pt-slug">{docBreadcrumb("articles", p.slug, topic)}</div>
                               {p.summary && <div className="pt-summary">{p.summary}</div>}
                               {tags.length > 0 && (
                                 <div className="pt-tags">

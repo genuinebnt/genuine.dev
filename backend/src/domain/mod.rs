@@ -2,24 +2,32 @@
 
 mod ai_settings;
 mod color;
+mod connect;
 mod document;
 mod embedding_settings;
 mod error;
 mod fonts;
 mod graph;
 mod profile;
+mod reading;
 mod slug;
 mod theme;
 mod topic;
 mod wiki;
 
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
+pub use connect::{
+    AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
+};
 pub use document::{Document, Kind, Status, public_path};
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
 pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};
-pub use graph::{CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, build_graph};
+pub use graph::{
+    CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, build_graph,
+};
 pub use profile::SiteProfile;
+pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};
 pub use topic::{TopicColor, validate_topic_colors};

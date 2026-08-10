@@ -9,11 +9,11 @@
 }
 
 // ── mobile: single column; panels stack and scroll naturally ─────────────────
-// Reader-sized screens: the pill row + widget tray move into the burger sheet. The
-// tray was wrapping onto a cramped second row; the pills overflowed the bar.
+// Reader-sized screens: the section links and widget clusters move into the burger
+// sheet — they were wrapping onto a cramped second row and overflowing the bar.
 // Scoped under `.nav` so specificity (not source order) decides the override.
 @media (max-width: 1024px) {
-  .nav .nav-links, .nav .nav-tray-wrap { display: none; }
+  .nav .nav-links, .nav .nav-cluster, .nav .nav-cta { display: none; }
   // `margin-left: auto` + `flex: none` pin the burger to the right edge; a shrinkable
   // logo keeps a long brand from crowding it on narrow phones.
   .nav .mobile-nav { display: flex; align-items: center; flex: none; margin-left: auto; }
@@ -47,12 +47,26 @@
   .admin-filter-row { gap: 8px; }
   .chip.clickable { padding: 5px 12px; font-size: 11px; }
 
-  .sort-row { flex-direction: column; align-items: flex-start; gap: 8px; }
   .sort-opts { flex-wrap: wrap; gap: 6px; }
   .sort-opt { padding: 6px 12px; }
 
   .post-row { flex-direction: column; gap: 6px; }
   .post-row .date { width: auto; padding-top: 0; }
+
+  // The wide search keeps its prominence but not its desktop padding, and the
+  // ⌘K hint names a key a touch device doesn't have.
+  .wide-search { margin-top: 18px; padding: 13px 14px; gap: 10px; }
+  .wide-search input { font-size: 14px; }
+  .wide-search-kbd { display: none; }
+
+  // Count, sorts and the view toggle stack rather than compete for one line.
+  .pc-header { margin-top: 16px; padding-top: 14px; gap: 10px; }
+
+  // The case-study link can't sit beside the text at this width without
+  // squeezing the description into a column two words wide.
+  .home-proj-row { flex-wrap: wrap; padding: 18px 16px; gap: 10px; }
+  .hpr-info { flex: 1 1 100%; }
+  .hpr-link { padding-top: 0; }
 
   // The keyboard-shortcut hints overflowed the modal on phone width, and name
   // physical keys that don't exist on a touch device anyway.
@@ -66,7 +80,7 @@
   // Percentages must sum to ≤100% per *actual* column count, not be copy-pasted
   // across variants: `table-layout: fixed` percentages summing past 100% overlap
   // rather than clip or wrap.
-  .post-table--public {
+  .post-table.post-table--public {
     min-width: 0;
     &.post-table--articles .col-title,
     &.post-table--projects .col-title,

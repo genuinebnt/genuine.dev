@@ -1,0 +1,1200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>genuine.dev — articles, Marginal UI/UX pass</title>
+<style>
+  :root{
+    --bg: #0f0f13;
+    --bg-raised: #16161c;
+    --bg-hover: #1b1b22;
+    --border: #26262e;
+    --border-hover: #34343f;
+    --text: #ececef;
+    --text-muted: #8c8c96;
+    --text-faint: #55555f;
+    --accent: #8b7bf0;
+    --accent-dim: rgba(139,123,240,0.14);
+    --accent-border: rgba(139,123,240,0.35);
+    --teal: #4fd1b8;
+    --teal-dim: rgba(79,209,184,0.14);
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Inter", "Segoe UI", sans-serif;
+    padding: 56px 32px 100px;
+    display:flex; flex-direction:column; align-items:center;
+    gap: 56px;
+  }
+  .wrap{ width:100%; max-width:1120px; }
+  .section-label{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; letter-spacing:.08em; text-transform:uppercase;
+    color: var(--text-faint);
+    margin-bottom: 14px;
+  }
+
+  /* ---------- header / stats ---------- */
+  .eyebrow{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    color: var(--text-faint);
+  }
+  h1{ font-size:30px; font-weight:700; margin-top:4px; }
+
+  /* wide, quiet search — the header's main act now */
+  .search-wide{
+    margin-top: 26px;
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:16px 18px;
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background: var(--bg-raised);
+    transition: border-color .15s ease;
+  }
+  .search-wide:focus-within, .search-wide.active{
+    border-color: var(--accent-border);
+  }
+  .search-wide svg{ width:17px; height:17px; color: var(--text-faint); flex-shrink:0; }
+  .search-wide input{
+    all:unset;
+    flex:1;
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:14.5px;
+    color: var(--text);
+  }
+  .search-wide input::placeholder{ color: var(--text-faint); }
+  .search-wide .kbd{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px;
+    color: var(--text-faint);
+    border:1px solid var(--border);
+    border-radius:5px;
+    padding:2px 6px;
+    flex-shrink:0;
+  }
+
+  /* filter tabs directly under the search box, Marginal-style */
+  .filter-row{ display:flex; gap:8px; flex-wrap:wrap; margin-top:14px; }
+  .filter{
+    font-size:12.5px;
+    padding:6px 13px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    color: var(--text-muted);
+    background: transparent;
+  }
+  .filter.selected{
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+    font-weight:600;
+  }
+
+  /* results / sort meta line */
+  .meta-row{
+    display:flex; align-items:center; justify-content:space-between;
+    margin-top: 22px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+  }
+  .meta-row .count{
+    font-size:12.5px; color: var(--text-faint);
+    font-family:"SF Mono","JetBrains Mono",monospace;
+  }
+  .sort-row{ display:flex; gap:6px; }
+  .sort{
+    font-size:12px;
+    padding:5px 11px;
+    border-radius:7px;
+    border:1px solid var(--border);
+    color: var(--text-faint);
+  }
+  .sort.selected{ color: var(--accent); border-color: var(--accent-border); background: var(--accent-dim); }
+
+  /* ---------- grid ---------- */
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: 20px;
+  }
+  .card{
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:20px;
+    background: var(--bg-raised);
+    display:flex; flex-direction:column; gap:10px;
+    transition: border-color .15s ease, background .15s ease;
+  }
+  .card:hover{
+    border-color: var(--border-hover);
+    background: var(--bg-hover);
+  }
+  .card .topline{ display:flex; align-items:center; gap:8px; }
+  .dot{ width:6px; height:6px; border-radius:50%; flex-shrink:0; }
+  .topic{ font-size:11.5px; color: var(--text-muted); font-weight:600; }
+  .badge{
+    margin-left:auto;
+    font-size:10.5px;
+    padding: 3px 8px;
+    border-radius:999px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent-border);
+    font-family:"SF Mono","JetBrains Mono",monospace;
+  }
+  .badge.new{ background: var(--teal-dim); color: var(--teal); border-color: rgba(79,209,184,0.35); }
+
+  .card .path{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px;
+    color: var(--text-faint);
+  }
+  .card h3{ font-size:16.5px; line-height:1.35; font-weight:700; }
+  .card p{ font-size:13px; line-height:1.55; color: var(--text-muted); }
+
+  .card .tags{ display:flex; gap:6px; flex-wrap:wrap; margin-top:2px; }
+  .tag{
+    font-size:11px;
+    padding:3px 9px;
+    border-radius:999px;
+    border:1px solid var(--border);
+    color: var(--text-faint);
+  }
+  .card .meta{
+    margin-top:auto;
+    padding-top:10px;
+    border-top:1px solid var(--border);
+    display:flex; justify-content:space-between;
+    font-size:11.5px; color: var(--text-faint);
+    font-family:"SF Mono","JetBrains Mono",monospace;
+  }
+
+  /* ---------- list ---------- */
+  .list{ margin-top: 20px; }
+  .list-head{
+    display:grid; grid-template-columns: 1fr 140px 100px 70px;
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; letter-spacing:.06em; text-transform:uppercase;
+    color: var(--text-faint);
+    padding: 0 4px 12px;
+    border-bottom: 1px solid var(--border);
+  }
+  .row{
+    display:grid; grid-template-columns: 1fr 140px 100px 70px;
+    align-items:center;
+    padding: 18px 4px;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s ease;
+  }
+  .row:hover{ background: var(--bg-hover); }
+  .row .title-col h3{ font-size:15px; font-weight:700; display:flex; align-items:center; gap:8px; }
+  .row .path{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; color: var(--text-faint);
+    margin: 3px 0 5px;
+  }
+  .row p{ font-size:13px; color: var(--text-muted); line-height:1.5; }
+  .row .topic{ font-size:12.5px; }
+  .row .date, .row .read{ font-size:12px; color: var(--text-faint); font-family:"SF Mono","JetBrains Mono",monospace; }
+
+  .rust{ color:#e0a35c; } .rust-dot{ background:#e0a35c; }
+  .compilers{ color:#d6c15c; } .compilers-dot{ background:#d6c15c; }
+  .security{ color:#5cd6a8; } .security-dot{ background:#5cd6a8; }
+  .distributed{ color:#6fa8f5; } .distributed-dot{ background:#6fa8f5; }  /* ---------- searching state: results + link graph sidebar ---------- */
+  .search-state{ display:grid; grid-template-columns: 1fr 300px; gap: 28px; align-items:start; }
+  .results-col .result{
+    padding: 18px 4px;
+    border-bottom: 1px solid var(--border);
+  }
+  .results-col .result:first-child{ padding-top:0; }
+  .result h3{ font-size:15.5px; font-weight:700; }
+  .result .path{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:11px; color: var(--text-faint);
+    margin: 4px 0 6px;
+  }
+  .result p{ font-size:13px; color: var(--text-muted); line-height:1.55; }
+  .hl{
+    background: var(--accent-dim);
+    color: var(--accent);
+    padding: 0 3px;
+    border-radius: 4px;
+  }
+  .result .rtags{ margin-top:8px; display:flex; gap:6px; }
+
+  .graph-card{
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:18px;
+    background: var(--bg-raised);
+    position: sticky;
+    top: 20px;
+  }
+  .graph-card .gc-label{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:10.5px; letter-spacing:.08em; text-transform:uppercase;
+    color: var(--text-faint);
+    margin-bottom: 14px;
+  }
+  .graph-svg{ width:100%; height:120px; display:block; margin-bottom:16px; }
+  .related-item{
+    padding: 10px 0;
+    border-top: 1px solid var(--border);
+  }
+  .related-item:first-of-type{ border-top:none; padding-top:0; }
+  .related-item .rt{ font-size:13px; font-weight:600; color: var(--text); line-height:1.4; }
+  .related-item .rw{
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:10.5px; color: var(--text-faint);
+    margin-top:3px;
+  }
+  .graph-link{
+    display:block;
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border);
+    font-size: 12.5px;
+    color: var(--accent);
+    font-weight:600;
+  }
+
+  /* ---------- selected projects ---------- */
+  .projects-card{
+    border:1px solid var(--border);
+    border-radius:12px;
+    overflow:hidden;
+    background: var(--bg-raised);
+  }
+  .project-row{
+    padding: 22px 22px;
+    border-bottom: 1px solid var(--border);
+    display:flex;
+    align-items:flex-start;
+    gap: 14px;
+    transition: background .15s ease;
+  }
+  .project-row:last-child{ border-bottom:none; }
+  .project-row:hover{ background: var(--bg-hover); }
+  .project-row:hover .case-link{ color: var(--accent); }
+
+  .project-row .pdot{
+    width:6px; height:6px; border-radius:50%;
+    margin-top:8px;
+    flex-shrink:0;
+  }
+  .project-main{ flex:1; min-width:0; }
+  .project-main h3{ font-size:15.5px; font-weight:700; font-family:"SF Mono","JetBrains Mono",monospace; }
+  .project-main p{ font-size:13.5px; color: var(--text-muted); margin-top:6px; line-height:1.55; }
+  .project-main .tags{ margin-top:12px; }
+
+  .case-link{
+    font-size:12.5px;
+    color: var(--text-faint);
+    white-space:nowrap;
+    flex-shrink:0;
+    padding-top: 2px;
+    transition: color .15s ease;
+  }
+
+  .edit-btn{
+    margin-top:18px;
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    border:1px solid var(--border);
+    color: var(--text-muted);
+    font-size:13px;
+    padding:8px 16px;
+    border-radius:999px;
+    background:transparent;
+  }
+  .edit-btn:hover{ border-color: var(--accent-border); color: var(--accent); }
+  .edit-btn svg{ width:13px; height:13px; }
+
+  /* ---------- about page ---------- */
+  .about-layout{ display:grid; grid-template-columns: 260px 1fr; gap: 48px; }
+  .about-side .avatar{
+    width:64px; height:64px; border-radius:14px;
+    background: linear-gradient(135deg, rgba(139,123,240,0.22), rgba(79,157,255,0.10));
+    border: 1px solid var(--accent-border);
+    display:flex; align-items:center; justify-content:center;
+    font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:22px; font-weight:700; color: var(--accent);
+  }
+  .about-side h1{ font-size:24px; margin-top:16px; }
+  .about-side .bio{ font-size:13.5px; color: var(--text-muted); margin-top:8px; line-height:1.5; }
+  .status-line{
+    display:flex; align-items:center; gap:8px;
+    margin-top:16px; font-size:12.5px; color: var(--text-muted);
+  }
+  .status-line .sdot{ width:6px; height:6px; border-radius:50%; background: var(--teal); box-shadow:0 0 0 3px var(--teal-dim); }
+
+  .quicklinks{ display:flex; flex-wrap:wrap; gap:8px; margin-top:20px; }
+  .qlink{
+    font-size:12.5px;
+    padding:6px 12px;
+    border-radius:8px;
+    border:1px solid transparent;
+    color: var(--text-muted);
+    background: var(--bg-raised);
+  }
+  .qlink:hover{ color: var(--accent); border-color: var(--accent-border); }
+
+  .meta-badges{ display:flex; flex-direction:column; gap:8px; margin-top:20px; }
+  .meta-badge{
+    font-size:12.5px;
+    padding:9px 12px;
+    border-radius:8px;
+    border:1px solid var(--border);
+    color: var(--text-faint);
+  }
+  .meta-badge b{ color: var(--text); font-weight:600; margin-right:6px; }
+
+  .skills-block{ margin-top:26px; }
+  .skill-tags{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+
+  .side-divider{ border-top:1px solid var(--border); margin-top:26px; padding-top:20px; }
+  .page-nav-item{
+    font-size:13px; color: var(--text-faint);
+    padding: 8px 0 8px 12px;
+    border-left: 2px solid transparent;
+  }
+  .page-nav-item.active{ color: var(--accent); border-left-color: var(--accent); }
+
+  .about-main{ max-width: 680px; }
+
+  .hero-lede{ font-size:19px; line-height:1.6; color: var(--text); font-weight:500; }
+  .hero-lede .accent-word{
+    background: var(--accent-dim); color: var(--accent);
+    padding: 1px 6px; border-radius:5px; font-weight:700;
+  }
+  .sub-lede{ font-size:14.5px; line-height:1.7; color: var(--text-muted); margin-top:12px; }
+
+  .currently-card{
+    margin-top: 34px;
+    border:1px solid var(--accent-border);
+    background: linear-gradient(155deg, var(--accent-dim), transparent 60%);
+    border-radius: 14px;
+    padding: 22px 24px;
+    display:flex; gap:16px; align-items:flex-start;
+  }
+  .currently-card .cc-icon{
+    width:36px; height:36px; border-radius:10px; flex-shrink:0;
+    background: var(--accent-dim); border:1px solid var(--accent-border);
+    display:flex; align-items:center; justify-content:center; color: var(--accent);
+  }
+  .currently-card .cc-icon svg{ width:18px; height:18px; }
+  .currently-card h2{ font-size:15px; margin:0 0 6px; }
+  .currently-card p{ font-size:13.5px; color: var(--text-muted); line-height:1.6; }
+
+  .about-main h2.section-h{
+    font-size:13px; letter-spacing:.04em; text-transform:uppercase;
+    color: var(--text-faint); font-family:"SF Mono","JetBrains Mono",monospace;
+    margin-top:42px; margin-bottom:18px; font-weight:600;
+    display:flex; align-items:center; gap:10px;
+  }
+  .about-main h2.section-h::after{ content:''; flex:1; height:1px; background: var(--border); }
+
+  .timeline-rich{ display:flex; flex-direction:column; gap:2px; }
+  .tl-rich-item{
+    display:flex; gap:18px;
+    padding: 16px 4px;
+    border-bottom: 1px solid var(--border);
+    transition: background .15s ease;
+  }
+  .tl-rich-item:last-child{ border-bottom:none; }
+  .tl-rich-item:hover{ background: var(--bg-hover); }
+  .tl-rich-icon{
+    width:38px; height:38px; border-radius:10px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--bg); border:1px solid var(--border); color: var(--text-faint);
+  }
+  .tl-rich-item.current .tl-rich-icon{
+    background: var(--accent-dim); border-color: var(--accent-border); color: var(--accent);
+  }
+  .tl-rich-icon svg{ width:17px; height:17px; }
+  .tl-rich-body{ flex:1; }
+  .tl-rich-top{ display:flex; align-items:baseline; gap:10px; }
+  .tl-rich-year{ font-family:"SF Mono","JetBrains Mono",monospace; font-size:12px; color: var(--text-faint); }
+  .tl-rich-item.current .tl-rich-year{ color: var(--accent); font-weight:700; }
+  .tl-rich-title{ font-size:14.5px; font-weight:700; }
+  .tl-rich-desc{ font-size:13px; color: var(--text-muted); margin-top:3px; line-height:1.5; }
+
+  .focus-grid{ display:flex; flex-direction:column; gap:10px; }
+  .focus-card{
+    display:flex; gap:16px; align-items:flex-start;
+    border:1px solid var(--border); border-radius:12px;
+    padding:18px 20px;
+    background: var(--bg-raised);
+    transition: border-color .15s ease, transform .15s ease;
+  }
+  .focus-card:hover{ border-color: var(--border-hover); }
+  .focus-icon{
+    width:34px; height:34px; border-radius:9px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    background: var(--teal-dim); color: var(--teal); border:1px solid rgba(79,209,184,0.3);
+  }
+  .focus-icon svg{ width:16px; height:16px; }
+  .focus-card h3{ font-size:14px; font-weight:700; margin-bottom:4px; }
+  .focus-card p{ font-size:13px; color: var(--text-muted); line-height:1.55; }
+
+  /* ---------- admin panel ---------- */
+  .admin-top{ display:flex; align-items:flex-start; justify-content:space-between; gap:20px; flex-wrap:wrap; }
+  .admin-toolbar{ display:flex; gap:10px; align-items:center; }
+  .admin-search{
+    display:flex; align-items:center; gap:8px;
+    border:1px solid var(--border); border-radius:10px;
+    padding:9px 13px; min-width:220px;
+    font-family:"SF Mono","JetBrains Mono",monospace; font-size:12.5px; color: var(--text-faint);
+  }
+  .admin-search svg{ width:14px; height:14px; }
+  .ghost-btn{
+    font-size:12.5px; padding:9px 14px; border-radius:9px;
+    border:1px solid var(--border); color: var(--text-muted); background:transparent;
+    white-space:nowrap;
+  }
+  .ghost-btn:hover{ color: var(--text); border-color: var(--border-hover); }
+  .primary-btn{
+    font-size:12.5px; font-weight:600; padding:9px 16px; border-radius:9px;
+    border:1px solid var(--accent-border); color: var(--accent); background: var(--accent-dim);
+  }
+  .quiet-btn{
+    font-size:12.5px; padding:9px 14px; color: var(--text-faint); background:none; border:none;
+  }
+  .quiet-btn:hover{ color: var(--text-muted); }
+
+  .admin-stats{ display:flex; gap:12px; margin-top:22px; flex-wrap:wrap; }
+  .astat{
+    border:1px solid var(--border); border-radius:10px;
+    padding:14px 20px; min-width:120px; background: var(--bg-raised);
+  }
+  .astat.highlight{ border-color: var(--accent-border); background: var(--accent-dim); }
+  .astat .n{ font-size:22px; font-weight:700; color: var(--text); }
+  .astat .l{ font-size:11.5px; color: var(--text-muted); margin-top:2px; }
+
+  .admin-table{ margin-top:22px; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+  .at-head{
+    display:grid; grid-template-columns: 1fr 110px 70px 110px 90px 170px;
+    padding:12px 18px; font-family:"SF Mono","JetBrains Mono",monospace;
+    font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color: var(--text-faint);
+    border-bottom:1px solid var(--border);
+  }
+  .at-row{
+    display:grid; grid-template-columns: 1fr 110px 70px 110px 90px 170px;
+    align-items:center; padding:16px 18px;
+    border-bottom:1px solid var(--border);
+  }
+  .at-row:last-child{ border-bottom:none; }
+  .at-row:hover{ background: var(--bg-hover); }
+  .at-title{ font-size:14px; font-weight:600; }
+  .at-slug{ font-family:"SF Mono","JetBrains Mono",monospace; font-size:11px; color: var(--text-faint); margin:3px 0 8px; }
+  .at-tags{ display:flex; gap:6px; flex-wrap:wrap; }
+  .at-topic{ font-size:12.5px; font-weight:600; }
+  .at-kind{ font-size:12.5px; color: var(--text-faint); }
+  .status-pill{
+    display:inline-block; font-size:11px; padding:3px 9px; border-radius:999px;
+    background: var(--teal-dim); color: var(--teal); border:1px solid rgba(79,209,184,0.35);
+  }
+  .at-date{ font-size:12px; color: var(--text-faint); font-family:"SF Mono","JetBrains Mono",monospace; }
+  .at-actions{ display:flex; gap:12px; font-size:12px; }
+  .at-actions a{ color: var(--text-faint); }
+  .at-actions a:hover{ color: var(--text-muted); }
+  .at-actions a.danger{ color: #d96a6a; opacity:.8; }
+  .at-actions a.danger:hover{ opacity:1; }
+
+  /* ---------- multiselect mode ---------- */
+  .select-toggle.on{ background: var(--accent-dim); color: var(--accent); border-color: var(--accent-border); }
+  .at-row.selectable{ grid-template-columns: 32px 1fr 110px 70px 110px 90px 170px; }
+  .at-head.selectable{ grid-template-columns: 32px 1fr 110px 70px 110px 90px 170px; }
+  .checkbox{
+    width:16px; height:16px; border-radius:5px; border:1px solid var(--border);
+    background: var(--bg); display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; cursor:pointer;
+  }
+  .checkbox.checked{ background: var(--accent); border-color: var(--accent); }
+  .checkbox.checked svg{ width:11px; height:11px; color: var(--bg-raised); stroke-width:3; }
+  .at-row.selectable.is-selected{ background: var(--accent-dim); }
+  .at-row.selectable.is-selected:hover{ background: var(--accent-dim); }
+
+  .bulk-bar{
+    position: sticky; top: 0; margin-top:16px;
+    border:1px solid var(--accent-border); background: var(--bg-raised);
+    border-radius: 12px; padding: 12px 18px;
+    display:flex; align-items:center; gap:16px;
+  }
+  .bulk-bar .bcount{ font-size:13px; font-weight:700; color: var(--accent); font-family:"SF Mono","JetBrains Mono",monospace; }
+  .bulk-bar .bsep{ width:1px; height:18px; background: var(--border); }
+  .bulk-actions{ display:flex; gap:8px; flex:1; }
+  .bulk-btn{ font-size:12.5px; padding:7px 13px; border-radius:8px; border:1px solid var(--border); color: var(--text-muted); background:transparent; }
+  .bulk-btn:hover{ color: var(--text); border-color: var(--border-hover); }
+  .bulk-btn.danger{ color: #d96a6a; border-color: rgba(217,106,106,0.3); }
+  .bulk-btn.danger:hover{ background: rgba(217,106,106,0.1); border-color: rgba(217,106,106,0.5); }
+  .bulk-cancel{ font-size:12.5px; color: var(--text-faint); background:none; border:none; }
+  .bulk-cancel:hover{ color: var(--text-muted); }
+
+  /* ---- page navbar, ported from the navbar mockup, theme via vars on .navbar ---- */
+  .navbar{
+    --bg: #131316;
+    --bg-raised: #1c1c20;
+    --border: #28282d;
+    --text: #e9e9ec;
+    --text-muted: #8c8c93;
+    --text-faint: #57575d;
+    --accent-a: #8b7bf0;
+    --accent-b: #4f9dff;
+    --pill: #202024;
+    --pill-hover: #262629;
+    --green: #4ade80;
+    width:100%; max-width:1160px;
+    background: var(--bg); border: 1px solid var(--border); border-radius: 12px;
+    padding: 0 18px; height: 56px;
+    display:flex; align-items:center; justify-content:space-between; gap: 20px;
+    font-size: 13.5px; color: var(--text);
+    box-shadow: 0 1px 0 rgba(255,255,255,0.02) inset, 0 12px 40px rgba(0,0,0,0.35);
+  }
+  .navbar .left{ display:flex; align-items:center; gap: 26px; min-width:0; }
+  .navbar .logo-text{ font-family:"SF Mono","JetBrains Mono",monospace; font-size:14px; font-weight:700; color:var(--text); flex-shrink:0; }
+  .navbar .logo-text .cursor{ color: var(--accent-a); }
+  .navbar nav.primary{ display:flex; align-items:center; gap:20px; min-width:0; }
+  .navbar nav.primary a{ color: var(--text-muted); text-decoration:none; font-size:13.5px; padding: 4px 0; white-space:nowrap; }
+  .navbar nav.primary a:hover{ color: var(--text); }
+  .navbar nav.primary a.active{ color: var(--text); border-bottom: 1.5px solid var(--text); }
+  .navbar .right{ display:flex; align-items:center; gap:12px; flex-shrink:0; }
+  .navbar .status{ display:flex; flex-direction:column; align-items:flex-start; gap:2px; white-space:nowrap; }
+  .navbar .status .time-row{ display:flex; align-items:center; gap:6px; color: var(--text); font-size:13px; font-family:"SF Mono","JetBrains Mono",monospace; font-weight:600; }
+  .navbar .status .time-row .dot{ width:5px; height:5px; border-radius:50%; background: var(--green); box-shadow: 0 0 0 3px rgba(74,222,128,0.15); }
+  .navbar .status .date-row{ color: var(--text-faint); font-size:11px; font-family:"SF Mono","JetBrains Mono",monospace; }
+  .navbar .divider{ width:1px; height:20px; background: var(--border); flex-shrink:0; }
+  .navbar .accent-picker{ position:relative; flex-shrink:0; }
+  .navbar .accent-trigger{ width:28px; height:28px; border-radius:7px; display:flex; align-items:center; justify-content:center; background: transparent; border: 1px solid transparent; cursor:pointer; }
+  .navbar .accent-trigger:hover{ background: var(--pill-hover); }
+  .navbar .accent-trigger .preview{ width:16px; height:16px; border-radius:50%; background: conic-gradient(#4ade80, #6fa8f5, #d97757, #a78bfa, #4ade80); box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px rgba(217,119,87,0.75); }
+  .navbar .accent-panel{ position:absolute; top:50%; right: calc(100% + 10px); transform: translateY(-50%) translateX(6px); background: var(--bg-raised); border: 1px solid var(--border); border-radius: 10px; padding: 9px 12px; display:flex; align-items:center; gap:10px; white-space:nowrap; box-shadow: 0 12px 32px rgba(0,0,0,0.35); opacity:0; pointer-events:none; transition: opacity .14s ease, transform .14s ease; z-index: 30; }
+  .navbar .accent-panel.open{ opacity:1; transform: translateY(-50%) translateX(0); pointer-events:auto; }
+  .navbar .accent-row{ display:flex; align-items:center; gap:7px; }
+  .navbar .swatch{ width:15px; height:15px; border-radius:50%; cursor:pointer; box-shadow: 0 0 0 1px rgba(0,0,0,0.25) inset; flex-shrink:0; }
+  .navbar .swatch.selected{ box-shadow: 0 0 0 2px var(--bg-raised), 0 0 0 3.5px currentColor; }
+  .navbar .icon-btn{ width:28px; height:28px; border-radius:7px; display:flex; align-items:center; justify-content:center; background: transparent; border: 1px solid transparent; color: var(--text-muted); cursor:pointer; position:relative; flex-shrink:0; }
+  .navbar .icon-btn:hover{ background: var(--pill-hover); color: var(--text); }
+  .navbar .theme-toggle{ width:15px; height:15px; border-radius:50%; background: linear-gradient(90deg, var(--text-muted) 50%, transparent 50%); border: 1.4px solid var(--text-muted); box-sizing: border-box; flex-shrink:0; }
+  .navbar .notif-dot{ position:absolute; top:5px; right:5px; width:6px; height:6px; border-radius:50%; background: var(--accent-b); box-shadow: 0 0 0 2px var(--bg); }
+  .navbar a.textlink{ color: var(--text-muted); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--border); font-size: 13px; white-space:nowrap; }
+  .navbar a.textlink:hover{ color: var(--text); }
+  .navbar .search-pill{ display:flex; align-items:center; gap:8px; background: var(--pill); border: 1px solid var(--border); border-radius: 8px; padding: 6px 10px; color: var(--text-faint); font-size: 12.5px; white-space:nowrap; cursor:pointer; }
+  .navbar .search-pill:hover{ background: var(--pill-hover); }
+  .navbar .search-pill kbd{ background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; font-size: 10.5px; color: var(--text-faint); font-family: "SF Mono", monospace; }
+  .navbar .cta{ background: var(--text); color: var(--bg); border: none; border-radius: 8px; padding: 7px 14px; font-size: 13px; font-weight: 600; cursor:pointer; white-space:nowrap; flex-shrink:0; }
+  .navbar .cta:hover{ opacity: 0.88; }
+  .navbar svg{ width:15px; height:15px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <div class="section-label">before → after · stat squares cut, search made the header's main act</div>
+  <span class="eyebrow">Articles</span>
+  <h1>All posts</h1>
+
+  <div class="search-wide active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input placeholder="search posts, tags, code…" />
+    <span class="kbd">⌘K</span>
+  </div>
+
+  <div class="filter-row">
+    <div class="filter selected">all <span style="opacity:.6">29</span></div>
+    <div class="filter">rust <span style="opacity:.6">15</span></div>
+    <div class="filter">compilers <span style="opacity:.6">8</span></div>
+    <div class="filter">parsing <span style="opacity:.6">8</span></div>
+    <div class="filter">concurrency <span style="opacity:.6">4</span></div>
+    <div class="filter">security <span style="opacity:.6">4</span></div>
+    <div class="filter">distributed <span style="opacity:.6">4</span></div>
+    <div class="filter">+13 more</div>
+  </div>
+
+  <div class="meta-row">
+    <span class="count">29 posts</span>
+    <div class="sort-row">
+      <div class="sort selected">newest</div>
+      <div class="sort">oldest</div>
+      <div class="sort">quickest read</div>
+      <div class="sort">longest read</div>
+      <div class="sort">A–Z</div>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="section-label">grid</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="topline">
+        <span class="dot rust-dot"></span>
+        <span class="topic rust">rust</span>
+        <span class="badge new">new</span>
+      </div>
+      <div class="path">articles / rust / lru-cache-arena</div>
+      <h3>An LRU cache is easy; the data structure Rust won't let you write isn't</h3>
+      <p>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</p>
+      <div class="tags">
+        <span class="tag">rust</span><span class="tag">data-structures</span><span class="tag">caching</span>
+      </div>
+      <div class="meta"><span>Jul 2026</span><span>24 min</span></div>
+    </div>
+
+    <div class="card">
+      <div class="topline">
+        <span class="dot rust-dot"></span>
+        <span class="topic rust">rust</span>
+        <span class="badge">part 4/4</span>
+      </div>
+      <div class="path">articles / rust / lock-free-wait-free</div>
+      <h3>Lock Free != Wait Free</h3>
+      <p>Lock-free isn't enough: closing the starvation gap.</p>
+      <div class="tags">
+        <span class="tag">performance</span><span class="tag">concurrency</span>
+      </div>
+      <div class="meta"><span>Jul 2026</span><span>6 min</span></div>
+    </div>
+
+    <div class="card">
+      <div class="topline">
+        <span class="dot compilers-dot"></span>
+        <span class="topic compilers">compilers</span>
+        <span class="badge">part 8/8</span>
+      </div>
+      <div class="path">articles / compilers / crafting-a-parser</div>
+      <h3>Crafting a parser, part 8: testing, snapshots, and fuzzing</h3>
+      <p>Snapshot the tree, round-trip for fidelity, and fuzz to enforce the never-panic contract.</p>
+      <div class="tags">
+        <span class="tag">compilers</span><span class="tag">parsing</span><span class="tag">rust</span>
+      </div>
+      <div class="meta"><span>Jul 2026</span><span>3 min</span></div>
+    </div>
+
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="section-label">list</div>
+  <div class="list">
+    <div class="list-head"><span>title</span><span>topic</span><span>date</span><span>read</span></div>
+
+    <div class="row">
+      <div class="title-col">
+        <h3>An LRU cache is easy; the data structure Rust won't let you write isn't <span class="badge new">new</span></h3>
+        <div class="path">articles / rust / lru-cache-arena</div>
+        <p>Doubly linked lists need two owners per node. What you build instead — arena indices, mem::replace, and the Entry borrow you can't have.</p>
+      </div>
+      <span class="topic rust">rust</span>
+      <span class="date">Jul 2026</span>
+      <span class="read">24 min</span>
+    </div>
+
+    <div class="row">
+      <div class="title-col">
+        <h3>Showing real terminal output in a post, not paraphrasing it</h3>
+        <div class="path">articles / rust / real-terminal-output</div>
+        <p>A new fence type renders actual captured rustc/cargo output — colored by severity, through the reader's own theme, not a screenshot.</p>
+      </div>
+      <span class="topic rust">rust</span>
+      <span class="date">Jul 2026</span>
+      <span class="read">2 min</span>
+    </div>
+
+    <div class="row">
+      <div class="title-col">
+        <h3>Heap overflow in a toy allocator</h3>
+        <div class="path">articles / security / ctf-heap-overflow</div>
+        <p>A demo CTF write-up.</p>
+      </div>
+      <span class="topic security">security</span>
+      <span class="date">Jul 2026</span>
+      <span class="read">1 min</span>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="section-label">searching state · appears once a query is typed</div>
+
+  <div class="search-wide active">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input value="arena" />
+    <span class="kbd">⌘K</span>
+  </div>
+
+  <div class="meta-row" style="margin-top:14px; padding-top:0; border-top:none;">
+    <span class="count">4 results · matched title + tags</span>
+  </div>
+
+  <div class="search-state" style="margin-top:18px;">
+    <div class="results-col">
+
+      <div class="result">
+        <h3>An LRU cache is easy; the data structure Rust won't let you write isn't</h3>
+        <div class="path">articles / rust / lru-cache-arena</div>
+        <p>Doubly linked lists need two owners per node. What you build instead — <span class="hl">arena</span> indices, mem::replace, and the Entry borrow you can't have.</p>
+        <div class="rtags">
+          <span class="tag">rust</span><span class="tag">data-structures</span><span class="tag">caching</span>
+        </div>
+      </div>
+
+      <div class="result">
+        <h3>Reclaiming memory: hazard pointers vs epochs</h3>
+        <div class="path">articles / rust / hazard-pointers-epochs</div>
+        <p>Once the queue works, the hard part begins — freeing nodes safely without an <span class="hl">arena</span> to fall back on.</p>
+        <div class="rtags">
+          <span class="tag">rust</span><span class="tag">concurrency</span>
+        </div>
+      </div>
+
+      <div class="result">
+        <h3>Crafting a parser, part 2: grammars and recursive descent</h3>
+        <div class="path">articles / compilers / crafting-a-parser</div>
+        <p>One function per grammar rule, the call stack as the parse tree — nodes live in a bump <span class="hl">arena</span>, not individually boxed.</p>
+        <div class="rtags">
+          <span class="tag">compilers</span><span class="tag">parsing</span><span class="tag">rust</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="graph-card">
+      <div class="gc-label">Link graph</div>
+      <svg class="graph-svg" viewBox="0 0 260 120">
+        <line x1="130" y1="60" x2="60" y2="24" stroke="#34343f" stroke-width="1"/>
+        <line x1="130" y1="60" x2="200" y2="20" stroke="#34343f" stroke-width="1"/>
+        <line x1="130" y1="60" x2="40" y2="90" stroke="#34343f" stroke-width="1"/>
+        <line x1="130" y1="60" x2="210" y2="95" stroke="#34343f" stroke-width="1"/>
+        <line x1="130" y1="60" x2="130" y2="105" stroke="#34343f" stroke-width="1"/>
+        <circle cx="130" cy="60" r="7" fill="#8b7bf0"/>
+        <circle cx="60" cy="24" r="4" fill="#54545f"/>
+        <circle cx="200" cy="20" r="4" fill="#54545f"/>
+        <circle cx="40" cy="90" r="4" fill="#54545f"/>
+        <circle cx="210" cy="95" r="4" fill="#54545f"/>
+        <circle cx="130" cy="105" r="4" fill="#54545f"/>
+      </svg>
+
+      <div class="related-item">
+        <div class="rt">Reclaiming memory: hazard pointers vs epochs</div>
+        <div class="rw">shared tag · rust</div>
+      </div>
+      <div class="related-item">
+        <div class="rt">Crafting a parser, part 2</div>
+        <div class="rw">shared term · arena</div>
+      </div>
+      <div class="related-item">
+        <div class="rt">Writing a lock-free queue from scratch</div>
+        <div class="rw">same series thread</div>
+      </div>
+
+      <a class="graph-link">view full graph →</a>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="section-label">selected projects · one container, hairline rows, accent colors cut</div>
+
+  <div class="projects-card">
+
+    <div class="project-row">
+      <span class="pdot" style="background:#e0a35c;"></span>
+      <div class="project-main">
+        <h3>NotiQ — distributed notification platform</h3>
+        <p>Eight Rust microservices over gRPC and a Postgres-native job queue.</p>
+        <div class="tags">
+          <span class="tag">Rust</span><span class="tag">gRPC</span><span class="tag">Postgres</span><span class="tag">Redis</span><span class="tag">AWS</span><span class="tag">Terraform</span>
+        </div>
+      </div>
+      <a class="case-link">case study →</a>
+    </div>
+
+    <div class="project-row">
+      <span class="pdot" style="background:#e0a35c;"></span>
+      <div class="project-main">
+        <h3>genuine.dev — this site</h3>
+        <p>A hexagonal Rust API + Next.js CMS with a custom directive renderer, DB-backed theming, and a full owner-editable site-identity system.</p>
+        <div class="tags">
+          <span class="tag">Rust</span><span class="tag">axum</span><span class="tag">Next.js</span><span class="tag">Postgres</span><span class="tag">syntect</span><span class="tag">moka</span>
+        </div>
+      </div>
+      <a class="case-link">case study →</a>
+    </div>
+
+    <div class="project-row">
+      <span class="pdot" style="background:#e0a35c;"></span>
+      <div class="project-main">
+        <h3>Bedrock — a relational database engine</h3>
+        <p>A single-node relational database engine in Rust — buffer pool, B+ tree, executors, transactions.</p>
+        <div class="tags">
+          <span class="tag">Rust</span><span class="tag">systems</span><span class="tag">database</span>
+        </div>
+      </div>
+      <a class="case-link">case study →</a>
+    </div>
+
+  </div>
+
+  <button class="edit-btn">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 013 3L7 19l-4 1 1-4z"/></svg>
+    Edit
+  </button>
+</div>
+
+<!-- ================= NAVBAR, in context on the About page ================= -->
+<div class="wrap">
+  <div class="section-label">navbar · same component, "About" active this time</div>
+  <div class="navbar">
+    <div class="left">
+      <span class="logo-text">genuine.dev<span class="cursor">_</span></span>
+      <nav class="primary">
+        <a>Articles</a>
+        <a>Series</a>
+        <a>Projects</a>
+        <a>Wiki</a>
+        <a>Graph</a>
+        <a>Discover</a>
+        <a class="active">About</a>
+      </nav>
+    </div>
+    <div class="right">
+      <div class="status">
+        <div class="time-row"><span class="dot"></span>01:03:57</div>
+        <div class="date-row">Mon 10 Aug · Calcutta</div>
+      </div>
+      <div class="divider"></div>
+      <div class="accent-picker">
+        <button class="accent-trigger" title="Accent color"><span class="preview"></span></button>
+      </div>
+      <button class="icon-btn" title="Notifications">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0112 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 003.4 0"/></svg>
+        <span class="notif-dot"></span>
+      </button>
+      <button class="icon-btn" title="Toggle theme"><div class="theme-toggle"></div></button>
+      <a class="textlink">25:00</a>
+      <div class="search-pill">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+        Search<kbd>⌘K</kbd>
+      </div>
+      <button class="cta">Admin</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ABOUT PAGE ================= -->
+<div class="wrap">
+  <div class="section-label">about page · one accent (not four), latest timeline entry actually highlighted</div>
+
+  <div class="about-layout">
+    <div class="about-side">
+      <div class="avatar">g.</div>
+      <h1>About</h1>
+      <p class="bio">Systems engineer, Rustacean, and bug-bounty hunter.</p>
+      <div class="status-line"><span class="sdot"></span>open to interesting problems</div>
+
+      <div class="quicklinks">
+        <span class="qlink">/now</span>
+        <span class="qlink">/uses</span>
+        <span class="qlink">Articles</span>
+        <span class="qlink">Projects</span>
+      </div>
+
+      <div class="meta-badges">
+        <div class="meta-badge"><b>Focus</b>Rust</div>
+        <div class="meta-badge"><b>Writing</b>systems · infosec</div>
+        <div class="meta-badge"><b>Bounty</b>active</div>
+      </div>
+
+      <div class="skills-block">
+        <div class="section-label" style="margin-bottom:0;">Skills</div>
+        <div class="skill-tags">
+          <span class="tag">Rust</span><span class="tag">Systems programming</span>
+          <span class="tag">Distributed systems</span><span class="tag">Postgres</span>
+          <span class="tag">Offensive security</span><span class="tag">Bug bounty</span>
+        </div>
+      </div>
+
+      <div class="side-divider">
+        <div class="section-label" style="margin-bottom:10px;">On this page</div>
+        <div class="page-nav-item active">Currently</div>
+        <div class="page-nav-item">Focus areas</div>
+      </div>
+    </div>
+
+    <div class="about-main">
+      <p class="hero-lede">Backend &amp; distributed-systems engineer working mostly in <span class="accent-word">Rust</span>. I like things that are fast, correct, and a little over-engineered.</p>
+      <p class="sub-lede">I write about systems programming, distributed systems, and security — and hunt bugs in my spare time.</p>
+
+      <div class="currently-card">
+        <div class="cc-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+        </div>
+        <div>
+          <h2>Currently</h2>
+          <p>Mastering full-stack Rust by building everything myself. See the projects section for what's live.</p>
+        </div>
+      </div>
+
+      <h2 class="section-h">Timeline</h2>
+      <div class="timeline-rich">
+        <div class="tl-rich-item current">
+          <div class="tl-rich-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/></svg>
+          </div>
+          <div class="tl-rich-body">
+            <div class="tl-rich-top"><span class="tl-rich-title">genuine.dev</span><span class="tl-rich-year">2026</span></div>
+            <p class="tl-rich-desc">Built this site, started writing weekly.</p>
+          </div>
+        </div>
+
+        <div class="tl-rich-item">
+          <div class="tl-rich-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M8 8V6a4 4 0 018 0v2"/></svg>
+          </div>
+          <div class="tl-rich-body">
+            <div class="tl-rich-top"><span class="tl-rich-title">NotiQ</span><span class="tl-rich-year">2025</span></div>
+            <p class="tl-rich-desc">Distributed notification platform in Rust.</p>
+          </div>
+        </div>
+
+        <div class="tl-rich-item">
+          <div class="tl-rich-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+          </div>
+          <div class="tl-rich-body">
+            <div class="tl-rich-top"><span class="tl-rich-title">Bug bounty</span><span class="tl-rich-year">2024</span></div>
+            <p class="tl-rich-desc">First valid SSRF report, hooked since.</p>
+          </div>
+        </div>
+
+        <div class="tl-rich-item">
+          <div class="tl-rich-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/></svg>
+          </div>
+          <div class="tl-rich-body">
+            <div class="tl-rich-top"><span class="tl-rich-title">Systems deep-dive</span><span class="tl-rich-year">2023</span></div>
+            <p class="tl-rich-desc">Started learning OS internals and concurrency.</p>
+          </div>
+        </div>
+      </div>
+
+      <h2 class="section-h">Focus areas</h2>
+      <div class="focus-grid">
+        <div class="focus-card">
+          <div class="focus-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/></svg>
+          </div>
+          <div>
+            <h3>Systems programming</h3>
+            <p>Lock-free concurrency, memory models, OS interfaces.</p>
+          </div>
+        </div>
+        <div class="focus-card">
+          <div class="focus-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v5m0 0L6.8 17M12 12.5L17.2 17"/></svg>
+          </div>
+          <div>
+            <h3>Distributed systems</h3>
+            <p>Consensus, gossip, consistent hashing, backpressure.</p>
+          </div>
+        </div>
+        <div class="focus-card">
+          <div class="focus-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z"/></svg>
+          </div>
+          <div>
+            <h3>Offensive security</h3>
+            <p>SSRF, IDOR, logic bugs; active bug-bounty hunter.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADMIN PANEL ================= -->
+<div class="wrap">
+  <div class="section-label">admin panel · search widened to a full row, same pattern as Articles</div>
+
+  <div class="admin-top">
+    <div>
+      <div class="section-label" style="margin-bottom:2px;">Admin</div>
+      <h1 style="font-size:26px;">Content</h1>
+    </div>
+    <div class="admin-toolbar">
+      <button class="primary-btn">+ New</button>
+      <button class="quiet-btn">Log out</button>
+    </div>
+  </div>
+
+  <div class="search-wide active" style="margin-top:22px;">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input placeholder="search content, tags, slugs…" />
+    <span class="kbd">⌘K</span>
+  </div>
+
+  <div class="filter-row" style="margin-top:14px;">
+    <div class="filter selected">Content</div>
+    <div class="filter">Series</div>
+    <div class="filter">Comments</div>
+    <div class="filter">Settings</div>
+  </div>
+
+  <div class="admin-stats" style="margin-top:22px;">
+    <div class="astat"><div class="n">54</div><div class="l">published</div></div>
+    <div class="astat"><div class="n">1</div><div class="l">drafts</div></div>
+    <div class="astat"><div class="n">0</div><div class="l">scheduled</div></div>
+    <div class="astat highlight"><div class="n">55</div><div class="l">total docs</div></div>
+    <div class="astat"><div class="n">3</div><div class="l">projects</div></div>
+    <div class="astat"><div class="n">4</div><div class="l">pages</div></div>
+  </div>
+
+  <div class="filter-row" style="margin-top:18px;">
+    <div class="filter">async</div><div class="filter">bug-bounty</div><div class="filter">caching</div>
+    <div class="filter">compilers</div><div class="filter">concurrency</div><div class="filter">consensus</div>
+    <div class="filter">data-structures</div><div class="filter">+19 more</div>
+  </div>
+
+  <div class="meta-row" style="margin-top:20px;">
+    <span class="count">55 items</span>
+    <div class="sort-row">
+      <div class="sort selected">list</div>
+      <div class="sort">grid</div>
+    </div>
+  </div>
+
+  <div class="admin-table">
+    <div class="at-head"><span>title / tags</span><span>topic</span><span>kind</span><span>status</span><span>date</span><span>actions</span></div>
+
+    <div class="at-row">
+      <div>
+        <div class="at-title">Crafting a parser, part 8: testing, snapshots, and fuzzing</div>
+        <div class="at-slug">crafting-a-parser-testing-fuzzing</div>
+        <div class="at-tags"><span class="tag">compilers</span><span class="tag">parsing</span><span class="tag">rust</span></div>
+      </div>
+      <span class="at-topic compilers">compilers</span>
+      <span class="at-kind">post</span>
+      <span class="status-pill">published</span>
+      <span class="at-date">2026-07-17</span>
+      <div class="at-actions"><a>edit</a><a>view</a><a>unpublish</a><a class="danger">delete</a></div>
+    </div>
+
+    <div class="at-row">
+      <div>
+        <div class="at-title">SSRF to internal dashboards: a bug-bounty walkthrough</div>
+        <div class="at-slug">ssrf-to-internal-dashboards</div>
+        <div class="at-tags"><span class="tag">security</span><span class="tag">bug-bounty</span></div>
+      </div>
+      <span class="at-topic security">infosec</span>
+      <span class="at-kind">post</span>
+      <span class="status-pill">published</span>
+      <span class="at-date">2026-06-10</span>
+      <div class="at-actions"><a>edit</a><a>view</a><a>unpublish</a><a class="danger">delete</a></div>
+    </div>
+
+    <div class="at-row">
+      <div>
+        <div class="at-title">Consistent hashing without the magic</div>
+        <div class="at-slug">consistent-hashing-virtual-nodes</div>
+        <div class="at-tags"><span class="tag">distributed-systems</span><span class="tag">hashing</span></div>
+      </div>
+      <span class="at-topic distributed">distributed</span>
+      <span class="at-kind">post</span>
+      <span class="status-pill">published</span>
+      <span class="at-date">2026-07-08</span>
+      <div class="at-actions"><a>edit</a><a>view</a><a>unpublish</a><a class="danger">delete</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ADMIN, MULTISELECT MODE ================= -->
+<div class="wrap">
+  <div class="section-label">list view · multiselect toggled on separately, off by default</div>
+
+  <div class="admin-top">
+    <div>
+      <div class="section-label" style="margin-bottom:2px;">Admin</div>
+      <h1 style="font-size:26px;">Content</h1>
+    </div>
+    <div class="admin-toolbar">
+      <button class="ghost-btn select-toggle on">☑ Select</button>
+      <button class="primary-btn">+ New</button>
+      <button class="quiet-btn">Log out</button>
+    </div>
+  </div>
+
+  <div class="bulk-bar" style="margin-top:20px;">
+    <span class="bcount">2 selected</span>
+    <div class="bsep"></div>
+    <div class="bulk-actions">
+      <button class="bulk-btn">Publish</button>
+      <button class="bulk-btn">Unpublish</button>
+      <button class="bulk-btn">Add tag</button>
+      <button class="bulk-btn danger">Delete</button>
+    </div>
+    <button class="bulk-cancel">Cancel</button>
+  </div>
+
+  <div class="admin-table" style="margin-top:16px;">
+    <div class="at-head selectable">
+      <span class="checkbox"></span>
+      <span>title / tags</span><span>topic</span><span>kind</span><span>status</span><span>date</span><span>actions</span>
+    </div>
+
+    <div class="at-row selectable is-selected">
+      <span class="checkbox checked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6L9 17l-5-5"/></svg></span>
+      <div>
+        <div class="at-title">Crafting a parser, part 8: testing, snapshots, and fuzzing</div>
+        <div class="at-slug">crafting-a-parser-testing-fuzzing</div>
+        <div class="at-tags"><span class="tag">compilers</span><span class="tag">parsing</span><span class="tag">rust</span></div>
+      </div>
+      <span class="at-topic compilers">compilers</span>
+      <span class="at-kind">post</span>
+      <span class="status-pill">published</span>
+      <span class="at-date">2026-07-17</span>
+      <div class="at-actions"><a>edit</a><a>view</a><a>unpublish</a><a class="danger">delete</a></div>
+    </div>
+
+    <div class="at-row selectable is-selected">
+      <span class="checkbox checked"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M20 6L9 17l-5-5"/></svg></span>
+      <div>
+        <div class="at-title">SSRF to internal dashboards: a bug-bounty walkthrough</div>
+        <div class="at-slug">ssrf-to-internal-dashboards</div>
+        <div class="at-tags"><span class="tag">security</span><span class="tag">bug-bounty</span></div>
+      </div>
+      <span class="at-topic security">infosec</span>
+      <span class="at-kind">post</span>
+      <span class="status-pill">published</span>
+      <span class="at-date">2026-06-10</span>
+      <div class="at-actions"><a>edit</a><a>view</a><a>unpublish</a><a class="danger">delete</a></div>
+    </div>
+
+    <div class="at-row selectable">
+      <span class="checkbox"></span>
+      <div>
+        <div class="at-title">Consistent hashing without the magic</div>
+        <div class="at-slug">consistent-hashing-virtual-nodes</div>
+        <div class="at-tags"><span class="tag">distributed-systems</span><span class="tag">hashing</span></div>
+      </div>
+      <span class="at-topic distributed">distributed</span>
+      <span class="at-kind">post</span>
+      <span class="status-pill">published</span>
+      <span class="at-date">2026-07-08</span>
+      <div class="at-actions"><a>edit</a><a>view</a><a>unpublish</a><a class="danger">delete</a></div>
+    </div>
+  </div>
+
+  <div class="hint" style="margin-top:20px; color:var(--text-faint); font-size:12.5px;">Off state: the "Select" toggle sits unpressed in the toolbar, no checkbox column, no bulk bar — identical to the default admin table above.</div>
+</div>
+
+</body>
+</html>

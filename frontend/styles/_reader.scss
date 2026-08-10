@@ -27,8 +27,11 @@ html.focus-mode[data-prose-width="standard"] {
 
   .about-body { @include read-column-host; }
 
+  // `.about-body` is the read-column host, so the measure is applied there —
+  // but this must not become "no measure at all": the about page is prose, and
+  // the width preference chooses *which* measure it gets, not whether it has one.
   .about-right {
-    max-width: none;
+    max-width: var(--read-measure);
     width: 100%;
   }
 

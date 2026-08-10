@@ -1,10 +1,24 @@
 import {
+  DEFAULT_ORDER,
   defaultNavbarSettings,
   writeNavbarSettings,
   type NavbarSettings,
+  type NavbarWidgetId,
 } from "./navbar";
 
-export type NavbarPresetId = "default" | "minimal" | "writer" | "demo";
+export type NavbarPresetId = "default" | "minimal" | "writer" | "everything";
+
+/** Enables exactly `ids`, in the given order; everything else is switched off. */
+function only(base: NavbarSettings, ids: NavbarWidgetId[]): NavbarSettings {
+  DEFAULT_ORDER.forEach((id) => {
+    const index = ids.indexOf(id);
+    const widget = base.widgets[id];
+    widget.enabled = index !== -1;
+    widget.showInAdmin = index !== -1;
+    if (index !== -1) widget.order = index;
+  });
+  return base;
+}
 
 export const NAVBAR_PRESETS: Record<
   NavbarPresetId,
@@ -12,50 +26,23 @@ export const NAVBAR_PRESETS: Record<
 > = {
   default: {
     label: "Default",
-    description: "Clock, appearance, theme preview, timers, search.",
+    description: "Clock, appearance, theme, timers, notifications, search.",
     apply: defaultNavbarSettings,
   },
   minimal: {
     label: "Minimal",
     description: "Search and light/dark only.",
-    apply: () => {
-      const base = defaultNavbarSettings();
-      for (const id of Object.keys(base.widgets) as (keyof typeof base.widgets)[]) {
-        base.widgets[id].enabled = id === "search" || id === "appearance";
-        base.widgets[id].showCollapsed = id === "search" || id === "appearance";
-        base.widgets[id].showInAdmin = id === "search" || id === "appearance";
-      }
-      return base;
-    },
+    apply: () => only(defaultNavbarSettings(), ["appearance", "search"]),
   },
   writer: {
     label: "Writer",
-    description: "Pomodoro, countdown, search — focus timers up front.",
-    apply: () => {
-      const base = defaultNavbarSettings();
-      const order = ["pomodoro", "countdown", "search", "appearance", "clock", "theme"];
-      order.forEach((id, idx) => {
-        const w = base.widgets[id as keyof typeof base.widgets];
-        w.order = idx;
-        w.enabled = ["pomodoro", "countdown", "search", "appearance"].includes(id);
-        w.showCollapsed = ["pomodoro", "countdown", "search"].includes(id);
-        w.showInAdmin = ["pomodoro", "countdown", "search"].includes(id);
-      });
-      return base;
-    },
+    description: "Focus timers up front, then search.",
+    apply: () => only(defaultNavbarSettings(), ["pomodoro", "countdown", "appearance", "search"]),
   },
-  demo: {
-    label: "Demo",
-    description: "All widgets visible in rail and tray.",
-    apply: () => {
-      const base = defaultNavbarSettings();
-      for (const id of Object.keys(base.widgets) as (keyof typeof base.widgets)[]) {
-        base.widgets[id].enabled = true;
-        base.widgets[id].showCollapsed = true;
-        base.widgets[id].showInAdmin = true;
-      }
-      return base;
-    },
+  everything: {
+    label: "Everything",
+    description: "Every widget in the bar, on the public site and in admin.",
+    apply: () => only(defaultNavbarSettings(), [...DEFAULT_ORDER]),
   },
 };
 

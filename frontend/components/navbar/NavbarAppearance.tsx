@@ -67,47 +67,21 @@ function useAppearanceMode() {
   return { light, auto, mode, toggle };
 }
 
-export function NavbarAppearanceCompact() {
-  const { light, auto, mode, toggle } = useAppearanceMode();
-
-  return (
-    <div className="nav-tray-rail-cell nav-tray-appearance">
-      <button
-        type="button"
-        className="nav-tray-mode-btn nav-tray-mode-btn-compact"
-        onClick={toggle}
-        title={`Switch to ${auto ? "light" : light ? "dark" : "auto (time of day)"} (preview)`}
-        aria-label={`Appearance: ${mode}. Switch to ${auto ? "light" : light ? "dark" : "auto"}.`}
-        aria-pressed={light}
-      >
-        <span className="nav-tray-mode-ic" aria-hidden>
-          {auto ? <AutoIcon /> : light ? <SunIcon /> : <MoonIcon />}
-        </span>
-        <span className="nav-tray-mode-lbl">{mode}</span>
-      </button>
-    </div>
-  );
-}
-
 /** Preview-only light/dark/auto flip — persist via admin theme settings. */
 export default function NavbarAppearance() {
   const { light, auto, mode, toggle } = useAppearanceMode();
+  const next = auto ? "light" : light ? "dark" : "auto (time of day)";
 
   return (
-    <div className="nav-tray-widget nav-tray-appearance">
-      <button
-        type="button"
-        className="nav-tray-mode-btn"
-        onClick={toggle}
-        title={`Switch to ${auto ? "light" : light ? "dark" : "auto (time of day)"} (preview)`}
-        aria-label={`Appearance: ${mode}. Switch to ${auto ? "light" : light ? "dark" : "auto"}.`}
-        aria-pressed={light}
-      >
-        <span className="nav-tray-mode-ic" aria-hidden>
-          {auto ? <AutoIcon /> : light ? <SunIcon /> : <MoonIcon />}
-        </span>
-        <span className="nav-tray-mode-lbl">{mode}</span>
-      </button>
-    </div>
+    <button
+      type="button"
+      className="nav-ic-btn"
+      onClick={toggle}
+      title={`Appearance: ${mode} — switch to ${next} (preview)`}
+      aria-label={`Appearance: ${mode}. Switch to ${next}.`}
+      aria-pressed={light}
+    >
+      {auto ? <AutoIcon /> : light ? <SunIcon /> : <MoonIcon />}
+    </button>
   );
 }

@@ -7,7 +7,7 @@
 //!
 //! Directives supported (mirrors `ui_mockups.html` + `notiq_portfolio.html`):
 //!   aside, callout, cards (+ card), matrix (+ mrow), accordion (+ phase),
-//!   grid (+ gitem), signals (+ signal), tabs (+ tab, tab-panel), timeline (+ tl),
+//!   grid (+ gitem), signals (+ signal), tabs (+ tab, tab-panel), timeline, icon-cards,
 //!   uses-section, now-status, now-progress, now-chips, now-reading, portfolio-projects,
 //!   eyebrow, meta-pills, home-divider, featured-articles, featured-projects,
 //!   mermaid, math (display math block for client KaTeX).
@@ -264,6 +264,7 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         "signals" => render_signals(block, diagnostics),
         "tabs" => render_tabs(block, diagnostics),
         "timeline" => render_timeline(body, line, diagnostics),
+        "icon-cards" => render_icon_cards(block, diagnostics),
         "uses-section" => render_uses_section(block, diagnostics),
         "now-status" => render_now_status(body),
         "now-progress" => render_now_progress(body),
@@ -794,46 +795,270 @@ fn render_concept_card(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> Stri
 /// the description into the title.
 const TIMELINE_SEPARATORS: [&str; 3] = [" — ", " – ", " - "];
 
-/// `:::timeline` — one entry per line: `2026 genuine.dev — built this site`.
-fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let mut items = String::new();
-    for (offset, raw) in body.lines().enumerate() {
+/// Icons a directive entry may carry, as inner SVG for a 24-grid stroke icon.
+///
+/// A fixed vocabulary rather than author-supplied SVG: the entry is markdown the
+/// owner types, and accepting arbitrary markup there would put raw HTML into the
+/// rendered page from a field that is otherwise plain text. Shared by
+/// `:::timeline` and `:::icon-cards` so one name means one glyph everywhere.
+const DIRECTIVE_ICONS: [(&str, &str); 11] = [
+    (
+        "home",
+        r#"<path d="M3 12l2-2 7-7 7 7 2 2"/><path d="M5 10v10a1 1 0 001 1h12a1 1 0 001-1V10"/><path d="M9 21v-6h6v6"/>"#,
+    ),
+    (
+        "work",
+        r#"<rect x="3" y="8" width="18" height="13" rx="2"/><path d="M8 8V6a4 4 0 018 0v2"/>"#,
+    ),
+    (
+        "layers",
+        r#"<path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5M2 12l10 5 10-5"/>"#,
+    ),
+    (
+        "book",
+        r#"<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>"#,
+    ),
+    (
+        "shield",
+        r#"<path d="M12 2l8 4v6c0 5-3.4 8.4-8 10-4.6-1.6-8-5-8-10V6l8-4z"/>"#,
+    ),
+    (
+        "terminal",
+        r#"<path d="M4 17l6-5-6-5"/><path d="M12 19h8"/>"#,
+    ),
+    ("flag", r#"<path d="M4 22V4h13l-2 4 2 4H4"/>"#),
+    (
+        "star",
+        r#"<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1-5.4-2.9-5.4 2.9 1-6.1L3.2 9.5l6.1-.9L12 3z"/>"#,
+    ),
+    (
+        "chip",
+        r#"<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>"#,
+    ),
+    (
+        "network",
+        r#"<circle cx="12" cy="5" r="2.5"/><circle cx="5" cy="19" r="2.5"/><circle cx="19" cy="19" r="2.5"/><path d="M12 7.5v5m0 0L6.8 17M12 12.5L17.2 17"/>"#,
+    ),
+    (
+        "clock",
+        r#"<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/>"#,
+    ),
+];
+
+fn directive_icon(name: &str) -> Option<&'static str> {
+    DIRECTIVE_ICONS
+        .iter()
+        .find(|(key, _)| *key == name)
+        .map(|(_, svg)| *svg)
+}
+
+/// Renders one 24-grid stroke icon.
+fn icon_svg(svg: &str) -> String {
+    format!(
+        r#"<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{svg}</svg>"#
+    )
+}
+
+/// `:::icon-cards` — a stack of `icon | Title | Description` cards.
+///
+/// `:::icon-cards accent` tints the icons with the page accent, which is what
+/// separates a single "Currently" card from a list of equal-weight ones.
+fn render_icon_cards(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let accent = block.arg.trim() == "accent";
+    let mut cards = String::new();
+
+    for (offset, raw) in block.body.lines().enumerate() {
         let entry = raw.trim();
         if entry.is_empty() {
             continue;
         }
-        // Entries start on the line after the opening `:::timeline`.
-        let line = open_line + offset + 1;
-
-        let Some((year, rest)) = entry.split_once(' ') else {
-            diagnostics.push(Diagnostic {
-                line,
-                message: format!(
-                    "timeline entry `{entry}` needs a year and a title, e.g. `2026 genuine.dev — built this site`"
-                ),
-            });
-            continue;
+        let line = block.line + offset + 1;
+        let fields: Vec<&str> = entry.split('|').map(str::trim).collect();
+        let (icon_name, title, desc) = match fields.as_slice() {
+            [i, t, d, ..] => (*i, *t, *d),
+            [i, t] => (*i, *t, ""),
+            _ => {
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!(
+                        "icon-cards entry `{entry}` needs `icon | Title | Description`, e.g. `clock | Currently | What I am working on.`"
+                    ),
+                });
+                continue;
+            }
         };
 
-        // A description is optional — an em-dash-separated entry gets one, a bare
-        // `year title` entry is equally valid and renders with just the title.
-        let (title, desc) = TIMELINE_SEPARATORS
-            .iter()
-            .find_map(|sep| rest.split_once(sep))
-            .unwrap_or((rest, ""));
+        // A wrong icon name shouldn't delete the card's content, so an unknown
+        // one is reported and the card renders with an empty icon well.
+        let icon = match directive_icon(icon_name) {
+            Some(svg) => icon_svg(svg),
+            None => {
+                let known: Vec<&str> = DIRECTIVE_ICONS.iter().map(|(k, _)| *k).collect();
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!(
+                        "icon-cards entry `{entry}`: unknown icon `{icon_name}` — expected one of {}",
+                        known.join(", ")
+                    ),
+                });
+                String::new()
+            }
+        };
 
-        items.push_str(&format!(
-            r#"<div class="tl"><div class="ty">{year}</div><div class="tt"><b>{title}</b>{desc}</div></div>"#,
-            year = escape_html(year),
-            title = escape_html(title.trim()),
-            desc = if desc.trim().is_empty() {
+        cards.push_str(&format!(
+            r#"<div class="icard"><div class="icard-icon">{icon}</div><div class="icard-body"><h3 class="icard-title">{title}</h3>{desc}</div></div>"#,
+            title = escape_html(title),
+            desc = if desc.is_empty() {
                 String::new()
             } else {
-                format!(r#" <span>— {}</span>"#, escape_html(desc.trim()))
+                format!(r#"<p class="icard-desc">{}</p>"#, escape_html(desc))
             }
         ));
     }
-    format!(r#"<div class="section-label">timeline</div><div class="timeline">{items}</div>"#)
+
+    format!(
+        r#"<div class="icard-stack{accent}">{cards}</div>"#,
+        accent = if accent { " is-accent" } else { "" }
+    )
+}
+
+/// One parsed timeline entry, before it is turned into markup.
+struct TimelineEntry {
+    year: String,
+    title: String,
+    desc: String,
+    icon: Option<&'static str>,
+    current: bool,
+}
+
+/// Splits one entry line into its fields.
+///
+/// Two forms, because the richer one arrived after people had already written
+/// timelines in the plain one:
+///   - `2026 genuine.dev — built this site`            (year, then free text)
+///   - `2026 | genuine.dev | Built this site. | home | current`  (pipe fields,
+///     the same convention `:::uses-section` and `:::now-status` already use)
+///
+/// The pipe form is detected by the presence of a `|`, so a description
+/// containing an em dash can't be mistaken for the other form.
+fn parse_timeline_entry(
+    entry: &str,
+    line: usize,
+    diagnostics: &mut Vec<Diagnostic>,
+) -> Option<TimelineEntry> {
+    if entry.contains('|') {
+        let fields: Vec<&str> = entry.split('|').map(str::trim).collect();
+        let year = fields[0];
+        let title = fields.get(1).copied().unwrap_or("");
+        if year.is_empty() || title.is_empty() {
+            diagnostics.push(Diagnostic {
+                line,
+                message: format!(
+                    "timeline entry `{entry}` needs a year and a title, e.g. `2026 | genuine.dev | Built this site. | home | current`"
+                ),
+            });
+            return None;
+        }
+
+        let desc = fields.get(2).copied().unwrap_or("");
+        let mut icon = None;
+        let mut current = false;
+        for field in fields.iter().skip(3).filter(|f| !f.is_empty()) {
+            if *field == "current" {
+                current = true;
+            } else if let Some(svg) = directive_icon(field) {
+                icon = Some(svg);
+            } else {
+                let known: Vec<&str> = DIRECTIVE_ICONS.iter().map(|(k, _)| *k).collect();
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!(
+                        "timeline entry `{entry}`: unknown field `{field}` — expected `current` or an icon ({})",
+                        known.join(", ")
+                    ),
+                });
+            }
+        }
+
+        return Some(TimelineEntry {
+            year: year.to_owned(),
+            title: title.to_owned(),
+            desc: desc.to_owned(),
+            icon,
+            current,
+        });
+    }
+
+    let Some((year, rest)) = entry.split_once(' ') else {
+        diagnostics.push(Diagnostic {
+            line,
+            message: format!(
+                "timeline entry `{entry}` needs a year and a title, e.g. `2026 genuine.dev — built this site`"
+            ),
+        });
+        return None;
+    };
+
+    // A description is optional — an em-dash-separated entry gets one, a bare
+    // `year title` entry is equally valid and renders with just the title.
+    let (title, desc) = TIMELINE_SEPARATORS
+        .iter()
+        .find_map(|sep| rest.split_once(sep))
+        .unwrap_or((rest, ""));
+
+    Some(TimelineEntry {
+        year: year.to_owned(),
+        title: title.trim().to_owned(),
+        desc: desc.trim().to_owned(),
+        icon: None,
+        current: false,
+    })
+}
+
+/// `:::timeline` — one entry per line, newest first.
+///
+/// The first entry is highlighted as the current one unless another is explicitly
+/// marked `current`: a timeline's top row is where the reader looks for "and now",
+/// and making that automatic means an existing timeline gains it without an edit.
+fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnostic>) -> String {
+    let mut entries: Vec<TimelineEntry> = body
+        .lines()
+        .enumerate()
+        .filter(|(_, raw)| !raw.trim().is_empty())
+        // Entries start on the line after the opening `:::timeline`.
+        .filter_map(|(offset, raw)| {
+            parse_timeline_entry(raw.trim(), open_line + offset + 1, diagnostics)
+        })
+        .collect();
+
+    if !entries.iter().any(|e| e.current)
+        && let Some(first) = entries.first_mut()
+    {
+        first.current = true;
+    }
+
+    let items: String = entries
+        .iter()
+        .map(|entry| {
+            let icon = entry.icon.unwrap_or_else(|| {
+                directive_icon(if entry.current { "star" } else { "layers" }).unwrap_or("")
+            });
+            format!(
+                r#"<div class="tl-item{current}"><div class="tl-icon">{icon}</div><div class="tl-body"><div class="tl-top"><span class="tl-title">{title}</span><span class="tl-year">{year}</span></div>{desc}</div></div>"#,
+                current = if entry.current { " current" } else { "" },
+                icon = icon_svg(icon),
+                title = escape_html(&entry.title),
+                year = escape_html(&entry.year),
+                desc = if entry.desc.is_empty() {
+                    String::new()
+                } else {
+                    format!(r#"<p class="tl-desc">{}</p>"#, escape_html(&entry.desc))
+                }
+            )
+        })
+        .collect();
+
+    format!(r#"<div class="timeline">{items}</div>"#)
 }
 
 /// `:::uses-section #f0703c Languages` — gear list for `/uses`.
@@ -1794,17 +2019,91 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     fn timeline_directive_renders_entries() {
         let md = ":::timeline\n2026 genuine.dev — built this site\n2025 NotiQ — Rust platform\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains("class=\"section-label\">timeline</div>"));
         assert!(out.html.contains("class=\"timeline\""));
         assert!(out.html.contains("genuine.dev"));
         assert!(out.html.contains("NotiQ"));
     }
 
     #[test]
+    fn icon_cards_render_a_card_per_entry() {
+        let md = ":::icon-cards\nchip | Systems programming | Lock-free concurrency.\nnetwork | Distributed systems | Consensus and gossip.\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert_eq!(out.html.matches("class=\"icard\"").count(), 2);
+        assert!(out.html.contains("Systems programming"));
+        assert!(out.html.contains("Lock-free concurrency."));
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn icon_cards_accent_variant_is_marked_for_the_stylesheet() {
+        let md = ":::icon-cards accent\nclock | Currently | Building everything myself.\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("icard-stack is-accent"));
+    }
+
+    #[test]
+    fn icon_cards_keep_the_card_when_the_icon_name_is_wrong() {
+        let md = ":::icon-cards\nrocket | Systems programming | Lock-free concurrency.\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("Systems programming"), "content survives");
+        assert!(
+            out.diagnostics.iter().any(|d| d.message.contains("rocket")),
+            "the unknown icon is reported: {:?}",
+            out.diagnostics
+        );
+    }
+
+    #[test]
+    fn timeline_highlights_the_first_entry_when_none_is_marked_current() {
+        let md = ":::timeline\n2026 genuine.dev — built this site\n2025 NotiQ — Rust platform\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert_eq!(out.html.matches("tl-item current").count(), 1);
+        let current = out.html.find("tl-item current").unwrap();
+        let notiq = out.html.find("NotiQ").unwrap();
+        assert!(current < notiq, "the newest entry is the highlighted one");
+    }
+
+    #[test]
+    fn timeline_pipe_form_carries_an_icon_and_an_explicit_current_entry() {
+        let md = ":::timeline\n2026 | genuine.dev | Built this site. | home\n2025 | NotiQ | Rust platform. | work | current\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("Built this site."));
+        // Only the entry that asked for it is highlighted — not the first.
+        assert_eq!(out.html.matches("tl-item current").count(), 1);
+        let current = out.html.find("tl-item current").unwrap();
+        let genuine = out.html.find("genuine.dev").unwrap();
+        assert!(current > genuine, "the marked entry is the highlighted one");
+        assert!(out.diagnostics.is_empty(), "{:?}", out.diagnostics);
+    }
+
+    #[test]
+    fn timeline_reports_an_unknown_icon_without_dropping_the_entry() {
+        let md = ":::timeline\n2026 | genuine.dev | Built this site. | rocket\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("genuine.dev"), "the entry still renders");
+        assert!(
+            out.diagnostics.iter().any(|d| d.message.contains("rocket")),
+            "the unknown icon is reported: {:?}",
+            out.diagnostics
+        );
+    }
+
+    #[test]
+    fn timeline_pipe_form_needs_a_year_and_a_title() {
+        let md = ":::timeline\n2026 |  | no title\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(!out.diagnostics.is_empty(), "a titleless entry is reported");
+    }
+
+    #[test]
     fn timeline_entry_without_a_description_renders_title_only_with_no_diagnostic() {
         let md = ":::timeline\n2026 genuine.dev\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains("<b>genuine.dev</b>"));
+        assert!(out.html.contains("genuine.dev"));
+        assert!(
+            !out.html.contains("tl-desc"),
+            "no description element is emitted"
+        );
         assert!(
             out.diagnostics.is_empty(),
             "a description-less entry is valid, not a warning: {:?}",
@@ -1927,7 +2226,11 @@ mod diagnostic_tests {
             ":::timeline\n2026 genuine.dev - built this\n:::\n",
             &NoLinkTargets,
         );
-        assert!(out.html.contains("<b>genuine.dev</b>"), "{}", out.html);
+        assert!(
+            out.html.contains(r#"class="tl-title">genuine.dev<"#),
+            "{}",
+            out.html
+        );
         assert!(out.html.contains("built this"), "{}", out.html);
     }
 

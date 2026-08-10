@@ -132,7 +132,9 @@ body,
 // TextMate scope suffix (e.g. bash's is literally "shell"), so a generic
 // class name here would silently apply this page-wrapper padding to every
 // highlighted token inside a shell/bash code block.
-main.shell { width: 100%; padding: 0 var(--gutter); }
+main.shell { width: 100%; margin-inline: auto; padding: 0 var(--gutter); }
+main.shell.page-w-wide { max-width: var(--page-w-wide); }
+main.shell.page-w-narrow { max-width: var(--page-w-narrow); }
 // Vertical rhythm only — never use padding shorthand here; it would zero out `.shell` gutters.
 // Grow the main content area so short pages still push the footer to the viewport bottom
 // (body is a min-height:100dvh flex column; main + footer are its flex children).

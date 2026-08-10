@@ -1,4 +1,5 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 import type { PostDetail, PostItem } from "../lib/api";
 import { projectIsFeatured, projectTech } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
@@ -23,12 +24,19 @@ function FeaturedArticles({ posts }: { posts: PostItem[] }) {
         const color = topicColor(topic);
         const tags = (post.metadata?.tags as string[] | undefined) ?? [];
         return (
-          <Link key={post.slug} href={`/blog/${post.slug}`} className="feat-card">
-            <div className="fc-bar" style={{ background: color }} />
+          <Link
+            key={post.slug}
+            href={`/blog/${post.slug}`}
+            className="feat-card"
+            style={{ "--item-acc": color } as CSSProperties}
+          >
             <div className="fc-body">
-              <span className="fc-tag" style={{ color }}>
-                {topic || tags[0] || "post"}
-              </span>
+              <div className="fc-toprow">
+                <span className="fc-dot" style={{ background: color }} aria-hidden />
+                <span className="fc-tag" style={{ color }}>
+                  {topic || tags[0] || "post"}
+                </span>
+              </div>
               <div className="fc-title">{post.title}</div>
               <div className="fc-summary">{post.summary}</div>
               <div className="fc-meta">
@@ -51,24 +59,27 @@ function FeaturedProjects({ projects }: { projects: PostItem[] }) {
         const color = projectAccentColor(proj.slug) ?? topicColor(topic);
         const tech = projectTech(proj.metadata);
         return (
-          <Link key={proj.slug} href={projectCaseStudyHref(proj.slug)} className="home-proj-row">
-            <div className="hpr-bar" style={{ background: color }} />
-            <div className="hpr-content">
-              <div className="hpr-info">
-                <div className="hpr-name">{proj.title}</div>
-                <div className="hpr-desc">{proj.summary}</div>
-                {tech.length > 0 && (
-                  <div className="hpr-stack">
-                    {tech.map((t) => (
-                      <span key={t} className="hpr-chip">
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                )}
-              </div>
-              <span className="hpr-link">case study →</span>
+          <Link
+            key={proj.slug}
+            href={projectCaseStudyHref(proj.slug)}
+            className="home-proj-row"
+            style={{ "--item-acc": color } as CSSProperties}
+          >
+            <span className="hpr-dot" style={{ background: color }} aria-hidden />
+            <div className="hpr-info">
+              <div className="hpr-name">{proj.title}</div>
+              <div className="hpr-desc">{proj.summary}</div>
+              {tech.length > 0 && (
+                <div className="hpr-stack">
+                  {tech.map((t) => (
+                    <span key={t} className="pt-tag">
+                      {t}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
+            <span className="hpr-link">case study →</span>
           </Link>
         );
       })}

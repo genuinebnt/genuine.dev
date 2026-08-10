@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminDelete, adminList, adminSetFeatured, adminSetStatus, getToken, type AdminItem } from "../../lib/auth";
@@ -35,7 +35,16 @@ import Pagination from "../../components/ui/Pagination";
 import { ViewToggle } from "../../components/ui/ViewToggle";
 import { publicDocPath } from "../../lib/cmsPages";
 import { PageHeader } from "../../components/ui/PageHeader";
+import { WideSearch } from "../../components/ui/WideSearch";
 import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
+
+/** Where you can go from the content list — a navigation row, not page actions. */
+const ADMIN_SECTIONS: { href: string; label: string }[] = [
+  { href: "/admin", label: "Content" },
+  { href: "/admin/series", label: "Series" },
+  { href: "/admin/comments", label: "Comments" },
+  { href: "/admin/settings", label: "Settings" },
+];
 
 export default function Admin() {
   const router = useRouter();
@@ -45,6 +54,9 @@ export default function Admin() {
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  // Off by default: a checkbox in every row makes the list look like a form to
+  // process rather than content to read, and bulk actions are the rarer job.
+  const [selectMode, setSelectMode] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
   const skipFilterReset = useRef(true);
 
@@ -58,7 +70,10 @@ export default function Admin() {
   function changeViewMode(mode: ViewMode) {
     setViewMode(mode);
     writeViewMode("admin", mode);
-    if (mode === "grid") setSelected(new Set());
+    if (mode === "grid") {
+      setSelected(new Set());
+      setSelectMode(false);
+    }
   }
 
   function load() {
@@ -207,9 +222,10 @@ export default function Admin() {
         <ViewToggle mode={viewMode} onChange={changeViewMode} />
       </div>
 
-      {viewMode === "list" && selected.size > 0 && (
+      {viewMode === "list" && selectMode && selected.size > 0 && (
         <div className="admin-bulk-bar">
           <span className="admin-bulk-count">{selected.size} selected</span>
+          <span className="admin-bulk-sep" aria-hidden />
           <button type="button" className="ts-btn" onClick={() => void bulkSetStatus("published")}>
             Publish
           </button>
@@ -219,8 +235,16 @@ export default function Admin() {
           <button type="button" className="ts-btn" onClick={() => void bulkDelete()}>
             Delete
           </button>
-          <button type="button" className="ts-btn ts-ghost-inline" onClick={() => setSelected(new Set())}>
-            Clear
+          <span className="pc-sp" />
+          <button
+            type="button"
+            className="ts-btn ts-ghost-inline"
+            onClick={() => {
+              setSelected(new Set());
+              setSelectMode(false);
+            }}
+          >
+            Cancel
           </button>
         </div>
       )}
@@ -238,13 +262,15 @@ export default function Admin() {
         <table className="post-table">
           <thead>
             <tr>
-              <th className="post-table-check">
-                <UiCheckbox
-                  checked={selectableOnPage.length > 0 && selected.size === selectableOnPage.length}
-                  onChange={() => toggleSelectAll()}
-                  aria-label="Select all on page"
-                />
-              </th>
+              {selectMode && (
+                <th className="post-table-check">
+                  <UiCheckbox
+                    checked={selectableOnPage.length > 0 && selected.size === selectableOnPage.length}
+                    onChange={() => toggleSelectAll()}
+                    aria-label="Select all on page"
+                  />
+                </th>
+              )}
               <th>title / tags</th>
               <th>topic</th>
               <th>kind</th>
@@ -276,20 +302,18 @@ export default function Admin() {
                   tabIndex={0}
                   role="link"
                   aria-label={`Edit ${r.title}`}
+                  style={{ "--item-acc": accent.color } as CSSProperties}
                 >
-                  <td className="post-table-check" onClick={(e) => e.stopPropagation()}>
-                    <UiCheckbox
-                      checked={selected.has(r.slug)}
-                      onChange={() => toggleSelect(r.slug)}
-                      aria-label={`Select ${r.slug}`}
-                    />
-                  </td>
+                  {selectMode && (
+                    <td className="post-table-check" onClick={(e) => e.stopPropagation()}>
+                      <UiCheckbox
+                        checked={selected.has(r.slug)}
+                        onChange={() => toggleSelect(r.slug)}
+                        aria-label={`Select ${r.slug}`}
+                      />
+                    </td>
+                  )}
                   <td className="pt-cell">
-                    <span
-                      className={`admin-row-bar topic-bar${accent.cssClass ? ` ${accent.cssClass}` : ""}`}
-                      style={!accent.cssClass && accent.color ? { background: accent.color } : undefined}
-                      aria-hidden
-                    />
                     <div className="pt-cell-inner">
                       <div className="pt-title">{r.title}</div>
                       <div className="pt-slug">{r.slug}</div>
@@ -395,31 +419,51 @@ export default function Admin() {
 
   return (
     <div className="admin-page">
+      {/* The toolbar carries only what acts on this page. Where you *go* from
+          here is a navigation row below, not five buttons competing with the
+          one action that creates something. */}
       <PageHeader
         eyebrow="Admin"
         title="Content"
         action={
           <div className="admin-toolbar">
-            <div className="searchbar">
-              <span style={{ color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "12px" }}>⌕</span>
-              <input placeholder="search content…" value={search} onChange={(e) => setSearch(e.target.value)} />
-            </div>
-            <Link className="btn" href="/admin/series">
-              ⊟ Series
-            </Link>
-            <Link className="btn" href="/admin/comments">
-              ✉ Comments
-            </Link>
-            <Link className="btn" href="/admin/settings">
-              ⚙ Settings
-            </Link>
-            <Link className="btn" href="/admin/new">
+            <button
+              type="button"
+              className={`btn btn-select${selectMode ? " on" : ""}`}
+              aria-pressed={selectMode}
+              onClick={() => {
+                setSelectMode((on) => !on);
+                setSelected(new Set());
+              }}
+            >
+              ☑ Select
+            </button>
+            <Link className="btn btn-primary" href="/admin/new">
               + New
             </Link>
             <AdminLogout />
           </div>
         }
       />
+
+      <WideSearch
+        value={search}
+        onChange={setSearch}
+        placeholder="search content, tags, slugs…"
+        label="Search content"
+      />
+
+      <nav className="admin-filter-row admin-sections" aria-label="Admin sections">
+        {ADMIN_SECTIONS.map((section) => (
+          <Link
+            key={section.href}
+            href={section.href}
+            className={`chip clickable${section.href === "/admin" ? " active" : ""}`}
+          >
+            {section.label}
+          </Link>
+        ))}
+      </nav>
 
       {rows === null ? (
         <p className="muted">Loading…</p>

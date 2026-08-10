@@ -115,12 +115,34 @@ function slugFromInternalHref(href: string): string | null {
   return null;
 }
 
-function untaggedFenceLines(lines: string[]): number[] {
-  const out: number[] = [];
+/**
+ * Opening fences that carry no info string, plus how many blocks there are.
+ *
+ * Fences alternate: a bare ``` closing a tagged block is not a missing language,
+ * it's how the block ends. Matching every bare ``` (as this once did) reported a
+ * warning on the closing line of every *correctly* tagged block. Closing rules
+ * follow CommonMark — at least as many backticks as the opener, and no info string.
+ */
+function scanFences(lines: string[]): { untagged: number[]; total: number } {
+  const untagged: number[] = [];
+  let total = 0;
+  let openDelimiter: string | null = null;
+
   lines.forEach((line, i) => {
-    if (/^```\s*$/.test(line)) out.push(i + 1);
+    const match = /^(`{3,})(.*)$/.exec(line);
+    if (!match) return;
+    const [, delimiter, info] = match;
+
+    if (openDelimiter === null) {
+      openDelimiter = delimiter;
+      total++;
+      if (info.trim() === "") untagged.push(i + 1);
+    } else if (delimiter.length >= openDelimiter.length && info.trim() === "") {
+      openDelimiter = null;
+    }
   });
-  return out;
+
+  return { untagged, total };
 }
 
 export function buildEditorDiagnostics(input: {
@@ -224,8 +246,7 @@ export function buildEditorDiagnostics(input: {
     });
   }
 
-  const untagged = untaggedFenceLines(parsed.lines);
-  const fences = (input.body.match(/^```/gm) ?? []).length / 2;
+  const { untagged, total: fences } = scanFences(parsed.lines);
   if (fences === 0) {
     issues.push({ type: "info", msg: "no code blocks", sub: "Fenced blocks optional." });
   } else if (untagged.length === 0) {

@@ -1,16 +1,19 @@
-//! The two corpus-wide read surfaces: `/api/graph` (how the writing is
-//! connected) and `/api/discover` (what else is about the same thing).
+//! The corpus-wide read surfaces: `/api/graph` (how the writing is connected),
+//! `/api/discover` (what else is about the same thing) and `/api/paths/{slug}`
+//! (what to read before a page, in order).
 //!
-//! Both are thin — the graph's edge rules live in `domain::graph`, and
-//! discover's search and its own honesty checks live in `infra::discover`.
+//! All three are thin — the graph's edge rules live in `domain::graph`, reading
+//! paths in `domain::reading`, and discover's search and its own honesty checks
+//! in `infra::discover`.
 
 use axum::Json;
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::domain::CorpusGraph;
+use crate::domain::{self, CorpusGraph};
+use crate::infra::connect;
 use crate::infra::discover::{self, Discovery};
 use crate::infra::graph;
 
@@ -25,9 +28,10 @@ pub struct GraphNodeOut {
     tags: Vec<String>,
     date: Option<String>,
     reading_min: i32,
-    /// Incident edges — the frontend sizes the node by this, so the hubs are
-    /// visible without a legend.
+    /// Incident edges — reported so a reader can check it against the lines.
     degree: usize,
+    /// Weighted PageRank across the corpus, summing to 1. Drives node radius.
+    rank: f64,
 }
 
 #[derive(Serialize)]
@@ -37,15 +41,28 @@ pub struct GraphEdgeOut {
     kind: &'static str,
 }
 
+/// Shape of the corpus, as two numbers the node and edge counts can't give.
+#[derive(Serialize)]
+pub struct GraphStatsOut {
+    components: usize,
+    loops: usize,
+}
+
 #[derive(Serialize)]
 pub struct GraphOut {
     nodes: Vec<GraphNodeOut>,
     edges: Vec<GraphEdgeOut>,
+    stats: GraphStatsOut,
 }
 
 impl From<CorpusGraph> for GraphOut {
     fn from(graph: CorpusGraph) -> Self {
+        let stats = GraphStatsOut {
+            components: graph.stats.components,
+            loops: graph.stats.loops,
+        };
         GraphOut {
+            stats,
             nodes: graph
                 .nodes
                 .into_iter()
@@ -60,6 +77,7 @@ impl From<CorpusGraph> for GraphOut {
                     date: n.published_at,
                     reading_min: n.reading_min,
                     degree: n.degree,
+                    rank: n.rank,
                 })
                 .collect(),
             edges: graph
@@ -77,6 +95,157 @@ impl From<CorpusGraph> for GraphOut {
 
 pub async fn get_graph(State(pool): State<PgPool>) -> Result<Json<GraphOut>, ApiError> {
     Ok(Json(graph::load_graph(&pool).await?.into()))
+}
+
+/// One page in a reading path, with the title and href the list needs so the
+/// frontend doesn't have to re-join against the graph to render a link.
+#[derive(Serialize)]
+pub struct ReadingStepOut {
+    slug: String,
+    title: String,
+    href: String,
+    topic: String,
+    reading_min: i32,
+    /// `dependency` (the author ordered it) or `rank` (a heuristic did).
+    ordered_by: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct ReadingPathOut {
+    steps: Vec<ReadingStepOut>,
+    /// What follows the destination — the same sequence read forwards.
+    next: Vec<ReadingStepOut>,
+    covered: usize,
+    neighbourhood: usize,
+    /// Sum of the steps' reading times — the honest "this will take you" figure.
+    total_min: i32,
+}
+
+#[derive(Deserialize)]
+pub struct ReadingQuery {
+    #[serde(default = "default_steps")]
+    steps: usize,
+}
+
+/// Six is the roadmap's example ("here are the six pages that cover it") and is
+/// about as long a list as anyone follows without losing the thread.
+fn default_steps() -> usize {
+    6
+}
+
+/// `GET /api/paths/{slug}` — what to read before `slug`, in order.
+pub async fn get_reading_path(
+    State(pool): State<PgPool>,
+    Path(slug): Path<String>,
+    Query(query): Query<ReadingQuery>,
+) -> Result<Json<ReadingPathOut>, ApiError> {
+    let corpus = graph::load_graph(&pool).await?;
+    // Clamped: `steps` is a query parameter, and the cover loop is quadratic in
+    // the neighbourhood, so an unbounded value is a free way to make a request
+    // expensive.
+    let path = domain::reading_path(&corpus, &slug, query.steps.clamp(2, 12));
+
+    let node_of = |slug: &str| corpus.nodes.iter().find(|node| node.slug == slug);
+    let render = |steps: &[domain::ReadingStep]| -> Vec<ReadingStepOut> {
+        steps
+            .iter()
+            .filter_map(|step| {
+                let node = node_of(&step.slug)?;
+                Some(ReadingStepOut {
+                    slug: node.slug.clone(),
+                    title: node.title.clone(),
+                    href: node.href.clone(),
+                    topic: node.topic.clone(),
+                    reading_min: node.reading_min,
+                    ordered_by: match step.ordered_by {
+                        domain::OrderedBy::Dependency => "dependency",
+                        domain::OrderedBy::Rank => "rank",
+                    },
+                })
+            })
+            .collect()
+    };
+    let steps = render(&path.steps);
+    let next = render(&path.next);
+
+    Ok(Json(ReadingPathOut {
+        total_min: steps.iter().map(|step| step.reading_min).sum(),
+        steps,
+        next,
+        covered: path.covered,
+        neighbourhood: path.neighbourhood,
+    }))
+}
+
+/// One hop of a connection: how you get from `from` to `to`, and why.
+#[derive(Serialize)]
+pub struct ConnectionOut {
+    from: String,
+    to: String,
+    to_title: String,
+    to_href: String,
+    to_topic: String,
+    /// `authored`, `tag` or `semantic`.
+    hop: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct ConnectOut {
+    from: String,
+    from_title: String,
+    to: String,
+    to_title: String,
+    hops: Vec<ConnectionOut>,
+    /// False when nothing is embedded — the search ran over authored links
+    /// alone, and the UI should say so rather than imply a semantic answer.
+    semantic: bool,
+}
+
+#[derive(Deserialize)]
+pub struct ConnectQuery {
+    from: String,
+    to: String,
+}
+
+/// `GET /api/connect?from=a&to=b` — the shortest route between two pages.
+pub async fn get_connection(
+    State(pool): State<PgPool>,
+    Query(query): Query<ConnectQuery>,
+) -> Result<Json<ConnectOut>, ApiError> {
+    let corpus = graph::load_graph(&pool).await?;
+    let title_of = |slug: &str| {
+        corpus
+            .nodes
+            .iter()
+            .find(|node| node.slug == slug)
+            .map(|node| node.title.clone())
+            .unwrap_or_else(|| slug.to_owned())
+    };
+
+    let (path, semantic) = connect::connect(&pool, &query.from, &query.to).await?;
+    let hops = path
+        .iter()
+        .map(|step| {
+            let node = corpus.nodes.iter().find(|node| node.slug == step.to);
+            ConnectionOut {
+                from: step.from.clone(),
+                to: step.to.clone(),
+                to_title: node.map(|n| n.title.clone()).unwrap_or_default(),
+                to_href: node.map(|n| n.href.clone()).unwrap_or_default(),
+                to_topic: node.map(|n| n.topic.clone()).unwrap_or_default(),
+                hop: step.hop.as_str(),
+            }
+        })
+        .collect();
+
+    Ok(Json(ConnectOut {
+        from_title: title_of(&query.from),
+        to_title: title_of(&query.to),
+        from: query.from,
+        to: query.to,
+        hops,
+        semantic,
+    }))
 }
 
 #[derive(Deserialize)]

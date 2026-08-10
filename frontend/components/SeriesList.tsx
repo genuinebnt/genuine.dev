@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import type { Series } from "../lib/series";
 import { totalReadingMin } from "../lib/series";
@@ -9,8 +9,10 @@ import { readViewMode, writeViewMode, type ViewMode } from "../lib/viewMode";
 import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
 import { PageHeader } from "./ui/PageHeader";
+import { WideSearch } from "./ui/WideSearch";
 import { ViewToggle } from "./ui/ViewToggle";
 import { SeriesGridCard } from "./SeriesGridCard";
+import { docBreadcrumb } from "../lib/breadcrumb";
 
 interface Props {
   series: Series[];
@@ -19,6 +21,7 @@ interface Props {
 /** Series index rendered in the shared flush-list table style used by /projects. */
 export default function SeriesList({ series }: Props) {
   const router = useRouter();
+  const [q, setQ] = useState("");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   useEffect(() => {
@@ -33,16 +36,32 @@ export default function SeriesList({ series }: Props) {
     writeViewMode("series", mode);
   }
 
+  const query = q.trim().toLowerCase();
+  const shown = query
+    ? series.filter((s) =>
+        [s.name, s.topic ?? "", ...s.parts.map((part) => part.title)]
+          .join(" ")
+          .toLowerCase()
+          .includes(query),
+      )
+    : series;
+
   return (
     <div className="projects-shell series-shell">
       <div className="list-page-top">
-        <PageHeader eyebrow="Series" title="Multi-part deep dives" accent="var(--purple)" />
+        <PageHeader eyebrow="Series" title="Multi-part deep dives" />
+        <WideSearch
+          value={q}
+          onChange={setQ}
+          placeholder="search series, parts…"
+          label="Search series"
+        />
       </div>
 
       <div className={`post-col${viewMode === "grid" ? " post-col--grid" : ""}`}>
         <div className="pc-header">
           <span className="pc-count">
-            <span>{series.length}</span> {series.length === 1 ? "series" : "series"}
+            <span>{shown.length}</span> series
           </span>
           <span className="pc-sp" />
           <ViewToggle mode={viewMode} onChange={changeViewMode} />
@@ -51,11 +70,11 @@ export default function SeriesList({ series }: Props) {
         {viewMode === "grid" ? (
           <div className="post-list post-list--grid">
             <div className="feat-grid">
-              {series.map((s) => (
+              {shown.map((s) => (
                 <SeriesGridCard key={s.slug} series={s} />
               ))}
             </div>
-            {series.length === 0 && <p className="projects-empty">No series yet.</p>}
+            {shown.length === 0 && <p className="projects-empty">No series yet.</p>}
           </div>
         ) : (
         <div className="post-list">
@@ -69,13 +88,14 @@ export default function SeriesList({ series }: Props) {
               </colgroup>
               <ListTableHead variant="series" />
               <tbody>
-                {series.map((s) => {
+                {shown.map((s) => {
                   const color = topicColor(s.topic);
                   const href = `/series/${s.slug}`;
                   return (
                     <tr
                       key={s.slug}
                       className="public-table-row"
+                      style={{ "--item-acc": color } as CSSProperties}
                       onClick={() => router.push(href)}
                       onKeyDown={(e) => {
                         if (e.key === "Enter" || e.key === " ") {
@@ -91,7 +111,7 @@ export default function SeriesList({ series }: Props) {
                         <ContentRowBars status="muted" topicColor={color} />
                         <div className="pt-cell-inner">
                           <div className="pt-title">{s.name}</div>
-                          <div className="pt-slug">{s.slug}</div>
+                          <div className="pt-slug">{docBreadcrumb("series", s.slug, s.topic)}</div>
                           {s.parts[0]?.summary && (
                             <div className="pt-summary">{s.parts[0].summary}</div>
                           )}
@@ -118,7 +138,7 @@ export default function SeriesList({ series }: Props) {
               </tbody>
             </table>
           </div>
-          {series.length === 0 && (
+          {shown.length === 0 && (
             <p className="projects-empty">No series yet.</p>
           )}
         </div>
