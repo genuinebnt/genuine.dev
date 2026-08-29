@@ -1,14 +1,18 @@
 # Gateway for genuinebasil.dev.
 #
-#   genuinebasil.dev           landing page   (static, from the `landing` repo)
-#   www.genuinebasil.dev       -> apex
-#   blog.genuinebasil.dev      this Next.js app + Rust API
-#   marginal.genuinebasil.dev  project page   (static)
-#   cairn.genuinebasil.dev     project page   (static)
+# Static designed pages live on the apex; the running apps live on subdomains.
 #
-# Static roots come from a read-only bind mount of genuinebnt/landing at /srv;
-# see the caddy service in docker-compose.prod.yml. Caddy reads them per
-# request, so publishing a page change is `git pull` in that repo — no reload.
+#   genuinebasil.dev                    landing page
+#   genuinebasil.dev/projects/{blog,marginal,cairn}
+#                                       designed project pages
+#   www.genuinebasil.dev             -> apex
+#   blog.genuinebasil.dev               the Next.js blog + Rust API (this repo)
+#   marginal.genuinebasil.dev           the Marginal SPA + its Go services
+#   cairn.genuinebasil.dev           -> the project page, until the app exists
+#
+# Apex pages come from a read-only bind mount of genuinebnt/landing at /srv,
+# laid out to mirror these URLs. Caddy reads them per request, so publishing a
+# page change is `git pull` in that repo — no reload.
 
 (hardening) {
 	encode gzip zstd
@@ -23,14 +27,37 @@
 
 {$DOMAIN} {
 	import hardening
+	root * /srv
 
-	root * /srv/landing
-	file_server
+	handle / {
+		rewrite * /index.html
+		file_server
+	}
 
-	# The blog lived at the apex until the landing page took it. Keep old
-	# post URLs, feeds and shared links working instead of 404ing them.
-	@moved not path / /index.html /favicon.ico /robots.txt /assets/*
-	redir @moved https://blog.{$DOMAIN}{uri} 301
+	# One handle per page rather than a glob: these are the only three that
+	# exist, and anything else under /projects should fall through to the
+	# blog redirect below rather than 404 from the file server.
+	handle /projects/blog {
+		rewrite * /projects/blog/index.html
+		file_server
+	}
+	handle /projects/marginal {
+		rewrite * /projects/marginal/index.html
+		file_server
+	}
+	handle /projects/cairn {
+		rewrite * /projects/cairn/index.html
+		file_server
+	}
+
+	# No /projects index exists; the landing page lists the systems inline.
+	redir /projects /#systems 301
+
+	# The blog lived at the apex until the landing page took it, so anything
+	# left is an old post URL, feed or shared link. Send it on rather than 404.
+	handle {
+		redir https://blog.{$DOMAIN}{uri} 301
+	}
 }
 
 www.{$DOMAIN} {
@@ -49,14 +76,32 @@ blog.{$DOMAIN} {
 	reverse_proxy frontend:3000
 }
 
+# Marginal's SPA shares an origin with its APIs, and its client routes collide
+# with them exactly — the SPA has /discover/:id and /notifications, so does the
+# backend. Each API therefore gets a prefix the SPA never uses, stripped by
+# handle_path before it reaches the service. web/.env.production in the marginal
+# repo builds the SPA against these three prefixes; they must agree.
 marginal.{$DOMAIN} {
 	import hardening
-	root * /srv/marginal
-	file_server
+
+	handle_path /api/* {
+		reverse_proxy marginal-api-gateway:8000
+	}
+	handle_path /ws/* {
+		# Caddy proxies the WebSocket upgrade natively; no extra config.
+		reverse_proxy marginal-collaboration-service:8002
+	}
+	handle_path /notify/* {
+		reverse_proxy marginal-notification-service:8007
+	}
+	handle {
+		reverse_proxy marginal-web:80
+	}
 }
 
+# Not built yet — point at the project page instead of serving a dead host.
+# 302, not 301: this is temporary and browsers cache 301s aggressively.
 cairn.{$DOMAIN} {
 	import hardening
-	root * /srv/cairn
-	file_server
+	redir https://{$DOMAIN}/projects/cairn 302
 }

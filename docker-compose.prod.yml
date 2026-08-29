@@ -88,6 +88,9 @@ services:
     depends_on:
       - frontend
       - backend
+    networks:
+      - default
+      - edge
     mem_limit: 64m
     restart: unless-stopped
 
@@ -95,3 +98,10 @@ volumes:
   pgdata:
   caddy_data:
   caddy_config:
+
+networks:
+  # Shared with the marginal stack, which attaches only the three services the
+  # gateway proxies to. Created out of band so neither compose project owns it:
+  #   docker network create edge
+  edge:
+    external: true
