@@ -531,3 +531,125 @@ async fn the_graph_leaves_out_drafts_and_pages() {
     let slugs: Vec<&str> = graph.nodes.iter().map(|n| n.slug.as_str()).collect();
     assert_eq!(slugs, ["a-post"]);
 }
+
+// ── outbox ───────────────────────────────────────────────────────────────────
+//
+// The point of the outbox is that the row and the intent to email about it
+// cannot disagree. These check the two halves of that: the write is atomic,
+// and the claim query behaves under the conditions the worker relies on.
+
+#[tokio::test]
+async fn subscribe_writes_the_row_and_its_email_in_one_transaction() {
+    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let (_container, pool) = spawn_postgres().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+
+    let (_token, already) = repo.subscribe("reader@example.com").await.expect("subscribe");
+    assert!(!already, "a fresh address is not already confirmed");
+
+    let (event_type, to): (String, String) = sqlx::query_as(
+        "select event_type, payload->>'to' from outbox where published_at is null",
+    )
+    .fetch_one(&pool)
+    .await
+    .expect("the subscribe wrote exactly one unpublished outbox row");
+
+    assert_eq!(event_type, "newsletter.confirm");
+    assert_eq!(to, "reader@example.com");
+}
+
+#[tokio::test]
+async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
+    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let (_container, pool) = spawn_postgres().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+
+    let (token, _) = repo.subscribe("reader@example.com").await.expect("subscribe");
+    assert!(repo.confirm(&token).await.expect("confirm"));
+
+    // Clear the first confirmation so only a second one could show up.
+    sqlx::query("delete from outbox").execute(&pool).await.expect("clear outbox");
+
+    let (_token, already) = repo.subscribe("reader@example.com").await.expect("re-subscribe");
+    assert!(already, "already confirmed");
+
+    let queued: i64 = sqlx::query_scalar("select count(*) from outbox")
+        .fetch_one(&pool)
+        .await
+        .expect("count outbox");
+    assert_eq!(queued, 0, "a confirmed subscriber gets no further confirmation mail");
+}
+
+#[tokio::test]
+async fn claiming_bumps_attempts_and_defers_the_row() {
+    let (_container, pool) = spawn_postgres().await;
+
+    sqlx::query(
+        "insert into outbox (id, aggregate_id, event_type, payload) \
+         values ($1, $2, 'newsletter.confirm', '{\"to\":\"a@b.c\",\"token\":\"t\"}'::jsonb)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(Uuid::now_v7())
+    .execute(&pool)
+    .await
+    .expect("seed an outbox row");
+
+    // The worker's claim, verbatim in shape: take what is due, count the
+    // attempt, and push the row out of reach until the lease expires.
+    let claim = "with due as ( \
+                     select id from outbox \
+                     where published_at is null and next_attempt_at <= now() and attempts < 6 \
+                     order by created_at limit 20 for update skip locked \
+                 ) \
+                 update outbox o set attempts = o.attempts + 1, \
+                     next_attempt_at = now() + interval '5 minutes' \
+                 from due where o.id = due.id returning o.id";
+
+    let first: Vec<(Uuid,)> = sqlx::query_as(claim).fetch_all(&pool).await.expect("first claim");
+    assert_eq!(first.len(), 1, "the due row is claimed once");
+
+    let second: Vec<(Uuid,)> = sqlx::query_as(claim).fetch_all(&pool).await.expect("second claim");
+    assert!(second.is_empty(), "a claimed row is not handed out again while leased");
+
+    let attempts: i32 = sqlx::query_scalar("select attempts from outbox")
+        .fetch_one(&pool)
+        .await
+        .expect("read attempts");
+    assert_eq!(attempts, 1, "claiming counts the attempt, so a crashed send cannot spin forever");
+}
+
+#[tokio::test]
+async fn a_row_past_its_attempt_budget_stops_being_claimed() {
+    let (_container, pool) = spawn_postgres().await;
+
+    sqlx::query(
+        "insert into outbox (id, aggregate_id, event_type, payload, attempts, last_error) \
+         values ($1, $2, 'newsletter.confirm', '{}'::jsonb, 6, 'mailbox does not exist')",
+    )
+    .bind(Uuid::now_v7())
+    .bind(Uuid::now_v7())
+    .execute(&pool)
+    .await
+    .expect("seed an exhausted row");
+
+    let claimed: Vec<(Uuid,)> = sqlx::query_as(
+        "select id from outbox \
+         where published_at is null and next_attempt_at <= now() and attempts < 6 \
+         for update skip locked",
+    )
+    .fetch_all(&pool)
+    .await
+    .expect("claim");
+
+    assert!(claimed.is_empty(), "exhausted rows are left alone, not retried forever");
+
+    let kept: i64 = sqlx::query_scalar("select count(*) from outbox where last_error is not null")
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+    assert_eq!(kept, 1, "and they stay in the table with the reason, rather than vanishing");
+}

@@ -186,8 +186,8 @@ fn spawn_publish_notification(pool: &PgPool, title: &str, slug: &str) {
     let title = title.to_owned();
     let slug = slug.to_owned();
     tokio::spawn(async move {
-        let subscriber_repo = crate::infra::subscribers::PgSubscriberRepository::new(pool);
-        crate::infra::subscribers::notify_new_post(&subscriber_repo, &title, &slug).await;
+        let subscriber_repo = crate::infra::subscribers::PgSubscriberRepository::new(pool.clone());
+        crate::infra::subscribers::enqueue_new_post(&pool, &subscriber_repo, &title, &slug).await;
     });
 }
 

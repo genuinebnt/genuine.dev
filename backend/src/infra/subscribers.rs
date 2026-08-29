@@ -1,10 +1,12 @@
 //! Newsletter subscriber persistence (double opt-in).
 
+use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::app::ports::{Subscriber, SubscriberRepository};
 use crate::error::AppError;
+use crate::infra::outbox;
 
 pub struct PgSubscriberRepository {
     pool: PgPool,
@@ -21,6 +23,7 @@ impl SubscriberRepository for PgSubscriberRepository {
     /// confirm token and whether they're already confirmed.
     async fn subscribe(&self, email: &str) -> Result<(String, bool), AppError> {
         let token = Uuid::now_v7().to_string();
+        let mut tx = self.pool.begin().await?;
         sqlx::query(
             "insert into subscribers (id, email, status, token) values ($1, $2, 'pending', $3) \
              on conflict (email) do nothing",
@@ -28,14 +31,29 @@ impl SubscriberRepository for PgSubscriberRepository {
         .bind(Uuid::now_v7())
         .bind(email)
         .bind(&token)
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
 
-        let (tok, status): (String, String) =
-            sqlx::query_as("select token, status from subscribers where email = $1")
+        let (id, tok, status): (Uuid, String, String) =
+            sqlx::query_as("select id, token, status from subscribers where email = $1")
                 .bind(email)
-                .fetch_one(&self.pool)
+                .fetch_one(&mut *tx)
                 .await?;
+
+        // Anyone not already confirmed needs the confirmation mail, including a
+        // repeat subscribe — that is the resend path, and the handler's rate
+        // limiter is what stops it being a mail cannon. Enqueued in the same
+        // transaction as the row above so the two cannot disagree.
+        if status != "confirmed" {
+            outbox::enqueue(
+                &mut tx,
+                id,
+                outbox::CONFIRM,
+                json!({ "to": email, "token": tok }),
+            )
+            .await?;
+        }
+        tx.commit().await?;
         Ok((tok, status == "confirmed"))
     }
 
@@ -72,11 +90,19 @@ impl SubscriberRepository for PgSubscriberRepository {
     }
 }
 
-/// Emails confirmed subscribers about a newly published post (SMTP in prod, logs in dev).
-pub async fn notify_new_post(repo: &impl SubscriberRepository, title: &str, slug: &str) {
-    use crate::app::ports::Mailer;
-    let base = crate::config::site_url();
-    let mailer = crate::infra::mailer::AppMailer::from_env();
+/// Queues a new-post email for every confirmed subscriber.
+///
+/// This used to send inline, one SMTP round trip per subscriber, logging and
+/// dropping each failure — so a mail server that was down during a publish lost
+/// that announcement for everyone, permanently. Now it writes one outbox row
+/// per subscriber in a single transaction and returns; the worker delivers and
+/// retries each independently, so one bad address no longer costs the rest.
+pub async fn enqueue_new_post(
+    pool: &PgPool,
+    repo: &impl SubscriberRepository,
+    title: &str,
+    slug: &str,
+) {
     let subs = match repo.list_confirmed().await {
         Ok(subs) => subs,
         Err(err) => {
@@ -84,16 +110,28 @@ pub async fn notify_new_post(repo: &impl SubscriberRepository, title: &str, slug
             return;
         }
     };
-    for s in subs {
-        let body = format!(
-            "New post: {title}\n{base}/blog/{slug}\n\nUnsubscribe: {base}/newsletter/unsubscribe/{}",
-            s.token
-        );
-        if let Err(err) = mailer
-            .send(&s.email, &format!("New post: {title}"), &body)
-            .await
-        {
-            tracing::warn!(email = %s.email, error = %err, "failed to send new-post notification");
+    if subs.is_empty() {
+        return;
+    }
+
+    let queued = async {
+        let mut tx = pool.begin().await?;
+        for s in &subs {
+            outbox::enqueue(
+                &mut tx,
+                Uuid::now_v7(),
+                outbox::NEW_POST,
+                json!({ "to": s.email, "token": s.token, "title": title, "slug": slug }),
+            )
+            .await?;
         }
+        tx.commit().await?;
+        Ok::<_, AppError>(())
+    }
+    .await;
+
+    match queued {
+        Ok(()) => tracing::info!(slug, count = subs.len(), "queued new-post notifications"),
+        Err(err) => tracing::error!(slug, "could not queue new-post notifications: {err}"),
     }
 }

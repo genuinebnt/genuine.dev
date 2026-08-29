@@ -35,6 +35,7 @@ pub async fn run() -> Result<(), BoxError> {
         state.content_repo.clone(),
         state.notifications.clone(),
     );
+    crate::infra::outbox::spawn_outbox_worker(state.pool.clone());
 
     // Ensure the uploads dir exists so `ServeDir` and the upload handler agree.
     let upload_dir = crate::config::upload_dir();

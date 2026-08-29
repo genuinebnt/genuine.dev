@@ -15,6 +15,7 @@ pub mod graph;
 pub mod links;
 pub mod mailer;
 pub mod notifications;
+pub mod outbox;
 pub mod ratelimit;
 pub mod render;
 pub mod repo;

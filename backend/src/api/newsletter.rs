@@ -12,8 +12,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::app::ports::{Mailer, SubscriberRepository};
-use crate::infra::mailer::AppMailer;
+use crate::app::ports::SubscriberRepository;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::subscribers::PgSubscriberRepository;
 
@@ -47,18 +46,14 @@ pub async fn subscribe(
     if !email.contains('@') || email.len() < 3 {
         return Err(ApiError::BadRequest("enter a valid email".to_owned()));
     }
-    let (token, already) = PgSubscriberRepository::new(pool).subscribe(&email).await?;
+    // subscribe() writes the row and the confirmation email's outbox entry in
+    // one transaction; the outbox worker delivers it. Nothing is sent from the
+    // request path any more, so a slow or refused mail server no longer blocks
+    // this response or strands the subscriber.
+    let (_token, already) = PgSubscriberRepository::new(pool).subscribe(&email).await?;
     if already {
         return Ok(Json(json!({ "message": "You're already subscribed." })));
     }
-    let link = format!("{}/newsletter/confirm/{token}", crate::config::site_url());
-    AppMailer::from_env()
-        .send(
-            &email,
-            "Confirm your subscription",
-            &format!("Confirm your subscription:\n{link}"),
-        )
-        .await?;
     Ok(Json(confirm_msg))
 }
 
