@@ -49,10 +49,8 @@
 		rewrite * /projects/cairn/index.html
 		file_server
 	}
-	handle /cv {
-		rewrite * /cv/index.html
-		file_server
-	}
+	# The CV moved to its own host; keep the old path working.
+	redir /cv https://cv.{$DOMAIN} 301
 
 	# Social preview cards. Real files, so they must be served rather than
 	# falling through to the blog redirect below.
@@ -107,6 +105,12 @@ marginal.{$DOMAIN} {
 	handle {
 		reverse_proxy marginal-web:80
 	}
+}
+
+cv.{$DOMAIN} {
+	import hardening
+	root * /srv/cv
+	file_server
 }
 
 # Not built yet — point at the project page instead of serving a dead host.
