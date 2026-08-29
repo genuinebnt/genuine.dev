@@ -29,6 +29,16 @@
 	import hardening
 	root * /srv
 
+	# Caddy sent no Cache-Control for these, so Cloudflare marked the HTML
+	# DYNAMIC and fetched every request from this box in Falkenstein rather than
+	# serving it from an edge near the reader. They are static files rebuilt by a
+	# git pull, so a short freshness window plus a long stale window gives edge
+	# speed without a deploy taking a day to show up.
+	@pages path / /index.html /projects/blog /projects/marginal /projects/cairn
+	header @pages Cache-Control "public, max-age=60, stale-while-revalidate=86400"
+	# Social cards change only when regenerated, and their names are stable.
+	header /og/* Cache-Control "public, max-age=604800"
+
 	handle / {
 		rewrite * /index.html
 		file_server
@@ -109,6 +119,7 @@ marginal.{$DOMAIN} {
 
 cv.{$DOMAIN} {
 	import hardening
+	header Cache-Control "public, max-age=60, stale-while-revalidate=86400"
 	root * /srv/cv
 	file_server
 }
