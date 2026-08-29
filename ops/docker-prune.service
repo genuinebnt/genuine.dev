@@ -1,0 +1,24 @@
+[Unit]
+Description=Reclaim Docker build cache and dangling images
+Documentation=https://github.com/genuinebnt/genuine.dev
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+
+# Cap the cache rather than emptying it. --max-used-space evicts least-recently
+# -used records until the cache fits, so the layers the next deploy actually
+# needs survive and builds stay incremental. A blanket `builder prune` would
+# force every Go service and the Vite bundle to recompile from scratch, which
+# on 2 vCPUs is the most expensive thing this box ever does.
+#
+# Left uncapped this reached 20 GB and put the disk at 75%.
+ExecStart=/usr/bin/docker builder prune --force --max-used-space 6GB
+
+# Untagged layers left behind by each rebuild. Only dangling ones — images in
+# use by a container are never touched.
+ExecStart=/usr/bin/docker image prune --force
+
+Nice=10
+IOSchedulingClass=idle

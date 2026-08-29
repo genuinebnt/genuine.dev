@@ -1,0 +1,13 @@
+[Unit]
+Description=Weekly Docker cache reclaim
+Documentation=https://github.com/genuinebnt/genuine.dev
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00
+# Run on next boot if the box was off when it was due.
+Persistent=true
+# Avoid landing exactly on the hour alongside other scheduled work.
+RandomizedDelaySec=30m
+
+[Install]
+WantedBy=timers.target
