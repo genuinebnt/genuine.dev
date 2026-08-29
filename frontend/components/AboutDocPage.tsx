@@ -68,9 +68,6 @@ export default function AboutDocPage({ doc, profile }: { doc: PostDetail; profil
               <Link href="/blog" className="about-link-pill">
                 Articles
               </Link>
-              <Link href="/projects" className="about-link-pill">
-                Projects
-              </Link>
             </div>
 
             {socialLinks.length > 0 && (

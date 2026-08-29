@@ -2,12 +2,10 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
-import { searchPosts, getProjects, getPosts, type PostItem } from "../lib/api";
-import { visibleProjects } from "../lib/features";
+import { searchPosts, getPosts, type PostItem } from "../lib/api";
 import { getToken } from "../lib/auth";
 import { docMetadata } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
-import { projectCaseStudyHref } from "../lib/projectLinks";
 import { readRecentDocs, writeReadingPrefs, readReadingPrefs, type RecentDoc } from "../lib/siteExtras";
 import { isLightTheme, resolveVariantForMode, setSessionTheme, THEME_FAMILIES } from "../lib/theme";
 import { CommandPaletteAiChat } from "./CommandPaletteAiChat";
@@ -31,7 +29,6 @@ type AiCommand = {
 };
 type PaletteItem =
   | { kind: "post"; data: PostItem }
-  | { kind: "project"; data: PostItem }
   | { kind: "recent"; data: RecentDoc }
   | TagHit
   | AiCommand
@@ -118,7 +115,7 @@ function CmdkItemRow({
   onSelect: (index: number) => void;
   onGo: (item: PaletteItem) => void;
 }) {
-  if (item.kind === "post" || item.kind === "project") {
+  if (item.kind === "post") {
     const p = item.data;
     const topic = deriveTopic(docMetadata(p));
     const tags = (p.metadata?.tags as string[] | undefined) ?? [];
@@ -215,7 +212,6 @@ export default function CommandPalette() {
   const [q, setQ] = useState("");
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [allPosts, setAllPosts] = useState<PostItem[]>([]);
-  const [projects, setProjects] = useState<PostItem[]>([]);
   const [recent, setRecent] = useState<RecentDoc[]>([]);
   const [sel, setSel] = useState(0);
   const [chatOpen, setChatOpen] = useState(false);
@@ -223,7 +219,6 @@ export default function CommandPalette() {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    getProjects().then((p) => setProjects(visibleProjects(p))).catch(() => {});
     getPosts().then(setAllPosts).catch(() => {});
   }, []);
 
@@ -283,16 +278,6 @@ export default function CommandPalette() {
     };
   }, [q]);
 
-  const filteredProjects = useMemo(() => {
-    if (!q.trim()) return [];
-    const lower = q.toLowerCase();
-    return projects.filter(
-      (p) =>
-        p.title.toLowerCase().includes(lower) ||
-        p.summary?.toLowerCase().includes(lower) ||
-        ((p.metadata?.tags as string[] | undefined) ?? []).some((t) => t.toLowerCase().includes(lower)),
-    );
-  }, [q, projects]);
 
   const filteredActions = useMemo(() => {
     const onEditor = pathname.startsWith("/admin/edit") || pathname === "/admin/new";
@@ -341,12 +326,11 @@ export default function CommandPalette() {
       buildSections([
         { label: "recent", items: filteredRecent.map((d) => ({ kind: "recent" as const, data: d })) },
         { label: "posts", items: posts.map((p) => ({ kind: "post" as const, data: p })) },
-        { label: "projects", items: filteredProjects.map((p) => ({ kind: "project" as const, data: p })) },
         { label: "tags", items: filteredTags },
         { label: "ai", items: filteredAiCommands },
         { label: "actions", items: filteredActions },
       ]),
-    [filteredRecent, posts, filteredProjects, filteredTags, filteredAiCommands, filteredActions],
+    [filteredRecent, posts, filteredTags, filteredAiCommands, filteredActions],
   );
 
   function go(item: PaletteItem) {
@@ -366,10 +350,6 @@ export default function CommandPalette() {
     setOpen(false);
     if (item.kind === "post") {
       router.push(`/blog/${item.data.slug}`);
-      return;
-    }
-    if (item.kind === "project") {
-      router.push(projectCaseStudyHref(item.data.slug));
       return;
     }
     if (item.kind === "recent") {
@@ -511,8 +491,8 @@ export default function CommandPalette() {
           <input
             ref={inputRef}
             className="cmdk-input"
-            placeholder="Search posts, projects, actions…"
-            aria-label="Search posts, projects, actions"
+            placeholder="Search posts, actions…"
+            aria-label="Search posts, actions"
             value={q}
             onChange={(e) => setQ(e.target.value)}
           />

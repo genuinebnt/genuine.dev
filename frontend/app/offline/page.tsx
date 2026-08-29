@@ -6,7 +6,6 @@ import { useEffect, useState } from "react";
 const SUGGESTIONS = [
   { icon: "⌂", title: "Home", sub: "start over from the top", href: "/" },
   { icon: "✎", title: "Articles", sub: "cached posts stay readable offline", href: "/blog" },
-  { icon: "⊞", title: "Projects", sub: "case studies and write-ups", href: "/projects" },
 ];
 
 /** Shown by the service worker when a navigation fails and nothing is cached.

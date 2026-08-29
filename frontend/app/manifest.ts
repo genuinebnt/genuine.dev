@@ -20,7 +20,6 @@ export default function manifest(): MetadataRoute.Manifest {
     ],
     shortcuts: [
       { name: "Articles", url: "/blog" },
-      { name: "Projects", url: "/projects" },
     ],
   };
 }

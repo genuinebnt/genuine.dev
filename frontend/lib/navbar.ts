@@ -18,7 +18,6 @@ export const NAVBAR_STORAGE_KEY = "navbarSettings";
 export const NAVBAR_SECTIONS = {
   blog: { label: "Articles", href: "/blog", tint: "var(--blue)" },
   series: { label: "Series", href: "/series", tint: "var(--purple)" },
-  projects: { label: "Projects", href: "/projects", tint: "var(--green)" },
   wiki: { label: "Wiki", href: "/wiki", tint: "var(--teal)" },
   graph: { label: "Graph", href: "/graph", tint: "var(--pink)" },
   discover: { label: "Discover", href: "/discover", tint: "var(--acc)" },
@@ -30,7 +29,6 @@ export type NavbarSectionId = keyof typeof NAVBAR_SECTIONS;
 export const SECTION_ORDER: NavbarSectionId[] = [
   "blog",
   "series",
-  "projects",
   "wiki",
   "graph",
   "discover",

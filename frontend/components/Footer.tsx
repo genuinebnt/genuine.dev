@@ -3,7 +3,6 @@ import Subscribe from "./Subscribe";
 
 const FOOTER_LINKS = [
   { href: "/blog", label: "Articles" },
-  { href: "/projects", label: "Projects" },
   { href: "/series", label: "Series" },
   { href: "/tags", label: "Tags" },
   { href: "/about", label: "About" },
