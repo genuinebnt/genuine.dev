@@ -26,6 +26,11 @@ Build cache is *capped*, not emptied — recently used layers survive so deploys
 stay incremental. Rebuilding all six Go services plus the Vite bundle from
 scratch is the heaviest thing this 2 vCPU box does.
 
+## Mail
+
+Sending and receiving are both off-box — see [MAIL.md](./MAIL.md). Nothing
+mail-related runs on the VPS and no firewall change is needed for it.
+
 ## Check on it
 
 ```sh
