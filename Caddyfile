@@ -49,6 +49,16 @@
 		rewrite * /projects/cairn/index.html
 		file_server
 	}
+	handle /cv {
+		rewrite * /cv/index.html
+		file_server
+	}
+
+	# Social preview cards. Real files, so they must be served rather than
+	# falling through to the blog redirect below.
+	handle /og/* {
+		file_server
+	}
 
 	# No /projects index exists; the landing page lists the systems inline.
 	redir /projects /#systems 301
