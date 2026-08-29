@@ -80,6 +80,9 @@ services:
       DOMAIN: ${DOMAIN}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Static sites (landing, marginal, cairn) from the sibling `landing`
+      # checkout: git@github.com:genuinebnt/landing.git cloned next to this repo.
+      - ${LANDING_SITES:-../landing/sites}:/srv:ro
       - caddy_data:/data
       - caddy_config:/config
     depends_on:

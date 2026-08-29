@@ -1,4 +1,16 @@
-{$DOMAIN} {
+# Gateway for genuinebasil.dev.
+#
+#   genuinebasil.dev           landing page   (static, from the `landing` repo)
+#   www.genuinebasil.dev       -> apex
+#   blog.genuinebasil.dev      this Next.js app + Rust API
+#   marginal.genuinebasil.dev  project page   (static)
+#   cairn.genuinebasil.dev     project page   (static)
+#
+# Static roots come from a read-only bind mount of genuinebnt/landing at /srv;
+# see the caddy service in docker-compose.prod.yml. Caddy reads them per
+# request, so publishing a page change is `git pull` in that repo — no reload.
+
+(hardening) {
 	encode gzip zstd
 	header {
 		Strict-Transport-Security "max-age=31536000; includeSubDomains"
@@ -7,6 +19,27 @@
 		Referrer-Policy strict-origin-when-cross-origin
 		-Server
 	}
+}
+
+{$DOMAIN} {
+	import hardening
+
+	root * /srv/landing
+	file_server
+
+	# The blog lived at the apex until the landing page took it. Keep old
+	# post URLs, feeds and shared links working instead of 404ing them.
+	@moved not path / /index.html /favicon.ico /robots.txt /assets/*
+	redir @moved https://blog.{$DOMAIN}{uri} 301
+}
+
+www.{$DOMAIN} {
+	import hardening
+	redir https://{$DOMAIN}{uri} 301
+}
+
+blog.{$DOMAIN} {
+	import hardening
 
 	# Backend-served routes: JSON API, uploaded images, feeds, newsletter links, health.
 	@backend path /api/* /uploads/* /feed.xml /feed.json /sitemap.xml /newsletter/* /healthz
@@ -14,4 +47,16 @@
 
 	# Everything else → Next.js frontend.
 	reverse_proxy frontend:3000
+}
+
+marginal.{$DOMAIN} {
+	import hardening
+	root * /srv/marginal
+	file_server
+}
+
+cairn.{$DOMAIN} {
+	import hardening
+	root * /srv/cairn
+	file_server
 }
