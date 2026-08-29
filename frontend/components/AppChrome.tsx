@@ -34,11 +34,9 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const isAdminSettings = path.startsWith("/admin/settings");
 
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
-  // Portfolio sub-routes (/projects/notiq, /projects/genuine-dev) keep the normal shell.
   const isPanelPage =
     path === "/blog" ||
     path.startsWith("/blog/") ||
-    path === "/projects" ||
     path === "/series" ||
     // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
     // which is the same two-column shape as a blog post — they were the one
@@ -47,9 +45,6 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
     // /projects and /series, so in the padded shell it took the page gutter *and*
     // the list gutter and sat visibly further in than its siblings.
     path.startsWith("/wiki") ||
-    path === "/about" ||
-    path === "/now" ||
-    path === "/uses" ||
     // Discover is a three-pane page: its columns only align to each other if
     // the shell gives them one fixed height to divide up. Graph is a canvas —
     // every pixel the shell doesn't spend on chrome is more room to lay out in.

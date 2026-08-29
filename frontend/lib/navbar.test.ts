@@ -32,13 +32,8 @@ describe("section activation", () => {
     expect(isSectionActive("blog", "/series/rust")).toBe(false);
   });
 
-  it("lights up About for its aliased standalone pages", () => {
-    expect(isSectionActive("about", "/now")).toBe(true);
-    expect(isSectionActive("about", "/uses")).toBe(true);
-  });
-
-  it("does not treat an alias as a prefix", () => {
-    expect(isSectionActive("about", "/nowhere")).toBe(false);
+  it("does not light up a section for an unrelated path", () => {
+    expect(isSectionActive("series", "/blog")).toBe(false);
   });
 });
 
@@ -46,10 +41,10 @@ describe("visibleSections", () => {
   it("drops disabled sections and honours the configured order", () => {
     const settings = defaultNavbarSettings();
     settings.sections.wiki.enabled = false;
-    settings.sections.about.order = -1;
+    settings.sections.discover.order = -1;
 
     const labels = visibleSections(settings).map((s) => s.label);
-    expect(labels[0]).toBe("About");
+    expect(labels[0]).toBe("Discover");
     expect(labels).not.toContain("Wiki");
   });
 

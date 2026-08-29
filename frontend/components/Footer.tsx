@@ -5,7 +5,6 @@ const FOOTER_LINKS = [
   { href: "/blog", label: "Articles" },
   { href: "/series", label: "Series" },
   { href: "/tags", label: "Tags" },
-  { href: "/about", label: "About" },
 ];
 
 export default function Footer() {

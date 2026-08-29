@@ -21,7 +21,6 @@ export const NAVBAR_SECTIONS = {
   wiki: { label: "Wiki", href: "/wiki", tint: "var(--teal)" },
   graph: { label: "Graph", href: "/graph", tint: "var(--pink)" },
   discover: { label: "Discover", href: "/discover", tint: "var(--acc)" },
-  about: { label: "About", href: "/about", tint: "var(--warn)" },
 } as const;
 
 export type NavbarSectionId = keyof typeof NAVBAR_SECTIONS;
@@ -32,13 +31,10 @@ export const SECTION_ORDER: NavbarSectionId[] = [
   "wiki",
   "graph",
   "discover",
-  "about",
 ];
 
 /** Extra paths that light up a section beyond its own `href` prefix. */
-const SECTION_ALIASES: Partial<Record<NavbarSectionId, readonly string[]>> = {
-  about: ["/now", "/uses"],
-};
+const SECTION_ALIASES: Partial<Record<NavbarSectionId, readonly string[]>> = {};
 
 export type NavbarSectionConfig = {
   enabled: boolean;
