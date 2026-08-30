@@ -68,6 +68,13 @@
 		file_server
 	}
 
+	# The fluid simulation, loaded by every page including the one on cv.
+	handle /fluid.js {
+		header Cache-Control "public, max-age=3600"
+		header Access-Control-Allow-Origin "https://cv.{$DOMAIN}"
+		file_server
+	}
+
 	# No /projects index exists; the landing page lists the systems inline.
 	redir /projects /#systems 301
 
