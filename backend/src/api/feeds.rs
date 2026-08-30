@@ -163,23 +163,16 @@ pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl Into
             tracing::error!("could not load posts for sitemap, omitting: {err}");
             Vec::new()
         });
-    let projects = content_repo
-        .list_published_by_kind("project")
-        .await
-        .unwrap_or_else(|err| {
-            tracing::error!("could not load projects for sitemap, omitting: {err}");
-            Vec::new()
-        });
     let base = site_url();
-    let mut urls = format!(
-        "<url><loc>{base}/</loc></url><url><loc>{base}/projects</loc></url>\
-         <url><loc>{base}/about</loc></url>"
-    );
+    // The public index routes, which is all of them that are not behind /admin.
+    // Anything listed here has to actually resolve — a sitemap that advertises
+    // a 404 is worse than one that omits the page.
+    let mut urls = String::new();
+    for path in ["/", "/blog", "/series", "/tags", "/wiki"] {
+        urls.push_str(&format!("<url><loc>{base}{path}</loc></url>"));
+    }
     for p in posts {
         urls.push_str(&format!("<url><loc>{base}/blog/{}</loc></url>", p.slug));
-    }
-    for p in projects {
-        urls.push_str(&format!("<url><loc>{base}/projects/{}</loc></url>", p.slug));
     }
     let body = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\
