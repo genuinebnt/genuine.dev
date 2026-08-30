@@ -78,10 +78,22 @@
 	# No /projects index exists; the landing page lists the systems inline.
 	redir /projects /#systems 301
 
-	# The blog lived at the apex until the landing page took it, so anything
-	# left is an old post URL, feed or shared link. Send it on rather than 404.
+	# The blog lived at the apex until the landing page took it, so its own
+	# paths still redirect there rather than 404ing an old link. This is the
+	# blog's actual route list — a blanket redirect sent genuinely unknown
+	# paths to the blog too, where they 404'd on someone else's page.
+	@blogpaths path /blog /blog/* /series /series/* /tags /tags/* /wiki /wiki/* \
+	                /discover /discover/* /graph /posts /posts/* /admin /admin/* \
+	                /newsletter/* /feed.xml /feed.json /sitemap.xml /uploads/* /api/*
+	redir @blogpaths https://blog.{$DOMAIN}{uri} 301
+
 	handle {
-		redir https://blog.{$DOMAIN}{uri} 301
+		error 404
+	}
+
+	handle_errors {
+		rewrite * /404.html
+		file_server
 	}
 }
 
@@ -129,6 +141,14 @@ cv.{$DOMAIN} {
 	header Cache-Control "public, max-age=60, stale-while-revalidate=86400"
 	root * /srv/cv
 	file_server
+
+	# The page lives at /srv/cv; the 404 is one level up with the rest of the
+	# site, so it is served from there rather than duplicated.
+	handle_errors {
+		root * /srv
+		rewrite * /404.html
+		file_server
+	}
 }
 
 # Not built yet — point at the project page instead of serving a dead host.
