@@ -94,6 +94,10 @@
 	}
 
 	handle_errors {
+		# A 404 must never be cacheable. Cloudflare caches .js by extension, so
+		# one transient miss on an asset URL got stored as a HIT and kept being
+		# served long after the file was in place.
+		header Cache-Control "no-store"
 		rewrite * /404.html
 		file_server
 	}
