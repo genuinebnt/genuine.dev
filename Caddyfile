@@ -7,7 +7,8 @@
 #                                       designed project pages
 #   www.genuinebasil.dev             -> apex
 #   blog.genuinebasil.dev               the Next.js blog + Rust API (this repo)
-#   marginal.genuinebasil.dev           the Marginal SPA + its Go services
+#   marginal.genuinebasil.dev        -> the project page (the app was shut down 2026-09-28)
+#   anneal.genuinebasil.dev             anneal, the Rust interview-prep app (genuinebnt/learn-rust)
 #   cairn.genuinebasil.dev           -> the project page, until the app exists
 #
 # Apex pages come from a read-only bind mount of genuinebnt/landing at /srv,
@@ -119,27 +120,18 @@ blog.{$DOMAIN} {
 	reverse_proxy frontend:3000
 }
 
-# Marginal's SPA shares an origin with its APIs, and its client routes collide
-# with them exactly — the SPA has /discover/:id and /notifications, so does the
-# backend. Each API therefore gets a prefix the SPA never uses, stripped by
-# handle_path before it reaches the service. web/.env.production in the marginal
-# repo builds the SPA against these three prefixes; they must agree.
+# Shut down 2026-09-28; point old links at the project page. 302 in case it comes back.
 marginal.{$DOMAIN} {
 	import hardening
+	redir https://{$DOMAIN}/projects/marginal 302
+}
 
-	handle_path /api/* {
-		reverse_proxy marginal-api-gateway:8000
-	}
-	handle_path /ws/* {
-		# Caddy proxies the WebSocket upgrade natively; no extra config.
-		reverse_proxy marginal-collaboration-service:8002
-	}
-	handle_path /notify/* {
-		reverse_proxy marginal-notification-service:8007
-	}
-	handle {
-		reverse_proxy marginal-web:80
-	}
+# anneal runs as its own compose stack (deploy/compose.prod.yml in genuinebnt/learn-rust) with its app
+# container on the edge network. One service serves the SPA and the API, including the rust-analyzer
+# WebSocket at /api/lsp, which Caddy proxies natively.
+anneal.{$DOMAIN} {
+	import hardening
+	reverse_proxy anneal-app:8787
 }
 
 cv.{$DOMAIN} {
