@@ -1,3 +1,4 @@
+import { CARD_QUOTE_MAX, type SocialSettings } from "../socialCard";
 import { authed } from "./client";
 
 // ── Review links (/api/admin/docs/{slug}/review-links, /api/admin/review-links/…) ──
@@ -224,4 +225,18 @@ function statusWord(broken: HealthReport["broken_links"]): string {
 /** "1.47.1" → "1.47"; "0.12.4" → "0.12". */
 export function releaseLine(version: string): string {
   return version.split(".").slice(0, 2).join(".");
+}
+
+// ── Social card (PUT /api/admin/docs/{slug}/social) ──────────────────────────
+
+export const saveSocialCard = async (slug: string, card: SocialSettings): Promise<SocialSettings> =>
+  (await authed(`/api/admin/docs/${slug}/social`, { method: "PUT", body: JSON.stringify(card) })).json();
+
+/** The first blockquote line of a post's Markdown, offered as the Quote layout's line. */
+export function firstQuote(markdown: string): string | null {
+  const line = markdown
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l.startsWith(">") && l.replace(/^>+\s*/, "").length > 0);
+  return line ? line.replace(/^>+\s*/, "").slice(0, CARD_QUOTE_MAX) : null;
 }

@@ -6,6 +6,18 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Author tools, social card
+
+- **Share images** for posts (`app/social/[slug]`, `components/social/SocialCardArt.tsx`, `lib/socialCard.ts`):
+  1200×630 PNG in Title, Diagram (title beside the cover) or Quote layout, with an optional title override.
+  The post page's `og:image`/`twitter:image` use it unless the post has its own SEO image; the URL carries a
+  hash of what the card draws, so it is cached for good. ADR-062.
+- **Social card on Author tools** (`components/admin/tools/SocialCardPanel.tsx`): the same drawing scaled as
+  a preview, layout, title override, quote (offered from the post's first blockquote), and whether the title
+  reads whole on X and LinkedIn. Saved through `PUT /api/admin/docs/{slug}/social` (`domain::SocialCard`).
+- Author tools' document picker moved above the cards ("Working on"), shared by review links and the card.
+- Fonts for the image: Inter (Regular, Display ExtraBold) and JetBrains Mono Medium in `frontend/assets/og`,
+  with their OFL licences.
 ## 2026-11-01 — Discover: "Others asked"
 
 - **"Others asked"** in Discover's right panel (Discover board): the questions other readers asked whose top

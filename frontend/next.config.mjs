@@ -1,6 +1,9 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // The share-image route reads its fonts from disk; standalone output only carries
+  // files it can trace, so name them.
+  outputFileTracingIncludes: { "/social/[slug]": ["./assets/og/*.ttf"] },
   // `forbidden()` renders `app/forbidden.tsx` with a real 403, for drafts that are not public.
   experimental: { authInterrupts: true },
   // Types are checked once, by the native TypeScript 7 compiler (`npm run typecheck`,

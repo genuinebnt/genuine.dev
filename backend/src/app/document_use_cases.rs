@@ -10,7 +10,9 @@ use render::{LinkTarget, LinkTargets, Renderer};
 use crate::app::ports::{
     ContentRepository, DocumentIndexRepository, RevisionRepository, RevisionSnapshot,
 };
-use crate::domain::{Document, Kind, Lifecycle, SeriesPlacement, Slug, Status, public_path};
+use crate::domain::{
+    Document, Kind, Lifecycle, SeriesPlacement, Slug, SocialCard, Status, public_path,
+};
 use crate::error::AppError;
 
 /// Fields the web edge collects from the save form. Kept separate from
@@ -365,6 +367,41 @@ impl<'a, C: ContentRepository> ChangeLifecycle<'a, C> {
         self.content_repo.upsert(&doc).await?;
         let went_live = doc.lifecycle.went_live_from(Some(before));
         Ok(Some(SavedDocument { doc, went_live }))
+    }
+}
+
+/// Sets a post's social card (`metadata.social`), leaving the rest of it as it is.
+pub struct SetSocialCard<'a, C> {
+    content_repo: &'a C,
+}
+
+impl<'a, C: ContentRepository> SetSocialCard<'a, C> {
+    pub fn new(content_repo: &'a C) -> Self {
+        Self { content_repo }
+    }
+
+    /// `None` when no document has this slug.
+    pub async fn execute(
+        &self,
+        slug: &Slug,
+        card: SocialCard,
+        now: time::OffsetDateTime,
+    ) -> Result<Option<SocialCard>, AppError> {
+        let card = card.normalized()?;
+        let Some(mut doc) = self.content_repo.get_by_slug(slug).await? else {
+            return Ok(None);
+        };
+        let value = serde_json::to_value(&card)
+            .map_err(|err| AppError::Validation(format!("social card: {err}")))?;
+        match doc.metadata.as_object_mut() {
+            Some(fields) => {
+                fields.insert(SocialCard::METADATA_KEY.to_owned(), value);
+            }
+            None => doc.metadata = serde_json::json!({ SocialCard::METADATA_KEY: value }),
+        }
+        doc.updated_at = now;
+        self.content_repo.upsert(&doc).await?;
+        Ok(Some(card))
     }
 }
 

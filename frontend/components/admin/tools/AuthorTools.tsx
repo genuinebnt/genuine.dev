@@ -8,12 +8,14 @@ import type { AdminItem } from "../../../lib/admin/types";
 import { getToken } from "../../../lib/auth";
 import ContentHealthCard from "./ContentHealthCard";
 import ReviewLinksCard from "./ReviewLinksCard";
+import SocialCardPanel from "./SocialCardPanel";
 import WritingGoalsCard from "./WritingGoalsCard";
 
 /**
  * Author tools (docs/redesign AuthorTools): the owner's cards for getting a draft out
- * of the door. Cards about one document work on the one picked here, which `?doc=`
- * preselects so a review-comment notification lands on its draft.
+ * of the door. Cards about one document (review links, social card) work on the one
+ * picked above them, which `?doc=` preselects so a review-comment notification lands
+ * on its draft.
  */
 export default function AuthorTools() {
   const router = useRouter();
@@ -35,6 +37,8 @@ export default function AuthorTools() {
       () => router.push("/admin/login"),
     );
   }, [router]);
+
+  const picked = docs?.find((d) => d.slug === slug) ?? null;
 
   const pick = (next: string) => {
     setSlug(next);
@@ -60,10 +64,28 @@ export default function AuthorTools() {
           </Link>
         </div>
 
+        <div className="at-pick k-fld">
+          <label htmlFor="at-doc">Working on</label>
+          <select
+            id="at-doc"
+            className="k-select"
+            value={slug ?? ""}
+            disabled={!docs || docs.length === 0}
+            onChange={(e) => pick(e.target.value)}
+          >
+            {(docs ?? []).map((d) => (
+              <option key={d.slug} value={d.slug}>
+                {d.title || d.slug} · {d.kind} · {d.status}
+              </option>
+            ))}
+          </select>
+        </div>
+
         <div className="at">
-          <ReviewLinksCard docs={docs} slug={slug} onPick={pick} />
+          <ReviewLinksCard slug={slug} />
           <ContentHealthCard />
           <WritingGoalsCard />
+          <SocialCardPanel item={picked} />
         </div>
       </div>
     </div>

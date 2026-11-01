@@ -17,7 +17,6 @@ import {
   type ReviewLink,
 } from "../../../lib/admin/authorTools";
 import { failureReason } from "../../../lib/admin/client";
-import type { AdminItem } from "../../../lib/admin/types";
 import { timeAgo } from "../../../lib/admin/notifications";
 import { avatarColor, initials } from "../../../lib/avatar";
 
@@ -28,15 +27,7 @@ const EXPIRY_LABEL: Record<ReviewExpiry, string> = { "1d": "1 d", "7d": "7 d", "
  * read (and, if allowed, comment on) without an account. The owner answers and
  * resolves their comments here.
  */
-export default function ReviewLinksCard({
-  docs,
-  slug,
-  onPick,
-}: {
-  docs: AdminItem[] | null;
-  slug: string | null;
-  onPick: (slug: string) => void;
-}) {
+export default function ReviewLinksCard({ slug }: { slug: string | null }) {
   const [links, setLinks] = useState<ReviewLink[] | null>(null);
   const [comments, setComments] = useState<ReviewComment[]>([]);
   const [expires, setExpires] = useState<ReviewExpiry>("7d");
@@ -108,23 +99,6 @@ export default function ReviewLinksCard({
       <h3>Send a draft, collect comments, no accounts.</h3>
 
       <div className="k-pn">
-        <div className="k-fld">
-          <label htmlFor="at-doc">Draft</label>
-          <select
-            id="at-doc"
-            className="k-select"
-            value={slug ?? ""}
-            disabled={!docs || docs.length === 0}
-            onChange={(e) => onPick(e.target.value)}
-          >
-            {(docs ?? []).map((d) => (
-              <option key={d.slug} value={d.slug}>
-                {d.title || d.slug}
-                {d.status === "published" ? " · published" : ` · ${d.status}`}
-              </option>
-            ))}
-          </select>
-        </div>
         <div className="k-fld">
           <span className="k-fld-l">Link</span>
           <div className="k-inpw" style={{ "--pr": link ? "148px" : "96px" } as CSSProperties}>
