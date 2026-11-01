@@ -302,6 +302,19 @@ Decisions:
 - **Empty states:** Search's is built. Each of the others is built by the thread that owns its page, from the Empty board. The first-run checklist (Library, phase 4), the home with no posts
   (Home), analytics before traffic (Analytics), the graph under three pages (Graph) and a series with no
   parts (Series) come with those pages. "Suggest it as a topic" has no backend and isn't shown.
+- **Discover, "Others asked":** not shown. It needs the questions people ask to be stored, which is a new
+  table; it waits for the owner's go-ahead on that migration.
+- **Discover, map:** blobs are the topics' patches (centre and spread of each topic's pages). The board's
+  Topics / Clusters toggle is left out: the topics are the only grouping the data has, and a clustering
+  layer would name groups nobody wrote. The control bar keeps "Hide read" and shows the page count and model.
+- **Discover, reading path:** each step shows its reading time and whether the author or the rank ordered
+  it, instead of the board's bare numbers. "Save as reading list" waits for saved lists (the Saved tab).
+- **Discover, surprise:** the bridge joins pages with the reason for each hop ("links to", "shares tags
+  with", "reads like"); the board's in-between words were concepts, which the corpus doesn't record.
+- **Discover, passages:** "¶ n" is the passage's position in the page (chunk number), and "jump to
+  passage" is a URL text fragment, so it lands on the passage where the browser supports it.
+- **Discover, phones:** the rail, tiles and right panel are hidden; Surprise me is left off, as on the
+  phone board.
 
 ## 5. Backend work
 
