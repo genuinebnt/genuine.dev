@@ -1,257 +1,7 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// ── /discover — semantic neighbours, with the search's own numbers ──────────────
-// Three panes sharing one height, so every column ends on the same line. The
-// page itself doesn't scroll (it's a `panel-fullbleed` route); each column
-// scrolls its own overflow instead.
-.disc-page {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  padding: 20px var(--gutter) 0;
-}
-.disc-split {
-  flex: 1 1 auto;
-  // Without this the grid keeps its content height and the columns spill past
-  // the shell instead of dividing it (CLAUDE.md's flex-child rule).
-  min-height: 0;
-  padding-bottom: 20px;
-  display: grid;
-  // 380px matches the mockup's `.doc-panel`; narrower turns every card title
-  // into two lines.
-  grid-template-columns: minmax(0, 380px) minmax(0, 1fr) minmax(0, 340px);
-  // The only gutter value — columns must not add padding of their own, or the
-  // two gutters stop matching.
-  gap: 24px;
-  // Stretch, not start: every column is exactly the row's height, which is
-  // what makes all three finish on the same line.
-  align-items: stretch;
-}
-// Below this the columns stack, and stacked content is taller than one
-// viewport — so the full-height shell has to give up its fixed height and let
-// the page scroll normally. Without this the overflow it clips is unreachable.
-@media (max-width: 1180px) {
-  .disc-shell {
-    height: auto;
-    max-height: none;
-    overflow: visible;
-  }
-  .disc-shell > .panel-stage { height: auto; }
-  .disc-page { min-height: 0; padding-bottom: 40px; }
-  .disc-split {
-    min-height: 0;
-    align-items: start;
-  }
-  // Results and numbers are short enough to read in page flow; the rail is the
-  // whole corpus, so it stays bounded.
-  .disc-results,
-  .disc-internals-body {
-    overflow: visible;
-    mask-image: none;
-  }
-  .disc-internals { overflow: visible; }
-  .disc-rail { max-height: 460px; }
-}
-
-// The internals panel is the first thing to fold away: the results are the
-// product, the numbers behind them are the commentary.
-@media (max-width: 1180px) {
-  .disc-split { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
-  // Folded below both columns, the internals panel is read top-to-bottom with
-  // the page, so it takes its natural height rather than a viewport slice.
-  .disc-internals {
-    grid-column: 1 / -1;
-    position: static;
-    height: auto;
-    overflow: visible;
-    mask-image: none;
-  }
-}
-@media (max-width: 780px) {
-  .disc-split { grid-template-columns: minmax(0, 1fr); }
-  // Stacked, the rail sits above the results, so pinning it to the viewport
-  // would push the results themselves off-screen.
-  .disc-rail,
-  .disc-internals {
-    position: static;
-    height: auto;
-    max-height: 420px;
-  }
-}
-
-// The centre column scrolls its own results, so it ends where its neighbours
-// do rather than setting the page height for everyone.
-.disc-results {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  min-width: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  @include ui-scrollbar-hidden;
-  mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 22px), transparent 100%);
-  padding-bottom: 20px;
-}
-
-.disc-source { margin-bottom: 16px; flex: none; }
-.disc-source-summary { font-size: 13px; color: var(--mut); line-height: 1.6; margin: 8px 0 0; }
-.disc-source-open {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 12.5px;
-  color: var(--acc);
-  text-decoration: none;
-
-  &:hover { text-decoration: underline; }
-}
-
-// Source rail — the whole corpus, always visible. A flat panel with a rule
-// down its edge rather than a card: it's a region of the page, not an object
-// sitting on it, and card chrome around a list of cards reads as noise.
-// A viewport-height panel that scrolls inside itself, like the mockup's
-// `.doc-panel`. Bounded so a 47-card list can't set the height of a page whose
-// other columns end after 800px, and faded at the cut so a half-visible card
-// reads as "there's more" rather than as a clipped one.
-.disc-rail {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  min-height: 0;
-}
-.disc-rail-head {
-  flex: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding-top: 4px;
-  padding-bottom: 10px;
-}
-// This label had no rule of its own, so it sat on the input's top edge with
-// only its line-height between them.
-.disc-rail-h {
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.disc-rail-list {
-  flex: 1 1 auto;
-  // A flex child needs this to shrink to its container instead of its content
-  // (CLAUDE.md) — without it the list keeps its full height and the max-height
-  // above does nothing.
-  min-height: 0;
-  overflow-y: auto;
-  // Without this, running off the end of the rail scrolls the page behind it.
-  overscroll-behavior: contain;
-  @include ui-scrollbar-hidden;
-  // The affordance that replaces the hidden scrollbar.
-  mask-image: linear-gradient(
-    to bottom,
-    transparent 0,
-    #000 14px,
-    #000 calc(100% - 22px),
-    transparent 100%
-  );
-  // Both ends need clearance from the fade above, not just the bottom: without
-  // the top pad the first group's header ("ARTICLES · 29") starts inside the
-  // 14px transparent band and reads as half-hidden under the filter box.
-  padding-top: 14px;
-  padding-bottom: 18px;
-}
-
-.disc-rail-input {
-  padding: 7px 10px;
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  outline: none;
-  background: var(--panel);
-  color: var(--fg);
-  font-family: var(--sans);
-  font-size: 12.5px;
-
-  &:focus { border-color: var(--acc-border); }
-  &::placeholder { color: var(--dim); }
-}
-
-.disc-rail-group + .disc-rail-group { margin-top: 14px; }
-.disc-rail-group-h {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 0 6px;
-  font-family: var(--mono);
-  font-size: 9.5px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-}
-.disc-rail-count { margin-left: auto; }
-
-// The mockup's result-card anatomy, applied to the thing you pick *from*:
-// title + value, a rule in the page's topic colour, the summary as the
-// why-line, then the topic tag. Lifts on hover like the mockup's does.
-.disc-rail-row {
-  display: block;
-  width: 100%;
-  margin-bottom: 10px;
-  padding: 14px 15px;
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) ease,
-    background var(--dur-2) ease;
-
-  &:hover { transform: translateY(-2px); border-color: var(--line); }
-  &.is-active { border-color: var(--acc-border); background: var(--acc-bg); }
-  &.is-active .disc-rail-title { color: var(--acc); }
-
-  // A card that lifts on every hover is motion sickness on a long list.
-  @media (prefers-reduced-motion: reduce) {
-    transition: border-color var(--dur-2) ease;
-    &:hover { transform: none; }
-  }
-}
-.disc-rail-top { display: flex; align-items: baseline; gap: 10px; }
-.disc-rail-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; line-height: 1.35; }
-.disc-rail-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); flex: none; }
-.disc-rail-bar {
-  display: block;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--raise);
-  margin: 10px 0 11px;
-  overflow: hidden;
-}
-// Full width, not a score: the picker ranks nothing, and a part-filled bar
-// would imply a measurement that doesn't exist.
-.disc-rail-fill { display: block; height: 100%; width: 100%; border-radius: 2px; }
-.disc-rail-why {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 12px;
-  color: var(--dim);
-  line-height: 1.55;
-  // Two lines whether or not the summary fills them, so a short summary
-  // doesn't make its card a different height from its neighbours.
-  min-height: calc(12px * 1.55 * 2);
-}
-.disc-rail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.disc-rail-topic { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; }
-.disc-rail-kind { font-family: var(--mono); font-size: 11px; color: var(--dim); }
-.disc-rail-empty { padding: 8px 0; font-size: 12px; }
-
-.disc-source-title { font-size: 20px; line-height: 1.25; margin: 4px 0 0; }
-.disc-source-title a { color: inherit; text-decoration: none; }
-.disc-source-title a:hover { color: var(--acc); }
-
+// The Post page's way into Discover.
 .doc-discover-cta { margin-top: 28px; }
 .doc-discover-link {
   display: inline-block;
@@ -266,223 +16,6 @@
   &:hover { border-color: var(--acc); }
 }
 
-.disc-controls {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-  flex: none;
-  margin-bottom: 14px;
-}
-.disc-controls-label,
-.disc-controls-note { font-size: 11.5px; color: var(--dim); }
-.disc-controls-note { margin-left: 6px; }
-.disc-k {
-  min-width: 30px;
-  padding: 3px 8px;
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  font-family: var(--mono);
-  font-size: 12px;
-  text-align: center;
-  text-decoration: none;
-  color: var(--mut);
-
-  &:hover { border-color: var(--line); color: var(--fg); }
-  &.is-active { border-color: var(--acc-border); background: var(--acc-bg); color: var(--acc); }
-}
-
-.disc-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0 0 24px; padding: 0; }
-.disc-card {
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  background: var(--panel);
-  transition: border-color 0.15s ease, background 0.15s ease;
-
-  &:hover { border-color: var(--line); background: var(--raise); }
-}
-.disc-card-link { display: block; padding: 12px 14px; text-decoration: none; color: inherit; }
-.disc-card-top { display: flex; align-items: baseline; gap: 10px; }
-.disc-card-title { flex: 1; font-size: 14px; font-weight: 500; line-height: 1.35; }
-.disc-card-bar {
-  display: block;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--raise);
-  margin: 9px 0;
-  overflow: hidden;
-}
-.disc-card-fill { display: block; height: 100%; border-radius: 2px; }
-.disc-card-why {
-  font-size: 12px;
-  color: var(--mut);
-  line-height: 1.55;
-  margin: 0 0 8px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.disc-card-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
-.disc-card-tag { font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
-.disc-card-shared { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
-
-// The panel keeps its own chrome — border, radius, background — and its
-// *contents* scroll inside it. Scrolling the bordered element itself clipped
-// its own bottom edge, so the card stopped looking like a card.
-.disc-internals {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  background: var(--panel);
-  // Clips the scrolling body to the rounded corners.
-  overflow: hidden;
-}
-.disc-internals-body {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  @include ui-scrollbar-hidden;
-  padding: 16px 18px 18px;
-}
-.disc-internals-h { font-size: 15px; margin: 0 0 4px; }
-.disc-internals-h3 {
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-  margin: 18px 0 8px;
-}
-.disc-internals-sub { font-size: 12px; color: var(--mut); line-height: 1.55; margin: 0 0 12px; }
-
-.disc-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
-.disc-pill {
-  padding: 3px 9px;
-  border: 1px solid var(--line2);
-  border-radius: 999px;
-  font-family: var(--mono);
-  font-size: 11px;
-  color: var(--mut);
-
-  b { color: var(--fg); }
-  &.is-good { border-color: var(--grn); color: var(--grn); b { color: var(--grn); } }
-  &.is-warn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn); b { color: var(--warn); } }
-}
-
-.disc-bars { display: flex; flex-direction: column; gap: 6px; }
-.disc-bar-row { display: flex; align-items: center; gap: 9px; font-size: 11.5px; }
-.disc-bar-label { width: 84px; color: var(--dim); }
-.disc-bar-track { flex: 1; height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; }
-.disc-bar-fill { display: block; height: 100%; border-radius: 3px; min-width: 2px; }
-.disc-bar-fill.is-fast { background: var(--grn); }
-.disc-bar-fill.is-slow { background: var(--line); }
-.disc-bar-value { width: 62px; text-align: right; font-family: var(--mono); color: var(--mut); }
-
-.disc-facts {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1px;
-  margin: 14px 0 4px;
-  background: var(--line2);
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  overflow: hidden;
-
-  > div { background: var(--panel); padding: 8px 10px; }
-  dt { font-size: 10.5px; color: var(--dim); margin-bottom: 2px; }
-  dd { margin: 0; font-family: var(--mono); font-size: 12.5px; color: var(--fg); }
-}
-
-.disc-ranking { list-style: none; margin: 0; padding: 0; }
-.disc-rank-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 4px 0;
-  border-bottom: 1px solid var(--line2);
-  font-size: 12px;
-
-  &:last-child { border-bottom: 0; }
-  // Past the requested k — shown so the cut-off is visible rather than implied.
-  &.is-beyond { opacity: 0.5; }
-  &.is-missed .disc-rank-title { color: var(--warn); }
-}
-.disc-rank-n { font-family: var(--mono); font-size: 10.5px; color: var(--dim); width: 14px; flex: none; }
-.disc-rank-title {
-  flex: 1;
-  min-width: 0;
-  color: var(--mut);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.disc-rank-flag {
-  font-family: var(--mono);
-  font-size: 9.5px;
-  padding: 0 5px;
-  border-radius: 3px;
-  background: var(--warn-bg);
-  color: var(--warn);
-  flex: none;
-}
-
-.disc-note { font-size: 11.5px; color: var(--dim); line-height: 1.6; margin: 10px 0 0; }
-.disc-model { border-top: 1px solid var(--line2); padding-top: 10px; margin-top: 16px; }
-.disc-mono { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
-
-// One tick per page, positioned by exact distance — the distribution the
-// top-k was drawn from, so a "92% match" can be read against its neighbours
-// instead of taken on faith.
-.disc-strip {
-  position: relative;
-  height: 34px;
-  border-radius: var(--radius);
-  background: var(--raise);
-  border: 1px solid var(--line2);
-}
-.disc-tick {
-  position: absolute;
-  top: 8px;
-  width: 2px;
-  height: 18px;
-  margin-left: -1px;
-  border-radius: 1px;
-  background: var(--line);
-
-  &.is-returned { background: var(--grn); top: 4px; height: 26px; width: 3px; }
-  &.is-missed { background: var(--warn); top: 4px; height: 26px; width: 3px; }
-}
-.disc-strip-axis {
-  display: flex;
-  justify-content: space-between;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--dim);
-  margin-top: 5px;
-}
-.disc-strip-key {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
-  font-size: 10.5px;
-  color: var(--dim);
-  margin-top: 8px;
-}
-.disc-key-dot {
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  border-radius: 2px;
-  background: var(--line);
-  margin-right: 5px;
-
-  &.is-returned { background: var(--grn); }
-  &.is-missed { background: var(--warn); }
-}
 // ── [[wikilinks]] in prose, and the backlinks they produce ──────────────────────
 .prose .wikilink {
   border-bottom: 1px solid var(--acc-border);
@@ -605,98 +138,153 @@
 .pt-title-link { text-decoration: none; color: inherit; }
 .pt-title-link:hover { text-decoration: underline; }
 
-// ── reading path (Discover's second mode) ────────────────────────────────────
-// A segmented pair rather than two links: the two modes are one choice, and the
-// unselected half has to read as clickable rather than as disabled text.
-.disc-modes {
-  display: inline-flex;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid var(--line2);
-  border-radius: 100px;
-  background: var(--raise);
-  margin-bottom: 14px;
+// ── /discover (board: Discover) ─────────────────────────────────────────────
+// The page frame, rail, panels and bar are the shared kit (`_reading-kit.scss`,
+// `_kit.scss`); these are the board's own pieces, prefixed `dsc-` because its
+// names (.hit, .map, .pt, .ring, .sim) are too short to be safe globally.
+.dsc {
+  // Topic keys are stored lowercase; the board shows them as names.
+  .dsc-topic { text-transform: capitalize; }
 }
-.disc-mode {
-  font-family: var(--mono);
-  font-size: 11px;
-  padding: 5px 13px;
-  border-radius: 100px;
-  color: var(--mut);
-  text-decoration: none;
-  transition: color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
+.dsc-qbox {
+  display: flex; align-items: center; gap: 12px; height: 58px; padding: 0 10px 0 18px; border: 1px solid var(--line);
+  border-radius: 16px; background: var(--panel); box-shadow: 0 0 0 4px var(--fnc-bg);
+  > svg { width: 18px; height: 18px; color: var(--fnc); flex: none; }
+  .dsc-q {
+    flex: 1; min-width: 0; height: 54px; padding: 0; border: 0; background: transparent; box-shadow: none; outline: 0;
+    font: 400 16px var(--sans); color: var(--fg);
+    &::placeholder { color: var(--dim); }
+  }
+  .dsc-find { background: var(--fnc); border-color: var(--fnc); }
+  &:focus-within { border-color: color-mix(in oklab, var(--fnc) 50%, var(--line)); }
 }
-.disc-mode:hover { color: var(--fg); }
-.disc-mode.is-active { background: var(--acc-bg); color: var(--acc); }
+.dsc-bar { margin-top: 12px; padding: 6px; }
+.dsc-spacer { flex: 1; }
+.dsc-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
+.dsc-bar .k-chip { text-decoration: none; }
+.dsc-lay { margin-top: 14px; }
+.dsc-none { margin-top: 14px; }
+.dsc-phone-only { display: none; }
+.dsc-num { font: 500 12px var(--mono); color: var(--dim); font-variant-numeric: tabular-nums; }
 
-.path-list { list-style: none; display: flex; flex-direction: column; margin: 0; padding: 0; }
-.path-step {
-  display: flex;
-  gap: 16px;
-  align-items: flex-start;
-  padding: 16px 4px;
-  border-bottom: 1px solid var(--line2);
+// A result: the passage that matched, its similarity on the right.
+.dsc-hits { display: grid; gap: 10px; }
+.dsc-hit {
+  display: grid; grid-template-columns: minmax(0, 1fr) 120px; gap: 18px; padding: 16px 18px; border: 1px solid var(--line2);
+  border-radius: 14px; background: var(--panel); color: inherit; text-decoration: none;
+  h4 { margin: 0; font-size: 15.5px; font-weight: 700; line-height: 1.3; }
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
 }
-.path-step:last-child { border-bottom: none; }
-// The step number is the ordering made visible, so it gets the topic colour and
-// tabular figures — a list whose numbers shift width reads as ragged.
-.path-index {
-  font-family: var(--mono);
-  font-size: 13px;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  width: 20px;
-  flex: none;
-  text-align: right;
-  padding-top: 1px;
+.dsc-hit-main { min-width: 0; }
+.dsc-hit-tags { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; flex-wrap: wrap; }
+.dsc-psg {
+  margin-top: 8px; padding: 10px 12px; border-left: 2px solid var(--c); border-radius: 0 8px 8px 0; background: var(--inset);
+  font-size: 13.5px; line-height: 1.6; color: var(--mut);
+  // A passage is a whole chunk; three lines are enough to show why it matched.
+  .dsc-psg-text { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  mark { background: color-mix(in oklab, var(--fnc) 22%, transparent); color: var(--fg); border-radius: 2px; padding: 0 2px; }
+  small { display: block; margin-top: 6px; font: 500 10.5px var(--mono); color: var(--dim); }
 }
-.path-body { flex: 1; min-width: 0; display: block; text-decoration: none; color: inherit; }
-.path-top { display: flex; align-items: baseline; gap: 12px; }
-.path-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
-.path-body:hover .path-title { color: var(--acc); }
-.path-min { font-family: var(--mono); font-size: 11.5px; color: var(--dim); flex: none; }
-.path-meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
-.path-topic { font-size: 12px; font-weight: 600; }
-.path-why { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
-// An authored ordering is a fact and a rank tie-break is a guess; the accent
-// marks which is which without a legend.
-.path-why.is-dependency { color: var(--acc); }
-// The destination is the page you came from — dimmer, because it is the one
-// page in the list you are not being asked to go and read.
-.path-step.is-destination { opacity: 0.72; }
-
-.path-facts {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin: 14px 0 16px;
-  padding: 12px 0;
-  border-block: 1px solid var(--line2);
-}
-.path-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.path-facts dt { font-size: 12px; color: var(--mut); }
-.path-facts dd {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
+.dsc-sim {
+  display: grid; gap: 5px; text-align: right; align-content: start;
+  b { font: 700 20px var(--mono); }
+  i { display: block; height: 5px; border-radius: 3px; background: var(--line2); overflow: hidden; }
+  i u { display: block; height: 100%; background: var(--fnc); width: var(--w); transform-origin: left; animation: s-grow 0.9s var(--ease) both; }
 }
 
-// Continuation — what follows the destination. A footnote to the path, so it
-// sits inside the list rather than starting a second one.
-.path-next { padding: 14px 4px 4px; border-top: 1px solid var(--line2); }
-.path-next-label {
-  display: block;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-  margin-bottom: 8px;
+.dsc-path { padding: 18px 20px; }
+
+// The map: pages placed by meaning, topics as soft patches.
+.dsc-map {
+  position: relative; height: 560px; border: 1px solid var(--line2); border-radius: 16px; overflow: hidden;
+  background: radial-gradient(circle at 50% 50%, var(--panel), var(--bg));
 }
-.path-next-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.path-next-list li { display: flex; align-items: baseline; gap: 12px; }
-.path-next-link { flex: 1; min-width: 0; font-size: 13px; color: var(--mut); text-decoration: none; }
-.path-next-link:hover { color: var(--acc); }
-.path-next-min { font-family: var(--mono); font-size: 11px; color: var(--dim); flex: none; }
+.dsc-blob {
+  position: absolute; border-radius: 50%; filter: blur(30px); opacity: 0.55; pointer-events: none;
+  background: color-mix(in oklab, var(--c) 30%, transparent);
+}
+.dsc-blab {
+  position: absolute; translate: 0 -100%; font: 700 11px var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--c); opacity: 0.9; pointer-events: none;
+  .dsc & { text-transform: uppercase; }
+}
+.dsc-pt {
+  position: absolute; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--c);
+  box-shadow: 0 0 0 2px var(--bg); transition: transform 0.2s var(--ease);
+  &:hover, &:focus-visible { transform: scale(1.6); }
+  &.src { width: 16px; height: 16px; margin: -8px; box-shadow: 0 0 0 3px var(--bg), 0 0 0 6px var(--c); }
+  &.nb { box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--fnc); }
+}
+.dsc-ring { position: absolute; border: 1.5px dashed color-mix(in oklab, var(--fnc) 60%, transparent); border-radius: 50%; pointer-events: none; }
+.dsc-ptl {
+  position: absolute; transform: translate(10px, -50%); font: 600 11px var(--sans); color: var(--fg); white-space: nowrap;
+  padding: 1px 6px; border-radius: 5px; background: color-mix(in oklab, var(--bg) 75%, transparent); pointer-events: none;
+  max-width: 260px; overflow: hidden; text-overflow: ellipsis;
+  &.nb { color: var(--mut); }
+  &.left { transform: translate(calc(-100% - 10px), -50%); }
+}
+.dsc-map-ctl {
+  position: absolute; bottom: 12px; left: 50%; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 2px;
+  padding: 4px; border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent);
+  backdrop-filter: blur(6px);
+  .k-cap { padding: 0 8px; white-space: nowrap; }
+  > i { width: 1px; height: 18px; background: var(--line); }
+}
+.dsc-map-btn {
+  height: 30px; min-width: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font: 600 12px var(--sans); color: var(--mut);
+  &:hover { background: color-mix(in oklab, var(--fnc) 10%, transparent); color: var(--fg); }
+  &.on { background: color-mix(in oklab, var(--fnc) 16%, transparent); color: var(--fg); }
+}
+
+// Surprise me.
+.dsc-surs { display: grid; gap: 12px; }
+.dsc-sur {
+  display: grid; gap: 12px; padding: 22px; border: 1px solid var(--line2); border-radius: 16px;
+  background: radial-gradient(90% 120% at 100% 0%, var(--vio-bg), transparent 60%), var(--panel);
+  &.plain { background: var(--panel); }
+  h3 { margin: 0; font-size: 24px; line-height: 1.15; font-weight: 800; letter-spacing: -0.025em; }
+  h3 a { color: inherit; text-decoration: none; &:hover { text-decoration: underline; } }
+}
+.dsc-bridge {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font: 500 12px var(--mono); color: var(--dim);
+  span { padding: 4px 10px; border-radius: 8px; background: var(--raise); color: var(--fg); }
+  .dsc-bridge-step { display: contents; }
+  em { font-style: normal; }
+}
+.dsc-sur-acts { display: flex; gap: 8px; }
+
+// The right panel's histogram.
+.dsc-hist {
+  position: relative; display: flex; align-items: flex-end; gap: 2px; height: 96px;
+  i { flex: 1; border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--dim) 45%, transparent); }
+  i.k { background: var(--fnc); }
+}
+.dsc-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
+.dsc-kv { font-size: 12.5px; }
+
+@keyframes s-grow { from { transform: scaleX(0); } }
+
+// Narrower screens: the right panel goes first, then the rail; the phone board
+// keeps the question, the views and the results.
+@media (max-width: 1180px) {
+  .dsc-lay { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); }
+  .dsc-lay > .ly-rp { display: none; }
+}
+@media (max-width: 760px) {
+  .dsc .dsc-wide-only { display: none; }
+  .dsc .dsc-phone-only { display: inline; }
+  .dsc .ly-tiles, .dsc-bar .dsc-spacer, .dsc-bar .dsc-vr, .dsc-bar .k-lab, .dsc-bar .k-seg.mono, .dsc-bar .k-chip { display: none; }
+  .dsc-qbox { height: 48px; padding: 0 6px 0 12px; .dsc-q { height: 44px; font-size: 14px; } }
+  .dsc-bar { padding: 0; border: 0; background: none; .k-seg { width: 100%; } }
+  .dsc-lay { grid-template-columns: minmax(0, 1fr); }
+  .dsc-lay > .ly-lp { display: none; }
+  .dsc-hit { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 14px 15px; }
+  .dsc-hit-tags { display: none; }
+  .dsc-sim { i, .k-cap { display: none; } b { font-size: 13px; color: var(--dim); } }
+  .dsc-map { height: 420px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dsc-sim i u { animation: none; }
+  .dsc-pt { transition: none; }
+}

@@ -1,0 +1,30 @@
+[package]
+name = "genuine-render"
+version = "0.1.0"
+edition = "2024"
+description = "Markdown + directive renderer, shared by the API (native) and the editor (WASM)."
+
+[lib]
+name = "render"
+
+[features]
+default = ["onig"]
+# Oniguruma loads six grammars fancy-regex can't (PowerShell, Sass, LiveScript, JavaScript (Babel),
+# ARM Assembly, Salt): the site highlights them, the editor's WASM build shows them plain.
+onig = ["syntect/regex-onig", "two-face/syntect-onig"]
+
+[dependencies]
+# No CLI, syntect adapter or shortcodes: the renderer highlights code itself.
+comrak = { version = "0.59", default-features = false }
+# fancy-regex is always there because the WASM build can't link oniguruma (C). `onig` swaps it in
+# natively: with both enabled, syntect and two-face both pick onig.
+syntect = { version = "5.3", default-features = false, features = ["parsing", "html", "regex-fancy"] }
+two-face = { version = "0.5.2", default-features = false, features = ["syntect-fancy"] }
+ansi-to-html = "0.2.4"
+strip-ansi-escapes = "0.2.1"
+serde = { version = "1", features = ["derive"] }
+tracing = "0.1"
+
+[dev-dependencies]
+serde_json = "1"
+proptest = "1.12.0"

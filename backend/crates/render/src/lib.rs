@@ -1,0 +1,13 @@
+//! The document renderer: markdown plus `:::` directives in, HTML and what the editor and
+//! search need out. No IO, so the API links it natively and the admin editor runs the same
+//! code as WASM (`crates/render-wasm`), which keeps the editor and the site rendering alike.
+
+pub mod directive;
+pub mod editor;
+mod html;
+mod types;
+
+pub use html::{MarkdownRenderer, RENDERER_VERSION};
+pub use types::{
+    CodeBlock, Diagnostic, LinkTarget, LinkTargets, NoLinkTargets, Rendered, Renderer, WikiLinkRef,
+};

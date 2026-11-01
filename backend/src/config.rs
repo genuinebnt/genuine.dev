@@ -53,6 +53,14 @@ pub fn site_url() -> String {
     std::env::var("SITE_URL").unwrap_or_else(|_| "http://localhost:3000".to_owned())
 }
 
+/// The editor's renderer build (`just render-wasm`), served at `/api/editor/render.wasm`.
+/// A `.gz` beside it is sent to browsers that accept gzip.
+pub fn render_wasm_path() -> String {
+    std::env::var("RENDER_WASM_PATH").unwrap_or_else(|_| {
+        "./target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm".to_owned()
+    })
+}
+
 /// Filesystem root for uploaded assets, served back at `/uploads/*`.
 pub fn upload_dir() -> String {
     std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "./uploads".to_owned())

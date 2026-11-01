@@ -14,6 +14,26 @@ code changes both go here so the history is complete.
 - **Reader state** (browser only): `lib/readHistory.ts` now keeps per-post progress (`READ_PERCENT = 90`, `continueReading`, `useReadHistory`, `clearReadHistory`), folding in the old finished-only list; `lib/savedPosts.ts` for saved posts.
 - Admin series board writes one call per drop now, so the partial-failure "retry" state is gone. Dev seed creates three series (one complete, two in progress with planned parts).
 
+## 2026-11-01 — Redesign: Discover
+
+- **`/discover` is the Discover board, 1:1** on the shared page frame and rail: the "Find by meaning" head
+  with passages / recall / query-time tiles, a question box, the view bar (Passages, Reading path, Map,
+  Surprise me; `k`; Posts + wiki; Exclude read), the page rail, and the right panel (how these were found,
+  the distance histogram, how many results are linked on the graph). Every control is a link, so each view
+  is a shareable URL (`lib/discover.ts`).
+- **Ask a question.** `GET /api/discover?q=` embeds the question and returns the nearest pages with the
+  passage that matched, the question's words marked. Without an embedding provider it matches the words
+  instead (full text) and says so.
+- **Passages.** Every result carries its nearest chunk and links straight to it (text fragment). Results
+  also say whether an authored link joins them to the source.
+- **Map.** `GET /api/discover/map` places every embedded page by a PCA of the page vectors
+  (`domain::project_to_plane`); topics are soft patches, the source is ringed with its neighbours.
+- **Surprise me.** `GET /api/discover/surprise` returns a far-but-related page in another topic with the
+  route that joins them ("Another" cycles), and the nearest page sharing no topic or tags with the two
+  passages that say the same thing.
+- **Removed:** `DiscoverInternals.tsx`, `DiscoverSourcePicker.tsx`, `ReadingPathList.tsx` and every
+  `disc-*`/`path-*` rule; `/discover` is no longer a panel route.
+
 ## 2026-11-01 — Graph: empty state, layout module and perf budget
 
 - **Empty cell** (`GraphEmpty`): fewer than three pages shows the board's two-dot preview and the shared `.k-empty` card, with live page/link counts. Replaces the one-line "Nothing published yet."

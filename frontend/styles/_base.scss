@@ -141,5 +141,9 @@ main.shell.page-w-narrow { max-width: var(--page-w-narrow); }
 // a bare `.page` selector here silently loses padding-block to it regardless
 // of source order, zeroing out the page's vertical rhythm.
 main.page { padding-block: 40px 48px; flex: 1 0 auto; }
+// Pages on the redesign's page frame: `.ly-page` brings the gutters, this only the width.
+main.frame-main { width: 100%; margin-inline: auto; flex: 1 0 auto; }
+main.frame-main.page-w-wide { max-width: var(--page-w-wide); }
+main.frame-main.page-w-narrow { max-width: var(--page-w-narrow); }
 
 
