@@ -85,22 +85,10 @@ build-frontend:
 # See docs/INDEX.md "Deploy to production" — postgres + backend + frontend +
 # caddy as containers, driven by docker-compose.prod.yml + a host .env.
 
-# Deploy on a box that builds its own images — the default, since
-# docker-compose.prod.yml falls back to `genuine-dev-*:local` when
-# BACKEND_IMAGE/FRONTEND_IMAGE are unset. Pulls code, rebuilds, restarts.
-prod-up:
-    git pull
-    docker compose -f docker-compose.prod.yml up -d --build
-
-# Deploy on a box that runs CI-built images: requires BACKEND_IMAGE and
-# FRONTEND_IMAGE in .env, pointing at a registry. Without them compose falls back
-# to the `:local` names and `pull` fails, because there is nothing to pull —
-# use `prod-up` there instead. Deliberately no --build: the whole point of this
-# path is that the images were built elsewhere.
-prod-deploy:
-    git pull
-    docker compose -f docker-compose.prod.yml pull
-    docker compose -f docker-compose.prod.yml up -d
+# Deploy master's latest CI-built images by hand (CI normally runs this per commit; see docs/DEPLOY.md).
+# Pass a commit sha to deploy or roll back to that commit's images: `just prod-deploy 1a2b3c4`.
+prod-deploy tag="latest":
+    deploy/deploy.sh {{tag}}
 
 # Tail logs for all services (or one: `just prod-logs backend`)
 prod-logs *service:
@@ -110,7 +98,7 @@ prod-logs *service:
 prod-down:
     docker compose -f docker-compose.prod.yml down
 
-# Nightly Postgres backup (see scripts/backup.sh)
+# Postgres backup into backups/ (see scripts/backup.sh); cron runs it nightly.
 prod-backup:
     ./scripts/backup.sh
 

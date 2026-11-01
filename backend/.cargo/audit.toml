@@ -1,0 +1,15 @@
+# cargo-audit configuration (CI runs `cargo audit` in backend/).
+#
+# Every ignore names the advisory, why it cannot reach this app, and what removes it.
+# Review on each harper-core release; delete an entry the moment its cause is gone.
+[advisories]
+ignore = [
+  # zip <9 via harper-core 3.0 (grammar checker). All three advisories concern
+  # `ZipArchive::extract` / `ZipStreamReader::extract` writing an archive to disk
+  # (SUID bits, symlinks escaping the target dir). harper only reads its own bundled
+  # rule packs in memory (`weirpack::from_bytes`) and never calls `extract`.
+  # Remove when harper-core depends on zip >= 9.
+  "RUSTSEC-2026-0367",
+  "RUSTSEC-2026-0368",
+  "RUSTSEC-2026-0369",
+]

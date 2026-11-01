@@ -41,7 +41,7 @@ ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
 # Docker
 curl -fsSL https://get.docker.com | sh
 usermod -aG docker deploy
-# Rust builds with LTO can exceed RAM — add 2 GB swap so `compose build` never OOMs
+# 2 GB swap as headroom for memory spikes (images are built in CI, not here)
 fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
 echo '/swapfile none swap sw 0 0' >> /etc/fstab
 ```
@@ -92,28 +92,23 @@ so uploaded images survive redeploys. Give the host dir to that uid:
 mkdir -p uploads && sudo chown -R 65532:65532 uploads
 ```
 
-## 8. Build + start
+## 8. Start (CI-built images)
 
-**Option A — build on the box** (simplest; the 2 GB swap from step 4 covers the Rust LTO build):
-
-```bash
-docker compose -f docker-compose.prod.yml up -d --build
-```
-
-**Option B — pull prebuilt images from GHCR** (keeps the box light; recommended once CI runs).
-The `.github/workflows/deploy.yml` action pushes `ghcr.io/<owner>/<repo>-{backend,frontend}`
-on every push to `master`. Make those packages public (or `docker login ghcr.io`), then:
+The box never builds images. CI builds and tests them for every commit on `master`
+(`.github/workflows/ci.yml`, §12) and pushes `ghcr.io/genuinebnt/genuine.dev-{backend,frontend}:<sha>`.
+The packages are private, so log in once with a personal access token that has only `read:packages`:
 
 ```bash
-# in .env, point at your images:
-#   BACKEND_IMAGE=ghcr.io/<owner>/<repo>-backend:latest
-#   FRONTEND_IMAGE=ghcr.io/<owner>/<repo>-frontend:latest
-docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d
+echo <token> | docker login ghcr.io -u genuinebnt --password-stdin
+just prod-deploy            # = deploy/deploy.sh latest
 ```
 
-> If you change the domain, rebuild the **frontend** — `NEXT_PUBLIC_SITE_URL` is
-> inlined at build time (it comes from `SITE_URL` via the compose build arg).
+`deploy/deploy.sh` is the only deploy path, for CI and by hand. It brings the checkout to the commit, takes a
+backup, pulls, and starts the stack with `--wait`. If the Caddyfile changed, it validates it and recreates the
+gateway. See §12 for rollback.
+
+> `NEXT_PUBLIC_SITE_URL` is inlined when CI builds the frontend image (`SITE_URL` in
+> `ci.yml`). If you change the domain, change it there; the server's `.env` doesn't affect it.
 
 ## 9. Smoke test
 
@@ -131,29 +126,67 @@ the email arrives.
 
 ## 10. Backups (do this before writing real posts)
 
-Postgres is the **only** source of truth. Schedule the included script and add an
-offsite copy (edit the TODO in `scripts/backup.sh` — Backblaze B2 / Hetzner Storage Box):
+Postgres is the **only** source of truth. `scripts/backup.sh [label]` writes
+`backups/<timestamp>-<label>.sql.gz` and keeps the newest 14. Every deploy takes one first
+(`pre-<sha>`). Schedule a nightly one too, and copy `backups/` off the box: offsite upload
+isn't automated yet.
 
 ```bash
 crontab -e
 # nightly at 03:00, from the deploy dir:
-0 3 * * * cd /srv/folio && ./scripts/backup.sh >> backup.log 2>&1
+0 3 * * * cd /srv/folio && ./scripts/backup.sh nightly >> backups/backup.log 2>&1
 ```
 
 ## 11. Updating
 
-- **Building on the box** (the default — `BACKEND_IMAGE`/`FRONTEND_IMAGE` unset,
-  so compose uses the `genuine-dev-*:local` fallbacks): `just prod-up`
-- **Running CI-built images** (`BACKEND_IMAGE`/`FRONTEND_IMAGE` set to registry
-  paths in `.env`): `just prod-deploy`. On a box without those set, `pull` fails
-  with *"repository does not exist"* — there is no registry image to pull, so
-  use `prod-up`.
+- **Normally nothing to do:** every green commit on `master` deploys itself (§12).
+- **By hand:** `just prod-deploy` (master's latest) or `just prod-deploy <sha>` (that commit; also how you
+  roll back).
 - **Re-seeding a page after changing its seed content**: deploy *first*, then
-  `just prod-seed --landing` (home + about) — `body_html` is rendered at seed
+  `just prod-seed --landing` (home + about). `body_html` is rendered at seed
   time by whichever binary is running, so seeding against an old image bakes in
   the old markup.
-- Or uncomment the `deploy:` job in `.github/workflows/deploy.yml` and set the
-  `VPS_HOST` / `VPS_USER` / `VPS_SSH_KEY` repo secrets for push-to-deploy.
+
+## 12. Continuous deployment (GitHub Actions)
+
+One workflow, `.github/workflows/ci.yml`, modelled on anneal's:
+
+| Job | When | What |
+|---|---|---|
+| `backend` | every push and PR | fmt, clippy `-D warnings`, tests (testcontainers Postgres), `cargo audit` |
+| `frontend` | every push and PR | lint, `tsc`, vitest, `next build`, `npm audit --audit-level=high` |
+| `images` | push to `master` | builds both images in parallel with the checks, tagged `:<sha>` only |
+| `deploy` | push to `master`, after all three | retags `:<sha>` as `:latest`, runs `deploy <sha>` over SSH, smoke-tests `/healthz` and `/` |
+
+A failing commit never becomes `latest` and never reaches the server. Deploys are serialised
+(`concurrency: deploy-production`).
+
+**One-time setup:**
+
+1. On your machine, generate a key for CI: `ssh-keygen -t ed25519 -N "" -C folio-ci -f folio-ci`.
+2. On the server, append the public key to `~deploy/.ssh/authorized_keys` as a **forced command**, so the
+   key can only ever run `deploy <sha>`:
+   ```
+   command="/srv/folio/deploy/ssh-deploy.sh",restrict ssh-ed25519 AAAA… folio-ci
+   ```
+   Use the real checkout path. The `deploy` user must be in the `docker` group.
+3. In GitHub, create the `production` environment (Settings → Environments), then set the secrets:
+   ```bash
+   gh secret set DEPLOY_SSH_KEY < folio-ci
+   gh secret set DEPLOY_HOST --body 167.233.196.51
+   ssh-keyscan -t ed25519 167.233.196.51 | gh secret set DEPLOY_KNOWN_HOSTS
+   ```
+   Use the origin IP, not the Cloudflare-proxied hostname, which doesn't pass SSH.
+   Then delete the local private key.
+
+**Rollback:**
+- **Automatic:** if the new containers don't become healthy within 180 s, `deploy.sh` restores the previous
+  checkout and images. It only does this when the release added **no** migration: the backend migrates on
+  start, and an older binary refuses a database with a migration it doesn't know.
+- **When a release did add a migration:** fix forward, or restore the `pre-<sha>` backup from `backups/`
+  and then run `just prod-deploy <previous-sha>`.
+- **A broken Caddyfile** is caught before anything is replaced: the checkout is restored and the deploy
+  fails.
 
 ## Notes
 

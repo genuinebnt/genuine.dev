@@ -1,9 +1,19 @@
 # Production stack: postgres + Rust API (backend) + Next.js (frontend) + Caddy (TLS)
-# on one small VPS. Host `.env` (next to this file):
+# on one small VPS. CI builds and tests the images, then runs deploy/deploy.sh on the
+# server, which pulls the commit's images and applies this file (docs/DEPLOY.md).
+# Host `.env` (next to this file):
 #   Required: POSTGRES_PASSWORD, SITE_URL, DOMAIN, JWT_SECRET, ADMIN_USERNAME, ADMIN_PASSWORD
 #   Optional: SMTP_HOST, SMTP_PORT, SMTP_USERNAME, SMTP_PASSWORD, MAIL_FROM (else emails log)
-#   Optional: BACKEND_IMAGE, FRONTEND_IMAGE (GHCR paths when pulling instead of building)
+# FOLIO_TAG (the commit sha) is set by deploy/deploy.sh, not in `.env`.
 # mem_limit values target a 2 vCPU / 4 GB box (e.g. Hetzner CX22).
+
+# Docker's default json-file logs grow forever; the local driver rotates (5 × 10 MB) and compresses.
+x-logging: &logging
+  driver: local
+  options:
+    max-size: 10m
+    max-file: "5"
+
 services:
   postgres:
     image: pgvector/pgvector:pg17
@@ -25,12 +35,11 @@ services:
       timeout: 3s
       retries: 10
     mem_limit: 512m
+    logging: *logging
     restart: unless-stopped
 
   backend:
-    build:
-      context: ./backend
-    image: ${BACKEND_IMAGE:-genuine-dev-backend:local}
+    image: ghcr.io/genuinebnt/genuine.dev-backend:${FOLIO_TAG:-latest}
     environment:
       DATABASE_URL: postgres://folio:${POSTGRES_PASSWORD}@postgres:5432/folio
       SITE_URL: ${SITE_URL}
@@ -50,25 +59,40 @@ services:
       # Host bind-mount so uploads survive redeploys. On the host:
       #   mkdir -p uploads && sudo chown -R 65532:65532 uploads   (distroless nonroot)
       - ./uploads:/app/uploads
+    healthcheck:
+      # Distroless image: no shell or curl, so a tiny probe binary does the request.
+      test: ["CMD", "/app/healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+      # Fast polling while starting, so `up --wait` returns as soon as the API is ready.
+      start_interval: 1s
     depends_on:
       postgres:
         condition: service_healthy
     mem_limit: 256m
+    logging: *logging
     restart: unless-stopped
 
   frontend:
-    build:
-      context: ./frontend
-      args:
-        # NEXT_PUBLIC_* are inlined at build time — the domain must be known here.
-        NEXT_PUBLIC_SITE_URL: ${SITE_URL}
-    image: ${FRONTEND_IMAGE:-genuine-dev-frontend:local}
+    # NEXT_PUBLIC_SITE_URL is inlined when CI builds this image, so it is not set here.
+    image: ghcr.io/genuinebnt/genuine.dev-frontend:${FOLIO_TAG:-latest}
     environment:
       API_INTERNAL_URL: http://backend:3001 # server-side (SSR) reaches the API directly
       NODE_OPTIONS: --max-old-space-size=384
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/healthz').then(r => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 60s
+      start_interval: 1s
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     mem_limit: 512m
+    logging: *logging
     restart: unless-stopped
 
   caddy:
@@ -92,6 +116,7 @@ services:
       - default
       - edge
     mem_limit: 64m
+    logging: *logging
     restart: unless-stopped
 
 volumes:

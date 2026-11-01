@@ -6,17 +6,23 @@ RUN npm ci
 COPY . .
 # NEXT_PUBLIC_* are inlined at build time. Client calls the API same-origin (Caddy
 # proxies /api), so the URL is "" → relative. Site URL feeds canonical/OG/robots.
-ARG NEXT_PUBLIC_SITE_URL=https://genuine.dev
+# No default: a silently wrong canonical URL is worse than a failed build, and CI
+# always passes it (.github/workflows/ci.yml).
+ARG NEXT_PUBLIC_SITE_URL
 ENV NEXT_TELEMETRY_DISABLED=1 \
     NEXT_PUBLIC_API_URL="" \
     NEXT_PUBLIC_SITE_URL=$NEXT_PUBLIC_SITE_URL
+RUN test -n "$NEXT_PUBLIC_SITE_URL" || { echo "build-arg NEXT_PUBLIC_SITE_URL is required" >&2; exit 1; }
 RUN npm run build
 
 # ---- runtime (Next.js standalone) ----
 FROM node:24-slim AS runtime
 WORKDIR /app
+# Docker sets HOSTNAME to the container id, and the standalone server binds to
+# HOSTNAME, so without this it isn't reachable on loopback (the healthcheck).
 ENV NODE_ENV=production \
-    NEXT_TELEMETRY_DISABLED=1
+    NEXT_TELEMETRY_DISABLED=1 \
+    HOSTNAME=0.0.0.0
 COPY --from=builder /app/.next/standalone ./
 COPY --from=builder /app/.next/static ./.next/static
 # `output: standalone` does NOT bundle public/ — copy it explicitly, or /sw.js,

@@ -39,13 +39,15 @@ pub async fn enqueue(
     event_type: &str,
     payload: Value,
 ) -> Result<(), AppError> {
-    sqlx::query("insert into outbox (id, aggregate_id, event_type, payload) values ($1, $2, $3, $4)")
-        .bind(Uuid::now_v7())
-        .bind(aggregate_id)
-        .bind(event_type)
-        .bind(payload)
-        .execute(&mut **tx)
-        .await?;
+    sqlx::query(
+        "insert into outbox (id, aggregate_id, event_type, payload) values ($1, $2, $3, $4)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(aggregate_id)
+    .bind(event_type)
+    .bind(payload)
+    .execute(&mut **tx)
+    .await?;
     Ok(())
 }
 
@@ -104,10 +106,12 @@ async fn drain_once(pool: &PgPool) -> Result<usize, AppError> {
     for (id, event_type, payload) in claimed {
         match deliver(&mailer, &event_type, &payload).await {
             Ok(()) => {
-                sqlx::query("update outbox set published_at = now(), last_error = null where id = $1")
-                    .bind(id)
-                    .execute(pool)
-                    .await?;
+                sqlx::query(
+                    "update outbox set published_at = now(), last_error = null where id = $1",
+                )
+                .bind(id)
+                .execute(pool)
+                .await?;
             }
             Err(err) => {
                 // Back off on the attempt count already bumped at claim time,

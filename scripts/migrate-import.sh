@@ -36,7 +36,9 @@ done
 echo "▸ Restoring database…"
 gunzip -c "$work/db.sql.gz" | $COMPOSE exec -T postgres psql -U folio -d folio -v ON_ERROR_STOP=1 -q >/dev/null
 
-echo "▸ Building + starting the full stack…"
-$COMPOSE up -d --build
+# Same path as every CI deploy: pull master's tested images and start them with healthchecks.
+# Pulling needs `docker login ghcr.io` once on a new box (docs/DEPLOY.md).
+echo "▸ Pulling + starting the full stack…"
+deploy/deploy.sh latest
 
 echo "✔ migration restored. Verify with:  $COMPOSE ps  &&  $COMPOSE logs -f backend"

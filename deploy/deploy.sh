@@ -1,0 +1,107 @@
+#!/usr/bin/env bash
+# Deploys genuine-folio (and the gateway Caddy it owns) on the production server. CI runs it over SSH once a commit
+# on master has passed every check and its images are pushed; the CI key is restricted to deploy/ssh-deploy.sh.
+#
+#   deploy/deploy.sh <git-sha>     deploy that commit's images
+#   deploy/deploy.sh latest        redeploy master's latest images
+#
+# A registry token for ghcr.io may arrive on stdin (CI passes its short-lived GITHUB_TOKEN). It is used for the pull
+# and then logged out, so nothing long-lived is stored on the server.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Everything is inside main so bash has parsed the whole script before `git reset` below can rewrite this file.
+main() {
+  local tag=${1:-latest}
+  if ! [[ $tag =~ ^([0-9a-f]{7,40}|latest)$ ]]; then
+    echo "deploy: bad tag '$tag'" >&2
+    exit 2
+  fi
+
+  log() { echo "deploy: $*"; }
+  compose() { FOLIO_TAG=$1 docker compose -f docker-compose.prod.yml "${@:2}"; }
+
+  local previous_commit previous_tag
+  previous_commit=$(git rev-parse HEAD)
+  previous_tag=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' \
+    "$(compose latest ps -q backend 2>/dev/null)" 2>/dev/null || true)
+
+  # The compose file, Caddyfile and this script come from the checkout, so bring it to the deployed commit.
+  log "updating the checkout to ${tag}"
+  git fetch -q origin master
+  if [ "$tag" = latest ]; then git reset -q --hard origin/master; else git reset -q --hard "$tag"; fi
+
+  local token=""
+  if [ ! -t 0 ]; then token=$(cat); fi
+  if [ -n "$token" ]; then
+    echo "$token" | docker login ghcr.io -u genuinebnt --password-stdin >/dev/null
+    trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+  fi
+
+  # The gateway fronts every site on this box, so a broken Caddyfile must never reach it.
+  local caddyfile_changed=false
+  if ! git diff --quiet "$previous_commit" HEAD -- Caddyfile; then
+    caddyfile_changed=true
+    log "validating the new Caddyfile"
+    if ! compose "$tag" run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile; then
+      log "Caddyfile is invalid; restoring the previous checkout, nothing was replaced"
+      git reset -q --hard "$previous_commit"
+      exit 1
+    fi
+  fi
+
+  log "pulling images"
+  compose "$tag" pull --quiet backend frontend
+
+  compose "$tag" up -d --wait postgres
+  scripts/backup.sh "pre-${tag:0:12}"
+
+  log "starting"
+  if ! compose "$tag" up -d --remove-orphans --wait --wait-timeout 180 backend frontend; then
+    roll_back "$previous_commit" "$previous_tag"
+    exit 1
+  fi
+
+  # A single-file bind mount keeps pointing at the old inode after `git reset` replaces the file, so a reload would
+  # not see the change; recreating the container re-resolves the mount.
+  if [ "$caddyfile_changed" = true ]; then
+    log "recreating the gateway for the new Caddyfile"
+    compose "$tag" up -d --force-recreate --no-deps caddy
+  else
+    compose "$tag" up -d --no-deps caddy
+  fi
+
+  prune_images "$tag"
+  log "done: $(compose "$tag" ps --format '{{.Service}} {{.Status}}' | tr '\n' ' ')"
+}
+
+# The backend applies migrations on start, and an older binary refuses to start against a database that has a
+# migration it doesn't know. So rolling back is only safe when this release added none; otherwise the pre-deploy
+# backup is the way back, and that is a decision for a person.
+roll_back() {
+  local previous_commit=$1 previous_tag=$2
+  if [ -z "$previous_tag" ]; then
+    log "new version is unhealthy and the previous tag is unknown; leaving it for a person (see docs/DEPLOY.md)"
+    return
+  fi
+  if ! git diff --quiet "$previous_commit" HEAD -- backend/migrations; then
+    log "new version is unhealthy and it added migrations; not rolling back automatically (see docs/DEPLOY.md)"
+    return
+  fi
+  log "new version is unhealthy; rolling back to ${previous_tag}"
+  git reset -q --hard "$previous_commit"
+  compose "$previous_tag" up -d --remove-orphans --wait --wait-timeout 180 backend frontend
+}
+
+# Keep the disk clean: images from earlier deploys, and dangling layers.
+prune_images() {
+  local keep=$1
+  docker image prune -f >/dev/null
+  for repo in ghcr.io/genuinebnt/genuine.dev-backend ghcr.io/genuinebnt/genuine.dev-frontend; do
+    docker images "$repo" --format '{{.Tag}} {{.ID}}' | awk -v keep="$keep" '$1 != keep && $1 != "latest" {print $2}' |
+      xargs -r docker rmi >/dev/null 2>&1 || true
+  done
+}
+
+main "$@"
+exit

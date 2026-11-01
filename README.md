@@ -86,12 +86,11 @@ Production uses a **separate host `.env`** next to `docker-compose.prod.yml` (se
 | `just seed-refresh` | Re-render and upsert all seed documents |
 | `just check` | Backend fmt + clippy + test, then frontend Vitest |
 | `just test-frontend` / `just lint-frontend` / `just build-frontend` | Frontend Vitest / ESLint / production build |
-| `just prod-up` | Build + start the full prod stack locally on the VPS |
-| `just prod-deploy` | `git pull` + pull CI images + restart the stack |
+| `just prod-deploy [sha]` | Deploy CI-built images (latest, or a commit to roll back to) via `deploy/deploy.sh` |
 | `just prod-logs [service]` | Tail logs (all, or one service) |
 | `just prod-down` | Stop the stack (keeps volumes/data) |
 | `just prod-seed [flags]` | Seed content into the running prod stack |
-| `just prod-backup` | One-off Postgres backup (`scripts/backup.sh`) |
+| `just prod-backup` | One-off Postgres backup into `backups/` (`scripts/backup.sh`) |
 | `just prod-export` | Bundle DB + uploads + `.env` for a server move |
 | `just prod-import <bundle>` | Restore a migration bundle onto this server |
 
@@ -144,7 +143,6 @@ ADMIN_PASSWORD=<strong>           # REQUIRED — no prod default
 SITE_URL=https://yourdomain
 DOMAIN=yourdomain
 # Optional: SMTP_HOST/PORT/USERNAME/PASSWORD/MAIL_FROM  (else emails are logged)
-# Optional: BACKEND_IMAGE / FRONTEND_IMAGE  (GHCR paths, to pull instead of build)
 ```
 
 ```bash
@@ -157,15 +155,16 @@ proxy on). Caddy auto-provisions TLS for `$DOMAIN` on first start.
 **5. Launch:**
 
 ```bash
-just prod-up            # build images + start; migrations run on startup
+docker login ghcr.io     # once, with a read:packages token (images are private)
+just prod-deploy         # pull CI-built images + start; migrations run on startup
 just prod-seed --landing  # optional: seed starter content
 ```
 
 **6. Ongoing:**
 
-- Update: `just prod-deploy` (uses CI-built GHCR images if `*_IMAGE` are set, else `just prod-up` to rebuild).
+- Update: automatic. Every green commit on `master` deploys itself (GitHub Actions; one-time setup in `docs/DEPLOY.md` §12). By hand: `just prod-deploy [sha]`.
 - Logs: `just prod-logs` (or `just prod-logs backend`).
-- Backups: cron `just prod-backup` (pg_dump → `backup-*.sql.gz`; add an offsite upload).
+- Backups: cron `just prod-backup` (pg_dump → `backups/`, newest 14 kept; every deploy takes one first; add an offsite copy).
 
 > **SSH note:** if the domain is Cloudflare-proxied, `ssh user@yourdomain` won't reach
 > the box (Cloudflare doesn't proxy port 22). SSH to the **origin IP** directly, or add

@@ -11,6 +11,10 @@ path = "src/lib.rs"
 name = "seed"
 path = "src/bin/seed.rs"
 
+[[bin]]
+name = "healthcheck"
+path = "src/bin/healthcheck.rs"
+
 [dependencies]
 axum = { version = "0.8", features = ["multipart", "ws"] }
 moka = { version = "0.12", features = ["future"] }
@@ -57,10 +61,9 @@ time = { version = "0.3", features = [
     "serde-well-known",
 ] }
 argon2 = "0.6.0-rc.8"
-jsonwebtoken = { version = "10", default-features = false, features = [
-    "use_pem",
-    "rust_crypto",
-] }
+# HMAC-only (tokens are signed with JWT_SECRET). aws-lc-rs is already in the build through rustls; the
+# rust_crypto backend would add rsa/p256/p384 for algorithms we never use (and rsa has an unpatched advisory).
+jsonwebtoken = { version = "11", default-features = false, features = ["aws_lc_rs"] }
 lettre = { version = "0.11", default-features = false, features = [
     "tokio1",
     "tokio1-rustls-tls",
@@ -73,7 +76,7 @@ opentelemetry_sdk = "0.32.1"
 tracing-opentelemetry = "0.33.0"
 opentelemetry-otlp = { version = "0.32.0", default-features = false, features = ["grpc-tonic", "trace"] }
 two-face = { version = "0.5.1", default-features = false, features = ["syntect-onig"] }
-harper-core = "2.5.0"
+harper-core = "3"
 reqwest = { version = "0.13.4", default-features = false, features = ["json", "rustls"] }
 url = "2"
 rig-core = "0.40.0"
@@ -82,11 +85,13 @@ strip-ansi-escapes = "0.2.1"
 sysinfo = "0.39.6"
 
 [dev-dependencies]
-testcontainers = "0.25"
+testcontainers = "0.28"
 
 [profile.release]
 opt-level = "s"   # optimize for size; the workload is I/O-bound, not CPU-bound
-codegen-units = 1
-lto = true
+# Thin LTO with the default 16 codegen units: a code-only release rebuild took 25 s instead of
+# 88 s with fat LTO + 1 unit (measured 2026-11-01), for a 33 MB binary instead of 24 MB. Every
+# deploy waits on this build; the extra megabytes cost about a second of image pull.
+lto = "thin"
 strip = true      # drop symbols — biggest single size win
 # panic stays "unwind" on purpose: a panicking request must not abort the server.

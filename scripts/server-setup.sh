@@ -3,8 +3,9 @@
 # Docker Engine + compose plugin, a host firewall (22/80/443), a swapfile, and
 # unattended security upgrades. Idempotent — safe to re-run. Run as root/sudo.
 #
-# After this: clone the repo, then either `just prod-up` (fresh install) or
+# After this: clone the repo, then either `just prod-deploy` (fresh install) or
 # `scripts/migrate-import.sh <bundle>` (moving an existing deployment).
+# CI deploys every green commit on master after that (docs/DEPLOY.md).
 set -euo pipefail
 [ "$(id -u)" -eq 0 ] || { echo "run as root (e.g. sudo $0)"; exit 1; }
 
@@ -29,7 +30,7 @@ systemctl enable --now docker
 
 echo "▸ just (task runner for the prod-* recipes)…"
 # Optional convenience — the scripts + `docker compose` work without it, but the
-# documented workflow uses `just prod-up` / `just prod-import`.
+# documented workflow uses `just prod-deploy` / `just prod-import`.
 if ! command -v just >/dev/null 2>&1; then
   curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to /usr/local/bin
 fi
@@ -85,7 +86,7 @@ cat <<'EOF'
   4) provide config, one of:
        • fresh install:  create .env  (see docker-compose.prod.yml header)
                          mkdir -p uploads && sudo chown -R 65532:65532 uploads
-                         just prod-up
+                         just prod-deploy
        • migrate:        scp the bundle over, then
                          just prod-import genuine-migration-*.tar.gz
   5) point DNS at this server (Cloudflare A record → this IP; proxy on)
