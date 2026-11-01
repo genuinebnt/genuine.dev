@@ -220,12 +220,13 @@ export type MissingTarget = { target: string; linked_from: string[] };
 
 export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[]; stats: GraphStats; missing?: MissingTarget[] };
 
-/** An empty graph renders as "nothing written yet", which is honest and not a crash. */
-export async function getGraph(): Promise<CorpusGraph> {
+/** Null when the request fails. A graph with no nodes is a real answer ("nothing
+ *  published yet"); callers must not confuse the two. */
+export async function getGraph(): Promise<CorpusGraph | null> {
   try {
     return await get<CorpusGraph>("/api/graph");
   } catch {
-    return { nodes: [], edges: [], stats: { components: 0, loops: 0 }, missing: [] };
+    return null;
   }
 }
 
