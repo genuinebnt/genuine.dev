@@ -80,6 +80,7 @@
   &:active { transform: scale(0.98); }
   &.xs { height: 32px; padding: 0 10px; font-size: 12px; gap: 6px; }
   &.go { background: var(--grn); border-color: var(--grn); color: var(--on-acc); font-weight: 700; &:hover { box-shadow: 0 10px 26px -12px var(--grn); } }
+  &.fg { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; &:hover { border-color: var(--fg); } }
   &.ghost { border-color: transparent; color: var(--mut); &:hover { background: var(--raise); color: var(--fg); } }
   &:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
 }

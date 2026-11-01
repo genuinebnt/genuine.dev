@@ -16,10 +16,16 @@ export type PostItem = {
 
 export type PostNavItem = { slug: string; title: string };
 
-export type Backlink = PostNavItem & { href: string };
+export type Backlink = PostNavItem & { href: string; kind: string };
+
+/** One `h2`/`h3` of a rendered page, with the anchor id comrak gave it. */
+export type Heading = { level: 2 | 3; id: string; text: string };
 
 export type PostDetail = PostItem & {
   body_html: string;
+  /** Words of prose, code left out. */
+  word_count: number;
+  headings: Heading[];
   kind: string;
   cover_image: string | null;
   prev: PostNavItem | null;

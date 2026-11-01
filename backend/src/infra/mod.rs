@@ -18,6 +18,7 @@ pub mod login_guard;
 pub mod mailer;
 pub mod notifications;
 pub mod outbox;
+pub mod outline;
 pub mod ratelimit;
 pub mod render;
 pub mod repo;

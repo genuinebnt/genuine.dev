@@ -79,6 +79,14 @@ pub struct Document {
     pub published_at: Option<OffsetDateTime>,
 }
 
+impl Document {
+    /// How many words of prose the page has: counted from `search_text`, the rendered
+    /// text, so markup and directive syntax don't inflate it and code isn't counted.
+    pub fn word_count(&self) -> usize {
+        self.search_text.split_whitespace().count()
+    }
+}
+
 /// The public URL path a document is served at, or `None` when it isn't
 /// reachable — a wiki chapter with no `metadata.wiki.book` has no route to
 /// live at, since every wiki URL is `/wiki/<book>/…`.

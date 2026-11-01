@@ -1,0 +1,416 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// The post page (docs/redesign/Post.dc.html): the reading column, the contents rail,
+// the end of a post and the reading pill. The page frame, panels, chips and cards are
+// the reading kit's (`ly-*`, `k-*`); everything here is the board's own post vocabulary,
+// one-to-one with folio.css, plus the renderer's markup inside `.px` drawn the board's way.
+
+// ── frame ───────────────────────────────────────────────────────────────────
+// Rails collapse by animating the grid track to 0 while the rail fades and slides out.
+.post-frame {
+  --rail-l: 236px; --rail-r: 268px; --rail-gap: 44px;
+  max-width: 1360px; margin-inline: auto; padding: 28px 24px 64px;
+  display: grid; align-items: start;
+  grid-template-columns: var(--rail-l) minmax(0, 1fr) var(--rail-r); column-gap: var(--rail-gap);
+  transition: grid-template-columns 0.5s var(--ease), column-gap 0.5s var(--ease);
+  &.no-l { --rail-l: 0px; }
+  &.no-r { --rail-r: 0px; }
+  &.no-l.no-r { --rail-gap: 0px; }
+}
+.post-rail {
+  position: sticky; top: calc(var(--nav-h) + 21px); display: grid; gap: 12px; min-width: 0;
+  transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), filter 0.3s;
+  &.l { gap: 18px; font-size: 13px; }
+  &.off { opacity: 0; filter: blur(3px); pointer-events: none; overflow: hidden; visibility: hidden; }
+  &.l.off { transform: translateX(-24px); }
+  &.r.off { transform: translateX(24px); }
+}
+.post-rule { height: 1px; background: var(--line2); }
+.post-main { min-width: 0; }
+
+// Zen hides the rails; the column stays where it is.
+html.focus-mode .post-frame { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
+html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidden; }
+
+// ── article head ─────────────────────────────────────────────────────────────
+.post-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px;
+  font: 500 12px var(--mono); color: var(--dim);
+  .k-lay { margin-left: auto; border: 1px solid var(--line2); border-radius: 10px; padding: 2px; }
+}
+.post-cover { margin-top: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line2); img { display: block; width: 100%; height: auto; } }
+
+// ── contents rail ────────────────────────────────────────────────────────────
+.rdbar {
+  display: grid; gap: 6px;
+  .t { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); }
+  .t b { color: var(--fg); font-weight: 500; }
+  i { display: block; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
+  u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; transition: width 0.12s linear; }
+}
+.toc {
+  display: grid; gap: 1px; font-size: 13px;
+  a {
+    position: relative; display: block; padding: 6px 10px 6px 14px; border-radius: 6px; color: var(--dim);
+    line-height: 1.35; text-decoration: none; transition: color 0.15s, background 0.15s;
+    &::before { content: ""; position: absolute; left: 0; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--line2); }
+    &:hover { color: var(--fg); background: var(--raise); }
+    &.read { color: var(--mut); &::before { background: var(--grn); } }
+    &.on { color: var(--fg); font-weight: 600; background: color-mix(in oklab, var(--c, var(--acc)) 8%, transparent); &::before { background: var(--c, var(--acc)); } }
+    &.l3 { padding-left: 26px; font-size: 12.5px; }
+  }
+}
+
+// ── prose ────────────────────────────────────────────────────────────────────
+// The reader's Aa settings set these on <html>; the column reads them here.
+.px {
+  --px-size: 17px; --px-lh: 1.78; --px-w: 700px;
+  font-size: var(--px-size); line-height: var(--px-lh); color: var(--mut); max-width: var(--px-w);
+  font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
+  p, li { text-wrap: pretty; }
+  p { margin: 18px 0; }
+  strong { color: var(--fg); font-weight: 600; }
+  em { color: var(--fg); }
+  h2 { position: relative; margin: 56px 0 0; font-size: 26px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; color: var(--fg); scroll-margin-top: calc(var(--nav-h) + 17px); }
+  h3 { position: relative; margin: 38px 0 0; font-size: 19px; line-height: 1.3; font-weight: 700; letter-spacing: -0.01em; color: var(--fg); scroll-margin-top: calc(var(--nav-h) + 17px); }
+  // comrak's own anchor inside each heading carries the id; the visible `#` is the copy button.
+  :is(h2, h3) > a[id] { position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: hidden; }
+  .heading-anchor {
+    position: absolute; left: -28px; top: 2px; padding: 0; border: 0; background: none; cursor: pointer;
+    font: 500 15px var(--mono); color: var(--dim); opacity: 0; transition: opacity 0.15s, color 0.15s;
+    &:hover, &:focus-visible { color: var(--acc); opacity: 1; }
+  }
+  :is(h2, h3):hover .heading-anchor { opacity: 1; }
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: text-decoration-color 0.15s; }
+  a:hover { text-decoration-color: var(--acc); }
+  a.wikilink {
+    text-decoration: none; border-bottom: 1px dashed color-mix(in oklab, var(--grn) 60%, transparent); color: var(--fg);
+    &::before { content: "⟦"; color: var(--grn); margin-right: 1px; font-size: 0.85em; }
+    &::after { content: "⟧"; color: var(--grn); margin-left: 1px; font-size: 0.85em; }
+  }
+  .wikilink.is-unresolved { color: var(--dim); border-bottom: 1px dashed var(--line); }
+  :not(pre) > code { font: 500 0.84em var(--code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px; }
+  ul, ol { padding-left: 22px; margin: 18px 0; }
+  li { margin: 6px 0; }
+  li::marker { color: var(--dim); }
+  ul li::marker { content: "▪  "; color: var(--c, var(--acc)); font-size: 0.8em; }
+  mark { background: color-mix(in oklab, var(--warn) 24%, transparent); color: var(--fg); padding: 0 2px; border-radius: 2px; }
+  hr { border: 0; margin: 48px 0; height: 1px; background: var(--line2); }
+  img { max-width: 100%; height: auto; border-radius: 8px; cursor: zoom-in; }
+  blockquote { margin: 24px 0; padding: 2px 0 2px 20px; border-left: 2px solid var(--line); color: var(--mut); }
+}
+.px-lede { margin: 0 0 18px; font-size: 20px; line-height: 1.6; color: var(--fg); text-wrap: pretty; }
+
+html[data-prose-width="narrow"] .px { --px-w: 600px; }
+html[data-prose-width="wide"] .px { --px-w: 860px; }
+html[data-font-scale="small"] .px { --px-size: 15.5px; }
+html[data-font-scale="large"] .px { --px-size: 18.5px; }
+html[data-font-scale="xlarge"] .px { --px-size: 20px; }
+html[data-line-spacing="compact"] .px { --px-lh: 1.6; }
+html[data-line-spacing="relaxed"] .px { --px-lh: 1.95; }
+html[data-font-family="serif"] .px { font-family: Georgia, "Iowan Old Style", serif; }
+html[data-font-family="mono"] .px { font-family: var(--mono); }
+html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
+
+// Code blocks: the renderer's frame, drawn as the board's `.cb`. Global, like the directive
+// blocks below: the editor and every page that shows rendered markdown draw them the same way.
+.code {
+  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--inset);
+  .chead {
+    display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line2);
+    background: var(--panel); font: 500 12px var(--mono); color: var(--dim);
+  }
+  .cfile { color: var(--fg); }
+  .clang { padding: 1px 7px; border-radius: 3px; background: var(--raise); font-size: 11px; letter-spacing: 0.06em; }
+  .csp { flex: 1; }
+  .ccopy {
+    height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2);
+    border-radius: 4px; background: none; font: 500 11px var(--mono); color: var(--dim); cursor: pointer;
+    transition: color 0.15s, border-color 0.15s;
+    &:hover { color: var(--fg); border-color: var(--line); }
+    &.is-copied { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
+  }
+  pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior: contain; font: 400 13.5px/1.72 var(--code); color: var(--fg); background: none; border: 0; }
+  // Lines are blocks, not flex rows: a flex row drops whitespace-only text, which eats indentation.
+  .code-line { display: block; padding-right: 20px; white-space: pre; }
+  .ln { display: inline-block; width: 46px; vertical-align: top; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; user-select: none; }
+  .code-txt { white-space: pre; }
+  .code-line.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
+  .code-line.hl-flash { background: color-mix(in oklab, var(--acc) 18%, transparent); }
+  &.wrap .code-txt { white-space: pre-wrap; overflow-wrap: anywhere; }
+  &.nolines .ln { display: none; }
+  &.nolines .code-line { padding-left: 16px; }
+}
+
+// Tables and the other directive blocks, as the board draws them.
+.px table {
+  display: block; overflow-x: auto; overscroll-behavior: contain; margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px;
+  border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; @include ui-scrollbar-hidden;
+  th { padding: 10px 16px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  td { padding: 10px 16px; border-bottom: 1px solid var(--line2); color: var(--mut); }
+  tr:last-child td { border-bottom: 0; }
+  td:first-child { color: var(--fg); font-weight: 500; }
+}
+.pullquote {
+  margin: 32px 0; padding: 4px 0 4px 26px; border-left: 2px solid var(--c, var(--acc));
+  blockquote { margin: 0; padding: 0; border: 0; }
+  p { margin: 0; font-size: 21px; line-height: 1.5; font-weight: 500; letter-spacing: -0.01em; color: var(--fg); text-wrap: balance; font-style: normal; }
+  .pullquote-cite { display: block; margin-top: 12px; font: 500 12px var(--mono); color: var(--dim); &::before { content: "— "; } }
+}
+.details {
+  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
+  > summary {
+    list-style: none; display: flex; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer;
+    font: 600 15px var(--sans); color: var(--fg);
+    &::-webkit-details-marker { display: none; }
+    &::before {
+      content: ""; width: 8px; height: 8px; flex: none; border-right: 1.5px solid var(--dim); border-bottom: 1.5px solid var(--dim);
+      transform: rotate(-45deg); transition: transform 0.2s var(--ease);
+    }
+  }
+  &[open] > summary::before { transform: rotate(45deg); }
+  .details-body { padding: 0 18px 16px 40px; font-size: 15px; line-height: 1.7; color: var(--mut); > :first-child { margin-top: 0; } > :last-child { margin-bottom: 0; } }
+}
+.callout {
+  --c: var(--warn); margin: 22px 0; padding: 12px 16px 13px; border: 1px solid color-mix(in oklab, var(--c) 70%, transparent);
+  border-left-width: 3px; border-radius: 8px; background: color-mix(in oklab, var(--c) 9%, transparent);
+  &.callout-info { --c: var(--fnc); }
+  &.callout-tip { --c: var(--grn); }
+  &.callout-success { --c: oklch(0.74 0.14 145); }
+  &.callout-danger { --c: var(--bad); }
+  &.callout-note { --c: var(--dim); background: var(--panel); border-color: var(--line); }
+  .ctitle { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font: 500 11px var(--mono); color: var(--c); }
+  p { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--fg); opacity: 0.9; }
+  p + p { margin-top: 8px; }
+}
+.aside {
+  display: flex; gap: 14px; margin: 22px 0; padding: 14px 16px; border: 1px solid color-mix(in oklab, var(--vio) 70%, transparent);
+  border-left-width: 3px; border-radius: 8px; background: var(--vio-bg);
+  .avatar { width: 38px; height: 38px; flex: none; border-radius: 8px; background: var(--raise); border: 1px solid var(--line); display: grid; place-items: center; font: 700 16px var(--mono); color: var(--vio); }
+  .who { margin-bottom: 4px; font: 500 11px var(--mono); color: var(--vio); }
+  .say { font-size: 14.5px; line-height: 1.65; color: var(--fg); opacity: 0.9; p { margin: 0; } p + p { margin-top: 8px; } }
+}
+
+// ── notes: in the margin, on hover, or at the end (the Aa panel's Notes row) ──
+.sidenote { display: none; }
+.px section.footnotes {
+  margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--line2); font-size: 14px; color: var(--dim);
+  &::before { content: "Notes"; font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  ol { padding-left: 20px; margin: 10px 0 0; }
+  li { margin: 8px 0; }
+  li p { margin: 0; }
+  a.footnote-backref { color: var(--acc); text-decoration: none; }
+}
+.px sup.footnote-ref a { text-decoration: none; font: 600 11px var(--mono); color: var(--acc); padding: 0 2px; }
+.px .sidenote {
+  font-size: 13px; line-height: 1.55; color: var(--dim); text-align: left;
+  b { display: block; margin-bottom: 3px; font: 700 10.5px var(--mono); letter-spacing: 0.1em; color: var(--acc); }
+  code { font: 500 11.5px var(--code); background: var(--raise); padding: 1px 4px; border-radius: 3px; color: var(--fg); }
+}
+html[data-notes="hover"] .px {
+  sup.footnote-ref { position: relative; }
+  sup.footnote-ref:is(:hover, :focus-within) + .sidenote {
+    display: block; position: absolute; z-index: 5; width: 320px; margin-top: 6px; padding: 12px 14px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 18px 40px -18px var(--shadow);
+    font-size: 13.5px; color: var(--mut); animation: nt-in 0.18s var(--ease) both;
+  }
+}
+// Side notes need a margin: the column must be wide enough to hold the text and a note beside it.
+.post-main { container: post-col / inline-size; }
+@container post-col (min-width: 980px) {
+  html:not([data-notes="hover"], [data-notes="end"]) .px .has-notes {
+    section.footnotes { display: none; }
+    .sidenote {
+      display: block; float: right; clear: right; width: 220px; margin: 4px -260px 16px 0;
+      padding-left: 14px; border-left: 1px solid var(--line2);
+    }
+  }
+}
+
+// ── the player (:::diagram-sequence) ─────────────────────────────────────────
+.pl {
+  margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, 700px);
+  &.pl-wide { max-width: none; }
+  &:focus-visible { outline: 2px solid var(--c, var(--vio)); outline-offset: 3px; }
+}
+.pl-h {
+  display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line2);
+  b { font-size: 14px; font-weight: 700; color: var(--fg); }
+  .lab { margin-left: auto; font: 500 11px var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
+}
+.pl-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); &.solo { grid-template-columns: minmax(0, 1fr); } }
+.pl-stage {
+  position: relative; min-height: 260px; padding: 22px; display: grid; place-items: center;
+  background: radial-gradient(120% 150% at 15% 0%, color-mix(in oklab, var(--c, var(--vio)) 8%, var(--bg)), var(--bg));
+  border-right: 1px solid var(--line2);
+  .pl-body.solo & { border-right: 0; }
+  svg { width: 100%; height: auto; max-height: 280px; overflow: visible; }
+}
+.pl-step { display: none; width: 100%; text-align: center; &.on { display: block; } }
+.pl-say {
+  display: flex; gap: 12px; align-items: center; min-height: 50px; margin: 14px 16px 0; padding: 11px 16px; border-radius: 13px;
+  background: color-mix(in oklab, var(--c, var(--vio)) 12%, transparent); border: 1px solid color-mix(in oklab, var(--c, var(--vio)) 26%, transparent);
+  color: var(--fg); font-size: 14px; line-height: 1.5; animation: rd-up 0.35s var(--ease);
+  b { flex: none; font: 700 11px var(--mono); letter-spacing: 0.12em; color: var(--c, var(--vio)); }
+}
+.pl-ctl {
+  display: flex; gap: 8px; align-items: center; flex-wrap: wrap; padding: 12px 16px 8px;
+  button {
+    height: 34px; display: inline-flex; align-items: center; gap: 7px; padding: 0 14px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--fg); font: 600 12px var(--sans); cursor: pointer;
+    transition: border-color 0.15s, color 0.15s, background 0.15s, transform 0.15s var(--ease);
+    &:hover:not(:disabled) { border-color: var(--c, var(--vio)); color: var(--c, var(--vio)); transform: translateY(-1px); }
+    &:disabled { opacity: 0.4; cursor: default; }
+    &.on { background: var(--c, var(--vio)); border-color: var(--c, var(--vio)); color: var(--on-acc); }
+    svg { width: 12px; height: 12px; }
+  }
+  .n { margin-left: auto; font: 600 12px var(--mono); color: var(--dim); }
+}
+.pl-ticks {
+  display: flex; gap: 4px; align-items: center; padding: 4px 16px 14px;
+  .pl-tick {
+    position: relative; flex: 1; max-width: 56px; height: 6px; padding: 0; border: 0; border-radius: 3px; background: var(--line2); cursor: pointer;
+    transition: background 0.3s, transform 0.25s var(--ease);
+    &::after { content: ""; position: absolute; inset: -9px -2px; }
+    &.past { background: color-mix(in oklab, var(--c, var(--vio)) 50%, var(--line2)); }
+    &.now { background: var(--c, var(--vio)); transform: scaleY(1.7); }
+  }
+}
+.pl-keys { margin-left: auto; font: 500 11px var(--mono); color: var(--dim); }
+
+// ── end of a post ────────────────────────────────────────────────────────────
+.endbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 44px; padding: 20px 24px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
+.endbar-sp { flex: 1; }
+.like {
+  height: 44px; display: inline-flex; align-items: center; gap: 10px; padding: 0 16px 0 12px; border: 1px solid var(--line); border-radius: 999px;
+  background: none; font: 600 13px var(--mono); color: var(--fg); cursor: pointer;
+  transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease);
+  svg { width: 18px; height: 18px; transition: transform 0.35s var(--ease); }
+  &:hover { border-color: var(--bad); transform: translateY(-1px); svg { transform: scale(1.12); } }
+  &.on { border-color: color-mix(in oklab, var(--bad) 60%, var(--line)); background: var(--bad-bg); color: var(--bad); svg { fill: currentColor; } }
+  em { font-style: normal; color: var(--dim); font-weight: 500; }
+  &.on em { color: inherit; opacity: 0.8; }
+}
+.post-pnav { margin-top: 14px; }
+.post-comments { margin-top: 48px; .k-sech { margin-bottom: 16px; } }
+.cm-list { padding: 6px 22px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
+.segs { display: grid; gap: 4px; span { height: 4px; background: var(--line2); } span.y { background: var(--grn); } span.c { background: var(--c, var(--acc)); } }
+.cm {
+  display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 18px 0; border-top: 1px solid var(--line2);
+  &:first-child { border-top: 0; }
+  .avi { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font: 700 12px var(--mono); color: var(--on-acc); background: var(--c, var(--dim)); }
+}
+.cm-h { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; b { color: var(--fg); font-weight: 600; } time { font: 500 11px var(--mono); color: var(--dim); } }
+.cm-b { margin: 6px 0 0; font-size: 14.5px; line-height: 1.6; color: var(--mut); white-space: pre-wrap; }
+.cm-empty { padding: 18px 0; font-size: 14px; color: var(--dim); }
+.cm-form {
+  display: grid; gap: 10px; margin-top: 14px;
+  input, textarea {
+    width: 100%; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--fg); font: 400 14px var(--sans);
+    &:focus { outline: none; border-color: var(--acc); }
+  }
+  textarea { min-height: 96px; resize: vertical; }
+  .hp-field { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .cm-err { font-size: 13px; color: var(--bad); }
+  .k-btn { justify-self: start; }
+}
+
+// ── the reading pill ─────────────────────────────────────────────────────────
+// Docks beside the right rail while it is open instead of covering it.
+.rdl {
+  position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  transition: right 0.5s var(--ease);
+  &.docked { right: calc(max(24px, (100vw - 1360px) / 2 + 24px) + 268px + 44px + 8px); }
+}
+.rdl-fab {
+  width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center; color: var(--acc); cursor: pointer;
+  border: 1px solid color-mix(in oklab, var(--acc) 40%, transparent);
+  background: color-mix(in oklab, var(--acc) 14%, color-mix(in oklab, var(--panel) 80%, transparent));
+  -webkit-backdrop-filter: blur(14px) saturate(1.6); backdrop-filter: blur(14px) saturate(1.6);
+  box-shadow: 0 14px 30px -14px var(--shadow); transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), background 0.2s, color 0.2s;
+  &:hover { transform: scale(1.06); }
+  &.open { background: var(--acc); color: var(--on-acc); }
+  svg { width: 19px; height: 19px; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+  &.open svg { transform: rotate(90deg); }
+}
+.rdl-bar {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; border-radius: 999px;
+  background: color-mix(in oklab, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  border: 1px solid var(--line); box-shadow: 0 14px 36px -16px var(--shadow); transform-origin: bottom center;
+  animation: rdl-in 0.26s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+.rdl-b {
+  position: relative; width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--line2);
+  background: var(--raise); color: var(--mut); font: 600 12px var(--mono); cursor: pointer; text-decoration: none;
+  transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.15s var(--ease);
+  &:hover { color: var(--fg); border-color: var(--line); transform: scale(1.09); }
+  &.on { background: var(--acc-bg); border-color: color-mix(in oklab, var(--acc) 45%, transparent); color: var(--acc); }
+  svg { width: 16px; height: 16px; }
+  .tl {
+    position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; padding: 4px 8px; border-radius: 6px; background: var(--fg);
+    color: var(--bg); font: 600 10.5px var(--mono); white-space: nowrap; opacity: 0; transition: opacity 0.15s; pointer-events: none;
+  }
+  &:hover .tl, &:focus-visible .tl { opacity: 1; }
+}
+.rdl-sep { width: 18px; height: 1px; background: var(--line); }
+.rdl-panel {
+  position: absolute; right: calc(100% + 14px); bottom: 0; width: 286px; padding: 14px; display: grid; gap: 12px; border: 1px solid var(--line);
+  border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+  box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: bottom right;
+}
+.rdl-row {
+  display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center;
+  .k-seg { width: 100%; }
+  .k-seg button { padding: 0 6px; height: 28px; font-size: 11.5px; }
+}
+.rdl-rng {
+  width: 100%; height: 28px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer;
+  --v: 50%;
+  &::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--acc) var(--v), var(--line2) 0); }
+  &::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--acc) var(--v), var(--line2) 0); }
+  &::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); }
+  &::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); }
+}
+.rdl-lig { justify-content: space-between; width: 100%; .k-cap { margin-left: auto; } }
+
+// The outline sheet: the contents rail's stand-in where the rail doesn't fit.
+.rdl-sheet {
+  position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 70dvh; display: grid; grid-template-rows: auto minmax(0, 1fr);
+  border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; background: color-mix(in oklab, var(--panel) 92%, transparent);
+  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 -24px 60px -22px var(--shadow);
+  animation: rd-up 0.26s var(--ease) both;
+  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 8px; }
+  nav { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 18px; @include ui-scrollbar-hidden; }
+}
+.rdl-scrim { position: fixed; inset: 0; z-index: 39; background: color-mix(in oklab, var(--bg) 55%, transparent); }
+
+@keyframes rdl-in { from { opacity: 0; transform: translateY(12px) scale(0.9); } }
+@keyframes rd-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes nt-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+// ── narrower screens ─────────────────────────────────────────────────────────
+// The rails give way in turn; the pill's Contents button opens the outline instead.
+@media (max-width: 1180px) {
+  .post-frame { --rail-r: 0px; }
+  .post-rail.r { display: none; }
+  .rdl.docked { right: 24px; }
+}
+@media (max-width: 900px) {
+  .post-frame { --rail-l: 0px; --rail-gap: 0px; padding: 20px 16px 48px; }
+  .post-rail.l { display: none; }
+  .post-meta .k-lay { display: none; }
+  .px .heading-anchor { display: none; }
+  .rdl { right: 16px; bottom: 16px; }
+}
+@media (min-width: 901px) {
+  .rdl-toc { display: none; }
+}
+@media print {
+  .post-rail, .rdl, .endbar, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
+  .post-frame { display: block; padding: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .rdl-sheet { transition: none; animation: none; }
+}

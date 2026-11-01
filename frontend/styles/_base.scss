@@ -141,5 +141,7 @@ main.shell.page-w-narrow { max-width: var(--page-w-narrow); }
 // a bare `.page` selector here silently loses padding-block to it regardless
 // of source order, zeroing out the page's vertical rhythm.
 main.page { padding-block: 40px 48px; flex: 1 0 auto; }
+// Pages drawn on the redesign's page frame bring their own width and padding (AppChrome).
+main.ly-main { flex: 1 0 auto; width: 100%; min-width: 0; }
 
 

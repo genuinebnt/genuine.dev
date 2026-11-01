@@ -61,7 +61,6 @@ function PageChrome({
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
     path === "/writing" ||
-    path.startsWith("/writing/") ||
     path === "/series" ||
     // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
     // which is the same two-column shape as a blog post — they were the one
@@ -77,6 +76,21 @@ function PageChrome({
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
     return <main id="main" className="graph-main">{children}</main>;
+  }
+
+  // Pages drawn on the redesign's page frame: full width under the header, the page renders its own frame.
+  // Only the Main and Post boards end with the footer.
+  const isFramePage = path.startsWith("/writing/");
+  if (isFramePage) {
+    const hasFooter = path === "/" || path.startsWith("/writing/");
+    return (
+      <>
+        <main id="main" className="ly-main">
+          {children}
+        </main>
+        {hasFooter && footer}
+      </>
+    );
   }
 
   if (isEditor) {

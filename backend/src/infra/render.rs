@@ -578,9 +578,11 @@ fn render_diagram(body: &str) -> String {
 }
 
 /// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
-/// pages through. No inline JS handlers; prev/next + arrow-key paging are wired
-/// client-side by index, same approach as `render_tabs`. `:::diagram-sequence wide`
-/// lifts the default reading-width cap for a diagram that needs more room.
+/// steps through, drawn as the player block: a stage, a line saying what the
+/// current step shows, Back / Next / Play / Restart, and a tick per step. No
+/// inline JS handlers; `DocInteractive` wires the controls by class, same
+/// approach as `render_tabs`. `:::diagram-sequence wide` lifts the reading-width cap
+/// for a diagram that needs more room.
 fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     block.diagnose_unexpected_children(&["step"], diagnostics);
     let steps: Vec<&Block> = block.children_named("step").collect();
@@ -592,40 +594,43 @@ fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
         return String::new();
     }
     let wide = if block.arg.trim() == "wide" {
-        " diagram-seq-wide"
+        " pl-wide"
     } else {
         ""
     };
+    let count = steps.len();
 
-    let mut rendered = String::new();
+    let mut stage = String::new();
+    let mut ticks = String::new();
+    let mut first_caption = String::new();
     for (i, step) in steps.iter().enumerate() {
         let args = Args::parse(&step.arg, step.line, diagnostics);
-        let caption = args.text(0);
-        let active = if i == 0 { " active" } else { "" };
-        let caption_html = if caption.is_empty() {
-            String::new()
-        } else {
-            format!(
-                r#"<div class="diagram-seq-caption">{}</div>"#,
-                escape_html(caption)
-            )
-        };
-        rendered.push_str(&format!(
-            r#"<div class="diagram-seq-step{active}" data-index="{i}">{}{caption_html}</div>"#,
+        let caption = escape_html(args.text(0));
+        let (step_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
+        if i == 0 {
+            first_caption.clone_from(&caption);
+        }
+        stage.push_str(&format!(
+            r#"<div class="pl-step{step_class}" data-index="{i}" data-say="{caption}">{}</div>"#,
             compact_svg(&step.body),
+        ));
+        ticks.push_str(&format!(
+            r#"<button type="button" class="pl-tick{tick_class}" data-index="{i}" aria-label="Step {n}"></button>"#,
+            n = i + 1,
         ));
     }
 
     format!(
-        r#"<div class="diagram-seq-wrap{wide}" data-count="{count}" tabindex="0">
-<div class="diagram-seq-steps">{rendered}</div>
-<div class="diagram-seq-nav">
-<button type="button" class="diagram-seq-prev" disabled aria-label="Previous step">‹</button>
-<span class="diagram-seq-counter">1 / {count}</span>
-<button type="button" class="diagram-seq-next" aria-label="Next step">›</button>
-</div>
-</div>"#,
-        count = steps.len(),
+        r#"<figure class="pl{wide}" data-count="{count}" tabindex="0" aria-label="Diagram, {count} steps">
+<div class="pl-h"><span class="lab">diagram · {count} steps</span></div>
+<div class="pl-body solo"><div class="pl-stage">{stage}</div></div>
+<div class="pl-say" aria-live="polite"><b>STEP 1</b><span>{first_caption}</span></div>
+<div class="pl-ctl"><button type="button" class="pl-back" disabled>{back}Back</button><button type="button" class="pl-next"{next_disabled}>Next{next}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">Restart</button><span class="n">step 1 of {count}</span></div>
+<div class="pl-ticks" role="group" aria-label="Steps">{ticks}<span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
+</figure>"#,
+        back = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>"#,
+        next = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>"#,
+        next_disabled = if count == 1 { " disabled" } else { "" },
     )
 }
 
@@ -1393,25 +1398,16 @@ impl MarkdownRenderer {
         }
         let pre = pre.trim_end_matches('\n');
 
-        let label = filename.unwrap_or(language);
-        // Presentation flags carried by the fence attrs (`wrap`, `linenos`) become
-        // classes the frontend CSS reacts to: `.wrap` soft-wraps long lines, `.nolines`
-        // hides the gutter.
-        let mut classes = String::from("code");
-        if wrap {
-            classes.push_str(" wrap");
-        }
-        if !line_numbers {
-            classes.push_str(" nolines");
-        }
-        // Raw source lives in `data-copy` so the copy button never grabs line numbers.
-        // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
-        format!(
-            r#"<div class="{classes}"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
-            classes = classes,
-            label = escape_html(&label),
-            copy = encode_attr_value(code),
-            ln_width = ln_width,
+        code_block_shell(
+            CodeShell {
+                filename: filename.as_deref(),
+                language: &language,
+                wrap,
+                line_numbers,
+                ln_width,
+            },
+            code,
+            pre,
         )
     }
 }
@@ -1471,23 +1467,62 @@ fn render_ansi_block(
         ));
     }
 
-    let label = filename.unwrap_or_else(|| "terminal".to_owned());
-    let mut classes = String::from("code");
-    if wrap {
-        classes.push_str(" wrap");
-    }
-    if !line_numbers {
-        classes.push_str(" nolines");
-    }
     // Copy button grabs the plain text a reader would actually want to paste
     // (into a search, an issue, a shell) — not raw ANSI escape bytes.
     let plain = strip_ansi_escapes::strip_str(code);
+    code_block_shell(
+        CodeShell {
+            filename: filename.as_deref(),
+            language: "terminal",
+            wrap,
+            line_numbers,
+            ln_width,
+        },
+        &plain,
+        &pre,
+    )
+}
+
+/// How a code block's frame is drawn, from its fence attributes.
+struct CodeShell<'a> {
+    filename: Option<&'a str>,
+    language: &'a str,
+    wrap: bool,
+    line_numbers: bool,
+    ln_width: usize,
+}
+
+/// The frame every code block shares: a header with the file name (when the fence
+/// names one), the language and a copy button, then the lines.
+///
+/// Presentation flags carried by the fence attrs (`wrap`, `linenos`) become classes the
+/// frontend CSS reacts to: `.wrap` soft-wraps long lines, `.nolines` hides the gutter.
+fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String {
+    let mut classes = String::from("code");
+    if shell.wrap {
+        classes.push_str(" wrap");
+    }
+    if !shell.line_numbers {
+        classes.push_str(" nolines");
+    }
+    let file = shell
+        .filename
+        .map(|name| format!(r#"<span class="cfile">{}</span>"#, escape_html(name)))
+        .unwrap_or_default();
+    let language = if shell.language.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<span class="clang">{}</span>"#,
+            escape_html(shell.language)
+        )
+    };
+    // Raw source lives in `data-copy` so the copy button never grabs line numbers.
+    // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
     format!(
-        r#"<div class="{classes}"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
-        classes = classes,
-        label = escape_html(&label),
-        copy = encode_attr_value(&plain),
-        ln_width = ln_width,
+        r#"<div class="{classes}"><div class="chead">{file}{language}<span class="csp"></span><button type="button" class="ccopy" data-copy="{copy}">Copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+        copy = encode_attr_value(copy_text),
+        ln_width = shell.ln_width,
     )
 }
 
@@ -2173,46 +2208,54 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
-    fn diagram_sequence_renders_steps_with_first_active() {
+    fn diagram_sequence_renders_a_player_on_its_first_step() {
         let md = ":::diagram-sequence\n:::step \"Client connects\"\n<svg><circle/></svg>\n:::\n:::step \"Server responds\"\n<svg><rect/></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains(r#"<figure class="pl" data-count="2""#));
         assert!(
             out.html
-                .contains(r#"class="diagram-seq-wrap" data-count="2""#)
+                .contains(r#"class="pl-step on" data-index="0" data-say="Client connects""#)
         );
         assert!(
             out.html
-                .contains(r#"class="diagram-seq-step active" data-index="0""#)
-        );
-        assert!(
-            out.html
-                .contains(r#"class="diagram-seq-step" data-index="1""#)
+                .contains(r#"class="pl-step" data-index="1" data-say="Server responds""#)
         );
         assert!(out.html.contains("<circle/>"));
         assert!(out.html.contains("<rect/>"));
         assert!(
             out.html
-                .contains(r#"class="diagram-seq-caption">Client connects</div>"#)
+                .contains("<b>STEP 1</b><span>Client connects</span>")
         );
-        assert!(out.html.contains("1 / 2"));
-        assert!(out.html.contains(r#"class="diagram-seq-prev" disabled"#));
+        assert!(out.html.contains("step 1 of 2"));
+        assert!(out.html.contains(r#"class="pl-back" disabled"#));
+        assert!(out.html.contains(r#"class="pl-tick now" data-index="0""#));
+        assert_eq!(out.html.matches(r#"aria-label="Step "#).count(), 2);
     }
 
     #[test]
-    fn diagram_sequence_step_without_a_caption_omits_the_caption_div() {
+    fn diagram_sequence_with_one_step_disables_next() {
         let md = ":::diagram-sequence\n:::step\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(!out.html.contains("diagram-seq-caption"));
+        assert!(out.html.contains(r#"class="pl-next" disabled"#));
+    }
+
+    #[test]
+    fn diagram_sequence_escapes_captions_in_the_say_attribute() {
+        let md = ":::diagram-sequence\n:::step \"heads <up> & tails\"\n<svg></svg>\n:::\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(
+            out.html
+                .contains(r#"data-say="heads &lt;up&gt; &amp; tails""#),
+            "{}",
+            out.html
+        );
     }
 
     #[test]
     fn diagram_sequence_wide_arg_adds_the_wide_class() {
         let md = ":::diagram-sequence wide\n:::step\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(
-            out.html
-                .contains(r#"class="diagram-seq-wrap diagram-seq-wide""#)
-        );
+        assert!(out.html.contains(r#"class="pl pl-wide""#));
     }
 }
 

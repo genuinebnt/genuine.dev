@@ -44,6 +44,12 @@ export type ShortcutInput = {
   now: number;
 };
 
+/** Focus is in a text field or editable content, where letters are typing. */
+export function isTyping(target: EventTarget | null): boolean {
+  const el = target as HTMLElement | null;
+  return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
+}
+
 export function resolveShortcut(
   input: ShortcutInput,
   pending: PendingPrefix,
@@ -97,6 +103,16 @@ export const SHORTCUT_GROUPS: { title: string; rows: { label: string; keys: stri
       { label: "Wiki", keys: ["K"] },
       { label: "Graph · Discover", keys: ["G", "D"] },
       { label: "Library · Analytics · Editor", keys: ["L", "A", "E"] },
+    ],
+  },
+  {
+    title: "Reading a post",
+    rows: [
+      { label: "Next / previous section", keys: ["J", "K"] },
+      { label: "Contents / side panel", keys: ["⌘", "B", "or", "⌥", "⌘", "B"] },
+      { label: "Like", keys: ["L"] },
+      { label: "Copy link to section", keys: ["C"] },
+      { label: "Step a diagram", keys: ["←", "→", "space"] },
     ],
   },
   {

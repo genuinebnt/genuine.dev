@@ -272,8 +272,9 @@ Decisions:
   clusters and reheat controls and the minimap.
 - **Graph, "meaning":** draws the selected page's Discover neighbours. A graph-wide meaning layout needs
   the per-chunk embeddings (§5.6).
-- **Shortcut sheet:** lists only shortcuts that work. "Reading a post" (J/K, ⌘B, H, L, C, diagram
-  stepping) arrives with the post page in phase 2. Editor shortcuts live in the editor (phase 4).
+- **Shortcut sheet:** lists only shortcuts that work. "Reading a post" came with the post page (J/K, ⌘B,
+  L, C, diagram stepping); H (highlight) arrives with the highlights feature (phase 5). Editor shortcuts
+  live in the editor (phase 4).
 
 - **Login, left panel:** shows only public figures from `/api/status`: readers, subscribers, db latency
   and the build. The board shows draft counts, the next scheduled post and its title. Those are
@@ -292,6 +293,22 @@ Decisions:
 - **Search, phones:** the preview pane and the key hints are hidden below 720 px; the palette fills the
   screen's width.
 - **Search, meaning:** appears only when an embedding provider is configured. Not exercised locally, where none is.
+
+- **Post, comments:** stay on the site's own comments (with the board's look) until the GitHub
+  Discussions move (§5.3). So there is no "from GitHub Discussions · synced" line, no reply/upvote row,
+  no AUTHOR badge, no "Comment on GitHub" or "Show all" button; the form posts here instead.
+- **Post, end bar:** "Suggest an edit" waits for the same move (it has nowhere public to go yet). Share
+  appears only where the browser has a share sheet; Copy link is always there.
+- **Post, "Updated · diff":** not shown yet. The reader-side updated date is coming from the Wiki slice;
+  a public diff of revisions is not planned.
+- **Post, player:** the board's player also lights the lines of code that run in each step, and has a
+  title. Neither is in the `:::diagram-sequence` grammar yet; both belong with the editor's grammar work.
+  The speed chip (1×) is left out until there is more than one speed.
+- **Post, series path:** a "planned" part needs the series record's status (§5.1); until then only
+  published parts are listed.
+- **Post, standfirst:** the board's lede paragraph is the post's summary.
+- **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
+  Contents button then opens the outline as a sheet.
 
 ## 5. Backend work
 
