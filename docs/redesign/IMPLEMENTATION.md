@@ -82,12 +82,12 @@ wrong; fix it).
 | Board | Route | Reuse | New |
 |---|---|---|---|
 | `Main` | `/` | `HomePage.tsx`, `lib/homePage.ts` | Featured (admin-pinned) lead + three; continue-reading strip; animated covers; topic cards; year density. |
-| `Writing` | `/writing` (was `/blog`) | `WritingIndex.tsx`, `PostRows.tsx`, `ArticleTable.tsx` | Rail; list / grid / timeline (timeline replaces the planned `/blog/archive`). |
+| `Writing` | `/writing` (was `/blog`) | `WritingIndex.tsx`, `PostRows.tsx`, `ArticleTable.tsx` | Rail; list / grid / timeline (timeline replaces the planned `/blog/archive`). ✅ Built (`components/writing/WritingPage.tsx`, `lib/writing.ts`). Deviations: no pagination in timeline; the table hides columns when the middle is narrow. |
 | `Post` | `/writing/[slug]` | `DocArticle.tsx`, `ReadingTools.tsx`, `Reactions.tsx` | Player block, side notes, like (single kind), GitHub comments, collapsible rails. |
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
-| `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | Tags become filters; `/tags/*` redirects. |
+| `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | ✅ Built (`components/topic/TopicView.tsx`, `lib/topicPage.ts`). Tags are filters; `/tags/*` redirects; per-topic feeds. |
 | `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. ✅ Built. Deviations: the board draws only the Books view, so A–Z and Recently changed use the Writing board's table; History labels are derived from the versions (created, retitled, ± words, edited) because revisions carry no note; topic chips show the topic key until the topic record lands. |
-| `Projects` | `/projects`, `/projects/[slug]` | `ProjectsShell.tsx`, `ProjectCard.tsx`, `lib/projects.ts` | Rail + case study. |
+| `Projects` | — | — | ⛔ Not built: the owner removed projects from the site (2026-11-01, ADR-052). |
 | `Graph` | `/graph` | `CorpusGraph.tsx` | Full-bleed canvas, floating panels, start/neighbours/path modes. |
 | `Discover` | `/discover` | `DiscoverSourcePicker.tsx`, `DiscoverInternals.tsx` | Typed question, passages, map, surprise (§5.6). |
 | `Zen`, `Themes` | (modes, not routes) | `ReadingTools.tsx`, theme libs | |
@@ -105,6 +105,9 @@ wrong; fix it).
 ---
 
 ### Analytics widget layout
+
+> ⛔ Superseded (2026-11-01): the Analytics board's own note fixes every widget in place, so the two views
+> were built with fixed widgets and no drag hook. See the Analytics deviations below and ADR-054.
 
 Widgets are **movable but not resizable**: each kind has one well-chosen default size, and the owner can
 reorder, hide and re-add widgets but never stretch them.
@@ -169,7 +172,7 @@ Decisions:
    no IO. The API links it natively; the admin editor loads it as WASM (`wasm-bindgen`, loaded lazily on
    `/admin/edit*` only). Delete the frontend parsers listed above, and the editor's lowlight: code blocks
    take syntect's classed spans from the WASM build, so the editor and the site highlight identically.
-   *Built differently (ADR-052): syntect in WASM measured about 20× slower than lowlight per keystroke,
+   *Built differently (ADR-056): syntect in WASM measured about 20× slower than lowlight per keystroke,
    so the editor keeps lowlight and the module ships without syntect; the raw ABI replaces wasm-bindgen.*
    Wikilink targets come in as data (`LinkTargets`, fetched once per editor session), exactly as the
    API passes them today.
@@ -262,8 +265,8 @@ Decisions:
 
 - **Header, `Aa`:** shown only on reading pages, where the reading pill it opens exists. The board shows it
   everywhere and links it to the Zen board.
-- **Header, tier-two tabs:** only tabs whose page exists are shown. Saved, Unread, Continue reading,
-  Projects, Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
+- **Header, tier-two tabs:** only tabs whose page exists are shown (Home's five are built). Saved, Unread,
+  Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
   those pages.
 - **Header, phones (≤ 760 px):** the board is drawn at 1440. Area pills scroll sideways and keep the current
   one in view. The theme picker, feeds and Subscribe give way; Subscribe stays in the footer.
@@ -313,7 +316,25 @@ Decisions:
   monthly goal; the tiles show this month, scheduled, drafts and the streak.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
+- **Topic, "Start here":** the owner's picks (`topics.start_here`, migration 0029, edited in Settings → Topics),
+  with the next unread one marked. Until a topic has picks it shows the topic's three earliest posts.
+- **Topic, `/topics`:** not a page. The board always opens on a topic, so `/topics` sends readers to the
+  biggest one, and an old `/tags/{tag}` link (now a redirect to `/topics?tag=`) to the topic with the most
+  posts carrying that tag, with the tag selected. Tag selections live in the URL (`?tag=a&tag=b`).
+- **Topic, "Follow":** Email goes to the footer's newsletter form on Home; per-topic subscriptions arrive with
+  `subscriber_topics` (Settings). The feeds are real: `/topics/{key}.xml` and `.json`.
+- **Topic, phones:** the board is drawn at 1440. Below 700 px the table drops its tags column.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
+
+- **Home, lead art:** drawn from the post's own data in the board's diagram form: the topic's animated motif
+  on top, then the post's code glyph (`metadata.glyph`), one chip per line, in the board's chip colours.
+- **Home, series cards:** the boxes are part numbers coloured by this reader's progress (the board's first card)
+  on every card; the caption is the parts' labels (`series_label`), with "part N" for a part without one.
+- **Home, likes and comments:** the lead shows "♥ N · N comments". The board says "comments on GitHub"; comments
+  stay on-site until the GitHub Discussions move (§5.3), so the words follow where they live.
+- **Home, featured row:** with fewer than four pinned posts the side is filled with the newest unpinned posts,
+  so the row never has a hole. The continue strip is hidden until the reader has started something.
+- **Home, Built:** not shown. The owner removed the Projects page, so there is nothing for it to link to.
 - **Offline:** lists the posts the service worker cached, marked "read" or "saved". The board's per-post
   percentage needs reader progress (phase 2 step 4), so it returns with that.
 - **Newsletter links act as the page opens**, not on a second click: the board shows only the result. They
@@ -350,6 +371,24 @@ Decisions:
   passage" is a URL text fragment, so it lands on the passage where the browser supports it.
 - **Discover, phones:** the rail, tiles and right panel are hidden; Surprise me is left off, as on the
   phone board.
+- **Analytics, widgets:** fixed where the board draws them, not movable (the board's own note; the
+  "Analytics widget layout" plan above is superseded). Header tabs are Readers and Server only.
+- **Analytics, newsletter:** shows emailed, delivered and waiting to confirm. The board's open rate needs
+  open tracking (a pixel), which the site doesn't do; "Left" isn't shown because unsubscribing deletes the
+  row (migration 0020), so there is nothing to count.
+- **Analytics, server:** the board's "Containers on the VPS" is "The API process" (CPU, memory, threads,
+  open files, uptime). Listing containers needs the Docker socket inside the API, which is root-equivalent
+  access to the host, and the owner keeps it off. Slowest routes group by the raw request path,
+  so `/api/posts/<slug>` rows are per post. "Last backup" isn't shown: backups run outside the app and
+  report nothing to it.
+- **Analytics, before traffic:** the Empty board's cell (three zero KPIs, "Copy post link"). "See a full
+  example" isn't built; it would need fixture data inside the product.
+- **Analytics, Ask:** answers from the Readers payload on the page. Not exercised locally (no AI key).
+- **Notifications, summary:** new, scheduled and comments this week. The board's AI budget tile is left out
+  until the AI spend is tracked; "awaiting reply" isn't counted because comments live on GitHub Discussions.
+- **Notifications, links:** Calendar, Analytics and Settings.
+- **Notifications, panel:** rendered into `body` rather than inside the header, because the header's own
+  `backdrop-filter` would limit the panel's blur to the header strip.
 
 ## 5. Backend work
 
@@ -414,7 +453,7 @@ Removed outright, not migrated:
 | Phase | Scope | Done when |
 |---|---|---|
 | 1. Foundation | Tokens, base, theme attributes + picker, header, footer, fonts, motion | Every existing page renders in the new chrome in all themes; no visual regressions in content. |
-| 2. Reading | Home, Writing, Post (incl. player, side notes, pill), Topic, Series, Wiki, Projects, errors | Public site fully on the new design; `/blog` redirects. |
+| 2. Reading | Home, Writing, Post (incl. player, side notes, pill), Topic, Series, Wiki, errors | Public site fully on the new design; `/blog` redirects. |
 | 3. Explore | Graph, Discover (document-level first), ⌘K | Graph full-bleed; Discover passages behind a flag until §5.6 lands. |
 | 4. Admin | Login, Library, Editor chrome, Calendar, Analytics, Settings, Notifications | Owner can do everything from the new admin; old admin routes redirect. |
 | 5. New features | Reader features, author tools, extras, email templates | One feature per PR, each with its backend piece. |

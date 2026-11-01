@@ -6,7 +6,7 @@
 
 use serde::{Deserialize, Serialize};
 
-use super::DomainError;
+use super::{DomainError, Slug};
 use crate::domain::color::valid_hex;
 
 /// The five cover motifs the cards can draw (`cov-*` in `_reading-kit.scss`).
@@ -61,7 +61,13 @@ pub struct Topic {
     #[serde(default)]
     pub description: String,
     pub cover: TopicCover,
+    /// Post slugs the topic page lists under "Start here", in reading order.
+    #[serde(default)]
+    pub start_here: Vec<String>,
 }
+
+/// How many posts a topic's "Start here" path holds.
+const START_HERE_MAX: usize = 3;
 
 impl Topic {
     pub fn validate(&self) -> Result<(), DomainError> {
@@ -82,6 +88,21 @@ impl Topic {
             return Err(DomainError::Validation(
                 "topic colour must be a #rrggbb value".to_owned(),
             ));
+        }
+        if self.start_here.len() > START_HERE_MAX {
+            return Err(DomainError::Validation(format!(
+                "topic {} can start with at most {START_HERE_MAX} posts",
+                self.key
+            )));
+        }
+        let mut picked = std::collections::HashSet::new();
+        for slug in &self.start_here {
+            if Slug::parse(slug).is_err() || !picked.insert(slug.as_str()) {
+                return Err(DomainError::Validation(format!(
+                    "topic {} has an invalid or repeated start-here post: {slug}",
+                    self.key
+                )));
+            }
         }
         if self.description.chars().count() > 280 {
             return Err(DomainError::Validation(format!(
@@ -118,6 +139,7 @@ mod tests {
             label: "Rust".to_owned(),
             color: "#f0703c".to_owned(),
             description: String::new(),
+            start_here: Vec::new(),
             cover: TopicCover::Rust,
         }
     }
@@ -142,6 +164,28 @@ mod tests {
     fn rejects_duplicate_keys_in_a_list() {
         assert!(validate_topics(&[topic("rust"), topic("compilers")]).is_ok());
         assert!(validate_topics(&[topic("rust"), topic("rust")]).is_err());
+    }
+
+    #[test]
+    fn start_here_takes_up_to_three_distinct_post_slugs() {
+        let mut rust = topic("rust");
+        rust.start_here = vec![
+            "ownership".to_owned(),
+            "send-sync".to_owned(),
+            "lock-free-queue".to_owned(),
+        ];
+        assert!(rust.validate().is_ok());
+        rust.start_here.push("pin".to_owned());
+        assert!(rust.validate().is_err());
+    }
+
+    #[test]
+    fn start_here_rejects_a_repeated_or_malformed_slug() {
+        let mut rust = topic("rust");
+        rust.start_here = vec!["pin".to_owned(), "pin".to_owned()];
+        assert!(rust.validate().is_err());
+        rust.start_here = vec!["Not A Slug".to_owned()];
+        assert!(rust.validate().is_err());
     }
 
     #[test]

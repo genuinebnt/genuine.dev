@@ -10,7 +10,6 @@ export type AdminSettingsSection =
   | "navigation"
   | "layout"
   | "site"
-  | "analytics"
   | "ai";
 
 const SITE_LINKS: {
@@ -26,7 +25,6 @@ const SITE_LINKS: {
   { id: "navigation", href: "/admin/settings/navigation", icon: "◆", label: "Navigation" },
   { id: "layout", href: "/admin/settings/layout", icon: "▤", label: "Layout" },
   { id: "site", href: "/admin/settings/site", icon: "⚑", label: "Site" },
-  { id: "analytics", href: "/admin/settings/analytics", icon: "↗", label: "Analytics" },
   { id: "ai", href: "/admin/settings/ai", icon: "✦", label: "AI" },
 ];
 
@@ -52,7 +50,6 @@ export function AdminSettingsMobileNav({ active }: { active: AdminSettingsSectio
 
 const CONTENT_LINKS = [
   { href: "/admin", icon: "✎", label: "Posts" },
-  { href: "/admin?kind=project", icon: "⊞", label: "Projects" },
   { href: "/admin?status=scheduled", icon: "◷", label: "Scheduled" },
 ];
 

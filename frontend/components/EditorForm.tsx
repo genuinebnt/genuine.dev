@@ -117,9 +117,10 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [ctfPlatform, setCtfPlatform] = useState(baseline.ctfPlatform);
   const [ctfPoints, setCtfPoints] = useState(baseline.ctfPoints);
   const [seriesPart, setSeriesPart] = useState(baseline.seriesPart);
+  const [seriesLabel, setSeriesLabel] = useState(baseline.seriesLabel);
   const [tags, setTags] = useState(baseline.tags);
-  const [tech, setTech] = useState(baseline.tech);
   const [topic, setTopic] = useState(baseline.topic);
+  const [glyph, setGlyph] = useState(baseline.glyph);
   const [scheduleAt, setScheduleAt] = useState(baseline.scheduleAt);
 
   const [err, setErr] = useState<string | null>(null);
@@ -180,10 +181,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     coverAlt,
     featured,
     tags,
-    tech,
     topic,
+    glyph,
     seriesName,
     seriesPart,
+    seriesLabel,
     wikiBook,
     wikiParent,
     ctfEvent,
@@ -247,11 +249,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
 
   const metaFields = useMemo(
     () => ({
-      featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, tech, kind,
+      featured, topic, glyph, seriesName, seriesPart, seriesLabel, wikiBook, wikiParent, tags, kind,
       coverAlt, metaDescription, ogImage, canonical, noindex,
       ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints,
     }),
-    [featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, tech, kind,
+    [featured, topic, glyph, seriesName, seriesPart, seriesLabel, wikiBook, wikiParent, tags, kind,
      coverAlt, metaDescription, ogImage, canonical, noindex,
      ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints],
   );
@@ -426,7 +428,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
         ...lifecycleRequest(lifecycle.status, lifecycle.scheduleAt),
         body: saveBody,
         cover_image: coverImage,
-        series: seriesFromFields({ seriesName, seriesPart }),
+        series: seriesFromFields({ seriesName, seriesPart, seriesLabel }),
         metadata: metadataFields(),
       });
       setBody(saveBody);
@@ -606,8 +608,8 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setCtfPlatform(f.ctfPlatform);
     setCtfPoints(f.ctfPoints);
     setTags(f.tags);
-    setTech(f.tech);
     setTopic(f.topic);
+    setGlyph(f.glyph);
     setMetaDescription(f.metaDescription);
     setOgImage(f.ogImage);
     setCanonical(f.canonical);
@@ -1015,9 +1017,9 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               setFeatured={setFeatured}
               tags={tags}
               setTags={setTags}
-              tech={tech}
-              setTech={setTech}
               topic={topic}
+              glyph={glyph}
+              setGlyph={setGlyph}
               setTopic={setTopic}
               ctfEvent={ctfEvent}
               setCtfEvent={setCtfEvent}
@@ -1033,6 +1035,8 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               setSeriesName={setSeriesName}
               seriesPart={seriesPart}
               setSeriesPart={setSeriesPart}
+              seriesLabel={seriesLabel}
+              setSeriesLabel={setSeriesLabel}
               knownSeries={knownSeries}
               knownTopics={knownTopics}
               wikiBook={wikiBook}

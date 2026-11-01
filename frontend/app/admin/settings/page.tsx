@@ -30,12 +30,6 @@ const SECTIONS = [
     description: "Brand name, logo/favicon, social links, comments toggle, and admin password.",
   },
   {
-    href: "/admin/settings/analytics",
-    icon: "↗",
-    title: "Analytics",
-    description: "First-party traffic dashboard — requests, top content, sources, devices, logs.",
-  },
-  {
     href: "/admin/settings/ai",
     icon: "✦",
     title: "AI",

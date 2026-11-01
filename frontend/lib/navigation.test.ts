@@ -29,7 +29,7 @@ describe("areaForPath", () => {
   });
 
   it("prefers the most specific admin area", () => {
-    expect(areaForPath("/admin/settings/analytics")).toBe("analytics");
+    expect(areaForPath("/admin/analytics/server")).toBe("analytics");
     expect(areaForPath("/admin/settings/theme")).toBe("settings");
     expect(areaForPath("/admin/edit/x")).toBe("library");
   });
@@ -80,6 +80,10 @@ describe("tabs", () => {
     const tabs = tabsFor("settings", null);
     expect(activeTab(tabs, "/admin/settings/theme")?.label).toBe("Appearance");
     expect(activeTab(tabsFor("home", null), "/writing")).toBeUndefined();
+  });
+
+  it("makes the first in-page tab current on the page its anchors live on", () => {
+    expect(activeTab(tabsFor("home", null), "/")?.label).toBe("Featured");
   });
 
   it("shows counts only once the summary has loaded", () => {

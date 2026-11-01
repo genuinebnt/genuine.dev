@@ -12,20 +12,23 @@ export function adminMetadata(row: Pick<AdminItem, "metadata">): Record<string, 
   return docMetadata(row);
 }
 
-export function projectTech(metadata?: Record<string, unknown>): string[] {
-  return (metadata?.tech as string[] | undefined) ?? [];
-}
-
-export function projectGithub(metadata?: Record<string, unknown>): string | undefined {
-  return metadata?.github as string | undefined;
-}
-
-export function projectBrowseUrl(metadata?: Record<string, unknown>): string | undefined {
-  return metadata?.browse as string | undefined;
-}
-
-export function projectIsFeatured(metadata?: Record<string, unknown>): boolean {
+/** The owner pinned this document (`metadata.featured`); Home features pinned posts. */
+export function isFeatured(metadata?: Record<string, unknown>): boolean {
   return metadata?.featured === true;
+}
+
+/**
+ * The post's code glyph: a few short lines of code that stand for it (`metadata.glyph`), drawn
+ * on its cover. The first line is the cover caption; covers without one show no caption.
+ */
+export function postGlyph(metadata?: Record<string, unknown>): string | null {
+  const glyph = metadata?.glyph;
+  return typeof glyph === "string" && glyph.trim() !== "" ? glyph.trim() : null;
+}
+
+/** The glyph's first line, the cover caption. */
+export function glyphCaption(glyph: string | null): string | null {
+  return glyph ? glyph.split("\n")[0] : null;
 }
 
 export function postTags(metadata?: Record<string, unknown>): string[] {

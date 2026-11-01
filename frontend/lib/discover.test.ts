@@ -14,10 +14,9 @@ const point = (slug: string, topic: string, x: number, y: number): MapPoint => (
 
 describe("parseDiscoverParams", () => {
   it("falls back to defaults for anything it doesn't offer", () => {
-    expect(parseDiscoverParams({ mode: "graph", k: "7", scope: "drafts", turn: "-2" })).toEqual({
+    expect(parseDiscoverParams({ mode: "graph", k: "7", turn: "-2" })).toEqual({
       mode: "passages",
       k: 5,
-      scope: "writing",
       from: undefined,
       question: undefined,
       turn: 0,

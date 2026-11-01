@@ -7,7 +7,7 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::{Backlink, ContentRepository, DueScheduledPost};
-use crate::domain::{Document, HourlyViews, Kind, Lifecycle, SeriesPlacement, Slug, Status};
+use crate::domain::{Document, Kind, Lifecycle, SeriesPlacement, Slug, Status};
 use crate::error::AppError;
 use crate::infra::search_text::reader_text;
 
@@ -15,7 +15,7 @@ use crate::infra::search_text::reader_text;
 // query using this reads `from documents` without an alias.
 macro_rules! select_cols {
     () => { "id, slug, kind, title, summary, body_markdown, body_html, reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at, \
-             series_part, \
+             series_part, series_label, \
              (select s.slug from series s where s.id = documents.series_id) as series_slug, \
              (select s.name from series s where s.id = documents.series_id) as series_name" }
 }
@@ -37,6 +37,7 @@ struct DocumentRow {
     scheduled_at: Option<OffsetDateTime>,
     updated_at: OffsetDateTime,
     series_part: Option<i32>,
+    series_label: Option<String>,
     series_slug: Option<String>,
     series_name: Option<String>,
 }
@@ -73,7 +74,12 @@ impl From<DocumentRow> for Document {
             lifecycle,
             cover_image: r.cover_image,
             series: match (r.series_slug, r.series_name, r.series_part) {
-                (Some(slug), Some(name), Some(part)) => Some(SeriesPlacement { slug, name, part }),
+                (Some(slug), Some(name), Some(part)) => Some(SeriesPlacement {
+                    slug,
+                    name,
+                    part,
+                    label: r.series_label,
+                }),
                 _ => None,
             },
             metadata: r.metadata,
@@ -98,10 +104,13 @@ async fn place_in_series(
             .await?;
     let current = match placement {
         None => {
-            sqlx::query("update documents set series_id = null, series_part = null where id = $1")
-                .bind(document_id)
-                .execute(&mut *tx)
-                .await?;
+            sqlx::query(
+                "update documents set series_id = null, series_part = null, series_label = null \
+                 where id = $1",
+            )
+            .bind(document_id)
+            .execute(&mut *tx)
+            .await?;
             None
         }
         Some(placement) => {
@@ -114,12 +123,14 @@ async fn place_in_series(
             .await?;
             let series_id: Uuid = sqlx::query_scalar(
                 "update documents \
-                 set series_id = (select id from series where slug = $2), series_part = $3 \
+                 set series_id = (select id from series where slug = $2), series_part = $3, \
+                     series_label = $4 \
                  where id = $1 returning series_id",
             )
             .bind(document_id)
             .bind(&placement.slug)
             .bind(placement.part.max(1))
+            .bind(&placement.label)
             .fetch_one(&mut *tx)
             .await?;
             renumber_series(&mut *tx, series_id, Some(document_id)).await?;
@@ -385,8 +396,7 @@ pub struct AdjacentPost {
 /// Returns (prev, next) published documents of the same `kind`, adjacent by date
 /// to the given slug. `prev` is the most recently published before this one;
 /// `next` is the oldest published after it. Both are `None` if there is no
-/// neighbour. Scoping by kind keeps post navigation within posts and project
-/// navigation within projects.
+/// neighbour. Scoping by kind keeps post navigation within posts.
 pub async fn get_adjacent_docs(
     pool: &PgPool,
     slug: &str,
@@ -533,7 +543,7 @@ pub async fn set_series_parts(
     .fetch_all(&mut *tx)
     .await?;
     sqlx::query(
-        "update documents set series_id = null, series_part = null \
+        "update documents set series_id = null, series_part = null, series_label = null \
          where series_id = $1 and slug <> all($2)",
     )
     .bind(series_id)
@@ -559,6 +569,22 @@ pub async fn set_series_parts(
         renumber_series(&mut tx, other, None).await?;
     }
     tx.commit().await?;
+    Ok(())
+}
+
+/// Labels series parts by slug (`(slug, label)` pairs). A post not in a series is
+/// skipped, since a label only names a place in one.
+pub async fn label_series_parts(pool: &PgPool, labels: &[(&str, &str)]) -> Result<(), AppError> {
+    let (slugs, labels): (Vec<&str>, Vec<&str>) = labels.iter().copied().unzip();
+    sqlx::query(
+        "update documents d set series_label = t.label \
+         from unnest($1::text[], $2::text[]) as t(slug, label) \
+         where d.slug = t.slug and d.series_id is not null",
+    )
+    .bind(&slugs)
+    .bind(&labels)
+    .execute(pool)
+    .await?;
     Ok(())
 }
 
@@ -714,9 +740,8 @@ impl crate::app::ports::ContentOrderingRepository for PgContentOrderingRepositor
 // ── Comments ───────────────────────────────────────────────────────────────────
 
 use crate::app::ports::{
-    AdminComment, AnalyticsRepository, Comment, CommentRepository, ContentStat, LogRow, MediaAsset,
-    MediaRepository, ReactionRepository, RequestMetrics, Revision, RevisionRepository,
-    RevisionSnapshot, SiteSettingsRepository, StatusBucket,
+    AdminComment, Comment, CommentRepository, MediaAsset, MediaRepository, ReactionRepository,
+    Revision, RevisionRepository, RevisionSnapshot, SiteSettingsRepository,
 };
 
 pub struct PgCommentRepository {
@@ -954,316 +979,6 @@ impl RevisionRepository for PgRevisionRepository {
         .fetch_optional(&self.pool)
         .await?;
         Ok(row.map(Revision::from))
-    }
-}
-
-// ── Analytics (admin dashboard read side) ──────────────────────────────────────
-
-pub struct PgAnalyticsRepository {
-    pool: PgPool,
-}
-
-impl PgAnalyticsRepository {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
-    }
-
-    /// Page-view counts grouped by a single text column, most first. Used for top
-    /// paths / sources / devices / countries / referrers.
-    async fn page_view_breakdown(
-        &self,
-        column: &str,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-        limit: i64,
-    ) -> Result<Vec<(String, i64)>, AppError> {
-        // `column` is a fixed internal identifier (never user input), safe to interpolate.
-        let sql = match column {
-            "path" => {
-                "select path as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and path is not null group by 1 order by views desc limit $3"
-            }
-            "referrer_class" => {
-                "select referrer_class as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and referrer_class is not null group by 1 order by views desc limit $3"
-            }
-            "device" => {
-                "select device as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and device is not null group by 1 order by views desc limit $3"
-            }
-            "country" => {
-                "select country as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and country is not null group by 1 order by views desc limit $3"
-            }
-            "referrer_host" => {
-                "select referrer_host as label, count(*)::int8 as views from page_views where occurred_at >= $1 and occurred_at < $2 and referrer_host is not null group by 1 order by views desc limit $3"
-            }
-            _ => return Ok(vec![]),
-        };
-        let rows = sqlx::query_as::<_, (String, i64)>(sql)
-            .bind(start)
-            .bind(end)
-            .bind(limit)
-            .fetch_all(&self.pool)
-            .await?;
-        Ok(rows)
-    }
-}
-
-impl AnalyticsRepository for PgAnalyticsRepository {
-    async fn insert_page_view(
-        &self,
-        path: &str,
-        referrer_class: &str,
-        referrer_host: Option<&str>,
-        device: &str,
-        visitor_hash: &str,
-        read_ms: Option<i32>,
-        country: Option<&str>,
-    ) -> Result<(), AppError> {
-        sqlx::query(
-            "insert into page_views \
-             (path, referrer_class, referrer_host, device, visitor_hash, read_ms, country) \
-             values ($1, $2, $3, $4, $5, $6, $7)",
-        )
-        .bind(path)
-        .bind(referrer_class)
-        .bind(referrer_host)
-        .bind(device)
-        .bind(visitor_hash)
-        .bind(read_ms)
-        .bind(country)
-        .execute(&self.pool)
-        .await?;
-        Ok(())
-    }
-
-    async fn request_metrics(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<RequestMetrics, AppError> {
-        let row = sqlx::query_as::<_, RequestMetrics>(
-            "select \
-                count(*)::int8 as count, \
-                count(*) filter (where status >= 400)::int8 as error_count, \
-                count(*) filter (where status >= 500)::int8 as server_error_count, \
-                coalesce(percentile_cont(0.50) within group (order by latency_ms), 0)::float8 as p50_ms, \
-                coalesce(percentile_cont(0.90) within group (order by latency_ms), 0)::float8 as p90_ms, \
-                coalesce(percentile_cont(0.95) within group (order by latency_ms), 0)::float8 as p95_ms, \
-                coalesce(percentile_cont(0.99) within group (order by latency_ms), 0)::float8 as p99_ms, \
-                coalesce(avg(latency_ms), 0)::float8 as avg_latency \
-             from request_logs where occurred_at >= $1 and occurred_at < $2",
-        )
-        .bind(start)
-        .bind(end)
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(row)
-    }
-
-    async fn status_timeseries(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-        trunc: &str,
-    ) -> Result<Vec<StatusBucket>, AppError> {
-        let rows = sqlx::query_as::<_, StatusBucket>(
-            "select date_trunc($3, occurred_at) as bucket, \
-                count(*) filter (where status >= 200 and status < 300)::int8 as s2, \
-                count(*) filter (where status >= 300 and status < 400)::int8 as s3, \
-                count(*) filter (where status >= 400 and status < 500)::int8 as s4, \
-                count(*) filter (where status >= 500)::int8 as s5, \
-                coalesce(avg(latency_ms), 0)::float8 as avg_latency \
-             from request_logs where occurred_at >= $1 and occurred_at < $2 \
-             group by 1 order by 1",
-        )
-        .bind(start)
-        .bind(end)
-        .bind(trunc)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows)
-    }
-
-    async fn top_paths(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-        limit: i64,
-    ) -> Result<Vec<(String, i64)>, AppError> {
-        self.page_view_breakdown("path", start, end, limit).await
-    }
-
-    async fn traffic_sources(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError> {
-        self.page_view_breakdown("referrer_class", start, end, 8)
-            .await
-    }
-
-    async fn device_breakdown(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError> {
-        self.page_view_breakdown("device", start, end, 5).await
-    }
-
-    async fn top_countries(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError> {
-        self.page_view_breakdown("country", start, end, 8).await
-    }
-
-    async fn top_referrers(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError> {
-        self.page_view_breakdown("referrer_host", start, end, 6)
-            .await
-    }
-
-    async fn method_breakdown(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError> {
-        let rows = sqlx::query_as::<_, (String, i64)>(
-            "select method as label, count(*)::int8 as views from request_logs \
-             where occurred_at >= $1 and occurred_at < $2 \
-             group by 1 order by views desc limit 8",
-        )
-        .bind(start)
-        .bind(end)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows)
-    }
-
-    async fn top_content(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-        limit: i64,
-    ) -> Result<Vec<ContentStat>, AppError> {
-        let rows = sqlx::query_as::<_, ContentStat>(
-            "select path, count(*)::int8 as views, coalesce(avg(read_ms), 0)::float8 as avg_read_ms \
-             from page_views where occurred_at >= $1 and occurred_at < $2 \
-             group by path order by views desc limit $3",
-        )
-        .bind(start)
-        .bind(end)
-        .bind(limit)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows)
-    }
-
-    async fn path_view_counts(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError> {
-        let rows = sqlx::query_as::<_, (String, i64)>(
-            "select path, count(*)::int8 from page_views \
-             where occurred_at >= $1 and occurred_at < $2 group by path",
-        )
-        .bind(start)
-        .bind(end)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows)
-    }
-
-    async fn views_by_weekday_hour(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<HourlyViews>, AppError> {
-        let rows = sqlx::query_as::<_, (i32, i32, i64)>(
-            "select extract(isodow from occurred_at at time zone 'UTC')::int4, \
-                    extract(hour from occurred_at at time zone 'UTC')::int4, \
-                    count(*)::int8 \
-             from page_views where occurred_at >= $1 and occurred_at < $2 group by 1, 2",
-        )
-        .bind(start)
-        .bind(end)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows
-            .into_iter()
-            .map(|(weekday, hour, views)| HourlyViews {
-                weekday: weekday as u8,
-                hour: hour as u8,
-                views,
-            })
-            .collect())
-    }
-
-    async fn new_vs_returning(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<(i64, i64), AppError> {
-        let row = sqlx::query_as::<_, (i64, i64)>(
-            "select \
-                count(*) filter (where views = 1)::int8, \
-                count(*) filter (where views > 1)::int8 \
-             from (select visitor_hash, count(*) as views from page_views \
-                   where occurred_at >= $1 and occurred_at < $2 and visitor_hash is not null \
-                   group by visitor_hash) t",
-        )
-        .bind(start)
-        .bind(end)
-        .fetch_one(&self.pool)
-        .await?;
-        Ok(row)
-    }
-
-    async fn traffic_heatmap(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(i32, i32, i64)>, AppError> {
-        let rows = sqlx::query_as::<_, (i32, i32, i64)>(
-            "select extract(dow from occurred_at)::int4 as dow, \
-                    extract(hour from occurred_at)::int4 as hour, \
-                    count(*)::int8 as views \
-             from page_views where occurred_at >= $1 and occurred_at < $2 group by 1, 2",
-        )
-        .bind(start)
-        .bind(end)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows)
-    }
-
-    async fn recent_logs(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-        limit: i64,
-    ) -> Result<Vec<LogRow>, AppError> {
-        let rows = sqlx::query_as::<_, LogRow>(
-            "select occurred_at, method, path, status, latency_ms, ip_masked \
-             from request_logs where occurred_at >= $1 and occurred_at < $2 \
-             order by occurred_at desc limit $3",
-        )
-        .bind(start)
-        .bind(end)
-        .bind(limit)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows)
-    }
-
-    async fn ping(&self) -> bool {
-        sqlx::query_scalar::<_, i32>("select 1")
-            .fetch_one(&self.pool)
-            .await
-            .is_ok()
     }
 }
 

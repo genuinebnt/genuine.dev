@@ -6,12 +6,11 @@
 //! and the inner markdown body — it returns raw HTML that is stitched back
 //! into the document before the comrak + syntect pass runs on the rest.
 //!
-//! Directives supported (mirrors `ui_mockups.html` + `notiq_portfolio.html`):
+//! Directives supported (mirrors `ui_mockups.html`):
 //!   aside, callout, cards (+ card), matrix (+ mrow), accordion (+ phase),
 //!   grid (+ gitem), signals (+ signal), tabs (+ tab, tab-panel), timeline, icon-cards,
-//!   uses-section, now-status, now-progress, now-chips, now-reading, portfolio-projects,
-//!   eyebrow, meta-pills, home-divider, featured-articles, featured-projects,
-//!   mermaid, math (display math block for client KaTeX).
+//!   uses-section, now-status, now-progress, now-chips, now-reading,
+//!   eyebrow, meta-pills, mermaid, math (display math block for client KaTeX).
 //!
 //! Fenced code blocks are highlighted with syntect *before* the comrak pass and
 //! emitted as raw `.code` HTML (filename header, copy button, per-line numbers,
@@ -34,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 1;
+pub const RENDERER_VERSION: i64 = 2;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -268,20 +267,8 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         "now-progress" => render_now_progress(body),
         "now-chips" => render_now_chips(body),
         "now-reading" => render_now_reading(body),
-        "portfolio-projects" => {
-            r#"<div class="now-portfolio-slot"><div class="now-portfolio-label">portfolio projects</div></div>"#
-                .to_string()
-        }
         "eyebrow" => format!(r#"<div class="eyebrow">{}</div>"#, escape_html(arg)),
         "meta-pills" => render_meta_pills(body),
-        "hero" => render_hero(block, diagnostics),
-        "rainbow" => render_rainbow(block, diagnostics),
-        "signal-list" => render_signal_list(block, diagnostics),
-        "comm-table" => render_comm_table(block, diagnostics),
-        "footer-links" => render_footer_links(body),
-        "home-divider" => render_home_divider(),
-        "featured-articles" => render_featured_slot("articles", arg, "featured articles"),
-        "featured-projects" => render_featured_slot("projects", arg, "selected projects"),
         "mermaid" => format!(
             r#"<div class="mermaid-wrap"><pre class="mermaid">{}</pre></div>"#,
             escape_html(body.trim())
@@ -304,172 +291,6 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
             )
         }
     }
-}
-
-/// `:::hero "Eyebrow" "Title"` with a body of `lead` prose, then `label | value` pill
-/// lines after a `---` separator. Mirrors the `PortfolioHero` component exactly, so a
-/// project page authored in the editor is indistinguishable from the hand-built one.
-fn render_hero(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let args = Args::parse(&block.arg, block.line, diagnostics);
-    let eyebrow = escape_html(args.text(0));
-    // `[[…]]` in the title paints that run in the accent colour, matching the hand-built
-    // hero where the second half of the project name is highlighted.
-    let title = accent_highlight(args.text(1));
-
-    let (lead_lines, pill_lines) = match block.body.split_once("\n---") {
-        Some((lead, pills)) => (lead, pills),
-        None => (block.body.as_str(), ""),
-    };
-    let lead = escape_html(lead_lines.trim());
-
-    let mut pills = String::new();
-    for line in pill_lines.lines() {
-        let line = line.trim().trim_start_matches('-').trim();
-        if line.is_empty() {
-            continue;
-        }
-        let (label, value) = line.split_once('|').unwrap_or((line, ""));
-        pills.push_str(&format!(
-            r#"<span class="portfolio-pill"><strong>{}</strong> {}</span>"#,
-            escape_html(label.trim()),
-            escape_html(value.trim()),
-        ));
-    }
-
-    format!(
-        r#"<header class="portfolio-hero"><div class="now-eyebrow">{eyebrow}</div><h1 class="portfolio-title">{title}</h1><p class="portfolio-lead">{lead}</p><div class="portfolio-meta">{pills}</div></header>"#
-    )
-}
-
-/// Escape a hero title, turning `[[run]]` into an accent-coloured span.
-fn accent_highlight(title: &str) -> String {
-    let mut out = String::with_capacity(title.len());
-    let mut rest = title;
-    while let Some(start) = rest.find("[[") {
-        let Some(end) = rest[start + 2..].find("]]") else {
-            break;
-        };
-        out.push_str(&escape_html(&rest[..start]));
-        out.push_str(&format!(
-            r#"<span style="color:var(--acc)">{}</span>"#,
-            escape_html(&rest[start + 2..start + 2 + end])
-        ));
-        rest = &rest[start + 2 + end + 2..];
-    }
-    out.push_str(&escape_html(rest));
-    out
-}
-
-/// `:::rainbow` — the five-band portfolio divider. Colours may be overridden:
-/// `:::rainbow var(--acc) var(--blue) var(--purple) var(--warn) var(--faint)`.
-fn render_rainbow(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    const DEFAULT: [&str; 5] = [
-        "var(--warn)",
-        "var(--purple)",
-        "var(--blue)",
-        "var(--acc)",
-        "var(--faint)",
-    ];
-    let args = Args::parse(&block.arg, block.line, diagnostics);
-    let colors: Vec<String> = if args.is_empty() {
-        DEFAULT.iter().map(|c| (*c).to_owned()).collect()
-    } else {
-        (0..args.len()).map(|i| args.text(i).to_owned()).collect()
-    };
-    let bands: String = colors
-        .iter()
-        .map(|c| format!(r#"<div style="background:{}"></div>"#, escape_html(c)))
-        .collect();
-    format!(r#"<div class="divider5 portfolio-rainbow">{bands}</div>"#)
-}
-
-/// `:::footer-links` — one link per line: `Label | /href`. An absolute URL opens in a
-/// new tab, matching `PortfolioFooterLinks`.
-fn render_footer_links(body: &str) -> String {
-    let mut links = String::new();
-    for line in body.lines() {
-        let line = line.trim();
-        if line.is_empty() {
-            continue;
-        }
-        let Some((label, href)) = line.split_once('|') else {
-            continue;
-        };
-        let (label, href) = (label.trim(), href.trim());
-        let external = href.starts_with("http://") || href.starts_with("https://");
-        let rel = if external {
-            r#" target="_blank" rel="noopener noreferrer""#
-        } else {
-            ""
-        };
-        links.push_str(&format!(
-            r#"<a href="{}"{rel} class="btn">{}</a>"#,
-            escape_html(href),
-            escape_html(label)
-        ));
-    }
-    format!(r#"<div class="portfolio-footer-links">{links}</div>"#)
-}
-
-/// `:::signal-list` containing `:::sig tag class` blocks — the portfolio's tagged
-/// design-signal list. Distinct from `:::signals`, which is the decision grid.
-fn render_signal_list(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let inner = render_children(block, "sig", diagnostics, render_sig_item);
-    format!(r#"<div class="signal-list">{inner}</div>"#)
-}
-
-fn render_sig_item(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    // `tag class` — e.g. `storage db`.
-    let args = Args::parse(&block.arg, block.line, diagnostics);
-    let tag = escape_html(args.text(0));
-    let class = escape_html(args.text(1));
-    let text = escape_html(block.body.trim());
-    format!(
-        r#"<div class="signal-item"><span class="signal-tag {class}">{tag}</span><div class="signal-text">{text}</div></div>"#
-    )
-}
-
-/// `:::comm-table` — service communication table. One row per line:
-/// `call | protocol | protocol-class | pattern | failure handling`.
-fn render_comm_table(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
-    let mut rows = String::new();
-    for (offset, raw) in block.body.lines().enumerate() {
-        let line = raw.trim();
-        if line.is_empty() {
-            continue;
-        }
-        let cells: Vec<&str> = line.split('|').map(str::trim).collect();
-        // A short row would silently shift every column left of it.
-        let Ok([call, protocol, class, pattern, failure]) = <[&str; 5]>::try_from(cells.as_slice())
-        else {
-            diagnostics.push(Diagnostic {
-                line: block.line + offset + 1,
-                message: format!(
-                    "comm-table row needs 5 fields separated by `|` (call, protocol, class, pattern, failure), found {}",
-                    cells.len()
-                ),
-            });
-            continue;
-        };
-        let protocol_cell = if class.is_empty() {
-            escape_html(protocol)
-        } else {
-            format!(
-                r#"<span class="tag-{}">{}</span>"#,
-                escape_html(class),
-                escape_html(protocol)
-            )
-        };
-        rows.push_str(&format!(
-            r#"<tr><td>{}</td><td>{protocol_cell}</td><td>{}</td><td>{}</td></tr>"#,
-            escape_html(call),
-            escape_html(pattern),
-            escape_html(failure),
-        ));
-    }
-    format!(
-        r#"<div class="table-scroll-wide"><table class="comm-table"><thead><tr><th>call</th><th>protocol</th><th>pattern</th><th>failure handling</th></tr></thead><tbody>{rows}</tbody></table></div>"#
-    )
 }
 
 /// `:::aside 🦀 "Ferris' hot tip"`
@@ -1170,8 +991,8 @@ fn render_now_progress(body: &str) -> String {
             .unwrap_or(0)
             .min(100);
         let color = match parts.get(2).copied().unwrap_or("acc") {
-            "blue" => "var(--blue)",
-            "purple" => "var(--purple)",
+            "blue" => "var(--fnc)",
+            "purple" => "var(--vio)",
             "warn" => "var(--warn)",
             _ => "var(--acc)",
         };
@@ -1255,15 +1076,6 @@ fn render_meta_pills(body: &str) -> String {
         ));
     }
     format!(r#"<div class="meta-row">{pills}</div>"#)
-}
-
-fn render_home_divider() -> String {
-    r#"<div class="divider5"><div style="background:var(--warn)"></div><div style="background:var(--purple)"></div><div style="background:var(--blue)"></div><div style="background:var(--acc)"></div><div style="background:var(--faint)"></div></div>"#.to_string()
-}
-
-fn render_featured_slot(slot: &str, arg: &str, default_label: &str) -> String {
-    let label = if arg.is_empty() { default_label } else { arg };
-    format!(r#"<div class="home-featured-slot" data-slot="{slot}" data-label="{label}"></div>"#)
 }
 
 // ── Sub-directive helper ──────────────────────────────────────────────────────
@@ -1672,19 +1484,6 @@ mod wikilink_tests {
     fn without_a_corpus_every_wikilink_is_an_unresolved_stub() {
         let out = MarkdownRenderer::new().render("[[ownership]]", &NoLinkTargets);
         assert!(out.html.contains("is-unresolved"), "{}", out.html);
-    }
-
-    #[test]
-    fn a_hero_titles_double_brackets_stay_an_accent_run_not_a_link() {
-        // `:::hero` claimed `[[…]]` first, as "paint this run in the accent
-        // colour". The two survive together only because directives are
-        // preprocessed into HTML before comrak parses anything — so comrak
-        // never sees a hero's brackets. Pinned here because that ordering is
-        // load-bearing and nothing else would fail if it changed.
-        let out = render(":::hero \"eyebrow\" \"NotiQ — [[ownership]]\"\nlead\n:::\n");
-        assert!(out.html.contains("portfolio-title"), "{}", out.html);
-        assert!(!out.html.contains("class=\"wikilink\""), "{}", out.html);
-        assert!(out.links.is_empty());
     }
 }
 
@@ -2100,13 +1899,12 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
-    fn home_directives_render_featured_slots() {
-        let md = ":::eyebrow Rust · Systems\n:::\n\n:::featured-articles\n:::\n\n:::featured-projects selected projects\n:::";
-        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains("class=\"eyebrow\""));
-        assert!(out.html.contains("data-slot=\"articles\""));
-        assert!(out.html.contains("data-slot=\"projects\""));
-        assert!(out.html.contains("data-label=\"selected projects\""));
+    fn eyebrow_directive_renders_its_argument() {
+        let out = MarkdownRenderer::new().render(":::eyebrow Rust · Systems\n:::", &NoLinkTargets);
+        assert!(
+            out.html
+                .contains(r#"<div class="eyebrow">Rust · Systems</div>"#)
+        );
     }
 
     #[test]
@@ -2130,7 +1928,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
 
     #[test]
     fn now_reading_directive_wraps_rows_in_spaced_list() {
-        let md = ":::now-reading\nvar(--acc) | Database Internals | Alex Petrov | ch. 4\nvar(--purple) | Rust Atomics | Mara Bos | done\n:::";
+        let md = ":::now-reading\nvar(--acc) | Database Internals | Alex Petrov | ch. 4\nvar(--vio) | Rust Atomics | Mara Bos | done\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("now-reading-list"));
         assert_eq!(out.html.matches("class=\"now-reading\"").count(), 2);
@@ -2385,132 +2183,6 @@ mod diagnostic_tests {
 }
 
 #[cfg(test)]
-mod portfolio_directive_tests {
-    use super::*;
-    use crate::types::NoLinkTargets;
-
-    fn html(md: &str) -> String {
-        MarkdownRenderer::new().render(md, &NoLinkTargets).html
-    }
-
-    #[test]
-    fn hero_matches_the_portfolio_hero_component() {
-        let out = html(
-            ":::hero \"Rust · Distributed\" \"NotiQ\"\nA notification platform.\n---\nrole | sole engineer\nscale | 8 services\n:::\n",
-        );
-        assert!(out.contains(r#"<header class="portfolio-hero">"#), "{out}");
-        assert!(
-            out.contains(r#"<div class="now-eyebrow">Rust · Distributed</div>"#),
-            "{out}"
-        );
-        assert!(
-            out.contains(r#"<h1 class="portfolio-title">NotiQ</h1>"#),
-            "{out}"
-        );
-        assert!(
-            out.contains(r#"<p class="portfolio-lead">A notification platform.</p>"#),
-            "{out}"
-        );
-        assert!(
-            out.contains(
-                r#"<span class="portfolio-pill"><strong>role</strong> sole engineer</span>"#
-            ),
-            "{out}"
-        );
-    }
-
-    #[test]
-    fn a_hero_without_pills_still_renders_its_lead() {
-        let out = html(":::hero \"eyebrow\" \"Title\"\nJust a lead.\n:::\n");
-        assert!(
-            out.contains(r#"<p class="portfolio-lead">Just a lead.</p>"#),
-            "{out}"
-        );
-        assert!(
-            out.contains(r#"<div class="portfolio-meta"></div>"#),
-            "{out}"
-        );
-    }
-
-    #[test]
-    fn signal_list_carries_its_tag_and_class() {
-        let out = html(
-            ":::signal-list\n:::sig storage db\nSKIP LOCKED gives lock-free rows.\n:::\n:::\n",
-        );
-        assert!(out.contains(r#"<div class="signal-list">"#), "{out}");
-        assert!(
-            out.contains(r#"<span class="signal-tag db">storage</span>"#),
-            "{out}"
-        );
-        assert!(
-            out.contains(r#"<div class="signal-text">SKIP LOCKED gives lock-free rows.</div>"#),
-            "{out}"
-        );
-    }
-
-    #[test]
-    fn comm_table_tags_the_protocol_cell() {
-        let out =
-            html(":::comm-table\ngateway → enqueue | gRPC | grpc | sync | breaker trips\n:::\n");
-        assert!(
-            out.contains(r#"<div class="table-scroll-wide"><table class="comm-table">"#),
-            "{out}"
-        );
-        assert!(
-            out.contains(r#"<span class="tag-grpc">gRPC</span>"#),
-            "{out}"
-        );
-        assert!(out.contains("<td>breaker trips</td>"), "{out}");
-        // The class column is a style hint, not a visible cell.
-        assert!(!out.contains("<td>grpc</td>"), "{out}");
-    }
-
-    #[test]
-    fn a_comm_row_with_too_few_cells_is_skipped_rather_than_shifting_columns() {
-        let out = html(":::comm-table\nonly | two\n:::\n");
-        assert!(out.contains("<tbody></tbody>"), "{out}");
-    }
-
-    #[test]
-    fn rainbow_emits_the_five_portfolio_bands() {
-        let out = html(":::rainbow\n:::\n");
-        assert!(
-            out.contains(r#"<div class="divider5 portfolio-rainbow">"#),
-            "{out}"
-        );
-        assert_eq!(out.matches("<div style=\"background:").count(), 5, "{out}");
-    }
-}
-
-#[cfg(test)]
-mod hero_title_tests {
-    use super::accent_highlight;
-
-    #[test]
-    fn plain_titles_are_escaped_and_unchanged() {
-        assert_eq!(accent_highlight("NotiQ & co"), "NotiQ &amp; co");
-    }
-
-    #[test]
-    fn a_bracketed_run_becomes_an_accent_span() {
-        assert_eq!(
-            accent_highlight("NotiQ — [[Distributed Platform]]"),
-            r#"NotiQ — <span style="color:var(--acc)">Distributed Platform</span>"#
-        );
-    }
-
-    #[test]
-    fn an_unclosed_bracket_is_left_as_text_rather_than_swallowing_the_title() {
-        assert_eq!(accent_highlight("NotiQ [[oops"), "NotiQ [[oops");
-    }
-
-    #[test]
-    fn the_highlighted_run_is_escaped_too() {
-        assert!(accent_highlight("[[<script>]]").contains("&lt;script&gt;"));
-    }
-}
-
-#[cfg(test)]
 mod accordion_open_tests {
     use super::MarkdownRenderer;
     use crate::types::{NoLinkTargets, Renderer};
@@ -2560,35 +2232,5 @@ mod accordion_open_tests {
             "{}",
             out.html
         );
-    }
-}
-
-#[cfg(test)]
-mod portfolio_extra_tests {
-    use super::MarkdownRenderer;
-    use crate::types::{NoLinkTargets, Renderer};
-
-    fn html(md: &str) -> String {
-        MarkdownRenderer::new().render(md, &NoLinkTargets).html
-    }
-
-    #[test]
-    fn rainbow_accepts_custom_colours() {
-        let out = html(":::rainbow var(--acc) var(--blue)\n:::\n");
-        assert_eq!(out.matches("<div style=\"background:").count(), 2, "{out}");
-        assert!(out.contains("background:var(--acc)"), "{out}");
-    }
-
-    #[test]
-    fn footer_links_open_absolute_urls_in_a_new_tab() {
-        let out = html(
-            ":::footer-links\n← All projects | /projects\nGitHub → | https://github.com/x\n:::\n",
-        );
-        assert!(out.contains(r#"<a href="/projects" class="btn">"#), "{out}");
-        assert!(
-            out.contains(r#"target="_blank" rel="noopener noreferrer""#),
-            "{out}"
-        );
-        assert_eq!(out.matches("class=\"btn\"").count(), 2, "{out}");
     }
 }

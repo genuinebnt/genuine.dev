@@ -9,7 +9,7 @@ function validKey(key: string): boolean {
 }
 
 function blankTopic(key: string): Topic {
-  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color: "#00d4a4", description: "", cover: "sys" };
+  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color: "#00d4a4", description: "", cover: "sys", start_here: [] };
 }
 
 export default function TopicSettingsPage() {

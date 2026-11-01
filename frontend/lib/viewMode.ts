@@ -1,11 +1,10 @@
-/** List/grid view preference for the /writing, /series, and /projects indexes.
- *  Persisted per section (a reader might want grid for projects but list for
- *  a long article index) — same localStorage/read-merge-write/dispatch-event
+/** List/grid view preference for Home's latest posts and the /writing index, keyed by section so
+ *  another index can get its own entry — same localStorage/read-merge-write/dispatch-event
  *  pattern as `siteExtras.ts`'s other client-only preferences. */
 
 export const VIEW_MODE_KEY = "viewModePrefs";
 
-export type ViewModeSection = "blog" | "series" | "series-detail" | "projects";
+export type ViewModeSection = "home" | "blog";
 export type ViewMode = "list" | "grid";
 
 type ViewModePrefs = Partial<Record<ViewModeSection, ViewMode>>;

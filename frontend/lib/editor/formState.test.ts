@@ -54,9 +54,17 @@ describe("isEditorDirty", () => {
 
 describe("seriesFromFields", () => {
   it("leaves any series when the name is blank and clamps the part to at least 1", () => {
-    expect(seriesFromFields({ seriesName: "  ", seriesPart: "3" })).toBeNull();
-    expect(seriesFromFields({ seriesName: " Parsers ", seriesPart: "0" })).toEqual({ name: "Parsers", part: 1 });
-    expect(seriesFromFields({ seriesName: "Parsers", seriesPart: "4.7" })).toEqual({ name: "Parsers", part: 4 });
+    expect(seriesFromFields({ seriesName: "  ", seriesPart: "3", seriesLabel: "" })).toBeNull();
+    expect(seriesFromFields({ seriesName: " Parsers ", seriesPart: "0", seriesLabel: "" })).toEqual({
+      name: "Parsers",
+      part: 1,
+      label: null,
+    });
+    expect(seriesFromFields({ seriesName: "Parsers", seriesPart: "4.7", seriesLabel: " pratt " })).toEqual({
+      name: "Parsers",
+      part: 4,
+      label: "pratt",
+    });
   });
 });
 
@@ -65,6 +73,7 @@ describe("buildDocMetadata", () => {
     const md = buildDocMetadata(BASE.metadata, {
       featured: false,
       topic: "",
+      glyph: "",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -73,7 +82,6 @@ describe("buildDocMetadata", () => {
       ctfPlatform: "",
       ctfPoints: "",
       tags: "",
-      tech: "",
       kind: "post",
       coverAlt: "",
       metaDescription: "",
@@ -85,28 +93,6 @@ describe("buildDocMetadata", () => {
     expect(md.tags).toBeUndefined();
   });
 
-  it("keeps tech on projects only", () => {
-    const md = buildDocMetadata({}, {
-      featured: false,
-      topic: "",
-      wikiBook: "",
-      wikiParent: "",
-      ctfEvent: "",
-      ctfCategory: "",
-      ctfDifficulty: "",
-      ctfPlatform: "",
-      ctfPoints: "",
-      tags: "api",
-      tech: "rust, axum",
-      kind: "project",
-      coverAlt: "",
-      metaDescription: "",
-      ogImage: "",
-      canonical: "",
-      noindex: false,
-    });
-    expect(md.tech).toEqual(["rust", "axum"]);
-  });
 });
 
 describe("BLANK_DOC", () => {
@@ -124,6 +110,7 @@ describe("ctf metadata", () => {
   const blank = {
       featured: false,
       topic: "",
+      glyph: "",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -132,7 +119,6 @@ describe("ctf metadata", () => {
       ctfPlatform: "",
       ctfPoints: "",
       tags: "",
-      tech: "",
       kind: "post",
       scheduleAt: "",
       coverAlt: "",

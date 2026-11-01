@@ -13,10 +13,10 @@ use time::format_description::well_known::Rfc3339;
 use crate::domain::{CorpusGraph, GraphNodeSource, Kind, SeriesPlacement, build_graph};
 use crate::error::AppError;
 
-/// Kinds that appear in the graph. Pages (`/about`, `/uses`, `/now`) are
+/// Kinds that appear in the graph. Pages (`/uses`, `/now`) are
 /// excluded on purpose: they're site furniture with no topic and no place in
 /// a map of what's been written about.
-const GRAPH_KINDS: [&str; 3] = ["post", "project", "wiki"];
+const GRAPH_KINDS: [&str; 2] = ["post", "wiki"];
 
 #[derive(sqlx::FromRow)]
 struct GraphRow {
@@ -30,12 +30,13 @@ struct GraphRow {
     series_slug: Option<String>,
     series_name: Option<String>,
     series_part: Option<i32>,
+    series_label: Option<String>,
 }
 
 pub async fn load_graph(pool: &PgPool) -> Result<CorpusGraph, AppError> {
     let rows: Vec<GraphRow> = sqlx::query_as(
         "select d.slug, d.kind, d.title, d.summary, d.metadata, d.published_at, d.reading_min, \
-           s.slug as series_slug, s.name as series_name, d.series_part \
+           s.slug as series_slug, s.name as series_name, d.series_part, d.series_label \
          from documents d left join series s on s.id = d.series_id \
          where d.status = 'published' and d.kind = any($1)",
     )
@@ -53,9 +54,12 @@ pub async fn load_graph(pool: &PgPool) -> Result<CorpusGraph, AppError> {
                 summary: row.summary,
                 metadata: row.metadata,
                 series: match (row.series_slug, row.series_name, row.series_part) {
-                    (Some(slug), Some(name), Some(part)) => {
-                        Some(SeriesPlacement { slug, name, part })
-                    }
+                    (Some(slug), Some(name), Some(part)) => Some(SeriesPlacement {
+                        slug,
+                        name,
+                        part,
+                        label: row.series_label,
+                    }),
                     _ => None,
                 },
                 published_at: row.published_at.and_then(|at| at.format(&Rfc3339).ok()),

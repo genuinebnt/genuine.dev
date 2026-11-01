@@ -69,7 +69,7 @@ export type SaveReq = {
   body: string;
   cover_image: string | null;
   /** The series is found or created by name; `part` inserts at that position. */
-  series: { name: string; part: number } | null;
+  series: { name: string; part: number; label: string | null } | null;
   metadata: DocMetadata;
 };
 
@@ -87,6 +87,10 @@ export type AdminNotification = {
 export type AdminNotificationList = {
   items: AdminNotification[];
   unread: number;
+  /** Drafts with a future publish time. */
+  scheduled: number;
+  /** Reader comments in the last seven days. */
+  comments_this_week: number;
 };
 
 export type AdminComment = {

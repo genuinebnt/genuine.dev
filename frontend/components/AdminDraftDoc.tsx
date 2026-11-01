@@ -15,7 +15,7 @@ type State = { status: "checking" } | { status: "found"; doc: PostDetail } | { s
  * rendered detail from the admin-guarded endpoint so a draft can be previewed — and
  * published — at the address it will actually live at. Everyone else gets a real 404.
  */
-export default function AdminDraftDoc({ slug, kind }: { slug: string; kind: "projects" | "posts" | "pages" }) {
+export default function AdminDraftDoc({ slug, kind }: { slug: string; kind: "posts" | "pages" }) {
   const [state, setState] = useState<State>({ status: "checking" });
 
   useEffect(() => {

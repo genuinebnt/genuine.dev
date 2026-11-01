@@ -39,10 +39,12 @@ export type EditorFields = {
   coverAlt: string;
   featured: boolean;
   tags: string;
-  tech: string;
   topic: string;
+  /** `metadata.glyph`: a few short lines of code drawn on the post's cover. */
+  glyph: string;
   seriesName: string;
   seriesPart: string;
+  seriesLabel: string;
   wikiBook: string;
   wikiParent: string;
   ctfEvent: string;
@@ -75,10 +77,11 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     coverAlt: (md.coverAlt as string | undefined) ?? "",
     featured: Boolean(md.featured),
     tags: csv(md.tags),
-    tech: csv(md.tech),
     topic: (md.topic as string | undefined) ?? "",
+    glyph: (md.glyph as string | undefined) ?? "",
     seriesName: doc.series?.name ?? "",
     seriesPart: String(doc.series?.part ?? 1),
+    seriesLabel: doc.series?.label ?? "",
     wikiBook: docWiki(md as Record<string, unknown>)?.book ?? "",
     wikiParent: docWiki(md as Record<string, unknown>)?.parent ?? "",
     ctfEvent: ctf?.event ?? "",
@@ -96,18 +99,23 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
 
 /** The save request's series: found or created by name, `null` to leave any series. */
 export function seriesFromFields(
-  fields: Pick<EditorFields, "seriesName" | "seriesPart">,
+  fields: Pick<EditorFields, "seriesName" | "seriesPart" | "seriesLabel">,
 ): SaveReq["series"] {
   const name = fields.seriesName.trim();
-  return name ? { name, part: Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1) } : null;
+  if (!name) return null;
+  return {
+    name,
+    part: Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1),
+    label: fields.seriesLabel.trim() || null,
+  };
 }
 
 export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "featured" | "topic" | "wikiBook" | "wikiParent"
-    | "tags" | "tech" | "kind"
+    | "featured" | "topic" | "glyph" | "wikiBook" | "wikiParent"
+    | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
   >,
@@ -116,6 +124,8 @@ export function buildDocMetadata(
   next.featured = fields.featured;
   if (fields.topic) next.topic = fields.topic;
   else delete next.topic;
+  if (fields.glyph.trim()) next.glyph = fields.glyph.trim();
+  else delete next.glyph;
 
   // The admin wiki-tree page (indent/outdent/reorder buttons) owns `order`
   // going forward; this only sets an initial placement when a chapter is
@@ -145,8 +155,6 @@ export function buildDocMetadata(
   } else delete next.ctf;
   if (toList(fields.tags).length) next.tags = toList(fields.tags);
   else delete next.tags;
-  if (fields.kind === "project" && toList(fields.tech).length) next.tech = toList(fields.tech);
-  else delete next.tech;
   if (fields.coverAlt.trim()) next.coverAlt = fields.coverAlt.trim();
   else delete next.coverAlt;
 
@@ -173,10 +181,11 @@ export function isEditorDirty(initial: EditDoc, current: EditorFields): boolean 
     current.coverAlt !== baseline.coverAlt ||
     current.featured !== baseline.featured ||
     current.tags !== baseline.tags ||
-    current.tech !== baseline.tech ||
     current.topic !== baseline.topic ||
+    current.glyph !== baseline.glyph ||
     current.seriesName !== baseline.seriesName ||
     current.seriesPart !== baseline.seriesPart ||
+    current.seriesLabel !== baseline.seriesLabel ||
     current.wikiBook !== baseline.wikiBook ||
     current.wikiParent !== baseline.wikiParent ||
     current.scheduleAt !== baseline.scheduleAt ||

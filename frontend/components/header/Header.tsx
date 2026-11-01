@@ -27,12 +27,12 @@ import {
 } from "../../lib/navigation";
 import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
-import { recordProgress, useReadSlugs } from "../../lib/readHistory";
+import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
 import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
 import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
 import NavbarCountdown from "../navbar/NavbarCountdown";
-import NavbarNotifications from "../navbar/NavbarNotifications";
+import Notifications from "./Notifications";
 import NavbarPomodoro from "../navbar/NavbarPomodoro";
 import { NavbarProviders } from "../navbar/NavbarProviders";
 import { ThemePicker } from "./ThemePicker";
@@ -138,6 +138,7 @@ export default function Header({ initials }: { initials: string }) {
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [summary, setSummary] = useState<NavSummary | null>(null);
   const read = useReadSlugs();
+  const history = useReadHistory();
   const [adminCounts, setAdminCounts] = useState<{
     drafts: number;
     scheduled: number;
@@ -172,7 +173,9 @@ export default function Header({ initials }: { initials: string }) {
   }, [readable, progress]);
 
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
-  const tabs = tabsFor(area, summary, adminCounts?.collections ?? null);
+  const writing = useMemo(() => new Set(summary?.writing), [summary]);
+  const started = unfinished(history).filter((s) => writing.has(s.slug)).length;
+  const tabs = tabsFor(area, summary, { library: adminCounts?.collections ?? null, started });
   const place = useHeaderPlace();
   // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
   const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
@@ -319,7 +322,7 @@ export default function Header({ initials }: { initials: string }) {
                 <button className="hd-ib" type="button" onClick={toggleMode} title={`${modeTitle} · T`} aria-label={modeTitle}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </button>
-                {signedIn && <NavbarNotifications />}
+                {signedIn && <Notifications />}
                 <Link className="hd-cta go" href="/admin/new">
                   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                     <path d="M8 3v10M3 8h10" />

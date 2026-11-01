@@ -36,6 +36,7 @@ pub fn router() -> Router<AppState> {
         .route("/feed.xml", get(feeds::feed))
         .route("/feed.json", get(feeds::feed_json))
         .route("/sitemap.xml", get(feeds::sitemap))
+        .route("/topics/{file}", get(feeds::topic_feed))
         .nest("/api", api_routes())
 }
 
@@ -57,8 +58,6 @@ fn api_routes() -> Router<AppState> {
             "/posts/{slug}/reactions",
             get(content::list_reactions).post(content::create_reaction),
         )
-        .route("/projects", get(content::list_projects))
-        .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
         .route("/popular", get(popular::get))
         .route("/series", get(series::list))
@@ -156,10 +155,9 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/profile", put(profile::put))
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
-        .route("/admin/analytics", get(analytics::dashboard))
-        .route("/admin/analytics/logs", get(analytics::logs))
-        .route("/admin/analytics/health", get(analytics::health))
-        .route("/admin/analytics/system", get(analytics::system))
+        .route("/admin/analytics/readers", get(analytics::readers))
+        .route("/admin/analytics/server", get(analytics::server))
+        .route("/admin/analytics/ask", post(ai::ask_analytics))
         .route("/admin/notifications", get(notifications::list))
         .route(
             "/admin/notifications/read",
@@ -171,6 +169,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
+        .route("/newsletter/follow", post(newsletter::follow))
         .route("/newsletter/confirm/{token}", post(newsletter::confirm))
         .route(
             "/newsletter/unsubscribe/{token}",

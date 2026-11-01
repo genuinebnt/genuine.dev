@@ -237,11 +237,11 @@ async fn list_published_by_kind_filters_out_other_kinds_and_drafts() {
     .await
     .unwrap();
     repo.create(&doc(
-        "a-published-project",
-        Kind::Project,
+        "a-published-chapter",
+        Kind::Wiki,
         Status::Published,
-        "A Published Project",
-        "Project body.",
+        "A Published Chapter",
+        "Chapter body.",
     ))
     .await
     .unwrap();
@@ -1019,6 +1019,7 @@ fn part_of(slug: &str, series: &str, part: i32) -> Document {
             slug: Slug::from_title(series).unwrap().as_str().to_owned(),
             name: series.to_owned(),
             part,
+            label: Some(format!("{slug} label")),
         }),
         ..doc(slug, Kind::Post, Status::Published, slug, "Body.")
     }
@@ -1058,7 +1059,8 @@ async fn saving_a_part_creates_its_series_and_inserts_at_its_position() {
         Some(SeriesPlacement {
             slug: "lock-free".to_owned(),
             name: "Lock free".to_owned(),
-            part: 2
+            part: 2,
+            label: Some("a label".to_owned()),
         })
     );
 }
@@ -1170,4 +1172,199 @@ async fn deleting_a_series_keeps_its_parts_as_standalone_posts() {
 
     let kept = repo.get_by_slug(&slug("a")).await.unwrap().unwrap();
     assert_eq!(kept.series, None);
+}
+
+async fn recipient_emails(
+    repo: &genuine_dev::infra::subscribers::PgSubscriberRepository,
+    post: &str,
+) -> Vec<String> {
+    use genuine_dev::app::ports::SubscriberRepository;
+    let mut emails: Vec<_> = repo
+        .recipients_for(post)
+        .await
+        .expect("recipients")
+        .into_iter()
+        .map(|s| s.email)
+        .collect();
+    emails.sort();
+    emails
+}
+
+#[tokio::test]
+async fn a_follower_hears_about_their_series_only_and_a_subscriber_about_everything() {
+    use genuine_dev::app::ports::{FollowOutcome, SubscriberRepository};
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let content = PgContentRepository::new(pool.clone());
+    content
+        .upsert(&part_of("queue", "lock free", 1))
+        .await
+        .unwrap();
+    content
+        .upsert(&part_of("lexer", "parser", 1))
+        .await
+        .unwrap();
+    content
+        .upsert(&doc(
+            "loose",
+            Kind::Post,
+            Status::Published,
+            "loose",
+            "Body.",
+        ))
+        .await
+        .unwrap();
+    let repo = PgSubscriberRepository::new(pool.clone());
+
+    assert_eq!(
+        repo.follow("fan@example.com", "lock-free").await.unwrap(),
+        FollowOutcome::CheckEmail
+    );
+    let (token, _) = repo.subscribe("all@example.com").await.unwrap();
+    repo.confirm(&token).await.unwrap();
+    assert!(
+        recipient_emails(&repo, "queue").await == ["all@example.com"],
+        "an unconfirmed follower gets nothing"
+    );
+
+    let fan_token: String =
+        sqlx::query_scalar("select token from subscribers where email = 'fan@example.com'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    repo.confirm(&fan_token).await.unwrap();
+
+    assert_eq!(
+        recipient_emails(&repo, "queue").await,
+        ["all@example.com", "fan@example.com"]
+    );
+    assert_eq!(recipient_emails(&repo, "lexer").await, ["all@example.com"]);
+    assert_eq!(recipient_emails(&repo, "loose").await, ["all@example.com"]);
+}
+
+#[tokio::test]
+async fn a_confirmed_address_follows_at_once_and_subscribing_later_widens_it() {
+    use genuine_dev::app::ports::{FollowOutcome, SubscriberRepository};
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let content = PgContentRepository::new(pool.clone());
+    content
+        .upsert(&part_of("queue", "lock free", 1))
+        .await
+        .unwrap();
+    content
+        .upsert(&doc(
+            "loose",
+            Kind::Post,
+            Status::Published,
+            "loose",
+            "Body.",
+        ))
+        .await
+        .unwrap();
+    let repo = PgSubscriberRepository::new(pool.clone());
+
+    repo.follow("fan@example.com", "lock-free").await.unwrap();
+    let token: String =
+        sqlx::query_scalar("select token from subscribers where email = 'fan@example.com'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+    repo.confirm(&token).await.unwrap();
+    sqlx::query("delete from outbox")
+        .execute(&pool)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        repo.follow("fan@example.com", "lock-free").await.unwrap(),
+        FollowOutcome::Following,
+        "following twice is harmless"
+    );
+    let queued: i64 = sqlx::query_scalar("select count(*) from outbox")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(
+        queued, 0,
+        "a confirmed address is not asked to confirm again"
+    );
+    assert!(recipient_emails(&repo, "loose").await.is_empty());
+
+    let (_, already) = repo.subscribe("fan@example.com").await.unwrap();
+    assert!(already);
+    assert_eq!(recipient_emails(&repo, "loose").await, ["fan@example.com"]);
+    assert_eq!(
+        repo.follow("fan@example.com", "no-such-series")
+            .await
+            .unwrap(),
+        FollowOutcome::UnknownSeries
+    );
+}
+
+#[tokio::test]
+async fn unsubscribing_also_drops_the_follows() {
+    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    PgContentRepository::new(pool.clone())
+        .upsert(&part_of("queue", "lock free", 1))
+        .await
+        .unwrap();
+    let repo = PgSubscriberRepository::new(pool.clone());
+    repo.follow("fan@example.com", "lock-free").await.unwrap();
+    let token: String =
+        sqlx::query_scalar("select token from subscribers where email = 'fan@example.com'")
+            .fetch_one(&pool)
+            .await
+            .unwrap();
+
+    assert!(repo.unsubscribe(&token).await.unwrap());
+    let follows: i64 = sqlx::query_scalar("select count(*) from subscriber_series")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(follows, 0);
+}
+
+#[tokio::test]
+async fn series_outcomes_round_trip_through_the_record() {
+    use genuine_dev::domain::{Arrow, BoxTone, DiagramToken, Series, SeriesOutcome, SeriesStatus};
+
+    let pool = fresh_database().await;
+    let outcome = SeriesOutcome::new(
+        "Build",
+        1,
+        "A queue whose producers never wait.",
+        vec![
+            DiagramToken::Box {
+                text: "A".to_owned(),
+                tone: BoxTone::Filled,
+            },
+            DiagramToken::Arrow {
+                glyph: Arrow::Right,
+            },
+        ],
+    )
+    .unwrap();
+    let series = Series::new(
+        "Lock free",
+        "",
+        SeriesStatus::InProgress,
+        vec![],
+        vec![outcome.clone()],
+    )
+    .unwrap();
+    let repo = PgSeriesRepository::new(pool.clone());
+    repo.create(&series).await.unwrap();
+
+    let stored = repo
+        .get(&slug("lock-free"), PartVisibility::PublishedOnly)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(stored.series.outcomes, [outcome]);
 }

@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::content_ordering::{SetSeriesParts, SetSeriesPartsInput};
-use crate::domain::{Series, SeriesPlacement, SeriesStatus};
+use crate::domain::{Series, SeriesOutcome, SeriesPlacement, SeriesStatus};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::repo::PgContentOrderingRepository;
 use crate::infra::series::{PartVisibility, PgSeriesRepository, SeriesPart, SeriesWithParts};
@@ -21,6 +21,7 @@ pub struct SeriesPlacementOut {
     slug: String,
     name: String,
     part: i32,
+    label: Option<String>,
 }
 
 impl From<SeriesPlacement> for SeriesPlacementOut {
@@ -29,6 +30,7 @@ impl From<SeriesPlacement> for SeriesPlacementOut {
             slug: placement.slug,
             name: placement.name,
             part: placement.part,
+            label: placement.label,
         }
     }
 }
@@ -40,6 +42,7 @@ pub struct SeriesOut {
     description: String,
     status: &'static str,
     planned_parts: Vec<String>,
+    outcomes: Vec<SeriesOutcome>,
     parts: Vec<SeriesPartOut>,
 }
 
@@ -49,6 +52,7 @@ pub struct SeriesPartOut {
     title: String,
     summary: Option<String>,
     part: i32,
+    label: Option<String>,
     reading_min: i32,
     status: &'static str,
     date: Option<String>,
@@ -62,6 +66,7 @@ impl From<SeriesPart> for SeriesPartOut {
             title: part.title,
             summary: part.summary,
             part: part.part,
+            label: part.label,
             reading_min: part.reading_min,
             status: part.status.as_str(),
             date: part.published_at.map(|t| t.date().to_string()),
@@ -78,6 +83,7 @@ impl From<SeriesWithParts> for SeriesOut {
             description: found.series.description,
             status: found.series.status.as_str(),
             planned_parts: found.series.planned_parts,
+            outcomes: found.series.outcomes,
             parts: found.parts.into_iter().map(SeriesPartOut::from).collect(),
         }
     }
@@ -122,6 +128,9 @@ pub struct SeriesIn {
     status: String,
     #[serde(default)]
     planned_parts: Vec<String>,
+    /// Checked as it is read: `SeriesOutcome` only deserialises valid cards.
+    #[serde(default)]
+    outcomes: Vec<SeriesOutcome>,
 }
 
 fn in_progress() -> String {
@@ -138,6 +147,7 @@ impl TryFrom<SeriesIn> for Series {
             &input.description,
             status,
             input.planned_parts,
+            input.outcomes,
         )?)
     }
 }

@@ -7,6 +7,8 @@ export type SeriesPart = {
   summary: string | null;
   /** 1-based and gapless within the series. */
   part: number;
+  /** A word or two naming the part within the series; null shows the part number. */
+  label: string | null;
   reading_min: number;
   status: "draft" | "published";
   date: string | null;
@@ -23,8 +25,21 @@ export type SeriesRecord = {
   status: SeriesStatus;
   /** Titles announced but not written yet, read after the written parts. */
   planned_parts: string[];
+  /** "What you'll be able to do" cards, in the order shown (`domain::SeriesOutcome`). */
+  outcomes: SeriesOutcome[];
   parts: SeriesPart[];
 };
+
+/** The board's box styles for an outcome diagram (`domain::BoxTone`). */
+export type BoxTone = "plain" | "outline" | "filled" | "violet" | "green" | "bad" | "dashed";
+
+/** A step of an outcome's diagram (`domain::DiagramToken`). */
+export type DiagramToken =
+  | { kind: "box"; text: string; tone: BoxTone }
+  | { kind: "arrow"; glyph: "→" | "←" | "↔" | "⇄" };
+
+/** One outcome card: what a part lets the reader do, in a word, a line and a small diagram. */
+export type SeriesOutcome = { label: string; part: number; text: string; diagram: DiagramToken[] };
 
 /** Every series, for the reading pages. Empty when the API is unreachable, like
  *  the other listings in `lib/api.ts`. */
@@ -53,4 +68,9 @@ export function totalReadingMin(series: Pick<SeriesRecord, "parts">): number {
 /** The series' topic is its first part's: a series reads as one subject. */
 export function seriesTopic(series: Pick<SeriesRecord, "parts">): string {
   return series.parts[0]?.topic ?? "";
+}
+
+/** The series the bare `/series` opens on: the first one still being written, else the first listed. */
+export function defaultSeries(list: SeriesRecord[]): SeriesRecord | undefined {
+  return list.find((s) => s.status === "in_progress") ?? list[0];
 }

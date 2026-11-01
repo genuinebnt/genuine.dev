@@ -45,14 +45,6 @@
 .chip-count { margin-left: 5px; color: var(--dim); font-size: 11px; }
 .chip.clickable.active .chip-count { color: var(--bg); opacity: 0.6; }
 .chip-more { color: var(--mut); border-style: dashed; }
-.pt-tag.clickable {
-  cursor: pointer;
-  font: inherit;
-  appearance: none;
-}
-.pt-tag.clickable:hover { border-color: var(--line); color: var(--fg); }
-.pt-tag-more { color: var(--dim); border-style: dashed; cursor: default; }
-.pt-tag.clickable.active { border-color: var(--section-acc, var(--acc)); color: var(--section-acc, var(--acc)); background: var(--section-acc-bg, var(--acc-dim)); }
 .sc-val { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--fg); }
 .sc-val.acc { color: var(--acc); } .sc-val.blue { color: var(--fnc); } .sc-val.warn { color: var(--warn); }
 .sc-lab { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 2px; }
@@ -130,7 +122,6 @@
 }
 .pg-btn:hover:not(:disabled) { border-color: var(--line); background: var(--panel); }
 .pg-btn:disabled { opacity: 0.4; cursor: default; }
-.pagination.wri-pagination,
 .pagination.proj-pagination { flex-shrink: 0; margin: 0; padding: 12px var(--list-gutter, 16px) 14px; border-top: 1px solid var(--line2); background: transparent; }
 // Sticky-footer trick, grid mode only: on a short page the grid doesn't fill
 // `.post-col--grid`'s full flex-grown height, so this margin absorbs the
@@ -141,7 +132,6 @@
 // three-class compound selector — a bare `.post-col--grid .pagination`
 // matched the base rule's `margin: 0` on specificity (2 classes each) and
 // lost on source order.
-.post-col--grid .pagination.wri-pagination,
 .post-col--grid .pagination.proj-pagination { margin-top: auto; }
 .post-table { width: 100%; min-width: 640px; border-collapse: collapse; }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 16px; }
@@ -154,12 +144,10 @@
 // Admin content rows navigate to the editor on click (interactive cells stopPropagation).
 .pt-title { font-size: 13px; font-weight: 500; color: var(--fg); margin-bottom: 3px; }
 .pt-slug { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: -1px; margin-bottom: 4px; }
-.pt-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
-.pt-tag { font-size: 11px; padding: 3px 9px; border-radius: 999px; background: transparent; border: 1px solid var(--line2); color: var(--dim); }
 
 // ── editor shell — 3-panel layout ────────────────────────────────────────────
 // full-bleed wrapper: panel pages fill the viewport below the sticky nav (no footer).
-// Flex column so the single child shell (wri-shell, post-shell, etc.) always stretches.
+// Flex column so the single child shell (post-shell, projects-shell, etc.) always stretches.
 .editor-fullbleed,
 .panel-fullbleed {
   flex: 1 1 auto;
@@ -177,7 +165,6 @@
 // the wide element then scrolls inside `.table-scroll` where it belongs.
 .panel-fullbleed,
 .panel-stage,
-.wri-shell,
 .projects-shell,
 .post-col,
 .post-list,
@@ -199,7 +186,7 @@
 // owning their own gutters.
 .panel-fullbleed.page-w-wide > .panel-stage { max-width: var(--page-w-wide); margin-inline: auto; }
 .panel-fullbleed.page-w-narrow > .panel-stage { max-width: var(--page-w-narrow); margin-inline: auto; }
-.panel-stage > :is(.wri-shell, .post-shell, .about-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .graph-page) {
+.panel-stage > :is(.post-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .graph-page) {
   flex: 1 1 auto;
   min-height: 0;
 }
@@ -448,6 +435,7 @@
 .mf-label { font-family: var(--mono); font-size: 10px; color: var(--mut); margin-bottom: 3px; }
 .mf-input { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 9px; font-family: var(--mono); font-size: 11px; color: var(--fg); outline: none; }
 .mf-input:focus { border-color: var(--acc-border); }
+.mf-glyph { font-family: var(--mono-code); line-height: 1.5; resize: vertical; }
 .dt-picker-wrap { position: relative; width: 100%; }
 .dt-picker-trigger {
   display: block;

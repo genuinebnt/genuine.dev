@@ -1,11 +1,11 @@
 //! When to publish: the reader-activity slots the Calendar suggests.
 
-/// Views counted in one hour of one weekday (UTC), summed over a window.
+/// Views counted in one hour of one weekday, summed over a window.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HourlyViews {
     /// ISO weekday, 1 = Monday … 7 = Sunday.
     pub weekday: u8,
-    /// 0–23, UTC.
+    /// 0–23, in the time zone the views were counted in (UTC for the Calendar).
     pub hour: u8,
     pub views: i64,
 }

@@ -21,8 +21,8 @@ function row(overrides: Partial<AdminItem> = {}): AdminItem {
 describe("buildSeriesContainers", () => {
   it("groups posts by series slug, sorted ascending by part", () => {
     const rows = [
-      row({ slug: "b", title: "B", series: { slug: "rust", name: "Rust", part: 2 } }),
-      row({ slug: "a", title: "A", series: { slug: "rust", name: "Rust", part: 1 } }),
+      row({ slug: "b", title: "B", series: { slug: "rust", name: "Rust", part: 2, label: null } }),
+      row({ slug: "a", title: "A", series: { slug: "rust", name: "Rust", part: 1, label: null } }),
     ];
     const containers = buildSeriesContainers(rows);
     expect(containers.get("rust")?.map((p) => p.slug)).toEqual(["a", "b"]);
@@ -35,14 +35,14 @@ describe("buildSeriesContainers", () => {
   });
 
   it("excludes non-post kinds entirely", () => {
-    const rows = [row({ slug: "proj", kind: "project" })];
+    const rows = [row({ slug: "proj", kind: "page" })];
     const containers = buildSeriesContainers(rows);
     expect(containers.get(UNASSIGNED)).toEqual([]);
     expect(containers.has("proj")).toBe(false);
   });
 
   it("always includes an UNASSIGNED entry even when empty", () => {
-    const rows = [row({ slug: "a", series: { slug: "rust", name: "Rust", part: 1 } })];
+    const rows = [row({ slug: "a", series: { slug: "rust", name: "Rust", part: 1, label: null } })];
     const containers = buildSeriesContainers(rows);
     expect(containers.get(UNASSIGNED)).toEqual([]);
   });

@@ -293,7 +293,7 @@ export async function uploadImage(file: File): Promise<string> {
 export type { AdminNotification } from "./types";
 
 export const adminListNotifications = async (): Promise<AdminNotificationList> =>
-  (await authed("/api/admin/notifications")).json();
+  (await authed("/api/admin/notifications?limit=40")).json();
 
 export async function adminMarkNotificationsRead(ids: string[]): Promise<void> {
   await authed("/api/admin/notifications/read", {

@@ -66,12 +66,12 @@ mod tests {
         let metadata = json!({ "retired": {
             "on": "2026-09-28",
             "note": "The app is shut down.",
-            "see": { "label": "Read the case study", "href": "/projects/marginal" }
+            "see": { "label": "Read the write-up", "href": "/writing/marginal" }
         }});
         let retirement = Retirement::from_metadata(&metadata).expect("retired");
         assert_eq!(retirement.retired_on, "2026-09-28");
         assert_eq!(retirement.note.as_deref(), Some("The app is shut down."));
-        assert_eq!(retirement.see.expect("pointer").href, "/projects/marginal");
+        assert_eq!(retirement.see.expect("pointer").href, "/writing/marginal");
     }
 
     #[test]

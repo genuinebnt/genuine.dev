@@ -4,8 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { checkInboxPath, slowDownPath, subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
 
-/** The footer's subscribe field (`#subscribe`, the header CTA's target). */
-export function NewsletterForm() {
+/**
+ * A subscribe field. The footer's is `#subscribe`, the header CTA's target; another one on the
+ * same page (Home with no posts yet) takes its own `id`.
+ */
+export function NewsletterForm({ id = "subscribe" }: { id?: string }) {
   const router = useRouter();
   const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -24,12 +27,12 @@ export function NewsletterForm() {
 
   return (
     <div className="ft2-nl-wrap">
-      <form className="ft2-nl" id="subscribe" onSubmit={onSubmit}>
-        <label className="ft2-sr" htmlFor="ft-email">
+      <form className="ft2-nl" id={id} onSubmit={onSubmit}>
+        <label className="ft2-sr" htmlFor={`${id}-email`}>
           Email
         </label>
         <input className="hp-field" name="website" type="text" tabIndex={-1} autoComplete="off" aria-hidden />
-        <input id="ft-email" name="email" type="email" placeholder="you@company.com" required />
+        <input id={`${id}-email`} name="email" type="email" placeholder="you@company.com" required />
         <button className="ft2-btn" type="submit" disabled={sending}>
           Subscribe
         </button>

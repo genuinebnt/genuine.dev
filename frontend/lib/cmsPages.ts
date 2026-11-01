@@ -1,4 +1,3 @@
-import { projectCaseStudyHref } from "./projects";
 import type { DocMetadata } from "./admin/types";
 import { docWiki } from "./metadata";
 
@@ -14,7 +13,6 @@ export function postPath(slug: string): string {
 export function publicDocPath(item: { slug: string; kind: string; metadata?: DocMetadata }): string | null {
   if (item.kind === "post") return postPath(item.slug);
   if (item.kind === "page") return item.slug === "home" ? "/" : `/${item.slug}`;
-  if (item.kind === "project") return projectCaseStudyHref(item.slug);
   if (item.kind === "wiki") {
     const wiki = docWiki(item.metadata);
     if (!wiki) return null;

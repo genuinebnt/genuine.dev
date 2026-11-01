@@ -1,8 +1,8 @@
-//! Analytics: the public first-party page-view beacon (writes `page_views`) plus
-//! the admin query endpoints that assemble the dashboard payload from both capture
-//! tables. The beacon is rate-limited and stores no IP; the query endpoints are
-//! JWT-guarded via the `AuthUser` extractor.
+//! Analytics: the public page-view beacon (writes `page_views`) and the two admin
+//! payloads behind the Analytics board, Readers and Server. The beacon is
+//! rate-limited and stores no IP; the admin endpoints need a signed-in owner.
 
+use std::collections::HashMap;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -12,32 +12,50 @@ use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::OffsetDateTime;
+use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{
-    AnalyticsRepository, ContentRepository, ContentStat, RequestMetrics, StatusBucket,
+    AnalyticsRepository, ContentRepository, OpenedView, ReaderTotals, ViewFilter, VisitorStep,
+};
+use crate::domain::{
+    Bucket, DepthCounts, ReadDepth, ReaderRange, ServerRange, average_by_step, best_reading_slot,
+    post_path, post_topic,
 };
 use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
+use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
-use crate::infra::repo::PgAnalyticsRepository;
+use crate::infra::system_metrics::{HostSample, SystemMetrics};
 
 fn analytics_repo(pool: &PgPool) -> PgAnalyticsRepository {
     PgAnalyticsRepository::new(pool.clone())
 }
 
+// ── The beacon ───────────────────────────────────────────────────────────────
+
+/// A page view's two reports: when it opens, and when it closes.
 #[derive(Deserialize)]
-pub struct Beacon {
-    path: String,
-    #[serde(default)]
-    referrer: Option<String>,
-    #[serde(default)]
-    read_ms: Option<i32>,
+#[serde(tag = "event", rename_all = "snake_case")]
+pub enum Beacon {
+    Open {
+        view_id: Uuid,
+        path: String,
+        #[serde(default)]
+        referrer: Option<String>,
+    },
+    Close {
+        view_id: Uuid,
+        #[serde(default)]
+        read_ms: Option<i32>,
+        #[serde(default)]
+        depth: Option<i16>,
+    },
 }
 
-/// Records a single page view. Best-effort: always answers `204` so a failed
-/// insert never surfaces to the visitor.
+/// Records a page view. Best-effort: answers `204` even when the write fails, so
+/// a failed write never surfaces to the reader.
 pub async fn collect(
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
@@ -46,48 +64,58 @@ pub async fn collect(
 ) -> StatusCode {
     let ip = client_ip(&headers);
     if limiter
-        .check(&format!("beacon:{ip}"), 120, Duration::from_secs(60))
+        .check(&format!("beacon:{ip}"), 240, Duration::from_secs(60))
         .is_err()
     {
         return StatusCode::TOO_MANY_REQUESTS;
     }
-
-    let Some(path) = normalize_path(&beacon.path) else {
-        return StatusCode::NO_CONTENT;
-    };
-    let user_agent = headers
-        .get("user-agent")
-        .and_then(|value| value.to_str().ok());
-    let (referrer_class, referrer_host) = classify_referrer(beacon.referrer.as_deref());
-    let device = classify_device(user_agent);
-    let visitor = visitor_hash(&ip, user_agent.unwrap_or_default());
-    // Guard against nonsense read times (negative, or over six hours).
-    let read_ms = beacon
-        .read_ms
-        .filter(|&ms| (0..6 * 60 * 60 * 1000).contains(&ms));
-    // Cloudflare resolves this at the edge and adds it to every proxied request —
-    // no separate geolocation lookup/database needed. `None` off Cloudflare (e.g.
-    // hitting the origin directly) or for a country Cloudflare reports as unknown ("XX").
-    let country = headers
-        .get("cf-ipcountry")
-        .and_then(|v| v.to_str().ok())
-        .filter(|c| !c.is_empty() && *c != "XX");
-
-    if let Err(err) = analytics_repo(&pool)
-        .insert_page_view(
-            &path,
-            &referrer_class,
-            referrer_host.as_deref(),
-            &device,
-            &visitor,
+    let repo = analytics_repo(&pool);
+    let written = match beacon {
+        Beacon::Open {
+            view_id,
+            path,
+            referrer,
+        } => {
+            let Some(path) = normalize_path(&path) else {
+                return StatusCode::NO_CONTENT;
+            };
+            let user_agent = headers
+                .get("user-agent")
+                .and_then(|value| value.to_str().ok());
+            let (referrer_class, referrer_host) = classify_referrer(referrer.as_deref());
+            let device = classify_device(user_agent);
+            let visitor = visitor_hash(&ip, user_agent.unwrap_or_default());
+            // Cloudflare resolves the country at the edge; "XX" means it couldn't.
+            let country = headers
+                .get("cf-ipcountry")
+                .and_then(|v| v.to_str().ok())
+                .filter(|c| !c.is_empty() && *c != "XX");
+            repo.open_view(&OpenedView {
+                view_id,
+                path: &path,
+                referrer_class: &referrer_class,
+                referrer_host: referrer_host.as_deref(),
+                device: &device,
+                visitor_hash: &visitor,
+                country,
+            })
+            .await
+        }
+        Beacon::Close {
+            view_id,
             read_ms,
-            country,
-        )
-        .await
-    {
-        tracing::warn!(error = %err, path = %path, "failed to record page view");
+            depth,
+        } => {
+            // Nonsense read times (negative, or over six hours) are dropped, as is
+            // any depth that isn't a whole quarter.
+            let read_ms = read_ms.filter(|&ms| (0..6 * 60 * 60 * 1000).contains(&ms));
+            let depth = depth.and_then(|d| ReadDepth::try_from(d).ok());
+            repo.close_view(view_id, read_ms, depth).await
+        }
+    };
+    if let Err(err) = written {
+        tracing::warn!(error = %err, "failed to record page view");
     }
-
     StatusCode::NO_CONTENT
 }
 
@@ -105,777 +133,775 @@ fn normalize_path(raw: &str) -> Option<String> {
     })
 }
 
-// ── Admin dashboard query endpoints (JWT-guarded) ────────────────────────────────
+// ── Readers ──────────────────────────────────────────────────────────────────
 
 #[derive(Deserialize)]
-pub struct RangeQuery {
-    range: Option<String>,
-    from: Option<String>,
-    to: Option<String>,
-    compare: Option<String>,
+pub struct ReadersQuery {
+    pub(crate) range: Option<String>,
+    #[serde(default = "default_compare")]
+    pub(crate) compare: bool,
+    pub(crate) topic: Option<String>,
+    /// The owner's IANA time zone, for "when people read".
+    pub(crate) tz: Option<String>,
 }
 
-/// A resolved current window, an optional comparison window, and display metadata.
-struct Window {
-    start: OffsetDateTime,
-    end: OffsetDateTime,
-    compare: Option<(OffsetDateTime, OffsetDateTime)>,
-    label: String,
-    days: String,
-    compare_label: Option<String>,
-    hourly: bool,
+fn default_compare() -> bool {
+    true
 }
 
-const MONTHS: [&str; 12] = [
-    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-];
-
-fn parse_date(value: &str) -> Option<OffsetDateTime> {
-    let mut parts = value.split('-');
-    let year: i32 = parts.next()?.parse().ok()?;
-    let month: u8 = parts.next()?.parse().ok()?;
-    let day: u8 = parts.next()?.parse().ok()?;
-    let date =
-        time::Date::from_calendar_date(year, time::Month::try_from(month).ok()?, day).ok()?;
-    Some(date.midnight().assume_utc())
-}
-
-fn fmt_day(dt: OffsetDateTime) -> String {
-    format!("{} {}", MONTHS[dt.month() as usize - 1], dt.day())
-}
-
-fn resolve_window(q: &RangeQuery) -> Window {
-    let now = OffsetDateTime::now_utc();
-
-    // Custom from/to takes precedence when both parse.
-    if let (Some(from), Some(to)) = (
-        q.from.as_deref().and_then(parse_date),
-        q.to.as_deref().and_then(parse_date),
-    ) {
-        let end = to + time::Duration::days(1);
-        let span = end - from;
-        return finish_window(from, end, span, q.compare.as_deref(), now);
-    }
-
-    let range = q.range.as_deref().unwrap_or("30d");
-    let span = match range {
-        "1h" => time::Duration::hours(1),
-        "6h" => time::Duration::hours(6),
-        "1d" => time::Duration::days(1),
-        "7d" => time::Duration::days(7),
-        "90d" => time::Duration::days(90),
-        _ => time::Duration::days(30),
-    };
-    finish_window(now - span, now, span, q.compare.as_deref(), now)
-}
-
-fn finish_window(
-    start: OffsetDateTime,
-    end: OffsetDateTime,
-    span: time::Duration,
-    compare: Option<&str>,
-    now: OffsetDateTime,
-) -> Window {
-    let compare_kind = compare.unwrap_or("prev_period");
-    let (compare, compare_label) = match compare_kind {
-        "none" => (None, None),
-        "prev_week" => (
-            Some((
-                start - time::Duration::days(7),
-                end - time::Duration::days(7),
-            )),
-            Some("vs previous week".to_owned()),
-        ),
-        "prev_month" => (
-            Some((
-                start - time::Duration::days(30),
-                end - time::Duration::days(30),
-            )),
-            Some("vs previous month".to_owned()),
-        ),
-        "yoy" => (
-            Some((
-                start - time::Duration::days(365),
-                end - time::Duration::days(365),
-            )),
-            Some("vs year over year".to_owned()),
-        ),
-        _ => (
-            Some((start - span, start)),
-            Some("vs previous period".to_owned()),
-        ),
-    };
-
-    let hourly = span <= time::Duration::days(2);
-    let days = if hourly {
-        format!("{}h window", span.whole_hours().max(1))
-    } else {
-        format!("{}d window", span.whole_days().max(1))
-    };
-    let label = if hourly {
-        format!("last {}", days.trim_end_matches(" window"))
-    } else {
-        let last = end - time::Duration::seconds(1);
-        format!("{} – {}, {}", fmt_day(start), fmt_day(last), now.year())
-    };
-    Window {
-        start,
-        end,
-        compare,
-        label,
-        days,
-        compare_label,
-        hourly,
-    }
-}
-
-fn pct_delta(current: f64, previous: f64) -> Option<f64> {
-    if previous.abs() < f64::EPSILON {
-        return None;
-    }
-    Some((current - previous) / previous * 100.0)
-}
-
+/// A figure, the same figure over the previous period, and its trend.
 #[derive(Serialize)]
-struct Delta {
-    pct: f64,
-    /// Whether the raw metric rose or fell; the frontend colors it by `good_up`.
-    direction: &'static str,
-}
-
-impl Delta {
-    fn of(current: f64, previous: Option<f64>) -> Option<Delta> {
-        let pct = pct_delta(current, previous?)?;
-        Some(Delta {
-            pct: pct.abs(),
-            direction: if pct >= 0.0 { "up" } else { "down" },
-        })
-    }
-}
-
-#[derive(Serialize)]
-struct Card {
-    key: &'static str,
-    label: &'static str,
-    value: f64,
-    unit: &'static str,
-    decimals: u8,
-    tone: &'static str,
-    /// True when a rising value is good (requests, uptime) vs bad (latency, errors).
-    good_up: bool,
-    delta: Option<Delta>,
-    note: Option<String>,
+struct Figure<T> {
+    value: T,
+    previous: Option<T>,
     spark: Vec<f64>,
 }
 
 #[derive(Serialize)]
-struct StatusPoint {
-    label: String,
-    /// Bucket date (YYYY-MM-DD) so the chart's drag-to-zoom can build a window.
-    iso: String,
-    s2: i64,
-    s3: i64,
-    s4: i64,
-    s5: i64,
-    total: i64,
+struct ReaderKpis {
+    visitors: Figure<i64>,
+    views: Figure<i64>,
+    read_to_end: Figure<Option<u8>>,
+    subscribers: Figure<i64>,
+    subscribers_this_week: i64,
 }
 
 #[derive(Serialize)]
-struct Ranked {
-    label: String,
-    sub: Option<String>,
-    value: i64,
+struct TopicViews {
+    key: String,
+    views: i64,
 }
 
 #[derive(Serialize)]
-struct Portion {
-    label: String,
-    value: i64,
-    pct: f64,
+struct VisitorPoint {
+    #[serde(with = "time::serde::rfc3339")]
+    at: OffsetDateTime,
+    visitors: i64,
+    previous: Option<i64>,
+    top_title: Option<String>,
 }
 
 #[derive(Serialize)]
 struct ContentRow {
-    rank: usize,
     title: String,
     path: String,
+    topic: Option<String>,
     views: i64,
-    avg_time: String,
-    trend: Option<Delta>,
+    read_to_end: Option<u8>,
+    trend: Vec<i64>,
 }
 
 #[derive(Serialize)]
-struct Heatmap {
-    /// 7 rows Mon..Sun, each 24 levels (0..=4) relative to the busiest cell.
-    rows: Vec<Vec<u8>>,
-    /// Same shape as `rows`, carrying the raw visit counts the levels were derived from,
-    /// so the UI can label cells and name the busiest slot rather than only shade them.
-    counts: Vec<Vec<i64>>,
-    peak: i64,
-}
-
-#[derive(Serialize)]
-struct WindowMeta {
+struct Referrer {
     label: String,
-    days: String,
-    compare_label: Option<String>,
+    views: i64,
 }
 
-/// Latency percentiles (ms) over the window, for the Overview latency widget.
+/// Shares of the measured views that got past each point of the page.
 #[derive(Serialize)]
-struct LatencyBreakdown {
-    p50: f64,
-    p90: f64,
-    p95: f64,
-    p99: f64,
-    avg: f64,
+struct DepthFunnel {
+    opened: i64,
+    measured: i64,
+    past_intro: Option<u8>,
+    halfway: Option<u8>,
+    three_quarters: Option<u8>,
+    end: Option<u8>,
 }
 
 #[derive(Serialize)]
-pub struct Dashboard {
-    window: WindowMeta,
-    cards: Vec<Card>,
-    status_series: Vec<StatusPoint>,
-    top_paths: Vec<Ranked>,
-    heatmap: Heatmap,
-    new_returning: Vec<Portion>,
+struct ReadingHours {
+    /// Views per weekday (Monday first) and hour, in the asked time zone.
+    grid: [[i64; 24]; 7],
+    /// The busiest two hours: weekday (Monday = 0) and starting hour.
+    best: Option<(usize, usize)>,
+}
+
+#[derive(Serialize)]
+struct OpenPageOut {
+    title: String,
+    path: String,
+    topic: Option<String>,
+    readers: i64,
+    country: Option<String>,
+}
+
+#[derive(Serialize)]
+struct IssueOut {
+    title: String,
+    #[serde(with = "time::serde::rfc3339")]
+    queued_at: OffsetDateTime,
+    recipients: i64,
+    delivered: i64,
+}
+
+#[derive(Serialize)]
+struct NewsletterOut {
+    confirmed: i64,
+    pending: i64,
+    last_issue: Option<IssueOut>,
+}
+
+#[derive(Serialize)]
+struct Engagement {
+    likes: i64,
+    comments: i64,
+}
+
+#[derive(Serialize)]
+pub struct Readers {
+    /// False until the first page view ever: the board shows its empty state.
+    has_views: bool,
+    range: &'static str,
+    compare: bool,
+    topic: Option<String>,
+    topics: Vec<TopicViews>,
+    all_views: i64,
+    kpis: ReaderKpis,
+    bucket: &'static str,
+    visitors: Vec<VisitorPoint>,
     top_content: Vec<ContentRow>,
-    sources: Vec<Portion>,
-    devices: Vec<Portion>,
-    referrers: Vec<Ranked>,
-    countries: Vec<Portion>,
-    latency: LatencyBreakdown,
-    methods: Vec<Portion>,
+    referrers: Vec<Referrer>,
+    depth: DepthFunnel,
+    hours: ReadingHours,
+    reading_now: Vec<OpenPageOut>,
+    newsletter: NewsletterOut,
+    engagement: Engagement,
 }
 
-/// Assemble the full dashboard payload for the current + comparison windows.
-pub async fn dashboard(
+/// How long a view counts as being read without a closing report.
+const OPEN_FOR: time::Duration = time::Duration::minutes(5);
+const TOP_CONTENT: i64 = 5;
+const TREND_SEGMENTS: i32 = 8;
+
+/// What a published page is: its title and topic, by path.
+struct PageIndex {
+    pages: HashMap<String, (String, Option<String>)>,
+}
+
+impl PageIndex {
+    async fn load(content_repo: &SharedContentRepo) -> Result<Self, ApiError> {
+        let mut pages = HashMap::new();
+        for doc in content_repo.list_published_posts().await? {
+            pages.insert(post_path(&doc.slug), (doc.title, post_topic(&doc.metadata)));
+        }
+        Ok(Self { pages })
+    }
+
+    fn title(&self, path: &str) -> String {
+        if let Some((title, _)) = self.pages.get(path) {
+            return title.clone();
+        }
+        match path {
+            "/" => "Home".to_owned(),
+            crate::domain::WRITING_PATH => "Writing".to_owned(),
+            "/graph" => "Graph".to_owned(),
+            other => other.to_owned(),
+        }
+    }
+
+    fn topic(&self, path: &str) -> Option<String> {
+        self.pages.get(path).and_then(|(_, topic)| topic.clone())
+    }
+
+    fn paths_in_topic(&self, topic: &str) -> Vec<String> {
+        self.pages
+            .iter()
+            .filter(|(_, (_, page_topic))| page_topic.as_deref() == Some(topic))
+            .map(|(path, _)| path.clone())
+            .collect()
+    }
+}
+
+/// The Readers view: who reads what, how far, when, and from where.
+pub async fn readers(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
-    Query(query): Query<RangeQuery>,
-) -> Result<Json<Dashboard>, ApiError> {
-    let window = resolve_window(&query);
-    let (start, end) = (window.start, window.end);
-    let trunc = if window.hourly { "hour" } else { "day" };
-    let repo = analytics_repo(&pool);
+    Query(query): Query<ReadersQuery>,
+) -> Result<Json<Readers>, ApiError> {
+    load_readers(&pool, &content_repo, query).await.map(Json)
+}
 
-    // Every query below reads an independent slice of the same window — no
-    // result feeds into another's query — so they run concurrently instead
-    // of as ~13 round trips taken one at a time.
-    let compare_metrics = async {
-        match window.compare {
-            Some((cs, ce)) => Ok(Some(repo.request_metrics(cs, ce).await?)),
-            None => Ok(None),
+/// Everything the Readers view shows; also what "Ask your analytics" answers from.
+pub(crate) async fn load_readers(
+    pool: &PgPool,
+    content_repo: &SharedContentRepo,
+    query: ReadersQuery,
+) -> Result<Readers, ApiError> {
+    let range = query
+        .range
+        .as_deref()
+        .and_then(ReaderRange::parse)
+        .unwrap_or(ReaderRange::Month);
+    let now = OffsetDateTime::now_utc();
+    let span = range.span();
+    let (start, previous_start) = (now - span, now - span - span);
+    let index = PageIndex::load(content_repo).await?;
+    let topic = query.topic.filter(|topic| !topic.is_empty());
+    let topic_paths = topic.as_deref().map(|topic| index.paths_in_topic(topic));
+    let current = ViewFilter {
+        start,
+        end: now,
+        paths: topic_paths.as_deref(),
+    };
+    let previous = ViewFilter {
+        start: previous_start,
+        end: start,
+        paths: topic_paths.as_deref(),
+    };
+    let zone = query.tz.unwrap_or_else(|| "UTC".to_owned());
+    let repo = analytics_repo(pool);
+
+    let previous_totals = async {
+        match query.compare {
+            true => Ok(Some(repo.reader_totals(&previous).await?)),
+            false => Ok(None),
         }
     };
-    let content_compare = async {
-        match window.compare {
-            Some((cs, ce)) => repo.path_view_counts(cs, ce).await,
-            None => Ok(Vec::new()),
+    let previous_steps = async {
+        match query.compare {
+            true => repo.visitors_by_step(&previous, range.bucket()).await,
+            false => Ok(Vec::new()),
         }
     };
-
     let (
-        current,
-        compare,
-        series,
-        titles,
-        heatmap_raw,
-        top_paths_raw,
-        new_vs_returning,
-        content_compare,
-        top_content_raw,
-        sources_raw,
-        devices_raw,
-        referrers_raw,
-        countries_raw,
-        methods_raw,
+        totals,
+        previous_totals,
+        steps,
+        previous_steps,
+        top,
+        referrers,
+        hours,
+        by_path,
+        open,
+        newsletter,
+        (likes, comments),
+        has_views,
     ) = tokio::try_join!(
-        repo.request_metrics(start, end),
-        compare_metrics,
-        repo.status_timeseries(start, end, trunc),
-        title_map(&content_repo),
-        repo.traffic_heatmap(start, end),
-        repo.top_paths(start, end, 8),
-        repo.new_vs_returning(start, end),
-        content_compare,
-        repo.top_content(start, end, 10),
-        repo.traffic_sources(start, end),
-        repo.device_breakdown(start, end),
-        repo.top_referrers(start, end),
-        repo.top_countries(start, end),
-        repo.method_breakdown(start, end),
+        repo.reader_totals(&current),
+        previous_totals,
+        repo.visitors_by_step(&current, range.bucket()),
+        previous_steps,
+        repo.top_content(&current, TOP_CONTENT),
+        repo.referrers(&current, 6),
+        repo.reading_hours(&current, &zone),
+        repo.views_by_path(start, now),
+        repo.open_pages(now - OPEN_FOR),
+        repo.newsletter_stats(start, now),
+        repo.engagement(start, now),
+        repo.has_views(),
     )?;
+    let top_paths: Vec<String> = top.iter().map(|row| row.path.clone()).collect();
+    let segments = repo
+        .views_by_segment(&current, &top_paths, TREND_SEGMENTS)
+        .await?;
 
-    let cards = build_cards(&current, compare.as_ref(), &series);
-    let status_series = build_series(&series, window.hourly);
-    let heatmap = build_heatmap(heatmap_raw);
-    let top_paths = top_paths_raw
-        .into_iter()
-        .map(|(path, views)| Ranked {
-            label: title_for(&titles, &path),
-            sub: Some(path),
-            value: views,
+    let step_times = step_starts(start, now, range.bucket());
+    let current_steps = align_steps(&step_times, &steps);
+    let previous_times: Vec<OffsetDateTime> = step_times.iter().map(|at| *at - span).collect();
+    let previous_steps = align_steps(&previous_times, &previous_steps);
+
+    let visitors = step_times
+        .iter()
+        .zip(&current_steps)
+        .zip(&previous_steps)
+        .map(|((at, step), previous)| VisitorPoint {
+            at: *at,
+            visitors: step.map_or(0, |s| s.visitors),
+            previous: query.compare.then(|| previous.map_or(0, |s| s.visitors)),
+            top_title: step
+                .and_then(|s| s.top_path.as_deref())
+                .map(|path| index.title(path)),
         })
         .collect();
-    let new_returning = portions(
-        {
-            let (new, ret) = new_vs_returning;
-            vec![
-                ("New visitors".to_owned(), new),
-                ("Returning".to_owned(), ret),
-            ]
-        },
-        false,
-    );
-    let top_content = build_content(top_content_raw, &content_compare, &titles);
 
-    Ok(Json(Dashboard {
-        window: WindowMeta {
-            label: window.label,
-            days: window.days,
-            compare_label: window.compare_label,
+    let kpis = reader_kpis(
+        &totals,
+        previous_totals.as_ref(),
+        &current_steps,
+        &newsletter.confirmed_by_day,
+        newsletter.confirmed,
+    );
+    let subscribers_this_week = newsletter.confirmed_since;
+
+    let mut trends: HashMap<&str, Vec<i64>> = HashMap::new();
+    for (path, segment, views) in &segments {
+        let trend = trends
+            .entry(path.as_str())
+            .or_insert_with(|| vec![0; TREND_SEGMENTS as usize]);
+        if let Some(slot) = usize::try_from(*segment)
+            .ok()
+            .and_then(|s| trend.get_mut(s))
+        {
+            *slot = *views;
+        }
+    }
+    let top_content = top
+        .iter()
+        .map(|row| ContentRow {
+            title: index.title(&row.path),
+            topic: index.topic(&row.path),
+            views: row.views,
+            read_to_end: row.depth.read_to_end(),
+            trend: trends
+                .get(row.path.as_str())
+                .cloned()
+                .unwrap_or_else(|| vec![0; TREND_SEGMENTS as usize]),
+            path: row.path.clone(),
+        })
+        .collect();
+
+    let mut topic_views: HashMap<String, i64> = HashMap::new();
+    for (path, views) in &by_path {
+        if let Some(topic) = index.topic(path) {
+            *topic_views.entry(topic).or_default() += views;
+        }
+    }
+    let mut topics: Vec<TopicViews> = topic_views
+        .into_iter()
+        .map(|(key, views)| TopicViews { key, views })
+        .collect();
+    topics.sort_by(|a, b| b.views.cmp(&a.views).then_with(|| a.key.cmp(&b.key)));
+
+    let mut grid = [[0i64; 24]; 7];
+    for slot in hours {
+        // ISO weekdays start at Monday = 1; the grid's rows start at Monday = 0.
+        if let Some(row) = grid.get_mut(usize::from(slot.weekday).wrapping_sub(1))
+            && let Some(cell) = row.get_mut(usize::from(slot.hour))
+        {
+            *cell = slot.views;
+        }
+    }
+
+    Ok(Readers {
+        has_views,
+        range: range.key(),
+        compare: query.compare,
+        topic,
+        topics,
+        all_views: by_path.iter().map(|(_, views)| views).sum(),
+        kpis: ReaderKpis {
+            subscribers_this_week,
+            ..kpis
         },
-        cards,
-        status_series,
-        top_paths,
-        heatmap,
-        new_returning,
+        bucket: range.bucket().as_sql(),
+        visitors,
         top_content,
-        sources: portions(sources_raw, true),
-        devices: portions(devices_raw, false),
-        referrers: referrers_raw
+        referrers: referrers
             .into_iter()
-            .map(|(host, value)| Ranked {
-                label: host,
-                sub: None,
-                value,
+            .map(|(source, is_class, views)| Referrer {
+                label: referrer_label(&source, is_class),
+                views,
             })
             .collect(),
-        countries: portions(countries_raw, true),
-        latency: LatencyBreakdown {
-            p50: current.p50_ms.round(),
-            p90: current.p90_ms.round(),
-            p95: current.p95_ms.round(),
-            p99: current.p99_ms.round(),
-            avg: current.avg_latency.round(),
+        depth: depth_funnel(totals.views, &totals.depth),
+        hours: ReadingHours {
+            best: best_reading_slot(&grid),
+            grid,
         },
-        methods: portions(methods_raw, false),
-    }))
-}
-
-fn build_cards(
-    current: &RequestMetrics,
-    compare: Option<&RequestMetrics>,
-    series: &[StatusBucket],
-) -> Vec<Card> {
-    let count = current.count.max(0) as f64;
-    let err_rate = if count > 0.0 {
-        current.error_count as f64 / count * 100.0
-    } else {
-        0.0
-    };
-    let uptime = if count > 0.0 {
-        (1.0 - current.server_error_count as f64 / count) * 100.0
-    } else {
-        100.0
-    };
-
-    let (cmp_count, cmp_p95, cmp_err, cmp_uptime) = match compare {
-        Some(c) => {
-            let cc = c.count.max(0) as f64;
-            (
-                Some(cc),
-                Some(c.p95_ms),
-                Some(if cc > 0.0 {
-                    c.error_count as f64 / cc * 100.0
-                } else {
-                    0.0
-                }),
-                Some(if cc > 0.0 {
-                    (1.0 - c.server_error_count as f64 / cc) * 100.0
-                } else {
-                    100.0
-                }),
-            )
-        }
-        None => (None, None, None, None),
-    };
-
-    let tail = &series[series.len().saturating_sub(14)..];
-    let spark_total: Vec<f64> = tail
-        .iter()
-        .map(|b| (b.s2 + b.s3 + b.s4 + b.s5) as f64)
-        .collect();
-    let spark_latency: Vec<f64> = tail.iter().map(|b| b.avg_latency).collect();
-    let spark_err: Vec<f64> = tail
-        .iter()
-        .map(|b| {
-            let t = (b.s2 + b.s3 + b.s4 + b.s5) as f64;
-            if t > 0.0 {
-                (b.s4 + b.s5) as f64 / t * 100.0
-            } else {
-                0.0
-            }
-        })
-        .collect();
-    let spark_uptime: Vec<f64> = tail
-        .iter()
-        .map(|b| {
-            let t = (b.s2 + b.s3 + b.s4 + b.s5) as f64;
-            if t > 0.0 {
-                (1.0 - b.s5 as f64 / t) * 100.0
-            } else {
-                100.0
-            }
-        })
-        .collect();
-
-    vec![
-        Card {
-            key: "requests",
-            label: "REQUESTS",
-            value: count,
-            unit: "",
-            decimals: 0,
-            tone: "acc",
-            good_up: true,
-            delta: Delta::of(count, cmp_count),
-            note: None,
-            spark: spark_total,
+        reading_now: open
+            .into_iter()
+            .map(|page| OpenPageOut {
+                title: index.title(&page.path),
+                topic: index.topic(&page.path),
+                path: page.path,
+                readers: page.readers,
+                country: page.country,
+            })
+            .collect(),
+        newsletter: NewsletterOut {
+            confirmed: newsletter.confirmed,
+            pending: newsletter.pending,
+            last_issue: newsletter.last_issue.map(|issue| IssueOut {
+                title: issue.title,
+                queued_at: issue.queued_at,
+                recipients: issue.recipients,
+                delivered: issue.delivered,
+            }),
         },
-        Card {
-            key: "latency",
-            label: "P95 LATENCY",
-            value: current.p95_ms.round(),
-            unit: "ms",
-            decimals: 0,
-            tone: "blue",
-            good_up: false,
-            delta: Delta::of(current.p95_ms, cmp_p95),
-            note: None,
-            spark: spark_latency,
-        },
-        Card {
-            key: "errors",
-            label: "ERROR RATE",
-            value: err_rate,
-            unit: "%",
-            decimals: 2,
-            tone: "warn",
-            good_up: false,
-            delta: Delta::of(err_rate, cmp_err),
-            note: None,
-            spark: spark_err,
-        },
-        Card {
-            key: "uptime",
-            label: "UPTIME",
-            value: uptime,
-            unit: "%",
-            decimals: 2,
-            tone: "green",
-            good_up: true,
-            delta: Delta::of(uptime, cmp_uptime),
-            note: Some(format!(
-                "{} server error{}",
-                current.server_error_count,
-                if current.server_error_count == 1 {
-                    ""
-                } else {
-                    "s"
-                }
-            )),
-            spark: spark_uptime,
-        },
-    ]
-}
-
-fn build_series(series: &[StatusBucket], hourly: bool) -> Vec<StatusPoint> {
-    series
-        .iter()
-        .map(|b| StatusPoint {
-            label: if hourly {
-                format!("{:02}:00", b.bucket.hour())
-            } else {
-                format!("{:02}/{:02}", b.bucket.month() as u8, b.bucket.day())
-            },
-            iso: format!(
-                "{:04}-{:02}-{:02}",
-                b.bucket.year(),
-                b.bucket.month() as u8,
-                b.bucket.day()
-            ),
-            s2: b.s2,
-            s3: b.s3,
-            s4: b.s4,
-            s5: b.s5,
-            total: b.s2 + b.s3 + b.s4 + b.s5,
-        })
-        .collect()
-}
-
-fn build_heatmap(cells: Vec<(i32, i32, i64)>) -> Heatmap {
-    // Reorder Postgres dow (0=Sun) into Mon..Sun rows.
-    let mut grid = [[0i64; 24]; 7];
-    let mut peak = 0i64;
-    for (dow, hour, count) in cells {
-        let row = ((dow + 6) % 7) as usize; // Sun(0)->6, Mon(1)->0, ...
-        let col = hour.clamp(0, 23) as usize;
-        grid[row][col] = count;
-        peak = peak.max(count);
-    }
-    let rows = grid
-        .iter()
-        .map(|row| row.iter().map(|&c| level(c, peak)).collect())
-        .collect();
-    let counts = grid.iter().map(|row| row.to_vec()).collect();
-    Heatmap { rows, counts, peak }
-}
-
-fn level(count: i64, peak: i64) -> u8 {
-    if peak <= 0 || count == 0 {
-        return 0;
-    }
-    let ratio = count as f64 / peak as f64;
-    match ratio {
-        r if r > 0.75 => 4,
-        r if r > 0.5 => 3,
-        r if r > 0.25 => 2,
-        _ => 1,
-    }
-}
-
-fn portions(rows: Vec<(String, i64)>, capitalize: bool) -> Vec<Portion> {
-    let total: i64 = rows.iter().map(|(_, v)| v).sum();
-    rows.into_iter()
-        .map(|(label, value)| Portion {
-            label: if capitalize {
-                title_case(&label)
-            } else {
-                label
-            },
-            value,
-            pct: if total > 0 {
-                value as f64 / total as f64 * 100.0
-            } else {
-                0.0
-            },
-        })
-        .collect()
-}
-
-fn build_content(
-    rows: Vec<ContentStat>,
-    compare: &[(String, i64)],
-    titles: &std::collections::HashMap<String, String>,
-) -> Vec<ContentRow> {
-    rows.into_iter()
-        .enumerate()
-        .map(|(i, row)| {
-            let prev = compare
-                .iter()
-                .find(|(p, _)| p == &row.path)
-                .map(|(_, v)| *v as f64);
-            ContentRow {
-                rank: i + 1,
-                title: title_for(titles, &row.path),
-                path: row.path,
-                views: row.views,
-                avg_time: fmt_duration(row.avg_read_ms),
-                trend: Delta::of(row.views as f64, prev),
-            }
-        })
-        .collect()
-}
-
-fn fmt_duration(ms: f64) -> String {
-    let secs = (ms / 1000.0).round() as i64;
-    format!("{}m {:02}s", secs / 60, secs % 60)
-}
-
-fn title_case(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for (i, word) in s.split(' ').enumerate() {
-        if i > 0 {
-            out.push(' ');
-        }
-        let mut chars = word.chars();
-        if let Some(first) = chars.next() {
-            out.extend(first.to_uppercase());
-            out.push_str(chars.as_str());
-        }
-    }
-    out
-}
-
-/// Path → title, for labeling raw paths in the top-paths/top-content rankings.
-/// Built from the already-injected, already-cached `content_repo` rather than
-/// a query straight against `documents` — this is exactly the read
-/// `ContentRepository` exists to serve, so a second, repo-bypassing query
-/// here would just be a second source of truth for the same data.
-async fn title_map(
-    content_repo: &SharedContentRepo,
-) -> Result<std::collections::HashMap<String, String>, crate::error::AppError> {
-    let mut map = std::collections::HashMap::new();
-    for doc in content_repo.list_published_posts().await? {
-        map.insert(crate::domain::post_path(&doc.slug), doc.title);
-    }
-    for doc in content_repo.list_published_by_kind("project").await? {
-        map.insert(format!("/projects/{}", doc.slug), doc.title);
-    }
-    Ok(map)
-}
-
-fn title_for(titles: &std::collections::HashMap<String, String>, path: &str) -> String {
-    if let Some(title) = titles.get(path) {
-        return title.clone();
-    }
-    match path {
-        "/" => "Home".to_owned(),
-        crate::domain::WRITING_PATH => "Writing".to_owned(),
-        "/projects" => "Projects".to_owned(),
-        "/about" => "About".to_owned(),
-        "/series" => "Series".to_owned(),
-        other => other.to_owned(),
-    }
-}
-
-#[derive(Deserialize)]
-pub struct LogQuery {
-    range: Option<String>,
-    from: Option<String>,
-    to: Option<String>,
-    #[serde(default)]
-    compare: Option<String>,
-    limit: Option<i64>,
-}
-
-#[derive(Serialize)]
-pub struct LogOut {
-    time: String,
-    method: String,
-    path: String,
-    status: i16,
-    latency_ms: i32,
-    ip: Option<String>,
-}
-
-/// Recent request-log rows for the Logs tab (newest first). Frontend filters by
-/// status chip + search over this window.
-pub async fn logs(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-    Query(query): Query<LogQuery>,
-) -> Result<Json<Vec<LogOut>>, ApiError> {
-    let window = resolve_window(&RangeQuery {
-        range: query.range,
-        from: query.from,
-        to: query.to,
-        compare: query.compare,
-    });
-    let limit = query.limit.unwrap_or(100).clamp(1, 500);
-    let rows = analytics_repo(&pool)
-        .recent_logs(window.start, window.end, limit)
-        .await?;
-    let out = rows
-        .into_iter()
-        .map(|r| LogOut {
-            time: format!(
-                "{:02}:{:02}:{:02}",
-                r.occurred_at.hour(),
-                r.occurred_at.minute(),
-                r.occurred_at.second()
-            ),
-            method: r.method,
-            path: r.path,
-            status: r.status,
-            latency_ms: r.latency_ms,
-            ip: r.ip_masked,
-        })
-        .collect();
-    Ok(Json(out))
-}
-
-#[derive(Serialize)]
-pub struct Component {
-    label: &'static str,
-    ok: bool,
-    detail: &'static str,
-}
-
-#[derive(Serialize)]
-pub struct Health {
-    components: Vec<Component>,
-}
-
-/// Real component status for the strip — the actual stack, not fictional services.
-pub async fn health(_user: AuthUser, State(pool): State<PgPool>) -> Json<Health> {
-    let db_ok = analytics_repo(&pool).ping().await;
-    let mailer_ok = std::env::var("SMTP_HOST").is_ok();
-    Json(Health {
-        components: vec![
-            Component {
-                label: "api",
-                ok: true,
-                detail: "operational",
-            },
-            Component {
-                label: "postgres",
-                ok: db_ok,
-                detail: if db_ok { "operational" } else { "unreachable" },
-            },
-            Component {
-                label: "mailer",
-                ok: mailer_ok,
-                detail: if mailer_ok {
-                    "configured"
-                } else {
-                    "log-only (dev)"
-                },
-            },
-        ],
+        engagement: Engagement { likes, comments },
     })
 }
 
-/// Host-level CPU/memory/disk/network for the dashboard's System tab.
-/// Reads a live background collector (`infra::system_metrics`), not the DB.
-pub async fn system(
+/// The start of every step in the window, oldest first, so a step with no views
+/// still has its place on the chart.
+fn step_starts(start: OffsetDateTime, end: OffsetDateTime, bucket: Bucket) -> Vec<OffsetDateTime> {
+    let (first, step) = match bucket {
+        Bucket::Hour => (
+            start.replace_minute(0).and_then(|t| t.replace_second(0)),
+            time::Duration::hours(1),
+        ),
+        Bucket::Day => (
+            Ok(start.replace_time(time::Time::MIDNIGHT)),
+            time::Duration::days(1),
+        ),
+    };
+    let first = first
+        .map(|t| t.replace_nanosecond(0).unwrap_or(t))
+        .unwrap_or(start);
+    std::iter::successors(Some(first), |at| Some(*at + step))
+        .take_while(|at| *at < end)
+        .collect()
+}
+
+fn align_steps<'a>(
+    times: &[OffsetDateTime],
+    steps: &'a [VisitorStep],
+) -> Vec<Option<&'a VisitorStep>> {
+    let by_time: HashMap<OffsetDateTime, &VisitorStep> =
+        steps.iter().map(|step| (step.bucket, step)).collect();
+    times.iter().map(|at| by_time.get(at).copied()).collect()
+}
+
+fn reader_kpis(
+    totals: &ReaderTotals,
+    previous: Option<&ReaderTotals>,
+    steps: &[Option<&VisitorStep>],
+    confirmed_by_day: &[i64],
+    confirmed: i64,
+) -> ReaderKpis {
+    let spark = |pick: fn(&VisitorStep) -> f64| -> Vec<f64> {
+        steps.iter().map(|step| step.map_or(0.0, pick)).collect()
+    };
+    ReaderKpis {
+        visitors: Figure {
+            value: totals.visitors,
+            previous: previous.map(|p| p.visitors),
+            spark: spark(|s| s.visitors as f64),
+        },
+        views: Figure {
+            value: totals.views,
+            previous: previous.map(|p| p.views),
+            spark: spark(|s| s.views as f64),
+        },
+        read_to_end: Figure {
+            value: totals.depth.read_to_end(),
+            previous: previous.map(|p| p.depth.read_to_end()),
+            spark: spark(|s| {
+                if s.measured > 0 {
+                    s.reached_end as f64 / s.measured as f64 * 100.0
+                } else {
+                    0.0
+                }
+            }),
+        },
+        subscribers: Figure {
+            value: confirmed,
+            previous: None,
+            spark: confirmed_by_day.iter().map(|&n| n as f64).collect(),
+        },
+        subscribers_this_week: 0,
+    }
+}
+
+fn depth_funnel(opened: i64, depth: &DepthCounts) -> DepthFunnel {
+    DepthFunnel {
+        opened,
+        measured: depth.measured,
+        past_intro: depth.share(depth.past_quarter),
+        halfway: depth.share(depth.past_half),
+        three_quarters: depth.share(depth.past_three_quarters),
+        end: depth.share(depth.reached_end),
+    }
+}
+
+/// A referrer as a person reads it: the host, or for views with no referrer at
+/// all, where those come from.
+fn referrer_label(source: &str, is_class: bool) -> String {
+    match (is_class, source) {
+        (true, "direct") => "Direct · RSS readers".to_owned(),
+        _ => source.to_owned(),
+    }
+}
+
+// ── Server ───────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct ServerQuery {
+    range: Option<String>,
+}
+
+#[derive(Serialize)]
+struct HostOut {
+    name: Option<String>,
+    os: Option<String>,
+    kernel: Option<String>,
+    cpus: usize,
+    build: Option<String>,
+    #[serde(with = "time::serde::rfc3339")]
+    started_at: OffsetDateTime,
+}
+
+#[derive(Serialize)]
+struct HealthOut {
+    database: bool,
+    connections: u32,
+    max_connections: u32,
+    mailer: bool,
+}
+
+#[derive(Serialize)]
+struct ProcessOut {
+    cpu_pct: f32,
+    mem_bytes: u64,
+    threads: Option<usize>,
+    open_files: Option<usize>,
+}
+
+#[derive(Serialize)]
+struct NowOut {
+    cpu_pct: f32,
+    mem_used_bytes: u64,
+    mem_total_bytes: u64,
+    swap_used_bytes: u64,
+    swap_total_bytes: u64,
+    load: Option<[f64; 3]>,
+    disk_used_bytes: u64,
+    disk_total_bytes: u64,
+}
+
+#[derive(Serialize)]
+struct HostSeries {
+    cpu_pct: Vec<Option<f64>>,
+    load: Vec<Option<f64>>,
+    mem_pct: Vec<Option<f64>>,
+    swap_pct: Vec<Option<f64>>,
+}
+
+#[derive(Serialize, Default, Clone, Copy)]
+struct RequestPoint {
+    requests: i64,
+    errors: i64,
+    p50_ms: Option<f64>,
+    p95_ms: Option<f64>,
+    p99_ms: Option<f64>,
+}
+
+#[derive(Serialize)]
+struct RequestsOut {
+    steps: Vec<RequestPoint>,
+    total: i64,
+    errors: i64,
+    avg_ms: f64,
+    last_day: i64,
+}
+
+#[derive(Serialize)]
+struct RouteOut {
+    method: String,
+    path: String,
+    p95_ms: f64,
+    p99_ms: f64,
+    calls: i64,
+}
+
+#[derive(Serialize)]
+struct DatabaseOut {
+    size_bytes: i64,
+    documents: i64,
+    chunks: i64,
+    page_views: i64,
+}
+
+#[derive(Serialize)]
+struct LogOut {
+    status: i16,
+    method: String,
+    path: String,
+    latency_ms: i32,
+}
+
+#[derive(Serialize)]
+pub struct Server {
+    range: &'static str,
+    host: Option<HostOut>,
+    health: HealthOut,
+    now: Option<NowOut>,
+    series: HostSeries,
+    requests: RequestsOut,
+    routes: Vec<RouteOut>,
+    database: Option<DatabaseOut>,
+    process: Option<ProcessOut>,
+    log: Vec<LogOut>,
+}
+
+/// The Server view: the host, the API's process, the database and the API's traffic.
+pub async fn server(
     _user: AuthUser,
-    State(system_metrics): State<crate::infra::system_metrics::SystemMetrics>,
-) -> Result<Json<crate::infra::system_metrics::SystemMetricsResponse>, ApiError> {
-    system_metrics
-        .current()
-        .await
-        .map(Json)
-        .ok_or(ApiError::NotFound)
+    State(pool): State<PgPool>,
+    State(metrics): State<SystemMetrics>,
+    Query(query): Query<ServerQuery>,
+) -> Result<Json<Server>, ApiError> {
+    let range = query
+        .range
+        .as_deref()
+        .and_then(ServerRange::parse)
+        .unwrap_or(ServerRange::Hour);
+    let now = OffsetDateTime::now_utc();
+    let start = now - range.span();
+    let repo = analytics_repo(&pool);
+    let (steps, totals, last_day, routes, log, database, host, current, history) = tokio::join!(
+        repo.request_steps(range, now),
+        repo.request_totals(start, now),
+        repo.request_totals(now - time::Duration::days(1), now),
+        repo.slowest_routes(start, now, 5),
+        repo.recent_requests(10),
+        repo.database_stats(),
+        metrics.host(),
+        metrics.current(),
+        metrics.history_since(start),
+    );
+    let (steps, totals, last_day, routes, log) = (steps?, totals?, last_day?, routes?, log?);
+    let database = database
+        .inspect_err(|err| tracing::warn!("database stats unavailable: {err}"))
+        .ok();
+
+    let mut points = vec![RequestPoint::default(); ServerRange::POINTS as usize];
+    for step in steps {
+        if let Some(point) = usize::try_from(step.step)
+            .ok()
+            .and_then(|i| points.get_mut(i))
+        {
+            *point = RequestPoint {
+                requests: step.requests,
+                errors: step.errors,
+                p50_ms: Some(step.p50_ms),
+                p95_ms: Some(step.p95_ms),
+                p99_ms: Some(step.p99_ms),
+            };
+        }
+    }
+
+    Ok(Json(Server {
+        range: range.key(),
+        host: host.map(|host| HostOut {
+            name: host.host_name,
+            os: host.os,
+            kernel: host.kernel,
+            cpus: host.cpus,
+            build: std::env::var("BUILD_SHA")
+                .ok()
+                .filter(|sha| !sha.is_empty())
+                .map(|sha| sha.chars().take(7).collect()),
+            started_at: metrics.started_at(),
+        }),
+        health: HealthOut {
+            database: database.is_some(),
+            connections: pool.size(),
+            max_connections: pool.options().get_max_connections(),
+            mailer: std::env::var("SMTP_HOST").is_ok_and(|host| !host.is_empty()),
+        },
+        now: current.map(|now| NowOut {
+            cpu_pct: now.cpu_pct,
+            mem_used_bytes: now.mem_used_bytes,
+            mem_total_bytes: now.mem_total_bytes,
+            swap_used_bytes: now.swap_used_bytes,
+            swap_total_bytes: now.swap_total_bytes,
+            load: now.load,
+            disk_used_bytes: now.disk_used_bytes,
+            disk_total_bytes: now.disk_total_bytes,
+        }),
+        series: host_series(&history, start, range),
+        requests: RequestsOut {
+            steps: points,
+            total: totals.requests,
+            errors: totals.errors,
+            avg_ms: totals.avg_ms,
+            last_day: last_day.requests,
+        },
+        routes: routes
+            .into_iter()
+            .map(|route| RouteOut {
+                method: route.method,
+                path: route.path,
+                p95_ms: route.p95_ms,
+                p99_ms: route.p99_ms,
+                calls: route.calls,
+            })
+            .collect(),
+        database: database.map(|db| DatabaseOut {
+            size_bytes: db.size_bytes,
+            documents: db.documents,
+            chunks: db.chunks,
+            page_views: db.page_views,
+        }),
+        process: current
+            .and_then(|now| now.process)
+            .map(|process| ProcessOut {
+                cpu_pct: process.cpu_pct,
+                mem_bytes: process.mem_bytes,
+                threads: process.threads,
+                open_files: process.open_files,
+            }),
+        log: log
+            .into_iter()
+            .map(|row| LogOut {
+                status: row.status,
+                method: row.method,
+                path: row.path,
+                latency_ms: row.latency_ms,
+            })
+            .collect(),
+    }))
+}
+
+fn host_series(history: &[HostSample], start: OffsetDateTime, range: ServerRange) -> HostSeries {
+    let series = |value: &dyn Fn(&HostSample) -> Option<f64>| {
+        let readings: Vec<(OffsetDateTime, f64)> = history
+            .iter()
+            .filter_map(|sample| value(sample).map(|v| (sample.at, v)))
+            .collect();
+        average_by_step(&readings, start, range.step(), ServerRange::POINTS as usize)
+    };
+    let percent = |used: u64, total: u64| (total > 0).then(|| used as f64 / total as f64 * 100.0);
+    HostSeries {
+        cpu_pct: series(&|s| Some(f64::from(s.cpu_pct))),
+        load: series(&|s| s.load.map(|load| load[0])),
+        mem_pct: series(&|s| percent(s.mem_used_bytes, s.mem_total_bytes)),
+        swap_pct: series(&|s| percent(s.swap_used_bytes, s.swap_total_bytes)),
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use time::macros::datetime;
 
     #[test]
-    fn heatmap_maps_postgres_sunday_to_the_last_row() {
-        // Postgres `dow` is 0=Sunday; the grid rows read Mon..Sun.
-        let heatmap = build_heatmap(vec![(0, 5, 7), (1, 5, 3)]);
-
-        assert_eq!(heatmap.counts[6][5], 7, "Sunday belongs in the last row");
-        assert_eq!(heatmap.counts[0][5], 3, "Monday belongs in the first row");
+    fn daily_steps_start_at_midnight_and_cover_the_window() {
+        let steps = step_starts(
+            datetime!(2026-10-01 15:20 UTC),
+            datetime!(2026-10-04 09:00 UTC),
+            Bucket::Day,
+        );
+        assert_eq!(steps.first(), Some(&datetime!(2026-10-01 00:00 UTC)));
+        assert_eq!(steps.len(), 4);
     }
 
     #[test]
-    fn heatmap_counts_agree_with_the_levels_they_produced() {
-        let heatmap = build_heatmap(vec![(1, 0, 100), (2, 3, 20), (3, 4, 0)]);
-
-        assert_eq!(heatmap.peak, 100);
-        assert_eq!(heatmap.counts[0][0], 100);
-        assert_eq!(heatmap.rows[0][0], 4, "the busiest cell is the darkest");
-        assert_eq!(
-            heatmap.rows[1][3], 1,
-            "20% of peak lands in the lightest shade"
+    fn hourly_steps_start_on_the_hour() {
+        let steps = step_starts(
+            datetime!(2026-10-01 15:20:31.5 UTC),
+            datetime!(2026-10-01 18:00 UTC),
+            Bucket::Hour,
         );
-        assert_eq!(heatmap.rows[2][4], 0, "no visits means no shading");
+        assert_eq!(
+            steps,
+            vec![
+                datetime!(2026-10-01 15:00 UTC),
+                datetime!(2026-10-01 16:00 UTC),
+                datetime!(2026-10-01 17:00 UTC),
+            ]
+        );
+    }
+
+    #[test]
+    fn views_without_a_referrer_are_direct_or_feed_readers() {
+        assert_eq!(referrer_label("direct", true), "Direct · RSS readers");
+        assert_eq!(referrer_label("google", true), "google");
+        assert_eq!(
+            referrer_label("news.ycombinator.com", false),
+            "news.ycombinator.com"
+        );
     }
 }

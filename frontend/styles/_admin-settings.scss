@@ -126,9 +126,8 @@ button.ts-an-item { width: calc(100% + 20px); border: none; background: transpar
 
 // Collapse only applies on desktop; on mobile the rails stack/hide on their own.
 @media (min-width: 761px) {
-  .about-shell.rail-collapsed { grid-template-columns: 46px 1fr; }
-  .rail-collapsed > :is(.filter-col, .about-sidebar) { padding: 14px 9px; align-items: center; }
-  .rail-collapsed > :is(.filter-col, .about-sidebar) > :not(.rail-toggle) { display: none; }
+  .rail-collapsed > .filter-col { padding: 14px 9px; align-items: center; }
+  .rail-collapsed > .filter-col > :not(.rail-toggle) { display: none; }
   .rail-collapsed .rail-toggle { align-self: center; margin: 0 auto; }
 }
 

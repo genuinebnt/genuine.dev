@@ -42,7 +42,7 @@ supersedes the v2 grammar.
    client consumes once and then owns.
 
 5. **Dynamic blocks store parameters, not content.** `TableOfContents`,
-   `FeaturedArticles`, `FeaturedProjects`, `PortfolioProjects` hold only their
+   `FeaturedArticles` hold only their
    query/label arguments; their body is a live projection computed at render
    time and is never persisted into the document.
 
@@ -114,31 +114,27 @@ is the standard complement, and pairing the two is the mainstream design.
 | `:::mermaid` | `Mermaid` |
 | `:::math` | `Equation` |
 | `:::matrix` | `Table` (`TableStyle = matrix`) |
-| `:::comm-table` | `CommTable` / `CommRow` |
 | `:::stack` | `Stack` / `StackEntry` |
 | `:::meta-pills` | `MetaPills` / `MetaPill` |
-| `:::footer-links` | `FooterLinks` / `FooterLink` |
 | `:::section` | `SectionLabel` |
 | `:::eyebrow` | `Eyebrow` |
 | `:::cards` / `:::card` | `ServiceCards` / `ServiceCard` |
 | `:::accordion` / `:::decision` | `Accordion` / `AccordionSection` / `Decision` |
 | `:::grid` / `:::gitem` | `Grid` / `GridItem` |
 | `:::signals` / `:::signal` | `Signals` / `TitledNote` |
-| `:::signal-list` / `:::sig` | `SignalList` / `SignalTag` |
 | `:::tabs` / `:::tab` / `:::concept` | `Tabs` / `Tab` / `ConceptCard` |
 | `:::timeline` | `Timeline` / `TimelineItem` |
 | `:::icon-cards` | `IconCards` / `IconCardItem` |
 | `:::uses-section` | `UsesSection` / `UsesItem` |
-| `:::hero` | `Hero` |
-| `:::rainbow` | `Rainbow` |
-| `:::home-divider` | `HomeDivider` |
 | `:::now-status` | `NowStatus` / `NowStatusCard` |
 | `:::now-progress` | `NowProgress` / `NowProgressRow` |
 | `:::now-chips` | `NowChips` / `NowChip` |
 | `:::now-reading` | `NowReading` / `NowReadingRow` |
-| `:::featured-articles` | `FeaturedArticles` |
-| `:::featured-projects` | `FeaturedProjects` |
-| `:::portfolio-projects` | `PortfolioProjects` |
+
+The case-study-only directives (`:::hero`, `:::rainbow`, `:::comm-table`,
+`:::signal-list`/`:::sig`, `:::footer-links`, `:::featured-projects`,
+`:::portfolio-projects`) were removed with the project kind on 2026-11-01, and the Home layout ones
+(`:::home-divider`, `:::featured-articles`) with the Home redesign the same day.
 
 Core Notion-style kinds with no directive equivalent: `Paragraph`, `Heading`,
 `List`, `Divider`, `Image`, `Video`, `File`, `Bookmark`, `Embed`, `ColumnList`,
@@ -193,29 +189,23 @@ BlockKind ::= (* -- prose ------------------------------------------------ *)
             | ServiceCards
             | Grid
             | Signals
-            | SignalList
             | Accordion
             | Tabs
             | Stack
             | MetaPills
-            | FooterLinks
             | UsesSection
               (* -- synced / generated -------------------------- *)
             | SyncedBlock
             | TableOfContents
               (* -- page composition (usable anywhere) --------- *)
-            | Hero
             | Eyebrow
             | SectionLabel
-            | Rainbow
             | HomeDivider
             | NowStatus
             | NowProgress
             | NowChips
             | NowReading
             | FeaturedArticles
-            | FeaturedProjects
-            | PortfolioProjects
 
 
 (* ========================================================= *)
@@ -387,11 +377,6 @@ GridItem      ::= BlockId Title Block*     (* service/component name, then notes
 Signals       ::= TitledNote+
 TitledNote    ::= BlockId Spans Block*     (* title, then body *)
 
-SignalList    ::= SignalTag+
-SignalTag     ::= BlockId TagLabel TagClass Block*
-TagLabel      ::= String
-TagClass      ::= String              (* semantic key: db | tradeoff | warn | … *)
-
 Accordion         ::= AccordionSection+
 AccordionSection  ::= BlockId Ordinal Title Subtitle? PhaseColor? Open? Decision+
 Ordinal           ::= Integer
@@ -414,9 +399,6 @@ MetaPill    ::= BlockId PillLabel PillValue?
 PillLabel   ::= Spans
 PillValue   ::= Spans
 
-FooterLinks ::= FooterLink+
-FooterLink  ::= BlockId Label Url      (* absolute Url opens in a new tab *)
-
 UsesSection    ::= AccentColor? SectionHeading UsesItem+
 SectionHeading ::= Spans              (* rendered as an <h2> with a coloured bar *)
 UsesItem       ::= BlockId Name Description Tag?
@@ -426,16 +408,8 @@ UsesItem       ::= BlockId Name Description Tag?
 (*        PAGE COMPOSITION  (no gating — usable anywhere)    *)
 (* ========================================================= *)
 
-Hero        ::= Eyebrow? Title Lead? HeroPill*
-Lead        ::= Spans
-HeroPill    ::= BlockId PillLabel PillValue?
-              (* an `accent` mark on a Title run paints it in the fixed accent *)
-
 Eyebrow      ::= Spans
 SectionLabel ::= Spans                (* `:::section` — small-caps label *)
-
-Rainbow     ::= BandColor*            (* empty ⇒ default palette; else N bands *)
-BandColor   ::= CssColor
 
 HomeDivider ::= ε
 
@@ -463,9 +437,7 @@ BookTitle     ::= Spans
 Author        ::= Spans
 Progress      ::= Spans
 
-FeaturedArticles  ::= SlotLabel?      (* live query slots — parameters only *)
-FeaturedProjects  ::= SlotLabel?
-PortfolioProjects ::= SlotLabel?
+FeaturedArticles  ::= SlotLabel?      (* live query slot — parameters only *)
 SlotLabel  ::= String
 
 
@@ -550,7 +522,7 @@ AccentColor ::= CssColor
   `Original` on some page; a dangling reference renders as an inert placeholder,
   never an error.
 - **Dynamic blocks are read-only projections.** The children a renderer computes
-  for `TableOfContents` / `Featured*` / `PortfolioProjects` are never written
+  for `TableOfContents` / `FeaturedArticles` are never written
   back into the document tree.
 - **`Percent`** is clamped to `0..=100` on construction (parse, don't validate).
 - **Icon vocabulary is closed.** `DirectiveIcon` values outside the listed set

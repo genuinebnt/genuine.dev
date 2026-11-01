@@ -34,7 +34,7 @@ export type NavSummary = {
 type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
 
 export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
-  writing: { label: "Writing", href: "/writing", color: "var(--acc)", routes: ["/writing", "/tags"] },
+  writing: { label: "Writing", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics"] },
   series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
   wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
   explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover"] },
@@ -44,9 +44,9 @@ export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
   library: { label: "Library", href: "/admin", color: "var(--acc)", routes: ["/admin"] },
   analytics: {
     label: "Analytics",
-    href: "/admin/settings/analytics",
+    href: "/admin/analytics",
     color: "var(--fnc)",
-    routes: ["/admin/settings/analytics"],
+    routes: ["/admin/analytics"],
   },
   settings: { label: "Settings", href: "/admin/settings", color: "var(--vio)", routes: ["/admin/settings"] },
 };
@@ -141,22 +141,25 @@ export type HeaderTab = { label: string; href: string; count?: number };
  * Board tabs whose page isn't built yet (Saved, Unread, Continue reading, Media, …)
  * are added by the phase that builds the page (docs/redesign/PROGRESS.md).
  */
-export function tabsFor(
-  area: HeaderArea,
-  summary: NavSummary | null,
-  library: Record<Collection, number> | null = null,
-): HeaderTab[] {
+/** Per-reader counts some tabs show: the Library's collections, and the posts this reader has
+ *  opened and not finished (Home's Continue reading). */
+export type TabCounts = { library?: Record<Collection, number> | null; started?: number };
+
+export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: TabCounts = {}): HeaderTab[] {
+  const { library = null, started = 0 } = counts;
   const count = (n: number | undefined) => (summary ? n : undefined);
   switch (area) {
     case "home":
       return [
-        { label: "Latest", href: "/", count: count(summary?.writing.length) },
-        { label: "Topics", href: "/tags" },
+        { label: "Featured", href: "/#featured" },
+        { label: "Latest", href: "/#latest", count: count(summary?.writing.length) },
+        { label: "Continue reading", href: "/#continue", count: started > 0 ? started : undefined },
+        { label: "Topics", href: "/topics" },
       ];
     case "writing":
       return [
         { label: "All writing", href: "/writing", count: count(summary?.writing.length) },
-        { label: "Topics", href: "/tags" },
+        { label: "Topics", href: "/topics" },
       ];
     case "series":
       return [{ label: "All series", href: "/series", count: count(summary?.series.length) }];
@@ -179,7 +182,10 @@ export function tabsFor(
         { label: "Comments", href: "/admin/comments" },
       ];
     case "analytics":
-      return [{ label: "Readers", href: "/admin/settings/analytics" }];
+      return [
+        { label: "Readers", href: "/admin/analytics" },
+        { label: "Server", href: "/admin/analytics/server" },
+      ];
     case "settings":
       return [
         { label: "Site", href: "/admin/settings/site" },
@@ -192,11 +198,15 @@ export function tabsFor(
   }
 }
 
-/** The tab a route sits under: the longest tab href that prefixes it ("/" only matches itself). */
+/**
+ * The tab a route sits under: the longest tab path that prefixes it ("/" only matches itself).
+ * Tabs that jump within one page (`/#latest`) share its path; the first of them is current.
+ */
 export function activeTab(tabs: HeaderTab[], pathname: string): HeaderTab | undefined {
+  const pathOf = (tab: HeaderTab) => tab.href.split("#")[0];
   return tabs
-    .filter((t) => (t.href === "/" ? pathname === "/" : matches(pathname, t.href)))
-    .sort((a, b) => b.href.length - a.href.length)[0];
+    .filter((t) => (pathOf(t) === "/" ? pathname === "/" : matches(pathname, pathOf(t))))
+    .sort((a, b) => pathOf(b).length - pathOf(a).length)[0];
 }
 
 export function areaLabel(area: HeaderArea, settings: NavigationSettings): string {

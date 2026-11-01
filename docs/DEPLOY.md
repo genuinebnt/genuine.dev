@@ -94,7 +94,7 @@ docker compose -f docker-compose.prod.yml ps               # status
 just prod-logs backend                                     # logs (or no argument for every service)
 just prod-deploy                                           # redeploy master's latest images (= deploy/deploy.sh latest)
 just prod-deploy <sha>                                     # roll back or forward to a specific commit's images
-just prod-seed --landing                                   # re-seed home/about after a deploy that changed them
+just prod-seed --landing                                   # re-seed the home page after a deploy that changed it
 ```
 
 By hand, the pull needs `docker login ghcr.io` once (a token with only `read:packages`), because the packages

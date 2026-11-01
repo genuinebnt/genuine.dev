@@ -1,0 +1,44 @@
+@use "tokens" as *;
+
+// The Series board (docs/redesign/Series.dc.html): one page, the rail of every series on the left,
+// the open series on the right. Frame, rail, hero, cards and phases come from _reading-kit.scss;
+// this is only what the board itself defines.
+
+.sr-hero-badges { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.sr-hero-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px; align-items: end; margin-top: 26px; }
+.sr-hero-acts { display: flex; gap: 10px; flex-wrap: wrap; }
+.sr-parts { display: grid; gap: 10px; }
+
+// One row per part (board `.part`).
+.sr-part {
+  display: grid; grid-template-columns: 56px minmax(0, 1fr) 150px; gap: 18px; align-items: center; padding: 18px 20px;
+  border: 1px solid var(--line2); border-radius: 14px; background: var(--panel); color: inherit; text-decoration: none;
+  .no { font: 800 30px var(--sans); letter-spacing: -0.03em; color: var(--dim); }
+  h4 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.01em; }
+  p { margin: 4px 0 0; font-size: 13.5px; color: var(--mut); }
+  .st { display: grid; gap: 6px; .k-phase { height: 24px; } .k-cap { text-align: right; } }
+  &.cur { border-color: color-mix(in oklab, var(--vio) 45%, var(--line)); box-shadow: 0 0 0 4px var(--vio-bg); .no { color: var(--vio); } }
+  &.done .no { color: var(--grn); }
+  &.soon { border-style: dashed; background: transparent; opacity: 0.7; .st { justify-items: end; } }
+}
+
+// The follow form opens under the button that asked for it.
+.sr-follow { position: relative; display: inline-flex; }
+.sr-follow-pop {
+  position: absolute; top: calc(100% + 8px); right: 0; z-index: 20; width: min(320px, 86vw); display: grid; gap: 10px; padding: 14px;
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 22px 40px -24px var(--shadow);
+  animation: ly-rise 0.2s var(--ease);
+  p { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+  form { display: flex; gap: 8px; }
+  .rail-in { flex: 1; min-width: 0; }
+  .sr-follow-msg { color: var(--warn); }
+}
+
+@media (max-width: 900px) {
+  .sr-hero-foot { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 700px) {
+  .sr-hero-foot .k-phase.big { letter-spacing: 0.06em; font-size: 11px; }
+  .sr-follow-pop { left: 0; right: auto; }
+  .sr-part { grid-template-columns: 40px minmax(0, 1fr); .no { font-size: 24px; } .st { grid-column: 2; justify-items: start; .k-cap { text-align: left; } } }
+}
