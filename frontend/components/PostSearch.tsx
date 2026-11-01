@@ -45,11 +45,11 @@ export default function PostSearch({ initialPosts }: { initialPosts: PostItem[] 
         <input
           style={{
             width: "100%",
-            background: "var(--surface)",
-            border: "1px solid var(--border)",
+            background: "var(--panel)",
+            border: "1px solid var(--line2)",
             borderRadius: "var(--radius)",
             padding: "10px 16px",
-            color: "var(--text)",
+            color: "var(--fg)",
             fontFamily: "var(--sans)",
             fontSize: "14px",
             outline: "none",

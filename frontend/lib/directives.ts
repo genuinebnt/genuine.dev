@@ -72,22 +72,22 @@ export type Timeline = { kind: "timeline"; items: TimelineItem[] };
  *  the backend maps the key to `.svc-card.<key>` styling. (Legacy role names —
  *  gateway/queue/worker/delivery/scheduler/admin — still render for old content.) */
 export const CARD_COLORS = [
-  { key: "blue", color: "var(--blue)" },
+  { key: "blue", color: "var(--fnc)" },
   { key: "teal", color: "var(--teal)" },
-  { key: "green", color: "var(--green)" },
-  { key: "purple", color: "var(--purple)" },
+  { key: "green", color: "var(--grn)" },
+  { key: "purple", color: "var(--vio)" },
   { key: "amber", color: "var(--warn)" },
   { key: "pink", color: "var(--pink)" },
 ] as const;
 export type Card = { color: string; name: string; owns: string; tags: string[]; details: string };
 /** Concept-card domains (in the `tabs` directive) → swatch colour. */
 export const CONCEPT_DOMAINS = [
-  { key: "dist", color: "var(--blue)" },
+  { key: "dist", color: "var(--fnc)" },
   { key: "sysdes", color: "var(--teal)" },
-  { key: "micro", color: "var(--purple)" },
+  { key: "micro", color: "var(--vio)" },
   { key: "rust", color: "var(--warn)" },
   { key: "perf", color: "#e879f9" },
-  { key: "dsa", color: "var(--green)" },
+  { key: "dsa", color: "var(--grn)" },
 ] as const;
 export type Quote = { kind: "quote"; attribution: string; body: string };
 export type Details = { kind: "details"; summary: string; body: string };

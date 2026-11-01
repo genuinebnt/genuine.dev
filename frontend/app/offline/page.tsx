@@ -44,7 +44,7 @@ export default function OfflinePage() {
               <span className="ell-glyph" aria-hidden>{s.icon}</span>
               <div>
                 <div className="ell-title">{s.title}</div>
-                <div style={{ fontSize: "11px", color: "var(--faint)" }}>{s.sub}</div>
+                <div style={{ fontSize: "11px", color: "var(--dim)" }}>{s.sub}</div>
               </div>
             </Link>
           ))}

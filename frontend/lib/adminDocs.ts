@@ -69,7 +69,7 @@ export function adminRowAccent(row: Pick<AdminItem, "slug" | "kind" | "metadata"
   }
 
   const topic = deriveTopic(docMetadata(row));
-  if (!topic) return { color: "var(--border2)" };
+  if (!topic) return { color: "var(--line)" };
 
   const cssClass = topicCssClass(topic);
   return { cssClass: cssClass || undefined, color: topicColor(topic) };

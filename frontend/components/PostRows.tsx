@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { PostItem } from "../lib/api";
 
 export default function PostRows({ posts }: { posts: PostItem[] }) {
-  if (posts.length === 0) return <p style={{ color: "var(--muted)" }}>No posts found.</p>;
+  if (posts.length === 0) return <p style={{ color: "var(--mut)" }}>No posts found.</p>;
   return (
     <div className="card-grid">
       {posts.map((p) => (

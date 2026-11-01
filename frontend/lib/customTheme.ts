@@ -150,7 +150,7 @@ function mixHex(a: string, b: string, pct: number): string {
   return `#${[ch(16), ch(8), ch(0)].map((c) => c.toString(16).padStart(2, "0")).join("")}`;
 }
 
-/** `--bg: …; --surface: …; …` — the full variable set for one custom theme. */
+/** `--bg: …; --panel: …; …` — the full variable set for one custom theme. */
 export function paletteVars(theme: CustomTheme): string {
   const { bg, surface, text, accent } = theme;
   const light = isLightTheme(theme) ? 40 : 68;
@@ -165,29 +165,29 @@ export function paletteVars(theme: CustomTheme): string {
 
   return [
     `--bg:${bg}`,
-    `--surface:${surface}`,
-    `--surface2:${mix("var(--surface)", "var(--text)", 7)}`,
-    `--border:${mix("var(--bg)", "var(--text)", 16)}`,
-    `--border2:${mix("var(--bg)", "var(--text)", 26)}`,
-    `--text:${text}`,
-    `--muted:${mix("var(--text)", "var(--bg)", 45)}`,
-    `--faint:${mix("var(--text)", "var(--bg)", 68)}`,
+    `--panel:${surface}`,
+    `--raise:${mix("var(--panel)", "var(--fg)", 7)}`,
+    `--line2:${mix("var(--bg)", "var(--fg)", 16)}`,
+    `--line:${mix("var(--bg)", "var(--fg)", 26)}`,
+    `--fg:${text}`,
+    `--mut:${mix("var(--fg)", "var(--bg)", 45)}`,
+    `--dim:${mix("var(--fg)", "var(--bg)", 68)}`,
     `--acc-base:${accent}`,
     `--acc:var(--acc-base)`,
     `--acc-bg:${alpha("var(--acc)", 9)}`,
     `--acc-border:${alpha("var(--acc)", 24)}`,
-    `--blue:${hue(HUE_TARGETS.blue)}`,
-    `--blue-bg:${alpha("var(--blue)", 8)}`,
-    `--purple:${hue(HUE_TARGETS.purple)}`,
-    `--purple-bg:${alpha("var(--purple)", 8)}`,
+    `--fnc:${hue(HUE_TARGETS.blue)}`,
+    `--fnc-bg:${alpha("var(--fnc)", 8)}`,
+    `--vio:${hue(HUE_TARGETS.purple)}`,
+    `--vio-bg:${alpha("var(--vio)", 8)}`,
     `--pink:${hue(HUE_TARGETS.pink)}`,
-    `--green:${hue(HUE_TARGETS.green)}`,
-    `--green-bg:${alpha("var(--green)", 7)}`,
+    `--grn:${hue(HUE_TARGETS.green)}`,
+    `--grn-bg:${alpha("var(--grn)", 7)}`,
     `--warn:${hue(HUE_TARGETS.warn)}`,
     `--warn-bg:${alpha("var(--warn)", 8)}`,
     `--warn-border:${alpha("var(--warn)", 22)}`,
-    `--red:#ef4444`,
-    `--red-bg:rgba(239,68,68,0.06)`,
+    `--bad:#ef4444`,
+    `--bad-bg:rgba(239,68,68,0.06)`,
   ].join(";");
 }
 

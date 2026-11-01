@@ -6,6 +6,17 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign phase 1b, step 1: the boards' token vocabulary
+
+- Every frontend CSS custom property now uses the boards' names (`folio.css`, from anneal), so board CSS
+  ports 1:1:
+  - `--panel`/`--raise` (surface), `--line2`/`--line` (borders, by strength), `--fg`/`--mut`/`--dim`
+    (text), `--vio`/`--grn`/`--fnc`/`--bad` (hues), and their `-bg` tints.
+  - 1,787 references renamed in one pass; there is no alias layer.
+- Palette data keeps its field names: the `$themes` keys, the JS swatch mirror and the stored
+  custom-theme inputs.
+- Rendering is unchanged, checked against a production screenshot taken before the rename.
+
 ## 2026-11-01 — Latest packages, rig 0.46 rework, faster and stronger tests
 
 - **Every Rust and JS dependency is on its latest version, majors included.** Notable: sqlx 0.9 (dynamic SQL

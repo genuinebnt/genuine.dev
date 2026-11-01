@@ -92,8 +92,8 @@ export function LinkGraphCard({ slug }: { slug: string | null }) {
               const y = RING.cy + Math.sin(angle) * RING.ry;
               return (
                 <g key={n.node.slug}>
-                  <line x1={RING.cx} y1={RING.cy} x2={x} y2={y} stroke="var(--border2)" strokeWidth="1" />
-                  <circle cx={x} cy={y} r="4" fill="var(--faint)" />
+                  <line x1={RING.cx} y1={RING.cy} x2={x} y2={y} stroke="var(--line)" strokeWidth="1" />
+                  <circle cx={x} cy={y} r="4" fill="var(--dim)" />
                 </g>
               );
             })}

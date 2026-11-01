@@ -542,7 +542,7 @@ export default function ThemeSettingsPage() {
                   flexShrink: 0,
                 }}
               />
-              <span style={{ fontFamily: "var(--mono)", fontSize: "11px", color: "var(--muted)" }}>
+              <span style={{ fontFamily: "var(--mono)", fontSize: "11px", color: "var(--mut)" }}>
                 {accent}
               </span>
               <button
@@ -589,8 +589,8 @@ export default function ThemeSettingsPage() {
                       <div
                         className="ts-ot-dot"
                         style={{
-                          background: perTopic ? "var(--purple)" : (ov?.accent ?? accent),
-                          border: perTopic ? "1px dashed var(--border2)" : undefined,
+                          background: perTopic ? "var(--vio)" : (ov?.accent ?? accent),
+                          border: perTopic ? "1px dashed var(--line)" : undefined,
                         }}
                       />
                       <span className="ts-ot-acc-label">

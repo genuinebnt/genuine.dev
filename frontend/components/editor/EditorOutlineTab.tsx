@@ -19,7 +19,7 @@ export default function EditorOutlineTab({
 }) {
   if (headings.length === 0 && blocks.length === 0) {
     return (
-      <p style={{ fontFamily: "var(--mono)", fontSize: "11px", color: "var(--faint)" }}>
+      <p style={{ fontFamily: "var(--mono)", fontSize: "11px", color: "var(--dim)" }}>
         No headings yet.
       </p>
     );

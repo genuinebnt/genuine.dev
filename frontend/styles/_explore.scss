@@ -17,11 +17,11 @@
   flex: 1 1 auto;
   // Lets the stage shrink to the shell instead of its own content (CLAUDE.md).
   min-height: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
   background:
-    radial-gradient(circle at 1px 1px, var(--border) 1px, transparent 0) 0 0 / 22px 22px,
-    var(--surface);
+    radial-gradient(circle at 1px 1px, var(--line2) 1px, transparent 0) 0 0 / 22px 22px,
+    var(--panel);
   overflow: hidden;
 }
 .graph-canvas { position: absolute; inset: 0; cursor: grab; touch-action: none; }
@@ -29,7 +29,7 @@
 .graph-panel {
   position: absolute;
   z-index: 2;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
   @include liquid-glass;
 }
@@ -50,16 +50,16 @@
     border: 0;
     outline: none;
     background: transparent;
-    color: var(--text);
+    color: var(--fg);
     font-family: var(--sans);
     font-size: 13px;
   }
-  input::placeholder { color: var(--faint); }
+  input::placeholder { color: var(--dim); }
   kbd {
     font-family: var(--mono);
     font-size: 10px;
-    color: var(--faint);
-    border: 1px solid var(--border);
+    color: var(--dim);
+    border: 1px solid var(--line2);
     border-radius: 4px;
     padding: 1px 5px;
   }
@@ -89,7 +89,7 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--dim);
   margin: 6px 0 6px;
 
   &:first-child { margin-top: 0; }
@@ -103,14 +103,14 @@
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: var(--text);
+  color: var(--fg);
   font: inherit;
   font-size: 12px;
   text-align: left;
   cursor: pointer;
   transition: background 0.12s ease, opacity 0.12s ease;
 
-  &:hover { background: var(--surface2); }
+  &:hover { background: var(--raise); }
   &.is-off { opacity: 0.38; }
 }
 .graph-sw { width: 9px; height: 9px; border-radius: 50%; flex: none; }
@@ -118,14 +118,14 @@
   width: 16px;
   height: 0;
   flex: none;
-  border-top: 1.5px solid var(--text);
+  border-top: 1.5px solid var(--fg);
 
   &.is-link { border-color: var(--acc); }
   &.is-tag { border-top-style: dashed; opacity: 0.7; }
   &.is-series,
   &.is-wiki { opacity: 0.7; }
 }
-.graph-count { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+.graph-count { margin-left: auto; font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
 
 .graph-stats {
   bottom: 12px;
@@ -134,11 +134,11 @@
   gap: 14px;
   padding: 7px 12px;
   font-size: 11.5px;
-  color: var(--muted);
+  color: var(--mut);
 
-  b { color: var(--text); font-variant-numeric: tabular-nums; }
+  b { color: var(--fg); font-variant-numeric: tabular-nums; }
 }
-.graph-alpha { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+.graph-alpha { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
 
 .graph-detail {
   top: 56px;
@@ -159,15 +159,15 @@
   margin-bottom: 9px;
 }
 .graph-detail-title { font-size: 16px; line-height: 1.25; margin: 0 0 6px; }
-.graph-detail-meta { font-size: 11.5px; color: var(--faint); margin-bottom: 12px; }
-.graph-detail-links { border-top: 1px solid var(--border); padding-top: 9px; }
+.graph-detail-meta { font-size: 11.5px; color: var(--dim); margin-bottom: 12px; }
+.graph-detail-links { border-top: 1px solid var(--line2); padding-top: 9px; }
 .graph-detail-link {
   display: block;
   width: 100%;
   padding: 3px 0;
   border: 0;
   background: transparent;
-  color: var(--muted);
+  color: var(--mut);
   font: inherit;
   font-size: 12.5px;
   text-align: left;
@@ -181,7 +181,7 @@
 .graph-detail-secondary {
   display: block;
   padding: 7px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
   font-size: 12.5px;
   text-align: center;
@@ -189,8 +189,8 @@
   transition: border-color 0.12s ease, background 0.12s ease;
 }
 .graph-detail-open { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
-.graph-detail-secondary { color: var(--muted); }
-.graph-detail-secondary:hover { border-color: var(--border2); background: var(--surface2); }
+.graph-detail-secondary { color: var(--mut); }
+.graph-detail-secondary:hover { border-color: var(--line); background: var(--raise); }
 
 .graph-hint {
   position: absolute;
@@ -200,10 +200,10 @@
   margin: 0;
   padding: 5px 12px;
   border-radius: 999px;
-  background: var(--surface2);
-  border: 1px solid var(--border);
+  background: var(--raise);
+  border: 1px solid var(--line2);
   font-size: 11px;
-  color: var(--faint);
+  color: var(--dim);
   pointer-events: none;
 
   kbd { font-family: var(--mono); }
@@ -331,7 +331,7 @@
 }
 
 .disc-source { margin-bottom: 16px; flex: none; }
-.disc-source-summary { font-size: 13px; color: var(--muted); line-height: 1.6; margin: 8px 0 0; }
+.disc-source-summary { font-size: 13px; color: var(--mut); line-height: 1.6; margin: 8px 0 0; }
 .disc-source-open {
   display: inline-block;
   margin-top: 8px;
@@ -370,7 +370,7 @@
   font-size: 9.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--dim);
 }
 .disc-rail-list {
   flex: 1 1 auto;
@@ -399,16 +399,16 @@
 
 .disc-rail-input {
   padding: 7px 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
   outline: none;
-  background: var(--surface);
-  color: var(--text);
+  background: var(--panel);
+  color: var(--fg);
   font-family: var(--sans);
   font-size: 12.5px;
 
   &:focus { border-color: var(--acc-border); }
-  &::placeholder { color: var(--faint); }
+  &::placeholder { color: var(--dim); }
 }
 
 .disc-rail-group + .disc-rail-group { margin-top: 14px; }
@@ -421,7 +421,7 @@
   font-size: 9.5px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--dim);
 }
 .disc-rail-count { margin-left: auto; }
 
@@ -433,9 +433,9 @@
   width: 100%;
   margin-bottom: 10px;
   padding: 14px 15px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--panel);
   color: inherit;
   font: inherit;
   text-align: left;
@@ -443,7 +443,7 @@
   transition: transform var(--dur-2) var(--ease-out), border-color var(--dur-2) ease,
     background var(--dur-2) ease;
 
-  &:hover { transform: translateY(-2px); border-color: var(--border2); }
+  &:hover { transform: translateY(-2px); border-color: var(--line); }
   &.is-active { border-color: var(--acc-border); background: var(--acc-bg); }
   &.is-active .disc-rail-title { color: var(--acc); }
 
@@ -455,12 +455,12 @@
 }
 .disc-rail-top { display: flex; align-items: baseline; gap: 10px; }
 .disc-rail-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; line-height: 1.35; }
-.disc-rail-meta { font-family: var(--mono); font-size: 11.5px; color: var(--faint); flex: none; }
+.disc-rail-meta { font-family: var(--mono); font-size: 11.5px; color: var(--dim); flex: none; }
 .disc-rail-bar {
   display: block;
   height: 3px;
   border-radius: 2px;
-  background: var(--surface2);
+  background: var(--raise);
   margin: 10px 0 11px;
   overflow: hidden;
 }
@@ -473,7 +473,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   font-size: 12px;
-  color: var(--faint);
+  color: var(--dim);
   line-height: 1.55;
   // Two lines whether or not the summary fills them, so a short summary
   // doesn't make its card a different height from its neighbours.
@@ -481,7 +481,7 @@
 }
 .disc-rail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .disc-rail-topic { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; }
-.disc-rail-kind { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.disc-rail-kind { font-family: var(--mono); font-size: 11px; color: var(--dim); }
 .disc-rail-empty { padding: 8px 0; font-size: 12px; }
 
 .disc-source-title { font-size: 20px; line-height: 1.25; margin: 4px 0 0; }
@@ -511,31 +511,31 @@
   margin-bottom: 14px;
 }
 .disc-controls-label,
-.disc-controls-note { font-size: 11.5px; color: var(--faint); }
+.disc-controls-note { font-size: 11.5px; color: var(--dim); }
 .disc-controls-note { margin-left: 6px; }
 .disc-k {
   min-width: 30px;
   padding: 3px 8px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
   font-family: var(--mono);
   font-size: 12px;
   text-align: center;
   text-decoration: none;
-  color: var(--muted);
+  color: var(--mut);
 
-  &:hover { border-color: var(--border2); color: var(--text); }
+  &:hover { border-color: var(--line); color: var(--fg); }
   &.is-active { border-color: var(--acc-border); background: var(--acc-bg); color: var(--acc); }
 }
 
 .disc-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin: 0 0 24px; padding: 0; }
 .disc-card {
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--panel);
   transition: border-color 0.15s ease, background 0.15s ease;
 
-  &:hover { border-color: var(--border2); background: var(--surface2); }
+  &:hover { border-color: var(--line); background: var(--raise); }
 }
 .disc-card-link { display: block; padding: 12px 14px; text-decoration: none; color: inherit; }
 .disc-card-top { display: flex; align-items: baseline; gap: 10px; }
@@ -544,14 +544,14 @@
   display: block;
   height: 3px;
   border-radius: 2px;
-  background: var(--surface2);
+  background: var(--raise);
   margin: 9px 0;
   overflow: hidden;
 }
 .disc-card-fill { display: block; height: 100%; border-radius: 2px; }
 .disc-card-why {
   font-size: 12px;
-  color: var(--muted);
+  color: var(--mut);
   line-height: 1.55;
   margin: 0 0 8px;
   display: -webkit-box;
@@ -561,7 +561,7 @@
 }
 .disc-card-tags { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .disc-card-tag { font-size: 10.5px; font-weight: 500; padding: 2px 8px; border-radius: 999px; }
-.disc-card-shared { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+.disc-card-shared { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
 
 // The panel keeps its own chrome — border, radius, background — and its
 // *contents* scroll inside it. Scrolling the bordered element itself clipped
@@ -570,9 +570,9 @@
   display: flex;
   flex-direction: column;
   min-height: 0;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
-  background: var(--surface);
+  background: var(--panel);
   // Clips the scrolling body to the rounded corners.
   overflow: hidden;
 }
@@ -590,47 +590,47 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--dim);
   margin: 18px 0 8px;
 }
-.disc-internals-sub { font-size: 12px; color: var(--muted); line-height: 1.55; margin: 0 0 12px; }
+.disc-internals-sub { font-size: 12px; color: var(--mut); line-height: 1.55; margin: 0 0 12px; }
 
 .disc-pills { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
 .disc-pill {
   padding: 3px 9px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: 999px;
   font-family: var(--mono);
   font-size: 11px;
-  color: var(--muted);
+  color: var(--mut);
 
-  b { color: var(--text); }
-  &.is-good { border-color: var(--green); color: var(--green); b { color: var(--green); } }
+  b { color: var(--fg); }
+  &.is-good { border-color: var(--grn); color: var(--grn); b { color: var(--grn); } }
   &.is-warn { border-color: var(--warn-border); background: var(--warn-bg); color: var(--warn); b { color: var(--warn); } }
 }
 
 .disc-bars { display: flex; flex-direction: column; gap: 6px; }
 .disc-bar-row { display: flex; align-items: center; gap: 9px; font-size: 11.5px; }
-.disc-bar-label { width: 84px; color: var(--faint); }
-.disc-bar-track { flex: 1; height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden; }
+.disc-bar-label { width: 84px; color: var(--dim); }
+.disc-bar-track { flex: 1; height: 6px; border-radius: 3px; background: var(--raise); overflow: hidden; }
 .disc-bar-fill { display: block; height: 100%; border-radius: 3px; min-width: 2px; }
-.disc-bar-fill.is-fast { background: var(--green); }
-.disc-bar-fill.is-slow { background: var(--border2); }
-.disc-bar-value { width: 62px; text-align: right; font-family: var(--mono); color: var(--muted); }
+.disc-bar-fill.is-fast { background: var(--grn); }
+.disc-bar-fill.is-slow { background: var(--line); }
+.disc-bar-value { width: 62px; text-align: right; font-family: var(--mono); color: var(--mut); }
 
 .disc-facts {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 1px;
   margin: 14px 0 4px;
-  background: var(--border);
-  border: 1px solid var(--border);
+  background: var(--line2);
+  border: 1px solid var(--line2);
   border-radius: var(--radius);
   overflow: hidden;
 
-  > div { background: var(--surface); padding: 8px 10px; }
-  dt { font-size: 10.5px; color: var(--faint); margin-bottom: 2px; }
-  dd { margin: 0; font-family: var(--mono); font-size: 12.5px; color: var(--text); }
+  > div { background: var(--panel); padding: 8px 10px; }
+  dt { font-size: 10.5px; color: var(--dim); margin-bottom: 2px; }
+  dd { margin: 0; font-family: var(--mono); font-size: 12.5px; color: var(--fg); }
 }
 
 .disc-ranking { list-style: none; margin: 0; padding: 0; }
@@ -639,7 +639,7 @@
   align-items: baseline;
   gap: 8px;
   padding: 4px 0;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line2);
   font-size: 12px;
 
   &:last-child { border-bottom: 0; }
@@ -647,11 +647,11 @@
   &.is-beyond { opacity: 0.5; }
   &.is-missed .disc-rank-title { color: var(--warn); }
 }
-.disc-rank-n { font-family: var(--mono); font-size: 10.5px; color: var(--faint); width: 14px; flex: none; }
+.disc-rank-n { font-family: var(--mono); font-size: 10.5px; color: var(--dim); width: 14px; flex: none; }
 .disc-rank-title {
   flex: 1;
   min-width: 0;
-  color: var(--muted);
+  color: var(--mut);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -666,9 +666,9 @@
   flex: none;
 }
 
-.disc-note { font-size: 11.5px; color: var(--faint); line-height: 1.6; margin: 10px 0 0; }
-.disc-model { border-top: 1px solid var(--border); padding-top: 10px; margin-top: 16px; }
-.disc-mono { font-family: var(--mono); font-size: 11.5px; color: var(--faint); }
+.disc-note { font-size: 11.5px; color: var(--dim); line-height: 1.6; margin: 10px 0 0; }
+.disc-model { border-top: 1px solid var(--line2); padding-top: 10px; margin-top: 16px; }
+.disc-mono { font-family: var(--mono); font-size: 11.5px; color: var(--dim); }
 
 // One tick per page, positioned by exact distance — the distribution the
 // top-k was drawn from, so a "92% match" can be read against its neighbours
@@ -677,8 +677,8 @@
   position: relative;
   height: 34px;
   border-radius: var(--radius);
-  background: var(--surface2);
-  border: 1px solid var(--border);
+  background: var(--raise);
+  border: 1px solid var(--line2);
 }
 .disc-tick {
   position: absolute;
@@ -687,9 +687,9 @@
   height: 18px;
   margin-left: -1px;
   border-radius: 1px;
-  background: var(--border2);
+  background: var(--line);
 
-  &.is-returned { background: var(--green); top: 4px; height: 26px; width: 3px; }
+  &.is-returned { background: var(--grn); top: 4px; height: 26px; width: 3px; }
   &.is-missed { background: var(--warn); top: 4px; height: 26px; width: 3px; }
 }
 .disc-strip-axis {
@@ -697,7 +697,7 @@
   justify-content: space-between;
   font-family: var(--mono);
   font-size: 10px;
-  color: var(--faint);
+  color: var(--dim);
   margin-top: 5px;
 }
 .disc-strip-key {
@@ -705,7 +705,7 @@
   flex-wrap: wrap;
   gap: 12px;
   font-size: 10.5px;
-  color: var(--faint);
+  color: var(--dim);
   margin-top: 8px;
 }
 .disc-key-dot {
@@ -713,10 +713,10 @@
   width: 7px;
   height: 7px;
   border-radius: 2px;
-  background: var(--border2);
+  background: var(--line);
   margin-right: 5px;
 
-  &.is-returned { background: var(--green); }
+  &.is-returned { background: var(--grn); }
   &.is-missed { background: var(--warn); }
 }
 // ── [[wikilinks]] in prose, and the backlinks they produce ──────────────────────
@@ -730,12 +730,12 @@
 // A link to a page that isn't written yet. Dotted and muted rather than red:
 // in a garden, a forward link is a plan, not a broken thing.
 .prose .wikilink.is-unresolved {
-  color: var(--faint);
-  border-bottom: 1px dotted var(--border2);
+  color: var(--dim);
+  border-bottom: 1px dotted var(--line);
   cursor: help;
 }
 
-.backlinks { margin-top: 32px; border-top: 1px solid var(--border); padding-top: 18px; }
+.backlinks { margin-top: 32px; border-top: 1px solid var(--line2); padding-top: 18px; }
 .backlinks-h {
   display: flex;
   align-items: center;
@@ -744,15 +744,15 @@
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--dim);
   margin-bottom: 10px;
 }
 .backlinks-count {
   font-size: 10px;
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--surface2);
-  color: var(--muted);
+  background: var(--raise);
+  color: var(--mut);
 }
 .backlinks-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .backlink {
@@ -761,10 +761,10 @@
   border: 1px solid transparent;
   border-radius: var(--radius);
   font-size: 13px;
-  color: var(--muted);
+  color: var(--mut);
   text-decoration: none;
 
-  &:hover { border-color: var(--border); background: var(--surface); color: var(--acc); }
+  &:hover { border-color: var(--line2); background: var(--panel); color: var(--acc); }
 }
 
 // ── Search results ──────────────────────────────────────────────────────────────
@@ -786,12 +786,12 @@
   display: flex;
   gap: 12px;
   padding: 14px 12px 15px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line2);
   text-decoration: none;
   color: inherit;
   transition: background 0.12s ease;
 
-  &:hover { background: var(--surface); }
+  &:hover { background: var(--panel); }
   &:hover .sr-title { color: var(--item-acc, var(--acc)); }
   &:last-child { border-bottom: 0; }
 }
@@ -806,11 +806,11 @@
   line-height: 1.3;
   transition: color 0.12s ease;
 }
-.sr-loc { font-family: var(--mono); font-size: 10.5px; color: var(--faint); flex: none; }
+.sr-loc { font-family: var(--mono); font-size: 10.5px; color: var(--dim); flex: none; }
 .sr-snip {
   font-size: 13px;
   line-height: 1.6;
-  color: var(--muted);
+  color: var(--mut);
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -824,16 +824,16 @@
   }
 }
 // No highlight to show, so it reads as description rather than evidence.
-.sr-snip--summary { color: var(--faint); font-style: italic; }
+.sr-snip--summary { color: var(--dim); font-style: italic; }
 .sr-meta {
   display: flex;
   gap: 10px;
   align-items: center;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: var(--faint);
+  color: var(--dim);
 }
-.sr-topic { color: var(--muted); }
+.sr-topic { color: var(--mut); }
 .sr-empty { padding: 24px 12px; font-size: 13px; }
 
 // The row still navigates on click; the title is an anchor so the browser's
@@ -848,9 +848,9 @@
   display: inline-flex;
   gap: 2px;
   padding: 3px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: 100px;
-  background: var(--surface2);
+  background: var(--raise);
   margin-bottom: 14px;
 }
 .disc-mode {
@@ -858,11 +858,11 @@
   font-size: 11px;
   padding: 5px 13px;
   border-radius: 100px;
-  color: var(--muted);
+  color: var(--mut);
   text-decoration: none;
   transition: color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out);
 }
-.disc-mode:hover { color: var(--text); }
+.disc-mode:hover { color: var(--fg); }
 .disc-mode.is-active { background: var(--acc-bg); color: var(--acc); }
 
 .path-list { list-style: none; display: flex; flex-direction: column; margin: 0; padding: 0; }
@@ -871,7 +871,7 @@
   gap: 16px;
   align-items: flex-start;
   padding: 16px 4px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line2);
 }
 .path-step:last-child { border-bottom: none; }
 // The step number is the ordering made visible, so it gets the topic colour and
@@ -890,10 +890,10 @@
 .path-top { display: flex; align-items: baseline; gap: 12px; }
 .path-title { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 600; line-height: 1.35; }
 .path-body:hover .path-title { color: var(--acc); }
-.path-min { font-family: var(--mono); font-size: 11.5px; color: var(--faint); flex: none; }
+.path-min { font-family: var(--mono); font-size: 11.5px; color: var(--dim); flex: none; }
 .path-meta { display: flex; align-items: center; gap: 10px; margin-top: 4px; }
 .path-topic { font-size: 12px; font-weight: 600; }
-.path-why { font-family: var(--mono); font-size: 10.5px; color: var(--faint); }
+.path-why { font-family: var(--mono); font-size: 10.5px; color: var(--dim); }
 // An authored ordering is a fact and a rank tie-break is a guess; the accent
 // marks which is which without a legend.
 .path-why.is-dependency { color: var(--acc); }
@@ -907,15 +907,15 @@
   gap: 8px;
   margin: 14px 0 16px;
   padding: 12px 0;
-  border-block: 1px solid var(--border);
+  border-block: 1px solid var(--line2);
 }
 .path-facts > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
-.path-facts dt { font-size: 12px; color: var(--muted); }
+.path-facts dt { font-size: 12px; color: var(--mut); }
 .path-facts dd {
   margin: 0;
   font-family: var(--mono);
   font-size: 12px;
-  color: var(--text);
+  color: var(--fg);
   font-variant-numeric: tabular-nums;
 }
 
@@ -938,7 +938,7 @@
 .graph-mode-hint {
   font-family: var(--mono);
   font-size: 10.5px;
-  color: var(--faint);
+  color: var(--dim);
   margin-left: 2px;
 }
 .graph-mode {
@@ -947,19 +947,19 @@
   // Squared, matching every other control on the site — the navbar's links, the
   // filter chips, the sort options. A pill here would be the one round thing.
   border-radius: var(--radius);
-  border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--muted);
+  border: 1px solid var(--line2);
+  background: var(--panel);
+  color: var(--mut);
   cursor: pointer;
   white-space: nowrap;
   transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out);
 }
-.graph-mode:hover { color: var(--text); border-color: var(--border2); }
+.graph-mode:hover { color: var(--fg); border-color: var(--line); }
 // The active mode inverts, the same emphasis the index filter chips use — one
 // selected thing, unmistakable, no second accent introduced for it.
 .graph-mode.is-active {
-  background: var(--text);
-  border-color: var(--text);
+  background: var(--fg);
+  border-color: var(--fg);
   color: var(--bg);
   font-weight: 600;
 }
@@ -980,12 +980,12 @@
   padding: 10px 12px;
 }
 
-.gc-readout { font-size: 12.5px; line-height: 1.55; color: var(--muted); }
+.gc-readout { font-size: 12.5px; line-height: 1.55; color: var(--mut); }
 // The algorithm names itself, so the readout says what produced the answer
 // rather than presenting it as a fact from nowhere.
 .gc-chain { display: inline; }
-.gc-chain b { color: var(--text); font-weight: 600; }
-.gc-node { color: var(--text); font-weight: 500; text-decoration: none; }
+.gc-chain b { color: var(--fg); font-weight: 600; }
+.gc-node { color: var(--fg); font-weight: 500; text-decoration: none; }
 a.gc-node:hover { color: var(--acc); }
 // The hop kind sits between the two titles it joins, so the chain reads as
 // "A —link→ B —similar→ C" rather than as an undifferentiated list.
@@ -994,21 +994,21 @@ a.gc-node:hover { color: var(--acc); }
   font-size: 9.5px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--dim);
   margin: 0 6px;
 }
 .gc-hop::before { content: "— "; }
 .gc-hop::after { content: " →"; }
 .gc-hop.is-authored { color: var(--acc); }
-.gc-hop.is-semantic { color: var(--purple); }
+.gc-hop.is-semantic { color: var(--vio); }
 .gc-cost {
   display: block;
   font-family: var(--mono);
   font-size: 10.5px;
-  color: var(--faint);
+  color: var(--dim);
   margin-top: 7px;
 }
-.gc-empty { color: var(--faint); }
+.gc-empty { color: var(--dim); }
 .gc-clear {
   display: inline-block;
   margin-top: 8px;
@@ -1016,26 +1016,26 @@ a.gc-node:hover { color: var(--acc); }
   font-size: 10.5px;
   border: none;
   background: none;
-  color: var(--faint);
+  color: var(--dim);
   cursor: pointer;
   padding: 0;
 }
-.gc-clear:hover { color: var(--text); }
+.gc-clear:hover { color: var(--fg); }
 
 // Continuation — what follows the destination. A footnote to the path, so it
 // sits inside the list rather than starting a second one.
-.path-next { padding: 14px 4px 4px; border-top: 1px solid var(--border); }
+.path-next { padding: 14px 4px 4px; border-top: 1px solid var(--line2); }
 .path-next-label {
   display: block;
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--faint);
+  color: var(--dim);
   margin-bottom: 8px;
 }
 .path-next-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .path-next-list li { display: flex; align-items: baseline; gap: 12px; }
-.path-next-link { flex: 1; min-width: 0; font-size: 13px; color: var(--muted); text-decoration: none; }
+.path-next-link { flex: 1; min-width: 0; font-size: 13px; color: var(--mut); text-decoration: none; }
 .path-next-link:hover { color: var(--acc); }
-.path-next-min { font-family: var(--mono); font-size: 11px; color: var(--faint); flex: none; }
+.path-next-min { font-family: var(--mono); font-size: 11px; color: var(--dim); flex: none; }

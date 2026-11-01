@@ -51,7 +51,7 @@ export function ProjectGridCard({
               {tech[0].toLowerCase()}
             </span>
           ) : (
-            <span className="fc-tag" style={{ color: "var(--faint)" }}>
+            <span className="fc-tag" style={{ color: "var(--dim)" }}>
               {slug}
             </span>
           )}

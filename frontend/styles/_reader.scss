@@ -99,7 +99,7 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
   top: 0;
   border: none;
   background: transparent;
-  color: var(--faint);
+  color: var(--dim);
   font-family: var(--mono);
   font-size: 12px;
   cursor: pointer;
@@ -120,7 +120,7 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .img-lightbox img { max-width: min(96vw, 1200px); max-height: 92vh; border-radius: var(--radius); }
 
 .prose .service-grid, .prose .stack-grid, .prose .meta-row { margin: 16px 0 20px; }
-.prose .svc-details { font-size: 12.5px; color: var(--muted); line-height: 1.6; }
+.prose .svc-details { font-size: 12.5px; color: var(--mut); line-height: 1.6; }
 
 // Diagrams float directly on the page (no card/border) like the portfolio SVGs.
 .mermaid-wrap { margin: 26px 0; overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
@@ -146,15 +146,15 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .diagram-seq-step { display: none; }
 .diagram-seq-step.active { display: block; }
 .diagram-seq-step svg { max-width: 100%; height: auto; }
-.diagram-seq-caption { margin-top: 10px; font-size: 13px; color: var(--muted); }
+.diagram-seq-caption { margin-top: 10px; font-size: 13px; color: var(--mut); }
 .diagram-seq-nav { display: flex; align-items: center; justify-content: center; gap: 14px; margin-top: 14px; }
-.diagram-seq-prev, .diagram-seq-next { font-family: var(--mono); font-size: 15px; line-height: 1; color: var(--text); border: 1px solid var(--border2); border-radius: 100px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
+.diagram-seq-prev, .diagram-seq-next { font-family: var(--mono); font-size: 15px; line-height: 1; color: var(--fg); border: 1px solid var(--line); border-radius: 100px; width: 30px; height: 30px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; background: transparent; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
 .diagram-seq-prev:hover:not(:disabled), .diagram-seq-next:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
-.diagram-seq-prev:disabled, .diagram-seq-next:disabled { color: var(--faint); border-color: var(--border); cursor: default; opacity: 0.5; }
-.diagram-seq-counter { font-family: var(--mono); font-size: 11px; color: var(--faint); min-width: 40px; text-align: center; }
+.diagram-seq-prev:disabled, .diagram-seq-next:disabled { color: var(--dim); border-color: var(--line2); cursor: default; opacity: 0.5; }
+.diagram-seq-counter { font-family: var(--mono); font-size: 11px; color: var(--dim); min-width: 40px; text-align: center; }
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).
 .mermaid-wrap text, .mermaid-wrap .nodeLabel, .mermaid-wrap .edgeLabel, .mermaid-wrap span.nodeLabel, .mermaid-wrap .label { font-family: var(--mono) !important; }
-.mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel p { background: var(--bg) !important; color: var(--muted) !important; font-size: 11px !important; }
+.mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel p { background: var(--bg) !important; color: var(--mut) !important; font-size: 11px !important; }
 // Match the hand-drawn portfolio SVGs: soft-square nodes, thin crisp borders,
 // weighted mono labels, dashed grouping boxes, thin muted connectors + arrowheads.
 // Colour override: mermaid's own theme is unreliable (init races), so we force the
@@ -163,19 +163,19 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .mermaid-wrap .node polygon,
 .mermaid-wrap .node circle,
 .mermaid-wrap .node path,
-.mermaid-wrap .basic.label-container { fill: var(--surface) !important; stroke: var(--border2) !important; rx: 6px; ry: 6px; stroke-width: 1px; }
-.mermaid-wrap .node .label, .mermaid-wrap .nodeLabel, .mermaid-wrap .nodeLabel p, .mermaid-wrap text.nodeLabel { fill: var(--text) !important; color: var(--text) !important; font-weight: 500; }
-.mermaid-wrap .cluster rect { fill: var(--surface2) !important; stroke: var(--border2) !important; rx: 8px; stroke-dasharray: 4 3; stroke-width: 1px; }
-.mermaid-wrap .edgePath .path, .mermaid-wrap .flowchart-link, .mermaid-wrap line.edge, .mermaid-wrap .edge-thickness-normal { stroke: var(--muted) !important; stroke-width: 1px !important; fill: none !important; }
-.mermaid-wrap .marker, .mermaid-wrap marker path, .mermaid-wrap .arrowMarkerPath, .mermaid-wrap defs marker path { fill: var(--muted) !important; stroke: var(--muted) !important; }
-.mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel rect, .mermaid-wrap .edgeLabel foreignObject > div, .mermaid-wrap .labelBkg { background: var(--bg) !important; fill: var(--bg) !important; color: var(--muted) !important; }
+.mermaid-wrap .basic.label-container { fill: var(--panel) !important; stroke: var(--line) !important; rx: 6px; ry: 6px; stroke-width: 1px; }
+.mermaid-wrap .node .label, .mermaid-wrap .nodeLabel, .mermaid-wrap .nodeLabel p, .mermaid-wrap text.nodeLabel { fill: var(--fg) !important; color: var(--fg) !important; font-weight: 500; }
+.mermaid-wrap .cluster rect { fill: var(--raise) !important; stroke: var(--line) !important; rx: 8px; stroke-dasharray: 4 3; stroke-width: 1px; }
+.mermaid-wrap .edgePath .path, .mermaid-wrap .flowchart-link, .mermaid-wrap line.edge, .mermaid-wrap .edge-thickness-normal { stroke: var(--mut) !important; stroke-width: 1px !important; fill: none !important; }
+.mermaid-wrap .marker, .mermaid-wrap marker path, .mermaid-wrap .arrowMarkerPath, .mermaid-wrap defs marker path { fill: var(--mut) !important; stroke: var(--mut) !important; }
+.mermaid-wrap .edgeLabel, .mermaid-wrap .edgeLabel rect, .mermaid-wrap .edgeLabel foreignObject > div, .mermaid-wrap .labelBkg { background: var(--bg) !important; fill: var(--bg) !important; color: var(--mut) !important; }
 // Sequence diagrams: crisp actor boxes + thin lifelines.
-.mermaid-wrap .actor { fill: var(--surface) !important; stroke: var(--border2) !important; stroke-width: 1px; rx: 6px; ry: 6px; }
-.mermaid-wrap text.actor, .mermaid-wrap .actor tspan { fill: var(--text) !important; }
-.mermaid-wrap .actor-line { stroke: var(--border2) !important; stroke-width: 1px; }
-.mermaid-wrap .messageText, .mermaid-wrap .loopText, .mermaid-wrap .noteText { fill: var(--muted) !important; }
-.mermaid-wrap .messageLine0, .mermaid-wrap .messageLine1 { stroke: var(--muted) !important; }
-.mermaid-wrap .note { fill: var(--surface2) !important; stroke: var(--border2) !important; }
+.mermaid-wrap .actor { fill: var(--panel) !important; stroke: var(--line) !important; stroke-width: 1px; rx: 6px; ry: 6px; }
+.mermaid-wrap text.actor, .mermaid-wrap .actor tspan { fill: var(--fg) !important; }
+.mermaid-wrap .actor-line { stroke: var(--line) !important; stroke-width: 1px; }
+.mermaid-wrap .messageText, .mermaid-wrap .loopText, .mermaid-wrap .noteText { fill: var(--mut) !important; }
+.mermaid-wrap .messageLine0, .mermaid-wrap .messageLine1 { stroke: var(--mut) !important; }
+.mermaid-wrap .note { fill: var(--raise) !important; stroke: var(--line) !important; }
 // ── Footnotes rendered as Tufte sidenotes ────────────────────────────────────
 // Default (narrow screens, solo layouts): the marker expands the note inline.
 // Wide reading columns open a right margin and the note floats into it.
@@ -183,10 +183,10 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .sn-ref:hover { text-decoration: underline; }
 .sn-toggle { display: none; }
 .sn-num { font-family: var(--mono); font-size: 10px; color: var(--acc); margin-right: 6px; vertical-align: super; line-height: 0; }
-.sidenote { display: none; font-size: 12.5px; line-height: 1.6; color: var(--muted); text-align: left; }
+.sidenote { display: none; font-size: 12.5px; line-height: 1.6; color: var(--mut); text-align: left; }
 .sn-toggle:checked + .sidenote {
   display: block; margin: 10px 0; padding: 10px 13px;
-  background: var(--surface2); border-left: 2px solid var(--acc);
+  background: var(--raise); border-left: 2px solid var(--acc);
   border-radius: 0 var(--radius) var(--radius) 0;
 }
 @media (min-width: 1241px) {
@@ -212,7 +212,7 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 // the rung reads from the colour), reusing the semantic tokens.
 .ctf-banner {
   margin: 0 0 22px; padding: 13px 15px; border-radius: var(--radius);
-  background: var(--surface); border: 1px solid var(--border);
+  background: var(--panel); border: 1px solid var(--line2);
 }
 .ctf-banner-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .ctf-banner-label {
@@ -220,19 +220,19 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
   color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border);
   border-radius: 100px; padding: 2px 8px;
 }
-.ctf-banner-event { font-size: 14px; font-weight: 500; color: var(--text); }
-.ctf-banner-platform { font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.ctf-banner-event { font-size: 14px; font-weight: 500; color: var(--fg); }
+.ctf-banner-platform { font-family: var(--mono); font-size: 11px; color: var(--dim); }
 .ctf-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .ctf-pill {
   display: inline-flex; align-items: center; gap: 6px;
-  font-family: var(--mono); font-size: 11px; color: var(--text);
-  background: var(--surface2); border: 1px solid var(--border); border-radius: 100px; padding: 3px 10px;
+  font-family: var(--mono); font-size: 11px; color: var(--fg);
+  background: var(--raise); border: 1px solid var(--line2); border-radius: 100px; padding: 3px 10px;
 }
-.ctf-pill-k { color: var(--faint); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; }
-.ctf-diff-easy { color: var(--green); border-color: color-mix(in srgb, var(--green) 34%, transparent); }
+.ctf-pill-k { color: var(--dim); font-size: 9.5px; text-transform: uppercase; letter-spacing: 0.06em; }
+.ctf-diff-easy { color: var(--grn); border-color: color-mix(in srgb, var(--grn) 34%, transparent); }
 .ctf-diff-medium { color: var(--warn); border-color: color-mix(in srgb, var(--warn) 34%, transparent); }
-.ctf-diff-hard { color: var(--red); border-color: color-mix(in srgb, var(--red) 34%, transparent); }
-.ctf-diff-insane { color: var(--purple); border-color: color-mix(in srgb, var(--purple) 34%, transparent); }
+.ctf-diff-hard { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 34%, transparent); }
+.ctf-diff-insane { color: var(--vio); border-color: color-mix(in srgb, var(--vio) 34%, transparent); }
 .ctf-diff .ctf-pill-k { color: inherit; opacity: 0.6; }
 
 .series-banner {

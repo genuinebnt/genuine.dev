@@ -34,7 +34,7 @@ function TopRowFilters({
     { filter: "drafts", value: stats.drafts, valueClass: "warn", label: "drafts" },
     { filter: "scheduled", value: stats.scheduled, valueClass: "blue", label: "scheduled" },
     { filter: "all", value: stats.total, valueClass: "", label: "total docs" },
-    { filter: "projects", value: stats.projects, valueClass: "", label: "projects", tint: "var(--green)" },
+    { filter: "projects", value: stats.projects, valueClass: "", label: "projects", tint: "var(--grn)" },
     { filter: "pages", value: stats.pages, valueClass: "", label: "pages", tint: "var(--warn)" },
   ];
 

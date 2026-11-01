@@ -30,11 +30,11 @@ function configureMermaid(mermaid: typeof Mermaid) {
   const css = getComputedStyle(document.documentElement);
   const v = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
   const bg = v("--bg", "#0d0f12");
-  const surface = v("--surface", "#13161b");
-  const surface2 = v("--surface2", "#1a1e25");
-  const border = v("--border2", "#2e3540");
-  const text = v("--text", "#e2e6ee");
-  const muted = v("--muted", "#6b7280");
+  const surface = v("--panel", "#13161b");
+  const surface2 = v("--raise", "#1a1e25");
+  const border = v("--line", "#2e3540");
+  const text = v("--fg", "#e2e6ee");
+  const muted = v("--mut", "#6b7280");
   const acc = v("--acc", "#00d4a4");
   const mono = v("--mono", "ui-monospace, monospace");
 

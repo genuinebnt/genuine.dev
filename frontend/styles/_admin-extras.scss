@@ -4,29 +4,29 @@
 // ── Media library ───────────────────────────────────────────────────────────────
 .media-modal { max-width: 720px; display: flex; flex-direction: column; max-height: 78dvh; }
 .media-toolbar { display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; }
-.media-count { font-family: var(--mono); font-size: 11px; color: var(--faint); }
-.media-error { margin: 6px 14px; padding: 7px 10px; border-radius: var(--radius); font-family: var(--mono); font-size: 11px; color: var(--red); background: var(--red-bg); border: 1px solid var(--red); }
-.media-empty { grid-column: 1 / -1; padding: 34px 0; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--faint); }
+.media-count { font-family: var(--mono); font-size: 11px; color: var(--dim); }
+.media-error { margin: 6px 14px; padding: 7px 10px; border-radius: var(--radius); font-family: var(--mono); font-size: 11px; color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad); }
+.media-empty { grid-column: 1 / -1; padding: 34px 0; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--dim); }
 .media-grid {
   display: grid; gap: 10px; padding: 12px 14px 16px; overflow-y: auto; overscroll-behavior: contain;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
 }
-.media-tile { position: relative; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: var(--surface2); }
+.media-tile { position: relative; border: 1px solid var(--line2); border-radius: var(--radius); overflow: hidden; background: var(--raise); }
 .media-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; background: none; cursor: pointer; }
 .media-thumb:disabled { cursor: default; }
 .media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--dur-2) var(--ease-out); }
 .media-thumb:not(:disabled):hover img { transform: scale(1.04); }
-.media-meta { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--border); }
-.media-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--muted); }
-.media-size { font-family: var(--mono); font-size: 9.5px; color: var(--faint); flex: none; }
+.media-meta { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line2); }
+.media-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--mut); }
+.media-size { font-family: var(--mono); font-size: 9.5px; color: var(--dim); flex: none; }
 .media-rm {
   position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 100px;
-  border: 1px solid var(--border2); background: color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(6px); color: var(--muted); font-size: 10px; cursor: pointer;
+  border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 72%, transparent);
+  backdrop-filter: blur(6px); color: var(--mut); font-size: 10px; cursor: pointer;
   opacity: 0; transition: opacity var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out);
 }
 .media-tile:hover .media-rm, .media-rm:focus-visible { opacity: 1; }
-.media-rm:hover { color: var(--red); border-color: var(--red); }
+.media-rm:hover { color: var(--bad); border-color: var(--bad); }
 .media-confirm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(3px); }
 .media-confirm-btn { font-size: 11px; padding: 5px 10px; }
 
@@ -40,7 +40,7 @@
   flex-direction: column;
   gap: 4px;
   padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--line2);
   background: color-mix(in srgb, var(--warn) 7%, transparent);
   max-height: 30vh;
   overflow-y: auto;
@@ -49,7 +49,7 @@
 .render-diag {
   display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left;
   padding: 4px 6px; border: 0; border-radius: 4px; background: none; cursor: pointer;
-  font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--text);
+  font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--fg);
   transition: background var(--dur-1) var(--ease-out);
 }
 .render-diag:hover { background: color-mix(in srgb, var(--warn) 14%, transparent); }
@@ -68,9 +68,9 @@
 }
 
 // ── Theme builder ───────────────────────────────────────────────────────────────
-.ts-builder { border: 1px solid var(--border); border-radius: var(--radius); padding: 14px; margin-bottom: 22px; background: var(--surface); }
+.ts-builder { border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px; margin-bottom: 22px; background: var(--panel); }
 .ts-build-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; }
-.ts-build-field { display: flex; flex-direction: column; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.06em; }
+.ts-build-field { display: flex; flex-direction: column; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
 .ts-build-name { flex: 1 1 140px; }
 .ts-build-color { display: inline-flex; align-items: center; gap: 8px; }
 // The browser-native color swatch (Chrome/Safari especially) paints its own inset
@@ -84,7 +84,7 @@
   width: 22px;
   height: 22px;
   padding: 0;
-  border: 1px solid var(--border2);
+  border: 1px solid var(--line);
   border-radius: 50%;
   background: none;
   cursor: pointer;
@@ -93,29 +93,29 @@
 .ts-build-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
 .ts-build-color input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
 .ts-build-color input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
-.ts-build-hex { font-family: var(--mono); font-size: 11px; color: var(--muted); text-transform: none; }
+.ts-build-hex { font-family: var(--mono); font-size: 11px; color: var(--mut); text-transform: none; }
 // Live-accurate swatch for a topic still following the theme's own var (e.g. --acc,
-// --blue) — a native color input can't render a CSS var() as its own swatch, so this
+// --fnc) — a native color input can't render a CSS var() as its own swatch, so this
 // sits alongside it to show the real current color.
-.ts-tc-live-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--border2); flex-shrink: 0; }
+.ts-tc-live-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); flex-shrink: 0; }
 .ts-build-preview { display: flex; align-items: center; gap: 8px; margin: 14px 0 12px; padding: 12px 14px; border: 1px solid; border-radius: var(--radius); font-size: 13px; }
 .ts-build-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
 .ts-build-actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
 .ts-build-slug { margin-left: auto; }
-.ts-tc-del { margin-left: auto; margin-right: 6px; border: 0; background: none; color: var(--faint); font-size: 10px; cursor: pointer; padding: 2px 4px; }
-.ts-tc-del:hover { color: var(--red); }
+.ts-tc-del { margin-left: auto; margin-right: 6px; border: 0; background: none; color: var(--dim); font-size: 10px; cursor: pointer; padding: 2px 4px; }
+.ts-tc-del:hover { color: var(--bad); }
 
 // ── Appearance mode segmented control ───────────────────────────────────────────
 .ts-mode-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
 .ts-sec-inline { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
-.ts-mode-switch { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--border); border-radius: 100px; background: var(--surface2); }
+.ts-mode-switch { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line2); border-radius: 100px; background: var(--raise); }
 .ts-mode-btn {
   font-family: var(--mono); font-size: 10px; text-transform: capitalize; letter-spacing: 0.02em;
-  padding: 4px 14px; border: 0; border-radius: 100px; background: none; color: var(--muted); cursor: pointer;
+  padding: 4px 14px; border: 0; border-radius: 100px; background: none; color: var(--mut); cursor: pointer;
   transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
 }
 .ts-mode-btn.on { background: var(--acc-bg); color: var(--acc); }
-.ts-mode-btn:not(.on):hover { color: var(--text); }
+.ts-mode-btn:not(.on):hover { color: var(--fg); }
 
 // ── Admin content top (mockup: admin panel) ──────────────────────────────────
 // Search gets its own full-width row, the same act it leads with on the public
@@ -125,19 +125,19 @@
 .admin-sections { margin-top: 14px; }
 .admin-sections .chip { text-decoration: none; }
 .btn.btn-primary {
-  background: var(--text);
-  border-color: var(--text);
+  background: var(--fg);
+  border-color: var(--fg);
   color: var(--bg);
   font-weight: 600;
 }
-.btn.btn-primary:hover { opacity: 0.88; background: var(--text); color: var(--bg); }
+.btn.btn-primary:hover { opacity: 0.88; background: var(--fg); color: var(--bg); }
 
 // ── Admin content table (mockup: list view) ──────────────────────────────────
 // One bordered card rather than a bare table on the page ground, matching the
 // grid cards it toggles with.
 .admin-page .table-scroll {
   margin-top: 22px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--line2);
   border-radius: 12px;
 }
 .admin-page .post-table { min-width: 720px; }
@@ -172,7 +172,7 @@
   gap: 16px;
   border: 1px solid var(--acc-border);
   border-radius: 12px;
-  background: var(--surface);
+  background: var(--panel);
 }
 .admin-bulk-count {
   font-family: var(--mono);
@@ -181,7 +181,7 @@
   color: var(--acc);
   margin-right: 0;
 }
-.admin-bulk-sep { width: 1px; height: 18px; background: var(--border); flex: none; }
+.admin-bulk-sep { width: 1px; height: 18px; background: var(--line2); flex: none; }
 
 // The row's topic colour arrives as `--item-acc` (set per row) and shows on
 // hover, the same way every public list row works — replacing the 3px strip

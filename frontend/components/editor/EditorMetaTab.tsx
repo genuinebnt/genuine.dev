@@ -223,7 +223,7 @@ export default function EditorMetaTab({
         <div className="topic-input-row">
           <span
             className="topic-swatch"
-            style={{ background: topic ? topicColor(topic) : "var(--border2)" }}
+            style={{ background: topic ? topicColor(topic) : "var(--line)" }}
             aria-hidden
           />
           <input

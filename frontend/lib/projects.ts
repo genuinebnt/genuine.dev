@@ -7,8 +7,8 @@ export type ProjectStatus = "complete" | "wip";
 
 const PROJECT_ACCENTS: Record<PortfolioSlug, string> = {
   notiq: "var(--acc)",
-  "genuine-dev": "var(--blue)",
-  "db-labs": "var(--purple)",
+  "genuine-dev": "var(--fnc)",
+  "db-labs": "var(--vio)",
 };
 
 const LEGACY_REDIRECTS: Record<string, string> = {
@@ -51,8 +51,8 @@ export function projectStatusLabel(status: ProjectStatus): string {
 /** Default rainbow divider colors shared by portfolio case studies. */
 export const PORTFOLIO_RAINBOW = [
   "var(--warn)",
-  "var(--purple)",
-  "var(--blue)",
+  "var(--vio)",
+  "var(--fnc)",
   "var(--acc)",
-  "var(--faint)",
+  "var(--dim)",
 ] as const;

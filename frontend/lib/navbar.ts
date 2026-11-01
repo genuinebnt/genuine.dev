@@ -16,8 +16,8 @@ export const NAVBAR_STORAGE_KEY = "navbarSettings";
  * harmonising with whatever theme is active.
  */
 export const NAVBAR_SECTIONS = {
-  blog: { label: "Articles", href: "/blog", tint: "var(--blue)" },
-  series: { label: "Series", href: "/series", tint: "var(--purple)" },
+  blog: { label: "Articles", href: "/blog", tint: "var(--fnc)" },
+  series: { label: "Series", href: "/series", tint: "var(--vio)" },
   wiki: { label: "Wiki", href: "/wiki", tint: "var(--teal)" },
   graph: { label: "Graph", href: "/graph", tint: "var(--pink)" },
   discover: { label: "Discover", href: "/discover", tint: "var(--acc)" },

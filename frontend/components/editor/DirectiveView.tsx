@@ -20,20 +20,20 @@ import UiCheckbox from "../ui/UiCheckbox";
  */
 /** Callout family → accent colour, so the editing card previews the chosen colour live. */
 const CALLOUT_ACCENTS: Record<string, string> = {
-  note: "var(--muted)",
-  info: "var(--blue)",
+  note: "var(--mut)",
+  info: "var(--fnc)",
   tip: "var(--teal)",
   warn: "var(--warn)",
-  danger: "var(--red)",
-  success: "var(--green)",
+  danger: "var(--bad)",
+  success: "var(--grn)",
 };
 
 /** Accent for a directive block: callout by variant, aside purple, everything else acc. */
 function directiveAccent(model: Directive): string {
   if (model.kind === "callout") return CALLOUT_ACCENTS[model.variant] ?? "var(--acc)";
-  if (model.kind === "aside") return "var(--purple)";
-  if (model.kind === "quote") return "var(--blue)";
-  if (model.kind === "details") return "var(--muted)";
+  if (model.kind === "aside") return "var(--vio)";
+  if (model.kind === "quote") return "var(--fnc)";
+  if (model.kind === "details") return "var(--mut)";
   return "var(--acc)";
 }
 

@@ -92,7 +92,7 @@ export default function PublishModal({
 
           <div className="field-group">
             <div className="fg-label">canonical url (auto-filled)</div>
-            <input className="fg-input" value={canonicalUrl} readOnly style={{ color: "var(--faint)" }} />
+            <input className="fg-input" value={canonicalUrl} readOnly style={{ color: "var(--dim)" }} />
           </div>
         </div>
         <div className="modal-footer">

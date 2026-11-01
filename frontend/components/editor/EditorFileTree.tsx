@@ -90,7 +90,7 @@ export default function EditorFileTree({
         </div>
       </div>
       <div className="ft-search">
-        <span style={{ color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "11px" }}>⌕</span>
+        <span style={{ color: "var(--dim)", fontFamily: "var(--mono)", fontSize: "11px" }}>⌕</span>
         <input placeholder="filter…" value={filter} onChange={(e) => onFilterChange(e.target.value)} />
       </div>
       {!collapsed && (

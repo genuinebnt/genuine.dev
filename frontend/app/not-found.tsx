@@ -19,7 +19,7 @@ const SUGGESTIONS = [
     url: "projects/notiq",
   },
   {
-    color: "var(--blue)",
+    color: "var(--fnc)",
     title: "Blind SSRF: building your own OOB server",
     sub: "infosec · bug-bounty · 9 min",
     href: "/blog/blind-ssrf",
@@ -55,7 +55,7 @@ export default function NotFound() {
               <div className="ell-bar" style={{ background: s.color }} />
               <div>
                 <div className="ell-title">{s.title}</div>
-                <div style={{ fontSize: "11px", color: "var(--faint)" }}>{s.sub}</div>
+                <div style={{ fontSize: "11px", color: "var(--dim)" }}>{s.sub}</div>
               </div>
               <span className="ell-url">{s.url}</span>
             </Link>

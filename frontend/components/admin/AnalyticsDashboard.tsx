@@ -503,10 +503,10 @@ function percentileOf(values: number[], p: number): number {
 }
 
 const LOG_CLASSES = [
-  { key: "2xx", cls: "s2", color: "var(--green)" },
-  { key: "3xx", cls: "s3", color: "var(--blue)" },
+  { key: "2xx", cls: "s2", color: "var(--grn)" },
+  { key: "3xx", cls: "s3", color: "var(--fnc)" },
   { key: "4xx", cls: "s4", color: "var(--warn)" },
-  { key: "5xx", cls: "s5", color: "var(--red)" },
+  { key: "5xx", cls: "s5", color: "var(--bad)" },
 ] as const;
 
 /** What kind of request this path represents, from its shape alone. */
@@ -598,7 +598,7 @@ function LogRowItem({ row, p95, sortedLat, expanded, onToggle }: { row: LogRow; 
             <button type="button" className="dd-log-copy" onClick={(e) => { e.stopPropagation(); copyLine(); }}>{copied ? "✓ copied" : "copy"}</button>
           </div>
           <div className="dd-log-latbar" title={`p95 for the loaded window is ${p95}ms`}>
-            <div className="dd-log-latbar-fill" style={{ width: `${p95 > 0 ? Math.min(100, (row.latency_ms / (p95 * 1.5)) * 100) : 6}%`, background: slow ? "var(--warn)" : "var(--blue)" }} />
+            <div className="dd-log-latbar-fill" style={{ width: `${p95 > 0 ? Math.min(100, (row.latency_ms / (p95 * 1.5)) * 100) : 6}%`, background: slow ? "var(--warn)" : "var(--fnc)" }} />
             {p95 > 0 && <span className="dd-log-latbar-mark" />}
           </div>
           <div className="dd-log-latnote">
@@ -1053,7 +1053,7 @@ function StatusChart({ series, onZoom }: { series: StatusPoint[]; onZoom: (from:
 }
 
 function Legend() {
-  const items = [["2xx", "var(--green)"], ["3xx", "var(--blue)"], ["4xx", "var(--warn)"], ["5xx", "var(--red)"]] as const;
+  const items = [["2xx", "var(--grn)"], ["3xx", "var(--fnc)"], ["4xx", "var(--warn)"], ["5xx", "var(--bad)"]] as const;
   return (<div className="dd-leg">{items.map(([label, color]) => (<div className="dd-leg-item" key={label}><span className="dd-leg-dot" style={{ background: color }} />{label}</div>))}</div>);
 }
 
@@ -1080,10 +1080,10 @@ function RankedList({ rows }: { rows: Ranked[] }) {
  *  worst-case is visible at a glance rather than buried in four numbers. */
 function LatencyPercentiles({ data }: { data: LatencyBreakdown }) {
   const rows = [
-    { label: "p50", value: data.p50, tone: "var(--green)" },
-    { label: "p90", value: data.p90, tone: "var(--blue)" },
+    { label: "p50", value: data.p50, tone: "var(--grn)" },
+    { label: "p90", value: data.p90, tone: "var(--fnc)" },
     { label: "p95", value: data.p95, tone: "var(--warn)" },
-    { label: "p99", value: data.p99, tone: "var(--red)" },
+    { label: "p99", value: data.p99, tone: "var(--bad)" },
   ];
   const max = Math.max(...rows.map((r) => r.value), 1);
   return (
@@ -1108,11 +1108,11 @@ function LatencyPercentiles({ data }: { data: LatencyBreakdown }) {
 /**
  * Categorical palette, ordered so neighbouring slices never share a hue family.
  * `--teal` (not `--acc`) because the accent follows the topic and could collide with
- * `--green`, which previously made slices 1 and 5 read as the same colour.
+ * `--grn`, which previously made slices 1 and 5 read as the same colour.
  */
 const DONUT_PALETTE = [
-  "var(--teal)", "var(--blue)", "var(--warn)", "var(--purple)",
-  "var(--red)", "#22c8e0", "#d957d4", "var(--green)",
+  "var(--teal)", "var(--fnc)", "var(--warn)", "var(--vio)",
+  "var(--bad)", "#22c8e0", "#d957d4", "var(--grn)",
 ];
 
 /** Shrinks the donut's centre label so a long value (e.g. "62.1 GB") fits inside
@@ -1151,7 +1151,7 @@ function DonutChart({ rows, valueFormatter }: { rows: Portion[]; valueFormatter?
       <div className="dd-donut">
         <svg viewBox="0 0 120 120" role="img" aria-label="distribution">
           <g transform="rotate(-90 60 60)">
-            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--surface2)" strokeWidth="15" />
+            <circle cx="60" cy="60" r={r} fill="none" stroke="var(--raise)" strokeWidth="15" />
             {slices.map((s) => (
               <circle
                 key={s.i}

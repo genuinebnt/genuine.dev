@@ -106,19 +106,19 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 
 @mixin theme-vars($t) {
   --bg: #{map.get($t, bg)};
-  --surface: #{map.get($t, surface)};
-  --surface2: #{map.get($t, surface2)};
-  --border: #{map.get($t, border)};
-  --border2: #{map.get($t, border2)};
-  --text: #{map.get($t, text)};
-  --muted: #{map.get($t, muted)};
-  --faint: #{map.get($t, faint)};
+  --panel: #{map.get($t, surface)};
+  --raise: #{map.get($t, surface2)};
+  --line2: #{map.get($t, border)};
+  --line: #{map.get($t, border2)};
+  --fg: #{map.get($t, text)};
+  --mut: #{map.get($t, muted)};
+  --dim: #{map.get($t, faint)};
   // `--acc-base` is the theme's *own* accent, never touched by a per-topic or per-page
   // override — those only ever set `--acc` on a scoped element. The derived semantic
   // hues below read `--acc-base`, not `--acc`, on purpose: topic colors are fixed hex
   // now (see `$topics` below), but if a topic or page override ever borrowed one of
-  // these hues again (`--acc: var(--green)`), reading `--acc` here would create a real
-  // circular custom-property dependency (`--acc → --green → hsl(from var(--acc)…)`),
+  // these hues again (`--acc: var(--grn)`), reading `--acc` here would create a real
+  // circular custom-property dependency (`--acc → --grn → hsl(from var(--acc)…)`),
   // which invalidates the *entire* chain per spec — every derived color silently
   // disappears. `--acc` defaults to `--acc-base` and only diverges when a topic/page
   // override or the accent picker sets it explicitly.
@@ -129,18 +129,18 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   // named themes) or a derived `hsl(from …)`/`color-mix(…)` expression (invented themes).
   --acc-bg: color-mix(in srgb, var(--acc) 8%, transparent);
   --acc-border: color-mix(in srgb, var(--acc) 22%, transparent);
-  --blue: #{map.get($t, blue)};
-  --blue-bg: color-mix(in srgb, var(--blue) 8%, transparent);
-  --purple: #{map.get($t, purple)};
-  --purple-bg: color-mix(in srgb, var(--purple) 8%, transparent);
+  --fnc: #{map.get($t, blue)};
+  --fnc-bg: color-mix(in srgb, var(--fnc) 8%, transparent);
+  --vio: #{map.get($t, purple)};
+  --vio-bg: color-mix(in srgb, var(--vio) 8%, transparent);
   --pink: #{map.get($t, pink)};
-  --green: #{map.get($t, green)};
-  --green-bg: color-mix(in srgb, var(--green) 7%, transparent);
+  --grn: #{map.get($t, green)};
+  --grn-bg: color-mix(in srgb, var(--grn) 7%, transparent);
   --warn: #{map.get($t, warn)};
   --warn-bg: color-mix(in srgb, var(--warn) 8%, transparent);
   --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
-  --red: #ef4444;
-  --red-bg: rgba(239,68,68,0.06);
+  --bad: #ef4444;
+  --bad-bg: rgba(239,68,68,0.06);
 }
 
 :root {
@@ -199,44 +199,44 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --glass-blur: 20px;
   --glass-saturate: 180%;
   --glass-tint: 70%;
-  --glass-border: color-mix(in srgb, var(--text) 13%, transparent);
+  --glass-border: color-mix(in srgb, var(--fg) 13%, transparent);
   --glass-shadow: 0 10px 34px -12px rgba(0, 0, 0, 0.5);
   --glass-highlight: color-mix(in srgb, #fff 22%, transparent);
   // ── ANSI terminal-block colors (```ansi fences, infra/render.rs) ──────────────
   // `ansi_to_html` (the Rust crate doing the SGR→HTML conversion) emits
   // `color:var(--<name>,<fallback-hex>)` using these exact ANSI color names —
-  // `--red`/`--green`/`--blue` already match this site's own semantic tokens
+  // `--bad`/`--grn`/`--fnc` already match this site's own semantic tokens
   // (defined above by `theme-vars`) with no alias needed; the rest are aliased
   // here so pasted terminal output follows the active theme instead of a fixed
   // ANSI palette that might clash against it. "Bright" variants collapse onto
   // the same base tone — real CLI output (rustc, cargo, clippy) almost always
   // reaches for bold + a base color rather than the bright-* SGR codes.
   --yellow: var(--warn);
-  --magenta: var(--purple);
+  --magenta: var(--vio);
   --cyan: var(--acc);
   --black: var(--bg);
-  --white: var(--text);
-  --bright-black: var(--muted);
-  --bright-red: var(--red);
-  --bright-green: var(--green);
+  --white: var(--fg);
+  --bright-black: var(--mut);
+  --bright-red: var(--bad);
+  --bright-green: var(--grn);
   --bright-yellow: var(--warn);
-  --bright-blue: var(--blue);
-  --bright-magenta: var(--purple);
+  --bright-blue: var(--fnc);
+  --bright-magenta: var(--vio);
   --bright-cyan: var(--acc);
-  --bright-white: var(--text);
+  --bright-white: var(--fg);
 }
 [data-theme="light"], [data-theme="nord-light"], [data-theme="gruvbox-light"],
 [data-theme="rose-light"], [data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"],
 [data-theme="genuine-light"] {
   --glass-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.26);
   --glass-highlight: color-mix(in srgb, #fff 78%, transparent);
-  --glass-border: color-mix(in srgb, var(--text) 9%, transparent);
+  --glass-border: color-mix(in srgb, var(--fg) 9%, transparent);
 }
 
 /// Floating chrome material. `$tint` is how much of `$base` stays opaque — lower is
 /// glassier. Falls back to an opaque surface where backdrop-filter is unsupported,
 /// otherwise the text would sit on near-transparent nothing.
-@mixin liquid-glass($base: var(--surface), $tint: var(--glass-tint)) {
+@mixin liquid-glass($base: var(--panel), $tint: var(--glass-tint)) {
   background: color-mix(in srgb, #{$base} #{$tint}, transparent);
   // Author unprefixed only — lightningcss adds -webkit- per its targets. Writing the
   // prefix by hand makes it drop the standard property, silently leaving Firefox with
@@ -287,7 +287,7 @@ html {
   // visual position on reflow, causing intermittent unprompted page jumps.
   overflow-anchor: none;
 }
-body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
 // Flexbox "automatic minimum size": a flex item refuses to shrink below its
 // min-content width unless told to. Without this, one wide descendant (a table, a
 // code block, a nowrap row) drags the whole column past the viewport and the entire

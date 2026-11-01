@@ -277,8 +277,8 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
     const height = stage.clientHeight;
     context.clearRect(0, 0, width, height);
 
-    const line = cssVar("--border2");
-    const ink = cssVar("--text");
+    const line = cssVar("--line");
+    const ink = cssVar("--fg");
     const accent = cssVar("--acc");
     const bodies = bodiesRef.current;
     const positions = new Map(bodies.map((body) => [body.slug, body]));
@@ -312,7 +312,7 @@ export default function CorpusGraphView({ graph }: { graph: CorpusGraph }) {
         const to = positions.get(hop.to);
         if (!from || !to) continue;
         context.globalAlpha = 1;
-        context.strokeStyle = hop.hop === "semantic" ? cssVar("--purple") : accent;
+        context.strokeStyle = hop.hop === "semantic" ? cssVar("--vio") : accent;
         // Dashed for a hop nobody wrote, solid for one someone did — the same
         // distinction the legend already makes for tag edges.
         context.setLineDash(hop.hop === "authored" ? [] : [5, 4]);

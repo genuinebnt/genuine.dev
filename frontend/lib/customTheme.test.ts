@@ -26,7 +26,7 @@ describe("paletteVars", () => {
     expect(css).toContain("--bg:#0a1929");
     expect(css).toContain("--acc-base:#2ec4b6");
     expect(css).toContain("--acc:var(--acc-base)");
-    expect(css).toContain("--surface2:color-mix(in srgb, var(--surface), var(--text) 7%)");
+    expect(css).toContain("--raise:color-mix(in srgb, var(--panel), var(--fg) 7%)");
     expect(css).toContain("--acc-bg:color-mix(in srgb, var(--acc) 9%, transparent)");
   });
 

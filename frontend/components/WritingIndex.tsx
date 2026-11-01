@@ -340,7 +340,7 @@ export default function WritingIndex({ initialPosts }: Props) {
               })}
             </div>
             {sorted.length === 0 && (
-              <div style={{ padding: "24px 16px", color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "12px" }}>
+              <div style={{ padding: "24px 16px", color: "var(--dim)", fontFamily: "var(--mono)", fontSize: "12px" }}>
                 No posts found.
               </div>
             )}
@@ -462,7 +462,7 @@ export default function WritingIndex({ initialPosts }: Props) {
             </table>
           </div>
           {sorted.length === 0 && (
-            <div style={{ padding: "24px 16px", color: "var(--faint)", fontFamily: "var(--mono)", fontSize: "12px" }}>
+            <div style={{ padding: "24px 16px", color: "var(--dim)", fontFamily: "var(--mono)", fontSize: "12px" }}>
               No posts found.
             </div>
           )}
