@@ -12,6 +12,7 @@ code changes both go here so the history is complete.
 - **Failed route trace** says so ("Couldn't trace a route. Try again.") instead of showing nothing.
 - **`lib/graphLayout.ts`**: seeding and the simulation step moved out of the canvas into pure, tested functions. Behaviour unchanged (checked on the real backend).
 - **Perf budget** (`graphLayout.perf.test.ts`): measured 0.016 ms/step at 50 pages, 0.17 ms at 200, 3.5 ms at 1000 (a frame is 16 ms). Plain JS is well inside it, so no WASM path: crossing the boundary every frame would cost more than it saves at these sizes.
+- **A failed `/api/graph` is an error, not an empty graph.** `getGraph()` returns null on failure; the Graph page shows "The graph didn't load" with Try again (`GraphUnavailable`). Discover reads `graph?.nodes ?? []`; the post sidebar card stays empty.
 - Verified against the real backend (rustc updated to 1.99.1), including a traced route and the `?from=&to=` link.
 
 ## 2026-11-01 — Redesign: Errors, States and Empty

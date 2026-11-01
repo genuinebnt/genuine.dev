@@ -46,7 +46,7 @@ export default async function DiscoverPage({
       ) : (
         <div className="disc-split">
           <DiscoverSourcePicker
-            pages={graph.nodes}
+            pages={graph?.nodes ?? []}
             current={discovery.source.slug}
             k={k}
             mode={mode}

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import GraphUnavailable from "../../components/graph/GraphUnavailable";
 import GraphWorkspace from "../../components/graph/GraphWorkspace";
 import { getGraph } from "../../lib/api";
 
@@ -12,6 +13,7 @@ export const metadata: Metadata = {
 
 export default async function GraphPage() {
   const graph = await getGraph();
+  if (!graph) return <GraphUnavailable />;
   return (
     // The workspace reads `?from=&to=` (a shared route), which needs a suspense boundary.
     <Suspense>
