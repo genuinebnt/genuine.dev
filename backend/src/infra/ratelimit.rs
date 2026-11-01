@@ -18,8 +18,9 @@ impl RateLimiter {
         Self::default()
     }
 
-    /// Records a hit for `key`; returns `true` when it stays within `max` per `window`.
-    pub fn allow(&self, key: &str, max: usize, window: Duration) -> bool {
+    /// Records a hit for `key` when it stays within `max` per `window`. Otherwise
+    /// refuses, saying how long until the oldest hit leaves the window and one fits.
+    pub fn check(&self, key: &str, max: usize, window: Duration) -> Result<(), Duration> {
         let now = Instant::now();
         // A poisoned lock (some other request panicked while holding it) shouldn't
         // also take down this request — the recovered map is still usable data.
@@ -39,10 +40,13 @@ impl RateLimiter {
             entry.pop_front();
         }
         if entry.len() >= max {
-            return false;
+            let wait = entry.front().map_or(window, |&oldest| {
+                window.saturating_sub(now.duration_since(oldest))
+            });
+            return Err(wait);
         }
         entry.push_back(now);
-        true
+        Ok(())
     }
 }
 
@@ -74,7 +78,7 @@ mod tests {
     fn allows_up_to_max_hits_within_the_window() {
         let limiter = RateLimiter::new();
         for _ in 0..3 {
-            assert!(limiter.allow("k", 3, Duration::from_secs(60)));
+            assert!(limiter.check("k", 3, Duration::from_secs(60)).is_ok());
         }
     }
 
@@ -82,10 +86,10 @@ mod tests {
     fn rejects_the_hit_that_would_exceed_max() {
         let limiter = RateLimiter::new();
         for _ in 0..3 {
-            assert!(limiter.allow("k", 3, Duration::from_secs(60)));
+            assert!(limiter.check("k", 3, Duration::from_secs(60)).is_ok());
         }
         assert!(
-            !limiter.allow("k", 3, Duration::from_secs(60)),
+            limiter.check("k", 3, Duration::from_secs(60)).is_err(),
             "the 4th hit within the window must be rejected"
         );
     }
@@ -94,23 +98,23 @@ mod tests {
     fn different_keys_have_independent_budgets() {
         let limiter = RateLimiter::new();
         for _ in 0..3 {
-            assert!(limiter.allow("a", 3, Duration::from_secs(60)));
+            assert!(limiter.check("a", 3, Duration::from_secs(60)).is_ok());
         }
         // "b" hasn't used any of its own budget yet, despite "a" being exhausted.
-        assert!(limiter.allow("b", 3, Duration::from_secs(60)));
+        assert!(limiter.check("b", 3, Duration::from_secs(60)).is_ok());
     }
 
     #[test]
     fn a_hit_outside_the_window_is_evicted_and_frees_up_budget() {
         let limiter = RateLimiter::new();
-        assert!(limiter.allow("k", 1, Duration::from_millis(20)));
+        assert!(limiter.check("k", 1, Duration::from_millis(20)).is_ok());
         assert!(
-            !limiter.allow("k", 1, Duration::from_millis(20)),
+            limiter.check("k", 1, Duration::from_millis(20)).is_err(),
             "budget of 1 is exhausted immediately"
         );
         std::thread::sleep(Duration::from_millis(30));
         assert!(
-            limiter.allow("k", 1, Duration::from_millis(20)),
+            limiter.check("k", 1, Duration::from_millis(20)).is_ok(),
             "the earlier hit should have aged out of the window by now"
         );
     }
@@ -118,7 +122,17 @@ mod tests {
     #[test]
     fn zero_max_rejects_every_hit() {
         let limiter = RateLimiter::new();
-        assert!(!limiter.allow("k", 0, Duration::from_secs(60)));
+        assert!(limiter.check("k", 0, Duration::from_secs(60)).is_err());
+    }
+
+    #[test]
+    fn a_refusal_says_how_long_until_a_hit_fits_again() {
+        let limiter = RateLimiter::new();
+        assert!(limiter.check("k", 1, Duration::from_secs(60)).is_ok());
+        let wait = limiter
+            .check("k", 1, Duration::from_secs(60))
+            .expect_err("the second hit is over the limit");
+        assert!(wait > Duration::from_secs(58) && wait <= Duration::from_secs(60));
     }
 
     #[test]
@@ -127,7 +141,7 @@ mod tests {
         // Fill the map past the clear threshold with distinct keys, each with
         // one hit recorded — this must not panic or leak unbounded memory.
         for i in 0..50_001 {
-            limiter.allow(&format!("key-{i}"), 1000, Duration::from_secs(60));
+            let _ = limiter.check(&format!("key-{i}"), 1000, Duration::from_secs(60));
         }
         // The valve clears the whole map (including entries just inserted this
         // call) once it's tripped, so an established key's budget resets too —
@@ -148,8 +162,8 @@ mod tests {
             panic!("simulated panic while holding the lock");
         }));
         assert!(result.is_err());
-        // The lock is now poisoned; `allow` must still work rather than panicking.
-        assert!(limiter.allow("k", 1, Duration::from_secs(60)));
+        // The lock is now poisoned; `check` must still work rather than panicking.
+        assert!(limiter.check("k", 1, Duration::from_secs(60)).is_ok());
     }
 
     #[test]

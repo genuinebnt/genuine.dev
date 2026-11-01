@@ -91,3 +91,10 @@
 .st-acts .k-btn kbd, .st-row .k-btn kbd {
   font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim);
 }
+
+// 429: the minutes and seconds until the paused action may be tried again.
+.st-cd {
+  display: flex; gap: 6px; margin-top: 14px;
+  span { min-width: 44px; padding: 8px 0; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); text-align: center; font: 700 18px var(--mono); font-variant-numeric: tabular-nums; }
+  small { display: block; font: 500 9px var(--mono); color: var(--dim); letter-spacing: 0.1em; }
+}

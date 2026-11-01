@@ -85,11 +85,13 @@ pub async fn search(
 ) -> Result<Json<SearchOut>, ApiError> {
     let typed = query.q.trim();
     let wants_meaning = typed.chars().count() >= MEANING_MIN_CHARS
-        && limiter.allow(
-            &format!("search-meaning:{}", client_ip(&headers)),
-            MEANING_PER_MINUTE,
-            Duration::from_secs(60),
-        );
+        && limiter
+            .check(
+                &format!("search-meaning:{}", client_ip(&headers)),
+                MEANING_PER_MINUTE,
+                Duration::from_secs(60),
+            )
+            .is_ok();
     let text = async {
         match prefix_tsquery(typed) {
             Some(tsquery) => search::full_text(&pool, &tsquery).await,
