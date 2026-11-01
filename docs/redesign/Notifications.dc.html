@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Notifications</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.nt-stage{position:relative;min-height:860px}
+.nt-behind{filter:blur(2px) saturate(.85);opacity:.55;pointer-events:none;padding:24px}
+.nt-pop.open{position:absolute;right:24px;top:12px;width:420px;max-height:820px}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<dc-import name="Header" area="library" tab="Everything" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<div class="nt-stage">
+  <div class="nt-behind" aria-hidden="true"><div class="ly-head"><div class="ly-ttl"><h1 class="ly-h1">The library.</h1></div></div><div class="g3"><div class="card" style="height: 220px"></div><div class="card" style="height: 220px"></div><div class="card" style="height: 220px"></div></div></div>
+
+  <div class="nt-pop open" role="dialog" aria-label="Notifications">
+    <div class="nt-head"><b>Notifications</b><time>Sunday 1 November</time><a class="nt-close" href="Library.dc.html" aria-label="Close"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"></path></svg></a></div>
+    <div class="nt-sum">
+      <div style="--i: 0"><b>{{count}}</b><span>new</span><span class="nt-bar" style="--p: 60%"><u></u></span></div>
+      <div style="--i: 1"><b>2</b><span>scheduled</span></div>
+      <div style="--i: 2"><b>3</b><span>comments</span></div>
+      <div style="--i: 3"><b>34<small>%</small></b><span>AI budget</span><span class="nt-bar" style="--p: 34%"><u></u></span></div>
+    </div>
+    <div class="nt-lab"><span>Needs you</span><button class="nt-clear" type="button" onClick="{{clear}}" disabled="{{none}}">Clear all</button></div>
+    <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+      <p class="nt-empty"><svg class="nt-ok" viewBox="0 0 28 28" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="14" cy="14" r="10"></circle><path d="m9.5 14.5 3 3 6-6.5"></path></svg><span><b>All caught up</b><small>New comments and failed jobs show up here.</small></span></p>
+    </sc-if>
+    <sc-for list="{{items}}" as="n" hint-placeholder-count="4">
+      <div class="{{n.cls}}" style="{{n.i}}">
+        <div class="nt-in">
+          <a href="{{n.href}}"><span class="nt-ico2">{{n.ic}}</span><span class="nt-tx">{{n.t}}<small>{{n.s}}</small></span><svg class="nt-go" viewBox="0 0 7 11" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="m1.5 1.5 4 4-4 4"></path></svg></a>
+          <button class="nt-x" type="button" onClick="{{n.dismiss}}" aria-label="Dismiss"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3l6 6M9 3l-6 6"></path></svg></button>
+        </div>
+      </div>
+    </sc-for>
+    <div class="nt-lab"><span>Earlier</span></div>
+    <ul class="nt-line">
+      <li class="nt-note ok"><i class="nt-ico">✓</i><span class="nt-tx">"Writing a lock-free queue" published<small>emailed 312 · Discussion opened</small></span><time>Oct 29</time></li>
+      <li class="nt-note ok"><i class="nt-ico">✓</i><span class="nt-tx">Newsletter #24 sent<small>61% opened</small></span><time>Oct 27</time></li>
+      <li class="nt-note er"><i class="nt-ico">!</i><span class="nt-tx">Backup took 4 min, longer than usual<small>41 MB · still fine</small></span><time>Oct 26</time></li>
+    </ul>
+    <div class="nt-links"><a href="Calendar.dc.html">Calendar</a><a href="Analytics.dc.html">Analytics</a><a href="Settings.dc.html">Notification settings</a></div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { gone: {} }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const N = [
+      ['cm', 'due', '“', '3 new comments on "Lock-free queue"', 'GitHub Discussions · 2 h ago', 'Post.dc.html'],
+      ['rv', '', '✦', 'Maya left 1 comment on your review link', '"PACELC in practice" · 5 h ago', 'AuthorTools.dc.html'],
+      ['ix', 'warn', '⟳', 'Reindex stopped at 41 of 57 pages', 'Voyage rate limit · retry at 15:00', 'Settings.dc.html'],
+      ['sc', '', '◷', '"Reclaiming memory" goes out Tue 09:00', 'checks pass · emails 312', 'Calendar.dc.html']
+    ];
+    const gone = this.state.gone;
+    const items = N.filter((n) => !gone[n[0]]).map(([id, kind, ic, t, s, href], i) => ({
+      ic, t, s, href, cls: 'nt-item' + (kind ? ' ' + kind : ''), i: '--i:' + i,
+      dismiss: () => this.setState({ gone: { ...gone, [id]: true } })
+    }));
+    return {
+      rootCls: 'fx t-' + theme, theme, items, count: items.length, none: items.length === 0,
+      clear: () => this.setState({ gone: { cm: true, rv: true, ix: true, sc: true } })
+    };
+  }
+}
+</script>
+</body>
+</html>

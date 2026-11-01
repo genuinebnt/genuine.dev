@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings sections</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.sm2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:28px}
+.navr{display:grid;grid-template-columns:18px 26px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);margin-bottom:6px}
+.navr .h{color:var(--dim);cursor:grab}
+.navr i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.wd{display:grid;grid-template-columns:110px minmax(0,1fr) 70px;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}
+.wd:first-of-type{border-top:0}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="settings" tab="Appearance" theme="dark" hint-size="100%,103px"></dc-import>
+<div class="sm2">
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Site</span><span class="pill c st-pub">saved</span></h5>
+    <div class="fld"><label for="s1">Name</label><input id="s1" class="inp" value="genuine.dev"></div>
+    <div class="fld"><label for="s2">Tagline</label><input id="s2" class="inp" value="I build systems and write about how they break."></div>
+    <div class="fld"><label for="s3">Canonical domain</label><div class="inpw"><span class="pre">https://</span><input id="s3" class="inp mono" value="genuinebasil.dev" style="--pl: 70px"></div></div>
+    <div class="fld"><span class="lb">Social card</span><div style="display: grid; grid-template-columns: 200px 1fr; gap: 12px; align-items: center"><div style="height: 105px; border-radius: 10px; border: 1px solid var(--line2); background: radial-gradient(90% 120% at 100% 0%, var(--acc-bg), transparent 60%), var(--panel); padding: 12px; font: 800 15px/1.1 var(--sans)">Writing a lock-free queue</div><span class="help">Generated per post from the title and topic colour.</span></div></div>
+  </section>
+
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Appearance</span></h5>
+    <div class="fld"><span class="lb">Default theme</span><div class="seg" style="width: 100%"><button type="button" class="on">genuine.dev</button><button type="button">Nord</button><button type="button">Gruvbox</button><button type="button">Paper</button></div></div>
+    <div class="fld"><span class="lb">Themes readers can pick</span><div class="chips"><span class="chip sm on" style="--c: var(--grn)">✓ genuine.dev</span><span class="chip sm on" style="--c: var(--grn)">✓ Nord</span><span class="chip sm on" style="--c: var(--grn)">✓ Gruvbox</span><span class="chip sm on" style="--c: var(--grn)">✓ Rosé Pine</span><span class="chip sm on" style="--c: var(--grn)">✓ Catppuccin</span><span class="chip sm">One Dark</span><span class="chip sm on" style="--c: var(--grn)">✓ Paper</span></div></div>
+    <div class="g2" style="gap: 12px"><div class="fld"><span class="lb">Reading font</span><button class="selbtn" type="button" style="width: 100%">Inter<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div><div class="fld"><span class="lb">Code font</span><button class="selbtn" type="button" style="width: 100%">Fira Code<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div></div>
+    <span class="sw on"><span class="tr0"></span>Ligatures in prose and code</span><span class="sw on"><span class="tr0"></span>Animated accent words</span>
+  </section>
+
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Navigation</span><button type="button">reset</button></h5>
+    <div class="lab">Areas · drag to reorder</div>
+    <div class="navr" style="--c: var(--acc)"><span class="h">⋮⋮</span><i></i><span>Writing</span><span class="sw on"><span class="tr0"></span></span></div>
+    <div class="navr" style="--c: var(--vio)"><span class="h">⋮⋮</span><i></i><span>Series</span><span class="sw on"><span class="tr0"></span></span></div>
+    <div class="navr" style="--c: var(--grn)"><span class="h">⋮⋮</span><i></i><span>Wiki</span><span class="sw on"><span class="tr0"></span></span></div>
+    <div class="navr" style="--c: var(--fnc)"><span class="h">⋮⋮</span><i></i><span>Explore</span><span class="sw on"><span class="tr0"></span></span></div>
+    <div class="lab" style="margin-top: 6px">Header widgets</div>
+    <div class="chips"><span class="chip sm on" style="--c: var(--grn)">Search</span><span class="chip sm on" style="--c: var(--grn)">Theme</span><span class="chip sm on" style="--c: var(--grn)">Reading settings</span><span class="chip sm">Clock</span><span class="chip sm">Pomodoro</span><span class="chip sm">Countdown</span></div>
+  </section>
+
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Layout · page widths</span></h5>
+    <div class="wd"><span>Reading column</span><span class="rng" style="--v: 55%"><i></i><u></u><b></b></span><span class="num">720 px</span></div>
+    <div class="wd"><span>Index pages</span><span class="rng" style="--v: 80%"><i></i><u></u><b></b></span><span class="num">full</span></div>
+    <div class="wd"><span>Left rail</span><span class="rng" style="--v: 60%"><i></i><u></u><b></b></span><span class="num">360 px</span></div>
+    <div class="wd"><span>Right rail</span><span class="rng" style="--v: 50%"><i></i><u></u><b></b></span><span class="num">320 px</span></div>
+    <div class="fld"><span class="lb">Rails on post pages</span><div class="seg" style="width: 100%"><button type="button" class="on">Both</button><button type="button">Contents only</button><button type="button">None</button></div></div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

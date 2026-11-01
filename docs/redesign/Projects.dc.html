@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Projects</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.rainbow{height:4px;border-radius:2px;background:linear-gradient(90deg,var(--acc),var(--vio),var(--fnc),var(--grn),var(--acc)) 0 0/300% 100%;animation:rgb-wave 9s linear infinite}
+.svc{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.svc div{display:grid;gap:10px;padding:18px;border:1px solid var(--line2);border-radius:14px;background:var(--panel);transition:transform .25s var(--ease),border-color .2s}
+.svc div:hover{transform:translateY(-2px);border-color:var(--line)}
+.svc .n{display:flex;justify-content:space-between;font:600 10.5px var(--mono);letter-spacing:.14em;color:var(--dim)}
+.svc b{font-size:15px}.svc p{font-size:13px;color:var(--mut);line-height:1.55}
+.stk{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.stk span{display:flex;align-items:center;gap:8px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--inset);font:500 12px var(--mono);color:var(--fg)}
+.stk span i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.wip{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1px dashed color-mix(in oklab,var(--vio) 50%,var(--line));border-radius:12px;background:var(--vio-bg);font-size:13.5px;color:var(--fg)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="home" tab="Projects" here="{{name}}" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Projects">
+      <div class="rail-head"><div class="rail-h">Projects</div><input class="rail-in" type="search" placeholder="Filter projects…" aria-label="Filter projects"></div>
+      <div class="rail-list"><div class="rail-g"><div class="rail-gh"><span>All</span><span>4</span></div>
+        <sc-for list="{{list}}" as="p" hint-placeholder-count="4"><button type="button" class="{{p.cls}}" style="{{p.style}}" onClick="{{p.go}}"><span class="rail-top"><span class="rail-t">{{p.n}}</span><span class="rail-m">{{p.posts}}</span></span><span class="rail-bar"><u></u></span><span class="rail-why">{{p.why}}</span><span class="rail-tags"><span class="{{p.pill}}">{{p.st}}</span><span class="rail-k">{{p.stack}}</span></span></button></sc-for>
+      </div></div>
+    </aside>
+
+    <article class="ly-cp">
+      <section class="hero-pn" style="{{accent}}">
+        <div style="display: flex; gap: 10px; align-items: center"><span class="{{cur.pill}}">{{cur.st}}</span><span class="pill">{{cur.year}}</span></div>
+        <h1 class="h-hero">{{cur.n}}<em class="rgb">.</em></h1>
+        <p class="lede">{{cur.why}}</p>
+        <div class="chips" style="margin-top: 18px"><span class="chip sm">{{cur.role}}</span><span class="chip sm">{{cur.year}}</span><span class="chip sm">{{cur.posts}}</span></div>
+        <div style="display: flex; gap: 10px; margin-top: 22px"><a class="btn go sm" href="#">{{cur.cta}}</a><a class="btn sm" href="#">Source on GitHub</a></div>
+      </section>
+      <div class="rainbow" aria-hidden="true"></div>
+      <sc-if value="{{cur.wip}}" hint-placeholder-val="{{ false }}"><div class="wip"><span class="ly-dotp"></span>Work in progress. The case study fills in as stages ship.</div></sc-if>
+      <div class="sech"><span class="t">What it does</span><span class="rule"></span></div>
+      <div class="svc stag"><sc-for list="{{cur.svc}}" as="s" hint-placeholder-count="3"><div style="{{s.c}}"><span class="n"><span>{{s.no}}</span><span class="dot" style="width: 7px; height: 7px; border-radius: 50%; background: var(--c)"></span></span><b>{{s.t}}</b><span class="rule3"></span><p>{{s.d}}</p></div></sc-for></div>
+      <div class="sech"><span class="t">Stack</span><span class="rule"></span></div>
+      <div class="stk"><sc-for list="{{cur.stk}}" as="s" hint-placeholder-count="8"><span style="{{s.c}}"><i></i>{{s.t}}</span></sc-for></div>
+      <div class="sech"><span class="t">Writing about it</span><span class="rule"></span><span class="c">{{cur.posts}}</span></div>
+      <div class="ly-cards"><a class="ly-it" href="Post.dc.html" style="--c: var(--acc)"><div class="ly-itt"><h5>Writing a lock-free queue from scratch</h5><span>18 min</span></div></a><a class="ly-it" href="Post.dc.html" style="--c: var(--grn)"><div class="ly-itt"><h5>What SKIP LOCKED actually does</h5><span>7 min</span></div></a></div>
+      <nav class="pn" aria-label="Projects"><a href="#"><small>← Previous</small><b>genuine.dev</b></a><a href="#"><small>Next →</small><b>cairn</b></a></nav>
+    </article>
+
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>At a glance</span></h5><div class="ly-kv" style="font-size: 12.5px"><div><span>Status</span><b>{{cur.st}}</b></div><div><span>Role</span><b>{{cur.role}}</b></div><div><span>Since</span><b>{{cur.year}}</b></div><div><span>Posts</span><b>{{cur.posts}}</b></div></div></section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Links</span></h5><ul class="gr-nb"><li><a href="#"><i style="background: var(--grn)"></i><span>Live app</span><em>↗</em></a></li><li><a href="#"><i style="background: var(--fg)"></i><span>Repository</span><em>↗</em></a></li><li><a href="#"><i style="background: var(--vio)"></i><span>Project page</span><em>↗</em></a></li></ul></section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1700}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { p: 0 }; }
+  renderVals() {
+    const P = [
+      { n: 'anneal', st: 'LIVE', pill: 'pill c st-pub', c: 'var(--grn)', year: '2026', role: 'design + build', posts: '6 posts', stack: 'Rust · React', cta: 'Open anneal', why: 'Rust interview prep: tracks, a sandboxed runner, rust-analyzer in the browser.', wip: false,
+        svc: [['Tracks', 'DSA and Rust concept tracks, stage by stage.', 'var(--acc)'], ['Runner', 'cargo test and clippy in a sandbox, per keystroke budget.', 'var(--grn)'], ['Review', 'Spaced re-solves so readiness does not decay.', 'var(--vio)']],
+        stk: ['Rust', 'axum', 'Postgres', 'React', 'CodeMirror 6', 'rust-analyzer', 'Docker', 'Caddy'] },
+      { n: 'genuine.dev', st: 'LIVE', pill: 'pill c st-pub', c: 'var(--acc)', year: '2025', role: 'design + build', posts: '9 posts', stack: 'Rust · Next.js', cta: 'You are here', why: 'A DB-backed CMS with a block editor, a corpus graph, semantic Discover and a newsletter.', wip: false,
+        svc: [['Write', 'Block editor with directives and AI suggestions.', 'var(--acc)'], ['Read', 'Reader with side notes, zen mode and themes.', 'var(--vio)'], ['Explore', 'Link graph and search by meaning.', 'var(--fnc)']],
+        stk: ['Rust', 'axum', 'sqlx', 'pgvector', 'Next.js', 'React', 'TipTap', 'Caddy'] },
+      { n: 'cairn', st: 'BUILDING', pill: 'pill c st-sched', c: 'var(--vio)', year: '2026', role: 'design + build', posts: '2 posts', stack: 'Rust', cta: 'Follow progress', why: 'The next project. This page fills in as stages ship.', wip: true,
+        svc: [['Stage 1', 'Planned.', 'var(--vio)'], ['Stage 2', 'Planned.', 'var(--line)'], ['Stage 3', 'Planned.', 'var(--line)']],
+        stk: ['Rust', 'Postgres'] },
+      { n: 'marginal', st: 'RETIRED', pill: 'pill c st-arch', c: 'var(--dim)', year: '2025', role: 'design + build', posts: '4 posts', stack: 'CRDT · Rust', cta: 'Read the post-mortem', why: 'A CRDT notes app, shut down on Sep 28. The writing about it stays.', wip: false,
+        svc: [['Sync', 'Peritext-style rich text CRDT.', 'var(--vio)'], ['Offline', 'Local-first, merge on reconnect.', 'var(--grn)'], ['Why it ended', 'Lessons from shutting it down.', 'var(--dim)']],
+        stk: ['Rust', 'CRDT', 'WebSocket', 'React'] }
+    ];
+    const i = this.state.p, cur0 = P[i];
+    const cur = { ...cur0, svc: cur0.svc.map(([t, d, c], k) => ({ t, d, no: String(k + 1).padStart(2, '0'), c: '--c:' + c + ';--i:' + k })), stk: cur0.stk.map((t, k) => ({ t, c: '--c:' + ['var(--acc)', 'var(--vio)', 'var(--grn)', 'var(--fnc)'][k % 4] })) };
+    return {
+      cur, name: cur0.n, accent: '--c:' + cur0.c,
+      list: P.map((p, k) => ({ ...p, cls: k === i ? 'rail-row on' : 'rail-row', style: '--c:' + p.c + ';--i:' + k, go: () => this.setState({ p: k }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

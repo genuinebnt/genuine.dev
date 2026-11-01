@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin login</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.tw{font:600 15px var(--mono);color:var(--fg)}
+.tw i{font-style:normal;color:var(--dim)}
+.orb{position:absolute;border-radius:50%;filter:blur(60px);opacity:.5;pointer-events:none}
+.lg-stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.lg-stat div{padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:color-mix(in oklab,var(--bg) 70%,transparent)}
+.lg-stat em{display:block;font:600 10px var(--mono);font-style:normal;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.lg-stat b{display:block;margin-top:4px;font:700 17px var(--mono)}
+.lg-stat small{font-size:11.5px;color:var(--mut)}
+.pw{position:relative;display:flex;align-items:center}
+.pw .inp{height:52px;padding:0 70px 0 16px;font:500 16px var(--mono);letter-spacing:.06em;border-radius:10px}
+.pw .show{position:absolute;right:8px;height:36px;padding:0 12px;border-radius:7px;font:600 11.5px var(--mono);color:var(--dim)}
+.pw .show:hover{background:var(--raise);color:var(--fg)}
+.sub{width:100%;height:52px;border-radius:10px;font-size:15px}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="lgn">
+  <!-- left: the site behind the door, alive -->
+  <section class="lg-art">
+    <span class="orb" style="width: 380px; height: 380px; left: -80px; top: 120px; background: var(--acc-bg)"></span>
+    <span class="orb" style="width: 320px; height: 320px; right: -60px; bottom: 80px; background: var(--vio-bg)"></span>
+    <a class="logo" href="Main.dc.html" aria-label="genuine.dev home"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="box-shadow: inset 0 0 0 1px var(--line)"></span></span></a>
+    <div style="display: grid; gap: 22px; max-width: 560px">
+      <div class="eyebrow rv" style="--c: var(--grn)"><span class="dot ping"></span>The writing desk</div>
+      <h2 class="rv" style="--i: 1; font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -.04em">Two drafts waiting. One goes out <em class="rgb">Tuesday.</em></h2>
+      <div class="lg-term rv" style="--i: 2">
+        <div class="bar"><i></i><i></i><i></i><span>genuinebasil-prod · fsn1</span></div>
+<pre><span class="d">$</span> curl -s /api/health
+<span class="ok">ok</span>  db 2.1 ms · storage ok · mailer ok
+<span class="d">$</span> queue --scheduled
+<span class="p">Tue 09:00</span>  Reclaiming memory: hazard pointers vs epochs
+<span class="d">$</span> drafts
+<span class="p">6</span>  latest: "Memory ordering in practice" · 2h ago
+<span class="d">$</span> <span class="ed-caret"></span></pre>
+      </div>
+      <div class="lg-stat rv" style="--i: 3">
+        <div><em>Readers today</em><b>1,204</b><small>▲ 18% vs last Sat</small></div>
+        <div><em>Subscribers</em><b>312</b><small>+6 this week</small></div>
+        <div><em>Last deploy</em><b>031eef1</b><small>2 days ago</small></div>
+      </div>
+    </div>
+    <div></div>
+  </section>
+
+  <!-- right: the form -->
+  <section class="lg-form">
+    <form class="lg-card" onSubmit="{{submit}}">
+      <div style="display: grid; gap: 14px">
+        <div class="tw" aria-label="genuine.dev">{{typed}}<span class="ed-caret"></span></div>
+        <h1>Admin <em class="rgb">access.</em></h1>
+        <p style="font-size: 15px; color: var(--mut)">This area is not for you — unless it is.</p>
+      </div>
+      <div class="{{fieldCls}}">
+        <div class="fld">
+          <label for="pp">Passphrase</label>
+          <div class="pw">
+            <input id="pp" class="{{inpCls}}" type="{{pwType}}" value="{{pwValue}}" placeholder="enter passphrase…" autocomplete="current-password" disabled="{{locked}}">
+            <button class="show" type="button" onClick="{{toggleShow}}" aria-pressed="{{showing}}">{{showLabel}}</button>
+          </div>
+          <sc-if value="{{caps}}" hint-placeholder-val="{{ false }}"><span class="help" style="color: var(--warn)">⇪ Caps Lock is on</span></sc-if>
+          <sc-if value="{{err}}" hint-placeholder-val="{{ false }}"><span class="help err">{{errText}}</span></sc-if>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--dim)"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--grn)"></span>This session stays on this device only</div>
+      <button class="{{subCls}}" type="submit" disabled="{{locked}}">
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}"><span class="spin"></span></sc-if>{{subLabel}}
+      </button>
+      <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 14px; border-top: 1px solid var(--line2)">
+        <a href="Main.dc.html" class="cap" style="font-size: 12px">← back to site</a>
+        <div style="display: flex; align-items: center; gap: 10px"><div class="lg-dots" aria-hidden="true"><sc-for list="{{dots}}" as="d" hint-placeholder-count="5"><i class="{{d}}"></i></sc-for></div><span class="cap">{{attempts}} / 5 attempts</span></div>
+      </div>
+      <sc-if value="{{locked}}" hint-placeholder-val="{{ false }}">
+        <div class="callout danger" style="margin: 0"><div class="ctitle">Locked for 15 minutes</div><p>Five wrong passphrases from this network. The form opens again at 14:52.</p></div>
+      </sc-if>
+      <div class="kt-row" style="gap: 8px"><span class="kt-sub">Preview a state</span><button class="chip sm" type="button" onClick="{{reset}}">fresh</button><button class="chip sm" type="button" onClick="{{toError}}">wrong once</button><button class="chip sm" type="button" onClick="{{toLocked}}">locked</button></div>
+    </form>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { attempts: 0, status: 'idle', show: false, typed: '' }; }
+  componentDidMount() {
+    const word = 'genuine.dev';
+    let i = 0;
+    this.tw = setInterval(() => { i += 1; this.setState({ typed: word.slice(0, i) }); if (i >= word.length) clearInterval(this.tw); }, 90);
+  }
+  componentWillUnmount() { clearInterval(this.tw); clearTimeout(this.t); }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const { attempts, status, show } = this.state;
+    const locked = attempts >= 5;
+    const loading = status === 'loading';
+    const err = status === 'error' && !locked;
+    return {
+      rootCls: 'fx t-' + theme, typed: this.state.typed || ' ',
+      attempts, locked, loading, err,
+      errText: 'Wrong passphrase. ' + (5 - attempts) + ' left before a 15-minute lock.',
+      caps: err && attempts === 2,
+      fieldCls: err ? 'lg-shake' : '',
+      inpCls: 'inp' + (err ? ' err' : ' focus'),
+      pwType: show ? 'text' : 'password', pwValue: attempts > 0 || loading ? 'correct horse battery' : '',
+      showing: show, showLabel: show ? 'hide' : 'show',
+      toggleShow: () => this.setState({ show: !show }),
+      subCls: 'btn go sub' + (locked ? ' dis' : ''),
+      subLabel: locked ? 'Locked' : loading ? 'Checking…' : 'Enter →',
+      dots: [0, 1, 2, 3, 4].map((n) => (n < attempts ? 'u' : '')),
+      submit: (e) => {
+        if (e && e.preventDefault) e.preventDefault();
+        if (locked || loading) return;
+        this.setState({ status: 'loading' });
+        this.t = setTimeout(() => this.setState({ status: 'error', attempts: this.state.attempts + 1 }), 900);
+      },
+      reset: () => this.setState({ attempts: 0, status: 'idle' }),
+      toError: () => this.setState({ attempts: 1, status: 'error' }),
+      toLocked: () => this.setState({ attempts: 5, status: 'error' })
+    };
+  }
+}
+</script>
+</body>
+</html>

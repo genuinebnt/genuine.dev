@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>New features</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.xg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:28px}
+.xg>section{display:grid;gap:14px;align-content:start;padding:22px;border:1px solid var(--line2);border-radius:16px;background:var(--bg)}
+.xg h3{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.xg .why{font-size:13px;color:var(--dim)}
+.hc{position:relative;width:100%;padding:14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);box-shadow:0 20px 44px -22px var(--shadow);animation:nt-in .25s var(--ease) both}
+.hc h5{font-size:14.5px;font-weight:700}.hc p{margin-top:6px;font-size:12.5px;color:var(--mut);line-height:1.5}
+.out{padding:10px 14px;border-top:1px solid var(--line2);background:var(--panel);font:400 12px/1.7 var(--code);color:var(--mut)}
+.out .ok{color:var(--grn)}
+.til{display:grid;grid-template-columns:62px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line2)}
+.til:first-of-type{border-top:0}
+.til b{font-size:13.5px;color:var(--fg)}.til small{display:block;font-size:12px;color:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="xg">
+  <section>
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Runnable code</div>
+    <h3>Run Rust snippets in place</h3>
+    <figure class="cb" style="margin: 0"><div class="cb-h"><span class="fn">try it</span><span class="lang">rust</span><span class="sp"></span><button class="btn go xs" type="button" style="height: 26px">▶ Run</button></div><pre><span class="ln"><span class="g">1</span><span class="k-kw">let</span> a = <span class="k-ty">AtomicUsize</span>::<span class="k-fn">new</span>(<span class="k-num">0</span>);</span><span class="ln"><span class="g">2</span>a.<span class="k-fn">fetch_add</span>(<span class="k-num">1</span>, <span class="k-ty">Relaxed</span>);</span><span class="ln"><span class="g">3</span><span class="k-mac">println!</span>(<span class="k-str">"{}"</span>, a.<span class="k-fn">load</span>(<span class="k-ty">Relaxed</span>));</span></pre><div class="out"><span class="ok">✓ compiled in 0.8 s</span><br>1</div></figure>
+    <p class="why">Uses anneal's sandboxed runner; readers can edit and re-run.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow" style="--c: var(--fnc)"><span class="dot"></span>Hover previews</div>
+    <h3>Peek before you click</h3>
+    <p class="px" style="font-size: 15px; margin: 0">…the <a class="wl" href="#">dummy node</a> trick from <a href="#">part 1</a>…</p>
+    <div class="hc"><div class="tp" style="--c: var(--acc)">Rust · post · 18 min</div><h5 style="margin-top: 6px">Writing a lock-free queue from scratch</h5><p>The ABA problem, pointer tagging and CAS, by building it in Rust.</p><div class="rdbar" style="--c: var(--acc); margin-top: 10px"><div class="t"><span>you've read</span><b>38%</b></div><i><u style="width: 38%"></u></i></div></div>
+    <p class="why">On every internal link, wikilink and footnote.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Glossary</div>
+    <h3>Terms, defined once</h3>
+    <p class="px" style="font-size: 15px; margin: 0">A <span style="border-bottom: 1px dotted var(--vio); color: var(--fg)">linearizable</span> queue…</p>
+    <div class="hc"><div class="tp" style="--c: var(--vio)">glossary</div><h5 style="margin-top: 6px">Linearizable</h5><p>Every operation appears to take effect at one instant between its call and return.</p><div class="chips" style="margin-top: 8px"><span class="chip sm">used in 6 posts</span></div></div>
+    <p class="why">An A–Z page, plus hovercards wherever a term appears.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>TIL</div>
+    <h3>Short notes, between posts</h3>
+    <div class="ly-pn" style="padding: 8px 16px">
+      <div class="til"><span class="num">Oct 30</span><span><b>cargo nextest retries flaky tests</b><small>--retries 2 · Rust</small></span></div>
+      <div class="til"><span class="num">Oct 27</span><span><b>EXPLAIN (GENERIC_PLAN) in PG 16</b><small>Databases</small></span></div>
+      <div class="til"><span class="num">Oct 22</span><span><b>bpftrace one-liner for p99 syscalls</b><small>Systems</small></span></div>
+    </div>
+    <p class="why">A feed of small notes that don't need a full post; they appear on the graph too.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Newsletter archive</div>
+    <h3>Every issue, on the web</h3>
+    <div class="ly-cards"><a class="ly-it" href="#" style="--c: var(--grn)"><div class="ly-itt"><h5>#24 · Lock-free, part 1</h5><span>Oct 27</span></div><p>1 post · 2 TILs · 61% opened</p></a><a class="ly-it" href="#" style="--c: var(--grn)"><div class="ly-itt"><h5>#23 · Raft and a bounty</h5><span>Oct 13</span></div></a></div>
+    <p class="why">Lets new readers see what they'd get before subscribing.</p>
+  </section>
+
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Take it with you</div>
+    <h3>A series as one download</h3>
+    <div class="ly-pn"><div style="display: flex; gap: 12px; align-items: center"><span style="width: 56px; height: 74px; border-radius: 6px; background: linear-gradient(160deg, var(--vio), var(--acc)); flex: none"></span><div><b>Lock-free data structures in Rust</b><div class="cap">3 parts · 48 min · 62 pages</div></div></div><div style="display: flex; gap: 8px"><button class="btn xs" type="button">EPUB</button><button class="btn xs" type="button">PDF</button><button class="btn xs" type="button">Print</button></div></div>
+    <p class="why">Built from the same blocks; side notes become footnotes.</p>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1200}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

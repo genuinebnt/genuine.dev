@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Discover</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.qbox{display:flex;align-items:center;gap:12px;height:58px;padding:0 10px 0 18px;border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 0 0 4px var(--fnc-bg)}
+.qbox svg{width:18px;height:18px;color:var(--fnc);flex:none}
+.qbox .inp{border:0;box-shadow:none;background:transparent;height:54px;font-size:16px;padding:0}
+.qbox .src{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px;border-radius:9px;background:var(--raise);font:500 12px var(--mono);color:var(--mut);white-space:nowrap}
+.hit{display:grid;grid-template-columns:minmax(0,1fr) 120px;gap:18px;padding:16px 18px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
+.hit h4{font-size:15.5px;font-weight:700;line-height:1.3}
+.hit .psg{margin-top:8px;padding:10px 12px;border-left:2px solid var(--c);border-radius:0 8px 8px 0;background:var(--inset);font-size:13.5px;line-height:1.6;color:var(--mut)}
+.hit .psg mark{background:color-mix(in oklab,var(--fnc) 22%,transparent);color:var(--fg);border-radius:2px;padding:0 2px}
+.hit .psg small{display:block;margin-top:6px;font:500 10.5px var(--mono);color:var(--dim)}
+.sim{display:grid;gap:5px;text-align:right;align-content:start}
+.sim b{font:700 20px var(--mono)}
+.sim i{display:block;height:5px;border-radius:3px;background:var(--line2);overflow:hidden}
+.sim i u{display:block;height:100%;background:var(--fnc);width:var(--w);transform-origin:left;animation:s-grow .9s var(--ease) both}
+.map{position:relative;height:560px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 50%,var(--panel),var(--bg))}
+.blob{position:absolute;border-radius:50%;filter:blur(30px);opacity:.55;background:color-mix(in oklab,var(--c) 30%,transparent)}
+.blab{position:absolute;font:700 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--c);opacity:.9}
+.pt{position:absolute;width:9px;height:9px;margin:-4.5px;border-radius:50%;background:var(--c);box-shadow:0 0 0 2px var(--bg);transition:transform .2s var(--ease)}
+.pt:hover{transform:scale(1.6)}
+.pt.src{width:16px;height:16px;margin:-8px;box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--c)}
+.pt.nb{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--fnc)}
+.ring{position:absolute;border:1.5px dashed color-mix(in oklab,var(--fnc) 60%,transparent);border-radius:50%;pointer-events:none}
+.ptl{position:absolute;transform:translate(10px,-50%);font:600 11px var(--sans);color:var(--fg);white-space:nowrap;padding:1px 6px;border-radius:5px;background:color-mix(in oklab,var(--bg) 75%,transparent)}
+.hist{position:relative;display:flex;align-items:flex-end;gap:2px;height:96px}
+.hist i{flex:1;border-radius:2px 2px 0 0;background:color-mix(in oklab,var(--dim) 45%,transparent)}
+.hist i.k{background:var(--fnc)}
+.sur{display:grid;gap:12px;padding:22px;border:1px solid var(--line2);border-radius:16px;background:radial-gradient(90% 120% at 100% 0%,var(--vio-bg),transparent 60%),var(--panel)}
+.sur h3{font-size:24px;line-height:1.15;font-weight:800;letter-spacing:-.025em}
+.bridge{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font:500 12px var(--mono);color:var(--dim)}
+.bridge span{padding:4px 10px;border-radius:8px;background:var(--raise);color:var(--fg)}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<dc-import name="Header" area="explore" tab="Discover" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head">
+    <div class="ly-ttl">
+      <div class="ly-crumb" style="--c: var(--fnc)"><span>Explore</span><i>/</i><span>Discover</span></div>
+      <h1 class="ly-h1">Find by <em class="rgb">meaning.</em></h1>
+    </div>
+    <div class="ly-tiles">
+      <div class="ly-tl"><em>Passages</em><strong>2,846</strong><small>57 pages</small></div>
+      <div class="ly-tl hot" style="--c: var(--fnc)"><em>Recall @ {{k}}</em><strong>1.00</strong></div>
+      <div class="ly-tl"><em>Query</em><strong>3.1<span> ms</span></strong></div>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+    <input class="inp" value="why does a lock-free queue still need a retry loop" aria-label="Ask or pick a page">
+    <button class="btn go sm" type="button" style="background: var(--fnc); border-color: var(--fnc)">Find</button>
+  </div>
+  <div class="kbar" style="margin-top: 12px; padding: 6px">
+    <div class="seg" role="group" aria-label="View"><sc-for list="{{modes}}" as="m" hint-placeholder-count="4"><button type="button" class="{{m.cls}}" onClick="{{m.go}}" style="--c: var(--fnc)">{{m.label}}</button></sc-for></div>
+    <span style="flex: 1"></span>
+    <span class="lab">k</span>
+    <div class="seg mono"><sc-for list="{{ks}}" as="x" hint-placeholder-count="4"><button type="button" class="{{x.cls}}" onClick="{{x.go}}" style="--c: var(--fnc)">{{x.k}}</button></sc-for></div>
+    <span class="vr"></span>
+    <button class="chip sm on" type="button" style="--c: var(--fg)">Posts + wiki</button><button class="chip sm" type="button">Exclude read</button>
+  </div>
+
+  <div class="ly-lay" style="margin-top: 14px">
+    <aside class="ly-lp rail" aria-label="Choose a page to discover from">
+      <div class="rail-head"><div class="rail-h">Discover from</div><input class="rail-in" type="search" placeholder="Filter pages…" aria-label="Filter pages"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Articles</span><span>48</span></div>
+          <sc-for list="{{railPages}}" as="p" hint-placeholder-count="5">
+            <button type="button" class="{{p.cls}}" style="{{p.style}}"><span class="rail-top"><span class="rail-t">{{p.t}}</span><span class="rail-m">{{p.m}}</span></span><span class="rail-bar"><u></u></span><span class="rail-why">{{p.why}}</span><span class="rail-tags"><span class="rail-tp">{{p.topic}}</span><span class="rail-k">{{p.k}}</span></span></button>
+          </sc-for>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Wiki</span><span>9</span></div>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Atomics cheat sheet</span><span class="rail-m">4 min</span></span><span class="rail-bar"><u></u></span><span class="rail-why">compare_exchange, fetch_add and the orderings, on one page.</span><span class="rail-tags"><span class="rail-tp">Rust</span><span class="rail-k">wiki</span></span></button>
+        </div>
+      </div>
+    </aside>
+    <div class="ly-cp">
+      <sc-if value="{{isNb}}" hint-placeholder-val="{{ true }}">
+        <div style="display: grid; gap: 10px" class="stag">
+          <sc-for list="{{results}}" as="r" hint-placeholder-count="5">
+            <a class="hit lift" href="Post.dc.html" style="{{r.style}}">
+              <div style="min-width: 0">
+                <div style="display: flex; gap: 8px; align-items: center; margin-bottom: 6px"><span class="num">#{{r.n}}</span><span class="tp" style="{{r.style}}">{{r.topic}}</span><span class="pill">{{r.kind}}</span><sc-if value="{{r.notag}}" hint-placeholder-val="{{ false }}"><span class="pill c" style="--c: var(--fnc)">no shared tags</span></sc-if></div>
+                <h4>{{r.title}}</h4>
+                <div class="psg">{{r.pre}}<mark>{{r.hl}}</mark>{{r.post}}<small>¶ {{r.para}} · jump to passage →</small></div>
+              </div>
+              <div class="sim" style="{{r.w}}"><b>{{r.sim}}</b><i><u></u></i><span class="cap">{{r.d}}</span></div>
+            </a>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isPath}}" hint-placeholder-val="{{ false }}">
+        <section class="ly-pn" style="padding: 18px 20px">
+          <h5 class="ly-pnh"><span>Read first</span><button type="button">save as reading list</button></h5>
+          <ol class="ly-path" style="--c: var(--fnc)">
+            <li><a class="ly-ps done" href="Post.dc.html"><i></i><div><b>Ownership, borrowing and lifetimes</b><span>0.41</span></div></a></li>
+            <li><a class="ly-ps done" href="Post.dc.html"><i></i><div><b>Concurrency: Send, Sync and async</b><span>0.33</span></div></a></li>
+            <li><a class="ly-ps" href="Post.dc.html"><i></i><div><b>Atomics cheat sheet</b><span>0.24</span></div></a></li>
+            <li><a class="ly-ps" href="Post.dc.html"><i></i><div><b>Memory ordering in practice</b><span>0.19</span></div></a></li>
+            <li><a class="ly-ps cur" href="Post.dc.html"><i></i><div><b>Writing a lock-free queue</b><span>source</span></div><em>you are here</em></a></li>
+          </ol>
+        </section>
+      </sc-if>
+
+      <sc-if value="{{isMap}}" hint-placeholder-val="{{ false }}">
+        <div class="map" aria-label="Every page placed by meaning">
+          <span class="blob" style="--c: var(--acc); left: 8%; top: 12%; width: 300px; height: 260px"></span>
+          <span class="blob" style="--c: var(--vio); left: 58%; top: 8%; width: 280px; height: 240px"></span>
+          <span class="blob" style="--c: var(--bad); left: 62%; top: 58%; width: 260px; height: 210px"></span>
+          <span class="blob" style="--c: var(--grn); left: 26%; top: 60%; width: 230px; height: 180px"></span>
+          <span class="blab" style="--c: var(--acc); left: 12%; top: 9%">Concurrency in Rust</span>
+          <span class="blab" style="--c: var(--vio); left: 64%; top: 6%">Consensus</span>
+          <span class="blab" style="--c: var(--bad); left: 70%; top: 92%">Web bugs</span>
+          <span class="blab" style="--c: var(--grn); left: 28%; top: 92%">Postgres</span>
+          <span class="ring" style="left: calc(30% - 110px); top: calc(36% - 110px); width: 220px; height: 220px"></span>
+          <sc-for list="{{pts}}" as="p" hint-placeholder-count="30"><span class="{{p.cls}}" style="{{p.style}}" title="{{p.t}}"></span></sc-for>
+          <span class="ptl" style="left: 30%; top: 36%">Writing a lock-free queue</span>
+          <span class="ptl" style="left: 41%; top: 63%; color: var(--mut)">What SKIP LOCKED does</span>
+          <span class="ptl" style="left: 52%; top: 30%; color: var(--mut)">Tail latency budgets</span>
+          <div class="gr-ctl"><button type="button">Topics</button><button type="button" class="on">Clusters</button><i></i><button type="button">Hide read</button></div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isSur}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; gap: 12px">
+          <section class="sur">
+            <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Far, but related · 0.52</div>
+            <h3>Consistent hashing without the magic</h3>
+            <div class="bridge"><span>lock-free queue</span>→<em style="font-style: normal">contention</em>→<span>tail latency</span>→<em style="font-style: normal">hot keys</em>→<span>consistent hashing</span></div>
+            <div style="display: flex; gap: 8px"><a class="btn go sm" href="Post.dc.html">Read it</a><button class="btn sm" type="button">Another</button></div>
+          </section>
+          <section class="sur" style="background: var(--panel)">
+            <div class="eyebrow" style="--c: var(--bad)"><span class="dot"></span>Different topic, same idea · 0.49</div>
+            <h3>Logic bugs in checkout flows</h3>
+            <div class="bridge"><span>CAS succeeds on a stale value</span>≈<span>the price check passes on a stale cart</span></div>
+          </section>
+        </div>
+      </sc-if>
+    </div>
+
+    <aside class="ly-rp">
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>How these were found</span></h5>
+        <div class="rdbar" style="--c: var(--fnc)"><div class="t"><span>HNSW index</span><b>3.1 ms</b></div><i><u style="width: 8%"></u></i></div>
+        <div class="rdbar" style="--c: var(--dim)"><div class="t"><span>Exhaustive</span><b>41 ms</b></div><i><u style="width: 100%"></u></i></div>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Model</span><b>voyage-3 · 1024 d</b></div><div><span>Distance</span><b>cosine</b></div><div><span>Agreement</span><b style="color: var(--grn)">{{k}} of {{k}}</b></div></div>
+      </section>
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Distance, all pages</span></h5>
+        <div class="hist"><sc-for list="{{bins}}" as="b" hint-placeholder-count="24"><i class="{{b.cls}}" style="{{b.h}}"></i></sc-for></div>
+        <div class="an-ax"><span>near</span><span>far</span></div>
+      </section>
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Others asked</span></h5>
+        <ul class="gr-nb">
+          <li><a href="#"><i style="background: var(--fnc)"></i><span>when is Relaxed ordering safe</span><em>8</em></a></li>
+          <li><a href="#"><i style="background: var(--fnc)"></i><span>queue in postgres without redis</span><em>5</em></a></li>
+          <li><a href="#"><i style="background: var(--dim)"></i><span>raft vs paxos in practice</span><em>3</em></a></li>
+        </ul>
+      </section>
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>On the graph</span><a href="Graph.dc.html" style="color: var(--fnc)">open →</a></h5>
+        <ul class="gr-nb"><li><a href="Graph.dc.html"><i style="background: var(--acc)"></i><span>4 of these are linked</span><em>1 hop</em></a></li><li><a href="Graph.dc.html"><i style="background: var(--fnc)"></i><span>2 aren't linked at all</span><em>new</em></a></li></ul>
+      </section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'nb', k: 5 }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const C = { Rust: 'var(--acc)', Databases: 'var(--grn)', Distributed: 'var(--vio)', Systems: 'var(--fnc)', Security: 'var(--bad)' };
+    const R = [
+      ['Writing a lock-free queue from scratch', 'Rust', 'post', 0.12, 'If tail.next is not null, ', 'someone linked a node and has not moved tail yet, so we help and retry', '. No thread waits for another.', 14, false],
+      ['Memory ordering in practice (not the spec)', 'Rust', 'post', 0.19, 'A failed ', 'compare_exchange returns the current value, so the loop retries with fresh state', ' instead of re-loading.', 9, false],
+      ['Atomics cheat sheet', 'Rust', 'wiki', 0.24, '', 'compare_exchange_weak may fail spuriously; always call it in a loop', '.', 3, false],
+      ['What SKIP LOCKED actually does', 'Databases', 'post', 0.31, 'Workers never block on a claimed row: ', 'they skip it and try the next one', ', which is a retry loop in SQL.', 6, true],
+      ['Tail latency budgets', 'Systems', 'post', 0.36, 'Unbounded ', 'retry loops under contention show up at p99 first', ', long before the mean moves.', 11, true],
+      ['Raft leader election', 'Distributed', 'post', 0.44, 'A split vote just ', 'times out and retries with a higher term', '.', 8, true],
+      ['SWIM gossip membership', 'Distributed', 'post', 0.47, 'Probes that fail ', 'are retried through k random peers', ' before suspecting a node.', 5, true],
+      ['Consistent hashing', 'Distributed', 'post', 0.52, 'When a node is hot, ', 'retrying on the next vnode spreads the load', '.', 7, true]
+    ];
+    const k = this.state.k;
+    const results = R.slice(0, k).map(([title, topic, kind, d, pre, hl, post, para, notag], i) => ({ n: i + 1, title, topic, kind, pre, hl, post, para, notag, d: 'distance ' + d.toFixed(2), sim: Math.round((1 - d) * 100) + '%', style: '--c:' + C[topic] + ';--i:' + i, w: '--w:' + Math.round((1 - d) * 100) + '%' }));
+    const H = [1, 2, 3, 2, 4, 3, 5, 4, 6, 5, 4, 3, 4, 2, 3, 2, 1, 1, 0, 1, 0, 0, 1, 0];
+    const kB = k <= 3 ? 4 : k <= 5 ? 5 : k <= 8 ? 7 : 9;
+    const bins = H.map((h, i) => ({ cls: i < kB ? 'k' : '', h: 'height:' + (8 + h * 14) + 'px' }));
+    const P = [
+      [30, 36, 'Rust', 'src'], [24, 28, 'Rust', 'nb'], [36, 27, 'Rust', 'nb'], [22, 44, 'Rust'], [16, 33, 'Rust'], [14, 22, 'Rust'], [33, 46, 'Rust', 'nb'], [20, 52, 'Rust'], [10, 40, 'Rust'],
+      [66, 20, 'Distributed'], [72, 28, 'Distributed'], [62, 32, 'Distributed'], [78, 18, 'Distributed'], [70, 38, 'Distributed'], [82, 30, 'Distributed'],
+      [70, 70, 'Security'], [78, 76, 'Security'], [66, 80, 'Security'], [84, 66, 'Security'], [74, 86, 'Security'],
+      [40, 63, 'Databases', 'nb'], [34, 72, 'Databases'], [30, 80, 'Databases'], [44, 76, 'Databases'],
+      [52, 30, 'Systems', 'nb'], [50, 46, 'Systems']
+    ];
+    const pts = P.map(([x, y, t, kind]) => ({ t, cls: 'pt' + (kind ? ' ' + kind : ''), style: 'left:' + x + '%;top:' + y + '%;--c:' + C[t] }));
+    const M = [['nb', 'Passages'], ['path', 'Reading path'], ['map', 'Map'], ['sur', 'Surprise me']];
+    const RP = [
+      ['Writing a lock-free queue from scratch', '18 min', 'Rust', 'The ABA problem, pointer tagging and CAS, by building it in Rust.'],
+      ['Raft leader election, step by step', '14 min', 'Distributed', "Terms, votes, and why split votes aren't a bug."],
+      ['What SKIP LOCKED actually does', '7 min', 'Databases', "A Postgres-native job queue in 30 lines that doesn't block."],
+      ['SSRF to internal dashboards', '12 min', 'Security', 'A forgotten URL preview endpoint and the metadata service behind it.'],
+      ['BPF kprobes for latency tracing', '9 min', 'Systems', 'Attach to kernel entry points without recompiling.']
+    ];
+    const railPages = RP.map(([t, m, topic, why], i) => ({ t, m, topic, why, k: 'article', cls: i === 0 ? 'rail-row on' : 'rail-row', style: '--c:' + C[topic] + ';--i:' + i }));
+    return {
+      rootCls: 'fx t-' + theme, theme, results, bins, k, pts, railPages,
+      ks: [3, 5, 8, 12].map((x) => ({ k: x, cls: x === k ? 'on' : '', go: () => this.setState({ k: x }) })),
+      modes: M.map(([id, label]) => ({ label, cls: id === this.state.mode ? 'on' : '', go: () => this.setState({ mode: id }) })),
+      isNb: this.state.mode === 'nb', isPath: this.state.mode === 'path', isMap: this.state.mode === 'map', isSur: this.state.mode === 'sur'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shortcuts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.sk-stage{position:relative;min-height:900px;display:grid;place-items:center;padding:40px;background:radial-gradient(60% 50% at 50% 40%,var(--acc-bg),transparent 70%),var(--bg)}
+.sk-card{width:min(980px,100%);padding:28px 30px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 40px 90px -40px var(--shadow);animation:pal-in .3s var(--ease)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="sk-stage">
+  <div class="sk-card" role="dialog" aria-label="Keyboard shortcuts">
+    <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 22px"><h1 class="ly-h1">Keyboard <em class="rgb">shortcuts.</em></h1><span style="flex: 1"></span><a class="btn ghost xs" href="Main.dc.html">Close <kbd>esc</kbd></a></div>
+    <div class="keys">
+      <div><h4>Anywhere</h4>
+        <div><span>Search</span><span><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></span></div>
+        <div><span>This sheet</span><kbd>?</kbd></div>
+        <div><span>Light / dark</span><kbd>T</kbd></div>
+        <div><span>Zen reading</span><kbd>Z</kbd></div>
+        <div><span>Back</span><kbd>esc</kbd></div>
+      </div>
+      <div><h4>Jump · press G, then</h4>
+        <div><span>Home</span><kbd>H</kbd></div>
+        <div><span>Writing</span><kbd>W</kbd></div>
+        <div><span>Series</span><kbd>S</kbd></div>
+        <div><span>Wiki</span><kbd>K</kbd></div>
+        <div><span>Graph · Discover</span><span><kbd>G</kbd> <kbd>D</kbd></span></div>
+        <div><span>Library · Analytics · Editor</span><span><kbd>L</kbd> <kbd>A</kbd> <kbd>E</kbd></span></div>
+      </div>
+      <div><h4>Reading a post</h4>
+        <div><span>Next / previous section</span><span><kbd>J</kbd> <kbd>K</kbd></span></div>
+        <div><span>Contents / side panel</span><span><kbd>⌘</kbd> <kbd>B</kbd> · <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>B</kbd></span></div>
+        <div><span>Highlight selection</span><kbd>H</kbd></div>
+        <div><span>Like</span><kbd>L</kbd></div>
+        <div><span>Copy link to section</span><kbd>C</kbd></div>
+        <div><span>Step a diagram</span><span><kbd>←</kbd> <kbd>→</kbd> <kbd>space</kbd></span></div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Post reader</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}</style>
+</helmet>
+<div class="{{rootCls}}" style="--c: var(--acc)">
+<dc-import name="Header" area="writing" here="Writing a lock-free queue from scratch" progress="38" signedin="{{yes}}" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<main class="page">
+<div class="wrap lg" style="{{gridStyle}}">
+
+  <!-- left rail: genuine.dev's TOC column, now with read state -->
+  <aside style="position: sticky; top: 124px; display: grid; gap: 18px; font-size: 13px; min-width: 0; transition: opacity .35s var(--ease), transform .45s var(--ease), filter .3s; {{lRail}}" class="stag">
+    <div class="rdbar" style="--c: var(--acc)"><div class="t"><span>On this page</span><b>38% · 11 min left</b></div><i><u style="width: 38%"></u></i></div>
+    <nav class="toc" aria-label="On this page" style="--c: var(--acc)">
+      <a class="read" href="#">Why a queue, and why lock-free</a>
+      <a class="read" href="#">The Michael–Scott queue</a>
+      <a class="on" href="#">Enqueue, one CAS at a time</a>
+      <a class="l3" href="#">Helping a lagging tail</a>
+      <a href="#">The ABA problem</a>
+      <a class="l3" href="#">Tagged pointers</a>
+      <a href="#">Choosing a reclamation scheme</a>
+      <a href="#">What's next</a>
+    </nav>
+    <div style="height: 1px; background: var(--line2)"></div>
+    <div class="ly-kv" style="font-size: 12.5px">
+      <div><span>Published</span><b>Oct 29, 2026</b></div>
+      <div><span>Updated</span><b>Oct 31 · <a href="#" style="color: var(--acc)">diff</a></b></div>
+      <div><span>Read</span><b>18 min · 3,912 words</b></div>
+      <div><span>Topic</span><b style="color: var(--acc)">Rust</b></div>
+    </div>
+    <div class="chips" style="gap: 6px">
+      <a class="chip sm" href="Topic.dc.html">#atomics</a><a class="chip sm" href="Topic.dc.html">#lock-free</a><a class="chip sm" href="Topic.dc.html">#unsafe</a><a class="chip sm" href="Topic.dc.html">#memory-model</a>
+    </div>
+  </aside>
+
+  <!-- the article -->
+  <article style="min-width: 0">
+    <div class="ly-crumb" style="--c: var(--vio)"><a href="Series.dc.html">Lock-free data structures in Rust</a><i>/</i><span>Part 1 of 3</span></div>
+    <h1 class="h-hero">Writing a lock-free queue from scratch</h1>
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px; font: 500 12px var(--mono); color: var(--dim)">
+      <span class="tp" style="--c: var(--acc)">Rust</span><span>Oct 29, 2026</span><span>18 min read</span><span>♥ {{likes}}</span>
+      <span class="lay" style="margin-left: auto; border: 1px solid var(--line2); border-radius: 10px; padding: 2px"><button type="button" class="{{lBtn}}" onClick="{{toggleL}}" aria-label="Toggle contents" title="Toggle contents ⌘B"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button><button type="button" class="{{rBtn}}" onClick="{{toggleR}}" aria-label="Toggle side panel" title="Toggle side panel ⌥⌘B"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button></span>
+      <span class="seg mono" role="group" aria-label="Reading width"><button type="button">Narrow</button><button type="button" class="on">Standard</button><button type="button">Wide</button></span>
+    </div>
+
+    <div class="px" style="margin-top: 26px; --c: var(--acc)">
+      <p class="px-lede">A queue is the first data structure most people try to make lock-free, and the first one that teaches them how wrong "it passed the tests" can be. We will build a Michael–Scott queue in Rust, break it on purpose, and fix it.</p>
+
+      <h2>Why a queue, and why lock-free<span class="anc">#</span></h2>
+      <p>A <code>Mutex&lt;VecDeque&lt;T&gt;&gt;</code> is fine until a thread holding the lock gets descheduled. Then every producer and consumer waits on a thread that is not running. Lock-free means <strong>some thread always makes progress</strong>, even if others stall mid-operation.<sup class="fn"><a href="#">1</a></sup></p>
+
+      <div class="callout">
+        <div class="ctitle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z"></path><path d="M8 6.5v3M8 11.5v.01"></path></svg>Before you start</div>
+        <p>Everything here uses <code>unsafe</code>. Run it under <a href="#">Miri</a> and <a href="#">loom</a> before trusting it; the bugs we hunt below do not show up in ordinary tests.</p>
+      </div>
+
+      <h2>The Michael–Scott queue<span class="anc">#</span></h2>
+      <p>The trick is a <a class="wl" href="Wiki.dc.html">dummy node</a>: head always points at a node whose value has already been taken, so an empty queue still has one node and head and tail never race over null.</p>
+
+      <figure class="cb">
+        <div class="cb-h"><span class="fn">src/queue.rs</span><span class="lang">rust</span><span class="sp"></span><span class="cap">lines 3–6 are the invariant</span><button class="{{copyCls}}" type="button" onClick="{{copy}}">{{copyLabel}}</button></div>
+        <pre><span class="ln"><span class="g">1</span><span class="k-kw">use</span> std::sync::atomic::{<span class="k-ty">AtomicPtr</span>, <span class="k-ty">Ordering</span>::*};</span><span class="ln"><span class="g">2</span> </span><span class="ln hl"><span class="g">3</span><span class="k-kw">struct</span> <span class="k-ty">Node</span>&lt;<span class="k-ty">T</span>&gt; {</span><span class="ln hl"><span class="g">4</span>    value: <span class="k-ty">Option</span>&lt;<span class="k-ty">T</span>&gt;,</span><span class="ln hl"><span class="g">5</span>    next: <span class="k-ty">AtomicPtr</span>&lt;<span class="k-ty">Node</span>&lt;<span class="k-ty">T</span>&gt;&gt;,</span><span class="ln hl"><span class="g">6</span>}</span><span class="ln"><span class="g">7</span> </span><span class="ln"><span class="g">8</span><span class="k-kw">pub struct</span> <span class="k-ty">Queue</span>&lt;<span class="k-ty">T</span>&gt; {</span><span class="ln"><span class="g">9</span>    head: <span class="k-ty">AtomicPtr</span>&lt;<span class="k-ty">Node</span>&lt;<span class="k-ty">T</span>&gt;&gt;, <span class="k-com">// always the dummy</span></span><span class="ln"><span class="g">10</span>    tail: <span class="k-ty">AtomicPtr</span>&lt;<span class="k-ty">Node</span>&lt;<span class="k-ty">T</span>&gt;&gt;, <span class="k-com">// may lag by one node</span></span><span class="ln"><span class="g">11</span>}</span></pre>
+      </figure>
+
+      <div class="aside">
+        <div class="avatar">gb</div>
+        <div><div class="who">gb · from the first draft</div><div class="say"><p>I spent an evening convinced tail could never lag. It lags all the time: a thread can link a node and get descheduled before it moves tail. The fix is that every other thread is allowed to finish the job for it.</p></div></div>
+      </div>
+
+      <h2>Enqueue, one CAS at a time<span class="anc">#</span></h2>
+      <p>Enqueue never takes a lock: load -> check -> CAS -> retry. Step through it, or press play.</p>
+    </div>
+
+    <!-- the merged player: genuine.dev's diagram-sequence directive with anneal's demo controls -->
+    <figure class="pl" style="--c: var(--vio)" tabindex="0" aria-label="Enqueue walkthrough, step {{stepN}} of 5">
+      <div class="pl-h"><b>Enqueue C onto [A, B]</b><span class="lab">diagram · 5 steps</span></div>
+      <div class="pl-body">
+        <div class="pl-stage">
+          <svg viewBox="0 0 420 210" role="img" aria-label="{{f.say}}">
+            <defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 8 4 0 8z" fill="currentColor" style="color: var(--dim)"></path></marker></defs>
+            <text class="s" x="30" y="44">head</text>
+            <path class="e" d="M48 52 V74" marker-end="url(#ah)"></path>
+            <rect class="n" x="20" y="80" width="76" height="52" rx="10"></rect><text class="t" x="58" y="104" text-anchor="middle">dummy</text><text class="s" x="58" y="120" text-anchor="middle">taken</text>
+            <path class="e" d="M96 106 H128" marker-end="url(#ah)"></path>
+            <rect class="n" x="134" y="80" width="76" height="52" rx="10"></rect><text class="t" x="172" y="104" text-anchor="middle">A</text><text class="s" x="172" y="120" text-anchor="middle">next →</text>
+            <path class="e" d="M210 106 H242" marker-end="url(#ah)"></path>
+            <rect class="{{f.nB}}" x="248" y="80" width="76" height="52" rx="10"></rect><text class="t" x="286" y="104" text-anchor="middle">B</text><text class="s" x="286" y="120" text-anchor="middle">{{f.bNext}}</text>
+            <path class="{{f.eBC}}" d="M324 106 H344"></path>
+            <rect class="{{f.nC}}" x="348" y="80" width="64" height="52" rx="10" style="{{f.cStyle}}"></rect><text class="t" x="380" y="104" text-anchor="middle" style="{{f.cStyle}}">C</text><text class="s" x="380" y="120" text-anchor="middle" style="{{f.cStyle}}">null</text>
+            <path class="e on" d="{{f.tailPath}}" marker-end="url(#ah)"></path>
+            <text class="s" x="{{f.tailX}}" y="182" text-anchor="middle" style="fill: var(--vio); font-weight: 700">tail</text>
+          </svg>
+        </div>
+        <div class="pl-code" aria-label="The code, with the lines that run lit">
+          <sc-for list="{{lines}}" as="l" hint-placeholder-count="9"><div class="{{l.cls}}"><i>{{l.n}}</i><span>{{l.t}}</span></div></sc-for>
+        </div>
+      </div>
+      <div class="pl-say"><b>{{stepLabel}}</b><span>{{f.say}}</span></div>
+      <div class="pl-ctl">
+        <button type="button" onClick="{{back}}" disabled="{{atStart}}"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"></path></svg>Back</button>
+        <button type="button" onClick="{{next}}" disabled="{{atEnd}}">Next<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"></path></svg></button>
+        <button type="button" class="{{playCls}}" onClick="{{toggle}}">{{playLabel}}</button>
+        <button type="button" onClick="{{restart}}">Restart</button>
+        <span class="spd">1×</span>
+        <span class="n">step {{stepN}} of 5</span>
+      </div>
+      <div class="pl-ticks" role="group" aria-label="Steps">
+        <sc-for list="{{ticks}}" as="t" hint-placeholder-count="5"><button type="button" class="{{t.cls}}" aria-label="Step {{t.n}}" onClick="{{t.go}}"></button></sc-for>
+        <span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span>
+      </div>
+    </figure>
+
+    <div class="px" style="--c: var(--acc)">
+      <h3>Helping a lagging tail</h3>
+      <p>If <code>tail.next</code> is not null, someone linked a node and has not moved tail yet. We <em>help</em>: CAS tail forward and retry. No thread waits for another; that is the whole lock-free guarantee in one branch.</p>
+
+      <h2>The ABA problem<span class="anc">#</span></h2>
+      <p>Thread 1 reads head = A and is preempted. Thread 2 pops A, pops B, frees both, then pushes a new node the allocator happens to place at A's old address. Thread 1 wakes, sees head is still "A", and its CAS succeeds against a node that is not the one it read.</p>
+
+      <div class="callout info">
+        <div class="ctitle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 7.5v3.5M8 5v.01"></path></svg>In one sentence</div>
+        <p>CAS compares addresses, not identities; anything that can recycle an address can fool it.</p>
+      </div>
+
+      <h3>Tagged pointers</h3>
+      <p>Pack a counter into the unused high bits of the pointer and bump it on every swap. Two values are equal only if both the address and the tag match.</p>
+
+      <div class="tbl-x">
+        <table>
+          <thead><tr><th>Scheme</th><th>Stops ABA</th><th>Frees memory</th><th>Cost on the hot path</th></tr></thead>
+          <tbody>
+            <tr><td>Tagged pointers</td><td class="y">yes</td><td class="n">no</td><td>one wider CAS</td></tr>
+            <tr><td>Hazard pointers</td><td class="y">yes</td><td class="y">yes</td><td>a fence per protected load</td></tr>
+            <tr><td>Epochs (crossbeam)</td><td class="y">yes</td><td class="p">delayed</td><td>pin / unpin per operation</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="qt"><p>Lock-free code is not hard to write. It is hard to write and know you are done.</p><cite>— notes from the loom run that found bug #2</cite></div>
+
+      <details class="tgl" open>
+        <summary><span class="chev dn"></span>Why not just use a Mutex?<span class="m">2 min</span></summary>
+        <div style="padding: 0 18px 16px 40px; font-size: 15px; line-height: 1.7; color: var(--mut)">Often you should. Measure first: under low contention a mutex is faster and far easier to prove correct. Lock-free wins when tail latency matters more than throughput, or when a thread can be preempted while holding a lock.</div>
+      </details>
+
+      <div class="callout tip">
+        <div class="ctitle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M6 13.5h4M8 2a4 4 0 0 0-2.5 7.1V11h5V9.1A4 4 0 0 0 8 2z"></path></svg>Try it</div>
+        <p>Clone the repo and run <code>cargo +nightly miri test</code>. Then delete line 8 of enqueue and watch loom find the lost node in a few hundred interleavings.</p>
+      </div>
+
+      <h2>What's next<span class="anc">#</span></h2>
+      <p>The queue works, and leaks every node it pops. <a href="Post.dc.html">Part 2</a> frees them safely with hazard pointers and epochs, and measures what each costs.</p>
+
+      <div class="fns" style="position: relative">
+        <span class="lab">Notes</span>
+        <ol><li>Wait-free is stronger: <em>every</em> thread finishes in a bounded number of steps. The MS queue is lock-free, not wait-free. <a href="#" style="color: var(--acc)">↩</a></li></ol>
+      </div>
+    </div>
+
+    <!-- end of post: like, share, series nav, GitHub-backed comments -->
+    <div class="endbar" style="margin-top: 44px">
+      <button class="{{likeCls}}" type="button" onClick="{{like}}" aria-pressed="{{liked}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"></path></svg>{{likeLabel}}<em>· {{likes}}</em></button>
+      <span style="flex: 1"></span>
+      <button class="btn sm" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"></path></svg>Copy link</button>
+      <button class="btn sm" type="button">Share</button>
+      <a class="btn sm" href="#">Suggest an edit</a>
+    </div>
+
+    <nav class="pn" style="margin-top: 14px" aria-label="Series">
+      <a href="Series.dc.html"><small>↑ Series overview</small><b>Lock-free data structures in Rust</b></a>
+      <a href="Post.dc.html"><small>Part 2 →</small><b>Reclaiming memory: hazard pointers vs epochs</b></a>
+    </nav>
+
+    <section style="margin-top: 48px">
+      <div class="sech"><span class="t">23 comments</span><span class="rule"></span><span class="c">from GitHub Discussions · synced 2 min ago</span></div>
+      <div class="panel" style="padding: 6px 22px">
+        <div class="cm"><span class="avi" style="--c: var(--fnc)">MR</span><div><div class="cm-h"><b>mrkline</b><time>Oct 30</time></div><p class="cm-b">The lagging-tail help step is the part every tutorial skips. Worth saying that <code style="font: 500 12px var(--code)">compare_exchange_weak</code> is fine inside the loop.</p><div class="cm-a"><a href="#">reply on GitHub</a><a href="#">link</a><span>▲ 12</span></div>
+          <div class="cm-r"><div class="cm"><span class="avi" style="--c: var(--acc)">gb</span><div><div class="cm-h"><b>genuinebnt</b><span class="au">AUTHOR</span><time>Oct 30</time></div><p class="cm-b">Good call. Added a note under step 4, and the diff is linked in the sidebar.</p><div class="cm-a"><a href="#">reply on GitHub</a><a href="#">link</a></div></div></div></div>
+        </div></div>
+        <div class="cm"><span class="avi" style="--c: var(--vio)">AK</span><div><div class="cm-h"><b>akhilv</b><time>Oct 29</time></div><p class="cm-b">Would love the same walkthrough for the dequeue side, especially the head/tail crossing case.</p><div class="cm-a"><a href="#">reply on GitHub</a><a href="#">link</a><span>▲ 4</span></div></div></div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 12px; margin-top: 14px; flex-wrap: wrap">
+        <a class="btn fg sm" href="#"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5a6.5 6.5 0 0 0-2 12.7c.3 0 .4-.2.4-.4v-1.3c-1.8.4-2.2-.8-2.2-.8-.3-.8-.7-1-.7-1-.6-.4 0-.4 0-.4.7 0 1 .7 1 .7.6 1 1.6.7 2 .5 0-.4.2-.7.4-.8-1.4-.2-3-.7-3-3.2 0-.7.3-1.3.7-1.7-.1-.2-.3-.9 0-1.8 0 0 .6-.2 1.8.7a6 6 0 0 1 3.2 0c1.2-.9 1.8-.7 1.8-.7.3.9.1 1.6 0 1.8.4.4.7 1 .7 1.7 0 2.5-1.5 3-3 3.2.2.2.4.6.4 1.2v1.8c0 .2.1.4.4.4A6.5 6.5 0 0 0 8 1.5z"></path></svg>Comment on GitHub</a>
+        <a class="btn ghost sm" href="#" style="margin-left: auto">Show all 23</a>
+      </div>
+    </section>
+  </article>
+
+  <!-- right rail: series, reading prefs, links in, related -->
+  <aside style="position: sticky; top: 124px; display: grid; gap: 12px; min-width: 0; transition: opacity .35s var(--ease), transform .45s var(--ease), filter .3s; {{rRail}}" class="stag">
+    <section class="ly-pn" style="--c: var(--vio)">
+      <h5 class="ly-pnh"><span>Series · 1 of 3</span><a href="Series.dc.html" style="color: var(--vio)">overview</a></h5>
+      <ol class="ly-path" style="--c: var(--vio)">
+        <li><a class="ly-ps cur" href="#"><i></i><div><b>A lock-free queue</b><span>18 min · reading</span></div></a></li>
+        <li><a class="ly-ps" href="#"><i></i><div><b>Reclaiming memory</b><span>16 min</span></div></a></li>
+        <li><a class="ly-ps" href="#"><i></i><div><b>Memory ordering in practice</b><span>14 min</span></div></a></li>
+        <li><span class="ly-ps" style="opacity: .55"><i></i><div><b>A Treiber stack</b><span>planned</span></div><em style="color: var(--dim)">soon</em></span></li>
+      </ol>
+      <div class="segs" style="grid-template-columns: repeat(3,1fr); margin-top: 0"><span class="c" style="background: var(--vio)"></span><span></span><span></span></div>
+    </section>
+    <section class="ly-pn">
+      <h5 class="ly-pnh"><span>Linked here · 3</span></h5>
+      <ul class="gr-nb">
+        <li><a href="Wiki.dc.html"><i style="background: var(--grn)"></i><span>Atomics cheat sheet</span><em>wiki</em></a></li>
+        <li><a href="Post.dc.html"><i style="background: var(--acc)"></i><span>Memory ordering in practice</span><em>post</em></a></li>
+        <li><a href="Post.dc.html"><i style="background: var(--acc)"></i><span>Tokio's scheduler</span><em>post</em></a></li>
+      </ul>
+    </section>
+    <section class="ly-pn">
+      <h5 class="ly-pnh"><span>Related</span><a href="Discover.dc.html">more like this →</a></h5>
+      <div class="ly-cards">
+        <a class="ly-it" href="Post.dc.html" style="--c: var(--acc); --w: 0%"><div class="ly-itt"><h5>Pin and self-referential structs</h5><span>13m</span></div><div class="ly-itm"><span class="ly-pat" style="--c: var(--acc)">#unsafe</span><span class="ly-pat" style="--c: var(--acc)">#memory-model</span></div></a>
+        <a class="ly-it" href="Post.dc.html" style="--c: var(--fnc)"><div class="ly-itt"><h5>BPF kprobes for latency tracing</h5><span>9m</span></div><div class="ly-itm"><span class="ly-pat" style="--c: var(--fnc)">#latency</span></div></a>
+      </div>
+    </section>
+  </aside>
+</div>
+</main>
+<!-- reading pill: genuine.dev's dial, kept -->
+<div class="rdl fixed" style="{{dialStyle}}">
+  <sc-if value="{{dialOpen}}" hint-placeholder-val="{{ true }}">
+    <div class="rdl-bar">
+      <button class="rdl-b" type="button" aria-label="Contents"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 4h10M3 8h7M3 12h9"></path></svg><span class="tl">Contents</span></button>
+      <button class="rdl-b" type="button" aria-label="Copy link"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"></path></svg><span class="tl">Copy link</span></button>
+      <button class="rdl-b" type="button" aria-label="Print"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6V2.5h7V6M4.5 11.5h-2v-5h11v5h-2M4.5 9.5h7v4h-7z"></path></svg><span class="tl">Print</span></button>
+      <a class="rdl-b" href="Zen.dc.html" aria-label="Zen mode"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"></circle><path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0"></path></svg><span class="tl">Zen · Z</span></a>
+      <span class="rdl-sep"></span>
+      <button class="{{aaCls}}" type="button" onClick="{{toggleAa}}" aria-label="Reading settings">Aa<span class="tl">Reading settings</span></button>
+    </div>
+  </sc-if>
+  <sc-if value="{{aaOpen}}" hint-placeholder-val="{{ false }}">
+    <div class="rdl-panel">
+      <div class="lab">Reading</div>
+      <div class="rdl-row"><span class="lab">Size</span><span class="rng" style="--v: 50%"><i></i><u></u><b></b></span></div>
+      <div class="rdl-row"><span class="lab">Width</span><span class="seg"><button type="button">Narrow</button><button type="button" class="on">Std</button><button type="button">Wide</button></span></div>
+      <div class="rdl-row"><span class="lab">Font</span><span class="seg"><button type="button" class="on">Sans</button><button type="button" style="font-family: Georgia, serif">Serif</button><button type="button" style="font-family: var(--mono)">Mono</button></span></div>
+      <div class="rdl-row"><span class="lab">Lines</span><span class="seg"><button type="button">Tight</button><button type="button" class="on">Normal</button><button type="button">Airy</button></span></div>
+      <div class="rdl-row"><span class="lab">Notes</span><span class="seg"><button type="button" class="on">Side</button><button type="button">Hover</button><button type="button">End</button></span></div>
+      <span class="sw on"><span class="tr0"></span>Ligatures <span class="cap" style="margin-left: auto">-> →</span></span>
+    </div>
+  </sc-if>
+  <button class="{{fabCls}}" type="button" onClick="{{toggleDial}}" aria-label="Reading tools" aria-expanded="{{dialOpen}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h6"></path></svg></button>
+</div>
+<dc-import name="Footer" theme="{{theme}}" hint-size="100%,480px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":4300}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { step: 0, playing: false, liked: false, copied: false, dial: true, aa: false, l: true, r: true }; this.timer = null; }
+  componentWillUnmount() { if (this.timer) clearInterval(this.timer); }
+  setStep(s) { this.setState({ step: Math.max(0, Math.min(4, s)) }); }
+  stop() { if (this.timer) { clearInterval(this.timer); this.timer = null; } this.setState({ playing: false }); }
+  play() {
+    if (this.state.step >= 4) this.setState({ step: 0 });
+    this.setState({ playing: true });
+    this.timer = setInterval(() => {
+      if (this.state.step >= 4) return this.stop();
+      this.setState({ step: this.state.step + 1 });
+    }, 1600);
+  }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const s = this.state.step;
+    const FR = [
+      { say: 'Start: head points at the dummy, then A, then B. Tail points at B.', lines: [1], nB: 'n', nC: 'n', eBC: 'e', c: 0.25, tailX: 286, bNext: 'null' },
+      { say: 'Allocate C with next = null. Nothing shared has changed yet.', lines: [2, 3], nB: 'n', nC: 'n on', eBC: 'e', c: 1, tailX: 286, bNext: 'null' },
+      { say: 'Load tail (B), then B.next. It is null, so B really is the last node.', lines: [4, 5, 6], nB: 'n on', nC: 'n on', eBC: 'e', c: 1, tailX: 286, bNext: 'null' },
+      { say: 'CAS B.next from null to C. It succeeds: C is now in the queue, even though tail still says B.', lines: [7], nB: 'n', nC: 'n ok', eBC: 'e on', c: 1, tailX: 286, bNext: 'next →' },
+      { say: 'Swing tail to C. If this CAS fails, another thread already helped, and that is fine.', lines: [8, 9], nB: 'n', nC: 'n ok', eBC: 'e', c: 1, tailX: 380, bNext: 'next →' }
+    ];
+    const f0 = FR[s];
+    const f = { ...f0, cStyle: 'opacity:' + f0.c, tailPath: 'M' + f0.tailX + ' 166 V140' };
+    const CODE = ['pub fn enqueue(&self, v: T) {', '    let node = Box::into_raw(Node::boxed(v));', '    loop {', '        let tail = self.tail.load(Acquire);', '        let next = unsafe { (*tail).next.load(Acquire) };', '        if !next.is_null() { self.help(tail, next); continue; }', '        if cas(&(*tail).next, null, node).is_ok() {', '            let _ = cas(&self.tail, tail, node);', '            return;'];
+    const lines = CODE.map((t, i) => ({ t, n: i + 1, cls: f0.lines.includes(i + 1) ? 'ln on' : 'ln' }));
+    const ticks = [0, 1, 2, 3, 4].map((n) => ({ n: n + 1, cls: n < s ? 'past' : n === s ? 'now' : '', go: () => { this.stop(); this.setStep(n); } }));
+    const liked = this.state.liked;
+    return {
+      rootCls: 'fx t-' + theme, theme, f, lines, ticks, yes: true,
+      stepN: s + 1, stepLabel: 'STEP ' + (s + 1),
+      atStart: s === 0, atEnd: s === 4,
+      back: () => { this.stop(); this.setStep(s - 1); },
+      next: () => { this.stop(); this.setStep(s + 1); },
+      restart: () => { this.stop(); this.setStep(0); },
+      toggle: () => (this.state.playing ? this.stop() : this.play()),
+      playCls: this.state.playing ? 'on' : '', playLabel: this.state.playing ? 'Pause' : 'Play',
+      liked, likes: liked ? 143 : 142, likeCls: liked ? 'like on' : 'like', likeLabel: liked ? 'Liked' : 'Like',
+      like: () => this.setState({ liked: !liked }),
+      gridStyle: 'display:grid;grid-template-columns:' + (this.state.l ? '236px' : '0px') + ' minmax(0,1fr) ' + (this.state.r ? '268px' : '0px') + ';column-gap:' + (this.state.l || this.state.r ? '44px' : '0px') + ';align-items:start;padding-top:28px;transition:grid-template-columns .5s var(--ease),column-gap .5s var(--ease)',
+      lRail: this.state.l ? '' : 'opacity:0;transform:translateX(-24px);filter:blur(3px);pointer-events:none;overflow:hidden',
+      rRail: this.state.r ? '' : 'opacity:0;transform:translateX(24px);filter:blur(3px);pointer-events:none;overflow:hidden',
+      lBtn: this.state.l ? 'on' : '', rBtn: this.state.r ? 'on' : '',
+      // with the right rail open the pill sits at the article's edge instead of covering the rail
+      dialStyle: this.state.r ? 'right: calc(max(24px, (100vw - 1360px) / 2 + 24px) + 268px + 44px + 8px); transition: right .5s var(--ease)' : 'right: 24px; transition: right .5s var(--ease)',
+      toggleL: () => this.setState({ l: !this.state.l }), toggleR: () => this.setState({ r: !this.state.r }),
+      dialOpen: this.state.dial, aaOpen: this.state.dial && this.state.aa,
+      fabCls: this.state.dial ? 'rdl-fab open' : 'rdl-fab', aaCls: this.state.aa ? 'rdl-b on' : 'rdl-b',
+      toggleDial: () => this.setState({ dial: !this.state.dial }), toggleAa: () => this.setState({ aa: !this.state.aa }),
+      copyCls: this.state.copied ? 'cb-cp ok' : 'cb-cp', copyLabel: this.state.copied ? '✓ Copied' : 'Copy',
+      copy: () => { this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1600); }
+    };
+  }
+}
+</script>
+</body>
+</html>

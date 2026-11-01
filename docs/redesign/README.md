@@ -1,0 +1,72 @@
+# Redesign mockup — genuine.dev × anneal (2026-11-01)
+
+**Status:** design proposal, not built. Nothing under `frontend/` uses these files yet.
+
+## View it
+
+- **In a browser:** open [`index.html`](index.html) (it forwards to `Index.dc.html`, a page linking
+  every board). Works straight from disk, no server needed; the clickable boards respond to clicks
+  and typing.
+- **On the canvas:** <https://claude.ai/artifact/FXiNLTT2rp9FDwZFuPBgSB> (private; share it from its
+  Share menu). Same files, laid out side by side.
+
+**Keys in the browser build:** ⌘K or `/` search · `?` shortcuts · `T` light/dark · `Z` zen · `G` then a letter to jump · Esc back. The header's sun/moon switches every board between dark and light; the half-circle opens a picker for the theme family and accent. Both apply site-wide and are remembered.
+
+How the browser build works: each board is a `.dc.html` file (a template plus a small
+`class Component`). [`support.js`](support.js) is a standalone runtime for the subset the boards use
+(`{{holes}}`, `<sc-for>`, `<sc-if>`, `<dc-import>`, events, `setState`). [`dc-files.js`](dc-files.js)
+bundles every board so imports work from `file://`. **After editing any `.dc.html`, run
+`python3 docs/redesign/bundle.py`.** Every change made on the canvas is copied here too.
+
+**Building it:** [`IMPLEMENTATION.md`](IMPLEMENTATION.md) maps every board to routes, existing components and
+backend work, with a phased build order.
+
+## Boards
+
+| Group | Boards |
+|---|---|
+| Start | `Index` — every page, one place |
+| Read | `Main` (home) · `Writing` · `Post` · `Series` · `Topic` · `Wiki` · `WikiIndex` · `Projects` |
+| Explore and comfort | `Graph` · `Discover` · `Zen` · `Search` (⌘K) · `Themes` · `Mobile` · `Mobile2` · `Extras` · `ReaderPlus` (highlights, what changed, series completion, feeds) |
+| Admin | `Login` · `Library` · `Calendar` · `Editor` · `EditorParts` · `Analytics` (Readers + anneal's Server view) · `Notifications` · `Settings` (AI) · `SettingsMore` · `AuthorTools` · `Email` |
+| System | `Kit` · `States` · `Empty` (first run) · `Errors` (401 403 404 410 429 500 503, offline) · `Shortcuts` · `Header` · `Footer` |
+
+`folio.css` is the one stylesheet every board uses: anneal's tokens, header, page frame, cards,
+tables, graph and workspace styles, plus genuine.dev's callout, aside, rail, reading pill and theme
+families, all on the same tokens. **Start the implementation here.** `canvas.json` is the canvas index.
+
+## Decisions the mockup makes
+
+- **One design system.** Anneal's tokens, type scale (Inter, JetBrains Mono, Fira Code), radii and
+  motion everywhere. Genuine.dev's callout, aside, left rail (`/discover`'s picker), reading pill and
+  theme families are kept and redrawn in those tokens, not mixed in as a second style.
+- **No "blog" in the UI.** The logo is the four-dot mark alone. Displayed paths use `/writing/` in
+  place of `/blog/`; building this means renaming the route, with a redirect from the old path.
+- **Merged and split pages.** Archive becomes the timeline view on All writing. Tags become filters on
+  topic pages. Series index and detail share one page. Admin posts, series, wiki and pages become one
+  Library. Comments come from GitHub Discussions (per `BLOG-PAGES-PLAN.md`). Discover stays its own
+  screen because it answers by meaning, which the link graph can't. About, Now and Uses are dropped.
+- **Admin from the public site:** when signed in, the header shows an edit pencil and the `gb` avatar
+  (opens Library, Analytics, Settings); the admin header's "View site" goes back.
+- **The block editor** follows `DOCUMENT-GRAMMAR.md` (every directive is a block with its own
+  controls). It keeps every current editor feature: tab strip, layout toggles, formatting bar, the 24
+  insert templates, media library, checks, history, publish dialog, AI suggest. Markdown stays as a
+  view plus import and export.
+- **Layout:** VS Code-style toggles collapse the left and right panels with an animated slide. The
+  graph canvas always takes the full width; its panels float over it.
+- **Ligatures in the reading font:** Inter has its own contextual alternates (`->` becomes an arrow,
+  `2x3` becomes 2×3). `styles/_tokens.scss` says it has none, so they were never enabled for prose.
+  `folio.css` turns on `liga`/`calt`/`dlig` for prose without changing the font.
+
+## Open questions before building
+
+1. **Read-through depth** (Analytics) needs a scroll-depth beacon in the backend.
+2. **Public AI features** ("Ask" in ⌘K, passages in Discover) cost money per reader query; Settings
+   has a switch for each and a monthly cap.
+3. **"Others asked"** on Discover shows aggregated reader searches. Keep it public, or limit it to the
+   admin?
+4. **`/blog` → `/writing`** route rename (see above).
+5. **New features** on the `Extras` board (runnable code, hover previews, glossary, TIL notes,
+   newsletter archive, series download): pick which to build.
+
+Numbers in the boards are sample data; post titles come from the dev seed.

@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Graph</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.gfull{position:relative;height:calc(100vh - 103px);min-height:860px}
+.gside{position:absolute;top:12px;bottom:12px;z-index:6;width:290px;display:flex;flex-direction:column;gap:12px;padding:12px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;border:1px solid var(--line2);border-radius:18px;background:color-mix(in oklab,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:0 30px 60px -36px var(--shadow);transition:transform .5s var(--ease),opacity .35s var(--ease),filter .35s}
+.gside::-webkit-scrollbar{display:none}
+.gside.l{left:12px}.gside.r{right:12px;width:320px}
+.gside.l.gone{transform:translateX(calc(-100% - 24px));opacity:0;filter:blur(4px);pointer-events:none}
+.gside.r.gone{transform:translateX(calc(100% + 24px));opacity:0;filter:blur(4px);pointer-events:none}
+.gside .ly-pn{background:color-mix(in oklab,var(--panel) 85%,transparent)}
+.gfloat{transition:left .5s var(--ease),right .5s var(--ease)}
+.gtop{position:absolute;top:12px;left:50%;translate:-50% 0;z-index:7;display:flex;align-items:center;gap:6px}
+.gtop .hd-srch{width:340px;max-width:none;background:color-mix(in oklab,var(--bg) 88%,transparent)}
+.gtop .lay{border:1px solid var(--line2);border-radius:12px;padding:3px;background:color-mix(in oklab,var(--bg) 88%,transparent);margin:0}
+.gcanvas{position:absolute;inset:0;overflow:hidden;background:radial-gradient(circle at 50% 40%,color-mix(in oklab,var(--panel) 85%,transparent),var(--bg))}
+.gcanvas::before{content:"";position:absolute;inset:0;background-image:radial-gradient(color-mix(in oklab,var(--fg) 7%,transparent) 1px,transparent 1.2px);background-size:28px 28px;pointer-events:none}
+.gln{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.gln line{stroke:color-mix(in oklab,var(--mut) 38%,transparent);stroke-width:1.4;vector-effect:non-scaling-stroke;transition:opacity .3s,stroke .3s}
+.gln line.tag{stroke-dasharray:4 4}.gln line.series{stroke:color-mix(in oklab,var(--vio) 65%,transparent)}.gln line.wiki{stroke:color-mix(in oklab,var(--grn) 60%,transparent)}
+.gln line.hi{stroke:var(--fg);stroke-width:2}.gln line.pth{stroke:var(--fnc);stroke-width:3.2;stroke-dasharray:8 6;animation:pl-flow 1s linear infinite}
+.gln line.dim{opacity:.1}
+.gn{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;z-index:2;transition:opacity .3s}
+.gn.dim{opacity:.16}
+.gn .dt{position:relative;display:block;width:var(--s);height:var(--s);border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--bg);transition:transform .25s var(--ease),box-shadow .25s}
+.gn.book .dt{border-radius:4px}.gn.series .dt{border-radius:3px;transform:rotate(45deg)}
+.gn:hover .dt{transform:scale(1.25)}.gn.series:hover .dt{transform:rotate(45deg) scale(1.25)}
+.gn .lb{font:500 11px var(--sans);color:var(--mut);white-space:nowrap;padding:1px 7px;border-radius:6px;background:color-mix(in oklab,var(--bg) 72%,transparent)}
+.gn.big .lb{font-weight:600;color:var(--fg)}
+.gn.sel .dt{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--c)}
+.gn.sel .lb{color:var(--fg);font-weight:700;background:var(--panel);box-shadow:0 0 0 1px var(--line)}
+.gn.pth .dt{box-shadow:0 0 0 3px var(--bg),0 0 0 6px var(--fnc)}
+.gn.start .dt::after{content:"";position:absolute;inset:-7px;border-radius:50%;border:1.5px solid var(--c);animation:k-halo 1.6s var(--ease) infinite}
+.gmini{position:absolute;right:12px;bottom:12px;z-index:3;width:150px;height:110px;border:1px solid var(--line2);border-radius:10px;background:color-mix(in oklab,var(--bg) 88%,transparent);overflow:hidden}
+.gmini i{position:absolute;width:4px;height:4px;border-radius:50%;background:var(--c)}
+.gmini b{position:absolute;left:18%;top:14%;width:52%;height:62%;border:1.5px solid var(--fnc);border-radius:4px;background:color-mix(in oklab,var(--fnc) 8%,transparent)}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<dc-import name="Header" area="explore" tab="Graph" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<div class="gfull">
+  <!-- left: what the graph is doing -->
+  <aside class="{{lCls}}">
+    <div class="gr-modes" role="group" aria-label="Mode">
+      <sc-for list="{{modes}}" as="m" hint-placeholder-count="3"><button type="button" class="{{m.cls}}" onClick="{{m.go}}">{{m.label}}<kbd>{{m.k}}</kbd></button></sc-for>
+    </div>
+    <section class="ly-pn">
+      <sc-if value="{{isStart}}" hint-placeholder-val="{{ true }}">
+        <h4 class="gr-h">Where to start</h4>
+        <ul class="gr-nb">
+          <li><button type="button" onClick="{{pickQueue}}"><i style="background: var(--acc)"></i><span>Writing a lock-free queue</span><em>9 links</em></button></li>
+          <li><button type="button" onClick="{{pickRaft}}"><i style="background: var(--vio)"></i><span>Raft leader election</span><em>7 links</em></button></li>
+          <li><button type="button" onClick="{{pickSsrf}}"><i style="background: var(--bad)"></i><span>SSRF walkthrough</span><em>6 links</em></button></li>
+        </ul>
+      </sc-if>
+      <sc-if value="{{isNb}}" hint-placeholder-val="{{ false }}">
+        <h4 class="gr-h">Neighbours</h4>
+        <div class="fld"><span class="lb">Depth</span><div class="seg mono" style="width: 100%"><button type="button" class="on">1 hop</button><button type="button">2 hops</button><button type="button">3 hops</button></div></div>
+      </sc-if>
+      <sc-if value="{{isPath}}" hint-placeholder-val="{{ false }}">
+        <h4 class="gr-h">Path between two pages</h4>
+        <div class="fld"><span class="lb">From</span><button class="selbtn" type="button" style="width: 100%">Pin and self-referential structs</button></div>
+        <div class="fld"><span class="lb">To</span><button class="selbtn" type="button" style="width: 100%">Reading Postgres EXPLAIN</button></div>
+        <ol class="ly-path" style="--c: var(--fnc); margin-top: 4px">
+          <li><span class="ly-ps done"><i></i><div><b>Pin and self-referential structs</b><span>start</span></div></span></li>
+          <li><span class="ly-ps done"><i></i><div><b>Tokio's scheduler</b><span>[[wikilink]]</span></div></span></li>
+          <li><span class="ly-ps done"><i></i><div><b>A lock-free queue</b><span>shared tag #async</span></div></span></li>
+          <li><span class="ly-ps done"><i></i><div><b>What SKIP LOCKED does</b><span>shared tag #queues</span></div></span></li>
+          <li><span class="ly-ps cur"><i></i><div><b>Reading Postgres EXPLAIN</b><span>[[wikilink]] · 4 hops</span></div></span></li>
+        </ol>
+      </sc-if>
+    </section>
+    <section class="ly-pn">
+      <h5 class="ly-pnh"><span>Similar means</span></h5>
+      <div class="gr-sim"><button type="button" class="on">Links</button><button type="button">Tags</button><button type="button">Meaning</button></div>
+    </section>
+    <section class="ly-pn">
+      <h5 class="ly-pnh"><span>Colour by</span></h5>
+      <div class="seg" style="width: 100%"><button type="button" class="on" style="--c: var(--fnc)">Topic</button><button type="button">Kind</button><button type="button">Read</button></div>
+      <span class="sw on"><span class="tr0"></span>Labels for every node</span>
+      <span class="sw"><span class="tr0"></span>Hide pages I've read</span>
+    </section>
+  </aside>
+
+  <!-- centre: the canvas fills the screen -->
+  <div class="gcanvas">
+    <div class="gr-legend gfloat" style="{{legendStyle}}; top: auto; bottom: 12px">
+      <span class="gr-lh">Topics · click to filter</span>
+      <button class="gr-li" type="button"><span class="gr-sw" style="background: var(--acc)"></span>Rust<em>11</em></button>
+      <button class="gr-li" type="button"><span class="gr-sw" style="background: var(--vio)"></span>Distributed<em>7</em></button>
+      <button class="gr-li" type="button"><span class="gr-sw" style="background: var(--bad)"></span>Security<em>6</em></button>
+      <button class="gr-li" type="button"><span class="gr-sw" style="background: var(--grn)"></span>Databases<em>4</em></button>
+      <button class="gr-li off" type="button"><span class="gr-sw" style="background: var(--fnc)"></span>Systems<em>2</em></button>
+      <span class="gr-lh">Edges</span>
+      <button class="gr-li" type="button"><span class="gr-esw"></span>[[wikilink]]<em>24</em></button>
+      <button class="gr-li" type="button"><span class="gr-esw d"></span>shared tags<em>11</em></button>
+      <button class="gr-li" type="button"><span class="gr-esw s"></span>series order<em>4</em></button>
+      <button class="gr-li" type="button"><span class="gr-esw w"></span>book chapter<em>9</em></button>
+      <span class="gr-lh">Shapes</span>
+      <span class="gr-li"><span class="gr-sw" style="background: var(--mut)"></span>post</span>
+      <span class="gr-li"><span class="gr-sw" style="background: var(--mut); border-radius: 2px; transform: rotate(45deg)"></span>series</span>
+      <span class="gr-li"><span class="gr-sw" style="background: var(--mut); border-radius: 2px"></span>wiki book</span>
+    </div>
+    <div class="gtop">
+      <div class="lay"><button type="button" class="{{lBtn}}" onClick="{{toggleL}}" aria-label="Toggle left panel" title="Toggle left panel ⌘B"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button></div>
+      <div class="hd-srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Find a page on the graph…</span><kbd>/</kbd></div>
+      <div class="lay"><button type="button" class="{{rBtn}}" onClick="{{toggleR}}" aria-label="Toggle right panel" title="Toggle right panel ⌥⌘B"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button><button type="button" class="{{zBtn}}" onClick="{{toggleZ}}" aria-label="Canvas only" title="Canvas only"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"></path></svg></button></div>
+    </div>
+
+    <sc-for list="{{edges}}" as="e" hint-placeholder-count="20">
+      <svg class="gln" viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true"><line class="{{e.cls}}" x1="{{e.x1}}" y1="{{e.y1}}" x2="{{e.x2}}" y2="{{e.y2}}"></line></svg>
+    </sc-for>
+    <sc-for list="{{nodes}}" as="n" hint-placeholder-count="20">
+      <button type="button" class="{{n.cls}}" style="{{n.style}}" onClick="{{n.pick}}" aria-label="{{n.label}}"><span class="dt"></span><span class="lb">{{n.label}}</span></button>
+    </sc-for>
+
+    <div class="gr-ctl">
+      <span class="cap" style="padding: 0 8px"><b style="color: var(--fg)">30</b> pages · <b style="color: var(--fg)">48</b> links</span><i></i>
+      <button type="button" aria-label="Zoom out">−</button><button type="button">100%</button><button type="button" aria-label="Zoom in">+</button><i></i>
+      <button type="button">Fit</button><button type="button">Reheat</button><i></i>
+      <button type="button" class="on">Labels</button><button type="button">Clusters</button><i></i>
+      <button type="button" aria-label="Full screen"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"></path></svg></button>
+    </div>
+    <div class="gmini gfloat" aria-hidden="true" style="{{miniStyle}}">
+      <sc-for list="{{mini}}" as="m" hint-placeholder-count="20"><i style="{{m}}"></i></sc-for><b></b>
+    </div>
+  </div>
+
+  <!-- right: the selected node -->
+  <aside class="{{rCls}}">
+    <section class="ly-pn" style="{{selStyle}}">
+      <div style="display: flex; gap: 8px; align-items: center"><span class="tp" style="{{selStyle}}">{{sel.topic}}</span><span class="pill">{{sel.kind}}</span></div>
+      <h4 class="gr-h" style="font-size: 18px">{{sel.label}}</h4>
+      <p>{{sel.dek}}</p>
+      <div class="gr-ird"><div><span>Links in</span><b>{{sel.inN}}</b></div><div><span>Links out</span><b>{{sel.outN}}</b></div><div><span>Read</span><b>{{sel.min}}</b></div></div>
+      <div class="lab">Neighbours by topic</div>
+      <div class="gr-mix"><span style="flex: 5; background: var(--acc)"></span><span style="flex: 2; background: var(--grn)"></span><span style="flex: 1; background: var(--fnc)"></span></div>
+      <div class="gr-acts"><a class="btn go xs" href="Post.dc.html" style="height: 32px">Open</a><button class="btn xs" type="button" style="height: 32px">Path from here</button><a class="btn xs" href="Discover.dc.html" style="height: 32px">Similar by meaning</a></div>
+    </section>
+    <section class="ly-pn">
+      <h5 class="ly-pnh"><span>Connected · {{nbCount}}</span></h5>
+      <ul class="gr-nb">
+        <sc-for list="{{nbs}}" as="b" hint-placeholder-count="5"><li><button type="button" onClick="{{b.pick}}"><i style="{{b.dot}}"></i><span>{{b.label}}</span><em>{{b.why}}</em></button></li></sc-for>
+      </ul>
+    </section>
+    <section class="ly-pn">
+      <h5 class="ly-pnh"><span>What looks off</span></h5>
+      <ul class="gr-nb">
+        <li><a href="Wiki.dc.html"><i style="background: var(--warn)"></i><span>Hazard pointers</span><em>linked, no page</em></a></li>
+        <li><a href="Post.dc.html"><i style="background: var(--dim)"></i><span>Logic bugs in checkout</span><em>1 link</em></a></li>
+      </ul>
+    </section>
+  </aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { mode: 'start', sel: 'queue', l: true, r: true }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const C = { R: 'var(--acc)', D: 'var(--vio)', S: 'var(--bad)', B: 'var(--grn)', Y: 'var(--fnc)' };
+    const TN = { R: 'Rust', D: 'Distributed', S: 'Security', B: 'Databases', Y: 'Systems' };
+    const N = [
+      ['queue', 'Writing a lock-free queue', 'R', 'post', 330, 330, 18, '18m', 'The ABA problem, pointer tagging and CAS, by building it in Rust.'],
+      ['lfser', 'Lock-free series', 'R', 'series', 330, 150, 14],
+      ['reclaim', 'Reclaiming memory', 'R', 'post', 200, 220, 11, '16m'],
+      ['order', 'Memory ordering in practice', 'R', 'post', 470, 220, 11, '14m'],
+      ['tokio', "Tokio's scheduler", 'R', 'post', 190, 420, 12, '11m'],
+      ['pin', 'Pin and self-referential', 'R', 'post', 120, 540, 10, '13m'],
+      ['rbook', 'Rust interview prep', 'R', 'book', 90, 160, 13],
+      ['own', 'Ownership & lifetimes', 'R', 'post', 70, 290, 9, '12m'],
+      ['traits', 'Traits & dispatch', 'R', 'post', 60, 400, 9, '10m'],
+      ['conc', 'Send, Sync, async', 'R', 'post', 300, 520, 10, '15m'],
+      ['raft', 'Raft leader election', 'D', 'post', 720, 280, 16, '14m', "Terms, votes, and why split votes aren't a bug."],
+      ['cap', 'CAP & consistency', 'D', 'post', 790, 150, 10, '9m'],
+      ['dbook', 'Distributed systems primer', 'D', 'book', 900, 110, 13],
+      ['hash', 'Consistent hashing', 'D', 'post', 860, 330, 11, '9m'],
+      ['swim', 'SWIM gossip', 'D', 'post', 640, 420, 10, '10m'],
+      ['part', 'Partitioning & sharding', 'D', 'post', 930, 230, 9, '11m'],
+      ['repl', 'Replication & PACELC', 'D', 'post', 930, 440, 9, '12m'],
+      ['skip', 'What SKIP LOCKED does', 'B', 'post', 480, 600, 13, '7m', "A Postgres-native job queue in 30 lines that doesn't block."],
+      ['explain', 'Reading EXPLAIN', 'B', 'post', 380, 740, 11, '10m'],
+      ['pgbook', 'Postgres notes', 'B', 'book', 250, 860, 12],
+      ['ssrf', 'SSRF walkthrough', 'S', 'post', 750, 700, 15, '12m', 'A forgotten URL preview endpoint and the metadata service behind it.'],
+      ['idor', 'IDOR via predictable IDs', 'S', 'post', 860, 800, 10, '8m'],
+      ['check', 'Logic bugs in checkout', 'S', 'post', 640, 860, 8, '7m'],
+      ['sbook', 'Web pentesting notes', 'S', 'book', 920, 640, 13],
+      ['recon', 'Recon & enumeration', 'S', 'post', 820, 560, 9, '9m'],
+      ['report', 'A report that gets read', 'S', 'post', 960, 900, 8, '6m'],
+      ['bpf', 'BPF kprobes', 'Y', 'post', 560, 480, 10, '9m'],
+      ['tail', 'Tail latency budgets', 'Y', 'post', 600, 160, 9, '8m']
+    ];
+    const E = [
+      ['lfser', 'queue', 'series'], ['lfser', 'reclaim', 'series'], ['lfser', 'order', 'series'], ['queue', 'reclaim', 'link'], ['queue', 'order', 'link'],
+      ['rbook', 'own', 'wiki'], ['rbook', 'traits', 'wiki'], ['rbook', 'conc', 'wiki'], ['own', 'traits', 'link'], ['tokio', 'conc', 'link'], ['pin', 'tokio', 'link'], ['pin', 'conc', 'tag'],
+      ['queue', 'tokio', 'tag'], ['queue', 'skip', 'tag'], ['skip', 'explain', 'link'], ['pgbook', 'explain', 'wiki'], ['pgbook', 'skip', 'wiki'], ['bpf', 'tokio', 'link'], ['bpf', 'explain', 'tag'],
+      ['dbook', 'cap', 'wiki'], ['dbook', 'part', 'wiki'], ['dbook', 'repl', 'wiki'], ['raft', 'cap', 'link'], ['raft', 'swim', 'link'], ['swim', 'hash', 'link'], ['hash', 'part', 'link'], ['repl', 'part', 'tag'], ['raft', 'repl', 'link'], ['tail', 'raft', 'tag'], ['tail', 'order', 'tag'],
+      ['sbook', 'recon', 'wiki'], ['sbook', 'report', 'wiki'], ['ssrf', 'recon', 'link'], ['ssrf', 'report', 'link'], ['idor', 'check', 'tag'], ['ssrf', 'idor', 'link'], ['idor', 'report', 'link'], ['skip', 'repl', 'tag']
+    ];
+    const byId = {}; N.forEach((n) => { byId[n[0]] = n; });
+    const mode = this.state.mode, selId = this.state.sel;
+    const PATH = ['pin', 'tokio', 'queue', 'skip', 'explain'];
+    const pathEdge = (a, b) => { const i = PATH.indexOf(a), j = PATH.indexOf(b); return i >= 0 && j >= 0 && Math.abs(i - j) === 1; };
+    const nb = new Set(); E.forEach(([a, b]) => { if (a === selId) nb.add(b); if (b === selId) nb.add(a); });
+    const focus = mode === 'nb';
+    const edges = E.map(([a, b, k]) => {
+      const A = byId[a], B = byId[b];
+      let cls = k === 'link' ? '' : k;
+      if (mode === 'path') cls += pathEdge(a, b) ? ' pth' : ' dim';
+      else if (focus) cls += (a === selId || b === selId) ? ' hi' : ' dim';
+      else if (a === selId || b === selId) cls += ' hi';
+      return { cls, x1: A[4], y1: A[5], x2: B[4], y2: B[5] };
+    });
+    const STARTS = ['queue', 'raft', 'ssrf'];
+    const nodes = N.map(([id, label, t, kind, x, y, s]) => {
+      let cls = 'gn ' + kind + (s >= 14 ? ' big' : '');
+      if (id === selId) cls += ' sel';
+      if (mode === 'path') cls += PATH.includes(id) ? ' pth' : ' dim';
+      else if (focus && id !== selId && !nb.has(id)) cls += ' dim';
+      if (mode === 'start' && STARTS.includes(id)) cls += ' start';
+      return { label, cls, style: 'left:' + x / 10 + '%;top:' + y / 10 + '%;--c:' + C[t] + ';--s:' + s + 'px', pick: () => this.setState({ sel: id, r: true, mode: mode === 'start' ? 'nb' : mode }) };
+    });
+    const S = byId[selId];
+    const WHY = { link: '[[link]]', tag: 'shared tag', series: 'series', wiki: 'chapter' };
+    const nbs = E.filter(([a, b]) => a === selId || b === selId).map(([a, b, k]) => { const o = byId[a === selId ? b : a]; return { label: o[1], why: WHY[k], dot: 'background:' + C[o[2]], pick: () => this.setState({ sel: o[0] }) }; });
+    const M = [['start', 'Start', '1'], ['nb', 'Neighbours', '2'], ['path', 'Path', '3']];
+    const modes = M.map(([id, label, k]) => ({ label, k, cls: id === mode ? 'on' : '', go: () => this.setState({ mode: id }) }));
+    const L = this.state.l, Rr = this.state.r;
+    return {
+      lCls: 'gside l' + (L ? '' : ' gone'), rCls: 'gside r' + (Rr ? '' : ' gone'),
+      lBtn: L ? 'on' : '', rBtn: Rr ? 'on' : '', zBtn: !L && !Rr ? 'on' : '',
+      toggleL: () => this.setState({ l: !L }), toggleR: () => this.setState({ r: !Rr }),
+      toggleZ: () => this.setState(!L && !Rr ? { l: true, r: true } : { l: false, r: false }),
+      legendStyle: 'left:' + (L ? 314 : 12) + 'px',
+      statStyle: 'right:' + (Rr ? 344 : 12) + 'px',
+      miniStyle: 'right:' + (Rr ? 344 : 12) + 'px',
+      rootCls: 'fx t-' + theme, theme, nodes, edges, modes, nbs, nbCount: nbs.length,
+      mini: N.map((n) => 'left:' + n[4] / 10 + '%;top:' + n[5] / 10 + '%;--c:' + C[n[2]]),
+      sel: { label: S[1], topic: TN[S[2]], kind: S[3], min: S[7] || '—', dek: S[8] || 'One of ' + nbs.length + ' pages linked from here. Open it, or walk to its neighbours.', inN: Math.max(1, nbs.length - 2), outN: nbs.length },
+      selStyle: '--c:' + C[S[2]],
+      isStart: mode === 'start', isNb: mode === 'nb', isPath: mode === 'path',
+      pickQueue: () => this.setState({ sel: 'queue', mode: 'nb' }), pickRaft: () => this.setState({ sel: 'raft', mode: 'nb' }), pickSsrf: () => this.setState({ sel: 'ssrf', mode: 'nb' })
+    };
+  }
+}
+</script>
+</body>
+</html>

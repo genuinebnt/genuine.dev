@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone · explore and admin</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0b0d11}
+.mh{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-bottom:1px solid var(--line2);background:color-mix(in oklab,var(--bg) 90%,transparent)}
+.mh b{font-size:15px}.mh .sp{flex:1}
+.mbody{height:calc(100% - 52px);overflow:hidden;padding:14px 14px 90px;display:grid;gap:12px;align-content:start}
+.mg{position:relative;height:330px;border:1px solid var(--line2);border-radius:16px;overflow:hidden;background:radial-gradient(circle at 50% 40%,var(--panel),var(--bg))}
+.mg .gn{position:absolute;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:4px;font:500 10px var(--sans);color:var(--mut);white-space:nowrap}
+.mg .gn i{width:var(--s);height:var(--s);border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--bg)}
+.mg .gn.sel i{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--c)}
+.mg svg{position:absolute;inset:0;width:100%;height:100%}
+.mg line{stroke:color-mix(in oklab,var(--mut) 35%,transparent);stroke-width:1.2}
+.mg line.hi{stroke:var(--fg);stroke-width:1.6}
+.mk2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+</style>
+</helmet>
+<div class="fx t-dark" style="background: transparent; display: flex; justify-content: center; gap: 36px; padding: 60px 30px; height: 1000px">
+
+  <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative">
+    <div class="mh"><span class="logo"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="box-shadow: inset 0 0 0 1px var(--line)"></span></span></span><b>Graph</b><span class="sp"></span><button class="hd-ib" type="button" aria-label="Find on graph">⌕</button></div>
+    <div class="mbody">
+      <div class="gr-modes"><button type="button" class="on">Start</button><button type="button">Near</button><button type="button">Path</button></div>
+      <div class="mg">
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><line class="hi" x1="45" y1="42" x2="30" y2="22"></line><line class="hi" x1="45" y1="42" x2="70" y2="30"></line><line class="hi" x1="45" y1="42" x2="55" y2="70"></line><line x1="70" y1="30" x2="82" y2="58"></line><line x1="55" y1="70" x2="25" y2="78"></line><line x1="30" y1="22" x2="18" y2="50"></line></svg>
+        <span class="gn sel" style="left: 45%; top: 42%; --c: var(--acc); --s: 16px"><i></i>Lock-free queue</span>
+        <span class="gn" style="left: 30%; top: 22%; --c: var(--acc); --s: 10px"><i></i>Reclaiming</span>
+        <span class="gn" style="left: 70%; top: 30%; --c: var(--vio); --s: 12px"><i></i>Raft</span>
+        <span class="gn" style="left: 55%; top: 70%; --c: var(--grn); --s: 11px"><i></i>SKIP LOCKED</span>
+        <span class="gn" style="left: 82%; top: 58%; --c: var(--vio); --s: 9px"><i></i>SWIM</span>
+        <span class="gn" style="left: 25%; top: 78%; --c: var(--grn); --s: 9px"><i></i>EXPLAIN</span>
+        <span class="gn" style="left: 18%; top: 50%; --c: var(--fnc); --s: 9px"><i></i>BPF</span>
+      </div>
+    </div>
+    <div class="sheet" style="padding-bottom: 22px"><div class="grab"></div><div class="tp" style="--c: var(--acc)">Rust · post</div><b style="display: block; margin-top: 6px; font-size: 16px">Writing a lock-free queue</b><div class="gr-ird" style="margin-top: 10px"><div><span>In</span><b>3</b></div><div><span>Out</span><b>5</b></div><div><span>Read</span><b>18m</b></div></div><div style="display: flex; gap: 8px; margin-top: 10px"><a class="btn go xs" href="Post.dc.html" style="height: 34px">Open</a><button class="btn xs" type="button" style="height: 34px">Path from here</button></div></div>
+  </div></div>
+
+  <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative">
+    <div class="mh"><b>Discover</b><span class="sp"></span><span class="chip sm">k = 5</span></div>
+    <div class="mbody">
+      <div class="qbox" style="height: 48px; padding: 0 12px"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span style="font-size: 14px">why retry loops?</span></div>
+      <div class="seg" style="width: 100%"><button type="button" class="on" style="--c: var(--fnc)">Passages</button><button type="button">Path</button><button type="button">Map</button></div>
+      <a class="rail-row" href="Post.dc.html" style="--c: var(--acc); margin: 0"><span class="rail-top"><span class="rail-t">Writing a lock-free queue</span><span class="rail-m">88%</span></span><span class="rail-bar"><u></u></span><span class="rail-why">…someone linked a node and has not moved tail yet, so we help and retry.</span></a>
+      <a class="rail-row" href="Post.dc.html" style="--c: var(--acc); margin: 0"><span class="rail-top"><span class="rail-t">Memory ordering</span><span class="rail-m">81%</span></span><span class="rail-bar"><u></u></span><span class="rail-why">A failed compare_exchange returns the current value, so the loop retries…</span></a>
+      <a class="rail-row" href="Post.dc.html" style="--c: var(--grn); margin: 0"><span class="rail-top"><span class="rail-t">What SKIP LOCKED does</span><span class="rail-m">69%</span></span><span class="rail-bar"><u></u></span><span class="rail-why">…they skip it and try the next one, a retry loop in SQL.</span></a>
+    </div>
+  </div></div>
+
+  <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative">
+    <div class="mh"><b>Library</b><span class="sp"></span><a class="btn go xs" href="Editor.dc.html" style="height: 32px">+ New</a></div>
+    <div class="mbody">
+      <div class="chips" style="flex-wrap: nowrap; overflow: hidden"><span class="chip sm on" style="--c: var(--fg)">All 57</span><span class="chip sm" style="--c: var(--warn)"><span class="dot"></span>Drafts 6</span><span class="chip sm" style="--c: var(--vio)"><span class="dot"></span>Scheduled 2</span></div>
+      <div class="ai-card"><div class="h">✦ This week</div><p>"Memory ordering" passes checks. Schedule it for Tue 09:00?</p><div class="ai-acts"><button class="go" type="button">Schedule</button><button type="button">Later</button></div></div>
+      <a class="ly-it" href="Editor.dc.html" style="--c: var(--warn)"><div class="ly-itt"><h5>Memory ordering in practice</h5><span>2 h</span></div><div class="ly-itm"><span class="pill c st-draft">DRAFT</span><span class="cm-tp">checks ✓</span></div></a>
+      <a class="ly-it" href="Editor.dc.html" style="--c: var(--vio)"><div class="ly-itt"><h5>Reclaiming memory</h5><span>Tue</span></div><div class="ly-itm"><span class="pill c st-sched">SCHEDULED</span></div></a>
+      <a class="ly-it" href="Editor.dc.html" style="--c: var(--grn)"><div class="ly-itt"><h5>Writing a lock-free queue</h5><span>1.9k</span></div><div class="ly-itm"><span class="pill c st-pub">LIVE</span><span class="cm-tp">41% read to end</span></div></a>
+    </div>
+    <nav class="dock" aria-label="Admin areas"><a class="on" href="Library.dc.html" style="--c: var(--acc)">▤<span>Library</span></a><a href="Analytics.dc.html">▥<span>Analytics</span></a><a href="Settings.dc.html">⚙<span>Settings</span></a></nav>
+  </div></div>
+
+  <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative">
+    <div class="mh"><b>Analytics</b><span class="sp"></span><div class="seg mono" style="padding: 2px"><button type="button" class="on" style="height: 26px">7d</button><button type="button" style="height: 26px">30d</button></div></div>
+    <div class="mbody">
+      <div class="mk2">
+        <div class="ax-kpi"><em>Visitors</em><strong>6.9k</strong><small>▲ 18%</small></div>
+        <div class="ax-kpi"><em>Read to end</em><strong>46%</strong><small>▼ 3 pts</small></div>
+        <div class="ax-kpi"><em>CPU</em><strong>21%</strong><small>load 0.42</small></div>
+        <div class="ax-kpi"><em>p95</em><strong>63 ms</strong><small>budget 200</small></div>
+      </div>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Top today</span></h5><div class="ly-kv" style="font-size: 12.5px"><div><span>Raft leader election</span><b>612</b></div><div><span>SSRF walkthrough</span><b>401</b></div><div><span>Lock-free queue</span><b>288</b></div></div></section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Live log</span><span class="ax-live"><i></i>15 s</span></h5><div class="ax-log"><div><em>200</em><span>GET /writing/raft</span><small>12 ms</small></div><div><em class="e4">404</em><span>GET /wp-login.php</span><small>1 ms</small></div><div><em class="e5">500</em><span>GET /api/discover</span><small>212 ms</small></div></div></section>
+    </div>
+  </div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1800,"height":1000}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

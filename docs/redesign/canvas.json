@@ -1,0 +1,501 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-01T12:00:00Z"
+  },
+  "title": "genuine.dev redesign",
+  "launch": {
+    "view": "focused",
+    "file": "Index.dc.html"
+  },
+  "pages": [
+    {
+      "id": "start",
+      "name": "Index"
+    },
+    {
+      "id": "public",
+      "name": "Public site"
+    },
+    {
+      "id": "author",
+      "name": "Admin & editor"
+    },
+    {
+      "id": "system",
+      "name": "Components & states"
+    }
+  ],
+  "boards": {
+    "Index.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 1700,
+      "title": "Index · every page",
+      "page": "start",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Main.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 3900,
+      "title": "Home",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Writing.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1900,
+      "title": "Writing · list, grid, timeline",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Post.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 4300,
+      "title": "Post reader",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Series.dc.html": {
+      "x": 0,
+      "y": 4420,
+      "w": 1440,
+      "h": 2000,
+      "title": "Series · index + detail",
+      "page": "public",
+      "expand": "fill"
+    },
+    "Topic.dc.html": {
+      "x": 1520,
+      "y": 4420,
+      "w": 1440,
+      "h": 1800,
+      "title": "Topic · tags as filters",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Wiki.dc.html": {
+      "x": 3040,
+      "y": 4420,
+      "w": 1440,
+      "h": 1800,
+      "title": "Wiki page",
+      "page": "public",
+      "expand": "fill"
+    },
+    "Graph.dc.html": {
+      "x": 0,
+      "y": 6540,
+      "w": 1440,
+      "h": 960,
+      "title": "Graph · full screen",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Discover.dc.html": {
+      "x": 1520,
+      "y": 6540,
+      "w": 1440,
+      "h": 1500,
+      "title": "Discover · by meaning",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Mobile.dc.html": {
+      "x": 3040,
+      "y": 6540,
+      "w": 1440,
+      "h": 1000,
+      "title": "Phone",
+      "page": "public"
+    },
+    "Zen.dc.html": {
+      "x": 0,
+      "y": 8460,
+      "w": 1440,
+      "h": 1100,
+      "title": "Zen reading · side notes · reading pill",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Search.dc.html": {
+      "x": 1520,
+      "y": 8460,
+      "w": 1440,
+      "h": 900,
+      "title": "⌘K · type-ahead search",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Themes.dc.html": {
+      "x": 3040,
+      "y": 8460,
+      "w": 1440,
+      "h": 1000,
+      "title": "Themes and accents",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Projects.dc.html": {
+      "x": 0,
+      "y": 9980,
+      "w": 1440,
+      "h": 1700,
+      "title": "Projects · index + case study",
+      "page": "public",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "WikiIndex.dc.html": {
+      "x": 1520,
+      "y": 9980,
+      "w": 1440,
+      "h": 900,
+      "title": "Wiki · the shelf",
+      "page": "public",
+      "expand": "fill"
+    },
+    "Extras.dc.html": {
+      "x": 3040,
+      "y": 9980,
+      "w": 1440,
+      "h": 1200,
+      "title": "New features",
+      "page": "public",
+      "expand": "fill"
+    },
+    "Login.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Admin login",
+      "page": "author",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Library.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 1500,
+      "title": "Admin · Library",
+      "page": "author",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Editor.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 1100,
+      "title": "Editor · block editor (Markdown view = today)",
+      "page": "author",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "EditorParts.dc.html": {
+      "x": 0,
+      "y": 1620,
+      "w": 1440,
+      "h": 2700,
+      "title": "Editor · every interaction",
+      "page": "author",
+      "expand": "fill"
+    },
+    "Analytics.dc.html": {
+      "x": 1520,
+      "y": 1620,
+      "w": 1440,
+      "h": 1800,
+      "title": "Admin · Analytics",
+      "page": "author",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Settings.dc.html": {
+      "x": 3040,
+      "y": 1620,
+      "w": 1440,
+      "h": 1900,
+      "title": "Admin · Settings (AI)",
+      "page": "author",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "SettingsMore.dc.html": {
+      "x": 0,
+      "y": 4740,
+      "w": 1440,
+      "h": 1100,
+      "title": "Admin · Site, appearance, navigation, layout",
+      "page": "author",
+      "expand": "fill"
+    },
+    "Kit.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 3900,
+      "title": "Component kit",
+      "page": "system",
+      "expand": "fill"
+    },
+    "States.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 2500,
+      "title": "System states",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Header.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 110,
+      "title": "Header (shared)",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Footer.dc.html": {
+      "x": 3040,
+      "y": 230,
+      "w": 1440,
+      "h": 480,
+      "title": "Footer (shared)",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Errors.dc.html": {
+      "x": 3040,
+      "y": 830,
+      "w": 1440,
+      "h": 2000,
+      "title": "Error pages · 401 403 404 410 429 500 503",
+      "page": "system",
+      "expand": "fill"
+    },
+    "ReaderPlus.dc.html": {
+      "x": 0,
+      "y": 12100,
+      "w": 1440,
+      "h": 1300,
+      "title": "Reader features · highlights, what changed, completion, feeds",
+      "page": "public",
+      "expand": "fill"
+    },
+    "Mobile2.dc.html": {
+      "x": 1520,
+      "y": 12100,
+      "w": 1800,
+      "h": 1000,
+      "title": "Phone · graph, discover, library, analytics",
+      "page": "public"
+    },
+    "AuthorTools.dc.html": {
+      "x": 1520,
+      "y": 4740,
+      "w": 1440,
+      "h": 1300,
+      "title": "Author tools · review links, health, goals, social card, import",
+      "page": "author",
+      "expand": "fill"
+    },
+    "Shortcuts.dc.html": {
+      "x": 1520,
+      "y": 2620,
+      "w": 1440,
+      "h": 900,
+      "title": "Keyboard shortcuts (?)",
+      "page": "system",
+      "expand": "fill"
+    },
+    "Calendar.dc.html": {
+      "x": 3040,
+      "y": 4740,
+      "w": 1440,
+      "h": 1250,
+      "title": "Publishing calendar",
+      "page": "author",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Notifications.dc.html": {
+      "x": 0,
+      "y": 6460,
+      "w": 1440,
+      "h": 960,
+      "title": "Notifications",
+      "page": "author",
+      "expand": "fill",
+      "is_interactive": true
+    },
+    "Email.dc.html": {
+      "x": 1520,
+      "y": 6460,
+      "w": 1440,
+      "h": 1900,
+      "title": "Email templates",
+      "page": "author",
+      "expand": "fill"
+    },
+    "Empty.dc.html": {
+      "x": 0,
+      "y": 4020,
+      "w": 1440,
+      "h": 1500,
+      "title": "First run and empty states",
+      "page": "system",
+      "expand": "fill"
+    }
+  },
+  "order": [
+    "Index.dc.html",
+    "Main.dc.html",
+    "Writing.dc.html",
+    "Post.dc.html",
+    "Series.dc.html",
+    "Topic.dc.html",
+    "Wiki.dc.html",
+    "Graph.dc.html",
+    "Discover.dc.html",
+    "Mobile.dc.html",
+    "Zen.dc.html",
+    "Search.dc.html",
+    "Themes.dc.html",
+    "Projects.dc.html",
+    "WikiIndex.dc.html",
+    "Extras.dc.html",
+    "Login.dc.html",
+    "Library.dc.html",
+    "Editor.dc.html",
+    "EditorParts.dc.html",
+    "Analytics.dc.html",
+    "Settings.dc.html",
+    "SettingsMore.dc.html",
+    "Kit.dc.html",
+    "States.dc.html",
+    "Header.dc.html",
+    "Footer.dc.html",
+    "Errors.dc.html",
+    "ReaderPlus.dc.html",
+    "Mobile2.dc.html",
+    "AuthorTools.dc.html",
+    "Shortcuts.dc.html",
+    "Calendar.dc.html",
+    "Notifications.dc.html",
+    "Email.dc.html",
+    "Empty.dc.html"
+  ],
+  "notes": {
+    "t_pub1": {
+      "x": 0,
+      "y": -300,
+      "text": "Read — home, writing, the post",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "public"
+    },
+    "t_pub2": {
+      "x": 0,
+      "y": 4120,
+      "text": "Browse — series, topics, wiki",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "public"
+    },
+    "t_pub3": {
+      "x": 0,
+      "y": 6240,
+      "text": "Explore — graph, discover — and phone",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "public"
+    },
+    "t_pub4": {
+      "x": 0,
+      "y": 8160,
+      "text": "Reading comfort — zen, search, themes",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "public"
+    },
+    "t_pub5": {
+      "x": 0,
+      "y": 9680,
+      "text": "Projects, the wiki shelf, new features",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "public"
+    },
+    "t_au1": {
+      "x": 0,
+      "y": -300,
+      "text": "Sign in, library, the block editor",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "author"
+    },
+    "t_au2": {
+      "x": 0,
+      "y": 1320,
+      "text": "Editor parts, analytics, settings",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "author"
+    },
+    "t_au3": {
+      "x": 0,
+      "y": 4440,
+      "text": "More settings, author tools, calendar",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "author"
+    },
+    "t_sys": {
+      "x": 0,
+      "y": -300,
+      "text": "Components, states, chrome, errors",
+      "kind": "title1",
+      "maxW": 4480,
+      "page": "system"
+    },
+    "t_pub6": {
+      "x": 0,
+      "y": 11800,
+      "text": "Reader features and more phone views",
+      "kind": "title1",
+      "maxW": 3320,
+      "page": "public"
+    },
+    "t_au4": {
+      "x": 0,
+      "y": 6160,
+      "text": "Notifications and email",
+      "kind": "title1",
+      "maxW": 2960,
+      "page": "author"
+    }
+  },
+  "designSystems": []
+}

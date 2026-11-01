@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wiki</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.chap{display:flex;align-items:center;gap:10px;width:100%;padding:7px 10px;margin:-4px 0 6px;border-radius:7px;font-size:13px;color:var(--mut);text-align:left}
+.chap:hover{background:var(--raise);color:var(--fg)}
+.chap.on{background:var(--grn-bg);color:var(--grn);font-weight:600}
+.chap .n{width:18px;font:600 10.5px var(--mono);color:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark" style="--c: var(--grn)">
+<dc-import name="Header" area="wiki" tab="Books" here="Postgres notes / Atomics cheat sheet" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Books">
+      <div class="rail-head"><div class="rail-h">Wiki</div><input class="rail-in" type="search" placeholder="Filter books and pages…" aria-label="Filter"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Books</span><span>3</span></div>
+          <div class="rail-row on" style="--c: var(--grn); --w: 50%">
+            <span class="rail-top"><span class="rail-t">Postgres notes</span><span class="rail-m">4 pages</span></span><span class="rail-bar"><u></u></span>
+            <span class="rail-tags" style="margin-top: 0"><span class="rail-tp">Databases</span><span class="rail-k">book · 2 of 4 read</span></span>
+            <ol class="rail-ch">
+              <li><a href="#"><span>1</span>Reading EXPLAIN<em>✓</em></a></li>
+              <li><a href="#"><span>2</span>Job queues in Postgres<em>✓</em></a></li>
+              <li><a href="#" class="on" aria-current="page"><span>3</span>Atomics cheat sheet</a></li>
+              <li><a href="#"><span>4</span>Advisory locks</a></li>
+            </ol>
+          </div>
+          <button type="button" class="rail-row" style="--c: var(--acc); --w: 100%"><span class="rail-top"><span class="rail-t">Rust interview prep</span><span class="rail-m">5 pages</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Ownership, traits, concurrency, and the questions that actually come up.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--acc)">Rust</span><span class="rail-k">book · read</span></span></button>
+          <button type="button" class="rail-row" style="--c: var(--vio); --w: 0%"><span class="rail-top"><span class="rail-t">Distributed systems primer</span><span class="rail-m">5 pages</span></span><span class="rail-bar"><u></u></span><span class="rail-why">CAP, consensus, partitioning and replication.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--vio)">Distributed</span><span class="rail-k">book</span></span></button>
+        </div>
+      </div>
+    </aside>
+
+    <article class="ly-cp" style="gap: 0; padding-top: 14px; width: 100%; max-width: 720px; justify-self: center">
+      <div class="ly-crumb" style="--c: var(--grn)"><a href="#">Postgres notes</a><i>/</i><span>Page 3 of 4</span></div>
+      <h1 class="h-hero">Atomics cheat sheet</h1>
+      <div style="display: flex; gap: 14px; margin-top: 14px; font: 500 12px var(--mono); color: var(--dim)"><span class="tp" style="--c: var(--acc)">Rust</span><span>4 min</span><span>updated Oct 12 · 3 edits</span></div>
+      <div class="px" style="margin-top: 22px; max-width: 720px; --c: var(--grn)">
+        <p class="px-lede">The operations and orderings the lock-free posts lean on, on one page.</p>
+        <h2>compare_exchange</h2>
+        <p>Store <code>new</code> only if the value is still <code>current</code>. Returns <code>Ok(prev)</code> or <code>Err(actual)</code>; on failure, retry with <code>actual</code>.</p>
+        <figure class="cb"><div class="cb-h"><span class="fn">cas.rs</span><span class="lang">rust</span><span class="sp"></span><button class="cb-cp" type="button">Copy</button></div><pre><span class="ln"><span class="g">1</span><span class="k-kw">let mut</span> cur = a.<span class="k-fn">load</span>(<span class="k-ty">Relaxed</span>);</span><span class="ln"><span class="g">2</span><span class="k-kw">loop</span> {</span><span class="ln hl"><span class="g">3</span>    <span class="k-kw">match</span> a.<span class="k-fn">compare_exchange_weak</span>(cur, cur + <span class="k-num">1</span>, <span class="k-ty">AcqRel</span>, <span class="k-ty">Relaxed</span>) {</span><span class="ln"><span class="g">4</span>        <span class="k-ty">Ok</span>(_) =&gt; <span class="k-kw">break</span>,</span><span class="ln"><span class="g">5</span>        <span class="k-ty">Err</span>(now) =&gt; cur = now,</span><span class="ln"><span class="g">6</span>    }</span><span class="ln"><span class="g">7</span>}</span></pre></figure>
+        <div class="callout tip"><div class="ctitle">Weak vs strong</div><p>Use <code>_weak</code> inside a loop; it may fail spuriously but compiles to a cheaper instruction on ARM.</p></div>
+        <h2>Orderings</h2>
+        <div class="tbl-x"><table><thead><tr><th>Ordering</th><th>Guarantees</th><th>Use for</th></tr></thead><tbody><tr><td>Relaxed</td><td>atomicity only</td><td>counters, statistics</td></tr><tr><td>Acquire / Release</td><td>happens-before across the pair</td><td>publishing data, locks</td></tr><tr><td>AcqRel</td><td>both, on a read-modify-write</td><td>CAS that publishes and reads</td></tr><tr><td>SeqCst</td><td>one total order</td><td>when you can't prove the rest</td></tr></tbody></table></div>
+      </div>
+      <nav class="pn" style="margin-top: 32px; max-width: 720px" aria-label="Pages"><a href="#"><small>← Page 2</small><b>Job queues in Postgres</b></a><a href="#"><small>Page 4 →</small><b>Advisory locks</b></a></nav>
+    </article>
+
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>On this page</span></h5><nav class="toc" style="--c: var(--grn)"><a class="read" href="#">compare_exchange</a><a class="on" href="#">Orderings</a><a href="#">fetch_add and friends</a><a href="#">Fences</a></nav></section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Linked from · 4</span></h5><ul class="gr-nb"><li><a href="Post.dc.html"><i style="background: var(--acc)"></i><span>Writing a lock-free queue</span><em>post</em></a></li><li><a href="Post.dc.html"><i style="background: var(--acc)"></i><span>Memory ordering in practice</span><em>post</em></a></li><li><a href="Post.dc.html"><i style="background: var(--grn)"></i><span>Job queues in Postgres</span><em>wiki</em></a></li></ul></section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>History</span><a href="#">all 3</a></h5><div class="ly-kv" style="font-size: 12.5px"><div><span>Oct 12</span><b>+ AcqRel row</b></div><div><span>Sep 30</span><b>weak vs strong</b></div><div><span>Sep 2</span><b>created</b></div></div></section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

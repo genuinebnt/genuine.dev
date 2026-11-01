@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Themes</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.tw2{display:grid;grid-template-columns:400px minmax(0,1fr);gap:28px;padding:28px;min-height:1000px;align-items:start}
+.pvw{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:var(--bg);color:var(--fg);transition:background .5s var(--ease),color .5s var(--ease);box-shadow:0 40px 80px -40px oklch(0 0 0 / .6)}
+.pvw *{transition:background-color .5s var(--ease),border-color .5s var(--ease),color .5s var(--ease)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="tw2">
+  <!-- the switcher, as it opens from the header's theme button -->
+  <div class="ed-pop thp" style="position: relative">
+    <div style="display: flex; align-items: center; justify-content: space-between"><b style="font-size: 15px">Appearance</b><kbd>⌘⇧L</kbd></div>
+    <div class="fld"><span class="lb">Mode</span><div class="seg" style="width: 100%"><sc-for list="{{modes}}" as="m" hint-placeholder-count="3"><button type="button" class="{{m.cls}}" onClick="{{m.go}}">{{m.l}}</button></sc-for></div></div>
+    <div class="fld"><span class="lb">Theme</span>
+      <div class="thp-g"><sc-for list="{{themes}}" as="t" hint-placeholder-count="9"><button type="button" class="{{t.cls}}" onClick="{{t.go}}"><span class="sw2" style="{{t.sw}}"><i></i></span><b>{{t.l}}<small>{{t.k}}</small></b></button></sc-for></div>
+    </div>
+    <div class="fld"><span class="lb">Accent</span><div class="acs"><sc-for list="{{accents}}" as="a" hint-placeholder-count="7"><button type="button" class="{{a.cls}}" style="{{a.sw}}" onClick="{{a.go}}" aria-label="{{a.l}}"></button></sc-for></div></div>
+    <div class="fld"><span class="lb">Motion</span><span class="sw on"><span class="tr0"></span>Animated accent words</span><span class="sw"><span class="tr0"></span>Reduce motion</span></div>
+  </div>
+
+  <!-- live preview -->
+  <div class="{{pvCls}}">
+    <div class="pvw" style="padding: 0">
+      <dc-import name="Header" area="writing" here="Writing a lock-free queue from scratch" progress="38" embed="{{yes}}" theme="{{base}}" hint-size="100%,103px"></dc-import>
+      <div class="{{pvCls}}" style="background: transparent">
+        <div style="display: grid; grid-template-columns: minmax(0,1fr) 300px; gap: 32px; padding: 32px">
+          <div>
+            <div class="ly-crumb" style="--c: var(--vio)"><span>Lock-free data structures</span><i>/</i><span>Part 1</span></div>
+            <h1 class="h-hero">Writing a lock-free <em class="rgb">queue.</em></h1>
+            <div class="px" style="margin-top: 10px; font-size: 16px">
+              <p>A <code>Mutex&lt;VecDeque&lt;T&gt;&gt;</code> is fine until a thread holding the lock gets descheduled. Lock-free means <strong>some thread always makes progress</strong>: load -> check -> CAS -> retry.</p>
+              <div class="callout"><div class="ctitle">Before you start</div><p>Everything here uses <code>unsafe</code>. Run it under Miri.</p></div>
+              <div class="aside"><div class="avatar">gb</div><div><div class="who">gb · from the first draft</div><div class="say"><p>I was convinced tail could never lag.</p></div></div></div>
+              <figure class="cb"><div class="cb-h"><span class="fn">src/queue.rs</span><span class="lang">rust</span></div><pre><span class="ln"><span class="g">1</span><span class="k-kw">struct</span> <span class="k-ty">Node</span>&lt;<span class="k-ty">T</span>&gt; { value: <span class="k-ty">Option</span>&lt;<span class="k-ty">T</span>&gt;, next: <span class="k-ty">AtomicPtr</span>&lt;<span class="k-ty">Node</span>&lt;<span class="k-ty">T</span>&gt;&gt; }</span><span class="ln hl"><span class="g">2</span><span class="k-kw">let</span> ok = tail.<span class="k-fn">compare_exchange</span>(<span class="k-mac">null_mut</span>(), node, <span class="k-ty">Release</span>, <span class="k-ty">Relaxed</span>).<span class="k-fn">is_ok</span>(); <span class="k-com">// != Err</span></span></pre></figure>
+            </div>
+          </div>
+          <div style="display: grid; gap: 12px; align-content: start">
+            <div class="ly-pn"><h5 class="ly-pnh"><span>Series · 1 of 3</span></h5><ol class="ly-path" style="--c: var(--vio)"><li><span class="ly-ps cur"><i></i><div><b>A lock-free queue</b><span>reading</span></div></span></li><li><span class="ly-ps"><i></i><div><b>Reclaiming memory</b><span>16 min</span></div></span></li></ol></div>
+            <div class="chips"><span class="chip on" style="--c: var(--acc)"><span class="dot"></span>Rust</span><span class="chip">#atomics</span><span class="pill c st-pub">LIVE</span><span class="pill c st-draft">DRAFT</span></div>
+            <div style="display: flex; gap: 8px"><span class="btn go sm">Subscribe</span><span class="btn sm">RSS</span></div>
+            <div class="like on" style="width: max-content"><svg viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"></path></svg>Liked<em>· 143</em></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { theme: 'family', mode: 'dark', accent: 'copper' }; }
+  renderVals() {
+    const s = this.state;
+    const T = [
+      ['family', 'genuine.dev', 'default', '', '', '#0e1218', '#e9edf3', '#d99a5b', '#f6f7f9', '#232830', '#a8642a'],
+      ['nord', 'Nord', 'cool', 'th-nord', 'th-nord-light', '#2e3440', '#eceff4', '#88c0d0', '#eceff4', '#2e3440', '#4c7f96'],
+      ['gruvbox', 'Gruvbox', 'warm', 'th-gruvbox', 'th-gruvbox-light', '#1d2021', '#ebdbb2', '#fe8019', '#fbf1c7', '#3c3836', '#af3a03'],
+      ['rose', 'Rosé Pine', 'soft', 'th-rose', 'th-rose', '#191724', '#e0def4', '#ebbcba', '#191724', '#e0def4', '#ebbcba'],
+      ['catppuccin', 'Catppuccin', 'pastel', 'th-catppuccin', 'th-catppuccin-light', '#1e1e2e', '#cdd6f4', '#f5c2e7', '#eff1f5', '#4c4f69', '#d20f39'],
+      ['one', 'One Dark', 'classic', 'th-one', 'th-one', '#21252b', '#e6e9ef', '#e5c07b', '#21252b', '#e6e9ef', '#e5c07b'],
+      ['paper', 'Paper', 'print', 'th-paper', 'th-paper', '#f6f1e7', '#2a251d', '#a8521c', '#f6f1e7', '#2a251d', '#a8521c']
+    ];
+    const light = s.mode === 'light';
+    const themes = T.map(([id, l, k, dk, lt, b, f, a, lb, lf, la]) => ({
+      l, k, cls: 'thc' + (id === s.theme ? ' on' : ''),
+      sw: light ? '--tb:' + lb + ';--tf:' + lf + ';--ta:' + la : '--tb:' + b + ';--tf:' + f + ';--ta:' + a,
+      go: () => this.setState({ theme: id, accent: id === 'family' ? s.accent : 'theme' })
+    }));
+    const cur = T.find((t) => t[0] === s.theme);
+    const lightOnly = s.theme === 'paper';
+    const base = light || lightOnly ? 'light' : 'dark';
+    const fam = light ? cur[4] : cur[3];
+    const A = [['theme', 'Theme default', 'conic-gradient(var(--acc),var(--vio),var(--grn),var(--acc))'], ['copper', 'Copper', 'oklch(0.76 0.11 55)'], ['teal', 'Teal', 'oklch(0.76 0.12 165)'], ['violet', 'Violet', 'oklch(0.72 0.14 290)'], ['blue', 'Blue', 'oklch(0.74 0.12 240)'], ['rose', 'Rose', 'oklch(0.74 0.14 10)'], ['gold', 'Gold', 'oklch(0.82 0.13 85)']];
+    const accents = A.map(([id, l, c]) => ({ l, cls: id === s.accent ? 'on' : '', sw: '--sw:' + c, go: () => this.setState({ accent: id }) }));
+    const M = [['system', 'System'], ['dark', 'Dark'], ['light', 'Light']];
+    return {
+      themes, accents, base, yes: true,
+      modes: M.map(([id, l]) => ({ l, cls: id === s.mode || (id === 'dark' && s.mode === 'system') ? (id === s.mode ? 'on' : '') : '', go: () => this.setState({ mode: id === 'system' ? 'dark' : id }) })),
+      pvCls: 'fx t-' + base + (fam ? ' ' + fam : '') + (s.accent !== 'theme' ? ' ac-' + s.accent : '')
+    };
+  }
+}
+</script>
+</body>
+</html>

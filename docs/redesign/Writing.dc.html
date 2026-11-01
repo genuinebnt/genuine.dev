@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Writing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}</style>
+</helmet>
+<div class="{{rootCls}}">
+<dc-import name="Header" area="writing" tab="All writing" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head">
+    <div class="ly-ttl">
+      <div class="ly-crumb" style="--c: var(--acc)"><span>Writing</span><i>/</i><span>All writing</span></div>
+      <h1 class="ly-h1">All <em class="rgb">writing.</em></h1>
+    </div>
+    <div class="ly-tiles">
+      <div class="ly-tl"><em>Posts</em><strong>14</strong><small>since Mar 2024</small></div>
+      <div class="ly-tl ring"><span class="ly-bigring" style="--p: 25; --c: var(--grn)"><b>5</b></span><span><em>Read</em><strong>36%</strong><small>2 in progress</small></span></div>
+      <div class="ly-tl hot" style="--c: var(--acc)"><em>Saved</em><strong>3</strong><small><span class="ly-dotp" style="--c: var(--acc)"></span>for later</small></div>
+      <div class="ly-tl"><em>This year</em><strong>31</strong><small>about 3 a month</small></div>
+    </div>
+  </div>
+
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Topics and series">
+      <div class="rail-head"><div class="rail-h">Browse by</div><input class="rail-in" type="search" value="queue" aria-label="Filter"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Topics</span><span>5</span></div>
+          <sc-for list="{{railTopics}}" as="t" hint-placeholder-count="5">
+            <button type="button" class="{{t.cls}}" style="{{t.style}}"><span class="rail-top"><span class="rail-t">{{t.t}}</span><span class="rail-m">{{t.m}}</span></span><span class="rail-bar"><u></u></span><span class="rail-why">{{t.why}}</span><span class="rail-tags"><span class="rail-tp">{{t.tag}}</span><span class="rail-k">{{t.k}}</span></span></button>
+          </sc-for>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Series</span><span>4</span></div>
+          <a class="rail-row" href="Series.dc.html" style="--c: var(--vio); --w: 33%"><span class="rail-top"><span class="rail-t">Lock-free data structures in Rust</span><span class="rail-m">1/3</span></span><span class="rail-bar"><u></u></span><span class="rail-why">From a Michael–Scott queue to hazard pointers, then the orderings that make it correct.</span><span class="rail-tags"><span class="rail-tp">Rust</span><span class="rail-k">series · in progress</span></span></a>
+          <a class="rail-row" href="Series.dc.html" style="--c: var(--vio); --w: 100%"><span class="rail-top"><span class="rail-t">Rust interview prep</span><span class="rail-m">4/4</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Ownership, traits, concurrency, and the questions that actually come up.</span><span class="rail-tags"><span class="rail-tp">Rust</span><span class="rail-k">series · read</span></span></a>
+        </div>
+      </div>
+    </aside>
+
+    <div class="ly-cp">
+      <div class="kbar" style="padding: 8px 10px">
+        <span class="lab" style="margin-right: 4px">Filters</span>
+        <span class="chip sm on" style="--c: var(--acc)">Rust<span class="x">×</span></span>
+        <span class="chip sm on" style="--c: var(--acc)">#atomics<span class="x">×</span></span>
+        <span class="chip sm on" style="--c: var(--fg)">“queue”<span class="x">×</span></span>
+        <button class="btn ghost xs" type="button">Clear all</button>
+        <span style="flex: 1"></span>
+        <div class="seg"><button type="button" class="on">All</button><button type="button">Unread</button><button type="button">Started</button><button type="button">Read</button><button type="button">Saved</button></div>
+        <div class="seg mono"><button type="button">&lt;8m</button><button type="button" class="on">any</button><button type="button">15m+</button></div>
+        <button class="selbtn" type="button" style="height: 34px; min-width: 120px">Newest<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button>
+        <div class="seg" role="group" aria-label="View">
+          <sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button type="button" class="{{v.cls}}" onClick="{{v.go}}">{{v.label}}<kbd style="font-size: 9.5px; padding: 0 4px">{{v.k}}</kbd></button></sc-for>
+        </div>
+      </div>
+
+      <sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+        <div class="tblw stag">
+          <div class="tr th" style="grid-template-columns: 22px 64px minmax(0,1fr) 130px 120px 64px 28px"><span></span><span>Date</span><span>Post</span><span>Topic</span><span>Series</span><span style="text-align: right">Read</span><span></span></div>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="10">
+            <sc-if value="{{r.yr}}" hint-placeholder-val="{{ false }}"><div class="tr yr" style="grid-template-columns: 1fr auto"><span>{{r.yr}}</span><span>{{r.yn}}</span></div></sc-if>
+            <sc-if value="{{r.post}}" hint-placeholder-val="{{ true }}">
+              <a class="tr" href="Post.dc.html" style="grid-template-columns: 22px 64px minmax(0,1fr) 130px 120px 64px 28px">
+                <span class="{{r.st}}"></span><span class="num">{{r.date}}</span>
+                <span class="pt">{{r.title}}<small>{{r.dek}}</small></span>
+                <span class="tp" style="{{r.style}}">{{r.topic}}</span>
+                <span class="tags" style="color: var(--vio)">{{r.series}}</span>
+                <span class="best">{{r.min}} min</span>
+                <span style="{{r.saveStyle}}" aria-label="{{r.saveLabel}}"><svg viewBox="0 0 16 16" width="15" height="15" fill="{{r.saveFill}}" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h8v11l-4-3-4 3z"></path></svg></span>
+              </a>
+            </sc-if>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isGrid}}" hint-placeholder-val="{{ false }}">
+        <div class="g3 stag">
+          <sc-for list="{{cards}}" as="p" hint-placeholder-count="6">
+            <article class="pc lift" style="{{p.style}}">
+              <a class="cv" href="Post.dc.html"><span class="bdg tp" style="{{p.style}}">{{p.topic}}</span><span class="{{p.cov}}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><em>{{p.cap}}</em></span></a>
+              <h3>{{p.title}}</h3><p>{{p.dek}}</p>
+              <div class="ft"><span>{{p.date}} · {{p.min}} min</span><span style="color: var(--vio)">{{p.series}}</span></div>
+              <span class="prog" style="{{p.prog}}"></span>
+            </article>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isTime}}" hint-placeholder-val="{{ false }}">
+        <div style="display: grid; gap: 14px" class="stag">
+          <sc-for list="{{years}}" as="y" hint-placeholder-count="2">
+            <section class="ly-pn" style="padding: 18px 20px">
+              <div style="display: flex; align-items: baseline; gap: 14px"><b style="font: 800 34px var(--sans); letter-spacing: -.03em">{{y.y}}</b><span class="cap">{{y.n}} posts</span></div>
+              <div style="display: grid; grid-template-columns: repeat(12, minmax(0,1fr)); gap: 6px; margin-top: 10px">
+                <sc-for list="{{y.months}}" as="m" hint-placeholder-count="12"><div style="display: grid; gap: 5px; text-align: center"><i style="{{m.style}}"></i><span class="cap">{{m.l}}</span></div></sc-for>
+              </div>
+              <div style="display: grid; gap: 2px; margin-top: 14px">
+                <sc-for list="{{y.items}}" as="it" hint-placeholder-count="4">
+                  <a href="Post.dc.html" class="frow" style="height: 36px"><span><span class="num" style="width: 52px; display: inline-block">{{it.d}}</span><i class="dot" style="{{it.style}}"></i><span style="color: var(--fg)">{{it.t}}</span></span><span>{{it.m}} min</span></a>
+                </sc-for>
+              </div>
+            </section>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 4px">
+        <span class="cap">Showing 1–10 of 14 in Rust</span>
+        <nav class="pg" aria-label="Pages"><a class="dis" href="#">←</a><a class="on" href="#">1</a><a href="#">2</a><a href="#">→</a></nav>
+      </div>
+    </div>
+
+    <aside class="ly-rp">
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Start here · Rust</span><a href="Topic.dc.html">topic →</a></h5>
+        <ol class="ly-path" style="--c: var(--acc)">
+          <li><a class="ly-ps done" href="Post.dc.html"><i></i><div><b>Pin and self-referential structs</b><span>13 min · read</span></div></a></li>
+          <li><a class="ly-ps cur" href="Post.dc.html"><i></i><div><b>A lock-free queue</b><span>18 min</span></div><em>next</em></a></li>
+          <li><a class="ly-ps" href="Post.dc.html"><i></i><div><b>Memory ordering in practice</b><span>14 min</span></div></a></li>
+        </ol>
+      </section>
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Most read this month</span></h5>
+        <div class="ly-cards">
+          <a class="ly-it" href="Post.dc.html" style="--c: var(--bad); --w: 92%"><div class="ly-itt"><h5>SSRF to internal dashboards</h5><span>#1</span></div><span class="ly-itb"></span></a>
+          <a class="ly-it" href="Post.dc.html" style="--c: var(--vio); --w: 70%"><div class="ly-itt"><h5>Raft leader election</h5><span>#2</span></div><span class="ly-itb"></span></a>
+          <a class="ly-it" href="Post.dc.html" style="--c: var(--grn); --w: 52%"><div class="ly-itt"><h5>What SKIP LOCKED does</h5><span>#3</span></div><span class="ly-itb"></span></a>
+        </div>
+      </section>
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Follow Rust</span></h5>
+        <div style="display: flex; gap: 8px"><a class="btn go xs" href="Main.dc.html#subscribe" style="height: 32px">Subscribe</a><a class="btn xs" href="#" style="height: 32px">rust.xml</a></div>
+      </section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: 'list' }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const A = 'var(--acc)';
+    const P = [
+      ['2026', 'Oct 29', 'Writing a lock-free queue from scratch', 'The ABA problem, pointer tagging and CAS, by building it in Rust.', 'Lock-free · 1', 18, 40, true, 'CAS(head, new)'],
+      ['2026', 'Oct 14', "Tokio's cooperative scheduler", 'Budgets, yields and starvation in a runtime that never preempts.', '', 11, 0, false, 'budget: 128'],
+      ['2026', 'Sep 9', 'Pin and self-referential structs', 'Why Pin<&mut T> exists, and when your future really needs it.', '', 13, 100, false, 'Pin<&mut Self>'],
+      ['2026', 'Aug 22', 'Memory ordering in practice (not the spec)', 'Acquire, release, and when Relaxed is actually fine on hot paths.', 'Lock-free · 3', 14, 0, true, 'Ordering::Acquire'],
+      ['2026', 'Jul 30', 'Reclaiming memory: hazard pointers vs epochs', 'Once the queue works, the hard part begins: freeing nodes safely.', 'Lock-free · 2', 16, 0, true, 'hazard[0] = p'],
+      ['2025', 'Dec 3', 'Ownership, borrowing and lifetimes', 'The three rules, and the error messages that teach them.', 'Interview prep · 1', 12, 100, false, "&'a T"],
+      ['2025', 'Nov 12', 'Traits, generics and trait objects', 'Static dispatch vs dynamic dispatch, and why dyn costs you something concrete.', 'Interview prep · 2', 10, 100, false, 'dyn Trait'],
+      ['2025', 'Oct 2', 'Concurrency: Send, Sync and async/await', 'What the auto traits promise, and what an await point really is.', 'Interview prep · 3', 15, 0, false, 'T: Send + Sync']
+    ];
+    let last = '';
+    const rows = [];
+    P.forEach(([y, date, title, dek, series, min, p, saved]) => {
+      if (y !== last) { rows.push({ yr: y, yn: y === '2026' ? '5 in Rust' : '3 in Rust', post: false }); last = y; }
+      rows.push({ yr: '', post: true, date, title, dek, series, min, topic: 'Rust', style: '--c:' + A,
+        st: p >= 100 ? 'st y' : p > 0 ? 'st h' : 'st',
+        saveStyle: saved ? 'color: var(--acc)' : 'color: var(--line)', saveFill: saved ? 'currentColor' : 'none', saveLabel: saved ? 'Saved' : 'Not saved' });
+    });
+    const COV = { Rust: 'cov cov-rust', Distributed: 'cov cov-dist', Security: 'cov cov-sec', Databases: 'cov cov-db', Systems: 'cov cov-sys' };
+    const cards = P.slice(0, 6).map(([y, date, title, dek, series, min, p, saved, glyph], i) => ({ date, title, dek, series, min, glyph, cov: i % 2 ? 'cov cov-sys' : COV.Rust, cap: glyph, topic: 'Rust', style: '--c:' + A + ';--i:' + i, prog: '--w:' + p + '%' }));
+    const ML = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+    const mk = (counts) => counts.map((c, i) => ({ l: ML[i], style: 'display:block;height:34px;border-radius:5px;background:color-mix(in oklab,var(--acc) ' + Math.min(c * 22, 90) + '%,var(--line2))' }));
+    const years = [
+      { y: '2026', n: 31, months: mk([2, 3, 1, 4, 3, 2, 4, 3, 4, 5, 0, 0]), items: [{ d: 'Oct 29', t: 'Writing a lock-free queue from scratch', m: 18 }, { d: 'Oct 26', t: 'Raft leader election, step by step', m: 14, c: 'var(--vio)' }, { d: 'Oct 21', t: 'What SKIP LOCKED actually does', m: 7, c: 'var(--grn)' }, { d: 'Oct 14', t: "Tokio's cooperative scheduler", m: 11 }] },
+      { y: '2025', n: 14, months: mk([0, 1, 1, 0, 2, 1, 1, 2, 1, 2, 2, 1]), items: [{ d: 'Dec 3', t: 'Ownership, borrowing and lifetimes', m: 12 }, { d: 'Nov 12', t: 'Traits, generics and trait objects', m: 10 }] }
+    ].map((y) => ({ ...y, items: y.items.map((it) => ({ ...it, style: '--c:' + (it.c || A) })) }));
+    const V = [['list', 'List', 'L'], ['grid', 'Grid', 'G'], ['time', 'Timeline', 'T']];
+    const views = V.map(([id, label, k]) => ({ label, k, cls: id === this.state.view ? 'on' : '', go: () => this.setState({ view: id }) }));
+    const RT = [
+      ['All writing', '14', 'var(--fg)', 36, 'Every post, series part and note, newest first.', '5 read', 'all'],
+      ['Rust', '5', 'var(--acc)', 36, 'Atomics, async, unsafe, and the type system that makes them bearable.', '#atomics', 'topic · 5 read'],
+      ['Distributed systems', '3', 'var(--vio)', 27, 'Consensus, gossip, partitioning, and what breaks at the edges.', '#raft', 'topic · 3 read'],
+      ['Security', '3', 'var(--bad)', 20, 'Bug-bounty walkthroughs: SSRF, IDOR, logic bugs in money flows.', '#bug-bounty', 'topic · 2 read'],
+      ['Databases', '2', 'var(--grn)', 12, 'Postgres from the planner down: EXPLAIN, locks, queues in SQL.', '#postgres', 'topic · 1 read'],
+      ['Systems', '1', 'var(--fnc)', 20, 'eBPF, latency budgets and the page cache, measured.', '#ebpf', 'topic · 1 read']
+    ];
+    const railTopics = RT.map(([t, m, c, w, why, tag, k], i) => ({ t, m, why, tag, k, cls: i === 1 ? 'rail-row on' : 'rail-row', style: '--c:' + c + ';--w:' + w + '%;--i:' + i }));
+    return {
+      rootCls: 'fx t-' + theme, theme, rows, cards, years, views, railTopics,
+      isList: this.state.view === 'list', isGrid: this.state.view === 'grid', isTime: this.state.view === 'time'
+    };
+  }
+}
+</script>
+</body>
+</html>

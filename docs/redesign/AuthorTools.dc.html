@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Author tools</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.at{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:28px}
+.at>section{display:grid;gap:14px;align-content:start;padding:24px;border:1px solid var(--line2);border-radius:16px;background:var(--bg)}
+.at>section.w2{grid-column:span 2}
+.at h3{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.rv-c{display:grid;grid-template-columns:28px minmax(0,1fr);gap:10px;padding:10px 12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);font-size:13px}
+.rv-c .avi{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 10px var(--mono);color:var(--on-acc);background:var(--c)}
+.rv-c b{color:var(--fg)}.rv-c small{display:block;font:500 10.5px var(--mono);color:var(--dim)}
+.goal{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px}
+.goal i{aspect-ratio:1;border-radius:4px;background:var(--line2)}
+.goal i.y{background:var(--grn)}.goal i.p{background:var(--vio)}.goal i.n{background:transparent;border:1.5px dashed var(--line)}
+.sc{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.og{aspect-ratio:1200/630;border-radius:12px;border:1px solid var(--line);padding:22px;display:grid;align-content:space-between;background:radial-gradient(90% 120% at 100% 0%,color-mix(in oklab,var(--acc) 22%,transparent),transparent 60%),linear-gradient(var(--grid) 1px,transparent 1px) 0 0/28px 28px,linear-gradient(90deg,var(--grid) 1px,transparent 1px) 0 0/28px 28px,var(--panel)}
+.og h4{font-size:26px;line-height:1.08;font-weight:800;letter-spacing:-.03em}
+.imp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.imp button{display:grid;gap:6px;justify-items:start;padding:14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);text-align:left;transition:border-color .2s,transform .2s var(--ease)}
+.imp button:hover{border-color:var(--line);transform:translateY(-2px)}
+.imp b{font-size:14px}.imp small{font-size:12px;color:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="at">
+  <section>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Draft review links</div>
+    <h3>Send a draft, collect comments, no accounts.</h3>
+    <div class="ly-pn"><div class="fld"><span class="lb">Link</span><div class="inpw"><input class="inp mono" value="genuinebasil.dev/r/7f3a91c2" aria-label="Review link"><span class="suf"><button class="btn xs" type="button">Copy</button></span></div></div>
+      <div class="g2" style="gap: 10px"><div class="fld"><span class="lb">Expires</span><div class="seg mono" style="width: 100%"><button type="button">1 d</button><button type="button" class="on">7 d</button><button type="button">30 d</button></div></div><div class="fld"><span class="lb">Readers can</span><div class="seg" style="width: 100%"><button type="button">Read</button><button type="button" class="on">Comment</button></div></div></div>
+    </div>
+    <div class="px" style="font-size: 15px; margin: 0"><p style="margin: 0">Lock-free means <span class="ed-cm">some thread always makes progress</span>, even if others stall.</p></div>
+    <div class="rv-c" style="--c: var(--fnc)"><span class="avi">MK</span><span><b>Maya</b> · on "some thread always makes progress"<br>Worth one sentence on why that's not the same as wait-free?<small>2 h ago · reply · resolve</small></span></div>
+  </section>
+
+  <section>
+    <div class="eyebrow" style="--c: var(--warn)"><span class="dot"></span>Content health</div>
+    <h3>What's gone stale, broken or lonely.</h3>
+    <div style="display: grid; gap: 8px">
+      <button type="button" class="ed-diag e"><i></i><span><b>3 external links return 404</b>Consistent hashing · Raft · EXPLAIN</span><em>fix</em></button>
+      <button type="button" class="ed-diag w"><i></i><span><b>tokio 1.38 in 2 posts; latest is 1.47</b>code blocks pin an old version</span><em>review</em></button>
+      <button type="button" class="ed-diag w"><i></i><span><b>"Logic bugs in checkout" has no links in</b>an orphan on the graph</span><em style="color: var(--vio)">✦ suggest</em></button>
+      <button type="button" class="ed-diag i"><i></i><span><b>4 posts untouched for 18 months</b>still read: 1.2k views last month</span><em>list</em></button>
+    </div>
+  </section>
+
+  <section>
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Writing goals</div>
+    <h3>Two posts a month, kept honest.</h3>
+    <div class="ly-tiles" style="margin: 0"><div class="ly-tl hot" style="--c: var(--grn)"><em>This month</em><strong>1<span> of 2</span></strong><small>next slot Tue</small></div><div class="ly-tl"><em>Streak</em><strong>7<span> months</span></strong></div><div class="ly-tl"><em>Words · 30 d</em><strong>9.8k</strong></div></div>
+    <div><div class="lab" style="margin-bottom: 8px">Last 26 weeks · published · drafted · missed</div><div class="goal" aria-label="Weekly publishing">
+      <i class="y"></i><i></i><i class="y"></i><i class="p"></i><i></i><i class="y"></i><i></i><i class="y"></i><i class="p"></i><i class="y"></i><i></i><i class="y"></i><i class="n"></i>
+      <i class="y"></i><i class="p"></i><i class="y"></i><i></i><i class="y"></i><i class="y"></i><i></i><i class="p"></i><i class="y"></i><i></i><i class="y"></i><i class="p"></i><i class="n"></i>
+    </div></div>
+  </section>
+
+  <section>
+    <div class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>Social card</div>
+    <h3>See the share image before it ships.</h3>
+    <div class="sc">
+      <div class="og"><span class="tp" style="--c: var(--acc)">Rust · 18 min</span><h4>Writing a lock-free <em class="rgb">queue.</em></h4><span class="cap">genuinebasil.dev</span></div>
+      <div style="display: grid; gap: 10px; align-content: start">
+        <div class="fld"><span class="lb">Layout</span><div class="seg" style="width: 100%"><button type="button" class="on">Title</button><button type="button">Diagram</button><button type="button">Quote</button></div></div>
+        <div class="fld"><label for="ogt">Title override</label><input id="ogt" class="inp" value="Writing a lock-free queue."></div>
+        <div class="chips"><span class="chip sm on" style="--c: var(--grn)">✓ fits X</span><span class="chip sm on" style="--c: var(--grn)">✓ fits LinkedIn</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="w2">
+    <div class="eyebrow" style="--c: var(--fnc)"><span class="dot"></span>Import</div>
+    <h3>Start a draft from something you already wrote.</h3>
+    <div class="imp">
+      <button type="button"><b>GitHub gist</b><small>Code files become code blocks with filenames.</small></button>
+      <button type="button"><b>Jupyter or Rust notebook</b><small>Cells become code blocks; outputs become figures.</small></button>
+      <button type="button"><b>Markdown file</b><small>Directives convert to blocks; frontmatter fills the document panel.</small></button>
+    </div>
+    <div class="toast" style="--c: var(--fnc); max-width: none"><span class="ic">⇣</span><span>Imported gist "ms-queue.rs" → 1 heading, 3 code blocks, 2 paragraphs<small>new draft in Library · Drafts</small></span><button class="act" type="button">Open</button></div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Publishing calendar</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}</style>
+</helmet>
+<div class="{{rootCls}}" style="--ca: var(--acc)">
+<dc-import name="Header" area="library" tab="Calendar" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<main class="c-page">
+<div class="c-wrap">
+  <div class="c-title">
+    <div><div class="ly-crumb"><span>Library</span><i>/</i><span>Calendar</span></div><h1 class="c-h1">Publishing <em class="rgb">calendar.</em></h1></div>
+    <a class="c-link" href="Library.dc.html">Library →</a>
+  </div>
+  <div class="c-sum">
+    <div class="c-tile big"><small>NOVEMBER</small><b>1 <i>of 2 posts planned</i></b><span>Goal: two a month · 7-month streak</span></div>
+    <div class="c-tile"><small>SCHEDULED</small><b>2</b><span>next Tue 09:00</span></div>
+    <div class="c-tile"><small>DRAFTS DUE</small><b>2</b><span>1 passes checks</span></div>
+    <div class="c-tile"><small>BEST SLOTS</small><div class="c-tcs"><span class="c-tc ok"><i style="background: var(--grn)"></i>Tue 09:00 <b>+31%</b></span><span class="c-tc ok"><i style="background: var(--grn)"></i>Thu 10:00 <b>+18%</b></span></div><span>from when readers open posts</span></div>
+  </div>
+  <div class="c-top">
+    <h2>November 2026</h2>
+    <div class="c-nav"><button class="c-nb" type="button" aria-label="Previous month">‹</button><button class="c-tb" type="button">Today</button><button class="c-nb" type="button" aria-label="Next month">›</button></div>
+    <span class="sp"></span>
+    <div class="c-views"><button type="button" class="on">Month</button><button type="button">Week</button><button type="button">List</button></div>
+  </div>
+  <div class="c-layout">
+    <div class="c-main">
+      <div class="c-grid" role="grid" aria-label="November 2026">
+        <div class="c-row"><span></span><span class="c-dh">MON</span><span class="c-dh">TUE</span><span class="c-dh">WED</span><span class="c-dh">THU</span><span class="c-dh">FRI</span><span class="c-dh">SAT</span><span class="c-dh">SUN</span></div>
+        <sc-for list="{{weeks}}" as="w" hint-placeholder-count="6">
+          <div class="c-row">
+            <div class="c-wk"><b>W{{w.no}}</b><span><i class="g"></i>{{w.n}}</span></div>
+            <sc-for list="{{w.days}}" as="d" hint-placeholder-count="7">
+              <button type="button" class="{{d.cls}}" onClick="{{d.pick}}" aria-label="{{d.label}}">
+                <span class="n"><span>{{d.d}}</span><sc-if value="{{d.pin}}" hint-placeholder-val="{{ false }}"><em class="pin">◷ {{d.pin}}</em></sc-if></span>
+                <sc-if value="{{d.k}}" hint-placeholder-val="{{ false }}"><span class="k" style="{{d.kc}}">{{d.k}}</span></sc-if>
+                <sc-if value="{{d.t}}" hint-placeholder-val="{{ false }}"><span class="t">{{d.t}}</span></sc-if>
+                <sc-if value="{{d.tag}}" hint-placeholder-val="{{ false }}"><span class="tg" style="{{d.th}}"><i></i>{{d.tag}}</span></sc-if>
+                <sc-if value="{{d.flag}}" hint-placeholder-val="{{ false }}"><span class="flag">{{d.flag}}</span></sc-if>
+              </button>
+            </sc-for>
+          </div>
+        </sc-for>
+      </div>
+      <div class="c-key" style="grid-template-columns: 34px auto 34px auto 34px auto 34px auto 34px auto; justify-content: start">
+        <span class="sw" style="background: color-mix(in oklab, var(--grn) 14%, var(--inset)); border-color: var(--grn)"></span><span>Published</span>
+        <span class="sw" style="background: color-mix(in oklab, var(--vio) 16%, var(--inset)); border-color: var(--vio)"></span><span>Scheduled</span>
+        <span class="sw" style="background: color-mix(in oklab, var(--warn) 14%, var(--inset)); border-color: var(--warn)"></span><span>Draft due</span>
+        <span class="sw" style="border-style: dashed; border-color: var(--grn)"></span><span>Best slot</span>
+        <span class="sw td"></span><span>Today</span>
+      </div>
+    </div>
+    <div class="c-rail">
+      <div class="c-card glass">
+        <div class="c-dd">
+          <span class="chip" style="{{sel.chipStyle}}">{{sel.kind}}</span>
+          <span class="big">{{sel.date}}</span>
+          <sc-if value="{{sel.title}}" hint-placeholder-val="{{ true }}"><span style="font-size: 15px; font-weight: 600">{{sel.title}}</span></sc-if>
+          <span style="font-size: 13px; color: var(--mut)">{{sel.note}}</span>
+        </div>
+        <sc-if value="{{sel.isPost}}" hint-placeholder-val="{{ true }}">
+          <div class="ly-kv" style="font-size: 12.5px"><div><span>Time</span><b>{{sel.time}}</b></div><div><span>Email</span><b>312 subscribers</b></div><div><span>Checks</span><b style="{{sel.checkStyle}}">{{sel.checks}}</b></div><div><span>Discussion</span><b>opens on publish</b></div></div>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap"><a class="btn go xs" href="Editor.dc.html" style="height: 32px">Open draft</a><button class="btn xs" type="button" style="height: 32px">Reschedule</button><button class="btn xs" type="button" style="height: 32px">Publish now</button></div>
+        </sc-if>
+        <div class="ai-card"><div class="h"><svg class="ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg>Plan the month</div><p>"PACELC in practice" is 80% done. Thu 13 is open and a best slot; schedule it there?</p><div class="ai-acts"><button class="go" type="button">Schedule Thu 13</button><button type="button">Not yet</button></div></div>
+        <div class="lab">Drag a card onto a day to reschedule; drafts in flight</div>
+        <div class="ly-cards">
+          <div class="ly-it" style="--c: var(--warn); --w: 80%; cursor: grab"><div class="ly-itt"><h5>PACELC in practice</h5><span>80%</span></div><span class="ly-itb"></span></div>
+          <div class="ly-it" style="--c: var(--warn); --w: 35%; cursor: grab"><div class="ly-itt"><h5>A Treiber stack</h5><span>outline</span></div><span class="ly-itb"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sel: '11-03' }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    // what happens on each day; keys are MM-DD
+    const EV = {
+      '10-26': { k: 'PUBLISHED', cls: 'pub', t: 'Raft leader election', tag: 'Distributed', th: 'var(--vio)' },
+      '10-29': { k: 'PUBLISHED', cls: 'pub', t: 'Writing a lock-free queue', tag: 'Rust', th: 'var(--acc)' },
+      '11-03': { k: 'SCHEDULED', cls: 'sch', t: 'Reclaiming memory', tag: 'Rust', th: 'var(--acc)', pin: '09:00', time: 'Tue 09:00 CET' },
+      '11-05': { k: 'DRAFT DUE', cls: 'due', t: 'Memory ordering in practice', tag: 'Rust', th: 'var(--acc)', flag: 'checks ✓' },
+      '11-10': { k: 'BEST SLOT', cls: 'slot', t: '', flag: 'newsletter #25' },
+      '11-12': { k: 'SCHEDULED', cls: 'sch drag', t: 'OAuth redirect bugs', tag: 'Security', th: 'var(--bad)', pin: '10:00', time: 'Thu 10:00 CET' },
+      '11-13': { k: 'BEST SLOT', cls: 'slot drop', t: '' },
+      '11-17': { k: 'BEST SLOT', cls: 'slot', t: '' },
+      '11-19': { k: 'DRAFT DUE', cls: 'due', t: 'PACELC in practice', tag: 'Distributed', th: 'var(--vio)', flag: '80%' },
+      '11-24': { k: 'BEST SLOT', cls: 'slot', t: '', flag: 'newsletter #26' }
+    };
+    const KC = { PUBLISHED: 'var(--grn)', SCHEDULED: 'var(--vio)', 'DRAFT DUE': 'var(--warn)', 'BEST SLOT': 'var(--grn)' };
+    const start = new Date(2026, 9, 26); // Monday 26 Oct
+    const weeks = [];
+    for (let w = 0; w < 6; w++) {
+      const days = [];
+      let n = 0;
+      for (let i = 0; i < 7; i++) {
+        const dt = new Date(start); dt.setDate(start.getDate() + w * 7 + i);
+        const key = String(dt.getMonth() + 1).padStart(2, '0') + '-' + String(dt.getDate()).padStart(2, '0');
+        const e = EV[key] || {};
+        if (e.k === 'PUBLISHED' || e.k === 'SCHEDULED') n += 1;
+        const out = dt.getMonth() !== 10;
+        const today = key === '11-01';
+        days.push({
+          d: dt.getDate(), k: e.k || (today ? 'TODAY' : ''), t: e.t || '', tag: e.tag || '', pin: e.pin || '', flag: e.flag || '',
+          kc: 'color:' + (KC[e.k] || 'var(--acc)'), th: '--th:' + (e.th || 'var(--dim)'),
+          cls: 'c-day' + (out ? ' out' : '') + (e.cls ? ' up has ' + e.cls : '') + (today ? ' today' : '') + (key === this.state.sel ? ' sel' : ''),
+          label: dt.toDateString() + (e.k ? ', ' + e.k.toLowerCase() + (e.t ? ': ' + e.t : '') : ''),
+          pick: () => this.setState({ sel: key })
+        });
+      }
+      weeks.push({ no: 44 + w, n, days });
+    }
+    const s = EV[this.state.sel] || {};
+    const [mm, dd] = this.state.sel.split('-').map(Number);
+    const date = new Date(2026, mm - 1, dd).toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
+    const sel = {
+      date, kind: s.k || 'OPEN DAY', title: s.t || '',
+      chipStyle: s.k ? 'color:' + KC[s.k] + ';border-color:' + KC[s.k] : '',
+      isPost: s.k === 'SCHEDULED' || s.k === 'DRAFT DUE',
+      time: s.time || 'not scheduled',
+      checks: s.k === 'SCHEDULED' || s.flag === 'checks ✓' ? 'all pass' : '2 to fix',
+      checkStyle: s.k === 'SCHEDULED' || s.flag === 'checks ✓' ? 'color: var(--grn)' : 'color: var(--warn)',
+      note: s.k === 'BEST SLOT' ? 'Readers open the most posts around this time. Nothing is planned yet.' : s.k === 'PUBLISHED' ? 'Live. Stats are in Analytics.' : s.k === 'DRAFT DUE' ? 'Your own due date for this draft.' : s.k === 'SCHEDULED' ? 'Goes out automatically, then emails subscribers.' : 'Nothing planned.'
+    };
+    return { rootCls: 'fx t-' + theme, theme, weeks, sel };
+  }
+}
+</script>
+</body>
+</html>

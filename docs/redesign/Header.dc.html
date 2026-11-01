@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Header</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0}</style>
+</helmet>
+<div class="{{rootCls}}" style="min-height: 0">
+<sc-if value="{{pinned}}" hint-placeholder-val="{{ true }}"><div style="height: 103px" aria-hidden="true"></div></sc-if>
+<sc-if value="{{pinned}}" hint-placeholder-val="{{ true }}"><a class="skip" href="#" onClick="{{skip}}">Skip to content</a></sc-if>
+<header class="hdr" style="{{hdrStyle}}">
+  <sc-if value="{{hasProg}}" hint-placeholder-val="{{ false }}"><span class="hd-prog" style="{{progStyle}}"></span></sc-if>
+  <div class="hd-t1">
+    <div class="hd-l">
+      <a class="logo" href="Main.dc.html" aria-label="genuine.dev home">
+        <span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="box-shadow: inset 0 0 0 1px var(--line)"></span></span>
+        <b>{{brand}}</b>
+      </a>
+      <nav class="hd-areas" aria-label="Areas">
+        <sc-for list="{{areas}}" as="a" hint-placeholder-count="4">
+          <sc-if value="{{a.sep}}" hint-placeholder-val="{{ false }}"><span class="hd-asep"></span></sc-if>
+          <a class="{{a.cls}}" href="{{a.href}}" style="{{a.style}}"><span class="hd-ring" style="{{a.ring}}"></span>{{a.label}}<small>{{a.small}}</small></a>
+        </sc-for>
+      </nav>
+    </div>
+    <a class="hd-srch" href="Search.dc.html" aria-label="Search" aria-keyshortcuts="Meta+K Control+K">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+      <span>{{searchText}}</span><kbd>⌘K</kbd>
+    </a>
+    <div class="hdr-r">
+      <sc-if value="{{admin}}" hint-placeholder-val="{{ false }}">
+        <span class="hd-chip"><span class="dot ping"></span>API <b>41 ms</b></span>
+        <span class="hd-vsep"></span>
+        <a class="hd-ib" href="Main.dc.html" title="View the site" aria-label="View the site"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2.5h4.5V7M13.5 2.5 7 9M11.5 9.5v3.5a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5h3.5"></path></svg></a>
+        <button class="hd-ib" type="button" onClick="{{toggleTheme}}" title="{{themeTitle}} · T" aria-label="{{themeTitle}}">
+          <sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path></svg></sc-if>
+          <sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z"></path></svg></sc-if>
+        </button>
+        <a class="hd-ib bell" href="Notifications.dc.html" title="Notifications" aria-label="Notifications, 4 new"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11.5V7a4 4 0 0 1 8 0v4.5l1 1.5H3z"></path><path d="M6.5 14.5h3"></path></svg><span class="n">4</span></a>
+        <a class="hd-cta go" href="Editor.dc.html"><svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg>New post<small>N</small></a>
+        <span class="av" title="Signed in as gb">gb</span>
+      </sc-if>
+      <sc-if value="{{pub}}" hint-placeholder-val="{{ true }}">
+        <a class="hd-ib" href="#" title="RSS and JSON feeds" aria-label="Feeds"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5A5.5 5.5 0 0 1 8.5 13"></path><circle cx="3.6" cy="12.4" r="1" fill="currentColor"></circle></svg></a>
+        <a class="hd-ib" href="Zen.dc.html" title="Reading settings and zen mode" aria-label="Reading settings"><span style="font: 700 12px var(--sans)">Aa</span></a>
+        <button class="hd-ib" type="button" onClick="{{toggleTheme}}" title="{{themeTitle}} · T" aria-label="{{themeTitle}}">
+          <sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="3"></circle><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"></path></svg></sc-if>
+          <sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z"></path></svg></sc-if>
+        </button>
+        <span class="thp-wrap">
+          <button class="hd-ib" type="button" onClick="{{togglePicker}}" title="Theme and accent" aria-label="Theme and accent" aria-expanded="{{pickerOpen}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="8" cy="8" r="6"></circle><path d="M8 2a6 6 0 0 0 0 12z" fill="currentColor" stroke="none"></path></svg></button>
+          <sc-if value="{{pickerOpen}}" hint-placeholder-val="{{ false }}">
+            <div class="thp-pop" role="dialog" aria-label="Theme and accent">
+              <div style="display: flex; justify-content: space-between; align-items: center"><b style="font-size: 14px">Appearance</b><a class="cap" href="Themes.dc.html">all themes →</a></div>
+              <div class="seg" style="width: 100%"><button type="button" class="{{mDark}}" onClick="{{toDark}}">Dark</button><button type="button" class="{{mLight}}" onClick="{{toLight}}">Light</button></div>
+              <div class="fam"><sc-for list="{{fams}}" as="f" hint-placeholder-count="7"><button type="button" class="{{f.cls}}" onClick="{{f.go}}"><i style="{{f.sw}}"></i>{{f.l}}</button></sc-for></div>
+              <div class="acs" role="group" aria-label="Accent"><sc-for list="{{accs}}" as="a" hint-placeholder-count="7"><button type="button" class="{{a.cls}}" style="{{a.sw}}" onClick="{{a.go}}" aria-label="{{a.l}}"></button></sc-for></div>
+            </div>
+          </sc-if>
+        </span>
+        <sc-if value="{{signed}}" hint-placeholder-val="{{ false }}">
+          <span class="hd-vsep"></span>
+          <a class="hd-ib" href="Editor.dc.html" title="Edit this page · E" aria-label="Edit this page"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.5 2.5 13.5 5.5 6 13H3v-3z"></path><path d="M9 4l3 3"></path></svg></a>
+          <a class="av" href="Library.dc.html" title="Admin: Library, Analytics, Settings" aria-label="Open admin">gb</a>
+        </sc-if>
+        <sc-if value="{{notSigned}}" hint-placeholder-val="{{ true }}"><a class="hd-cta" href="#subscribe">Subscribe<small>email · rss</small></a></sc-if>
+      </sc-if>
+    </div>
+  </div>
+  <div class="hd-t2">
+    <div class="hd-crumb"><span>{{crumbArea}}</span><i>/</i><b>{{crumbHere}}</b></div>
+    <div class="hd-tabs" style="{{tabStyle}}">
+      <sc-for list="{{tabs}}" as="t" hint-placeholder-count="4">
+        <a class="{{t.cls}}" href="{{t.href}}">{{t.label}}<sc-if value="{{t.n}}" hint-placeholder-val="{{ false }}"><span class="{{t.ncls}}">{{t.n}}</span></sc-if></a>
+      </sc-for>
+    </div>
+    <span class="hd-sp"></span>
+    <div class="hd-chips">
+      <sc-for list="{{chips}}" as="c" hint-placeholder-count="2">
+        <span class="hd-chip" style="{{c.style}}"><span class="dot"></span>{{c.a}} <b>{{c.b}}</b></span>
+      </sc-for>
+    </div>
+  </div>
+</header>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"area":{"editor":"enum","options":["home","writing","series","wiki","explore","library","analytics","settings","editor"],"default":"home"},"tab":{"editor":"text","default":""},"here":{"editor":"text","default":""},"progress":{"editor":"int","default":0},"signedin":{"editor":"boolean","default":true},"embed":{"editor":"boolean","default":false},"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":103}}'>
+class Component extends DCLogic {
+  readMode() {
+    try { return localStorage.getItem('folio-mode') === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+  }
+  setMode(mode) {
+    // one switch for the whole site: html[data-theme] remaps every board's dark tokens (folio.css)
+    document.documentElement.dataset.theme = mode;
+    try { localStorage.setItem('folio-mode', mode); } catch (e) { /* private window: still works for this page */ }
+    this.setState({ mode });
+  }
+  applyLook(family, accent) {
+    const html = document.documentElement;
+    if (family === 'family') delete html.dataset.family; else html.dataset.family = family;
+    if (accent === 'theme') delete html.dataset.accent; else html.dataset.accent = accent;
+    try { localStorage.setItem('folio-family', family); localStorage.setItem('folio-accent', accent); } catch (e) { /* this page only */ }
+    this.setState({ family, accent });
+  }
+  componentDidMount() {
+    if (!this.props.embed) {
+      const mode = this.readMode();
+      document.documentElement.dataset.theme = mode;
+      this.setState({ mode });
+      this.onMode = (e) => this.setState({ mode: e.detail });
+      let fam = 'family', acc = 'theme';
+      try { fam = localStorage.getItem('folio-family') || fam; acc = localStorage.getItem('folio-accent') || acc; } catch (e) { /* defaults */ }
+      this.applyLook(fam, acc);
+      document.addEventListener('folio-mode', this.onMode);
+    }
+    if (this.props.embed) return;
+    // one rAF per frame at most; only re-render when the bar visibly moves
+    this.onScroll = () => {
+      if (this.raf) return;
+      this.raf = requestAnimationFrame(() => {
+        this.raf = 0;
+        const el = document.documentElement;
+        const max = el.scrollHeight - el.clientHeight;
+        const p = max > 0 ? Math.min(100, (el.scrollTop / max) * 100) : 0;
+        if (Math.abs(p - (this.state.p || 0)) > 0.2) this.setState({ p });
+      });
+    };
+    addEventListener('scroll', this.onScroll, { passive: true });
+    addEventListener('resize', this.onScroll);
+    this.onScroll();
+  }
+  componentWillUnmount() {
+    if (this.onMode) document.removeEventListener('folio-mode', this.onMode);
+    removeEventListener('scroll', this.onScroll);
+    removeEventListener('resize', this.onScroll);
+    if (this.raf) cancelAnimationFrame(this.raf);
+  }
+  renderVals() {
+    const area = this.props.area ?? 'home';
+    const tab = this.props.tab ?? '';
+    const theme = this.props.theme ?? 'dark';
+    const progress = this.props.progress ?? 0;
+    const admin = ['library', 'analytics', 'settings', 'editor'].includes(area);
+    const PUB = [
+      { id: 'writing', label: 'Writing', small: '5/14', p: 36, c: 'var(--acc)', href: 'Writing.dc.html' },
+      { id: 'series', label: 'Series', small: '1/4', p: 40, c: 'var(--vio)', href: 'Series.dc.html' },
+      { id: 'wiki', label: 'Wiki', small: '3', p: 18, c: 'var(--grn)', href: 'Wiki.dc.html' },
+      { id: 'explore', label: 'Explore', small: '', p: 0, c: 'var(--fnc)', href: 'Graph.dc.html', sep: true }
+    ];
+    const ADM = [
+      { id: 'library', label: 'Library', small: '36', p: 84, c: 'var(--acc)', href: 'Library.dc.html' },
+      { id: 'analytics', label: 'Analytics', small: '', p: 0, c: 'var(--fnc)', href: 'Analytics.dc.html' },
+      { id: 'settings', label: 'Settings', small: '', p: 0, c: 'var(--vio)', href: 'Settings.dc.html' }
+    ];
+    const cur = area === 'editor' ? 'library' : area;
+    const areas = (admin ? ADM : PUB).map((a) => ({
+      ...a, sep: !!a.sep,
+      cls: a.id === cur ? 'on' : '',
+      style: '--c:' + a.c,
+      ring: '--p:' + a.p + ';--c:' + a.c
+    }));
+    const TABS = {
+      home: [['Featured', 'Main.dc.html#featured'], ['Latest', 'Main.dc.html#latest', '14'], ['Continue reading', 'Main.dc.html#continue', '2'], ['Topics', 'Topic.dc.html', '5'], ['Projects', 'Main.dc.html#built', '4']],
+      writing: [['All writing', 'Writing.dc.html', '14'], ['Topics', 'Topic.dc.html', '5'], ['Saved', 'Writing.dc.html', '3'], ['Unread', 'Writing.dc.html', '9']],
+      series: [['All series', 'Series.dc.html', '4'], ['In progress', 'Series.dc.html', '1'], ['Complete', 'Series.dc.html', '3']],
+      wiki: [['Books', 'Wiki.dc.html', '3'], ['Recently changed', 'Wiki.dc.html'], ['Index A–Z', 'Wiki.dc.html']],
+      explore: [['Graph', 'Graph.dc.html', '30'], ['Discover', 'Discover.dc.html']],
+      library: [['Everything', 'Library.dc.html', '36'], ['Posts', 'Library.dc.html', '14'], ['Wiki', 'Library.dc.html', '13'], ['Series', 'Library.dc.html', '4'], ['Pages', 'Library.dc.html', '5'], ['Projects', 'Library.dc.html', '4'], ['Media', 'Library.dc.html', '212'], ['Calendar', 'Calendar.dc.html']],
+      editor: [['Everything', 'Library.dc.html', '36'], ['Posts', 'Library.dc.html', '14'], ['Wiki', 'Library.dc.html', '13'], ['Series', 'Library.dc.html', '4'], ['Pages', 'Library.dc.html', '5']],
+      analytics: [['Readers', 'Analytics.dc.html'], ['Content', 'Analytics.dc.html'], ['Newsletter', 'Analytics.dc.html'], ['Server', 'Analytics.dc.html']],
+      settings: [['Site', 'Settings.dc.html'], ['Appearance', 'Settings.dc.html'], ['Navigation', 'Settings.dc.html'], ['Topics', 'Settings.dc.html'], ['AI', 'Settings.dc.html'], ['Newsletter', 'Settings.dc.html']]
+    };
+    const AREA_LABEL = { home: 'Home', writing: 'Writing', series: 'Series', wiki: 'Wiki', explore: 'Explore', library: 'Library', editor: 'Library', analytics: 'Analytics', settings: 'Settings' };
+    const AREA_C = { home: 'var(--grn)', writing: 'var(--acc)', series: 'var(--vio)', wiki: 'var(--grn)', explore: 'var(--fnc)', library: 'var(--acc)', editor: 'var(--acc)', analytics: 'var(--fnc)', settings: 'var(--vio)' };
+    const tabs = (TABS[area] || []).map(([label, href, n]) => ({ label, href, n: n || '', cls: label === tab ? 'on' : '', ncls: label === tab ? 'hd-n hot' : 'hd-n' }));
+    const chips = admin
+      ? [{ a: 'scheduled', b: '2', style: '--c:var(--vio)' }, { a: 'drafts', b: '6', style: '--c:var(--warn)' }]
+      : [{ a: 'read', b: '5 of 14', style: '--c:var(--grn)' }, { a: 'new this week', b: '2', style: '--c:var(--acc)' }];
+    return {
+      rootCls: 'fx t-' + theme, admin, pub: !admin,
+      isLight: this.state.mode === 'light', isDark: this.state.mode !== 'light',
+      themeTitle: this.state.mode === 'light' ? 'Light mode: switch to dark' : 'Dark mode: switch to light',
+      toggleTheme: () => this.setMode(this.state.mode === 'light' ? 'dark' : 'light'),
+      pickerOpen: !!this.state.picker, togglePicker: () => this.setState({ picker: !this.state.picker }),
+      mDark: this.state.mode !== 'light' ? 'on' : '', mLight: this.state.mode === 'light' ? 'on' : '',
+      toDark: () => this.setMode('dark'), toLight: () => this.setMode('light'),
+      fams: [['family', 'genuine', '#0e1218', '#d99a5b'], ['nord', 'Nord', '#2e3440', '#88c0d0'], ['gruvbox', 'Gruvbox', '#1d2021', '#fe8019'], ['rose', 'Rosé', '#191724', '#ebbcba'], ['catppuccin', 'Catppuccin', '#1e1e2e', '#f5c2e7'], ['one', 'One', '#21252b', '#e5c07b'], ['paper', 'Paper', '#f6f1e7', '#a8521c']].map(([id, l, b, a]) => ({ l, sw: '--tb:' + b + ';--ta:' + a, cls: (this.state.family || 'family') === id ? 'on' : '', go: () => this.applyLook(id, this.state.accent || 'theme') })),
+      accs: [['theme', 'Theme default', 'conic-gradient(var(--acc),var(--vio),var(--grn),var(--acc))'], ['copper', 'Copper', 'oklch(0.76 0.11 55)'], ['teal', 'Teal', 'oklch(0.76 0.12 165)'], ['violet', 'Violet', 'oklch(0.72 0.14 290)'], ['blue', 'Blue', 'oklch(0.74 0.12 240)'], ['rose', 'Rose', 'oklch(0.74 0.14 10)'], ['gold', 'Gold', 'oklch(0.82 0.13 85)']].map(([id, l, c]) => ({ l, sw: '--sw:' + c, cls: (this.state.accent || 'theme') === id ? 'on' : '', go: () => this.applyLook(this.state.family || 'family', id) })),
+      skip: (e) => { e.preventDefault(); const m = document.querySelector('main'); if (m) { m.setAttribute('tabindex', '-1'); m.focus(); m.scrollIntoView(); } },
+      // the mockup shows the owner's view unless a board passes signedin false
+      signed: !admin && this.props.signedin !== false, notSigned: !(!admin && this.props.signedin !== false),
+      // fixed, not sticky: sticky only holds inside its parent, and the parent here is this board's own wrapper
+      pinned: !this.props.embed,
+      hdrStyle: this.props.embed ? 'position: relative' : 'position: fixed; top: 0; left: 0; right: 0',
+      brand: admin ? 'admin' : '',
+      areas, tabs, chips,
+      searchText: admin ? 'Search documents, settings, commands…' : 'Search posts, series, wiki, code…',
+      crumbArea: AREA_LABEL[area], crumbHere: this.props.here || tab || 'Overview',
+      tabStyle: '--c:' + AREA_C[area],
+      hasProg: !this.props.embed || progress > 0,
+      progStyle: (() => {
+        const p = this.props.embed ? progress : (this.state.p || 0);
+        const tip = p < 30 ? 'var(--acc)' : p < 55 ? 'var(--vio)' : p < 80 ? 'var(--fnc)' : 'var(--grn)';
+        return 'width:' + p + '%;--tipc:' + tip;
+      })()
+    };
+  }
+}
+</script>
+</body>
+</html>

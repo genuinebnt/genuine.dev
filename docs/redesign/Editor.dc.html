@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}</style>
+</helmet>
+<div class="{{rootCls}}">
+<dc-import name="Header" area="editor" tab="Posts" here="Writing a lock-free queue" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+
+<!-- the editor strip: open documents as tabs, layout toggles on the right -->
+<div class="vtabs">
+  <div class="scroll">
+    <a class="vtab on" href="#" style="--c: var(--acc)"><span class="k"></span>lock-free-queue<span class="dirty" title="Unsaved changes"></span></a>
+    <a class="vtab" href="#" style="--c: var(--vio)"><span class="k"></span>raft-leader-election<span class="x">×</span></a>
+    <a class="vtab" href="#" style="--c: var(--grn)"><span class="k"></span>wiki/atomics<span class="x">×</span></a>
+    <a class="vtab" href="#" style="--c: var(--dim)"><span class="k"></span>pages/now<span class="x">×</span></a>
+    <button class="vtab add" type="button" aria-label="New document">+</button>
+  </div>
+  <div class="lay">
+    <div class="seg mono" role="group" aria-label="View" style="padding: 2px"><button type="button" class="{{visCls}}" onClick="{{toVis}}" style="height: 26px">Visual</button><button type="button" class="{{srcCls}}" onClick="{{toSrc}}" style="height: 26px">Markdown</button></div>
+    <i></i>
+    <button type="button" class="{{lBtn}}" onClick="{{toggleL}}" title="Toggle left panel ⌘B" aria-label="Toggle left panel" aria-pressed="{{lOpen}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button>
+    <button type="button" class="{{rBtn}}" onClick="{{toggleR}}" title="Toggle right panel ⌥⌘B" aria-label="Toggle right panel" aria-pressed="{{rOpen}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button>
+    <button type="button" class="{{zBtn}}" onClick="{{toggleZ}}" title="Zen: hide both panels ⌘." aria-label="Zen"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"></circle><path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0"></path></svg></button>
+  </div>
+</div>
+
+<!-- document bar -->
+<div class="subbar" style="height: 46px">
+  <span class="crumb"><a href="Library.dc.html">Library</a><span>/</span><span>Posts</span><span>/</span><span>Drafts</span></span>
+  <span class="vr"></span>
+  <span class="wtitle">Writing a lock-free queue from scratch</span>
+  <span class="pill c st-draft">DRAFT</span>
+  <div class="sbr">
+    <span style="display: inline-flex; align-items: center; gap: 7px; color: var(--grn)"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--grn)"></span>Saved 4 s ago</span>
+    <span class="vr"></span>
+    <span class="av sm" title="This laptop">mb</span><span class="av sm" style="border-color: var(--vio); color: var(--vio); margin-left: -14px" title="Phone, editing too">ph</span>
+    <button class="btn xs" type="button">Duplicate</button>
+    <a class="btn xs" href="Post.dc.html">Preview <span class="kb">⌘P</span></a>
+    <button class="btn xs" type="button">Schedule</button>
+    <button class="btn go xs" type="button" style="height: 30px">Publish…</button>
+  </div>
+</div>
+
+<!-- formatting strip -->
+<div class="tstrip" role="toolbar" aria-label="Formatting">
+  <button type="button" aria-label="Undo">↩</button><button type="button" aria-label="Redo">↪</button><i></i>
+  <button type="button" style="min-width: 110px; justify-content: space-between">Paragraph <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><i></i>
+  <button type="button" class="on" aria-label="Bold"><b>B</b></button><button type="button" aria-label="Italic"><i style="width: auto; height: auto; background: none; margin: 0; font-family: Georgia, serif">I</i></button><button type="button" aria-label="Strikethrough"><s>S</s></button><button type="button" class="mono" aria-label="Inline code">&lt;/&gt;</button><button type="button" aria-label="Link"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1"></path></svg></button><button type="button" class="mono">[[ ]]</button><i></i>
+  <button type="button" aria-label="Bulleted list"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 4h8M6 8h8M6 12h8"></path><circle cx="2.8" cy="4" r=".9" fill="currentColor"></circle><circle cx="2.8" cy="8" r=".9" fill="currentColor"></circle><circle cx="2.8" cy="12" r=".9" fill="currentColor"></circle></svg></button><button type="button" aria-label="Task list"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="4" height="4" rx="1"></rect><path d="m2.8 11 1.2 1.2L6 10M8.5 4.5H14M8.5 11H14"></path></svg></button><button type="button" aria-label="Table"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5"></rect><path d="M2 6.5h12M6.5 3v10"></path></svg></button><i></i>
+  <button type="button" class="mono" style="color: var(--warn)">::callout</button><button type="button" class="mono" style="color: var(--vio)">::aside</button><button type="button" class="mono">```code</button><i></i>
+  <button type="button" aria-label="Upload image"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"></rect><circle cx="6" cy="6.5" r="1.3"></circle><path d="m3 12 3.5-3.5 2.5 2.5 2-2 2.5 2.5"></path></svg></button><button type="button">Media</button>
+  <button type="button" style="gap: 6px">Insert<span class="hd-n">24</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><i></i>
+  <button type="button" class="ai"><svg class="ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg>Rewrite</button><button type="button" class="ai">Shorten</button><button type="button" class="ai">Expand</button><button type="button" class="ai">Fix tone</button>
+  <span class="sp"></span>
+  <button type="button" class="mono" title="Grammar check"><span style="width: 7px; height: 7px; border-radius: 50%; background: var(--grn)"></span>grammar</button>
+</div>
+
+<div class="vs" style="{{vsStyle}}">
+  <!-- activity bar -->
+  <nav class="act" aria-label="Panels">
+    <sc-for list="{{acts}}" as="a" hint-placeholder-count="4"><button type="button" class="{{a.cls}}" onClick="{{a.go}}" aria-label="{{a.label}}" title="{{a.label}}"><span style="display: grid; place-items: center" class="sr-none">{{a.icon}}</span><sc-if value="{{a.badge}}" hint-placeholder-val="{{ false }}"><span class="badge">{{a.badge}}</span></sc-if></button></sc-for>
+    <span class="sp"></span>
+    <a href="Settings.dc.html" aria-label="Editor settings" title="Editor settings"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5z"></path><circle cx="8" cy="8" r="2.2"></circle></svg></a>
+  </nav>
+
+  <!-- left panel -->
+  <section class="{{lCls}}" style="--pw: 272px">
+    <div class="inner">
+      <div class="tabs" style="justify-content: space-between"><span class="lab" style="align-self: center">{{actTitle}}</span><button type="button" onClick="{{toggleL}}" aria-label="Collapse panel" style="border: 0">«</button></div>
+      <div class="pbody" style="padding: 10px">
+        <sc-if value="{{actFiles}}" hint-placeholder-val="{{ true }}">
+          <input class="inp" placeholder="Filter files…" aria-label="Filter files" style="height: 34px; margin-bottom: 8px">
+          <div class="tree">
+            <div class="dir">Posts · drafts 6</div>
+            <button type="button" class="it on"><span class="k" style="color: var(--acc)">●</span>lock-free-queue<span class="b" style="color: var(--warn)">M</span></button>
+            <button type="button" class="it"><span class="k" style="color: var(--acc)">●</span>memory-ordering<span class="b">2h</span></button>
+            <button type="button" class="it"><span class="k" style="color: var(--vio)">●</span>pacelc-in-practice<span class="b">3d</span></button>
+            <div class="dir">Posts · scheduled 2</div>
+            <button type="button" class="it"><span class="k" style="color: var(--acc)">◷</span>reclaiming-memory<span class="b" style="color: var(--vio)">Tue</span></button>
+            <button type="button" class="it"><span class="k" style="color: var(--bad)">◷</span>oauth-redirect-bugs<span class="b" style="color: var(--vio)">Nov 12</span></button>
+            <div class="dir">Wiki · 3 books</div>
+            <button type="button" class="it"><span class="k">▸</span>Rust interview prep<span class="b">5</span></button>
+            <button type="button" class="it"><span class="k">▾</span>Postgres notes<span class="b">4</span></button>
+            <button type="button" class="it ind1"><span class="k" style="color: var(--grn)">●</span>atomics<span class="b">open</span></button>
+            <div class="dir">Pages</div>
+            <button type="button" class="it"><span class="k">●</span>now<span class="b">open</span></button><button type="button" class="it"><span class="k">●</span>about</button><button type="button" class="it"><span class="k">●</span>uses</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{actOutline}}" hint-placeholder-val="{{ false }}">
+          <div class="tree">
+            <sc-for list="{{outline}}" as="o" hint-placeholder-count="12"><button type="button" class="{{o.cls}}"><span class="k">{{o.k}}</span><span style="overflow: hidden; text-overflow: ellipsis">{{o.t}}</span><sc-if value="{{o.b}}" hint-placeholder-val="{{ false }}"><span class="b" style="{{o.bs}}">{{o.b}}</span></sc-if></button></sc-for>
+          </div>
+        </sc-if>
+        <sc-if value="{{actFind}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; gap: 8px">
+            <input class="inp focus" value="tail" aria-label="Find">
+            <input class="inp" placeholder="Replace" aria-label="Replace">
+            <div class="chips"><button class="chip sm on" type="button">Aa</button><button class="chip sm" type="button">Whole word</button><button class="chip sm" type="button">.*</button></div>
+            <span class="cap">14 matches in 9 blocks</span>
+            <div class="tree"><button type="button" class="it on"><span class="k">P</span>…moves <b style="color: var(--acc)">tail</b> yet…</button><button type="button" class="it"><span class="k">&lt;/&gt;</span>self.<b style="color: var(--acc)">tail</b>.load(Acquire)</button><button type="button" class="it"><span class="k">SEQ</span>Swing <b style="color: var(--acc)">tail</b> to C</button></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{actHist}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; gap: 2px">
+            <button class="ed-ver on" type="button"><i></i><span><b>Now · unsaved</b><small>3 blocks changed</small></span><small>—</small></button>
+            <button class="ed-ver" type="button"><i></i><span><b>v42 · autosave</b><small>laptop · 4 s ago</small></span><small>+12</small></button>
+            <button class="ed-ver" type="button"><i></i><span><b>v41 · from phone</b><small>merged · 1 h ago</small></span><small>+3</small></button>
+            <button class="ed-ver pub" type="button"><i></i><span><b>v38 · published draft preview</b><small>yesterday</small></span><small>−40</small></button>
+          </div>
+          <div class="diff" style="margin-top: 10px"><div class="d">The trick is a sentinel node.</div><div class="a">The trick is a dummy node: head always points</div><div class="a">at a node whose value is already taken.</div></div>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+
+  <!-- centre -->
+  <section class="pane c" style="position: relative">
+    <sc-if value="{{isVis}}" hint-placeholder-val="{{ true }}">
+    <div class="pbody" style="padding: 0; color: inherit; font-size: inherit; line-height: inherit">
+      <div class="ed-doc">
+        <div class="ed-meta">
+          <span class="chip sm on" style="--c: var(--acc)"><span class="dot"></span>Rust</span>
+          <span class="chip sm on" style="--c: var(--vio)">Lock-free · part 1</span>
+          <span class="chip sm">#atomics<span class="x">×</span></span><span class="chip sm">#lock-free<span class="x">×</span></span>
+          <button class="ed-add" type="button" style="color: var(--vio); border-color: color-mix(in oklab, var(--vio) 45%, transparent)">✦ suggest tags: #unsafe #miri</button>
+          <button class="ed-add" type="button">+ cover</button>
+        </div>
+        <div class="ed-title" contenteditable="true">Writing a lock-free queue from scratch</div>
+        <div class="ed-dek">The ABA problem, pointer tagging and CAS, by building it in Rust.</div>
+
+        <div class="px" style="max-width: none; margin-top: 20px">
+          <div class="ed-blk"><p>A queue is the first data structure most people try to make lock-free, and the first one that teaches them how wrong "it passed the tests" can be.</p></div>
+
+          <!-- AI rewrite on a selection: a diff you accept or discard -->
+          <div class="ed-blk hov" style="position: relative">
+            <div class="ed-gut"><button type="button" aria-label="Add a block below"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 3v10M3 8h10"></path></svg></button><button type="button" aria-label="Drag or open block menu"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><circle cx="6" cy="4" r="1.2"></circle><circle cx="10" cy="4" r="1.2"></circle><circle cx="6" cy="8" r="1.2"></circle><circle cx="10" cy="8" r="1.2"></circle><circle cx="6" cy="12" r="1.2"></circle><circle cx="10" cy="12" r="1.2"></circle></svg></button></div>
+            <sc-if value="{{rwPending}}" hint-placeholder-val="{{ true }}">
+              <p>A <code>Mutex&lt;VecDeque&lt;T&gt;&gt;</code> is fine until a thread holding the lock gets descheduled. <span class="ai-del">Then every producer and consumer waits on a thread that is not running, which is bad.</span><span class="ai-ins"> Then every other thread waits on one that isn't running.</span> Lock-free means some thread always makes progress.</p>
+              <div class="ai-card" style="margin-top: 8px">
+                <div class="h"><svg class="ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg>Shorten · −9 words<span class="sp"></span><span class="cap" style="letter-spacing: 0; text-transform: none">claude-sonnet-5-5</span></div>
+                <div class="ai-acts"><button type="button" class="go" onClick="{{acceptRw}}">Accept <kbd style="background: none; border-color: currentColor; color: inherit">⌘↵</kbd></button><button type="button">Try again</button><button type="button">Rewrite</button><button type="button">Expand</button><button type="button">Fix tone</button><button type="button" onClick="{{acceptRw}}">Discard</button></div>
+              </div>
+            </sc-if>
+            <sc-if value="{{rwDone}}" hint-placeholder-val="{{ false }}">
+              <p>A <code>Mutex&lt;VecDeque&lt;T&gt;&gt;</code> is fine until a thread holding the lock gets descheduled. Then every other thread waits on one that isn't running. Lock-free means some thread always makes progress.</p>
+            </sc-if>
+          </div>
+
+          <!-- selected callout block -->
+          <div class="ed-blk selb" style="margin-top: 34px">
+            <span class="ed-kind">Callout</span>
+            <div class="nv-bar" style="position: absolute; right: 0; top: -54px; z-index: 3">
+              <span class="lab">Tone</span>
+              <button class="tone on" type="button" style="--c: var(--warn)" aria-label="Warning"><i></i></button><button class="tone" type="button" style="--c: var(--fnc)" aria-label="Info"><i></i></button><button class="tone" type="button" style="--c: var(--grn)" aria-label="Tip"><i></i></button><button class="tone" type="button" style="--c: oklch(0.74 0.14 145)" aria-label="Success"><i></i></button><button class="tone" type="button" style="--c: var(--bad)" aria-label="Danger"><i></i></button><button class="tone" type="button" style="--c: var(--dim)" aria-label="Note"><i></i></button>
+              <span class="vr"></span><button class="btn xs ghost" type="button">Icon</button><button class="btn xs ghost" type="button">Collapsible</button><button class="btn xs ghost" type="button" aria-label="More">⋯</button>
+            </div>
+            <div class="callout" style="margin: 0">
+              <div class="ctitle"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M8 2 14.5 13.5h-13z"></path><path d="M8 6.5v3M8 11.5v.01"></path></svg>Before you start</div>
+              <p>Everything here uses <code>unsafe</code>. Run it under Miri and loom before trusting it.</p>
+            </div>
+          </div>
+
+          <div class="ed-blk"><h2 style="margin-top: 36px">The Michael–Scott queue</h2></div>
+
+          <!-- continue writing: ghost text -->
+          <div class="ed-blk">
+            <p>The trick is a dummy node: head always points at a node whose value has already been taken,<sc-if value="{{ghostOn}}" hint-placeholder-val="{{ true }}"><span class="ghosttx"> so an empty queue still has one node and head and tail never race over null.<kbd>Tab</kbd></span></sc-if><sc-if value="{{ghostTaken}}" hint-placeholder-val="{{ false }}"> so an empty queue still has one node and head and tail never race over null.</sc-if><span class="ed-caret"></span></p>
+            <sc-if value="{{ghostOn}}" hint-placeholder-val="{{ true }}"><div class="ai-acts" style="margin-top: -6px"><button type="button" class="go" onClick="{{takeGhost}}">Accept · Tab</button><button type="button">Next suggestion · ⌥]</button></div></sc-if>
+          </div>
+
+          <!-- code block NodeView -->
+          <div class="ed-blk" style="margin-top: 18px">
+            <figure class="cb" style="margin: 0">
+              <div class="cb-h"><span class="fn" contenteditable="true">src/queue.rs</span><button class="selbtn" type="button" style="height: 26px; min-width: 0; padding: 0 8px; font: 500 11px var(--mono)">rust<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><span class="sp"></span><input class="inp mono" value="3-6" aria-label="Highlighted lines" style="height: 26px; width: 60px; padding: 0 8px"><span class="sw on"><span class="tr0"></span><span class="cap">lines</span></span><button class="cb-cp" type="button" style="color: var(--vio)">✦ explain</button></div>
+              <pre><span class="ln"><span class="g">1</span><span class="k-kw">use</span> std::sync::atomic::{<span class="k-ty">AtomicPtr</span>, <span class="k-ty">Ordering</span>::*};</span><span class="ln"><span class="g">2</span> </span><span class="ln hl"><span class="g">3</span><span class="k-kw">struct</span> <span class="k-ty">Node</span>&lt;<span class="k-ty">T</span>&gt; {</span><span class="ln hl"><span class="g">4</span>    value: <span class="k-ty">Option</span>&lt;<span class="k-ty">T</span>&gt;,</span><span class="ln hl"><span class="g">5</span>    next: <span class="k-ty">AtomicPtr</span>&lt;<span class="k-ty">Node</span>&lt;<span class="k-ty">T</span>&gt;&gt;,</span><span class="ln hl"><span class="g">6</span>}</span></pre>
+            </figure>
+          </div>
+
+          <div class="ed-drop" aria-hidden="true"></div>
+          <div class="ed-blk ed-ghost"><h2 style="margin-top: 8px">The ABA problem</h2></div>
+
+          <!-- slash menu -->
+          <div class="ed-blk" style="position: relative; margin-top: 20px">
+            <p style="margin: 0"><span style="color: var(--fg)">/cal</span><span class="ed-caret"></span></p>
+            <div class="ed-pop ed-slash" style="left: 0; top: 34px">
+              <div class="q"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>Insert block · <b>cal</b><kbd style="margin-left: auto">esc</kbd></div>
+              <span class="gh">Callouts</span>
+              <button type="button" class="ed-opt on"><span class="ic" style="--c: var(--warn)">!</span><span><b><mark>Cal</mark>lout</b><small>warning, info, tip, success, danger, note</small></span><kbd>↵</kbd></button>
+              <button type="button" class="ed-opt"><span class="ic" style="--c: var(--vio)">gb</span><span><b>Character aside</b><small>avatar, name, a line in your voice</small></span><kbd>⌥A</kbd></button>
+              <span class="gh">Also matches</span>
+              <button type="button" class="ed-opt"><span class="ic" style="--c: var(--fnc)">◷</span><span><b>Timeline</b><small>dated entries</small></span></button>
+              <button type="button" class="ed-opt"><span class="ic" style="--c: var(--vio)">✦</span><span><b>Ask AI to write a <mark>cal</mark>lout</b><small>from the paragraph above</small></span></button>
+              <div class="ed-foot"><span><kbd>↑</kbd> <kbd>↓</kbd></span><span><kbd>↵</kbd> insert</span><span><kbd>⇥</kbd> all 34</span></div>
+            </div>
+          </div>
+          <div style="height: 240px"></div>
+        </div>
+      </div>
+    </div>
+    </sc-if>
+    <sc-if value="{{isSrc}}" hint-placeholder-val="{{ false }}">
+      <div class="pbody" style="padding: 0; background: var(--inset)">
+        <div class="mdsrc">
+          <div class="ln"><span class="g">1</span><span class="c">---</span></div>
+          <div class="ln"><span class="g">2</span><span class="a">topic:</span> rust</div>
+          <div class="ln"><span class="g">3</span><span class="a">series:</span> {name: "Lock-free data structures in Rust", part: 1}</div>
+          <div class="ln"><span class="g">4</span><span class="c">---</span></div>
+          <div class="ln"><span class="g">5</span> </div>
+          <div class="ln"><span class="g">6</span>A queue is the first data structure most people try to make lock-free…</div>
+          <div class="ln"><span class="g">7</span> </div>
+          <div class="ln cur"><span class="g">8</span><span class="d">:::callout warn</span> <span class="q">"Before you start"</span></div>
+          <div class="ln"><span class="g">9</span>Everything here uses `unsafe`. Run it under Miri and loom before trusting it.</div>
+          <div class="ln"><span class="g">10</span><span class="d">:::</span></div>
+          <div class="ln"><span class="g">11</span> </div>
+          <div class="ln"><span class="g">12</span><span class="h">## The Michael–Scott queue</span></div>
+          <div class="ln"><span class="g">13</span> </div>
+          <div class="ln"><span class="g">14</span><span class="c">```rust title="src/queue.rs" {3-6}</span></div>
+          <div class="ln"><span class="g">15</span>struct Node&lt;T&gt; { value: Option&lt;T&gt;, next: AtomicPtr&lt;Node&lt;T&gt;&gt; }</div>
+          <div class="ln"><span class="g">16</span><span class="c">```</span></div>
+          <div class="ln"><span class="g">17</span> </div>
+          <div class="ln"><span class="g">18</span><span class="d">:::diagram-sequence</span></div>
+          <div class="ln"><span class="g">19</span><span class="d">:::step</span> <span class="q">"Allocate C"</span></div>
+          <div class="ln"><span class="g">20</span><span class="d">:::</span></div>
+        </div>
+      </div>
+    </sc-if>
+  </section>
+
+  <!-- right panel -->
+  <section class="{{rCls}}" style="--pw: 330px">
+    <div class="inner">
+      <div class="tabs" role="tablist" style="padding: 0 14px; gap: 14px">
+        <sc-for list="{{itabs}}" as="t" hint-placeholder-count="4"><button type="button" class="{{t.cls}}" onClick="{{t.go}}" style="{{t.style}}">{{t.label}}<sc-if value="{{t.n}}" hint-placeholder-val="{{ false }}"><span class="hd-n" style="background: var(--warn-bg); color: var(--warn)">{{t.n}}</span></sc-if></button></sc-for>
+      </div>
+      <div class="pbody">
+        <sc-if value="{{tabBlock}}" hint-placeholder-val="{{ true }}">
+          <div style="display: grid; gap: 16px">
+            <div style="display: flex; align-items: center; gap: 10px"><span style="width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); font: 700 12px var(--mono); color: var(--warn)">!</span><div><b style="color: var(--fg); font-size: 14px">Callout</b><div class="cap">block 4 of 24</div></div></div>
+            <div class="fld"><span class="lb">Tone</span><div class="seg mono" style="width: 100%"><button type="button" class="on" style="--c: var(--warn)">warn</button><button type="button">info</button><button type="button">tip</button><button type="button">danger</button><button type="button">note</button></div></div>
+            <div class="fld"><label for="ins-t">Title</label><input id="ins-t" class="inp" value="Before you start"></div>
+            <div class="fld"><span class="lb">Behaviour</span><span class="sw"><span class="tr0"></span>Starts collapsed</span><span class="sw on"><span class="tr0"></span>Show icon</span></div>
+            <div class="fld"><span class="lb">Turn into</span><div class="chips"><button class="chip sm" type="button">Aside</button><button class="chip sm" type="button">Quote</button><button class="chip sm" type="button">Toggle</button><button class="chip sm" type="button">Paragraph</button></div></div>
+            <div class="ly-kv" style="font-size: 12.5px"><div><span>Duplicate</span><b><kbd>⌘D</kbd></b></div><div><span>Move</span><b><kbd>⌥↑</kbd> <kbd>⌥↓</kbd></b></div><div><span>Link to block</span><b><kbd>⌘⇧L</kbd></b></div><div><span>Delete</span><b><kbd>⌫</kbd></b></div></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{tabDoc}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; gap: 14px">
+            <div class="fld"><label for="ins-slug">Slug</label><div class="inpw"><span class="pre">/writing/</span><input id="ins-slug" class="inp mono" value="lock-free-queue" style="--pl: 58px"></div><span class="help ok">✓ available</span></div>
+            <div class="fld"><span class="lb">Topic</span><button class="selbtn" type="button" style="width: 100%"><span class="tp" style="--c: var(--acc)">Rust</span><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+            <div class="fld"><span class="lb">Series</span><button class="selbtn" type="button" style="width: 100%">Lock-free · part 1<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+            <div class="fld"><label for="ins-sum" style="display: flex; justify-content: space-between">Summary<button type="button" style="color: var(--vio); font: 600 10.5px var(--mono); letter-spacing: 0; text-transform: none">✦ write it</button></label><textarea id="ins-sum" class="inp">The ABA problem, pointer tagging and CAS, by building it in Rust.</textarea><span class="help">68 / 160</span></div>
+            <div class="fld"><span class="lb">Search preview</span><div style="padding: 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg)"><div class="cap">genuinebasil.dev › writing › lock-free-queue</div><div style="color: var(--fnc); font-size: 15px; margin-top: 3px">Writing a lock-free queue from scratch</div><div style="font-size: 12.5px; color: var(--mut); margin-top: 3px">The ABA problem, pointer tagging and CAS, by building it in Rust.</div></div></div>
+            <div class="fld"><span class="lb">Publish</span><span class="sw on"><span class="tr0"></span>Email 312 subscribers</span><span class="sw on"><span class="tr0"></span>Open a GitHub Discussion</span><span class="sw"><span class="tr0"></span>Feature on home</span></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{tabChecks}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; gap: 8px">
+            <div class="rdbar" style="--c: var(--warn)"><div class="t"><span>Ready to publish</span><b>2 to fix · 1 note</b></div><i><u style="width: 72%"></u></i></div>
+            <button type="button" class="ed-diag e"><i></i><span><b>Image has no alt text</b>Block 14 · "ABA timeline"</span><em style="color: var(--vio)">✦ write</em></button>
+            <button type="button" class="ed-diag w"><i></i><span><b>Broken wikilink</b>⟦hazard-pointers⟧</span><em>create</em></button>
+            <button type="button" class="ed-diag i"><i></i><span><b>H2 → H4</b>Block 19</span><em>fix</em></button>
+            <div class="ly-kv" style="margin-top: 8px; font-size: 12.5px"><div><span>Words</span><b>3,912</b></div><div><span>Reading time</span><b>18 min</b></div><div><span>Links</span><b>14 · all reachable</b></div><div><span>Grammar</span><b style="color: var(--grn)">clean</b></div></div>
+          </div>
+        </sc-if>
+        <sc-if value="{{tabAi}}" hint-placeholder-val="{{ false }}">
+          <div style="display: grid; gap: 12px">
+            <div class="chips" style="gap: 6px">
+              <button class="chip sm" type="button" style="--c: var(--vio)">Suggest 3 titles</button><button class="chip sm" type="button">Write the summary</button><button class="chip sm" type="button">Posts to link</button><button class="chip sm" type="button">Check the code claims</button><button class="chip sm" type="button">Tighten section</button>
+            </div>
+            <div class="chat">
+              <div class="msg me">Is the ABA explanation right for 64-bit pointers?</div>
+              <div class="msg ai">Mostly. On x86-64 only 48 bits are used, so 16 spare high bits can hold the tag. Say that explicitly in "Tagged pointers", and note it breaks with 5-level paging (57 bits).<div class="src"><a href="#">block 17 · Tagged pointers</a><a href="#">wiki/atomics</a></div></div>
+              <div class="ai-card"><div class="h">Posts to link · 3</div><p>"Memory ordering in practice" fits after the first CAS. "Atomics cheat sheet" for <code>compare_exchange</code>.</p><div class="ai-acts"><button class="go" type="button">Insert links</button><button type="button">Review</button></div></div>
+              <div class="msg ai" style="justify-self: start"><span class="typing"><i></i><i></i><i></i></span></div>
+            </div>
+            <div class="ask"><textarea class="inp" placeholder="Ask about this draft…" aria-label="Ask AI" rows="1"></textarea><button class="btn" type="button">Ask</button></div>
+            <span class="cap">Context: this draft · 14 linked pages · claude-sonnet-5-5</span>
+          </div>
+        </sc-if>
+      </div>
+    </div>
+  </section>
+</div>
+<div class="statusb">
+  <span class="ok">● Synced · v42</span><b>3,912 words</b><span>18 min read</span><span style="color: var(--warn); cursor: pointer">▲ 2 checks</span><span>{{statusBlock}}</span><span class="sp"></span><span style="color: var(--vio)">✦ AI on</span><span><kbd>⌘/</kbd> shortcuts</span><span><kbd>⌘K</kbd> commands</span>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: 'vis', itab: 'ai', l: true, r: true, act: 'files', rw: 'pending', ghost: true }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const s = this.state;
+    const OUT = [['H1', 'Writing a lock-free queue', ''], ['P', 'A queue is the first data…', ''], ['P', 'A Mutex<VecDeque<T>> is fine…', '✦'], ['CO', 'Before you start', 'warn', 'on'], ['H2', 'The Michael–Scott queue', ''], ['P', 'The trick is a dummy node…', ''], ['</>', 'src/queue.rs', 'rust'], ['AS', 'gb · from the first draft', ''], ['H2', 'Enqueue, one CAS at a time', ''], ['SEQ', 'Enqueue C onto [A, B]', '5 steps'], ['H2', 'The ABA problem', 'moving'], ['TBL', 'Scheme comparison', '3×4'], ['IMG', 'ABA timeline', 'no alt'], ['TG', 'Why not just use a Mutex?', '']];
+    const outline = OUT.map(([k, t, b, on]) => ({ k, t, b, bs: b === 'no alt' ? 'color: var(--bad)' : b === 'moving' ? 'color: var(--acc)' : b === '✦' ? 'color: var(--vio)' : '', cls: 'it' + (on ? ' on' : '') + (k === 'H1' || k === 'H2' ? '' : ' ind1') }));
+    const ICON = (d) => d;
+    const A = [['files', 'Files', '▤', ''], ['outline', 'Outline', '☰', ''], ['find', 'Find and replace', '⌕', ''], ['hist', 'History', '◷', '3']];
+    const acts = A.map(([id, label, icon, badge]) => ({ label, icon, badge, cls: s.l && s.act === id ? 'on' : '', go: () => this.setState(s.l && s.act === id ? { l: false } : { l: true, act: id }) }));
+    const T = [['block', 'Block', '', ''], ['doc', 'Document', '', ''], ['checks', 'Checks', '3', ''], ['ai', '✦ AI', '', 'color: var(--vio)']];
+    const itabs = T.map(([id, label, n, style]) => ({ label, n, style: style + (id === s.itab ? ';border-color: var(--' + (id === 'ai' ? 'vio' : 'acc') + ')' : ''), cls: id === s.itab ? 'on' : '', go: () => this.setState({ itab: id, r: true }) }));
+    const TITLES = { files: 'Explorer', outline: 'Outline', find: 'Find', hist: 'History' };
+    return {
+      rootCls: 'fx t-' + theme, theme, outline, acts, itabs,
+      actTitle: TITLES[s.act], actFiles: s.act === 'files', actOutline: s.act === 'outline', actFind: s.act === 'find', actHist: s.act === 'hist',
+      isVis: s.view === 'vis', isSrc: s.view === 'src',
+      visCls: s.view === 'vis' ? 'on' : '', srcCls: s.view === 'src' ? 'on' : '',
+      toVis: () => this.setState({ view: 'vis' }), toSrc: () => this.setState({ view: 'src' }),
+      lOpen: s.l, rOpen: s.r,
+      lBtn: s.l ? 'on' : '', rBtn: s.r ? 'on' : '', zBtn: !s.l && !s.r ? 'on' : '',
+      lCls: 'pane l' + (s.l ? '' : ' gone'), rCls: 'pane r' + (s.r ? '' : ' gone'),
+      vsStyle: '--lw:' + (s.l ? '272px' : '0px') + ';--rw:' + (s.r ? '330px' : '0px'),
+      toggleL: () => this.setState({ l: !s.l }), toggleR: () => this.setState({ r: !s.r }),
+      toggleZ: () => this.setState(!s.l && !s.r ? { l: true, r: true } : { l: false, r: false }),
+      tabBlock: s.itab === 'block', tabDoc: s.itab === 'doc', tabChecks: s.itab === 'checks', tabAi: s.itab === 'ai',
+      rwPending: s.rw === 'pending', rwDone: s.rw === 'done', acceptRw: () => this.setState({ rw: 'done' }),
+      ghostOn: s.ghost, ghostTaken: !s.ghost, takeGhost: () => this.setState({ ghost: false }),
+      statusBlock: s.view === 'vis' ? 'Block: Callout · warn' : 'Ln 8, Col 22 · markdown round-trips'
+    };
+  }
+}
+</script>
+</body>
+</html>

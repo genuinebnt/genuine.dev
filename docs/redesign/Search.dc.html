@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.stage{position:relative;min-height:900px;overflow:hidden}
+.behind{filter:blur(3px) saturate(.8);opacity:.5;pointer-events:none}
+.veil{position:absolute;inset:0;background:oklch(0 0 0 / .45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.palw{position:absolute;left:50%;top:110px;translate:-50% 0;width:min(860px,94%);z-index:5}
+.pin{width:100%;border:0;outline:0;background:transparent;font:500 15px var(--mono);color:var(--fg);height:52px}
+.hd-pal .in{gap:12px}
+.hd-pal .in .ct{font:500 11px var(--mono);color:var(--dim);white-space:nowrap}
+.hd-opt .ic{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:7px;background:var(--raise);font:700 10px var(--mono);color:var(--c,var(--mut))}
+.hd-opt .tx{min-width:0;display:grid}
+.hd-opt .tx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd-opt .tx small{margin:0;font:400 11.5px var(--sans);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd-opt kbd{margin-left:auto}
+.recent{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px}
+.ans{padding:16px 18px;display:grid;gap:10px;font-size:14px;line-height:1.6;color:var(--fg)}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="stage">
+  <div class="behind" aria-hidden="true">
+    <dc-import name="Header" area="home" tab="Featured" embed="{{yes}}" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+    <div class="wrap lg" style="padding-top: 40px; display: grid; gap: 20px">
+      <div class="h1 md">I build systems and write about how they break.</div>
+      <div class="g3"><div class="card" style="height: 260px"></div><div class="card" style="height: 260px"></div><div class="card" style="height: 260px"></div></div>
+    </div>
+  </div>
+  <div class="veil"></div>
+
+  <div class="palw">
+    <div class="hd-pal" role="dialog" aria-label="Search">
+      <div class="in">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+        <input class="pin" value="{{q}}" onChange="{{onQ}}" onKeyDown="{{onKey}}" placeholder="Search posts, wiki, code, commands…" aria-label="Search" autofocus>
+        <span class="ct">{{countText}}</span><kbd>esc</kbd>
+      </div>
+      <div class="scope">
+        <sc-for list="{{scopes}}" as="s" hint-placeholder-count="6"><button type="button" class="{{s.cls}}" style="{{s.style}}" onClick="{{s.go}}">{{s.l}}<em>{{s.n}}</em></button></sc-for>
+      </div>
+
+      <sc-if value="{{isAsk}}" hint-placeholder-val="{{ false }}">
+        <div class="ans">
+          <div class="ai-card"><div class="h"><svg class="ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg>Answer</div>
+            <p>A lock-free queue retries because <b>compare_exchange</b> only succeeds if nothing changed since you read. If another thread got there first, you reload and try again; someone always makes progress, so the loop terminates.</p>
+            <div class="msg ai" style="padding: 0; border: 0; background: none"><div class="src"><a href="Post.dc.html">Writing a lock-free queue · ¶14</a><a href="Post.dc.html">Memory ordering · ¶9</a><a href="Wiki.dc.html">Atomics cheat sheet</a></div></div>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+      <div class="hd-main">
+        <ul role="listbox" aria-label="Results">
+          <sc-if value="{{empty}}" hint-placeholder-val="{{ false }}">
+            <li><span class="hd-grp">Recent</span></li>
+            <li><div class="recent"><button class="chip sm" type="button">lock-free</button><button class="chip sm" type="button">raft</button><button class="chip sm" type="button">EXPLAIN</button><button class="chip sm" type="button">#bug-bounty</button></div></li>
+          </sc-if>
+          <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+            <li role="presentation"><span class="hd-grp">{{g.name}} · {{g.n}}</span></li>
+            <sc-for list="{{g.items}}" as="it" hint-placeholder-count="3">
+              <li role="option" aria-selected="{{it.sel}}"><button type="button" class="{{it.cls}}" style="{{it.style}}" onClick="{{it.pick}}"><span class="ic">{{it.ic}}</span><span class="tx"><span>{{it.a}}<mark>{{it.m}}</mark>{{it.b}}</span><small>{{it.sub}}</small></span><span class="pill" style="{{it.howStyle}}">{{it.how}}</span><small>{{it.meta}}</small></button></li>
+            </sc-for>
+          </sc-for>
+          <sc-if value="{{none}}" hint-placeholder-val="{{ false }}">
+            <li><div class="empty" style="margin: 10px; padding: 28px"><h4>Nothing for "{{q}}"</h4><p>Try fewer words, or ask instead.</p><button class="btn sm" type="button" onClick="{{toAsk}}" style="color: var(--vio)">✦ Ask</button></div></li>
+          </sc-if>
+        </ul>
+        <div class="hd-prev" style="{{prevStyle}}">
+          <div class="k"><i></i>{{pv.kind}}</div>
+          <div class="t">{{pv.title}}</div>
+          <div class="snip">{{pv.snip}}</div>
+          <div class="ly-kv" style="font-size: 12px"><div><span>Topic</span><b>{{pv.topic}}</b></div><div><span>Read</span><b>{{pv.min}}</b></div></div>
+          <div class="cap" style="margin-top: auto"><kbd>↵</kbd> open · <kbd>⌘↵</kbd> new tab</div>
+        </div>
+      </div>
+      </sc-if>
+      <div class="hd-hint"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span><kbd>⇥</kbd> scope</span><span><kbd>?</kbd> ask</span><span style="margin-left: auto">{{ms}}</span></div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { q: 'que', scope: 'all', sel: 0 }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const C = { Rust: 'var(--acc)', Distributed: 'var(--vio)', Security: 'var(--bad)', Databases: 'var(--grn)', Systems: 'var(--fnc)', '': 'var(--mut)' };
+    const D = [
+      ['post', 'Writing a lock-free queue from scratch', 'The ABA problem, pointer tagging and CAS.', 'Rust', '18 min', 'P'],
+      ['post', 'What SKIP LOCKED actually does', "A Postgres-native job queue in 30 lines that doesn't block.", 'Databases', '7 min', 'P'],
+      ['post', 'Raft leader election, step by step', 'Terms, votes, and split votes.', 'Distributed', '14 min', 'P'],
+      ['post', 'SSRF to internal dashboards', 'A URL preview endpoint and the metadata service.', 'Security', '12 min', 'P'],
+      ['post', "Tokio's cooperative scheduler", 'Budgets, yields and starvation.', 'Rust', '11 min', 'P'],
+      ['post', 'Reading Postgres EXPLAIN (ANALYZE, BUFFERS)', "What the planner is telling you.", 'Databases', '10 min', 'P'],
+      ['wiki', 'Atomics cheat sheet', 'compare_exchange, fetch_add, orderings.', 'Rust', '4 min', 'W'],
+      ['wiki', 'Job queues in Postgres', 'SKIP LOCKED, advisory locks, LISTEN/NOTIFY.', 'Databases', '6 min', 'W'],
+      ['code', 'fn enqueue(&self, v: T)', 'src/queue.rs · Writing a lock-free queue', 'Rust', 'line 14', '</>'],
+      ['code', 'SELECT … FOR UPDATE SKIP LOCKED', 'What SKIP LOCKED actually does', 'Databases', 'line 3', '</>'],
+      ['tag', '#queues', '4 posts', '', 'tag', '#'],
+      ['cmd', 'Toggle theme', 'dark · light · system', '', '⌘⇧L', '⌘'],
+      ['cmd', 'Zen mode', 'hide everything but the words', '', 'Z', '⌘'],
+      ['cmd', 'Subscribe to the newsletter', '', '', '', '⌘']
+    ];
+    const GN = { post: 'Posts', wiki: 'Wiki', code: 'Code', tag: 'Tags', cmd: 'Commands' };
+    const q = this.state.q.trim().toLowerCase();
+    const sc = this.state.scope;
+    const SEM = { que: ['What SKIP LOCKED actually does', 'Job queues in Postgres'], raft: ['Consistent hashing without the magic'], retry: ['Writing a lock-free queue from scratch', 'Raft leader election, step by step'] };
+    const sem = SEM[q] || [];
+    const hit = D.filter(([k, t, s]) => (sc === 'all' || sc === k) && (!q || t.toLowerCase().includes(q) || s.toLowerCase().includes(q) || sem.includes(t)));
+    const flat = hit.slice(0, 9);
+    const sel = Math.min(this.state.sel, Math.max(0, flat.length - 1));
+    const mk = (t) => { const i = q ? t.toLowerCase().indexOf(q) : -1; return i < 0 ? { a: t, m: '', b: '' } : { a: t.slice(0, i), m: t.slice(i, i + q.length), b: t.slice(i + q.length) }; };
+    const groups = [];
+    flat.forEach((d, idx) => {
+      const [k, t, s, topic, meta, ic] = d;
+      let g = groups.find((x) => x.k === k);
+      if (!g) { g = { k, name: GN[k], items: [] }; groups.push(g); }
+      const how = !q ? '' : t.toLowerCase().includes(q) ? 'title' : s.toLowerCase().includes(q) ? 'text' : 'meaning';
+      g.items.push({ ...mk(t), sub: s, meta, ic, how, howStyle: how === 'meaning' ? 'color: var(--fnc); border-color: color-mix(in oklab, var(--fnc) 40%, transparent)' : how ? '' : 'display:none', sel: idx === sel, cls: 'hd-opt' + (idx === sel ? ' hd-sel' : ''), style: '--c:' + C[topic], pick: () => this.setState({ sel: idx }) });
+    });
+    groups.forEach((g) => { g.n = g.items.length; });
+    const p = flat[sel];
+    const pv = p ? { kind: GN[p[0]].replace(/s$/, ''), title: p[1], snip: p[2], topic: p[3] || '—', min: p[4] || '—' } : { kind: '', title: '', snip: '', topic: '', min: '' };
+    const S = [['all', 'All', D.length], ['post', 'Posts', 48], ['wiki', 'Wiki', 9], ['code', 'Code', 212], ['cmd', 'Commands', 24], ['ask', '✦ Ask', '']];
+    const scopes = S.map(([id, l, n]) => ({ l, n, cls: 'chip sm' + (id === sc ? ' on' : ''), style: id === 'ask' ? '--c: var(--vio)' : '--c: var(--fg)', go: () => this.setState({ scope: id, sel: 0 }) }));
+    return {
+      rootCls: 'fx t-' + theme, theme, yes: true, q: this.state.q, groups, scopes, pv,
+      prevStyle: p ? '' : 'visibility:hidden',
+      empty: !q && sc !== 'ask', none: q && !flat.length && sc !== 'ask',
+      isAsk: sc === 'ask', isList: sc !== 'ask',
+      countText: sc === 'ask' ? 'answering from 57 pages' : hit.length + ' results',
+      ms: q ? 'typed ahead in 4 ms' : '',
+      onQ: (e) => this.setState({ q: e.target.value, sel: 0 }),
+      onKey: (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); this.setState({ sel: Math.min(sel + 1, flat.length - 1) }); }
+        if (e.key === 'ArrowUp') { e.preventDefault(); this.setState({ sel: Math.max(sel - 1, 0) }); }
+        if (e.key === 'Tab') { e.preventDefault(); const i = S.findIndex((x) => x[0] === sc); this.setState({ scope: S[(i + 1) % S.length][0], sel: 0 }); }
+      },
+      toAsk: () => this.setState({ scope: 'ask' })
+    };
+  }
+}
+</script>
+</body>
+</html>

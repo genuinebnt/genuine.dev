@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Zen reading</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.zroot{position:relative;min-height:1100px;padding:96px 24px 140px}
+.zrow{display:grid;grid-template-columns:minmax(0,680px) 240px;gap:48px;justify-content:center;align-items:start}
+.zrow.solo{grid-template-columns:minmax(0,680px);}
+.zrow>.px{max-width:none}
+.zrow .px p{margin:0 0 22px;transition:opacity .45s var(--ease)}
+.zrow.dim .px p{opacity:.3}
+.zrow.cur .px p{opacity:1}
+.zprog{position:fixed;left:0;right:0;bottom:0;height:3px;background:var(--line2)}
+.zprog u{display:block;height:100%;width:38%;background:linear-gradient(90deg,var(--acc),var(--vio),var(--fnc));background-size:300% 100%;animation:rgb-wave 9s linear infinite}
+.zpop{position:relative;display:inline-block}
+.zpop .fnpop{left:-140px;top:28px}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="zroot">
+  <div class="zen-bar"><span>Zen</span><b>Writing a lock-free queue</b><span>38% · 11 min left</span><button class="btn ghost xs" type="button" style="height: 26px">Esc</button></div>
+
+  <div class="zrow solo" style="margin-bottom: 26px"><div>
+    <div class="ly-crumb" style="--c: var(--vio)"><span>Lock-free data structures in Rust</span><i>/</i><span>Part 1</span></div>
+    <h1 class="h-hero">Writing a lock-free queue from scratch</h1>
+  </div></div>
+
+  <sc-for list="{{rows}}" as="r" hint-placeholder-count="6">
+    <div class="{{r.cls}}">
+      <div class="px" style="--c: var(--acc)">
+        <sc-if value="{{r.h}}" hint-placeholder-val="{{ false }}"><h2 style="margin: 18px 0 16px">{{r.h}}</h2></sc-if>
+        <p>{{r.a}}<sc-if value="{{r.n}}" hint-placeholder-val="{{ false }}"><span class="zpop"><button type="button" class="{{r.refCls}}" onClick="{{r.pick}}">{{r.n}}</button><sc-if value="{{r.pop}}" hint-placeholder-val="{{ false }}"><span class="fnpop"><b>NOTE {{r.n}}</b>{{r.note}}</span></sc-if></span></sc-if>{{r.b}}</p>
+      </div>
+      <sc-if value="{{side}}" hint-placeholder-val="{{ true }}">
+        <div><sc-if value="{{r.n}}" hint-placeholder-val="{{ false }}"><aside class="{{r.snCls}}"><b>{{r.n}}</b>{{r.note}}</aside></sc-if></div>
+      </sc-if>
+    </div>
+  </sc-for>
+
+  <sc-if value="{{end}}" hint-placeholder-val="{{ false }}">
+    <div class="zrow solo"><div class="fns"><span class="lab">Notes</span><ol><sc-for list="{{notes}}" as="n" hint-placeholder-count="3"><li>{{n}}</li></sc-for></ol></div></div>
+  </sc-if>
+
+  <!-- the reading pill, open with settings -->
+  <div class="rdl" style="position: fixed">
+    <div class="rdl-bar">
+      <button class="rdl-b" type="button" aria-label="Contents"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M3 4h10M3 8h7M3 12h9"></path></svg><span class="tl">Contents</span></button>
+      <button class="rdl-b on" type="button" aria-label="Zen mode"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="5.5"></circle><path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0"></path></svg><span class="tl">Zen · Z</span></button>
+      <span class="rdl-sep"></span>
+      <button class="rdl-b on" type="button" aria-label="Reading settings">Aa</button>
+    </div>
+    <div class="rdl-panel">
+      <div class="lab">Reading</div>
+      <div class="rdl-row"><span class="lab">Size</span><span class="rng" style="--v: 62%"><i></i><u></u><b></b></span></div>
+      <div class="rdl-row"><span class="lab">Width</span><span class="seg"><button type="button">Narrow</button><button type="button" class="on">Std</button><button type="button">Wide</button></span></div>
+      <div class="rdl-row"><span class="lab">Page</span><span class="seg"><sc-for list="{{pages}}" as="p" hint-placeholder-count="3"><button type="button" class="{{p.cls}}" onClick="{{p.go}}">{{p.l}}</button></sc-for></span></div>
+      <div class="rdl-row"><span class="lab">Notes</span><span class="seg"><sc-for list="{{nmodes}}" as="m" hint-placeholder-count="3"><button type="button" class="{{m.cls}}" onClick="{{m.go}}">{{m.l}}</button></sc-for></span></div>
+      <button class="{{focusCls}}" type="button" onClick="{{toggleFocus}}"><span class="tr0"></span>Focus paragraph</button>
+      <span class="sw on"><span class="tr0"></span>Ligatures <span class="cap" style="margin-left: auto">-> 2x3</span></span>
+      <span class="sw"><span class="tr0"></span>Hide images</span>
+    </div>
+    <button class="rdl-fab open" type="button" aria-label="Reading tools"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 5h10M3 8h10M3 11h6"></path></svg></button>
+  </div>
+  <div class="zprog" aria-hidden="true"><u style="{{zp}}"></u></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { notes: 'side', page: 'dark', focus: true, pick: 2, p: 0 }; }
+  componentDidMount() {
+    this.onScroll = () => {
+      if (this.raf) return;
+      this.raf = requestAnimationFrame(() => {
+        this.raf = 0;
+        const el = document.documentElement;
+        const max = el.scrollHeight - el.clientHeight;
+        const p = max > 0 ? Math.min(100, (el.scrollTop / max) * 100) : 0;
+        if (Math.abs(p - this.state.p) > 0.2) this.setState({ p });
+      });
+    };
+    addEventListener('scroll', this.onScroll, { passive: true });
+    this.onScroll();
+  }
+  componentWillUnmount() { removeEventListener('scroll', this.onScroll); if (this.raf) cancelAnimationFrame(this.raf); }
+  renderVals() {
+    const s = this.state;
+    const R = [
+      ['', 'A queue is the first data structure most people try to make lock-free, and the first one that teaches them how wrong "it passed the tests" can be.', '', '', ''],
+      ['', 'A Mutex<VecDeque<T>> is fine until a thread holding the lock gets descheduled. Lock-free means some thread always makes progress', '1', '.', 'Wait-free is stronger: every thread finishes in a bounded number of steps. The MS queue is lock-free, not wait-free.'],
+      ['The Michael–Scott queue', 'The trick is a dummy node: head -> dummy -> A -> B, so an empty queue still has one node and head and tail never race over null', '2', '.', 'Michael and Scott, PODC 1996. The paper fits on two pages; read it after this post.'],
+      ['', 'Enqueue loads tail, checks tail.next, then CASes it from null to the new node. If tail.next is not null, someone linked a node and has not moved tail yet, so we help', '3', ' and retry.', 'Helping is what makes it lock-free: a stalled thread can never block the rest.'],
+      ['The ABA problem', 'Thread 1 reads head = A and is preempted. Thread 2 pops A and B, frees both, and pushes a node the allocator places at A\'s old address. Thread 1 wakes; its CAS succeeds against the wrong node.', '', '', ''],
+      ['', 'Pack a counter into the unused high bits of the pointer: on x86-64 only 48 of 64 bits are used, which leaves 16 for a tag', '4', '.', 'Breaks with 5-level paging (57-bit addresses). Use a double-width CAS there instead.']
+    ];
+    const cur = 2;
+    const rows = R.map(([h, a, n, b, note], i) => ({
+      h, a, n, b, note,
+      cls: 'zrow' + (s.notes === 'side' ? '' : ' solo') + (s.focus ? (i === cur ? ' cur' : ' dim') : ''),
+      refCls: 'fnref' + (n && Number(n) === s.pick ? ' on' : ''),
+      snCls: 'sn' + (n && Number(n) === s.pick ? ' on' : ''),
+      pop: s.notes === 'hover' && n && Number(n) === s.pick,
+      pick: () => this.setState({ pick: Number(n) })
+    }));
+    const P = [['dark', 'Night', 'fx t-dark'], ['paper', 'Paper', 'fx t-light th-paper'], ['light', 'Day', 'fx t-light']];
+    const N = [['side', 'Side'], ['hover', 'Hover'], ['end', 'End']];
+    const page = P.find((p) => p[0] === s.page);
+    return {
+      rootCls: page[2], rows, zp: 'width:' + s.p + '%;transition:width .12s linear',
+      side: s.notes === 'side', end: s.notes === 'end',
+      notes: R.filter((r) => r[2]).map((r) => r[4]),
+      pages: P.map(([id, l]) => ({ l, cls: id === s.page ? 'on' : '', go: () => this.setState({ page: id }) })),
+      nmodes: N.map(([id, l]) => ({ l, cls: id === s.notes ? 'on' : '', go: () => this.setState({ notes: id }) })),
+      focusCls: s.focus ? 'sw on' : 'sw', toggleFocus: () => this.setState({ focus: !s.focus })
+    };
+  }
+}
+</script>
+</body>
+</html>

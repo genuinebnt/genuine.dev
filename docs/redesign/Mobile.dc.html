@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Phone</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0b0d11}
+.mh{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;border-bottom:1px solid var(--line2);background:color-mix(in oklab,var(--bg) 90%,transparent)}
+.mh .sp{flex:1}
+.mbody{height:calc(100% - 52px);overflow:hidden;padding:16px 16px 90px}
+.kbd2{position:absolute;left:0;right:0;bottom:0;height:250px;background:var(--raise);border-top:1px solid var(--line);display:grid;grid-template-rows:repeat(4,1fr);gap:6px;padding:8px 6px 26px}
+.kbd2 div{display:flex;gap:5px;justify-content:center}
+.kbd2 span{flex:1;max-width:32px;border-radius:6px;background:var(--panel);box-shadow:0 1px 0 var(--line)}
+.mtool{position:absolute;left:0;right:0;bottom:250px;display:flex;gap:2px;align-items:center;height:44px;padding:0 6px;border-top:1px solid var(--line2);background:var(--panel);overflow-x:auto;scrollbar-width:none}
+.mtool button{height:34px;min-width:36px;padding:0 8px;border-radius:8px;font:600 13px var(--sans);color:var(--mut)}
+.mtool button.on{background:var(--acc-bg);color:var(--acc)}
+.mtool button.ai{color:var(--vio)}
+</style>
+</helmet>
+<div class="fx t-dark" style="background: transparent; display: flex; justify-content: center; gap: 56px; padding: 60px 40px; height: 1000px">
+
+  <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative">
+    <div class="mh"><a class="logo" href="Main.dc.html" aria-label="genuine.dev home"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="box-shadow: inset 0 0 0 1px var(--line)"></span></span></a><span class="sp"></span><button class="hd-ib" type="button" aria-label="Search"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg></button><button class="hd-ib" type="button" aria-label="Theme"><svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z"></path></svg></button></div>
+    <div class="mbody" style="display: grid; gap: 12px; align-content: start">
+      <h1 style="font-size: 30px; line-height: 1.05; font-weight: 800; letter-spacing: -.035em">I build systems and write about how they <em class="rgb">break.</em></h1>
+      <a class="ft-lead" href="Post.dc.html" style="--c: var(--acc); min-height: 0; padding: 18px; gap: 10px"><div style="display: flex; gap: 8px"><span class="pill solid">FEATURED</span><span class="tp" style="--c: var(--acc)">Rust</span></div><h2 style="font-size: 24px">Writing a lock-free queue from scratch</h2><span class="cap">18 min · part 1 of 3</span></a>
+      <div class="chips" style="flex-wrap: nowrap; overflow: hidden"><span class="chip sm on" style="--c: var(--fg)">All</span><span class="chip sm" style="--c: var(--acc)"><span class="dot"></span>Rust</span><span class="chip sm" style="--c: var(--vio)"><span class="dot"></span>Distributed</span><span class="chip sm" style="--c: var(--bad)"><span class="dot"></span>Security</span></div>
+      <a class="rail-row" href="Post.dc.html" style="--c: var(--vio); margin: 0"><span class="rail-top"><span class="rail-t">Raft leader election</span><span class="rail-m">14 min</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Terms, votes, and why split votes aren't a bug.</span></a>
+      <a class="rail-row" href="Post.dc.html" style="--c: var(--grn); margin: 0"><span class="rail-top"><span class="rail-t">What SKIP LOCKED does</span><span class="rail-m">7 min</span></span><span class="rail-bar"><u></u></span><span class="rail-why">A Postgres job queue in 30 lines.</span></a>
+    </div>
+    <nav class="dock" aria-label="Areas"><a class="on" href="Writing.dc.html" style="--c: var(--acc)"><span class="hd-ring" style="--p: 25; --c: var(--acc)"></span>Writing</a><a href="Series.dc.html"><span class="hd-ring" style="--p: 40; --c: var(--vio)"></span>Series</a><a href="Wiki.dc.html"><span class="hd-ring" style="--p: 18; --c: var(--grn)"></span>Wiki</a><a href="Graph.dc.html"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="4" cy="4" r="2"></circle><circle cx="12" cy="6" r="2"></circle><circle cx="7" cy="12" r="2"></circle><path d="M5.8 4.6 10 5.5M11 7.7 8.2 10.4M4.6 5.9 6.3 10"></path></svg>Explore</a></nav>
+  </div></div>
+
+  <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative">
+    <div class="mh" style="position: relative"><span class="hd-prog" style="width: 38%; --c: var(--acc)"></span><button class="hd-ib" type="button" aria-label="Back">←</button><span class="cap" style="flex: 1; text-align: center">38% · 11 min left</span><button class="hd-ib" type="button" aria-label="Share"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M8 2.5v8M5 5.5l3-3 3 3M3 9.5v3a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3"></path></svg></button></div>
+    <div class="mbody">
+      <div class="ly-crumb" style="--c: var(--vio)"><span>Lock-free · part 1</span></div>
+      <h1 style="margin-top: 8px; font-size: 28px; line-height: 1.08; font-weight: 800; letter-spacing: -.03em">Writing a lock-free queue from scratch</h1>
+      <div class="px" style="font-size: 16px; margin-top: 10px"><p>A <code>Mutex</code> is fine until a thread holding the lock gets descheduled<button class="fnref" type="button">1</button>.</p><div class="callout"><div class="ctitle">Before you start</div><p>Run it under Miri.</p></div></div>
+    </div>
+    <div class="scrim"></div>
+    <div class="sheet"><div class="grab"></div><div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px"><b style="font-size: 16px">Contents</b><span class="cap">8 sections</span></div><nav class="toc" style="--c: var(--acc)"><a class="read" href="#">Why a queue, and why lock-free</a><a class="read" href="#">The Michael–Scott queue</a><a class="on" href="#">Enqueue, one CAS at a time</a><a href="#">The ABA problem</a><a href="#">Choosing a reclamation scheme</a></nav><div class="seg" style="width: 100%; margin-top: 12px"><button type="button">A−</button><button type="button" class="on">A</button><button type="button">A+</button><button type="button">Zen</button></div></div>
+  </div></div>
+
+  <div class="phone"><div class="fx t-dark" style="height: 100%; position: relative">
+    <div class="mh"><button class="hd-ib" type="button" aria-label="Close">×</button><span class="pill c st-draft">DRAFT</span><span class="sp"></span><span class="cap" style="color: var(--grn)">● saved</span><button class="btn go xs" type="button">Publish</button></div>
+    <div class="mbody" style="padding-bottom: 0">
+      <div class="ed-title" style="font-size: 28px">Memory ordering in practice</div>
+      <div class="px" style="font-size: 16px; margin-top: 12px"><p>Acquire and release pair up across threads, so a reader that <span class="ed-sel">sees the flag</span><span class="ed-caret"></span> also sees the data<span class="ghosttx"> written before it.</span></p></div>
+      <div class="ai-card" style="margin-top: 6px"><div class="h">✦ Continue</div><div class="ai-acts"><button class="go" type="button">Accept</button><button type="button">Another</button></div></div>
+    </div>
+    <div class="mtool" role="toolbar" aria-label="Formatting"><button type="button" aria-label="Insert">＋</button><button type="button" class="on"><b>B</b></button><button type="button"><i style="font-family: Georgia, serif">I</i></button><button type="button" style="font: 600 11px var(--mono)">&lt;/&gt;</button><button type="button" style="font: 600 11px var(--mono)">[[ ]]</button><button type="button" style="color: var(--warn); font: 600 11px var(--mono)">::callout</button><button type="button" class="ai">✦</button><button type="button">↩</button></div>
+    <div class="kbd2" aria-hidden="true"><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div><div><span style="max-width: 200px"></span></div></div>
+  </div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

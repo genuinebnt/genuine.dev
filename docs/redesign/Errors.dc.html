@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error pages</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.eg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:28px}
+.ef{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 220px;gap:28px;align-items:center;min-height:440px;padding:44px;border:1px solid var(--line2);border-radius:18px;background:radial-gradient(70% 70% at 85% 30%,color-mix(in oklab,var(--c) 12%,transparent),transparent 70%),var(--bg);overflow:hidden}
+.ef::before{content:"";position:absolute;inset:0;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:56px 56px;-webkit-mask-image:radial-gradient(55% 60% at 85% 35%,#000,transparent 75%);mask-image:radial-gradient(55% 60% at 85% 35%,#000,transparent 75%)}
+.ef>*{position:relative}
+.ef .code{font:800 132px/0.9 var(--sans);letter-spacing:-.06em;text-align:right}
+.ef .code small{display:block;margin-top:10px;font:600 11px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--c);-webkit-text-fill-color:var(--c)}
+.ef h2{margin-top:14px;font-size:30px;line-height:1.1;font-weight:800;letter-spacing:-.03em}
+.ef p{margin-top:10px;max-width:460px;font-size:15px;line-height:1.6;color:var(--mut)}
+.ef .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}
+.ef .ref{margin-top:16px;font:500 11px var(--mono);color:var(--dim)}
+.term{margin-top:18px;max-width:460px;border:1px solid var(--line2);border-radius:10px;background:var(--inset);font:400 12px/1.75 var(--code);padding:10px 14px;color:var(--mut)}
+.term b{color:var(--c);font-weight:500}
+.cd{display:flex;gap:6px;margin-top:14px}
+.cd span{min-width:44px;padding:8px 0;border:1px solid var(--line2);border-radius:10px;background:var(--panel);text-align:center;font:700 18px var(--mono)}
+.cd span small{display:block;font:500 9px var(--mono);color:var(--dim);letter-spacing:.1em}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="eg">
+
+  <div class="ef" style="--c: var(--vio)"><div>
+    <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Page not found</div>
+    <h2>Nothing lives at /writing/lockfree-queue</h2><p>It may have moved, or the link has a typo. These are close:</p>
+    <div style="display: grid; gap: 8px; margin-top: 14px; max-width: 460px"><a class="ly-it" href="Post.dc.html" style="--c: var(--acc)"><div class="ly-itt"><h5>Writing a lock-free queue from scratch</h5><span>98% match</span></div></a><a class="ly-it" href="Series.dc.html" style="--c: var(--vio)"><div class="ly-itt"><h5>Lock-free data structures (series)</h5><span>series</span></div></a></div>
+    <div class="acts"><a class="btn go sm" href="Main.dc.html">Home</a><button class="btn sm" type="button">Search <kbd>⌘K</kbd></button></div>
+  </div><div class="code rgb">404<small>not found</small></div></div>
+
+  <div class="ef" style="--c: var(--warn)"><div>
+    <div class="eyebrow" style="--c: var(--warn)"><span class="dot"></span>Admin only</div>
+    <h2>This part of the site is for the owner.</h2><p>You're signed out, or your session ended on this device.</p>
+    <div class="acts"><a class="btn go sm" href="Login.dc.html">Sign in</a><a class="btn sm" href="Main.dc.html">Back to reading</a></div>
+    <div class="ref">GET /admin/library · 401</div>
+  </div><div class="code rgb">401<small>sign in</small></div></div>
+
+  <div class="ef" style="--c: var(--bad)"><div>
+    <div class="eyebrow" style="--c: var(--bad)"><span class="dot"></span>Forbidden</div>
+    <h2>You can't open this one.</h2><p>It's a draft or a private page. If someone sent you the link, ask them for a preview link instead.</p>
+    <div class="acts"><a class="btn sm" href="Main.dc.html">Home</a><a class="btn ghost sm" href="Writing.dc.html">All writing</a></div>
+    <div class="ref">ref 403-7f3a</div>
+  </div><div class="code rgb">403<small>forbidden</small></div></div>
+
+  <div class="ef" style="--c: var(--dim)"><div>
+    <div class="eyebrow" style="--c: var(--dim)"><span class="dot"></span>Gone</div>
+    <h2>marginal was retired on Sep 28.</h2><p>The app is shut down. The writing about how it was built is still here.</p>
+    <div class="acts"><a class="btn go sm" href="Projects.dc.html">Read the case study</a><a class="btn sm" href="Main.dc.html">Home</a></div>
+  </div><div class="code rgb">410<small>gone</small></div></div>
+
+  <div class="ef" style="--c: var(--fnc)"><div>
+    <div class="eyebrow" style="--c: var(--fnc)"><span class="dot ping"></span>Slow down</div>
+    <h2>Too many requests from your network.</h2><p>Try again in a moment. Reading still works; only this action is paused.</p>
+    <div class="cd" aria-label="Retry in 42 seconds"><span>00<small>MIN</small></span><span>42<small>SEC</small></span></div>
+    <div class="acts"><button class="btn sm dis" type="button" disabled>Retry in 42 s</button></div>
+  </div><div class="code rgb">429<small>rate limited</small></div></div>
+
+  <div class="ef" style="--c: var(--bad)"><div>
+    <div class="eyebrow" style="--c: var(--bad)"><span class="dot"></span>Server error</div>
+    <h2>Something broke on our side.</h2><p>Nothing you did. It's logged; try again, or come back in a few minutes.</p>
+    <div class="term"><b>✕</b> GET /api/posts/raft-leader-election<br>500 · upstream timed out after 5 s</div>
+    <div class="acts"><button class="btn go sm" type="button">Try again</button><a class="btn sm" href="Main.dc.html">Home</a></div>
+    <div class="ref">ref 7f3a-91c2 · 14:31:08 CET</div>
+  </div><div class="code rgb">500<small>server error</small></div></div>
+
+  <div class="ef" style="--c: var(--grn)"><div>
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot ping"></span>Maintenance</div>
+    <h2>Back in a few minutes.</h2><p>Upgrading Postgres. Posts you've opened before still read offline.</p>
+    <div class="rdbar" style="--c: var(--grn); max-width: 460px; margin-top: 16px"><div class="t"><span>Migration 0042 of 0043</span><b>about 3 min</b></div><i><u class="grow" style="width: 86%"></u></i></div>
+    <div class="acts"><a class="btn sm" href="#">Status page</a><a class="btn ghost sm" href="#">feed.xml</a></div>
+  </div><div class="code rgb">503<small>maintenance</small></div></div>
+
+  <div class="ef" style="--c: var(--fnc)"><div>
+    <div class="eyebrow" style="--c: var(--fnc)"><span class="dot"></span>Offline</div>
+    <h2>You're offline.</h2><p>These are saved on this device:</p>
+    <div style="display: grid; gap: 8px; margin-top: 14px; max-width: 460px"><a class="ly-it" href="Post.dc.html" style="--c: var(--fnc); --w: 64%"><div class="ly-itt"><h5>BPF kprobes for latency tracing</h5><span>64%</span></div><span class="ly-itb"></span></a><a class="ly-it" href="Post.dc.html" style="--c: var(--grn); --w: 0%"><div class="ly-itt"><h5>What SKIP LOCKED does</h5><span>saved</span></div><span class="ly-itb"></span></a></div>
+  </div><div class="code rgb">⌁<small>no network</small></div></div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.bulk{display:flex;align-items:center;gap:8px;padding:8px 10px 8px 16px;border:1px solid color-mix(in oklab,var(--acc) 45%,var(--line));border-radius:12px;background:color-mix(in oklab,var(--acc) 8%,var(--panel));animation:rd-up .3s var(--ease)}
+.bulk b{font:600 12.5px var(--mono);color:var(--acc)}
+.kb-cols{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;align-items:start}
+.kb-col{display:grid;gap:8px;padding:10px;border:1px solid var(--line2);border-radius:14px;background:var(--inset);min-height:420px;align-content:start}
+.kb-h{display:flex;align-items:center;justify-content:space-between;padding:2px 4px 6px;font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+.kb-h span:last-child{color:var(--dim)}
+.kb-c{display:grid;gap:8px;padding:12px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);cursor:grab;transition:transform .2s var(--ease),box-shadow .2s,border-color .2s}
+.kb-c:hover{transform:translateY(-2px);border-color:var(--line);box-shadow:0 14px 24px -18px var(--shadow)}
+.kb-c b{font-size:13.5px;line-height:1.35}
+.kb-c .m{display:flex;gap:8px;align-items:center;font:500 10.5px var(--mono);color:var(--dim)}
+.kb-c.lift2{transform:rotate(-2deg) translateY(-4px);box-shadow:0 24px 40px -20px var(--shadow);border-color:var(--acc)}
+.rowck{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--line);display:grid;place-items:center;font:700 10px var(--mono);color:var(--on-acc)}
+.rowck.on{background:var(--acc);border-color:var(--acc)}
+.rd5{display:flex;align-items:center;gap:8px;font:500 11px var(--mono);color:var(--mut)}
+.rd5 i{display:block;width:54px;height:4px;border-radius:2px;background:var(--line2);overflow:hidden}.rd5 i u{display:block;height:100%;background:var(--grn)}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<dc-import name="Header" area="library" tab="Everything" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head">
+    <div class="ly-ttl">
+      <div class="ly-crumb"><span>Admin</span><i>/</i><span>Library</span></div>
+      <h1 class="ly-h1">The <em class="rgb">library.</em></h1>
+    </div>
+    <div class="ly-tiles">
+      <div class="ly-tl"><em>Published</em><strong>14</strong><small>+3 this month</small></div>
+      <div class="ly-tl hot" style="--c: var(--warn)"><em>Drafts</em><strong>6</strong><small>2 stale</small></div>
+      <div class="ly-tl hot" style="--c: var(--vio)"><em>Scheduled</em><strong>2</strong><small><span class="ly-dotp"></span>next Tue 09:00</small></div>
+      <div class="ly-tl"><em>Views · 30d</em><strong>48.2k</strong><small><span class="an-dl up">▲ 11%</span></small></div>
+    </div>
+  </div>
+
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Collections">
+      <div class="rail-head"><div class="rail-h">Collections</div><input class="rail-in" type="search" placeholder="Find a document…" aria-label="Find a document"></div>
+      <div class="rail-list"><div class="rail-g"><div class="rail-gh"><span>Content</span><span>7</span></div>
+        <button type="button" class="rail-row on" style="--c: var(--acc); --w: 84%"><span class="rail-top"><span class="rail-t">Everything</span><span class="rail-m">36</span></span><span class="rail-bar"><u></u></span><span class="rail-why">14 posts, 13 wiki pages, 5 pages, 4 projects.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--warn)">2 stale drafts</span><span class="rail-k">all kinds</span></span></button>
+        <button type="button" class="rail-row" style="--c: var(--acc); --w: 88%"><span class="rail-top"><span class="rail-t">Posts</span><span class="rail-m">14</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Articles and series parts.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--vio)">2 scheduled</span><span class="rail-k">post</span></span></button>
+        <button type="button" class="rail-row" style="--c: var(--grn); --w: 78%"><span class="rail-top"><span class="rail-t">Wiki</span><span class="rail-m">9</span></span><span class="rail-bar"><u></u></span><span class="rail-why">3 books. Reorder chapters by drag.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--grn)">1 stub</span><span class="rail-k">wiki</span></span></button>
+        <button type="button" class="rail-row" style="--c: var(--vio)"><span class="rail-top"><span class="rail-t">Series</span><span class="rail-m">4</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Order parts, write the description, mark complete.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--vio)">1 in progress</span><span class="rail-k">series</span></span></button>
+        <button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Pages and projects</span><span class="rail-m">9</span></span><span class="rail-bar"><u></u></span><span class="rail-why">about · now · uses · home · 404 · 4 projects.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--fnc)">page</span><span class="rail-k">project</span></span></button>
+        <button type="button" class="rail-row" style="--c: var(--dim)"><span class="rail-top"><span class="rail-t">Media</span><span class="rail-m">212</span></span><span class="rail-bar"><u></u></span><span class="rail-why">2.1 GB on local disk.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--bad)">4 unused</span><span class="rail-k">images</span></span></button>
+      </div></div>
+    </aside>
+
+    <div class="ly-cp">
+      <!-- AI brief, when AI is on -->
+      <section class="ai-card" style="padding: 16px 18px">
+        <div class="h"><svg class="ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg>This week<span class="sp"></span><button type="button" style="color: var(--dim); font: 500 11px var(--mono); letter-spacing: 0; text-transform: none">refresh</button></div>
+        <div style="display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px">
+          <div class="ly-it" style="--c: var(--grn)"><div class="ly-itt"><h5>"Memory ordering" is ready</h5><span>checks ✓</span></div><p>Schedule for Tue 09:00, your best slot.</p><div class="ai-acts"><button class="go" type="button">Schedule</button></div></div>
+          <div class="ly-it" style="--c: var(--warn)"><div class="ly-itt"><h5>2 drafts untouched 14 d+</h5><span>stale</span></div><p>"PACELC in practice" is 80% done.</p><div class="ai-acts"><button type="button">Open</button><button type="button">Outline the rest</button></div></div>
+          <div class="ly-it" style="--c: var(--fnc)"><div class="ly-itt"><h5>Readers asked 8× about Relaxed</h5><span>gap</span></div><p>No post answers it. Draft one from your notes?</p><div class="ai-acts"><button type="button">Start a draft</button></div></div>
+        </div>
+      </section>
+
+      <div class="kbar" style="padding: 8px 10px">
+        <div class="srch" style="min-width: 200px"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Title, slug, tag, or ✦ ask…</span></div>
+        <div class="chips" style="flex-wrap: nowrap"><button class="chip sm on" type="button" style="--c: var(--fg)">All</button><button class="chip sm" type="button" style="--c: var(--warn)"><span class="dot"></span>Draft</button><button class="chip sm" type="button" style="--c: var(--vio)"><span class="dot"></span>Scheduled</button><button class="chip sm" type="button" style="--c: var(--grn)"><span class="dot"></span>Live</button></div>
+        <span style="flex: 1"></span>
+        <button class="selbtn" type="button" style="height: 34px; min-width: 130px">Updated<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button>
+        <div class="seg"><sc-for list="{{views}}" as="v" hint-placeholder-count="2"><button type="button" class="{{v.cls}}" onClick="{{v.go}}">{{v.l}}</button></sc-for></div>
+      </div>
+
+      <sc-if value="{{anySel}}" hint-placeholder-val="{{ false }}">
+        <div class="bulk"><b>{{selN}} selected</b><span class="vr"></span><button class="btn xs" type="button">Schedule</button><button class="btn xs" type="button">Add to series</button><button class="btn xs" type="button">Change topic</button><button class="btn xs" type="button" style="color: var(--vio)">✦ Write summaries</button><span style="flex: 1"></span><button class="btn xs bad" type="button">Archive</button><button class="btn ghost xs" type="button" onClick="{{clearSel}}">Clear</button></div>
+      </sc-if>
+
+      <sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
+        <div class="tblw">
+          <div class="tr th" style="grid-template-columns: 24px 94px minmax(0,1fr) 112px 92px 80px 110px 28px"><span></span><span>Status</span><span>Title</span><span>Topic</span><span>Updated</span><span style="text-align: right">Views</span><span>Read to end</span><span></span></div>
+          <sc-for list="{{rows}}" as="r" hint-placeholder-count="8">
+            <div class="{{r.trCls}}" style="grid-template-columns: 24px 94px minmax(0,1fr) 112px 92px 80px 110px 28px">
+              <button type="button" class="{{r.ck}}" onClick="{{r.toggle}}" aria-label="Select">{{r.tick}}</button>
+              <span><span class="{{r.pill}}">{{r.st}}</span></span>
+              <a href="Editor.dc.html" class="pt">{{r.title}}<small>{{r.sub}}</small></a>
+              <span class="tp" style="{{r.style}}">{{r.topic}}</span>
+              <span class="num">{{r.upd}}</span>
+              <span class="best">{{r.views}}</span>
+              <span class="rd5"><i><u style="{{r.rw}}"></u></i>{{r.rt}}</span>
+              <button type="button" class="num" aria-label="More">⋯</button>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{isBoard}}" hint-placeholder-val="{{ false }}">
+        <div class="kb-cols stag">
+          <div class="kb-col" style="--c: var(--dim)"><div class="kb-h"><span>Ideas</span><span>5</span></div>
+            <div class="kb-c"><b>Relaxed ordering on hot paths</b><div class="m"><span class="tp" style="--c: var(--acc)">Rust</span><span style="color: var(--vio)">✦ from reader searches</span></div></div>
+            <div class="kb-c"><b>OAuth redirect bugs</b><div class="m"><span class="tp" style="--c: var(--bad)">Security</span></div></div>
+            <button class="ed-add" type="button" style="justify-content: center; height: 34px">+ idea</button>
+          </div>
+          <div class="kb-col" style="--c: var(--warn)"><div class="kb-h"><span>Drafting</span><span>4</span></div>
+            <div class="kb-c lift2"><b>PACELC in practice</b><div class="m"><span class="tp" style="--c: var(--vio)">Distributed</span><span>2,100 w</span></div><span class="rdbar" style="--c: var(--warn)"><i><u style="width: 80%"></u></i></span></div>
+            <div class="kb-c"><b>A Treiber stack</b><div class="m"><span class="tp" style="--c: var(--acc)">Rust</span><span>outline</span></div></div>
+          </div>
+          <div class="kb-col" style="--c: var(--fnc)"><div class="kb-h"><span>Review</span><span>2</span></div>
+            <div class="ed-drop" style="margin: 2px 0"></div>
+            <div class="kb-c"><b>Memory ordering in practice</b><div class="m"><span class="tp" style="--c: var(--acc)">Rust</span><span style="color: var(--grn)">checks ✓</span></div></div>
+          </div>
+          <div class="kb-col" style="--c: var(--vio)"><div class="kb-h"><span>Scheduled</span><span>2</span></div>
+            <div class="kb-c"><b>Reclaiming memory</b><div class="m"><span>Tue 09:00</span><span>✉ 312</span></div></div>
+            <div class="kb-c"><b>OAuth redirect bugs</b><div class="m"><span>Nov 12</span></div></div>
+          </div>
+          <div class="kb-col" style="--c: var(--grn)"><div class="kb-h"><span>Live</span><span>48</span></div>
+            <div class="kb-c"><b>Writing a lock-free queue</b><div class="m"><span>1,874 views</span><span>41% end</span></div></div>
+            <div class="kb-c"><b>Raft leader election</b><div class="m"><span>2,914 views</span></div></div>
+          </div>
+        </div>
+      </sc-if>
+      <div style="display: flex; align-items: center; justify-content: space-between"><span class="cap">1–8 of 36</span><nav class="pg" aria-label="Pages"><a class="dis" href="#">←</a><a class="on" href="#">1</a><a href="#">2</a><a href="#">…</a><a href="#">8</a><a href="#">→</a></nav></div>
+    </div>
+
+    <aside class="ly-rp">
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Up next</span><a href="#">calendar</a></h5>
+        <ol class="ly-path" style="--c: var(--vio)">
+          <li><span class="ly-ps cur"><i></i><div><b>Reclaiming memory</b><span>Tue 09:00 · email 312</span></div><em>in 3d</em></span></li>
+          <li><span class="ly-ps"><i></i><div><b>OAuth redirect bugs</b><span>Nov 12 · 09:00</span></div></span></li>
+          <li><span class="ly-ps"><i></i><div><b>Slot open</b><span>Nov 19 · suggested</span></div></span></li>
+        </ol>
+      </section>
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Discussions</span><a href="#">GitHub →</a></h5>
+        <ul class="gr-nb">
+          <li><a href="#"><i style="background: var(--acc)"></i><span>Lock-free queue · 3 new</span><em>2h</em></a></li>
+          <li><a href="#"><i style="background: var(--vio)"></i><span>Raft · 1 awaiting reply</span><em>1d</em></a></li>
+        </ul>
+      </section>
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Newsletter</span><a href="Analytics.dc.html">stats</a></h5>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Subscribers</span><b>312</b></div><div><span>Last send · Oct 27</span><b>61% opened</b></div><div><span>Pending confirm</span><b>4</b></div></div>
+      </section>
+      <section class="ly-pn">
+        <h5 class="ly-pnh"><span>Site health</span></h5>
+        <ul class="gr-nb">
+          <li><a href="#"><i style="background: var(--bad)"></i><span>Images without alt</span><em>3 · ✦ fix</em></a></li>
+          <li><a href="#"><i style="background: var(--warn)"></i><span>Broken links</span><em>2</em></a></li>
+          <li><a href="#"><i style="background: var(--grn)"></i><span>Search index</span><em>fresh</em></a></li>
+        </ul>
+      </section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: 'list', sel: { 1: true, 2: true } }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const C = { Rust: 'var(--acc)', Distributed: 'var(--vio)', Security: 'var(--bad)', Databases: 'var(--grn)', Systems: 'var(--fnc)', Page: 'var(--dim)' };
+    const ST = { draft: ['DRAFT', 'pill c st-draft'], sched: ['SCHEDULED', 'pill c st-sched'], live: ['LIVE', 'pill c st-pub'] };
+    const R = [
+      ['live', 'Writing a lock-free queue from scratch', 'post · Lock-free 1/3', 'Rust', '4 s ago', '1,874', 41],
+      ['draft', 'Memory ordering in practice', 'post · Lock-free 3/3 · checks ✓', 'Rust', '2 h ago', '—', 0],
+      ['draft', 'PACELC in practice', 'post · 2,100 words', 'Distributed', '16 d ago', '—', 0],
+      ['sched', 'Reclaiming memory: hazard pointers vs epochs', 'post · Tue 09:00', 'Rust', 'yesterday', '—', 0],
+      ['live', 'Raft leader election, step by step', 'post', 'Distributed', 'Oct 26', '2,914', 58],
+      ['live', 'SSRF to internal dashboards', 'post', 'Security', 'Oct 18', '2,201', 63],
+      ['live', 'Atomics cheat sheet', 'wiki · Postgres notes', 'Rust', 'Oct 12', '640', 70],
+      ['live', 'Now', 'page', 'Page', 'Oct 3', '312', 0]
+    ];
+    const sel = this.state.sel;
+    const rows = R.map(([st, title, sub, topic, upd, views, rt], i) => ({
+      title, sub, topic, upd, views, st: ST[st][0], pill: ST[st][1], style: '--c:' + C[topic],
+      rw: 'width:' + rt + '%', rt: rt ? rt + '%' : '—',
+      ck: sel[i] ? 'rowck on' : 'rowck', tick: sel[i] ? '✓' : '',
+      trCls: sel[i] ? 'tr cur' : 'tr',
+      toggle: () => this.setState({ sel: { ...sel, [i]: !sel[i] } })
+    }));
+    const selN = Object.values(sel).filter(Boolean).length;
+    const V = [['list', 'List'], ['board', 'Board']];
+    return {
+      rootCls: 'fx t-' + theme, theme, rows, selN, anySel: selN > 0,
+      clearSel: () => this.setState({ sel: {} }),
+      views: V.map(([id, l]) => ({ l, cls: id === this.state.view ? 'on' : '', go: () => this.setState({ view: id }) })),
+      isList: this.state.view === 'list', isBoard: this.state.view === 'board'
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Analytics</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.ch{position:relative}
+.ch svg{display:block;width:100%;height:210px;overflow:visible}
+.ch .g{stroke:var(--line2);stroke-width:1;vector-effect:non-scaling-stroke}
+.ch .a{fill:url(#ga)}
+.ch .l{fill:none;stroke:var(--acc);stroke-width:2.2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-dasharray:2000;stroke-dashoffset:2000;animation:dr 1.4s var(--ease) .2s forwards}
+.ch .p{fill:none;stroke:var(--dim);stroke-width:1.5;stroke-dasharray:4 4;vector-effect:non-scaling-stroke}
+@keyframes dr{to{stroke-dashoffset:0}}
+.ch .pt{position:absolute;width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px var(--acc-bg);transform:translate(-50%,-50%)}
+.ch .tip2{position:absolute;transform:translate(-50%,-120%);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel);box-shadow:0 10px 24px var(--shadow);font:500 11px/1.5 var(--mono);white-space:nowrap}
+.ch .tip2 b{color:var(--fg)}
+.ch .vline{position:absolute;top:0;bottom:22px;border-left:1px dashed var(--line)}
+.spk{width:72px;height:22px}
+.spk path{fill:none;stroke:var(--c,var(--acc));stroke-width:1.6;vector-effect:non-scaling-stroke}
+.ln2 svg{display:block;width:100%;height:150px}
+.ln2 path{fill:none;stroke-width:1.8;vector-effect:non-scaling-stroke;stroke-linejoin:round}
+.ln2 path.f{stroke:none;opacity:.14}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<dc-import name="Header" area="analytics" tab="{{tabName}}" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head">
+    <div class="ly-ttl">
+      <div class="ly-crumb" style="--c: var(--fnc)"><span>Analytics</span><i>/</i><span>{{tabName}}</span></div>
+      <sc-if value="{{isReaders}}" hint-placeholder-val="{{ true }}"><h1 class="ly-h1">Readers, <em class="rgb">live.</em></h1></sc-if>
+      <sc-if value="{{isServer}}" hint-placeholder-val="{{ false }}"><h1 class="ly-h1">The <em class="rgb">server.</em></h1></sc-if>
+    </div>
+    <div class="seg" role="tablist" aria-label="View" style="margin-left: 16px"><button type="button" class="{{rCls}}" onClick="{{toReaders}}" style="--c: var(--fnc)">Readers</button><button type="button" class="{{sCls}}" onClick="{{toServer}}" style="--c: var(--fnc)">Server</button></div>
+    <div class="ly-tiles">
+      <sc-if value="{{isServer}}" hint-placeholder-val="{{ false }}">
+        <div class="ly-tl"><em>CPU</em><strong>21<span>%</span></strong><small>load 0.42 0.38 0.31</small></div>
+        <div class="ly-tl"><em>Memory</em><strong>72<span>%</span></strong><small>2.9 GB of 4 GB</small></div>
+        <div class="ly-tl"><em>Disk</em><strong>35<span>%</span></strong><small>26 GB free</small></div>
+      </sc-if>
+    </div>
+  </div>
+
+  <!-- readers: same frame and widgets as the server view (anneal), fixed sizes, nothing to arrange -->
+  <sc-if value="{{isReaders}}" hint-placeholder-val="{{ true }}">
+    <div class="ly-lay">
+      <aside class="ly-lp">
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Range</span></h5>
+          <div class="seg mono ax-seg"><sc-for list="{{ranges}}" as="r" hint-placeholder-count="4"><button type="button" class="{{r.cls}}" onClick="{{r.go}}" style="--c: var(--fnc)">{{r.l}}</button></sc-for></div>
+          <span class="sw on"><span class="tr0"></span>Compare with previous</span>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Topic</span></h5>
+          <div style="display: grid; gap: 1px">
+            <button class="frow on" type="button" style="--c: var(--fg)"><span><i class="dot"></i>All topics</span><span>21.5k</span></button>
+            <button class="frow" type="button" style="--c: var(--acc)"><span><i class="dot"></i>Rust</span><span>7.9k</span></button>
+            <button class="frow" type="button" style="--c: var(--vio)"><span><i class="dot"></i>Distributed</span><span>6.1k</span></button>
+            <button class="frow" type="button" style="--c: var(--bad)"><span><i class="dot"></i>Security</span><span>4.4k</span></button>
+            <button class="frow" type="button" style="--c: var(--grn)"><span><i class="dot"></i>Databases</span><span>2.3k</span></button>
+          </div>
+        </section>
+        <section class="ai-card"><div class="h"><svg class="ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg>Ask your analytics</div>
+          <p style="font-size: 12.5px; color: var(--mut)">"Which posts do readers finish but never share?"</p>
+          <div class="ai-acts"><button class="go" type="button">Ask</button></div>
+        </section>
+      </aside>
+
+      <div class="ly-cp">
+        <div class="ax-kpis">
+          <sc-for list="{{rkpis}}" as="k" hint-placeholder-count="4">
+            <div class="ax-kpi"><em>{{k.l}}</em><strong>{{k.v}}</strong><svg class="ax-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="{{k.d}}" fill="none" style="{{k.s}}" stroke-width="1.6" vector-effect="non-scaling-stroke"></path></svg><small>{{k.n}}</small></div>
+          </sc-for>
+        </div>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Visitors per day</span><span class="ax-leg"><i style="background: var(--acc)"></i>this period <i style="background: var(--dim)"></i>previous</span></h5>
+          <div class="ch">
+            <svg viewBox="0 0 800 200" preserveAspectRatio="none" aria-label="Visitors per day">
+              <defs><linearGradient id="ga" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="oklch(0.76 0.11 55)" stop-opacity=".28"></stop><stop offset="1" stop-color="oklch(0.76 0.11 55)" stop-opacity="0"></stop></linearGradient></defs>
+              <line class="g" x1="0" y1="50" x2="800" y2="50"></line><line class="g" x1="0" y1="100" x2="800" y2="100"></line><line class="g" x1="0" y1="150" x2="800" y2="150"></line>
+              <path class="p" d="{{prevPath}}"></path><path class="a" d="{{areaPath}}"></path><path class="l" d="{{linePath}}"></path>
+            </svg>
+            <span class="vline" style="left: 57%"></span><span class="pt" style="left: 57%; top: 18%"></span>
+            <span class="tip2" style="left: 57%; top: 18%"><b>Oct 26 · 2,914</b> visitors<br>Raft leader election</span>
+          </div>
+          <div class="ax-ax"><span>Oct 2</span><span>Oct 16</span><span>Oct 30</span></div>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Top content</span><span style="letter-spacing: 0; text-transform: none">views · read to end · 7 days</span></h5>
+          <div class="ax-tbl" role="table" aria-label="Top content">
+            <div class="ax-tr th" role="row" style="grid-template-columns: minmax(0,1.6fr) 80px minmax(0,1fr) 90px"><span>Page</span><span>Views</span><span>Read to end</span><span>Trend</span></div>
+            <sc-for list="{{top}}" as="t" hint-placeholder-count="5">
+              <a class="ax-tr" role="row" href="Post.dc.html" style="grid-template-columns: minmax(0,1.6fr) 80px minmax(0,1fr) 90px"><b><span class="tp" style="{{t.style}}; margin-right: 6px"></span>{{t.title}}</b><span class="ax-mono">{{t.v}}</span><span class="ax-bar"><i style="{{t.rw}}"></i><small>{{t.rt}}</small></span><svg class="spk" viewBox="0 0 72 22" preserveAspectRatio="none" style="{{t.style}}" aria-hidden="true"><path d="{{t.spark}}"></path></svg></a>
+            </sc-for>
+          </div>
+        </section>
+        <div class="ax-grid">
+          <section class="ly-pn"><h5 class="ly-pnh"><span>Where readers come from</span><span style="letter-spacing: 0; text-transform: none">30 days</span></h5>
+            <div class="ly-kv" style="font-size: 12.5px">
+              <sc-for list="{{refs}}" as="r" hint-placeholder-count="6"><div><span class="ax-bar" style="flex: 1; min-width: 0"><i style="{{r.w}}"></i><small style="color: var(--fg)">{{r.n}}</small></span><b>{{r.v}}</b></div></sc-for>
+            </div>
+          </section>
+          <section class="ly-pn"><h5 class="ly-pnh"><span>How far people read</span><span style="letter-spacing: 0; text-transform: none">all posts</span></h5>
+            <div class="an-funnel">
+              <div><span>Opened</span><u style="--w: 100%; --c: var(--fnc)"></u><b>8,402</b></div>
+              <div><span>Past the intro</span><u style="--w: 81%; --c: var(--fnc)"></u><b>81%</b></div>
+              <div><span>Halfway</span><u style="--w: 63%; --c: var(--fnc)"></u><b>63%</b></div>
+              <div><span>Three quarters</span><u style="--w: 52%; --c: var(--fnc)"></u><b>52%</b></div>
+              <div><span>The end</span><u style="--w: 46%; --c: var(--grn)"></u><b>46%</b></div>
+            </div>
+          </section>
+        </div>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>When people read</span><span style="letter-spacing: 0; text-transform: none">CET · best slot Tue 09:00–11:00</span></h5>
+          <div style="display: grid; gap: 3px">
+            <sc-for list="{{heat}}" as="h" hint-placeholder-count="7"><div class="an-heat"><span>{{h.d}}</span><sc-for list="{{h.cells}}" as="c" hint-placeholder-count="24"><i style="{{c}}"></i></sc-for></div></sc-for>
+            <div class="an-heat"><span></span><span style="grid-column: span 6">00</span><span style="grid-column: span 6">06</span><span style="grid-column: span 6">12</span><span style="grid-column: span 6">18</span></div>
+          </div>
+        </section>
+      </div>
+
+      <aside class="ly-rp">
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Reading now · 14</span><span class="ax-live"><i></i>live</span></h5>
+          <div class="ax-log"><sc-for list="{{now}}" as="r" hint-placeholder-count="5"><div><em style="{{r.c}}">{{r.n}}</em><span>{{r.t}}</span><small>{{r.d}}</small></div></sc-for></div>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Newsletter</span><span style="letter-spacing: 0; text-transform: none">312 readers</span></h5>
+          <div class="ly-kv" style="font-size: 12.5px"><div><span>Last issue · Oct 27</span><b>61% opened</b></div><div><span>Clicked through</span><b>23%</b></div><div><span>New this week</span><b style="color: var(--grn)">+6</b></div><div><span>Left</span><b>1</b></div></div>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Likes and comments</span></h5>
+          <div class="ly-kv" style="font-size: 12.5px"><div><span>Likes · 30 d</span><b>418</b></div><div><span>GitHub comments</span><b>37</b></div><div><span>Awaiting your reply</span><b style="color: var(--warn)">2</b></div></div>
+        </section>
+      </aside>
+    </div>
+  </sc-if>
+
+  <!-- server: anneal's analytics page, as is -->
+  <sc-if value="{{isServer}}" hint-placeholder-val="{{ false }}">
+    <div class="ly-lay">
+      <aside class="ly-lp">
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Range</span></h5>
+          <div class="seg mono ax-seg"><sc-for list="{{sranges}}" as="r" hint-placeholder-count="3"><button type="button" class="{{r.cls}}" onClick="{{r.go}}" style="--c: var(--fnc)">{{r.l}}</button></sc-for></div>
+          <p>Sampled every minute, kept for a day.</p>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Health</span></h5>
+          <div class="ly-kv" style="font-size: 12.5px"><div><span>Host</span><b>genuinebasil-prod</b></div><div><span>OS</span><b>Ubuntu 26.04</b></div><div><span>Kernel</span><b>6.14</b></div><div><span>CPUs</span><b>2</b></div><div><span>App</span><b>031eef1 · up 2 d</b></div></div>
+          <div class="ax-ok"><span class="ok">API ok</span><span class="ok">DB ok · 3 conn</span><span class="ok">Docker ok</span><span class="ok">Mailer ok</span></div>
+        </section>
+      </aside>
+      <div class="ly-cp">
+        <div class="ax-kpis">
+          <sc-for list="{{kpis}}" as="k" hint-placeholder-count="4">
+            <div class="ax-kpi"><em>{{k.l}}</em><strong>{{k.v}}</strong><svg class="ax-spark" viewBox="0 0 100 28" preserveAspectRatio="none" aria-hidden="true"><path d="{{k.d}}" fill="none" style="{{k.s}}" stroke-width="1.6" vector-effect="non-scaling-stroke"></path></svg><small>{{k.n}}</small></div>
+          </sc-for>
+        </div>
+        <div class="ax-grid">
+          <section class="ly-pn"><h5 class="ly-pnh"><span>CPU and load</span><span class="ax-leg"><i style="background: var(--grn)"></i>cpu % <i style="background: var(--warn)"></i>load ×10</span></h5>
+            <div class="ln2"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="CPU and load"><path d="{{cpuPath}}" style="stroke: var(--grn)"></path><path d="{{loadPath}}" style="stroke: var(--warn)"></path></svg></div>
+            <div class="ax-ax"><span>13:00</span><span>14:00</span><span>now</span></div>
+          </section>
+          <section class="ly-pn"><h5 class="ly-pnh"><span>Memory and swap</span><span class="ax-leg"><i style="background: var(--vio)"></i>used <i style="background: var(--bad)"></i>swap</span></h5>
+            <div class="ln2"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="Memory and swap"><path class="f" d="{{memFill}}" style="fill: var(--vio)"></path><path d="{{memPath}}" style="stroke: var(--vio)"></path><path d="{{swapPath}}" style="stroke: var(--bad)"></path></svg></div>
+            <div class="ax-ax"><span>13:00</span><span>14:00</span><span>now</span></div>
+          </section>
+        </div>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Containers on the VPS</span><span style="letter-spacing: 0; text-transform: none">docker</span></h5>
+          <div class="ax-tbl" role="table" aria-label="Containers">
+            <div class="ax-tr th" role="row"><span>Container</span><span>State</span><span>CPU</span><span>Memory</span><span>Network</span><span>Up</span></div>
+            <sc-for list="{{ctrs}}" as="c" hint-placeholder-count="6">
+              <div class="ax-tr" role="row"><b>{{c.n}}</b><span><em class="{{c.cls}}">{{c.st}}</em></span><span class="ax-bar"><i style="{{c.cw}}"></i><small>{{c.cpu}}</small></span><span class="ax-bar"><i style="{{c.mw}}"></i><small>{{c.mem}}</small></span><span class="ax-mono">{{c.net}}</span><span class="ax-mono ax-dim">{{c.up}}</span></div>
+            </sc-for>
+          </div>
+        </section>
+        <div class="ax-grid">
+          <section class="ly-pn"><h5 class="ly-pnh"><span>Requests per minute</span><span style="letter-spacing: 0; text-transform: none">48,210 in 24h</span></h5>
+            <div class="ax-bars" aria-label="Requests per minute"><sc-for list="{{bars}}" as="b" hint-placeholder-count="60"><i class="{{b.c}}" style="{{b.h}}"></i></sc-for></div>
+            <div class="ax-ax"><span>-60 min</span><span>-30 min</span><span>now</span></div>
+          </section>
+          <section class="ly-pn"><h5 class="ly-pnh"><span>Database</span><span style="letter-spacing: 0; text-transform: none">postgres 17 · pgvector</span></h5>
+            <div class="ly-kv" style="font-size: 12.5px"><div><span>Size</span><b>212 MB</b></div><div><span>Connections</span><b>3 / 10</b></div><div><span>documents</span><b>57</b></div><div><span>chunks (embeddings)</span><b>2,846</b></div><div><span>page_views</span><b>184,302</b></div><div><span>Last backup</span><b style="color: var(--grn)">03:00 · 41 MB</b></div></div>
+          </section>
+        </div>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Response time</span><span class="ax-leg"><i style="background: var(--grn)"></i>p50 18 ms <i style="background: var(--warn)"></i>p95 63 ms <i style="background: var(--bad)"></i>p99 140 ms</span></h5>
+          <div class="ln2"><svg viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="Response time percentiles"><line x1="0" y1="50" x2="300" y2="50" style="stroke: var(--line2); stroke-dasharray: 3 4" vector-effect="non-scaling-stroke"></line><path d="{{p99Path}}" style="stroke: var(--bad)"></path><path d="{{p95Path}}" style="stroke: var(--warn)"></path><path class="f" d="{{p50Fill}}" style="fill: var(--grn)"></path><path d="{{p50Path}}" style="stroke: var(--grn)"></path></svg></div>
+          <div class="ax-ax"><span>-60 min</span><span>budget 200 ms ┄</span><span>now</span></div>
+          <div class="ax-tbl" role="table" aria-label="Slowest routes" style="margin-top: 6px">
+            <div class="ax-tr th" role="row" style="grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) 70px 70px"><span>Slowest routes</span><span>p95</span><span>p99</span><span>Calls</span></div>
+            <sc-for list="{{routes}}" as="r" hint-placeholder-count="5">
+              <div class="ax-tr" role="row" style="grid-template-columns: minmax(0,1.6fr) minmax(0,1fr) 70px 70px"><b class="ax-mono" style="font-weight: 600">{{r.p}}</b><span class="ax-bar"><i style="{{r.w}}"></i><small>{{r.p95}}</small></span><span class="ax-mono">{{r.p99}}</span><span class="ax-mono ax-dim">{{r.n}}</span></div>
+            </sc-for>
+          </div>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Disk</span><span style="letter-spacing: 0; text-transform: none">/</span></h5>
+          <div class="ax-disk"><i style="width: 35%"></i></div>
+          <p>14 GB used of 40 GB · 26 GB free · uploads 2.1 GB</p>
+        </section>
+      </div>
+      <aside class="ly-rp">
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Live log</span><span class="ax-live"><i></i>every 15 s</span></h5>
+          <div class="ax-log"><sc-for list="{{log}}" as="r" hint-placeholder-count="10"><div><em class="{{r.c}}">{{r.s}}</em><span>{{r.p}}</span><small>{{r.ms}}</small></div></sc-for></div>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Running build</span></h5><div class="ly-kv" style="font-size: 12.5px"><div><span>Image</span><b>ghcr.io/…:031eef1</b></div><div><span>Container</span><b>up 2 days</b></div><div><span>Deployed</span><b>Sep 28 · 08:53</b></div></div></section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Where these come from</span></h5><div class="ly-kv" style="font-size: 12.5px"><div><span>Host</span><b>/proc every minute</b></div><div><span>Containers</span><b>docker socket</b></div><div><span>Requests</span><b>counted by the API</b></div></div></section>
+      </aside>
+    </div>
+  </sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1800}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: 'readers', range: '30d', srange: '1h' }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const toPath = (p) => p.map(([x, y], i) => (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y.toFixed(1)).join(' ');
+    const series = (arr, w, h, max) => arr.map((v, i) => [i * (w / (arr.length - 1)), h - (v / max) * (h - 4)]);
+    const D = [40, 46, 38, 52, 60, 55, 48, 62, 70, 66, 58, 64, 72, 68, 61, 75, 80, 140, 96, 84, 78, 88, 92, 86, 79, 90, 98, 94, 88, 102];
+    const P = [36, 38, 35, 41, 44, 40, 39, 45, 48, 46, 42, 47, 50, 49, 45, 52, 54, 56, 53, 51, 49, 55, 57, 54, 52, 58, 60, 57, 55, 61];
+    const lp = series(D, 800, 200, 150);
+    const T = [['Raft leader election, step by step', 'var(--vio)', '2,914', 58], ['SSRF to internal dashboards', 'var(--bad)', '2,201', 63], ['Writing a lock-free queue', 'var(--acc)', '1,874', 41], ['What SKIP LOCKED actually does', 'var(--grn)', '1,120', 72], ["Tokio's cooperative scheduler", 'var(--acc)', '806', 49]];
+    const top = T.map(([title, c, v, r], i) => ({ n: i + 1, title, v, rt: r + '%', style: '--c:' + c, rw: 'width:' + r + '%;background:' + c, spark: toPath(Array.from({ length: 8 }, (_, j) => [j * 10, 20 - ((Math.sin(i + j * 0.9) + 1.2) * 7)])) }));
+    const heat = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d, di) => ({ d, cells: Array.from({ length: 24 }, (_, h) => {
+      const work = h >= 8 && h <= 22 ? Math.sin(((h - 8) / 14) * Math.PI) : 0.05;
+      return '--o:' + Math.round(Math.min(95, (work * (di >= 5 ? 0.6 : 1) + (di === 1 && h >= 9 && h <= 11 ? 0.35 : 0)) * 80));
+    }) }));
+    const wave = (n, base, amp, seed) => Array.from({ length: n }, (_, i) => base + amp * Math.sin(i / 4 + seed) + amp * 0.5 * Math.sin(i / 1.7 + seed * 2));
+    const cpu = wave(60, 22, 9, 1), load = wave(60, 4.2, 1.4, 2), mem = wave(60, 72, 3, 3), swap = wave(60, 4, 1, 4);
+    const kp = (arr, max) => toPath(series(arr.slice(-30), 100, 28, max));
+    const kpis = [['VPS CPU', '21%', cpu, 60, 'var(--grn)', '2 CPUs'], ['Memory', '72%', mem, 100, 'var(--vio)', '2.9 GB of 4 GB'], ['Load', '0.42', load.map((v) => v / 10), 1, 'var(--warn)', '1 minute'], ['Requests', '812', wave(30, 14, 6, 5), 30, 'var(--acc)', '3 errors · 18 ms avg']].map(([l, v, arr, max, c, n]) => ({ l, v, n, d: kp(arr, max), s: 'stroke:' + c }));
+    const memP = series(mem, 300, 100, 100);
+    const C = [['genuine-frontend', 'running', 3.1, 18, '210 MB', '1.8 MB/s', 'up 2 d'], ['genuine-backend', 'running', 6.4, 9, '96 MB', '0.9 MB/s', 'up 2 d'], ['postgres', 'running', 2.2, 22, '512 MB', '0.2 MB/s', 'up 41 d'], ['caddy', 'running', 0.6, 2, '38 MB', '4.6 MB/s', 'up 41 d'], ['anneal-app', 'running', 4.8, 15, '340 MB', '0.6 MB/s', 'up 5 d'], ['anneal-runner', 'exited', 0, 0, '–', '–', 'exited 3 h ago']];
+    const ctrs = C.map(([n, st, cp, mp, memv, net, up]) => ({ n, st, cls: 'ax-st ' + st, cpu: cp + '%', mem: memv, net, up, cw: 'width:' + cp * 6 + '%;background:var(--grn)', mw: 'width:' + mp + '%;background:var(--vio)' }));
+    const bars = Array.from({ length: 60 }, (_, i) => { const v = 8 + 6 * Math.sin(i / 5) + (i % 13 === 0 ? 10 : 0); return { h: 'height:' + Math.round(v * 4) + 'px', c: i === 41 || i === 52 ? 'err' : '' }; });
+    const L = [[200, 'GET /writing/raft-leader-election', '12 ms'], [200, 'GET /api/posts/raft/comments', '31 ms'], [304, 'GET /feed.xml', '2 ms'], [404, 'GET /wp-login.php', '1 ms'], [200, 'POST /api/reactions', '8 ms'], [200, 'GET /writing/lock-free-queue', '14 ms'], [500, 'GET /api/discover?k=12', '212 ms'], [200, 'GET /graph', '19 ms'], [200, 'GET /api/search?q=raft', '6 ms'], [301, 'GET /blog/raft', '1 ms']];
+    const log = L.map(([s, p, ms]) => ({ s, p, ms, c: s >= 500 ? 'e5' : s >= 400 ? 'e4' : s >= 300 ? 'e3' : '' }));
+    const rkpis = [['Visitors', '21.5k', D, 150, 'var(--acc)', '▲ 18% vs previous'], ['Page views', '48.2k', D.map((x) => x * 2.2), 330, 'var(--fnc)', '▲ 11%'], ['Read to end', '46%', wave(30, 46, 3, 7), 60, 'var(--grn)', '▼ 3 pts'], ['Subscribers', '312', Array.from({ length: 30 }, (_, i) => 280 + i), 320, 'var(--vio)', '+6 this week']].map(([l, v, arr, max, c, n]) => ({ l, v, n, d: toPath(series(arr.slice(-30), 100, 28, max)), s: 'stroke:' + c }));
+    const R = [['news.ycombinator.com', 2140], ['Direct · RSS readers', 1488], ['google.com', 962], ['reddit.com/r/rust', 704], ['Newsletter · Oct 27', 431], ['anneal.genuinebasil.dev', 210]];
+    const refs = R.map(([n, v]) => ({ n, v: v.toLocaleString(), w: 'width:' + Math.round(v / 2140 * 100) + '%;background:color-mix(in oklab,var(--acc) 55%,transparent)' }));
+    const NOW = [['Raft leader election', 'DE', 'var(--vio)'], ['Writing a lock-free queue', 'US', 'var(--acc)'], ['SSRF to internal dashboards', 'IN', 'var(--bad)'], ['What SKIP LOCKED does', 'GB', 'var(--grn)'], ['Home', 'US', 'var(--dim)']];
+    const now = NOW.map(([t, d, c], i) => ({ t, d, n: String(4 - Math.min(i, 3)), c: 'color:' + c }));
+    const p50 = wave(60, 18, 3, 8), p95 = wave(60, 63, 10, 9), p99 = wave(60, 140, 30, 10);
+    const lat = (arr) => series(arr, 300, 100, 200);
+    const RT = [['GET /api/discover', 212, 380, '1.2k'], ['GET /api/search', 48, 96, '6.8k'], ['POST /api/admin/save', 41, 88, '310'], ['GET /writing/[slug]', 22, 51, '21k'], ['GET /graph', 19, 44, '2.4k']];
+    const routes = RT.map(([pp, a, b2, n]) => ({ p: pp, p95: a + ' ms', p99: b2 + ' ms', n, w: 'width:' + Math.min(100, a / 2) + '%;background:' + (a > 200 ? 'var(--bad)' : a > 60 ? 'var(--warn)' : 'var(--grn)') }));
+    const v = this.state.view;
+    return {
+      rootCls: 'fx t-' + theme, theme, top, heat, kpis, rkpis, refs, now, routes, p50Path: toPath(lat(p50)), p50Fill: toPath(lat(p50)) + ' L300 100 L0 100 Z', p95Path: toPath(lat(p95)), p99Path: toPath(lat(p99)), ctrs, bars, log,
+      isReaders: v === 'readers', isServer: v === 'server', tabName: v === 'readers' ? 'Readers' : 'Server',
+      rCls: v === 'readers' ? 'on' : '', sCls: v === 'server' ? 'on' : '',
+      toReaders: () => this.setState({ view: 'readers' }), toServer: () => this.setState({ view: 'server' }),
+      linePath: toPath(lp), areaPath: toPath(lp) + ' L800 200 L0 200 Z', prevPath: toPath(series(P, 800, 200, 150)),
+      cpuPath: toPath(series(cpu, 300, 100, 100)), loadPath: toPath(series(load.map((x) => x * 10), 300, 100, 100)),
+      memPath: toPath(memP), memFill: toPath(memP) + ' L300 100 L0 100 Z', swapPath: toPath(series(swap, 300, 100, 100)),
+      ranges: ['24h', '7d', '30d', '90d'].map((r) => ({ l: r, cls: r === this.state.range ? 'on' : '', go: () => this.setState({ range: r }) })),
+      sranges: ['1h', '6h', '24h'].map((r) => ({ l: r, cls: r === this.state.srange ? 'on' : '', go: () => this.setState({ srange: r }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

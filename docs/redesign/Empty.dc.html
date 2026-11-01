@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First run and empty states</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.es{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:28px}
+.es>section{position:relative;display:grid;gap:14px;align-content:start;min-height:420px;padding:26px;border:1px solid var(--line2);border-radius:18px;background:var(--bg);overflow:hidden}
+.es .tag2{position:absolute;top:14px;right:16px;font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.step{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel);transition:border-color .2s,transform .2s var(--ease)}
+.step:hover{border-color:var(--line);transform:translateY(-1px)}
+.step i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 11px var(--mono);font-style:normal;border:1.5px solid var(--line);color:var(--dim)}
+.step.done i{background:var(--grn);border-color:var(--grn);color:var(--on-acc)}
+.step b{font-size:14px;color:var(--fg)}.step small{display:block;font-size:12px;color:var(--dim)}
+.step.done b{color:var(--mut);text-decoration:line-through;text-decoration-color:var(--line)}
+.ghostgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;opacity:.5}
+.ghostgrid span{height:110px;border:1.5px dashed var(--line);border-radius:12px}
+.dots{position:relative;height:150px;border:1px solid var(--line2);border-radius:14px;background:radial-gradient(circle at 50% 50%,var(--panel),var(--bg))}
+.dots i{position:absolute;width:12px;height:12px;margin:-6px;border-radius:50%;background:var(--c)}
+.dots svg{position:absolute;inset:0;width:100%;height:100%}
+.dots line{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="es">
+
+  <section class="glass">
+    <span class="tag2">Admin · first run</span>
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot ping"></span>Welcome</div>
+    <h2 class="ly-h1">Let's get the site <em class="rgb">ready.</em></h2>
+    <div class="rdbar" style="--c: var(--grn)"><div class="t"><span>Setup</span><b>2 of 6</b></div><i><u class="grow" style="width: 33%"></u></i></div>
+    <div style="display: grid; gap: 8px">
+      <div class="step done"><i>✓</i><span><b>Name and tagline</b><small>genuine.dev</small></span><a class="cap" href="SettingsMore.dc.html">edit</a></div>
+      <div class="step done"><i>✓</i><span><b>Pick a look</b><small>genuine.dev · copper</small></span><a class="cap" href="Themes.dc.html">edit</a></div>
+      <a class="step" href="Editor.dc.html"><i>3</i><span><b>Write the first post</b><small>or import a markdown file or a gist</small></span><span class="btn go xs">Start</span></a>
+      <a class="step" href="Settings.dc.html"><i>4</i><span><b>Connect GitHub Discussions</b><small>comments live there</small></span><span class="cap">2 min</span></a>
+      <a class="step" href="Settings.dc.html"><i>5</i><span><b>Newsletter sender</b><small>SMTP or a provider key</small></span><span class="cap">3 min</span></a>
+      <a class="step" href="Settings.dc.html"><i>6</i><span><b>AI, optional</b><small>off until you add a key</small></span><span class="cap">skip</span></a>
+    </div>
+  </section>
+
+  <section>
+    <span class="tag2">Home · no posts yet</span>
+    <div class="eyebrow" style="--c: var(--acc)"><span class="dot ping" style="--c: var(--acc)"></span>Coming soon</div>
+    <h2 class="h-hero" style="font-size: 38px">I build systems and write about how they <em class="rgb">break.</em></h2>
+    <p class="lede" style="font-size: 15px">The first post is being written. Subscribe and it arrives in your inbox the day it ships.</p>
+    <form class="ft2-nl" onSubmit="{{noop}}"><label class="sr" for="e1">Email</label><input id="e1" type="email" placeholder="you@company.com"><button class="btn go sm" type="submit">Subscribe</button></form>
+    <div class="ghostgrid" aria-hidden="true"><span></span><span></span><span></span></div>
+  </section>
+
+  <section>
+    <span class="tag2">Analytics · before any traffic</span>
+    <div class="ax-kpis" style="grid-template-columns: repeat(3, minmax(0, 1fr))"><div class="ax-kpi"><em>Visitors</em><strong>0</strong><small>waiting for the first reader</small></div><div class="ax-kpi"><em>Read to end</em><strong>–</strong><small>needs a few reads</small></div><div class="ax-kpi"><em>Subscribers</em><strong>0</strong><small>form is live</small></div></div>
+    <div class="empty" style="padding: 30px"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5"></path></svg></span><h4>Charts appear after the first visits</h4><p>Readers are counted without cookies. Share your first post to get going.</p><div style="display: flex; gap: 8px"><button class="btn sm" type="button">Copy post link</button><a class="btn ghost sm" href="Analytics.dc.html">See a full example</a></div></div>
+  </section>
+
+  <section>
+    <span class="tag2">Graph · fewer than three pages</span>
+    <div class="dots" aria-hidden="true"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><line x1="38" y1="50" x2="62" y2="50"></line></svg><i style="left: 38%; top: 50%; --c: var(--acc)"></i><i style="left: 62%; top: 50%; --c: var(--vio)"></i></div>
+    <div class="empty" style="padding: 26px; border: 0"><h4>The graph grows as pages link to each other</h4><p>Use <code>[[wikilinks]]</code> or tags; two pages and one link so far.</p><a class="btn sm" href="Editor.dc.html">Add a link in your draft</a></div>
+  </section>
+
+  <section>
+    <span class="tag2">Series · no parts yet</span>
+    <div class="hero-pn" style="--c: var(--vio)"><div style="display: flex; gap: 10px"><span class="pill solid" style="--c: var(--vio)">SERIES</span><span class="pill c st-draft">PLANNED</span></div><h3 style="margin-top: 12px; font-size: 26px; font-weight: 800; letter-spacing: -.02em">Building a Raft from scratch</h3><p class="lede" style="font-size: 15px">Parts appear here as they are published.</p></div>
+    <div class="part soon" style="display: grid; grid-template-columns: 56px minmax(0,1fr) auto; gap: 18px; align-items: center; padding: 18px 20px; border: 1px dashed var(--line); border-radius: 14px; opacity: .8"><span style="font: 800 30px var(--sans); color: var(--dim)">01</span><div><b>Part 1, in progress</b><p style="font-size: 13px; color: var(--mut)">Follow the series to hear when it lands.</p></div><button class="btn xs" type="button">Follow</button></div>
+  </section>
+
+  <section>
+    <span class="tag2">Search · nothing found</span>
+    <div class="hd-pal" style="width: 100%"><div class="in"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>kubernetes operators</span></div>
+      <div class="empty" style="margin: 14px; padding: 26px"><h4>Nothing on that yet</h4><p>Try a broader word, or ask: the answer cites the closest paragraphs it can find.</p><div style="display: flex; gap: 8px"><button class="btn sm" type="button" style="color: var(--vio)">✦ Ask instead</button><button class="btn ghost sm" type="button">Suggest it as a topic</button></div></div>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic { renderVals() { return { noop: (e) => { if (e && e.preventDefault) e.preventDefault(); } }; } }
+</script>
+</body>
+</html>

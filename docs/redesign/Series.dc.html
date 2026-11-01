@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Series</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.part{display:grid;grid-template-columns:56px minmax(0,1fr) 150px;gap:18px;align-items:center;padding:18px 20px;border:1px solid var(--line2);border-radius:14px;background:var(--panel)}
+.part .no{font:800 30px var(--sans);letter-spacing:-.03em;color:var(--dim)}
+.part.cur{border-color:color-mix(in oklab,var(--vio) 45%,var(--line));box-shadow:0 0 0 4px var(--vio-bg)}
+.part.cur .no{color:var(--vio)}
+.part.done .no{color:var(--grn)}
+.part h4{font-size:17px;font-weight:700;letter-spacing:-.01em}
+.part p{margin-top:4px;font-size:13.5px;color:var(--mut)}
+.part.soon{border-style:dashed;background:transparent;opacity:.7}
+</style>
+</helmet>
+<div class="fx t-dark" style="--c: var(--vio)">
+<dc-import name="Header" area="series" tab="All series" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-lay two">
+    <aside class="ly-lp rail" aria-label="All series">
+      <div class="rail-head"><div class="rail-h">Series</div><input class="rail-in" type="search" placeholder="Filter series…" aria-label="Filter series"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>In progress</span><span>1</span></div>
+          <button type="button" class="rail-row on" style="--c: var(--vio); --w: 33%"><span class="rail-top"><span class="rail-t">Lock-free data structures in Rust</span><span class="rail-m">1/3</span></span><span class="rail-bar"><u></u></span><span class="rail-why">From a Michael–Scott queue to hazard pointers, then the orderings that make it correct.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--acc)">Rust</span><span class="rail-k">48 min · writing</span></span></button>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Complete</span><span>3</span></div>
+          <button type="button" class="rail-row" style="--c: var(--vio); --w: 0%"><span class="rail-top"><span class="rail-t">Distributed systems primer</span><span class="rail-m">0/4</span></span><span class="rail-bar"><u></u></span><span class="rail-why">CAP, consensus, partitioning and replication, each with a worked failure.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--vio)">Distributed</span><span class="rail-k">52 min</span></span></button>
+          <button type="button" class="rail-row" style="--c: var(--vio); --w: 100%"><span class="rail-top"><span class="rail-t">Rust interview prep</span><span class="rail-m">4/4</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Ownership, traits, concurrency, and the questions that actually come up.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--acc)">Rust</span><span class="rail-k">49 min · read</span></span></button>
+          <button type="button" class="rail-row" style="--c: var(--vio); --w: 50%"><span class="rail-top"><span class="rail-t">Web pentesting notes</span><span class="rail-m">2/4</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Recon to a report that gets read and paid, from real bounty work.</span><span class="rail-tags"><span class="rail-tp" style="--c: var(--bad)">Security</span><span class="rail-k">38 min</span></span></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="ly-cp">
+      <section class="hero-pn" style="--c: var(--vio)">
+        <div style="display: flex; gap: 10px; align-items: center"><span class="pill solid" style="--c: var(--vio)">SERIES</span><span class="tp" style="--c: var(--acc)">Rust</span><span class="pill c st-draft">PART 4 PLANNED</span></div>
+        <h1 class="h-hero">Lock-free data structures <em class="rgb">in Rust.</em></h1>
+        <p class="lede">From a Michael–Scott queue to hazard pointers and epochs, then the memory orderings that make it correct.</p>
+        <div style="display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 20px; align-items: end; margin-top: 26px">
+          <div><div class="phase cur big" style="background: var(--vio)">Reading · part 1 of 3<span>32 min left</span></div><div class="segs" style="grid-template-columns: repeat(4,1fr)"><span class="v grow"></span><span></span><span></span><span style="background: none; border: 1px dashed var(--line)"></span></div></div>
+          <div style="display: flex; gap: 10px"><a class="btn go" href="Post.dc.html" style="background: var(--vio); border-color: var(--vio)">Continue part 1</a><button class="btn" type="button">Follow series</button></div>
+        </div>
+      </section>
+
+      <div class="sech"><span class="t">Parts</span><span class="rule"></span><span class="c">3 + 1 planned</span></div>
+      <div style="display: grid; gap: 10px" class="stag">
+        <a class="part cur lift" href="Post.dc.html"><span class="no">01</span><div><h4>Writing a lock-free queue from scratch</h4><p>The ABA problem, pointer tagging and CAS.</p></div><div style="display: grid; gap: 6px"><div class="phase cur" style="height: 24px; background: var(--vio)">38% read</div><span class="cap" style="text-align: right">18 min · Oct 29</span></div></a>
+        <a class="part lift" href="Post.dc.html"><span class="no">02</span><div><h4>Reclaiming memory: hazard pointers vs epochs</h4><p>Once the queue works, the hard part begins: freeing nodes safely.</p></div><div style="display: grid; gap: 6px"><div class="phase ahead" style="height: 24px">Tue 09:00</div><span class="cap" style="text-align: right">16 min · scheduled</span></div></a>
+        <a class="part lift" href="Post.dc.html"><span class="no">03</span><div><h4>Memory ordering in practice (not the spec)</h4><p>Acquire, release, and when Relaxed is actually fine.</p></div><div style="display: grid; gap: 6px"><div class="phase ahead" style="height: 24px">Not started</div><span class="cap" style="text-align: right">14 min</span></div></a>
+        <div class="part soon"><span class="no">04</span><div><h4>A Treiber stack</h4><p>Planned.</p></div><div><button class="btn xs" type="button" style="justify-self: end">Notify me</button></div></div>
+      </div>
+
+      <div class="sech"><span class="t">What you'll be able to do</span><span class="rule"></span></div>
+      <div class="g3 stag">
+        <div class="card" style="padding: 22px"><div class="top"><span class="ttl">Build</span><span class="tag" style="color: var(--acc)">PART 1</span></div><div class="dia"><div class="row"><span class="bx f">A</span><span class="ar">→</span><span class="bx a">B</span><span class="ar">→</span><span class="bx d">C</span></div></div><p class="body">A queue whose producers never wait on each other.</p></div>
+        <div class="card" style="padding: 22px"><div class="top"><span class="ttl">Reclaim</span><span class="tag" style="color: var(--vio)">PART 2</span></div><div class="dia"><div class="row"><span class="bx v">hp[0]</span><span class="ar">↔</span><span class="bx g">epoch 7</span></div></div><p class="body">Free popped nodes without a use-after-free.</p></div>
+        <div class="card" style="padding: 22px"><div class="top"><span class="ttl">Prove</span><span class="tag" style="color: var(--grn)">PART 3</span></div><div class="dia"><div class="row"><span class="bx g">Acq</span><span class="ar">⇄</span><span class="bx g">Rel</span></div></div><p class="body">Pick the weakest ordering that is still correct.</p></div>
+      </div>
+    </div>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2000}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

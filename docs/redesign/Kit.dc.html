@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Component kit</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.kt{display:grid;gap:28px;padding:32px 40px 80px}
+.kg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+.kg.c3{grid-template-columns:repeat(3,minmax(0,1fr))}.kg.c2{grid-template-columns:repeat(2,minmax(0,1fr))}.kg.c6{grid-template-columns:repeat(6,minmax(0,1fr))}
+.kc{display:grid;gap:12px;align-content:start;padding:18px;border:1px solid var(--line2);border-radius:16px;background:var(--panel)}
+.kc h4{font:600 10.5px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+.ty div{display:flex;align-items:baseline;gap:16px;padding:8px 0;border-top:1px solid var(--line2)}
+.ty small{width:120px;flex:none;font:500 11px var(--mono);color:var(--dim)}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="kt">
+  <div class="ly-head" style="margin: 0"><div class="ly-ttl"><div class="ly-crumb"><span>System</span><i>/</i><span>Kit</span></div><h1 class="ly-h1">One system, <em class="rgb">every part.</em></h1></div></div>
+
+  <div class="sech" style="margin: 0"><span class="t">Colour</span><span class="rule"></span><span class="c">anneal tokens · oklch · dark and light twins</span></div>
+  <div class="kg c6">
+    <sc-for list="{{sw}}" as="s" hint-placeholder-count="12"><div class="kt-sw" style="{{s.c}}"><i></i><b>{{s.n}}</b><small>{{s.u}}</small></div></sc-for>
+  </div>
+
+  <div class="sech" style="margin: 0"><span class="t">Type</span><span class="rule"></span><span class="c">Inter · JetBrains Mono · Fira Code (ligatures in both)</span></div>
+  <div class="kc ty">
+    <div style="border: 0"><small>hero 44/800</small><span class="h-hero" style="margin: 0">Writing a lock-free <em class="rgb">queue.</em></span></div>
+    <div><small>page 30/700</small><span class="ly-h1">All writing</span></div>
+    <div><small>h2 26/700</small><span style="font-size: 26px; font-weight: 700; letter-spacing: -.02em">The ABA problem</span></div>
+    <div><small>prose 17/1.78</small><span class="px" style="max-width: none">Enqueue never takes a lock: load -> check -> CAS -> retry, 2x faster.</span></div>
+    <div><small>ui 14</small><span>Subscribe to new posts</span></div>
+    <div><small>label mono 11</small><span class="lab">Section label · 12 of 48</span></div>
+    <div><small>code 13.5</small><code style="font-size: 13.5px">a.compare_exchange(cur, new, AcqRel, Relaxed) != Err =&gt; ok</code></div>
+  </div>
+
+  <div class="sech" style="margin: 0"><span class="t">Actions</span><span class="rule"></span></div>
+  <div class="kg">
+    <div class="kc"><h4>Buttons</h4><div class="kt-row"><button class="btn go sm" type="button">Primary</button><button class="btn fg sm" type="button">Strong</button><button class="btn sm" type="button">Default</button></div><div class="kt-row"><button class="btn ghost sm" type="button">Ghost</button><button class="btn bad sm" type="button">Delete</button><button class="btn sm dis" type="button" disabled>Disabled</button></div><div class="kt-row"><button class="btn go sm" type="button"><span class="spin"></span>Saving…</button><button class="btn sm icon" type="button" aria-label="Add">+</button><button class="btn xs" type="button">Small<span class="kb">⌘S</span></button></div></div>
+    <div class="kc"><h4>Chips and pills</h4><div class="chips"><button class="chip" type="button">Default</button><button class="chip on" type="button" style="--c: var(--acc)"><span class="dot"></span>On</button><button class="chip sm on" type="button" style="--c: var(--vio)">#raft<span class="x">×</span></button><button class="chip sm" type="button">#async <em>4</em></button></div><div class="chips"><span class="pill c st-pub">LIVE</span><span class="pill c st-draft">DRAFT</span><span class="pill c st-sched">SCHEDULED</span><span class="pill c st-arch">RETIRED</span><span class="pill solid">FEATURED</span></div><div class="chips"><span class="tp" style="--c: var(--acc)">Rust</span><span class="tp" style="--c: var(--vio)">Distributed</span><span class="tp" style="--c: var(--bad)">Security</span><span class="tp" style="--c: var(--grn)">Databases</span></div></div>
+    <div class="kc"><h4>Toggles</h4><span class="sw on"><span class="tr0"></span>On</span><span class="sw"><span class="tr0"></span>Off</span><span class="sw on dis"><span class="tr0"></span>Locked on</span><div class="kt-row"><label class="cbx on"><i>✓</i><b>Checked</b></label><label class="cbx"><i></i>Unchecked</label><label class="cbx r on"><i></i>Radio</label></div><div class="seg"><button type="button">Narrow</button><button type="button" class="on">Standard</button><button type="button">Wide</button></div></div>
+    <div class="kc"><h4>Like · share · save</h4><div class="kt-row"><button class="like" type="button"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"></path></svg>Like<em>· 142</em></button><button class="like on" type="button"><svg viewBox="0 0 16 16" fill="currentColor" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"></path></svg>Liked<em>· 143</em></button></div><div class="kt-row"><button class="cb-cp" type="button">Copy link</button><button class="cb-cp ok" type="button">✓ Copied</button><span class="pc" style="all: unset"><button class="save on" type="button" aria-label="Saved"><svg viewBox="0 0 16 16" width="15" height="15" fill="currentColor" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M4 2.5h8v11l-4-3-4 3z"></path></svg></button></span></div></div>
+  </div>
+
+  <div class="sech" style="margin: 0"><span class="t">Inputs</span><span class="rule"></span></div>
+  <div class="kg">
+    <div class="kc"><div class="fld"><label for="a1">Default</label><input id="a1" class="inp" placeholder="you@company.com"></div><div class="fld"><label for="a2">Focus</label><input id="a2" class="inp focus" value="queue"></div></div>
+    <div class="kc"><div class="fld"><label for="a3">Error</label><input id="a3" class="inp err" value="not-an-email"><span class="help err">That doesn't look like an email.</span></div><div class="fld"><label for="a4">Success</label><input id="a4" class="inp ok mono" value="lock-free-queue"><span class="help ok">✓ available</span></div></div>
+    <div class="kc"><div class="fld"><span class="lb">Prefix</span><div class="inpw"><span class="pre">/writing/</span><input class="inp mono" value="raft" style="--pl: 58px" aria-label="Slug"></div></div><div class="fld"><span class="lb">Select</span><button class="selbtn" type="button" style="width: 100%">Newest<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div></div>
+    <div class="kc"><div class="fld"><span class="lb">Find</span><label class="cm-find"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><input type="search" placeholder="Find a page…" aria-label="Find"><kbd>/</kbd></label></div><div class="fld"><span class="lb">Range</span><span class="rng" style="--v: 60%"><i></i><u></u><b></b></span></div></div>
+  </div>
+
+  <div class="sech" style="margin: 0"><span class="t">Navigation</span><span class="rule"></span></div>
+  <div class="kg">
+    <div class="kc"><h4>Tabs</h4><div class="tabs" style="padding: 0"><button type="button" class="on">Block</button><button type="button">Document</button><button type="button">Checks<span class="hd-n">3</span></button></div><div class="gr-modes"><button type="button" class="on">Start</button><button type="button">Neighbours</button><button type="button">Path</button></div></div>
+    <div class="kc"><h4>Pagination</h4><nav class="pg" aria-label="Pages"><a class="dis" href="#">←</a><a class="on" href="#">1</a><a href="#">2</a><a href="#">3</a><span>…</span><a href="#">8</a><a href="#">→</a></nav><h4>Crumb</h4><div class="ly-crumb"><span>Writing</span><i>/</i><span>Rust</span><i>/</i><span>#atomics</span></div></div>
+    <div class="kc"><h4>Layout toggles</h4><div class="lay" style="border: 1px solid var(--line2); border-radius: 10px; margin: 0; width: max-content"><button type="button" class="on" aria-label="Left panel"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button><button type="button" aria-label="Right panel"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button></div><h4>Keys</h4><div class="kt-row"><kbd>⌘K</kbd><kbd>/</kbd><kbd>Z</kbd><kbd>⇧?</kbd></div></div>
+    <div class="kc"><h4>Tooltip</h4><span class="tipx">Read to the end · 46% of opens</span><span class="hinted" tabindex="0" data-tip="Readers who scrolled past the last paragraph." style="font-size: 13px; width: max-content">Hover me</span><h4>Avatars</h4><div class="kt-row"><span class="av">gb</span><span class="av sm">mb</span><span class="cm" style="all: unset"><span class="avi" style="--c: var(--vio); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 11px var(--mono); color: var(--on-acc); background: var(--vio)">AK</span></span></div></div>
+  </div>
+
+  <div class="sech" style="margin: 0"><span class="t">Cards and lists</span><span class="rule"></span></div>
+  <div class="kg">
+    <div class="kc"><h4>Rail row</h4><button type="button" class="rail-row" style="--c: var(--acc); margin: 0"><span class="rail-top"><span class="rail-t">Writing a lock-free queue</span><span class="rail-m">18 min</span></span><span class="rail-bar"><u></u></span><span class="rail-why">The ABA problem, pointer tagging and CAS.</span><span class="rail-tags"><span class="rail-tp">Rust</span><span class="rail-k">article</span></span></button><button type="button" class="rail-row on" style="--c: var(--acc); margin: 0"><span class="rail-top"><span class="rail-t">Selected</span><span class="rail-m">7 min</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Active row takes the accent.</span></button></div>
+    <div class="kc"><h4>List card</h4><div class="ly-cards"><a class="ly-it" href="#" style="--c: var(--grn); --w: 64%"><div class="ly-itt"><h5>BPF kprobes</h5><span>64%</span></div><span class="ly-itb"></span><div class="ly-itm"><span class="ly-pat" style="--c: var(--fnc)">#ebpf</span></div></a><a class="ly-it on" href="#" style="--c: var(--acc); --w: 30%"><div class="ly-itt"><h5>On</h5><span>30%</span></div><span class="ly-itb"></span></a></div><h4>Tiles</h4><div class="ly-tiles" style="margin: 0"><div class="ly-tl"><em>Posts</em><strong>48</strong></div><div class="ly-tl hot" style="--c: var(--vio)"><em>Due</em><strong>2</strong></div></div></div>
+    <div class="kc" style="grid-column: span 2"><h4>Post card · grid</h4><div class="g2" style="gap: 14px"><article class="pc lift" style="--c: var(--vio); --w: 100%"><div class="cv"><span class="bdg tp" style="--c: var(--vio)">Distributed</span><span class="rd">✓ read</span><code style="font: 500 13px var(--code); color: var(--c)">term 7 · vote →</code></div><h3>Raft leader election</h3><p>Terms, votes, and split votes.</p><div class="ft"><span>Oct 26 · 14 min</span></div><span class="prog"></span></article><article class="pc" style="--c: var(--grn)"><div class="cv"><span class="sk" style="width: 60%; height: 14px"></span></div><span class="sk" style="width: 80%; height: 16px"></span><span class="sk" style="width: 95%"></span><div class="ft"><span class="sk" style="width: 40%"></span></div></article></div></div>
+  </div>
+
+  <div class="sech" style="margin: 0"><span class="t">Progress and status</span><span class="rule"></span></div>
+  <div class="kg">
+    <div class="kc"><h4>Phase bar</h4><div class="phase done">Finished · 4 of 4</div><div class="phase cur">Reading · 1 of 3</div><div class="phase ahead">Not started</div><div class="segs" style="grid-template-columns: repeat(4,1fr)"><span class="y"></span><span class="c"></span><span></span><span></span></div></div>
+    <div class="kc"><h4>Reading</h4><div class="rdbar"><div class="t"><span>On this page</span><b>38%</b></div><i><u style="width: 38%"></u></i></div><nav class="toc"><a class="read" href="#">Read</a><a class="on" href="#">Current</a><a href="#">Ahead</a></nav></div>
+    <div class="kc"><h4>Rings</h4><div class="kt-row"><span class="ly-bigring" style="--p: 46; --c: var(--grn)"><b>46%</b></span><span class="ly-ring" style="--p: 70; --c: var(--acc)"></span><span class="hd-ring" style="--p: 40; --c: var(--vio)"></span></div><h4>Live</h4><div class="kt-row"><span class="ly-dotp"></span><span class="ping" style="width: 8px; height: 8px; border-radius: 50%; background: var(--grn); --c: var(--grn)"></span><span class="spin" style="color: var(--acc)"></span></div></div>
+    <div class="kc"><h4>Skeleton</h4><span class="sk" style="width: 40%; height: 10px"></span><span class="sk"></span><span class="sk" style="width: 85%"></span><span class="sk" style="height: 52px; border-radius: 12px"></span></div>
+  </div>
+
+  <div class="sech" style="margin: 0"><span class="t">Feedback</span><span class="rule"></span></div>
+  <div class="kg c3">
+    <div class="kc"><div class="toast"><span class="ic">✓</span><span>Published<small>Emailed 312 subscribers</small></span><button class="act" type="button">View</button></div><div class="toast" style="--c: var(--bad)"><span class="ic">!</span><span>Couldn't save<small>Offline · retrying in 4 s</small></span><button class="act" type="button">Retry</button></div></div>
+    <div class="kc"><div class="empty" style="padding: 26px"><span class="ic"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg></span><h4>Nothing matches</h4><button class="btn sm" type="button">Clear filters</button></div></div>
+    <div class="kc"><div class="ai-card"><div class="h"><svg class="ai-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z"></path></svg><span class="ai-shim">Thinking…</span></div><p><span class="typing"><i></i><i></i><i></i></span></p></div></div>
+  </div>
+
+  <div class="sech" style="margin: 0"><span class="t">Content blocks</span><span class="rule"></span><span class="c">genuine.dev callout and aside, kept</span></div>
+  <div class="kg c2">
+    <div class="kc px" style="max-width: none; font-size: 15px">
+      <div class="callout" style="margin: 0"><div class="ctitle">Warning</div><p>The default tone.</p></div>
+      <div class="callout info" style="margin: 0"><div class="ctitle">Info</div><p>Context the reader may want.</p></div>
+      <div class="callout tip" style="margin: 0"><div class="ctitle">Tip</div><p>Something to try.</p></div>
+      <div class="callout success" style="margin: 0"><div class="ctitle">Success</div><p>It worked.</p></div>
+      <div class="callout danger" style="margin: 0"><div class="ctitle">Danger</div><p>This loses data.</p></div>
+      <div class="callout note" style="margin: 0"><div class="ctitle">Note</div><p>An aside without a tone.</p></div>
+    </div>
+    <div class="kc px" style="max-width: none; font-size: 15px">
+      <div class="aside" style="margin: 0"><div class="avatar">gb</div><div><div class="who">gb · character aside</div><div class="say"><p>A line in the author's voice.</p></div></div></div>
+      <div class="qt" style="margin: 6px 0"><p>Hard to write and know you are done.</p><cite>— pull quote</cite></div>
+      <details class="tgl" open style="margin: 0"><summary><span class="chev dn"></span>Details / spoiler<span class="m">2 min</span></summary><div style="padding: 0 18px 14px 40px; color: var(--mut)">Hidden until opened.</div></details>
+      <p style="margin: 0; position: relative">A footnote reference<button class="fnref on" type="button">1</button> opens as <span class="sn on" style="display: inline-block; margin-left: 8px"><b>1</b>a side note</span></p>
+      <figure class="cb" style="margin: 0"><div class="cb-h"><span class="fn">main.rs</span><span class="lang">rust</span><span class="sp"></span><button class="cb-cp" type="button">Copy</button></div><pre><span class="ln hl"><span class="g">1</span><span class="k-kw">fn</span> <span class="k-fn">main</span>() { <span class="k-mac">println!</span>(<span class="k-str">"=&gt; ok"</span>); } <span class="k-com">// != Err</span></span></pre></figure>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":3900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const S = [['bg', 'page'], ['panel', 'cards'], ['raise', 'active'], ['line', 'borders'], ['fg', 'text'], ['dim', 'labels'], ['acc', 'Writing · primary'], ['vio', 'Series · AI'], ['grn', 'Wiki · success'], ['fnc', 'Explore · info'], ['warn', 'draft · warn'], ['bad', 'error · Security']];
+    return { rootCls: 'fx t-' + theme, sw: S.map(([n, u]) => ({ n: '--' + n, u, c: '--c: var(--' + n + ')' })) };
+  }
+}
+</script>
+</body>
+</html>

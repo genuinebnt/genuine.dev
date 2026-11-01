@@ -6,6 +6,44 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Design: redesign round 3 (glass, calendar, notifications, build plan)
+
+New `docs/redesign/IMPLEMENTATION.md`: maps every board to routes, existing components and backend work
+(series record, read depth, chunk embeddings for Discover passages, review links, notification kinds, email
+templates), lists removals and a five-phase build order. Mockup additions: frosted glass on every floating
+surface; site-wide theme-family and accent picker in the header; skip link and card focus rings; publishing
+calendar (anneal's calendar), notifications panel (anneal's), email templates, first-run and empty states;
+headline counts aligned with the dev seed (14 posts). Fixed two more class collisions (`.sel`, `.tg`).
+
+---
+
+## 2026-11-01 — Design: redesign round 2 (light mode, analytics, reader and author features)
+
+Site-wide light/dark switch; keyboard shortcuts and a `?` sheet in the browser build; fixed header with a
+colour-revealing scroll bar and pill tabs; animated topic covers on article cards; analytics rebuilt as a fixed
+layout (Readers in anneal's widget language, Server identical to anneal's, plus a latency widget); new boards for
+reader features (highlights, what changed, series completion, feeds), author tools (review links, content
+health, goals, social card, import), phone views for graph/discover/library/analytics, and a redesigned footer.
+Fixed: class-name collisions, lost code indentation, nested links on the wiki shelf, unnamed controls.
+
+---
+
+## 2026-11-01 — Design: full redesign mockup in anneal's design system
+
+New `docs/redesign/` (design only, nothing implemented): 28 boards covering
+every public page, the admin side, a block (WYSIWYG) editor replacing the
+markdown editor, the graph and Discover, error pages, proposed new features
+and a full component kit. Opens in a plain browser (`index.html`, standalone
+`support.js` runtime, `bundle.py` regenerates `dc-files.js`). They share
+one stylesheet (`folio.css`) built from anneal's tokens and components plus
+genuine.dev's callout, aside, rail, reading pill and theme families, so the
+whole UI follows one system. It merges pages (archive into All writing, tags
+into topic pages, one admin Library) and keeps Discover separate from the
+graph. Also found that Inter has contextual ligatures the reader never turned
+on. Live canvas and open questions are in `docs/redesign/README.md`.
+
+---
+
 ## 2026-08-10 — Fix: spaces were untypeable in timeline and icon-card fields
 
 Typing a space into a title or description did nothing. The editor round-trips

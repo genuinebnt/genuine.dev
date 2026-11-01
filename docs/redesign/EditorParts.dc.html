@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Editor parts</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.ep{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:28px}
+.ep>section{display:grid;gap:14px;align-content:start;padding:20px;border:1px solid var(--line2);border-radius:16px;background:var(--bg)}
+.ep>section.w2{grid-column:span 2}.ep>section.w3{grid-column:span 3}
+.ep h3{font:600 10.5px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+.ins{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.ins .gh{font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim);margin-bottom:6px}
+.ins button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border-radius:8px;font-size:12.5px;color:var(--mut);text-align:left}
+.ins button:hover{background:var(--raise);color:var(--fg)}
+.ins button i{width:22px;height:22px;flex:none;display:grid;place-items:center;border-radius:6px;border:1px solid var(--line2);font:700 10px var(--mono);font-style:normal;color:var(--c,var(--mut))}
+.mlib{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mlib span{aspect-ratio:4/3;border-radius:8px;border:1px solid var(--line2);background:linear-gradient(135deg,var(--raise),var(--inset));position:relative}
+.mlib span.on{border-color:var(--acc);box-shadow:0 0 0 3px var(--acc-bg)}
+.mlib span em{position:absolute;left:6px;bottom:5px;font:500 9.5px var(--mono);font-style:normal;color:var(--dim)}
+.modal{border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 30px 70px -30px var(--shadow);overflow:hidden}
+.modal .mh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line2)}
+.modal .mh b{font-size:16px}
+.modal .mb{padding:16px 18px;display:grid;gap:14px}
+.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line2);background:var(--inset)}
+.ck{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.ck i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 10px var(--mono);font-style:normal;color:var(--on-acc);background:var(--c)}
+.dside{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid var(--line2);border-radius:10px;overflow:hidden;font:400 12px/1.75 var(--code)}
+.dside>div{padding:10px 0}
+.dside>div+div{border-left:1px solid var(--line2)}
+.dside div div{padding:0 12px;white-space:pre-wrap}
+.kbs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 20px;font-size:12.5px;color:var(--mut)}
+.kbs div{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line2)}
+.tl2{display:grid;gap:0;border-left:2px solid var(--line2);margin-left:6px}
+.tl2 div{position:relative;padding:0 0 14px 18px}
+.tl2 div::before{content:"";position:absolute;left:-7px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--c,var(--acc));box-shadow:0 0 0 3px var(--bg)}
+.tl2 b{display:block;font:600 11px var(--mono);color:var(--c,var(--acc))}
+.tl2 span{font-size:13px;color:var(--fg)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="ep">
+
+  <section class="w3">
+    <h3>Insert · all 24 genuine.dev templates</h3>
+    <div class="ed-pop" style="position: relative; padding: 14px">
+      <div class="q" style="display: flex; gap: 8px; align-items: center; padding: 0 4px 12px; border-bottom: 1px solid var(--line2); margin-bottom: 12px; font: 500 12px var(--mono); color: var(--dim)"><svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>Search blocks…<span style="margin-left: auto" class="chip sm" >✦ describe it instead</span></div>
+      <div class="ins">
+        <div><div class="gh">Text</div><button type="button" style="--c: var(--warn)"><i>!</i>Callout</button><button type="button" style="--c: var(--vio)"><i>gb</i>Character aside</button><button type="button"><i>"</i>Pull quote</button><button type="button"><i>▸</i>Details / spoiler</button><button type="button"><i>§</i>Section label</button><button type="button"><i>~</i>Rainbow divider</button></div>
+        <div><div class="gh">Diagrams</div><button type="button" style="--c: var(--fnc)"><i>◇</i>Diagram (inline SVG)</button><button type="button" style="--c: var(--vio)"><i>▶</i>Diagram sequence</button><button type="button" style="--c: var(--grn)"><i>⟶</i>Mermaid diagram</button></div>
+        <div><div class="gh">Structure</div><button type="button" style="--c: var(--acc)"><i>◷</i>Timeline</button><button type="button"><i>⊟</i>Concept tabs</button><button type="button"><i>≡</i>Build accordion</button><button type="button"><i>•</i>Signal list (tagged)</button><button type="button"><i>◈</i>Design signals</button><button type="button"><i>◦</i>Meta pills</button></div>
+        <div><div class="gh">Data</div><button type="button"><i>▦</i>Communication matrix</button><button type="button"><i>☰</i>Communication table</button><button type="button"><i>▣</i>Coverage grid</button><button type="button"><i>⚙</i>Tech stack grid</button></div>
+        <div><div class="gh">Portfolio</div><button type="button"><i>★</i>Portfolio hero</button><button type="button"><i>▤</i>Service cards</button><button type="button"><i>↗</i>Case-study footer links</button><div class="gh" style="margin-top: 10px">Media</div><button type="button"><i>▨</i>Image</button><button type="button"><i>∑</i>Equation</button><button type="button"><i>&lt;/&gt;</i>Code block</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Link · and [[wikilink]]</h3>
+    <p class="px" style="font-size: 15px; margin: 0">the <span class="ed-sel">dummy node</span> trick</p>
+    <div class="ed-pop" style="position: relative; padding: 10px; display: grid; gap: 8px">
+      <input class="inp focus" value="[[hazar" aria-label="Link">
+      <button class="ed-opt on" type="button"><span class="ic" style="--c: var(--grn)">W</span><span><b>Hazard pointers</b><small>no page yet · create a stub</small></span><kbd>↵</kbd></button>
+      <button class="ed-opt" type="button"><span class="ic" style="--c: var(--acc)">P</span><span><b>Reclaiming memory: <mark>hazar</mark>d pointers…</b><small>post · scheduled</small></span></button>
+      <div class="ed-foot"><span>⌘K link</span><span>[[ wiki</span><span>@ post</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Image · drop, upload, describe</h3>
+    <div class="ed-up drag"><svg viewBox="0 0 16 16" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2.5" width="12" height="11" rx="1.5"></rect><circle cx="6" cy="6.5" r="1.3"></circle><path d="m3 12 3.5-3.5 2.5 2.5 2-2 2.5 2.5"></path></svg><b>Drop to upload</b><span class="cap">aba-timeline.png · 412 KB</span></div>
+    <div class="ed-up" style="height: 90px"><span>Uploading · 64%</span><span class="ed-prog"><u style="width: 64%"></u></span></div>
+    <div class="fld"><label for="alt" style="display: flex; justify-content: space-between">Alt text<span style="color: var(--vio); letter-spacing: 0; text-transform: none">✦ drafted</span></label><textarea id="alt" class="inp" style="min-height: 64px">Timeline: thread 1 reads A, thread 2 pops and frees A and B, a new node reuses A's address, thread 1's CAS succeeds.</textarea></div>
+  </section>
+
+  <section>
+    <h3>Media library</h3>
+    <input class="inp" placeholder="Search 212 files…" aria-label="Search media">
+    <div class="mlib"><span class="on"><em>aba.png</em></span><span><em>queue.svg</em></span><span><em>raft-1.png</em></span><span><em>cover.jpg</em></span><span><em>ssrf.png</em></span><span><em>hist.svg</em></span><span><em>idor.png</em></span><span style="opacity: .45"><em>unused</em></span></div>
+    <div style="display: flex; gap: 8px"><button class="btn go xs" type="button">Insert</button><button class="btn xs" type="button">Upload</button><button class="btn xs bad" type="button" style="margin-left: auto">Delete 4 unused</button></div>
+  </section>
+
+  <section>
+    <h3>Table · handles</h3>
+    <div style="position: relative; padding: 14px 0 0 14px">
+      <span class="ed-tblh" style="left: 0; top: 36px">⋮</span><span class="ed-tblh" style="left: 120px; top: 0">⋯</span>
+      <div class="tbl-x" style="margin: 0"><table><thead><tr><th>Scheme</th><th style="box-shadow: inset 0 0 0 2px var(--acc)">Stops ABA</th><th>Frees</th></tr></thead><tbody><tr><td>Tagged</td><td class="y">yes</td><td class="n">no</td></tr><tr style="background: var(--sel)"><td>Hazard</td><td class="y">yes</td><td class="y">yes</td></tr></tbody></table></div>
+      <div style="display: flex; gap: 6px; margin-top: 8px"><button class="ed-add" type="button">+ row</button><button class="ed-add" type="button">+ column</button><button class="ed-add" type="button">Matrix style</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Diagram sequence · steps</h3>
+    <div class="seq-tabs" style="border: 1px solid var(--line2); border-radius: 10px"><button type="button">1</button><button type="button" class="on">2 · Load tail</button><button type="button">3</button><button type="button">4</button><button type="button">5</button><span class="sp"></span><button type="button" style="color: var(--acc)">+ step</button></div>
+    <div class="pl-stage" style="min-height: 120px; border: 1px solid var(--line2); border-radius: 10px; --c: var(--vio)"><svg viewBox="0 0 300 80" aria-hidden="true"><rect class="n" x="10" y="20" width="60" height="40" rx="8"></rect><rect class="n on" x="120" y="20" width="60" height="40" rx="8"></rect><rect class="n" x="230" y="20" width="60" height="40" rx="8"></rect><path class="e on" d="M70 40 H120"></path><text class="t" x="150" y="45" text-anchor="middle">B</text></svg></div>
+    <div class="fld"><label for="say">Caption for step 2</label><input id="say" class="inp" value="Load tail (B), then B.next."></div>
+    <div class="fld"><span class="lb">Lines lit in the code panel</span><input class="inp mono" value="4-6" aria-label="Lines"></div>
+  </section>
+
+  <section>
+    <h3>Timeline · entries with blocks</h3>
+    <div class="tl2"><div><b>1996</b><span>Michael and Scott publish the queue</span></div><div style="--c: var(--vio)"><b>2004</b><span>Hazard pointers (Michael)</span></div><div style="--c: var(--grn)"><b>2017</b><span>crossbeam-epoch 0.1</span></div></div>
+    <button class="ed-add" type="button" style="width: max-content">+ entry</button>
+  </section>
+
+  <section class="w2">
+    <h3>Publish</h3>
+    <div class="modal">
+      <div class="mh"><b>Publish "Writing a lock-free queue"</b><span class="pill c st-pub" style="margin-left: auto">ready</span></div>
+      <div class="mb">
+        <div style="display: grid; gap: 8px"><span class="ck" style="--c: var(--grn)"><i>✓</i>Every image has alt text</span><span class="ck" style="--c: var(--grn)"><i>✓</i>14 links, all reachable</span><span class="ck" style="--c: var(--grn)"><i>✓</i>Summary, topic and slug set</span><span class="ck" style="--c: var(--warn)"><i>!</i>Wikilink ⟦hazard-pointers⟧ has no page · a stub will be created</span></div>
+        <div class="g2" style="gap: 12px">
+          <div class="fld"><span class="lb">When</span><div class="seg" style="width: 100%"><button type="button">Now</button><button type="button" class="on">Schedule</button></div><input class="inp mono" value="Tue 3 Nov · 09:00 CET" aria-label="Date"><span class="help">✦ best slot for your readers</span></div>
+          <div class="fld"><span class="lb">Then</span><span class="sw on"><span class="tr0"></span>Email 312 subscribers</span><span class="sw on"><span class="tr0"></span>Open a GitHub Discussion</span><span class="sw"><span class="tr0"></span>Feature on home</span></div>
+        </div>
+      </div>
+      <div class="mf"><button class="btn sm" type="button">Cancel</button><button class="btn go sm" type="button">Schedule for Tue 09:00</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Toasts</h3>
+    <div class="toast" style="--c: var(--warn)"><span class="ic">↺</span><span>Unsaved changes from 2 min ago<small>this device</small></span><button class="act" type="button">Restore</button><button class="x" type="button" aria-label="Dismiss">×</button></div>
+    <div class="toast" style="--c: var(--vio)"><span class="ic">✦</span><span>Pasted markdown → 12 blocks<small>3 directives converted</small></span><button class="act" type="button">Undo</button></div>
+    <div class="toast" style="--c: var(--grn)"><span class="ic">⇄</span><span>Merged edits from your phone<small>2 blocks · no conflicts</small></span><button class="act" type="button">Show</button><span class="tm"></span></div>
+  </section>
+
+  <section class="w2">
+    <h3>History · compare versions</h3>
+    <div style="display: flex; gap: 8px; align-items: center"><button class="selbtn" type="button">v38 · yesterday</button><span class="ar">→</span><button class="selbtn" type="button">v42 · now</button><span class="cap" style="margin-left: auto">+12 −4 words · 3 blocks</span><button class="btn xs" type="button">Restore v38</button></div>
+    <div class="dside"><div><div>The trick is a sentinel node.</div><div style="background: var(--bad-bg)">Head points at it so the queue</div><div style="background: var(--bad-bg)">is never empty.</div></div><div><div>The trick is a dummy node: head always points</div><div style="background: var(--grn-bg)">at a node whose value is already taken,</div><div style="background: var(--grn-bg)">so head and tail never race over null.</div></div></div>
+  </section>
+
+  <section>
+    <h3>New document</h3>
+    <div style="display: grid; gap: 8px">
+      <button class="ly-it" type="button" style="--c: var(--acc)"><div class="ly-itt"><h5>Blank post</h5><span>N</span></div></button>
+      <button class="ly-it" type="button" style="--c: var(--vio)"><div class="ly-itt"><h5>Next part of a series</h5><span>Lock-free · 4</span></div></button>
+      <button class="ly-it" type="button" style="--c: var(--bad)"><div class="ly-itt"><h5>Bug-bounty write-up</h5><span>template</span></div></button>
+      <button class="ly-it" type="button" style="--c: var(--vio)"><div class="ly-itt"><h5>✦ From an outline or notes</h5><span>AI</span></div></button>
+    </div>
+  </section>
+
+  <section class="w2">
+    <h3>Shortcuts · ⌘/</h3>
+    <div class="kbs"><div><span>Insert block</span><kbd>/</kbd></div><div><span>Toggle left / right panel</span><span><kbd>⌘B</kbd> <kbd>⌥⌘B</kbd></span></div><div><span>Zen</span><kbd>⌘.</kbd></div><div><span>Visual / Markdown</span><kbd>⌘⇧M</kbd></div><div><span>Move block</span><span><kbd>⌥↑</kbd> <kbd>⌥↓</kbd></span></div><div><span>Duplicate block</span><kbd>⌘D</kbd></div><div><span>Accept AI suggestion</span><kbd>⌘↵</kbd></div><div><span>Accept ghost text</span><kbd>Tab</kbd></div><div><span>Link</span><kbd>⌘K</kbd></div><div><span>Publish</span><kbd>⌘⇧P</kbd></div></div>
+  </section>
+
+  <section>
+    <h3>AI · titles</h3>
+    <div class="ai-card"><div class="h">Suggest 3 titles</div>
+      <div style="display: grid; gap: 6px"><button class="ly-it" type="button"><div class="ly-itt"><h5>Writing a lock-free queue from scratch</h5><span>current</span></div></button><button class="ly-it on" type="button" style="--c: var(--vio)"><div class="ly-itt"><h5>The queue that never waits</h5><span>shorter</span></div></button><button class="ly-it" type="button"><div class="ly-itt"><h5>Lock-free in Rust: building the MS queue</h5><span>SEO</span></div></button></div>
+      <div class="ai-acts"><button class="go" type="button">Use selected</button><button type="button">More</button></div>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2700}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

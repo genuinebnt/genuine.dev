@@ -1,0 +1,268 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}</style>
+</helmet>
+<div class="{{rootCls}}">
+<dc-import name="Header" area="home" tab="Featured" here="Featured" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<main class="page">
+<div class="wrap lg">
+
+  <!-- intro: one line of who, then straight into the writing -->
+  <section style="display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 44px">
+    <div style="min-width: 0; max-width: 760px">
+      <div class="eyebrow rv" style="--i: 0; --c: var(--grn)"><span class="dot ping"></span>Writing since 2024 · last post 3 days ago</div>
+      <h1 class="h1 md rv" style="--i: 1; margin-top: 16px">I build systems and write about how they <em class="rgb">break.</em></h1>
+      <p class="lead rv" style="--i: 2; margin-top: 18px; font-size: 17px">Systems engineer, Rustacean and bug-bounty hunter. Long reads on lock-free code, consensus, Postgres internals and the bugs that pay.</p>
+    </div>
+    <div class="ly-tiles rv" style="--i: 3">
+      <a class="ly-tl" href="Writing.dc.html"><em>Posts</em><strong>14</strong><small>9 this year</small></a>
+      <a class="ly-tl" href="Series.dc.html"><em>Series</em><strong>4</strong><small>1 in progress</small></a>
+      <a class="ly-tl ring" href="#continue"><span class="ly-bigring" style="--p: 36; --c: var(--grn)"><b>36%</b></span><span><em>You've read</em><strong>5 of 14</strong><small>on this device</small></span></a>
+    </div>
+  </section>
+
+  <!-- featured: the owner's picks (admin-pinned), lead story + three -->
+  <section id="featured" class="hm-hero">
+    <a class="ft-lead lift" href="Post.dc.html" style="--c: var(--acc)">
+      <div style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap">
+        <span class="pill solid" style="--c: var(--acc)">FEATURED</span>
+        <span class="tp" style="--c: var(--acc)">Rust</span>
+        <span class="pill c" style="--c: var(--vio)">Lock-free data structures · part 1 of 3</span>
+        <span class="cap" style="margin-left: auto">18 min · Oct 29</span>
+      </div>
+      <div class="ft-art">
+        <div style="display: grid; gap: 18px; justify-items: center">
+          <div class="row" style="gap: 8px; font: 500 11px var(--mono)">
+            <span class="cap">head</span><span class="bx f" style="height: 34px; min-width: 52px">A</span><span class="ar">→</span><span class="bx a" style="height: 34px; min-width: 52px">B</span><span class="ar">→</span><span class="bx" style="height: 34px; min-width: 52px">C</span><span class="ar">→</span><span class="bx d" style="height: 34px; min-width: 52px">null</span><span class="cap">tail</span>
+          </div>
+          <div class="row" style="gap: 8px"><span class="bx v" style="height: 26px; padding: 0 10px">compare_exchange(head, A → B, AcqRel)</span><span class="bx g" style="height: 26px; padding: 0 10px">ok</span></div>
+          <div class="row" style="gap: 8px"><span class="bx b" style="height: 26px; padding: 0 10px">ABA: A freed, A reused</span><span class="bx" style="height: 26px; padding: 0 10px">tag += 1</span></div>
+        </div>
+      </div>
+      <div>
+        <h2>Writing a lock-free queue from scratch</h2>
+        <p class="dek">The ABA problem, pointer tagging and CAS, by building a Michael–Scott queue in Rust and breaking it on purpose.</p>
+        <div style="display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap">
+          <span class="btn go sm">Read the post<span class="kb">↵</span></span>
+          <span class="btn sm">Start the series</span>
+          <span class="cap" style="margin-left: auto">♥ 142 · 23 comments on GitHub</span>
+        </div>
+      </div>
+    </a>
+    <div class="ft-side stag">
+      <sc-for list="{{side}}" as="s" hint-placeholder-count="3">
+        <a class="ft-mini lift" href="Post.dc.html" style="{{s.style}}">
+          <div style="display: grid; gap: 8px; min-width: 0">
+            <div style="display: flex; gap: 10px; align-items: center"><span class="ft-num">{{s.n}}</span><span class="tp" style="{{s.style}}">{{s.topic}}</span><span class="cap">{{s.min}} min</span></div>
+            <h3>{{s.title}}</h3>
+            <p style="font-size: 13px; line-height: 1.5; color: var(--mut)">{{s.dek}}</p>
+          </div>
+          <span class="thumb"><code style="font: 500 10.5px/1.5 var(--code); color: var(--c); text-align: center; padding: 6px; white-space: pre-line">{{s.glyph}}</code></span>
+        </a>
+      </sc-for>
+    </div>
+  </section>
+
+  <!-- continue reading: local reading state, never sent anywhere -->
+  <section id="continue" style="padding-top: 20px">
+    <div class="tbar">
+      <span class="lab" style="flex: none">Pick up where you left off</span>
+      <a class="ly-it" href="Post.dc.html" style="flex: 1; --c: var(--fnc); --w: 64%"><div class="ly-itt"><h5>BPF kprobes for latency tracing</h5><span>64% · 3 min left</span></div><span class="ly-itb"></span></a>
+      <a class="ly-it" href="Series.dc.html" style="flex: 1; --c: var(--vio); --w: 33%"><div class="ly-itt"><h5>Next in Lock-free: Reclaiming memory</h5><span>part 2 of 3</span></div><span class="ly-itb"></span></a>
+      <button class="btn ghost xs" type="button">Clear history</button>
+    </div>
+  </section>
+
+  <!-- latest: search, filters, sort, grid / list -->
+  <section id="latest" class="sec" style="padding-top: 64px">
+    <div class="sech"><span class="t">Latest</span><span class="rule"></span><a class="c" href="Writing.dc.html">all 14 posts · archive by year →</a></div>
+    <div class="kbar">
+      <div class="srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Filter by title, tag or code…</span><kbd style="margin-left: auto">/</kbd></div>
+      <div class="chips" style="flex-wrap: nowrap">
+        <sc-for list="{{topics}}" as="t" hint-placeholder-count="6">
+          <button class="{{t.cls}}" style="{{t.style}}" type="button" onClick="{{t.pick}}"><span class="dot"></span>{{t.label}} <em>{{t.n}}</em></button>
+        </sc-for>
+      </div>
+      <span class="vr"></span>
+      <button class="selbtn" type="button" style="min-width: 130px; height: 38px">Newest<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button>
+      <div class="vw" role="group" aria-label="View">
+        <button class="{{gridCls}}" type="button" aria-label="Grid" onClick="{{toGrid}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"></rect><rect x="9" y="2" width="5" height="5" rx="1"></rect><rect x="2" y="9" width="5" height="5" rx="1"></rect><rect x="9" y="9" width="5" height="5" rx="1"></rect></svg></button>
+        <button class="{{listCls}}" type="button" aria-label="List" onClick="{{toList}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M2.5 4h11M2.5 8h11M2.5 12h11"></path></svg></button>
+      </div>
+    </div>
+    <div class="cap" style="margin: 12px 4px 14px">{{countLine}}</div>
+
+    <sc-if value="{{isGrid}}" hint-placeholder-val="{{ true }}">
+      <div class="g3 stag">
+        <sc-for list="{{posts}}" as="p" hint-placeholder-count="6">
+          <article class="pc lift" style="{{p.style}}">
+            <a class="cv" href="Post.dc.html" aria-label="{{p.title}}">
+              <span class="bdg tp" style="{{p.style}}">{{p.topic}}</span>
+              <sc-if value="{{p.read}}" hint-placeholder-val="{{ false }}"><span class="rd">✓ read</span></sc-if>
+              <span class="{{p.cov}}" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><em>{{p.cap}}</em></span>
+            </a>
+            <h3><a href="Post.dc.html">{{p.title}}</a></h3>
+            <p>{{p.dek}}</p>
+            <div class="ft">
+              <span>{{p.date}} · {{p.min}} min<sc-if value="{{p.series}}" hint-placeholder-val="{{ false }}"> · <span style="color: var(--vio)">{{p.series}}</span></sc-if></span>
+              <button class="{{p.saveCls}}" type="button" aria-label="Save for later" onClick="{{p.save}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M4 2.5h8v11l-4-3-4 3z"></path></svg></button>
+            </div>
+            <span class="prog" style="{{p.prog}}"></span>
+          </article>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{isList}}" hint-placeholder-val="{{ false }}">
+      <div class="tblw stag">
+        <div class="tr th" style="grid-template-columns: 22px 80px minmax(0,1fr) 150px 70px 34px"><span></span><span>Date</span><span>Post</span><span>Topic</span><span style="text-align: right">Read</span><span></span></div>
+        <sc-for list="{{posts}}" as="p" hint-placeholder-count="6">
+          <a class="tr" href="Post.dc.html" style="grid-template-columns: 22px 80px minmax(0,1fr) 150px 70px 34px">
+            <span class="{{p.st}}"></span><span class="num">{{p.date}}</span>
+            <span class="pt">{{p.title}}<small>{{p.dek}}</small></span>
+            <span class="tp" style="{{p.style}}">{{p.topic}}</span><span class="best">{{p.min}} min</span>
+            <span class="{{p.saveCls}}" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="M4 2.5h8v11l-4-3-4 3z"></path></svg></span>
+          </a>
+        </sc-for>
+      </div>
+    </sc-if>
+    <div style="display: flex; justify-content: center; margin-top: 22px"><a class="btn sm" href="Writing.dc.html">Show all 14 posts <span class="kb">→</span></a></div>
+  </section>
+
+  <!-- series: anneal's stage cards with phase bars -->
+  <section class="sec">
+    <div class="sech"><span class="t">Series</span><span class="rule"></span><a class="c" href="Series.dc.html">all 4 →</a></div>
+    <div class="g3 stag">
+      <a class="card lift" href="Series.dc.html" style="--i: 0">
+        <div class="top"><span class="ttl">Lock-free data structures in Rust</span><span class="tag" style="color: var(--vio)">IN PROGRESS</span></div>
+        <div class="dia"><div class="row"><span class="bx g">1</span><span class="ar">→</span><span class="bx f">2</span><span class="ar">→</span><span class="bx">3</span><span class="ar">→</span><span class="bx d">4</span></div><span class="cap">queue → reclaim → ordering → (soon) stack</span></div>
+        <p class="body">From a Michael–Scott queue to hazard pointers and epochs, then the memory orderings that make it correct.</p>
+        <div><div class="phase cur">Reading · 1 of 3<span>48 min</span></div><div class="segs" style="grid-template-columns: repeat(3,1fr)"><span class="y"></span><span class="c"></span><span></span></div></div>
+      </a>
+      <a class="card lift" href="Series.dc.html" style="--i: 1">
+        <div class="top"><span class="ttl">Distributed systems primer</span><span class="tag" style="color: var(--grn)">COMPLETE</span></div>
+        <div class="dia"><div class="row"><span class="bx v">CAP</span><span class="ar">→</span><span class="bx v">Raft</span><span class="ar">→</span><span class="bx v">Shard</span><span class="ar">→</span><span class="bx v">PACELC</span></div><span class="cap">consistency → consensus → partitions → replication</span></div>
+        <p class="body">The four ideas every distributed systems interview circles back to, each with a worked failure.</p>
+        <div><div class="phase ahead">Not started · 0 of 4<span>52 min</span></div><div class="segs" style="grid-template-columns: repeat(4,1fr)"><span></span><span></span><span></span><span></span></div></div>
+      </a>
+      <a class="card lift" href="Series.dc.html" style="--i: 2">
+        <div class="top"><span class="ttl">Web pentesting notes</span><span class="tag" style="color: var(--grn)">COMPLETE</span></div>
+        <div class="dia"><div class="row"><span class="bx b">recon</span><span class="ar">→</span><span class="bx b">vulns</span><span class="ar">→</span><span class="bx b">privesc</span><span class="ar">→</span><span class="bx b">report</span></div><span class="cap">enumerate → exploit → escalate → write it up</span></div>
+        <p class="body">A field guide from recon to a report that gets read and paid, drawn from real bounty work.</p>
+        <div><div class="phase done">Finished · 4 of 4<span>✓</span></div><div class="segs" style="grid-template-columns: repeat(4,1fr)"><span class="y"></span><span class="y"></span><span class="y"></span><span class="y"></span></div></div>
+      </a>
+    </div>
+  </section>
+
+  <!-- topics: five cards, each with its top posts -->
+  <section class="sec">
+    <div class="sech"><span class="t">Topics</span><span class="rule"></span><a class="c" href="Topic.dc.html">5 topics · 31 tags</a></div>
+    <div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px" class="stag">
+      <sc-for list="{{topicCards}}" as="t" hint-placeholder-count="5">
+        <div class="tp-card lift" style="{{t.style}}">
+          <h4><a href="Topic.dc.html" class="tp" style="{{t.style}}; font: 700 14px var(--sans)">{{t.label}}</a><span>{{t.n}}</span></h4>
+          <ul><sc-for list="{{t.items}}" as="it" hint-placeholder-count="3"><li><a href="Post.dc.html"><span>{{it.t}}</span><small>{{it.m}}</small></a></li></sc-for></ul>
+        </div>
+      </sc-for>
+    </div>
+  </section>
+
+  <!-- the year at a glance: one cell per week, opacity = posts that week -->
+  <section style="padding-top: 20px">
+    <a class="tbar lift" href="Writing.dc.html" style="display: grid; grid-template-columns: 170px minmax(0,1fr) 150px; gap: 20px">
+      <div><div class="lab">2026 at a glance</div><div style="font: 700 22px var(--mono); margin-top: 4px">31 posts</div></div>
+      <div><div class="dens"><sc-for list="{{weeks}}" as="w" hint-placeholder-count="53"><i style="{{w}}"></i></sc-for></div><div class="an-ax" style="margin-top: 6px"><span>Jan</span><span>Mar</span><span>May</span><span>Jul</span><span>Sep</span><span>Nov</span></div></div>
+      <div class="cap" style="text-align: right; align-self: center">Timeline view →</div>
+    </a>
+  </section>
+
+  <!-- built: the projects these posts come out of -->
+  <section id="built" class="sec">
+    <div class="sech"><span class="t">Built</span><span class="rule"></span><span class="c">4 projects</span></div>
+    <div class="g4 stag">
+      <a class="card lift" href="#" style="padding: 22px"><div class="top"><span class="ttl">anneal</span><span class="pill c st-pub"><span class="dot ping" style="width: 6px; height: 6px; border-radius: 50%; background: var(--grn)"></span>LIVE</span></div><p class="body">Rust interview prep: tracks, a sandboxed runner, rust-analyzer in the browser.</p><div class="cap">Rust · axum · React · 6 posts</div></a>
+      <a class="card lift" href="#" style="padding: 22px"><div class="top"><span class="ttl">genuine.dev</span><span class="pill c st-pub">LIVE</span></div><p class="body">This site: a DB-backed CMS with a block editor, a corpus graph and a newsletter.</p><div class="cap">Rust · Next.js · Postgres · 9 posts</div></a>
+      <a class="card lift" href="#" style="padding: 22px"><div class="top"><span class="ttl">cairn</span><span class="pill c st-sched">BUILDING</span></div><p class="body">The next project. The project page tracks it until the app exists.</p><div class="cap">2 posts</div></a>
+      <a class="card lift" href="#" style="padding: 22px"><div class="top"><span class="ttl">marginal</span><span class="pill c st-arch">RETIRED</span></div><p class="body">A CRDT notes app, shut down on Sep 28. The writing about it stays.</p><div class="cap">CRDT · Rust · 4 posts</div></a>
+    </div>
+  </section>
+</div>
+
+<div class="marq" style="margin-top: 80px" aria-hidden="true"><div>
+  <span style="--c: var(--acc)">compare_exchange</span><span style="--c: var(--vio)">raft · term 7</span><span style="--c: var(--grn)">SKIP LOCKED</span><span style="--c: var(--bad)">SSRF · 169.254.169.254</span><span style="--c: var(--fnc)">kprobe:tcp_sendmsg</span><span style="--c: var(--acc)">Pin&lt;&amp;mut Self&gt;</span><span style="--c: var(--vio)">150 vnodes</span><span style="--c: var(--grn)">EXPLAIN (ANALYZE, BUFFERS)</span><span style="--c: var(--bad)">IDOR</span><span style="--c: var(--acc)">Ordering::Acquire</span>
+  <span style="--c: var(--acc)">compare_exchange</span><span style="--c: var(--vio)">raft · term 7</span><span style="--c: var(--grn)">SKIP LOCKED</span><span style="--c: var(--bad)">SSRF · 169.254.169.254</span><span style="--c: var(--fnc)">kprobe:tcp_sendmsg</span><span style="--c: var(--acc)">Pin&lt;&amp;mut Self&gt;</span><span style="--c: var(--vio)">150 vnodes</span><span style="--c: var(--grn)">EXPLAIN (ANALYZE, BUFFERS)</span><span style="--c: var(--bad)">IDOR</span><span style="--c: var(--acc)">Ordering::Acquire</span>
+</div></div>
+
+</main>
+<dc-import name="Footer" theme="{{theme}}" hint-size="100%,480px"></dc-import>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":3900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { view: 'grid', topic: 'all', saved: { 2: true } }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const C = { Rust: 'var(--acc)', Distributed: 'var(--vio)', Security: 'var(--bad)', Databases: 'var(--grn)', Systems: 'var(--fnc)' };
+    const ALL = [
+      { title: 'Raft leader election, step by step', dek: "Terms, votes, and why split votes aren't a bug — they're the protocol working.", topic: 'Distributed', min: 14, date: 'Oct 26', glyph: 'term 7\nvotes 3 / 5\nleader ✓', read: true, p: 100 },
+      { title: 'What SKIP LOCKED actually does', dek: "A Postgres-native job queue in 30 lines, and why it doesn't block.", topic: 'Databases', min: 7, date: 'Oct 21', glyph: 'SELECT … FOR UPDATE\nSKIP LOCKED\nLIMIT 1', read: false, p: 0 },
+      { title: "Tokio's cooperative scheduler", dek: "Budgets, yields and starvation: async Rust isn't preemptive, so long polls block everyone.", topic: 'Rust', min: 11, date: 'Oct 14', glyph: 'budget: 128\npoll → Pending\nyield_now()', read: false, p: 40 },
+      { title: 'IDOR via predictable IDs', dek: "When UUIDs in the URL aren't secret, and the API never checks ownership.", topic: 'Security', min: 8, date: 'Oct 8', glyph: 'GET /orders/1041\n→ 200 (not yours)', read: true, p: 100 },
+      { title: 'BPF kprobes for latency tracing', dek: 'Attach to kernel entry points without recompiling, and know when to stop.', topic: 'Systems', min: 9, date: 'Oct 2', glyph: 'kprobe:tcp_sendmsg\n@ns = hist()', read: false, p: 64 },
+      { title: 'Consistent hashing without the magic', dek: 'Why 150 virtual nodes per worker is a heuristic, not a religion.', topic: 'Distributed', min: 9, date: 'Sep 25', glyph: 'hash(k) mod 2³²\n→ next vnode', read: false, p: 0 },
+      { title: 'Reading Postgres EXPLAIN (ANALYZE, BUFFERS)', dek: "Seq scans aren't always evil: what the planner is actually telling you.", topic: 'Databases', min: 10, date: 'Sep 18', glyph: 'Seq Scan  0.41 ms\nshared hit=12', read: false, p: 0 },
+      { title: 'Pin and self-referential structs', dek: 'Why Pin<&mut T> exists, and when your future really needs it.', topic: 'Rust', min: 13, date: 'Sep 9', glyph: 'Pin<&mut Self>\n!Unpin', read: true, p: 100, series: '' },
+      { title: 'Logic bugs in checkout flows', dek: 'When the price is right in the UI but wrong in the API, and how hunters find it.', topic: 'Security', min: 7, date: 'Sep 2', glyph: 'qty = -1\ntotal = −$49.00', read: false, p: 0 }
+    ];
+    const t = this.state.topic;
+    const shown = ALL.filter((p) => t === 'all' || p.topic === t);
+    const COV = { Rust: 'cov cov-rust', Distributed: 'cov cov-dist', Security: 'cov cov-sec', Databases: 'cov cov-db', Systems: 'cov cov-sys' };
+    const posts = shown.map((p, i) => ({
+      ...p, series: p.series || '',
+      cov: COV[p.topic], cap: p.glyph.split('\n')[0],
+      style: '--c:' + C[p.topic] + ';--i:' + i,
+      prog: '--w:' + p.p + '%',
+      st: p.p >= 100 ? 'st y' : p.p > 0 ? 'st h' : 'st',
+      saveCls: this.state.saved[i] ? 'save on' : 'save',
+      save: () => this.setState({ saved: { ...this.state.saved, [i]: !this.state.saved[i] } })
+    }));
+    const TOPICS = [['all', 'All', 14], ['Rust', 'Rust', 5], ['Distributed', 'Distributed', 3], ['Security', 'Security', 3], ['Databases', 'Databases', 2], ['Systems', 'Systems', 1]];
+    const topics = TOPICS.map(([id, label, n]) => ({ label, n, cls: id === t ? 'chip on' : 'chip', style: '--c:' + (C[id] || 'var(--fg)'), pick: () => this.setState({ topic: id }) }));
+    const side = [
+      { n: '02', topic: 'Security', min: 12, title: 'SSRF to internal dashboards: a bug-bounty walkthrough', dek: 'A forgotten URL preview endpoint, and the metadata service behind it.', glyph: 'GET\n169.254.\n169.254' },
+      { n: '03', topic: 'Distributed', min: 14, title: 'Raft leader election, step by step', dek: "Terms, votes, and why split votes aren't a bug.", glyph: 'term 7\nvote →' },
+      { n: '04', topic: 'Databases', min: 7, title: 'What SKIP LOCKED actually does', dek: "A Postgres job queue in 30 lines that doesn't block.", glyph: 'SKIP\nLOCKED' }
+    ].map((s, i) => ({ ...s, style: '--c:' + C[s.topic] + ';--i:' + i }));
+    const topicCards = [
+      ['Rust', 5, [['Writing a lock-free queue', '18m'], ["Tokio's cooperative scheduler", '11m'], ['Memory ordering in practice', '12m']]],
+      ['Distributed', 3, [['Raft leader election', '14m'], ['Consistent hashing', '9m'], ['SWIM gossip membership', '10m']]],
+      ['Security', 3, [['SSRF to internal dashboards', '12m'], ['IDOR via predictable IDs', '8m'], ['Logic bugs in checkout', '7m']]],
+      ['Databases', 2, [['What SKIP LOCKED does', '7m'], ['Reading EXPLAIN', '10m']]],
+      ['Systems', 1, [['BPF kprobes for latency', '9m']]]
+    ].map(([label, n, items], i) => ({ label, n: n + ' posts', style: '--c:' + C[label] + ';--i:' + i, items: items.map(([a, b]) => ({ t: a, m: b })) }));
+    const DENS = [0,30,0,60,0,30,0,0,60,30,0,90,30,0,0,60,0,30,60,0,0,30,0,60,90,0,30,0,0,60,30,0,0,60,0,30,0,90,0,30,60,0,30,0,60,90,30,0,60,0,0,0,0];
+    const weeks = DENS.map((o) => '--o:' + o);
+    const isGrid = this.state.view === 'grid';
+    return {
+      rootCls: 'fx t-' + theme, theme, side, posts, topics, topicCards, weeks,
+      isGrid, isList: !isGrid,
+      gridCls: isGrid ? 'on' : '', listCls: isGrid ? '' : 'on',
+      toGrid: () => this.setState({ view: 'grid' }), toList: () => this.setState({ view: 'list' }),
+      countLine: t === 'all' ? '9 of 14' : shown.length + ' in ' + t,
+      noop: (e) => { if (e && e.preventDefault) e.preventDefault(); }
+    };
+  }
+}
+</script>
+</body>
+</html>

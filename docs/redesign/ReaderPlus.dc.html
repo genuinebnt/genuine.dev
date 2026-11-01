@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reader features</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.rp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:28px}
+.rp>section{display:grid;gap:14px;align-content:start;padding:24px;border:1px solid var(--line2);border-radius:16px;background:var(--bg)}
+.rp .lbl{display:flex;align-items:center;gap:10px}
+.rp h3{font-size:20px;font-weight:800;letter-spacing:-.02em}
+.hlist{display:grid;gap:8px}
+.hitem{display:grid;grid-template-columns:26px minmax(0,1fr);gap:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.hitem i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;background:color-mix(in oklab,var(--c) 18%,transparent);color:var(--c);font:800 16px/1 Georgia,serif;font-style:normal}
+.hitem i::before{content:"\201C"}
+.hitem q{font-size:14px;line-height:1.55;color:var(--fg);quotes:none}
+.hitem small{display:block;margin-top:6px;font:500 11px var(--mono);color:var(--dim)}
+.hitem p{margin-top:6px;font-size:13px;color:var(--mut)}
+.chg{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line2);font-size:13.5px}
+.chg:first-of-type{border-top:0}
+.chg b{font:600 11px var(--mono);color:var(--dim)}
+.done{position:relative;overflow:hidden;padding:28px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(80% 120% at 50% 0%,var(--vio-bg),transparent 65%),var(--panel);text-align:center;display:grid;gap:12px;justify-items:center}
+.done .medal{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc),var(--vio),var(--fnc),var(--grn),var(--acc));animation:spin 8s linear infinite}
+.done .medal b{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font:800 22px var(--sans)}
+.feed{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line2);font-size:13.5px}
+.feed:first-of-type{border-top:0}
+.feed code{font:500 12px var(--code);color:var(--mut)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="rp">
+
+  <section>
+    <div class="lbl"><span class="eyebrow" style="--c: var(--warn)"><span class="dot"></span>Highlights and notes</span></div>
+    <h3>Mark what matters; it stays on your device.</h3>
+    <div class="px" style="font-size: 16px; position: relative; margin-top: 6px">
+      <p style="margin: 0">If <code>tail.next</code> is not null, someone linked a node and has not moved tail yet. <span class="hl-y">We help: CAS tail forward and retry.</span> No thread waits for another.</p>
+      <div class="ed-pop ed-bub" style="position: absolute; left: 160px; top: -48px">
+        <button type="button" aria-label="Yellow"><span style="width: 14px; height: 14px; border-radius: 50%; background: var(--warn)"></span></button><button type="button" aria-label="Violet"><span style="width: 14px; height: 14px; border-radius: 50%; background: var(--vio)"></span></button><button type="button" aria-label="Green"><span style="width: 14px; height: 14px; border-radius: 50%; background: var(--grn)"></span></button><i></i>
+        <button type="button"><span class="tx">Note</span></button><button type="button"><span class="tx">Copy link</span></button><button type="button"><span class="tx">Share quote</span></button>
+      </div>
+    </div>
+    <div class="ed-pop note-pop" style="position: relative">
+      <div class="lab">Note on your highlight</div>
+      <textarea class="inp" aria-label="Note">This is the line that makes it lock-free, not just fast.</textarea>
+      <div style="display: flex; gap: 8px; justify-content: flex-end"><button class="btn ghost xs" type="button">Delete</button><button class="btn go xs" type="button">Save</button></div>
+    </div>
+    <div class="sech" style="margin: 6px 0 0"><span class="t">My highlights · 7</span><span class="rule"></span><span class="c">export as markdown</span></div>
+    <div class="hlist">
+      <div class="hitem" style="--c: var(--warn)"><i></i><div><q>We help: CAS tail forward and retry.</q><p>This is the line that makes it lock-free, not just fast.</p><small>Writing a lock-free queue · ¶14 · today</small></div></div>
+      <div class="hitem" style="--c: var(--vio)"><i></i><div><q>Split votes aren't a bug; they're the protocol working.</q><small>Raft leader election · ¶6 · Oct 27</small></div></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="lbl"><span class="eyebrow" style="--c: var(--fnc)"><span class="dot"></span>What changed</span></div>
+    <h3>Posts say when they've moved on.</h3>
+    <div class="callout info" style="margin: 0"><div class="ctitle">Updated since you read it · Oct 31</div><p>Step 4 now covers <code>compare_exchange_weak</code>, and the tagged-pointer section notes 5-level paging. <a href="#" style="color: var(--fnc)">See the changes →</a></p></div>
+    <div class="chips"><span class="badge-upd">● updated</span><span class="cap">on cards and in the archive</span></div>
+    <div class="ly-pn" style="padding: 8px 18px">
+      <div class="chg"><b>Oct 31</b><span>Added a note on <code>compare_exchange_weak</code> in the loop (thanks, mrkline).</span></div>
+      <div class="chg"><b>Oct 30</b><span>Fixed the ordering on line 8: <span class="ai-del">Relaxed</span> <span class="ai-ins">Release</span>.</span></div>
+      <div class="chg"><b>Oct 29</b><span>Published.</span></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="lbl"><span class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Series completion</span></div>
+    <div class="done">
+      <span class="medal"><b>3/3</b></span>
+      <h3>You finished <em class="rgb">Lock-free data structures.</em></h3>
+      <p style="color: var(--mut); font-size: 14px; max-width: 420px">48 minutes across three parts. You can now build a queue, reclaim its memory, and pick the weakest correct ordering.</p>
+      <div class="chips" style="justify-content: center"><span class="chip sm">#atomics</span><span class="chip sm">#lock-free</span><span class="chip sm">#memory-model</span></div>
+      <div style="display: flex; gap: 8px"><a class="btn go sm" href="Series.dc.html">Next: Distributed systems primer</a><button class="btn sm" type="button">Share</button></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="lbl"><span class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Feeds for exactly what you read</span></div>
+    <h3>Every topic and series has its own feed.</h3>
+    <div class="ly-pn" style="padding: 6px 18px">
+      <div class="feed"><span>Everything</span><code>/feed.xml</code><button class="cb-cp" type="button">Copy</button></div>
+      <div class="feed"><span><span class="tp" style="--c: var(--acc)">Rust</span></span><code>/topics/rust.xml</code><button class="cb-cp ok" type="button">✓ Copied</button></div>
+      <div class="feed"><span><span class="tp" style="--c: var(--vio)">Distributed</span></span><code>/topics/distributed.xml</code><button class="cb-cp" type="button">Copy</button></div>
+      <div class="feed"><span>Lock-free (series)</span><code>/series/lock-free.xml</code><button class="cb-cp" type="button">Copy</button></div>
+      <div class="feed"><span>TIL notes</span><code>/til.xml</code><button class="cb-cp" type="button">Copy</button></div>
+    </div>
+    <div class="chips"><span class="chip sm">RSS</span><span class="chip sm">JSON Feed</span><span class="chip sm">Email</span></div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

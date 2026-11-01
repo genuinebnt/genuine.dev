@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wiki index</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.book{position:relative;display:grid;grid-template-rows:auto 1fr auto;gap:14px;min-height:300px;padding:22px;border:1px solid var(--line2);border-radius:16px;background:var(--panel);overflow:hidden}
+.book h3::after{content:"";display:block;height:3px;margin-top:12px;border-radius:2px;background:linear-gradient(90deg,var(--c) 38%,var(--raise) 0)}
+.book .ix{position:absolute;right:18px;top:16px;font:800 44px/1 var(--sans);letter-spacing:-.04em;color:color-mix(in oklab,var(--c) 18%,transparent)}
+.book h3{font-size:22px;line-height:1.15;font-weight:800;letter-spacing:-.02em}
+.book ol{margin:0;padding:0;list-style:none;display:grid;gap:2px;counter-reset:ch}
+.book li a{display:flex;gap:10px;padding:6px 8px;margin:0 -8px;border-radius:7px;font-size:13.5px;color:var(--mut)}
+.book li a:hover{background:var(--raise);color:var(--fg)}
+.book li a::before{counter-increment:ch;content:counter(ch);width:16px;font:600 11px var(--mono);color:var(--dim)}
+.book li a.read{color:var(--fg)}.book li a.read::after{content:"✓";margin-left:auto;color:var(--grn);font-size:12px}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="wiki" tab="Books" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head">
+    <div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Wiki</span></div><h1 class="ly-h1">The <em class="rgb">shelf.</em></h1></div>
+    <div class="ly-tiles"><div class="ly-tl"><em>Books</em><strong>3</strong></div><div class="ly-tl"><em>Pages</em><strong>14</strong></div><div class="ly-tl hot" style="--c: var(--grn)"><em>You've read</em><strong>7</strong></div></div>
+  </div>
+  <div class="kbar" style="margin-bottom: 14px"><div class="srch"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg><span>Find a page in any book…</span><kbd style="margin-left: auto">/</kbd></div><div class="seg"><button type="button" class="on">Books</button><button type="button">A–Z</button><button type="button">Recently changed</button></div></div>
+  <div class="g3 stag">
+    <div class="book lift" style="--c: var(--grn); --i: 0"><span class="ix" aria-hidden="true">01</span><div><div class="tp" style="--c: var(--grn)">Databases</div><h3 style="margin-top: 8px"><a href="Wiki.dc.html">Postgres notes</a></h3></div><ol><li><a class="read" href="Wiki.dc.html">Reading EXPLAIN</a></li><li><a class="read" href="Wiki.dc.html">Job queues in Postgres</a></li><li><a href="Wiki.dc.html">Atomics cheat sheet</a></li><li><a href="Wiki.dc.html">Advisory locks</a></li></ol><div class="rdbar" style="--c: var(--grn)"><div class="t"><span>2 of 4 read</span><b>updated Oct 12</b></div><i><u style="width: 50%"></u></i></div></div>
+    <div class="book lift" style="--c: var(--acc); --i: 1"><span class="ix" aria-hidden="true">02</span><div><div class="tp" style="--c: var(--acc)">Rust</div><h3 style="margin-top: 8px"><a href="Wiki.dc.html">Rust interview prep</a></h3></div><ol><li><a class="read" href="Wiki.dc.html">Ownership, borrowing and lifetimes</a></li><li><a class="read" href="Wiki.dc.html">Traits, generics and trait objects</a></li><li><a class="read" href="Wiki.dc.html">Concurrency: Send, Sync, async</a></li><li><a class="read" href="Wiki.dc.html">Common interview questions</a></li><li><a class="read" href="Wiki.dc.html">Rust interview prep</a></li></ol><div class="rdbar" style="--c: var(--acc)"><div class="t"><span>5 of 5 read</span><b>complete</b></div><i><u style="width: 100%"></u></i></div></div>
+    <div class="book lift" style="--c: var(--vio); --i: 2"><span class="ix" aria-hidden="true">03</span><div><div class="tp" style="--c: var(--vio)">Distributed</div><h3 style="margin-top: 8px"><a href="Wiki.dc.html">Distributed systems primer</a></h3></div><ol><li><a href="Wiki.dc.html">CAP and consistency models</a></li><li><a href="Wiki.dc.html">Consensus: Paxos, Raft, elections</a></li><li><a href="Wiki.dc.html">Partitioning and consistent hashing</a></li><li><a href="Wiki.dc.html">Replication and PACELC</a></li></ol><div class="rdbar" style="--c: var(--vio)"><div class="t"><span>0 of 4 read</span><b>updated Sep 20</b></div><i><u style="width: 0%"></u></i></div></div>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

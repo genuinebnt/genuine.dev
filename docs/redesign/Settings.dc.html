@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line2)}
+.srow:first-of-type{border-top:0}
+.srow b{display:block;font-size:14px;font-weight:600;color:var(--fg)}
+.srow small{display:block;margin-top:2px;font-size:12.5px;color:var(--dim)}
+.srow .where{display:flex;gap:6px;margin-top:6px}
+.cr{display:grid;grid-template-columns:20px minmax(0,1fr) 110px 90px;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line2);font-size:13.5px}
+.cr i{width:20px;height:20px;border-radius:6px;background:var(--c)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="settings" tab="AI" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--vio)"><span>Settings</span><i>/</i><span>AI</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl hot" style="--c: var(--vio)"><em>AI</em><strong>On</strong><small><span class="ly-dotp"></span>9 of 11 features</small></div><div class="ly-tl"><em>This month</em><strong>$3.40</strong><small>of $10 cap</small></div></div>
+  </div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Site</span><span>4</span></div>
+          <button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Profile and SEO</span><span class="rail-m">site</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Name, tagline, canonical domain, social card.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Appearance</span><span class="rail-m">7 themes</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Default theme family, accents readers can pick, fonts.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Navigation</span><span class="rail-m">header</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Areas, tabs and header widgets.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Topics</span><span class="rail-m">5</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Colour, description and start-here posts.</span></button>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>3</span></div>
+          <button type="button" class="rail-row on" style="--c: var(--vio)"><span class="rail-top"><span class="rail-t">AI</span><span class="rail-m">on</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Provider, embeddings and where AI shows up.</span><span class="rail-tags"><span class="rail-tp">Anthropic</span><span class="rail-k">voyage-3</span></span></button>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Newsletter</span><span class="rail-m">312</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Sender, double opt-in copy, notify on publish.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Analytics and comments</span><span class="rail-m">GitHub</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Retention, bot filter, Discussions repo.</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Model</span><span class="pill c st-pub">connected · 412 ms</span></h5>
+        <div class="g2" style="gap: 14px">
+          <div class="fld"><span class="lb">Provider</span><div class="seg" style="width: 100%"><button type="button" class="on" style="--c: var(--vio)">Anthropic</button><button type="button">OpenAI</button><button type="button">Compatible</button></div></div>
+          <div class="fld"><span class="lb">Model</span><button class="selbtn" type="button" style="width: 100%">claude-sonnet-5-5<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+          <div class="fld" style="grid-column: span 2"><label for="k">API key</label><div class="inpw"><input id="k" class="inp mono ok" value="sk-ant-•••••••••••••••••••••4f2a" aria-label="API key"><span class="suf" style="display: flex; gap: 6px"><button class="btn xs" type="button">Test</button><button class="btn xs" type="button">Replace</button></span></div><span class="help ok">✓ Stored encrypted on the server. Never sent to the browser.</span></div>
+        </div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Embeddings</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">57 pages · 2,846 passages</span></h5>
+        <div class="g2" style="gap: 14px">
+          <div class="fld"><span class="lb">Provider</span><div class="seg" style="width: 100%"><button type="button" class="on" style="--c: var(--vio)">Voyage AI</button><button type="button">OpenAI</button></div></div>
+          <div class="fld"><span class="lb">Model</span><button class="selbtn" type="button" style="width: 100%">voyage-3 · 1024 d<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button></div>
+        </div>
+        <div class="rdbar" style="--c: var(--vio)"><div class="t"><span>Reindexing · 41 of 57 pages</span><b>72%</b></div><i><u class="grow" style="width: 72%"></u></i></div>
+        <div style="display: flex; gap: 8px"><button class="btn xs" type="button">Pause</button><button class="btn xs" type="button">Reindex changed only</button></div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Where AI shows up</span><button type="button">all off</button></h5>
+        <div>
+          <sc-for list="{{feats}}" as="f" hint-placeholder-count="9">
+            <div class="srow"><div><b>{{f.t}}</b><small>{{f.d}}</small><div class="where"><span class="pill">{{f.w}}</span><sc-if value="{{f.pub}}" hint-placeholder-val="{{ false }}"><span class="pill c" style="--c: var(--warn)">readers see this</span></sc-if></div></div><button type="button" class="{{f.cls}}" onClick="{{f.go}}" aria-pressed="{{f.on}}" aria-label="{{f.t}}"><span class="tr0"></span></button></div>
+          </sc-for>
+        </div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Budget and privacy</span></h5>
+        <div class="g2" style="gap: 14px">
+          <div class="fld"><label for="cap">Monthly cap</label><div class="inpw"><span class="pre">$</span><input id="cap" class="inp mono" value="10" style="--pl: 26px"></div><span class="help">AI pauses at the cap; the site keeps working.</span></div>
+          <div class="fld"><span class="lb">Drafts</span><span class="sw on"><span class="tr0"></span>Send only the selected block, not the whole draft</span><span class="sw"><span class="tr0"></span>Allow on scheduled posts</span></div>
+        </div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Topic colours</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">checked against every theme</span></h5>
+        <div>
+          <div class="cr" style="--c: var(--acc)"><i></i><span>Rust</span><span class="cap">#d99a5b</span><span class="pill c st-pub">AA 7.1</span></div>
+          <div class="cr" style="--c: var(--vio)"><i></i><span>Distributed systems</span><span class="cap">#a58be0</span><span class="pill c st-pub">AA 6.2</span></div>
+          <div class="cr" style="--c: var(--bad)"><i></i><span>Security</span><span class="cap">#e07a68</span><span class="pill c st-pub">AA 5.4</span></div>
+          <div class="cr" style="--c: var(--grn)"><i></i><span>Databases</span><span class="cap">#5fc79a</span><span class="pill c st-pub">AA 8.0</span></div>
+          <div class="cr" style="--c: oklch(0.86 0.15 100)"><i></i><span>Systems · on Paper</span><span class="cap">#d8d24a</span><span class="pill c st-draft">fails 2.1 · use #6f6a12</span></div>
+        </div>
+      </section>
+    </div>
+
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Usage · November</span></h5>
+        <div class="rdbar" style="--c: var(--vio)"><div class="t"><span>$3.40 of $10</span><b>34%</b></div><i><u style="width: 34%"></u></i></div>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Editor actions</span><b>212</b></div><div><span>Ask</span><b>96 · public</b></div><div><span>Alt text</span><b>18</b></div><div><span>Embeddings</span><b>412 chunks</b></div></div>
+      </section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Recent calls</span></h5>
+        <div class="an-log" style="font-size: 11px"><div style="grid-template-columns: 52px minmax(0,1fr) 46px"><span>14:02</span><span>shorten · block 3</span><span class="s2">0.4¢</span></div><div style="grid-template-columns: 52px minmax(0,1fr) 46px"><span>13:58</span><span>ask · "relaxed ordering"</span><span class="s2">0.9¢</span></div><div style="grid-template-columns: 52px minmax(0,1fr) 46px"><span>13:41</span><span>alt text · figure 14</span><span class="s2">0.2¢</span></div></div>
+      </section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { off: { trans: true, chat: true } }; }
+  renderVals() {
+    const F = [
+      ['rw', 'Rewrite, shorten, expand, fix tone', 'On a selection, shown as a diff to accept or discard.', 'editor'],
+      ['ghost', 'Continue writing', 'Grey ghost text after a pause; Tab accepts.', 'editor'],
+      ['meta', 'Summaries, titles and tags', 'Suggested in the Document tab, never applied on their own.', 'editor'],
+      ['alt', 'Alt text for images', 'Drafted from the image; the publish check still asks you to read it.', 'editor · checks'],
+      ['links', 'Links to your own posts', 'From embeddings: posts and wiki pages that fit this paragraph.', 'editor'],
+      ['brief', 'Weekly brief', 'Stale drafts, best slot, questions readers asked that no post answers.', 'library'],
+      ['ana', 'Ask your analytics', 'Plain-language questions over the readers data.', 'analytics'],
+      ['ask', 'Ask', 'Readers ask in ⌘K; answers cite paragraphs.', 'public · ⌘K', true],
+      ['disc', 'Passages in Discover', 'Embedding search over paragraphs.', 'public · discover', true],
+      ['trans', 'Translate posts', 'Machine translation on request.', 'public', true],
+      ['chat', 'Chat on every post', 'A floating assistant on post pages.', 'public', true]
+    ];
+    const off = this.state.off;
+    const feats = F.map(([id, t, d, w, pub]) => ({ t, d, w, pub: !!pub, on: !off[id], cls: off[id] ? 'sw' : 'sw on', go: () => this.setState({ off: { ...off, [id]: !off[id] } }) }));
+    return { feats };
+  }
+}
+</script>
+</body>
+</html>

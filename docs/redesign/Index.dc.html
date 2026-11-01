@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Index</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.ix{max-width:1240px;margin:0 auto;padding:56px 24px 96px}
+.ix-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.ix-g .rail-row{margin:0;height:100%}
+.ix-n{display:inline-flex;align-items:center;gap:6px;font:600 10px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--grn)}
+.ix-n::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--grn)}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<main class="ix">
+  <span class="logo" aria-hidden="true"><span class="mk"><span style="background: var(--acc)"></span><span style="background: var(--vio)"></span><span style="background: var(--grn)"></span><span style="box-shadow: inset 0 0 0 1px var(--line)"></span></span></span>
+  <h1 class="h-hero rv" style="margin-top: 20px">Every page, <em class="rgb">one place.</em></h1>
+  <div class="ly-tiles rv" style="--i: 1; margin: 22px 0 0">
+    <div class="ly-tl"><em>Pages</em><strong>{{total}}</strong></div>
+    <div class="ly-tl hot" style="--c: var(--grn)"><em>Clickable</em><strong>{{live}}</strong></div>
+  </div>
+  <sc-for list="{{groups}}" as="g" hint-placeholder-count="3">
+    <section class="sec" style="padding-top: 48px">
+      <div class="sech"><span class="t">{{g.name}}</span><span class="rule"></span><span class="c">{{g.n}}</span></div>
+      <div class="ix-g stag">
+        <sc-for list="{{g.items}}" as="p" hint-placeholder-count="6">
+          <a class="rail-row" href="{{p.href}}" style="{{p.style}}">
+            <span class="rail-top"><span class="rail-t">{{p.t}}</span><span class="rail-m">{{p.no}}</span></span>
+            <span class="rail-bar"><u></u></span>
+            <span class="rail-why">{{p.why}}</span>
+            <span class="rail-tags"><sc-if value="{{p.live}}" hint-placeholder-val="{{ false }}"><span class="ix-n">Clickable</span></sc-if><span class="rail-k">{{p.file}}</span></span>
+          </a>
+        </sc-for>
+      </div>
+    </section>
+  </sc-for>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const G = [
+      ['Read', 'var(--acc)', [
+        ['Main', 'Home', 'Featured articles, latest with grid and list, series, topics, projects, newsletter.', 1],
+        ['Writing', 'All writing', 'Rail of topics and series; list, grid and timeline views; filters.', 1],
+        ['Post', 'Post reader', 'Contents rail, every content block, the step-through player, like and comments.', 1],
+        ['Series', 'Series', 'All series in the rail, the selected one with its parts.', 0],
+        ['Topic', 'Topic', 'Topic hero, tags as filters, start-here path.', 1],
+        ['Wiki', 'Wiki page', 'Books and chapters in the rail, the page, links in.', 0],
+        ['WikiIndex', 'Wiki shelf', 'Every book with its chapters and your progress.', 0],
+        ['Projects', 'Projects', 'Every project in the rail; the case study for the selected one.', 1]
+      ]],
+      ['Explore and comfort', 'var(--fnc)', [
+        ['Graph', 'Graph', 'Full-screen canvas, floating panels, start, neighbours and path modes.', 1],
+        ['Discover', 'Discover', 'Find by meaning: passages, reading path, map, surprise me.', 1],
+        ['Zen', 'Zen reading', 'Words only, side notes, focus paragraph, the reading pill.', 1],
+        ['Search', '⌘K search', 'Type-ahead with scopes, previews and Ask.', 1],
+        ['Themes', 'Themes and accents', 'Every theme family and accent, previewed live.', 1],
+        ['Mobile', 'Phone', 'Home, a post with contents, the editor.', 0],
+        ['ReaderPlus', 'Reader features', 'Highlights and notes, what changed, series completion, per-topic feeds.', 0],
+        ['Mobile2', 'Phone · explore and admin', 'Graph, Discover, Library and Analytics on a phone.', 0],
+        ['Extras', 'New features', 'Runnable code, hover previews, glossary, TIL, newsletter archive, series download.', 0]
+      ]],
+      ['Admin', 'var(--vio)', [
+        ['Login', 'Sign in', 'Passphrase, attempts, lockout.', 1],
+        ['Library', 'Library', 'Everything in one table or board, bulk actions, weekly AI brief.', 1],
+        ['Editor', 'Editor', 'Block editor with tab strip, panels, AI; Markdown view is today’s editor.', 1],
+        ['EditorParts', 'Editor parts', 'Insert templates, links, images, tables, publish, history, toasts.', 0],
+        ['Analytics', 'Analytics', 'Readers, read-through, sources, heatmap, server, live log.', 1],
+        ['Settings', 'Settings · AI', 'AI provider, embeddings, where AI shows up, budget, topic colours.', 1],
+        ['Calendar', 'Publishing calendar', 'Month view of published, scheduled, drafts due and best slots; drag to reschedule.', 1],
+        ['Notifications', 'Notifications', 'Comments, review notes, failed jobs, scheduled posts; dismissable.', 1],
+        ['Email', 'Email templates', 'New-post and confirm emails in light and dark mail clients.', 0],
+        ['AuthorTools', 'Author tools', 'Draft review links, content health, writing goals, social card, import.', 0],
+        ['SettingsMore', 'Settings · site', 'Site, appearance, navigation, page widths.', 0]
+      ]],
+      ['System', 'var(--grn)', [
+        ['Kit', 'Component kit', 'Every component and its states.', 0],
+        ['States', 'System states', 'Newsletter states, offline, loading.', 0],
+        ['Errors', 'Error pages', '401, 403, 404, 410, 429, 500, 503 and offline on one template.', 0],
+        ['Empty', 'First run and empty states', 'Setup checklist, no posts yet, no traffic, a lonely graph, empty series, no results.', 0],
+        ['Shortcuts', 'Keyboard shortcuts', 'The ? sheet: search, jump, theme, zen, reading keys.', 0],
+        ['Header', 'Header', 'Shared header, public and admin.', 0],
+        ['Footer', 'Footer', 'Shared footer.', 0]
+      ]]
+    ];
+    let k = 0, live = 0;
+    const groups = G.map(([name, c, items]) => ({
+      name, n: items.length + ' pages',
+      items: items.map(([f, t, why, l], i) => { k += 1; if (l) live += 1; return { t, why, live: !!l, file: f + '.dc.html', href: f + '.dc.html', no: String(k).padStart(2, '0'), style: '--c:' + c + ';--i:' + i }; })
+    }));
+    return { rootCls: 'fx t-' + theme, groups, total: k, live };
+  }
+}
+</script>
+</body>
+</html>

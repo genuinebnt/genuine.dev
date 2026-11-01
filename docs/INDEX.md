@@ -24,6 +24,8 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the mockup's features) — now built on React per the migration plan. |
 | [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project. |
 | [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
+| [redesign/IMPLEMENTATION.md](redesign/IMPLEMENTATION.md) | **Build plan for the redesign:** board → route → reuse → backend work, removals, phased order. |
+| [redesign/](redesign/README.md) | **Proposed, not built (2026-11-01).** Full redesign in anneal's design system: public pages, admin, block editor, graph and Discover, component kit. Source for the live canvas; read its README first. |
 | [mockups/ui-ux-mockup.html](mockups/ui-ux-mockup.html) | Interactive UI/UX mockups — all screens, light/dark + theme presets + per-topic accents. Open in a browser. Predates several shipped changes (theme roster, topic colors); treat as historical reference, not a spec to match. |
 | [mockups/notiq_portfolio.html](mockups/notiq_portfolio.html) | The design-system source (colors, type, components) and the first project case study. |
 | [`../CLAUDE.md`](../CLAUDE.md) | Coding conventions, architecture rules, project structure, self-review + documentation discipline. |
