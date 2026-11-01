@@ -164,11 +164,11 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --radius: 6px;
   // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─
   --shell-w: 1280px;
-  // Centred measures for `page-w-wide` / `page-w-narrow`. Wider than the
-  // mockups' 1120px `.wrap`: at 1440px and up that left too much dead margin
-  // beside a grid that could carry another column.
-  --page-w-wide: 1440px;
-  --page-w-narrow: 1120px;
+  // Page widths. The boot script overrides these with the owner's Settings →
+  // Appearance → Layout values (`lib/siteLayout.ts`); these are the boards' widths.
+  --page-w-index: none;
+  --rail-lw: 360px;
+  --rail-rw: 320px;
   --read-w: 720px;   // readable measure for solo pages (about prose, no-TOC posts)
   --read-measure-narrow: min(720px, 100%);
   --read-measure-wide: min(860px, 100%);
@@ -274,7 +274,7 @@ $light-selector: list.join($light-selectors, (), $separator: comma);
 #{$light-selector} { color-scheme: light; --shadow: oklch(0.3 0.02 255 / 0.14); }
 
 // Named accents a reader can pick in the header (`html[data-accent]`, set by
-// `applyThemeForPath`). Each has a dark and a light value, so one choice reads well
+// `applyTheme`). Each has a dark and a light value, so one choice reads well
 // in both modes; a single inline hex can't, which is why presets aren't hex.
 $accent-presets: (
   "copper": (dark: oklch(0.76 0.11 55), light: oklch(0.50 0.13 50)),

@@ -1,5 +1,6 @@
 //! Pure domain types — entities, value objects, invariants. No I/O.
 
+mod ai_features;
 mod ai_settings;
 mod color;
 mod connect;
@@ -14,11 +15,13 @@ mod profile;
 mod reading;
 pub mod search;
 mod series;
+pub mod site_layout;
 mod slug;
 mod theme;
 mod topic;
 mod wiki;
 
+pub use ai_features::{AiFeature, AiFeatures, AiRefusal, MAX_MONTHLY_CAP_CENTS};
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
@@ -40,7 +43,8 @@ pub use navigation::{
 pub use profile::SiteProfile;
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use series::SeriesPlacement;
+pub use site_layout::{PostRails, SiteLayout};
 pub use slug::Slug;
-pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};
+pub use theme::{FAMILY_KEYS, SiteTheme};
 pub use topic::{TopicColor, validate_topic_colors};
 pub use wiki::{WikiNode, WikiRow, build_tree, dfs_flatten};

@@ -19,7 +19,9 @@ use super::{
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::domain::AiFeature;
 use crate::infra::ai;
+use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
 
 const SUGGEST_SYSTEM_PROMPT_EDIT_BASE: &str = "You are an editing assistant embedded in a \
@@ -144,9 +146,20 @@ pub async fn suggest(
     } else {
         SuggestMode::EditSnippet
     };
+    let feature = match mode {
+        SuggestMode::Generate => AiFeature::Continue,
+        SuggestMode::EditSnippet | SuggestMode::EditWholeDocument => AiFeature::Rewrite,
+    };
+    let features = ai_usage::admit(&pool, feature).await?;
+    // With "send only the selected block" on, a selection edit goes out without the
+    // draft around it; the other modes are about the whole draft by definition.
+    let context = match mode {
+        SuggestMode::EditSnippet if features.selection_only => None,
+        _ => req.context.as_deref(),
+    };
 
     let mut user_content = String::new();
-    if let Some(context) = req.context.as_deref().filter(|c| !c.trim().is_empty()) {
+    if let Some(context) = context.filter(|c| !c.trim().is_empty()) {
         user_content.push_str("Surrounding document (for context only — do not repeat it back):\n");
         user_content.push_str(context.trim());
         user_content.push_str("\n\n---\n\n");
@@ -215,6 +228,15 @@ pub async fn suggest(
         max_tokens,
     };
 
-    let suggestion = ai::complete(&settings, ai_req).await?;
-    Ok(Json(SuggestOut { suggestion }))
+    let completed = ai::complete(&settings, ai_req).await?;
+    let scope = match mode {
+        SuggestMode::Generate => "at cursor",
+        SuggestMode::EditSnippet => "selection",
+        SuggestMode::EditWholeDocument => "whole draft",
+    };
+    let label = format!("{} · {scope}", req.instruction.trim());
+    ai_usage::record(&pool, CallKind::Feature(feature), &label, &completed.usage).await;
+    Ok(Json(SuggestOut {
+        suggestion: completed.text,
+    }))
 }

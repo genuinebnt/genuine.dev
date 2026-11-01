@@ -1,7 +1,6 @@
 /** Client-only site extras: reading prefs, status line, clock TZ. */
 
 export const READING_PREFS_KEY = "readingPrefs";
-export const CLOCK_TZ_KEY = "navbarClockTz";
 export const EDITOR_AUTOSAVE_PREFIX = "editor-autosave:";
 export const GRAMMAR_CHECK_ENABLED_KEY = "grammarCheckEnabled";
 
@@ -64,16 +63,6 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.dataset.fontFamily = prefs.fontFamily;
   root.dataset.lineSpacing = prefs.lineSpacing;
   root.classList.toggle("focus-mode", prefs.focusMode);
-}
-
-export function readClockTz(): string {
-  if (typeof window === "undefined") return Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return localStorage.getItem(CLOCK_TZ_KEY) || Intl.DateTimeFormat().resolvedOptions().timeZone;
-}
-
-export function writeClockTz(tz: string) {
-  localStorage.setItem(CLOCK_TZ_KEY, tz);
-  window.dispatchEvent(new Event("clock-tz-updated"));
 }
 
 export type EditorAutosavePayload = {

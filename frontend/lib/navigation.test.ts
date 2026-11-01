@@ -30,7 +30,7 @@ describe("areaForPath", () => {
 
   it("prefers the most specific admin area", () => {
     expect(areaForPath("/admin/settings/analytics")).toBe("analytics");
-    expect(areaForPath("/admin/settings/theme")).toBe("settings");
+    expect(areaForPath("/admin/settings/appearance")).toBe("settings");
     expect(areaForPath("/admin/edit/x")).toBe("library");
   });
 
@@ -78,7 +78,7 @@ describe("parseNavigation", () => {
 describe("tabs", () => {
   it("marks the longest matching tab, and the home tab only on the home page", () => {
     const tabs = tabsFor("settings", null);
-    expect(activeTab(tabs, "/admin/settings/theme")?.label).toBe("Appearance");
+    expect(activeTab(tabs, "/admin/settings/appearance")?.label).toBe("Appearance");
     expect(activeTab(tabsFor("home", null), "/writing")).toBeUndefined();
   });
 

@@ -20,8 +20,10 @@ use super::{
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiChatRepository, AiMessage, AiRequest, MessageRow, Role};
+use crate::domain::AiFeature;
 use crate::infra::ai;
 use crate::infra::ai_chat::PgAiChatRepository;
+use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::ratelimit::RateLimiter;
 
 fn ai_chat_repo(pool: &PgPool) -> PgAiChatRepository {
@@ -274,6 +276,7 @@ async fn run_chat_turn(
     doc_context: Option<&DocContext>,
     query: &str,
 ) -> Result<Vec<SourceRef>, ApiError> {
+    ai_usage::admit(pool, AiFeature::Ask).await?;
     let settings = load(pool).await?;
     let (site_context, sources) = retrieve_context(pool, query).await;
 
@@ -286,7 +289,7 @@ async fn run_chat_turn(
         content: m.content,
     }));
 
-    let reply = ai::chat_complete_with_tools(
+    let completed = ai::chat_complete_with_tools(
         &settings,
         pool,
         AiRequest {
@@ -295,9 +298,20 @@ async fn run_chat_turn(
         },
     )
     .await?;
+    ai_usage::record(
+        pool,
+        CallKind::Feature(AiFeature::Ask),
+        &format!("ask · \"{}\"", query.trim()),
+        &completed.usage,
+    )
+    .await;
 
     ai_chat_repo(pool)
-        .append_message(conversation_id, role_to_stored(Role::Assistant), &reply)
+        .append_message(
+            conversation_id,
+            role_to_stored(Role::Assistant),
+            &completed.text,
+        )
         .await?;
     Ok(sources)
 }

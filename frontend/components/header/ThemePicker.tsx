@@ -4,15 +4,15 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties } from "re
 import {
   ACCENT_PRESETS,
   STORAGE,
-  THEME_FAMILIES,
+  currentTheme,
   familyOfVariant,
   isAccentPreset,
   isLightTheme,
-  resolveThemeForPath,
+  pickableFamilies,
+  resolveFamily,
   resolveVariantForMode,
   setSessionAccent,
   setSessionTheme,
-  type ThemeKey,
 } from "../../lib/theme";
 import { PALETTE_BY_KEY } from "../../lib/themePalettes";
 
@@ -27,11 +27,11 @@ const ACCENT_LABELS: Record<(typeof ACCENT_PRESETS)[number], string> = {
 
 type Look = { light: boolean; family: string; accent: string };
 
-function readLook(pathname: string): Look {
+function readLook(): Look {
   const sessionAccent = sessionStorage.getItem(STORAGE.sessionAccent);
   return {
     light: isLightTheme(),
-    family: familyOfVariant(resolveThemeForPath(pathname).theme),
+    family: familyOfVariant(currentTheme().theme),
     accent: isAccentPreset(sessionAccent) ? sessionAccent : "theme",
   };
 }
@@ -40,12 +40,12 @@ function readLook(pathname: string): Look {
  * The header's appearance popover: mode, theme family and accent, as this reader's
  * choice for the session (the owner's site default lives in Settings → Appearance).
  */
-export function ThemePicker({ pathname }: { pathname: string }) {
+export function ThemePicker() {
   const [open, setOpen] = useState(false);
   const [look, setLook] = useState<Look>({ light: false, family: "genuine", accent: "theme" });
   const wrapRef = useRef<HTMLSpanElement>(null);
 
-  const sync = useCallback(() => setLook(readLook(pathname)), [pathname]);
+  const sync = useCallback(() => setLook(readLook()), []);
 
   useEffect(() => {
     sync();
@@ -70,10 +70,7 @@ export function ThemePicker({ pathname }: { pathname: string }) {
   }, [open]);
 
   function pickFamily(familyKey: string) {
-    const family = THEME_FAMILIES.find((f) => f.key === familyKey);
-    if (!family) return;
-    const variant: ThemeKey = (isLightTheme() ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "dark";
-    setSessionTheme(variant);
+    setSessionTheme(resolveFamily(familyKey, isLightTheme()));
   }
 
   return (
@@ -106,7 +103,7 @@ export function ThemePicker({ pathname }: { pathname: string }) {
             </button>
           </div>
           <div className="thp-fam" role="group" aria-label="Theme">
-            {THEME_FAMILIES.map((family) => {
+            {pickableFamilies().map((family) => {
               const palette = PALETTE_BY_KEY[family.dark ?? family.light ?? "dark"];
               return (
                 <button

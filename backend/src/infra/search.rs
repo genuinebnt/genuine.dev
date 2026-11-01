@@ -6,10 +6,11 @@ use serde_json::Value as JsonValue;
 use sqlx::PgPool;
 use time::OffsetDateTime;
 
-use crate::domain::Kind;
 use crate::domain::search::{contains_pattern, first_matching_line};
+use crate::domain::{AiFeature, Kind};
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
+use crate::infra::ai_usage;
 
 /// Delimiters `ts_headline` wraps matched terms in.
 ///
@@ -134,9 +135,14 @@ pub struct MeaningHit {
     pub passage: String,
 }
 
-/// `None` when no embedding provider is configured, or it failed: meaning is
+/// `None` when no embedding provider is configured, the owner switched matching by
+/// meaning off (or the AI cap is spent), or the provider failed: meaning is
 /// the one tier that depends on an outside service, so it is best effort.
 pub async fn meaning(pool: &PgPool, typed: &str) -> Option<Vec<MeaningHit>> {
+    if let Err(err) = ai_usage::admit(pool, AiFeature::Passages).await {
+        tracing::debug!(error = %err, "meaning search skipped");
+        return None;
+    }
     let settings = embeddings::load_settings(pool).await;
     embeddings::resolve_api_key(&settings)?;
     let chunks = match embeddings::search_similar(pool, &settings, typed, MEANING_CHUNKS).await {

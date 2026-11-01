@@ -83,36 +83,6 @@
 .ts-btn.ts-ghost-inline { background: transparent; border-color: transparent; color: var(--dim); }
 .ts-btn.ts-ghost-inline:hover { color: var(--mut); background: var(--raise); border-color: var(--line2); }
 
-.settings-inline-form { max-width: 520px; margin-bottom: 24px; }
-.settings-field { margin-bottom: 14px; }
-// A field that's really its own subsection (e.g. "Reindex" following the
-// embeddings save button) needs real separation, not just the standard
-// between-fields gap — otherwise it reads as part of the button above it.
-.settings-field--section {
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--line2);
-}
-.settings-field label {
-  display: block;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--dim);
-  margin-bottom: 6px;
-  text-transform: uppercase;
-  letter-spacing: .1em;
-}
-.settings-field .mf-input { width: 100%; }
-.settings-hint {
-  display: block;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--dim);
-  margin-top: 5px;
-  overflow-wrap: break-word;
-}
-.ts-error { font-family: var(--mono); font-size: 11px; color: var(--bad, #ef4444); margin-bottom: 10px; }
-.ts-saved-note { font-family: var(--mono); font-size: 11px; color: var(--grn, #4ade80); margin-left: 10px; }
 
 
 // Theme swatches (nav tray + admin) — a flat dot in the family's own signature accent,

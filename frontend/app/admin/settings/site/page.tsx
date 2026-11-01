@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState, type RefObject } from "react";
-import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
-import { uploadImage } from "../../../../lib/admin/client";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import { SaveState, Switch } from "../../../../components/admin/settings/controls";
+import { adminList, uploadImage } from "../../../../lib/admin/client";
+import { SITE_URL } from "../../../../lib/site";
 import {
   DEFAULT_SITE_PROFILE,
   changePassword,
@@ -11,302 +13,248 @@ import {
   type SiteProfile,
 } from "../../../../lib/siteProfile";
 
-const SOCIALS: { key: "github" | "linkedin" | "twitter"; label: string; placeholder: string }[] = [
+const SOCIALS = [
   { key: "github", label: "GitHub", placeholder: "https://github.com/you" },
   { key: "linkedin", label: "LinkedIn", placeholder: "https://linkedin.com/in/you" },
-  { key: "twitter", label: "Twitter / X", placeholder: "https://x.com/you" },
-];
+  { key: "twitter", label: "X", placeholder: "https://x.com/you" },
+] as const;
 
+/** Settings → Profile and SEO (docs/redesign `SettingsMore`, the Site panel). */
 export default function SiteSettingsPage() {
+  const [saved, setSaved] = useState<SiteProfile>(DEFAULT_SITE_PROFILE);
   const [profile, setProfile] = useState<SiteProfile>(DEFAULT_SITE_PROFILE);
-  const [saved, setSaved] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const [uploading, setUploading] = useState<"logo" | "favicon" | null>(null);
-  const logoInput = useRef<HTMLInputElement>(null);
-  const faviconInput = useRef<HTMLInputElement>(null);
-
-  const [currentPw, setCurrentPw] = useState("");
-  const [newPw, setNewPw] = useState("");
-  const [pwConfirm, setPwConfirm] = useState("");
-  const [pwError, setPwError] = useState<string | null>(null);
-  const [pwSaved, setPwSaved] = useState(false);
-  const [pwBusy, setPwBusy] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [cardTitle, setCardTitle] = useState("Your latest post");
 
   useEffect(() => {
-    void fetchSiteProfile().then(setProfile);
+    void fetchSiteProfile().then((p) => {
+      setSaved(p);
+      setProfile(p);
+    });
+    void adminList()
+      .then((items) => {
+        const latest = items.find((item) => item.kind === "post" && item.status === "published");
+        if (latest) setCardTitle(latest.title);
+      })
+      .catch(() => {});
   }, []);
 
-  function set<K extends keyof SiteProfile>(key: K, value: SiteProfile[K]) {
+  const dirty = JSON.stringify(profile) !== JSON.stringify(saved);
+  const set = <K extends keyof SiteProfile>(key: K, value: SiteProfile[K]) =>
     setProfile((prev) => ({ ...prev, [key]: value }));
-    setSaved(false);
-  }
 
-  async function pickLogoOrFavicon(kind: "logo" | "favicon", file: File) {
-    setUploading(kind);
+  async function save(next: SiteProfile = profile) {
+    setSaving(true);
+    setError(null);
     try {
-      const url = await uploadImage(file);
-      set(kind === "logo" ? "logo_url" : "favicon_url", url);
-    } catch (err) {
-      setSaveError(String(err));
-    } finally {
-      setUploading(null);
-    }
-  }
-
-  async function save() {
-    setSaveError(null);
-    try {
-      await saveSiteProfile(profile);
-    } catch (err) {
-      setSaveError(String(err));
-      return;
-    }
-    window.dispatchEvent(new Event("theme-updated"));
-    setSaved(true);
-  }
-
-  async function submitPasswordChange() {
-    setPwError(null);
-    setPwSaved(false);
-    if (newPw.length < 8) {
-      setPwError("New password must be at least 8 characters.");
-      return;
-    }
-    if (newPw !== pwConfirm) {
-      setPwError("New password and confirmation don't match.");
-      return;
-    }
-    setPwBusy(true);
-    try {
-      await changePassword(currentPw, newPw);
-      setCurrentPw("");
-      setNewPw("");
-      setPwConfirm("");
-      setPwSaved(true);
+      await saveSiteProfile(next);
+      setSaved(next);
+      setProfile(next);
     } catch {
-      setPwError("Current password is incorrect.");
+      setError("not saved");
     } finally {
-      setPwBusy(false);
+      setSaving(false);
     }
   }
+
+  const head = <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />;
 
   return (
-    <AdminSettingsShell active="site">
-      <div className="ts-page-title">Site</div>
-      <div className="ts-page-sub">
-        Brand identity, logo/favicon, social links, the comments feature flag, and your admin
-        password.
-      </div>
-
-      <div className="ts-sec-h">brand</div>
-      <div className="settings-inline-form">
-        <div className="settings-field">
-          <label htmlFor="brand-name">Site name</label>
+    <SettingsFrame section="site">
+      <section className="ly-pn st-pn">
+        <h5 className="ly-pnh">
+          <span>Site</span>
+          {head}
+        </h5>
+        <div className="k-fld">
+          <label htmlFor="site-name">Name</label>
           <input
-            id="brand-name"
-            className="mf-input"
+            id="site-name"
+            className="k-inp"
+            maxLength={64}
             value={profile.brand}
             onChange={(e) => set("brand", e.target.value)}
-            placeholder="genuine.dev"
-            maxLength={64}
           />
-          <span className="ts-toggle-sub">
-            Shown in the nav, the hero typewriter animation, and page titles/social previews.
-          </span>
         </div>
-        <div className="settings-field">
-          <label htmlFor="tagline">Tagline</label>
+        <div className="k-fld">
+          <label htmlFor="site-tagline">Tagline</label>
           <input
-            id="tagline"
-            className="mf-input"
+            id="site-tagline"
+            className="k-inp"
+            maxLength={140}
             value={profile.tagline}
             onChange={(e) => set("tagline", e.target.value)}
-            placeholder="I build systems and write about how they break."
-            maxLength={140}
           />
-          <span className="ts-toggle-sub">The footer headline; its last word is lit.</span>
         </div>
-      </div>
+        <div className="k-fld">
+          <label htmlFor="site-domain">Canonical domain</label>
+          <div className="k-inpw">
+            <span className="pre">https://</span>
+            <input
+              id="site-domain"
+              className="k-inp mono"
+              style={{ "--pl": "70px" } as CSSProperties}
+              value={SITE_URL.replace(/^https?:\/\//, "")}
+              readOnly
+            />
+          </div>
+          <span className="k-help">Set at deploy time by NEXT_PUBLIC_SITE_URL, so links in feeds and emails match it.</span>
+        </div>
+        <div className="k-fld">
+          <span className="k-fld-l">Social card</span>
+          <div style={{ display: "grid", gridTemplateColumns: "200px 1fr", gap: 12, alignItems: "center" }}>
+            <div className="st-card">{cardTitle}</div>
+            <span className="k-help">Generated per post from the title and topic colour.</span>
+          </div>
+        </div>
+      </section>
 
-      <div className="ts-sec-h">logo &amp; favicon</div>
-      <div className="ts-logo-row">
-        <LogoPicker
-          label="Logo"
-          hint="Used for social preview cards (Open Graph)."
-          url={profile.logo_url}
-          busy={uploading === "logo"}
-          inputRef={logoInput}
-          onPick={(f) => void pickLogoOrFavicon("logo", f)}
-          onClear={() => set("logo_url", null)}
-        />
-        <LogoPicker
-          label="Favicon"
-          hint="Browser tab icon and apple-touch-icon."
-          url={profile.favicon_url}
-          busy={uploading === "favicon"}
-          inputRef={faviconInput}
-          onPick={(f) => void pickLogoOrFavicon("favicon", f)}
-          onClear={() => set("favicon_url", null)}
-        />
-      </div>
-
-      <div className="ts-sec-h">about-me links</div>
-      <div className="ts-font-toggles">
+      <section className="ly-pn st-pn">
+        <h5 className="ly-pnh">
+          <span>Logo and links</span>
+          {head}
+        </h5>
+        <div className="k-g2">
+          <ImageField label="Logo" hint="The fallback share image." url={profile.logo_url} onChange={(url) => set("logo_url", url)} />
+          <ImageField label="Favicon" hint="Browser tab and home-screen icon." url={profile.favicon_url} onChange={(url) => set("favicon_url", url)} />
+        </div>
         {SOCIALS.map(({ key, label, placeholder }) => {
           const urlKey = `${key}_url` as const;
           const enabledKey = `${key}_enabled` as const;
           return (
-            <div key={key} className="ts-social-row">
-              <div
-                className="ts-toggle-switch-standalone"
-                role="switch"
-                aria-checked={profile[enabledKey]}
-                aria-label={`Show ${label} link`}
-                onClick={() => set(enabledKey, !profile[enabledKey] as SiteProfile[typeof enabledKey])}
-              >
-                <span className={`ts-toggle-switch${profile[enabledKey] ? " ts-on" : ""}`}>
-                  <span className="ts-toggle-knob" />
-                </span>
+            <div key={key} className="k-fld">
+              <label htmlFor={`social-${key}`}>{label}</label>
+              <div style={{ display: "grid", gridTemplateColumns: "auto minmax(0, 1fr)", gap: 12, alignItems: "center" }}>
+                <Switch on={profile[enabledKey]} label={`Show ${label} in the footer`} onChange={(on) => set(enabledKey, on)} />
+                <input
+                  id={`social-${key}`}
+                  className="k-inp mono"
+                  placeholder={placeholder}
+                  value={profile[urlKey] ?? ""}
+                  onChange={(e) => set(urlKey, e.target.value || null)}
+                />
               </div>
-              <span className="ts-social-label">{label}</span>
-              <input
-                className="mf-input"
-                value={profile[urlKey] ?? ""}
-                onChange={(e) => set(urlKey, (e.target.value || null) as SiteProfile[typeof urlKey])}
-                placeholder={placeholder}
-              />
             </div>
           );
         })}
-      </div>
+      </section>
 
-      <div className="ts-sec-h">comments</div>
-      <div className="ts-toggle-row" onClick={() => set("comments_enabled", !profile.comments_enabled)}>
-        <span className={`ts-toggle-switch${profile.comments_enabled ? " ts-on" : ""}`} role="switch" aria-checked={profile.comments_enabled}>
-          <span className="ts-toggle-knob" />
-        </span>
-        <span className="ts-toggle-label">
-          Comments enabled
-          <span className="ts-toggle-sub">
-            Off hides the comment form/list on posts and rejects new submissions server-side.
-          </span>
-        </span>
-      </div>
-
-      <div className="ts-save-bar">
-        <span className="ts-save-bar-txt">
-          {saved ? "Site settings saved." : "Unsaved changes."}
-        </span>
-        {saveError && <span className="ts-toggle-sub" style={{ color: "var(--warn)" }}>{saveError}</span>}
-        <button type="button" className="ts-btn-lg ts-primary" onClick={() => void save()}>
-          Save site settings
-        </button>
-      </div>
-
-      <div className="ts-sec-h">admin password</div>
-      <div className="settings-inline-form">
-        <div className="settings-field">
-          <label htmlFor="pw-current">Current password</label>
-          <input
-            id="pw-current"
-            type="password"
-            className="mf-input"
-            value={currentPw}
-            onChange={(e) => setCurrentPw(e.target.value)}
-            autoComplete="current-password"
-          />
-        </div>
-        <div className="settings-field">
-          <label htmlFor="pw-new">New password</label>
-          <input
-            id="pw-new"
-            type="password"
-            className="mf-input"
-            value={newPw}
-            onChange={(e) => setNewPw(e.target.value)}
-            autoComplete="new-password"
-            minLength={8}
-          />
-        </div>
-        <div className="settings-field">
-          <label htmlFor="pw-confirm">Confirm new password</label>
-          <input
-            id="pw-confirm"
-            type="password"
-            className="mf-input"
-            value={pwConfirm}
-            onChange={(e) => setPwConfirm(e.target.value)}
-            autoComplete="new-password"
-            minLength={8}
-          />
-        </div>
-        {pwError && <div className="ts-toggle-sub" style={{ color: "var(--warn)", marginBottom: "10px" }}>{pwError}</div>}
-        {pwSaved && <div className="ts-toggle-sub" style={{ color: "var(--acc)", marginBottom: "10px" }}>Password changed.</div>}
-        <button
-          type="button"
-          className="ts-btn-lg ts-primary"
-          disabled={pwBusy || !currentPw || !newPw || !pwConfirm}
-          onClick={() => void submitPasswordChange()}
-        >
-          {pwBusy ? "Changing…" : "Change password"}
-        </button>
-      </div>
-    </AdminSettingsShell>
+      <PassphrasePanel />
+    </SettingsFrame>
   );
 }
 
-function LogoPicker({
+function ImageField({
   label,
   hint,
   url,
-  busy,
-  inputRef,
-  onPick,
-  onClear,
+  onChange,
 }: {
   label: string;
   hint: string;
   url: string | null;
-  busy: boolean;
-  inputRef: RefObject<HTMLInputElement | null>;
-  onPick: (file: File) => void;
-  onClear: () => void;
+  onChange: (url: string | null) => void;
 }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function upload(file: File) {
+    setBusy(true);
+    setError(null);
+    try {
+      onChange(await uploadImage(file));
+    } catch {
+      setError("Upload failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   return (
-    <div className="ts-logo-card">
-      <div className="ts-logo-preview" onClick={() => inputRef.current?.click()}>
-        {url ? (
-          // eslint-disable-next-line @next/next/no-img-element -- owner-uploaded asset, arbitrary origin/size, not an optimizable static import
-          <img src={url} alt={`${label} preview`} />
-        ) : (
-          <span className="ts-logo-empty">{busy ? "Uploading…" : "Click to upload"}</span>
+    <div className="k-fld">
+      <span className="k-fld-l">{label}</span>
+      <div style={{ display: "flex", gap: 10, alignItems: "center" }}>
+        {url && (
+          // eslint-disable-next-line @next/next/no-img-element -- an owner upload of any size and origin
+          <img src={url} alt="" width={40} height={40} style={{ borderRadius: 8, border: "1px solid var(--line2)", objectFit: "cover" }} />
+        )}
+        <button className="k-btn xs" type="button" disabled={busy} onClick={() => input.current?.click()}>
+          {busy ? "Uploading…" : url ? "Replace" : "Upload"}
+        </button>
+        {url && (
+          <button className="k-btn xs ghost" type="button" onClick={() => onChange(null)}>
+            Remove
+          </button>
         )}
       </div>
-      <div className="ts-logo-meta">
-        <span className="ts-font-card-name">{label}</span>
-        <span className="ts-toggle-sub">{hint}</span>
-        <div className="ts-logo-actions">
-          <button type="button" className="ts-btn" onClick={() => inputRef.current?.click()}>
-            {url ? "replace" : "upload"}
-          </button>
-          {url && (
-            <button type="button" className="ts-btn" onClick={onClear}>
-              clear
-            </button>
-          )}
-        </div>
-      </div>
+      <span className={`k-help${error ? " err" : ""}`}>{error ?? hint}</span>
       <input
-        ref={inputRef}
+        ref={input}
         type="file"
         accept="image/*"
-        style={{ display: "none" }}
+        hidden
         onChange={(e) => {
           const file = e.target.files?.[0];
-          if (file) onPick(file);
+          if (file) void upload(file);
           e.target.value = "";
         }}
       />
     </div>
+  );
+}
+
+function PassphrasePanel() {
+  const [current, setCurrent] = useState("");
+  const [next, setNext] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function submit() {
+    setMessage(null);
+    if (next.length < 8) return setMessage({ ok: false, text: "Use at least 8 characters." });
+    if (next !== confirm) return setMessage({ ok: false, text: "The two new passphrases don't match." });
+    setBusy(true);
+    try {
+      await changePassword(current, next);
+      setCurrent("");
+      setNext("");
+      setConfirm("");
+      setMessage({ ok: true, text: "✓ Passphrase changed." });
+    } catch {
+      setMessage({ ok: false, text: "The current passphrase is wrong." });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <section className="ly-pn st-pn">
+      <h5 className="ly-pnh">
+        <span>Passphrase</span>
+      </h5>
+      <div className="k-g2">
+        <div className="k-fld" style={{ gridColumn: "1 / -1" }}>
+          <label htmlFor="pw-current">Current</label>
+          <input id="pw-current" className="k-inp" type="password" autoComplete="current-password" value={current} onChange={(e) => setCurrent(e.target.value)} />
+        </div>
+        <div className="k-fld">
+          <label htmlFor="pw-new">New</label>
+          <input id="pw-new" className="k-inp" type="password" autoComplete="new-password" value={next} onChange={(e) => setNext(e.target.value)} />
+        </div>
+        <div className="k-fld">
+          <label htmlFor="pw-confirm">New, again</label>
+          <input id="pw-confirm" className="k-inp" type="password" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+        </div>
+      </div>
+      <div style={{ display: "flex", gap: 12, alignItems: "center" }}>
+        <button className="k-btn xs" type="button" disabled={busy || !current || !next || !confirm} onClick={() => void submit()}>
+          {busy ? "Changing…" : "Change passphrase"}
+        </button>
+        {message && <span className={`k-help ${message.ok ? "ok" : "err"}`}>{message.text}</span>}
+      </div>
+    </section>
   );
 }

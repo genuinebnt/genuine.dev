@@ -1,5 +1,5 @@
-//! Provider configuration (chat + embeddings) and the corpus-wide reindex
-//! endpoint used to backfill embeddings for content that predates RAG.
+//! Provider configuration (chat + embeddings) and the corpus reindex the
+//! Embeddings panel starts, watches and pauses.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,58 +19,67 @@ use crate::domain::{
     EmbeddingSettingsView,
 };
 use crate::infra::ai;
-use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::ai::reindex::{ReindexProgress, ReindexScope, Reindexer};
+use crate::infra::embeddings_repo;
+use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
 
-#[derive(Serialize)]
-pub struct ReindexOut {
-    documents: usize,
-    failed: usize,
+/// Which documents a reindex re-embeds; omitted means everything.
+#[derive(Deserialize, Default)]
+pub struct ReindexReq {
+    #[serde(default)]
+    changed_only: bool,
 }
 
-/// Re-chunks and re-embeds every document — needed once, for content that
-/// existed before RAG shipped (afterwards, `admin::save`'s own hook keeps
-/// each document's embeddings current as it's edited). Synchronous, not
-/// fire-and-forget: unlike a single save, the caller here is explicitly
-/// waiting to know it finished and how many documents failed.
+/// The Embeddings panel's state: how much is indexed, and the run in progress.
+#[derive(Serialize)]
+pub struct IndexStatus {
+    pages: i64,
+    passages: i64,
+    reindex: ReindexProgress,
+}
+
+/// Starts re-chunking and re-embedding the corpus in the background: everything
+/// (after switching provider or model) or only pages edited since they were last
+/// embedded. Answers at once with the run's progress; `index_status` follows it.
 pub async fn reindex(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(hub): State<NotificationHub>,
+    State(reindexer): State<Reindexer>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
-) -> Result<Json<ReindexOut>, ApiError> {
-    // Re-embeds the whole corpus at real provider cost — a much tighter
-    // budget than the per-message endpoints below.
-    check_ai_rate_limit(&limiter, &headers, "reindex", 2, Duration::from_secs(3600))?;
+    Json(req): Json<ReindexReq>,
+) -> Result<Json<ReindexProgress>, ApiError> {
+    // Re-embeds the corpus at real provider cost, so a much tighter budget than
+    // the per-message endpoints.
+    check_ai_rate_limit(&limiter, &headers, "reindex", 6, Duration::from_secs(3600))?;
+    let scope = if req.changed_only {
+        ReindexScope::ChangedOnly
+    } else {
+        ReindexScope::Everything
+    };
+    Ok(Json(reindexer.start(pool, hub, scope).await?))
+}
+
+/// Stops a running reindex after the group of pages it's on.
+pub async fn pause_reindex(_user: AuthUser, State(reindexer): State<Reindexer>) -> StatusCode {
+    reindexer.pause();
+    StatusCode::NO_CONTENT
+}
+
+pub async fn index_status(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(reindexer): State<Reindexer>,
+) -> Result<Json<IndexStatus>, ApiError> {
     let settings = ai::embeddings::load_settings(&pool).await;
-    let docs = PgContentRepository::new(pool.clone()).list_all().await?;
-    let failed = ai::pipeline::reembed_all(&pool, &settings, &docs).await;
-
-    // A summary notification, not one per document — the synchronous response
-    // already gives the caller the aggregate count; per-document failures stay
-    // log-only (see the `tracing::warn!` above) so a bad run doesn't spam the
-    // notification panel.
-    let summary_body = format!("{} documents, {failed} failed", docs.len());
-    let notification_repo = PgNotificationRepository::new(pool.clone());
-    if let Err(err) = insert_notification(
-        &notification_repo,
-        &hub,
-        "reindex_complete",
-        "Reindex finished",
-        &summary_body,
-        Some("/admin/settings/ai"),
-        None,
-    )
-    .await
-    {
-        tracing::warn!(error = %err, "failed to record reindex-complete notification");
-    }
-
-    Ok(Json(ReindexOut {
-        documents: docs.len(),
-        failed,
+    let (pages, passages) = embeddings_repo::index_counts(&pool, &settings.model).await?;
+    Ok(Json(IndexStatus {
+        pages,
+        passages,
+        reindex: reindexer.progress(),
     }))
 }
 

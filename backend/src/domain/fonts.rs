@@ -51,11 +51,6 @@ pub struct FontSettings {
     /// this is re-validated here too rather than trusted from the client.
     #[serde(default = "default_true")]
     pub ligatures_enabled: bool,
-    /// When true, `--sans` resolves to whatever `code_font` is too — the
-    /// all-monospace look, as a deliberate persisted choice rather than a
-    /// session-only experiment.
-    #[serde(default)]
-    pub use_code_font_for_ui: bool,
 }
 
 impl Default for FontSettings {
@@ -64,7 +59,6 @@ impl Default for FontSettings {
             ui_font: default_ui_font(),
             code_font: default_code_font(),
             ligatures_enabled: true,
-            use_code_font_for_ui: false,
         }
     }
 }

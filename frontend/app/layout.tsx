@@ -5,17 +5,15 @@ import Header from "../components/header/Header";
 import AppChrome from "../components/AppChrome";
 import Footer from "../components/footer/Footer";
 import SearchPalette from "../components/search/SearchPalette";
-import ThemeRoute from "../components/ThemeRoute";
 import ThemeBootScript from "../components/ThemeBootScript";
 import {
   fetchSiteTheme,
-  fetchCustomThemes,
+  fetchSiteLayout,
   fetchTopicColors,
   fetchFontSettings,
   topicColorMap,
 } from "../lib/siteTheme";
 import { fetchSiteProfile } from "../lib/siteProfile";
-import { customThemesCss } from "../lib/customTheme";
 import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
@@ -82,9 +80,9 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, customThemes, topicColorList, fonts, profile] = await Promise.all([
+  const [siteTheme, layout, topicColorList, fonts, profile] = await Promise.all([
     fetchSiteTheme(),
-    fetchCustomThemes(),
+    fetchSiteLayout(),
     fetchTopicColors(),
     fetchFontSettings(),
     fetchSiteProfile(),
@@ -98,22 +96,16 @@ export default async function RootLayout({
       <head>
         <ThemeBootScript
           siteTheme={siteTheme}
-          customSlugs={customThemes.map((c) => c.slug)}
           topicColors={topicColors}
           fonts={fonts}
+          layout={layout}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         {fontsQuery && (
           <link href={`https://fonts.googleapis.com/css2?${fontsQuery}&display=swap`} rel="stylesheet" />
         )}
-        {/* Custom-theme variables, in the head so a custom theme applies before paint —
-            just like a built-in `[data-theme]` rule, but generated from DB palettes. */}
-        {customThemes.length > 0 && (
-          <style dangerouslySetInnerHTML={{ __html: customThemesCss(customThemes) }} />
-        )}
       </head>
       <body>
-        <ThemeRoute />
         <SiteEnhancements />
         <AppChrome
           header={<Header initials={initialsOf(profile.brand)} />}

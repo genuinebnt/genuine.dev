@@ -133,6 +133,22 @@ pub struct AiRequest {
     pub max_tokens: u32,
 }
 
+/// What one finished provider call used, for the usage log and the monthly cap.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AiUsage {
+    pub input_tokens: u64,
+    pub output_tokens: u64,
+    /// `None` when neither the provider nor the model catalog priced the call.
+    pub cost_usd: Option<f64>,
+}
+
+/// Vectors for a batch of texts, in input order, and what computing them used.
+#[derive(Debug, Clone)]
+pub struct Embedded {
+    pub vectors: Vec<Vec<f32>>,
+    pub usage: AiUsage,
+}
+
 /// Turns text into vectors for similarity search (RAG). Independent of
 /// `AiProvider`: Anthropic has no embeddings API, so chat and embeddings are
 /// already separate knobs — this lets the two be configured, and swapped,
@@ -140,7 +156,7 @@ pub struct AiRequest {
 #[allow(async_fn_in_trait)]
 pub trait EmbeddingProvider: Send + Sync {
     /// Batched — embedding every chunk of a document in one call, not N round trips.
-    async fn embed(&self, texts: Vec<String>) -> Result<Vec<Vec<f32>>, AppError>;
+    async fn embed(&self, texts: Vec<String>) -> Result<Embedded, AppError>;
 }
 
 /// Persistence for content. Swappable (read replica / cache) behind this port.

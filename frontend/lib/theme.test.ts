@@ -1,87 +1,56 @@
 import { describe, expect, it } from "vitest";
-import {
-  matchPageKey,
-  resolveTheme,
-  resolveThemeForPath,
-  themeBootScript,
-  type ThemeInputs,
-  type SiteTheme,
-} from "./theme";
+import { pickableFamilies, resolveTheme, themeBootScript, type SiteTheme } from "./theme";
+import { DEFAULT_SITE_LAYOUT } from "./siteLayout";
 
-const site: SiteTheme = { theme: "nord", accent: "#7c8cff", page_overrides: {} };
+const site: SiteTheme = { theme: "nord", reader_families: ["genuine", "nord", "marginal"], accent_words: true };
 
-function inputs(overrides: Partial<ThemeInputs> = {}): ThemeInputs {
-  return {
-    site,
-    override: undefined,
-    sessionTheme: null,
-    sessionAccent: null,
-    systemPrefersLight: false,
-    ...overrides,
-  };
+function inputs(overrides: Partial<Parameters<typeof resolveTheme>[0]> = {}) {
+  return { site, sessionTheme: null, sessionAccent: null, systemPrefersLight: false, ...overrides };
 }
 
 describe("resolveTheme precedence", () => {
-  it("falls back to the site default with nothing else set", () => {
-    expect(resolveTheme(inputs())).toEqual({ theme: "nord", accent: "#7c8cff", perTopic: false });
+  it("uses the owner's family in the reader's system mode", () => {
+    expect(resolveTheme(inputs()).theme).toBe("nord");
+    expect(resolveTheme(inputs({ systemPrefersLight: true })).theme).toBe("nord-light");
   });
 
-  it("resolves an `auto` site default against the system preference", () => {
-    const auto: SiteTheme = { ...site, theme: "auto" };
-    expect(resolveTheme(inputs({ site: auto, systemPrefersLight: true })).theme).toBe("genuine-light");
-    expect(resolveTheme(inputs({ site: auto, systemPrefersLight: false })).theme).toBe("genuine");
-  });
-
-  it("applies a page override over the site default", () => {
-    const override = { theme: "gruvbox" as const, accent: "#00d4a4" };
-    expect(resolveTheme(inputs({ override }))).toEqual({
-      theme: "gruvbox",
-      accent: "#00d4a4",
-      perTopic: false,
-    });
-  });
-
-  it("lets a session theme win over a page override", () => {
-    // The bug this fixes: the navbar picker did nothing on pages that had an override.
-    const override = { theme: "gruvbox" as const, accent: "#00d4a4" };
-    expect(resolveTheme(inputs({ override, sessionTheme: "rose" })).theme).toBe("rose");
-  });
-
-  it("lets a session accent win over a page override accent", () => {
-    const override = { accent: "#00d4a4" };
-    const out = resolveTheme(inputs({ override, sessionAccent: "#ff0055" }));
-    expect(out.accent).toBe("#ff0055");
-    expect(out.perTopic).toBe(false);
-  });
-
-  it("honours a per-topic page override only when no session accent shadows it", () => {
-    const perTopic = { accent: "per-topic" };
-    expect(resolveTheme(inputs({ override: perTopic }))).toEqual({
-      theme: "nord",
-      accent: null,
-      perTopic: true,
-    });
-    // A session accent turns per-topic tinting off.
-    expect(resolveTheme(inputs({ override: perTopic, sessionAccent: "#ff0055" })).perTopic).toBe(false);
+  it("lets the reader's session theme win over the owner's family", () => {
+    expect(resolveTheme(inputs({ sessionTheme: "rose" })).theme).toBe("rose");
   });
 
   it("ignores a session theme that isn't a known palette", () => {
     expect(resolveTheme(inputs({ sessionTheme: "bogus" })).theme).toBe("nord");
   });
+
+  it("keeps the theme's own accent unless the reader picked one", () => {
+    expect(resolveTheme(inputs()).accent).toBeNull();
+    expect(resolveTheme(inputs({ sessionAccent: "teal" })).accent).toBe("teal");
+  });
+});
+
+describe("pickableFamilies", () => {
+  it("offers only the owner's picks, in catalogue order", () => {
+    expect(pickableFamilies(site).map((f) => f.key)).toEqual(["genuine", "nord", "marginal"]);
+  });
+
+  it("falls back to every family rather than an empty picker", () => {
+    expect(pickableFamilies({ ...site, reader_families: [] }).length).toBeGreaterThan(1);
+  });
 });
 
 /**
  * Runs the generated boot script in a sandbox with stubbed DOM globals and reports
- * what it applied, so it can be compared against `resolveTheme` — the two MUST agree
- * or a visitor sees the theme flash on hydration (see themeBootScript's doc comment).
+ * what it applied, so it can be compared against `resolveTheme`: the two MUST agree
+ * or a visitor sees the theme flash on hydration.
  */
 function runBootScript(
-  site: SiteTheme,
-  path: string,
+  theme: SiteTheme,
   session: { theme?: string; accent?: string } = {},
-): { theme: string | null; accent: string | null } {
+  systemLight = false,
+) {
   const attrs: Record<string, string> = {};
   const style: Record<string, string> = {};
+  const dataset: Record<string, string> = {};
   const documentElement = {
     setAttribute(k: string, v: string) {
       attrs[k] = v;
@@ -89,7 +58,7 @@ function runBootScript(
     removeAttribute(k: string) {
       delete attrs[k];
     },
-    dataset: {} as Record<string, string>,
+    dataset,
     classList: { add() {}, remove() {} },
     style: {
       setProperty(k: string, v: string) {
@@ -110,126 +79,44 @@ function runBootScript(
     "sessionStorage",
     "localStorage",
     "matchMedia",
-    "location",
-    themeBootScript(site),
+    themeBootScript(theme, {}, undefined, { ...DEFAULT_SITE_LAYOUT, index_pages: 1280 }),
   );
   run(
     { documentElement },
     {},
     { getItem: (k: string) => sessionValues.get(k) ?? null },
     { getItem: () => null },
-    () => ({ matches: false }),
-    { pathname: path },
+    () => ({ matches: systemLight }),
   );
-
-  return { theme: attrs["data-theme"] ?? null, accent: style["--acc"] ?? null };
+  return { attrs, style, dataset };
 }
 
-describe("matchPageKey", () => {
-  it("maps known top-level pages to their override key", () => {
-    expect(matchPageKey("/")).toBe("home");
-    expect(matchPageKey("/writing")).toBe("writing");
-    expect(matchPageKey("/writing/some-post")).toBe("posts");
-    expect(matchPageKey("/projects")).toBe("projects");
-    expect(matchPageKey("/about")).toBe("about");
-    expect(matchPageKey("/now")).toBe("about");
-    expect(matchPageKey("/uses")).toBe("about");
-  });
-
-  it("returns null for paths with no page override, including admin", () => {
-    // Regression check: admin pages used to have a dedicated early-return here
-    // (removed this session) that skipped theming entirely, which is why the
-    // admin theme toggle/hard-reload didn't work. `matchPageKey` needs no
-    // admin-specific branch — it's simply not one of the known page keys,
-    // exactly like any other unmatched route.
-    expect(matchPageKey("/admin")).toBeNull();
-    expect(matchPageKey("/admin/settings/ai")).toBeNull();
-    expect(matchPageKey("/wiki")).toBeNull();
-    expect(matchPageKey("/series")).toBeNull();
-  });
-});
-
-describe("resolveThemeForPath (no window — SSR/node fallback)", () => {
-  it("falls back to the site default with no page override", () => {
-    expect(resolveThemeForPath("/admin")).toEqual({
-      theme: "genuine",
-      accent: "",
-      perTopic: false,
-    });
-  });
-
-  it("applies the projects page's static accent default", () => {
-    expect(resolveThemeForPath("/projects")).toEqual({
-      theme: "genuine",
-      accent: "#7c8cff",
-      perTopic: false,
-    });
-  });
-
-  it("applies the posts page's per-topic default", () => {
-    expect(resolveThemeForPath("/writing/some-post")).toEqual({
-      theme: "genuine",
-      accent: null,
-      perTopic: true,
-    });
-  });
-
-  it("resolves an admin path exactly like any other unmatched route", () => {
-    expect(resolveThemeForPath("/admin/settings/ai")).toEqual(resolveThemeForPath("/wiki"));
-  });
-});
-
 describe("themeBootScript / resolveTheme parity", () => {
-  const site: SiteTheme = { theme: "nord", mode: "auto", accent: "#7c8cff", page_overrides: {} };
-
-  it("matches resolveTheme for the site default", () => {
-    const expected = resolveTheme(inputs({ site }));
-    const applied = runBootScript(site, "/");
-    expect(applied.theme).toBe(expected.theme);
-    expect(applied.accent).toBe(expected.accent);
+  it("matches resolveTheme for the owner's default, dark and light", () => {
+    for (const light of [false, true]) {
+      const applied = runBootScript(site, {}, light);
+      expect(applied.attrs["data-theme"]).toBe(resolveTheme(inputs({ systemPrefersLight: light })).theme);
+      expect(applied.attrs["data-accent"]).toBeUndefined();
+    }
   });
 
-  it("matches resolveTheme for a page override", () => {
-    const overridden: SiteTheme = {
-      ...site,
-      page_overrides: { home: { theme: "gruvbox", accent: "#00d4a4" } },
-    };
-    const expected = resolveTheme(
-      inputs({ site: overridden, override: overridden.page_overrides.home }),
-    );
-    const applied = runBootScript(overridden, "/");
-    expect(applied.theme).toBe(expected.theme);
-    expect(applied.accent).toBe(expected.accent);
+  it("matches resolveTheme when the reader picked a theme and accent", () => {
+    const applied = runBootScript(site, { theme: "rose", accent: "teal" });
+    const expected = resolveTheme(inputs({ sessionTheme: "rose", sessionAccent: "teal" }));
+    expect(applied.attrs["data-theme"]).toBe(expected.theme);
+    expect(applied.attrs["data-accent"]).toBe(expected.accent);
   });
 
-  it("matches resolveTheme when a session override shadows a page override", () => {
-    const overridden: SiteTheme = {
-      ...site,
-      page_overrides: { home: { theme: "gruvbox", accent: "#00d4a4" } },
-    };
-    const expected = resolveTheme(
-      inputs({
-        site: overridden,
-        override: overridden.page_overrides.home,
-        sessionTheme: "rose",
-        sessionAccent: "#ff0055",
-      }),
-    );
-    const applied = runBootScript(overridden, "/", { theme: "rose", accent: "#ff0055" });
-    expect(applied.theme).toBe(expected.theme);
-    expect(applied.accent).toBe(expected.accent);
+  it("stills the accent words only when the owner switched them off", () => {
+    expect(runBootScript(site).dataset.accentWords).toBeUndefined();
+    expect(runBootScript({ ...site, accent_words: false }).dataset.accentWords).toBe("off");
   });
 
-  it("matches resolveTheme for a per-topic page override (no --acc set)", () => {
-    const perTopic: SiteTheme = {
-      ...site,
-      page_overrides: { posts: { accent: "per-topic" } },
-    };
-    const expected = resolveTheme(inputs({ site: perTopic, override: perTopic.page_overrides.posts }));
-    const applied = runBootScript(perTopic, "/writing/some-post");
-    expect(applied.theme).toBe(expected.theme);
-    expect(applied.accent).toBe(expected.accent);
-    expect(expected.perTopic).toBe(true);
-    expect(applied.accent).toBeNull();
+  it("sets the owner's page widths before first paint", () => {
+    const { style, dataset } = runBootScript(site);
+    expect(style["--read-w"]).toBe("720px");
+    expect(style["--page-w-index"]).toBe("1280px");
+    expect(style["--rail-lw"]).toBe("360px");
+    expect(dataset.postRails).toBe("both");
   });
 });

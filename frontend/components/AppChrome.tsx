@@ -1,8 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { usePageLayout } from "../lib/usePageLayout";
-import { widthForPath } from "../lib/pageLayout";
 
 const SIGN_IN_PATH = "/admin/login";
 
@@ -29,18 +27,15 @@ export default function AppChrome({
 /**
  * Chooses page chrome by route.
  *
- * Panel pages (`panel-fullbleed`) fill the viewport height below the nav. Their
- * *width* is the owner's call, per surface, from Admin → Settings → Layout —
- * reading pages default to a centred measure, canvases to full bleed. See
- * `lib/pageLayout.ts` for the defaults and the reasoning.
- *
- * The admin editor is the one surface with no width setting: its file tree,
- * document and inspector are a single three-column instrument.
+ * Panel pages (`panel-fullbleed`) fill the viewport height below the nav. How wide
+ * pages run is the owner's "Index pages" width (Settings → Appearance → Layout),
+ * which the boot script sets as `--page-w-index`; the graph and the editor are
+ * canvases and always fill the window.
  *
  * Home, portfolio case studies, series detail, and 404 use padded shell + footer.
  * `/series` (the index) is a panel page, same as `/projects` — both use the same
  * `.projects-shell` layout, which the footer doesn't fit under.
- * Admin content list (`/admin`) uses padded shell without footer; settings keep panel shell.
+ * Admin lists and settings use the padded shell without the footer.
  */
 function PageChrome({
   children,
@@ -50,13 +45,10 @@ function PageChrome({
   footer: React.ReactNode;
 }) {
   const path = usePathname();
-  const width = widthForPath(usePageLayout(), path);
 
   const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
 
-  const isAdminList = path === "/admin" || path === "/admin/comments";
-
-  const isAdminSettings = path.startsWith("/admin/settings");
+  const isAdminPage = path === "/admin" || path === "/admin/comments" || path.startsWith("/admin/settings");
 
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
@@ -83,13 +75,13 @@ function PageChrome({
     return <main id="main" className="editor-fullbleed">{children}</main>;
   }
 
-  if (isPanelPage || isAdminSettings) {
+  if (isPanelPage) {
     return (
       // `disc-shell` marks the one panel route whose columns stack on small
       // screens — see `_explore.scss`, where it drops the fixed viewport
       // height so the stacked content can scroll instead of being clipped.
       <main
-        className={`panel-fullbleed page-w-${width}${path === "/discover" ? " disc-shell" : ""}`}
+        className={`panel-fullbleed${path === "/discover" ? " disc-shell" : ""}`}
       >
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}
@@ -98,9 +90,9 @@ function PageChrome({
     );
   }
 
-  if (isAdminList) {
+  if (isAdminPage) {
     return (
-      <main id="main" className={`shell page page-w-${width}`}>
+      <main id="main" className="shell page">
         <div key={path} className="route-fade">{children}</div>
       </main>
     );
@@ -108,7 +100,7 @@ function PageChrome({
 
   return (
     <>
-      <main id="main" className={`shell page page-w-${width}`}>
+      <main id="main" className="shell page">
         <div key={path} className="route-fade">{children}</div>
       </main>
       {footer}

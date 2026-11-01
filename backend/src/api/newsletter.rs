@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
+use crate::api::auth::AuthUser;
 use crate::app::ports::SubscriberRepository;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::subscribers::PgSubscriberRepository;
@@ -87,4 +88,10 @@ pub async fn unsubscribe(State(pool): State<PgPool>, Path(token): Path<String>) 
     } else {
         "Invalid link."
     })
+}
+
+/// Confirmed subscribers, for the Settings rail and the Newsletter section.
+pub async fn stats(_user: AuthUser, State(pool): State<PgPool>) -> Result<Json<Value>, ApiError> {
+    let confirmed = PgSubscriberRepository::new(pool).count_confirmed().await?;
+    Ok(Json(json!({ "confirmed": confirmed })))
 }

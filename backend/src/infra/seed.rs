@@ -4019,8 +4019,8 @@ Every save re-embeds the document unconditionally into `document_embeddings`, ch
 
 Sixteen tables across five areas: content (documents, tags, revisions, comments,
 reactions, embeddings), site-wide config, auth, growth (subscribers, notifications,
-media), and analytics/AI. `site_settings` alone carries five keys — `site_theme`,
-`site_fonts`, `site_profile`, `custom_themes`, `topic_colors`.
+media), and analytics/AI. `site_settings` carries the site-wide keys — `site_theme`, `site_layout`,
+`site_fonts`, `site_profile`, `topic_colors`, the AI settings and more.
 
 :::diagram
 <svg width="100%" viewBox="0 0 984 560" style="display:block;min-width:760px;">

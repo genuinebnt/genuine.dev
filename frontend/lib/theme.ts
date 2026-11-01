@@ -1,5 +1,6 @@
 import { saveSiteTheme } from "./siteTheme";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
+import { DEFAULT_SITE_LAYOUT, layoutProperties, type SiteLayout } from "./siteLayout";
 
 export const THEME_PRESETS = [
   "genuine", "genuine-light",
@@ -19,58 +20,13 @@ export function isLightTheme(): boolean {
   return getComputedStyle(document.documentElement).colorScheme === "light";
 }
 
-export type PageOverrideKey = "home" | "writing" | "projects" | "about" | "posts";
-
-export interface PageOverride {
-  theme?: ThemeValue | null;
-  accent?: string | null;
-}
-
-export const PAGE_OVERRIDE_DEFS: Array<{
-  key: PageOverrideKey;
-  page: string;
-  url: string;
-  defaultOverride?: PageOverride;
-}> = [
-  { key: "home", page: "Home", url: "genuine.dev/" },
-  { key: "writing", page: "Articles", url: "genuine.dev/writing" },
-  {
-    key: "projects",
-    page: "Projects",
-    url: "genuine.dev/projects",
-    defaultOverride: { accent: "#7c8cff" },
-  },
-  { key: "about", page: "About", url: "genuine.dev/about" },
-  {
-    key: "posts",
-    page: "Post pages",
-    url: "genuine.dev/writing/*",
-    defaultOverride: { accent: "per-topic" },
-  },
-];
-
-/**
- * The site default, stored in Postgres and served to every visitor. It used to live
- * in the admin's own localStorage, which meant the "site default" only ever applied
- * to the browser that set it.
- *
- * A page key present in `page_overrides` wins — including an empty `{}`, which means
- * "no override for this page", so the owner can switch off a built-in default.
- */
-/**
- * A `data-theme` value: a built-in {@link ThemeKey}, an owner-defined custom slug, or the
- * `auto` sentinel. It's a plain string because custom slugs aren't known at compile time;
- * the backend validates it against the built-ins plus the stored custom themes.
- */
-export type ThemeValue = ThemeKey | "auto" | (string & {});
-
 /** Light/dark selection, independent of which theme family is chosen. */
 export type ThemeMode = "auto" | "dark" | "light";
 
 /**
  * A theme family with a dark and/or light variant (VS Code style: pick the family, a
  * mode switch chooses the variant). A family key is stored as the site theme; the
- * resolved variant is what becomes `data-theme`. Some families ship only one variant.
+ * resolved variant is what becomes `data-theme`.
  */
 export interface ThemeFamily {
   key: string;
@@ -86,61 +42,46 @@ export const THEME_FAMILIES: ThemeFamily[] = [
   { key: "gruvbox", name: "Gruvbox", dark: "gruvbox", light: "gruvbox-light" },
   { key: "rose", name: "Rosé Pine", dark: "rose", light: "rose-light" },
   { key: "catppuccin", name: "Catppuccin", dark: "catppuccin", light: "catppuccin-light" },
-  { key: "one", name: "One", dark: "one", light: "one-light" },
+  { key: "one", name: "One Dark", dark: "one", light: "one-light" },
   { key: "ayu", name: "Ayu", dark: "ayu", light: "ayu-light" },
-  { key: "marginal", name: "Marginal", dark: "marginal", light: "marginal-light" },
+  { key: "marginal", name: "Paper", dark: "marginal", light: "marginal-light" },
 ];
 
-/** The family that owns a variant key (or a custom slug), for reverse lookup. */
+/** The family that owns a variant key, for reverse lookup. */
 export function familyOfVariant(variant: string): string {
   const fam = THEME_FAMILIES.find((f) => f.dark === variant || f.light === variant);
   return fam?.key ?? variant;
 }
 
-/**
- * Resolve a family key + mode to the `data-theme` variant. A custom slug is its own
- * single palette, so it's returned unchanged. `auto` follows the system preference.
- */
-export function resolveFamily(
-  familyKey: string,
-  mode: ThemeMode,
-  systemPrefersLight: boolean,
-  customSlugs: string[] = [],
-): string {
-  if (customSlugs.includes(familyKey)) return familyKey;
+/** Resolve a family key to the `data-theme` variant for a light or dark preference. */
+export function resolveFamily(familyKey: string, light: boolean): ThemeKey {
   const family = THEME_FAMILIES.find((f) => f.key === familyKey) ?? THEME_FAMILIES[0];
-  const wantLight = mode === "light" || (mode === "auto" && systemPrefersLight);
-  return (wantLight ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "dark";
+  return (light ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "dark";
 }
 
+/**
+ * The owner's appearance settings (Settings → Appearance), stored in Postgres and
+ * served to every visitor. Mirrors `backend/src/domain/theme.rs`.
+ */
 export interface SiteTheme {
-  /** A theme *family* key (or a custom slug). The variant is chosen by `mode`. */
-  theme: ThemeValue;
-  /** Light/dark selection. Defaults to `auto`. */
-  mode?: ThemeMode;
-  accent: string;
-  /** Overrides for the *current* family (`theme` above) — mirrors `family_overrides[theme]`. */
-  page_overrides: Partial<Record<PageOverrideKey, PageOverride>>;
-  /** Snapshot of `page_overrides` for every family the owner has customised, so switching
-   *  families back and forth restores each family's own overrides instead of losing them. */
-  family_overrides?: Partial<Record<string, Partial<Record<PageOverrideKey, PageOverride>>>>;
+  /** The family a first-time visitor sees; light or dark follows their system. */
+  theme: string;
+  /** The families the header's picker offers. */
+  reader_families: string[];
+  /** Whether the multicolour accent words animate. */
+  accent_words: boolean;
 }
 
 export const SITE_THEME_FALLBACK: SiteTheme = {
   theme: "genuine",
-  mode: "auto",
-  // Empty = the theme's own accent, so each family and mode keeps its tuned colour.
-  accent: "",
-  page_overrides: {},
-  family_overrides: {},
+  reader_families: THEME_FAMILIES.map((f) => f.key),
+  accent_words: true,
 };
 
-/** Resolve `auto` against the visitor's system preference; any other value is passed through. */
-export function resolveAuto(theme: ThemeValue): string {
-  if (theme !== "auto") return theme;
-  const light =
-    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
-  return light ? "light" : "dark";
+/** The families the header's theme picker offers, in catalogue order. */
+export function pickableFamilies(site: SiteTheme = siteTheme()): ThemeFamily[] {
+  const picks = THEME_FAMILIES.filter((f) => site.reader_families.includes(f.key));
+  return picks.length > 0 ? picks : THEME_FAMILIES;
 }
 
 export const STORAGE = {
@@ -167,12 +108,11 @@ export function resolveTimeOfDay(hour: number = new Date().getHours()): "light" 
 /** Resolve `wanted` (light/dark) against the *current* theme family, so a mode
  *  switch preserves the active family (Nord, Gruvbox, ...) instead of reverting
  *  to the default family's plain "light"/"dark". */
-export function resolveVariantForMode(wanted: "light" | "dark"): string {
-  const pathname = typeof window !== "undefined" ? window.location.pathname : "/";
-  const currentVariant = resolveThemeForPath(pathname).theme;
+export function resolveVariantForMode(wanted: "light" | "dark"): ThemeKey {
+  const currentVariant = currentTheme().theme;
   const family =
     THEME_FAMILIES.find((f) => f.key === familyOfVariant(currentVariant)) ?? THEME_FAMILIES[0];
-  return (wanted === "light" ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? wanted;
+  return resolveFamily(family.key, wanted === "light");
 }
 
 /** Turn on "follow time of day" for this session and apply it immediately. */
@@ -192,141 +132,49 @@ function siteTheme(): SiteTheme {
   return window.__siteTheme ?? SITE_THEME_FALLBACK;
 }
 
-const THEME_LABELS: Record<ThemeKey, string> = {
-  genuine: "genuine.dev",
-  "genuine-light": "genuine.dev Light",
-  marginal: "Marginal",
-  "marginal-light": "Marginal Light",
-  dark: "Dark",
-  light: "Light",
-  nord: "Nord",
-  gruvbox: "Gruvbox",
-  rose: "Rosé Pine",
-  "nord-light": "Nord Light",
-  "gruvbox-light": "Gruvbox Light",
-  "rose-light": "Rosé Pine Dawn",
-  catppuccin: "Catppuccin Mocha",
-  "catppuccin-light": "Catppuccin Latte",
-  one: "One Dark",
-  "one-light": "One Light",
-  ayu: "Ayu Dark",
-  "ayu-light": "Ayu Light",
-};
-
-export function themeLabel(key: string): string {
-  return THEME_LABELS[key as ThemeKey] ?? key;
-}
-
 export function isThemeKey(value: string): value is ThemeKey {
   return (THEME_PRESETS as readonly string[]).includes(value);
 }
 
-export function matchPageKey(pathname: string): PageOverrideKey | null {
-  if (pathname === "/") return "home";
-  if (pathname === "/writing") return "writing";
-  if (pathname.startsWith("/writing/")) return "posts";
-  if (pathname === "/projects") return "projects";
-  if (pathname === "/about" || pathname === "/now" || pathname === "/uses") return "about";
-  return null;
-}
-
-/** Merged view for the admin UI — saved values win; unset keys fall back to code defaults. */
-export function readPageOverrides(): Partial<Record<PageOverrideKey, PageOverride>> {
-  const saved = siteTheme().page_overrides;
-  const out: Partial<Record<PageOverrideKey, PageOverride>> = {};
-  for (const def of PAGE_OVERRIDE_DEFS) {
-    if (def.key in saved) {
-      const value = saved[def.key];
-      if (value) out[def.key] = value;
-    } else if (def.defaultOverride) {
-      out[def.key] = def.defaultOverride;
-    }
-  }
-  return out;
-}
-
-export function effectiveOverride(key: PageOverrideKey): PageOverride | undefined {
-  const saved = siteTheme().page_overrides;
-  // An explicit entry wins even when empty — that's how the owner switches off a
-  // built-in default rather than merely leaving it unset.
-  if (key in saved) return saved[key];
-  return PAGE_OVERRIDE_DEFS.find((d) => d.key === key)?.defaultOverride;
-}
-
-export function resolveThemeForPath(pathname: string): {
-  theme: ThemeValue;
-  accent: string | null;
-  perTopic: boolean;
-} {
-  const site = siteTheme();
-  const pageKey = matchPageKey(pathname);
-  return resolveTheme({
-    site,
-    override: pageKey ? effectiveOverride(pageKey) : undefined,
-    sessionTheme:
-      typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionTheme) : null,
-    sessionAccent:
-      typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionAccent) : null,
-    systemPrefersLight:
-      typeof window !== "undefined" &&
-      window.matchMedia("(prefers-color-scheme: light)").matches,
-    customSlugs: typeof window !== "undefined" ? (window.__customThemeSlugs ?? []) : [],
-  });
-}
-
-export interface ThemeInputs {
-  site: SiteTheme;
-  override: PageOverride | undefined;
-  sessionTheme: string | null;
-  sessionAccent: string | null;
-  systemPrefersLight: boolean;
-  customSlugs?: string[];
+function systemPrefersLight(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
 }
 
 /**
- * The theming precedence, as a pure function so it can be tested and reviewed in one
- * place: a visitor's explicit navbar choice for this session wins over the owner's
- * per-page override, which wins over the site default. The stored theme is a *family*
- * key, resolved to its dark/light variant by the site `mode` (auto → system). The inline
- * boot script (`__applyRouteTheme`) MUST mirror this, or the theme flashes on hydration.
+ * The theming precedence, as a pure function so it can be tested in one place: a
+ * reader's header pick for this session wins over the owner's default family, which
+ * resolves to its light or dark variant by the reader's system. The inline boot script
+ * (`__applyRouteTheme`) MUST mirror this, or the theme flashes on hydration.
  */
-export function resolveTheme(input: ThemeInputs): {
-  theme: ThemeValue;
-  accent: string | null;
-  perTopic: boolean;
-} {
-  const mode: ThemeMode = input.site.mode ?? "auto";
-  const family = input.override?.theme ?? input.site.theme;
-  const resolved = resolveFamily(family, mode, input.systemPrefersLight, input.customSlugs);
-
-  // A session theme is a direct variant/custom pick from the navbar, so it wins outright.
-  const theme: ThemeValue =
-    input.sessionTheme && (isThemeKey(input.sessionTheme) || (input.customSlugs ?? []).includes(input.sessionTheme))
+export function resolveTheme(input: {
+  site: SiteTheme;
+  sessionTheme: string | null;
+  sessionAccent: string | null;
+  systemPrefersLight: boolean;
+}): { theme: ThemeKey; accent: string | null } {
+  const theme =
+    input.sessionTheme && isThemeKey(input.sessionTheme)
       ? input.sessionTheme
-      : resolved;
+      : resolveFamily(input.site.theme, input.systemPrefersLight);
+  return { theme, accent: input.sessionAccent || null };
+}
 
-  // A session accent is a header pick (a preset name), so it never means per-topic;
-  // only an unshadowed page-override accent of "per-topic" does.
-  if (input.sessionAccent) {
-    return { theme, accent: input.sessionAccent, perTopic: false };
-  }
-  if (input.override?.accent === "per-topic") {
-    return { theme, accent: null, perTopic: true };
-  }
-  return { theme, accent: input.override?.accent ?? input.site.accent, perTopic: false };
+/** The theme and accent this page renders with right now. */
+export function currentTheme(): { theme: ThemeKey; accent: string | null } {
+  return resolveTheme({
+    site: siteTheme(),
+    sessionTheme: typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionTheme) : null,
+    sessionAccent: typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionAccent) : null,
+    systemPrefersLight: systemPrefersLight(),
+  });
 }
 
 declare global {
   interface Window {
-    __a?: (hex: string, alpha: number) => string;
     __setTheme?: (theme: string) => void;
-    __setAccent?: (hex: string) => void;
-    __resetAccent?: () => void;
-    __applyRouteTheme?: (pathname?: string) => void;
-    /** Site default, published by the boot script from server-rendered data. */
+    __applyRouteTheme?: () => void;
+    /** The owner's appearance settings, published by the boot script from server-rendered data. */
     __siteTheme?: SiteTheme;
-    /** Custom-theme slugs, published by the boot script so the resolver knows them. */
-    __customThemeSlugs?: string[];
     /** Owner topic-accent overrides/additions, keyed by topic. */
     __topicColors?: Record<string, string>;
   }
@@ -340,72 +188,52 @@ export function isAccentPreset(value: string | null | undefined): value is Accen
   return (ACCENT_PRESETS as readonly string[]).includes(value ?? "");
 }
 
-/** Applies a resolved accent: a preset by attribute (per-mode CSS), a hex inline, or neither. */
+/** Applies the reader's accent pick by attribute (per-mode CSS), or the theme's own. */
 function applyAccent(accent: string | null) {
   const root = document.documentElement;
-  if (isAccentPreset(accent)) {
-    window.__resetAccent?.();
-    root.setAttribute("data-accent", accent);
-    return;
-  }
-  root.removeAttribute("data-accent");
-  if (accent) window.__setAccent?.(accent);
-  else window.__resetAccent?.();
+  if (isAccentPreset(accent)) root.setAttribute("data-accent", accent);
+  else root.removeAttribute("data-accent");
 }
 
-export function applyThemeForPath(pathname: string) {
+/** Re-applies the theme and accent; the topic tint is reapplied by the post that owns it. */
+export function applyTheme() {
   if (typeof window === "undefined") return;
-
-  const { theme, accent, perTopic } = resolveThemeForPath(pathname);
+  const { theme, accent } = currentTheme();
   window.__setTheme?.(theme);
-
-  applyAccent(perTopic ? null : accent);
-
-  if (!perTopic || matchPageKey(pathname) !== "posts") {
-    document.documentElement.removeAttribute("data-topic");
-  }
+  applyAccent(accent);
 }
 
+/**
+ * Tints a post page with its topic's colour. A reader's accent pick outranks it, as
+ * it does everywhere else.
+ */
 export function applyPostTopic(topic: string) {
   if (typeof window === "undefined") return;
-  const pageKey = matchPageKey(window.location.pathname);
-  if (pageKey !== "posts") return;
-
-  // A session accent (navbar pick) outranks per-topic tinting, same as everywhere else.
   if (sessionStorage.getItem(STORAGE.sessionAccent)) return;
-
-  const override = effectiveOverride("posts");
-  const perTopic = !override?.accent || override.accent === "per-topic";
-  if (!perTopic) return;
 
   const normalized = topic.toLowerCase();
   const root = document.documentElement;
-  if (normalized) {
-    root.setAttribute("data-topic", normalized);
-    // An owner-set custom color (new topic, or an override of a curated one) isn't in the
-    // static `$topics` CSS map — apply it inline instead, same mechanism as an accent
-    // override. Absent a custom color, the static `[data-topic]` rule (if any) still wins.
-    const custom = window.__topicColors?.[normalized];
-    if (custom) {
-      root.style.setProperty("--acc", custom);
-      root.style.setProperty("--acc-bg", accentAlpha(custom, 0.09));
-      root.style.setProperty("--acc-border", accentAlpha(custom, 0.28));
-    } else {
-      root.style.removeProperty("--acc");
-      root.style.removeProperty("--acc-bg");
-      root.style.removeProperty("--acc-border");
-    }
+  if (!normalized) {
+    clearPostTopic();
+    return;
+  }
+  root.setAttribute("data-topic", normalized);
+  // An owner-set colour (a new topic, or an override of a curated one) isn't in the
+  // static `$topics` CSS map, so it's applied inline instead.
+  const custom = window.__topicColors?.[normalized];
+  if (custom) {
+    root.style.setProperty("--acc", custom);
+    root.style.setProperty("--acc-bg", accentAlpha(custom, 0.09));
+    root.style.setProperty("--acc-border", accentAlpha(custom, 0.28));
   } else {
-    root.removeAttribute("data-topic");
+    for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
   }
 }
 
 export function clearPostTopic() {
   const root = document.documentElement;
   root.removeAttribute("data-topic");
-  root.style.removeProperty("--acc");
-  root.style.removeProperty("--acc-bg");
-  root.style.removeProperty("--acc-border");
+  for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
 }
 
 function accentAlpha(hex: string, alpha: number): string {
@@ -413,111 +241,46 @@ function accentAlpha(hex: string, alpha: number): string {
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
-/** Live preview only — does not touch localStorage (admin theme settings). */
-export function previewTheme(theme: string) {
-  document.documentElement.setAttribute("data-theme", theme);
-}
-
-/** Live preview only — does not touch localStorage (admin theme settings).
- *  An empty `hex` previews the theme's own accent. */
-export function previewAccent(hex: string) {
-  const root = document.documentElement;
-  if (!hex) {
-    for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
-    return;
-  }
-  root.style.setProperty("--acc", hex);
-  root.style.setProperty("--acc-bg", accentAlpha(hex, 0.08));
-  root.style.setProperty("--acc-border", accentAlpha(hex, 0.25));
-}
-
 /**
- * Save the site default to the server, then apply it here. Admin save is authoritative:
- * it clears any per-session navbar override so the new default takes effect immediately.
- * The DOM is only updated once the write succeeds, so a failed save can't leave the page
- * showing a theme nobody stored.
+ * Save the owner's appearance settings, then apply them here. Saving the site default
+ * clears this tab's header picks so the owner sees what a new visitor will. The page
+ * only changes once the write succeeds.
  */
-export async function persistSiteTheme(
-  theme: SiteTheme["theme"],
-  accent: string,
-  pageOverrides: Partial<Record<PageOverrideKey, PageOverride>> = {},
-  mode: ThemeMode = "auto",
-  familyOverrides: SiteTheme["family_overrides"] = {},
-): Promise<void> {
-  const next: SiteTheme = {
-    theme,
-    mode,
-    accent,
-    page_overrides: pageOverrides,
-    family_overrides: { ...familyOverrides, [theme]: pageOverrides },
-  };
+export async function persistSiteTheme(next: SiteTheme): Promise<void> {
   await saveSiteTheme(next);
-
   window.__siteTheme = next;
   sessionStorage.removeItem(STORAGE.sessionTheme);
   sessionStorage.removeItem(STORAGE.sessionAccent);
   sessionStorage.removeItem(STORAGE.sessionThemeAuto);
-  const systemLight =
-    typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
-  window.__setTheme?.(resolveFamily(theme, mode, systemLight, window.__customThemeSlugs ?? []));
-  window.__setAccent?.(accent);
+  applyAccentWords(next.accent_words);
+  applyTheme();
 }
 
-/** Navbar theme picker — override the theme for this session only (sessionStorage).
- * Applied to the DOM but never written to localStorage, so it resets on a new session. */
+/** Animated accent words on or off, as the owner set them. */
+export function applyAccentWords(on: boolean) {
+  if (on) delete document.documentElement.dataset.accentWords;
+  else document.documentElement.dataset.accentWords = "off";
+}
+
+/** Header picker: this reader's theme for the session. */
 export function setSessionTheme(theme: string) {
   sessionStorage.setItem(STORAGE.sessionTheme, theme);
-  if (typeof window !== "undefined") applyThemeForPath(window.location.pathname);
+  applyTheme();
 }
 
-/** Navbar accent picker — session-only override (see `setSessionTheme`). */
+/** Header picker: this reader's accent for the session; empty means the theme's own. */
 export function setSessionAccent(accent: string) {
-  sessionStorage.setItem(STORAGE.sessionAccent, accent);
-  if (typeof window !== "undefined") applyThemeForPath(window.location.pathname);
+  if (accent) sessionStorage.setItem(STORAGE.sessionAccent, accent);
+  else sessionStorage.removeItem(STORAGE.sessionAccent);
+  applyTheme();
 }
 
-/** Drop the session override and fall back to the permanent (admin) default. */
+/** Drop the reader's picks and fall back to the owner's default. */
 export function clearSessionTheme() {
   sessionStorage.removeItem(STORAGE.sessionTheme);
   sessionStorage.removeItem(STORAGE.sessionAccent);
   sessionStorage.removeItem(STORAGE.sessionThemeAuto);
-  if (typeof window !== "undefined") applyThemeForPath(window.location.pathname);
-}
-
-/** True when a per-session navbar override is currently active. */
-export function hasSessionTheme(): boolean {
-  if (typeof window === "undefined") return false;
-  return (
-    sessionStorage.getItem(STORAGE.sessionTheme) !== null ||
-    sessionStorage.getItem(STORAGE.sessionAccent) !== null
-  );
-}
-
-export type ThemeBundle = {
-  version: 1;
-  theme: SiteTheme["theme"];
-  mode?: ThemeMode;
-  accent: string;
-  pageOverrides: Partial<Record<PageOverrideKey, PageOverride>>;
-};
-
-export function exportThemeBundle(): ThemeBundle {
-  const site = siteTheme();
-  return {
-    version: 1,
-    theme: site.theme,
-    mode: site.mode ?? "auto",
-    accent: site.accent,
-    pageOverrides: site.page_overrides,
-  };
-}
-
-export async function importThemeBundle(bundle: ThemeBundle): Promise<void> {
-  const known =
-    THEME_FAMILIES.some((f) => f.key === bundle.theme) ||
-    (window.__customThemeSlugs ?? []).includes(bundle.theme);
-  if (!known) throw new Error("Invalid theme in bundle");
-  await persistSiteTheme(bundle.theme, bundle.accent, bundle.pageOverrides ?? {}, bundle.mode ?? "auto");
+  applyTheme();
 }
 
 /**
@@ -533,101 +296,58 @@ function scriptSafeJson(value: unknown): string {
 }
 
 /**
- * Inline boot script — applies theme/accent/page overrides before first paint.
- *
- * `site` is rendered by the server, so a visitor's very first paint uses the owner's
- * configured theme. Precedence: page override → this tab's navbar override → site
- * default → the visitor's system preference (when the default is `auto`).
+ * Inline boot script: applies the theme, accent, fonts and page widths before first
+ * paint. `site`, `fonts` and `layout` are rendered by the server, so a visitor's very
+ * first paint is already the owner's.
  */
 export function themeBootScript(
   site: SiteTheme,
-  customSlugs: string[] = [],
   topicColors: Record<string, string> = {},
   fonts: FontSettings = DEFAULT_FONT_SETTINGS,
+  layout: SiteLayout = DEFAULT_SITE_LAYOUT,
 ): string {
-  // Resolved before the template literal below so the boot script only ever
-  // writes plain CSS strings — no font-catalog lookup logic needs to exist
-  // client-side at all, unlike the theme resolver above (which genuinely
-  // needs to react to `prefers-color-scheme`/session overrides at runtime).
+  // Resolved here so the boot script only writes plain CSS strings.
   const uiFont = UI_FONTS.find((f) => f.key === fonts.ui_font) ?? UI_FONTS[0];
   const codeFont = CODE_FONTS.find((f) => f.key === fonts.code_font) ?? CODE_FONTS[0];
   const codeStack = fontFamilyStack(codeFont, "ui-monospace, monospace");
-  const sansStack = fonts.use_code_font_for_ui ? codeStack : fontFamilyStack(uiFont, "system-ui, sans-serif");
-  // Turning a feature a font has no rule for on/off is a no-op either way
-  // (verified repeatedly this session) — no need to also gate this on
-  // whichever font happens to be active, `ligatures_enabled` alone is enough.
-  const ligaturesOn = fonts.ligatures_enabled;
-  const defaults = Object.fromEntries(
-    PAGE_OVERRIDE_DEFS.filter((d) => d.defaultOverride).map((d) => [d.key, d.defaultOverride]),
-  );
-  // family key → { d: darkVariant, l: lightVariant } for the inline resolver.
-  const families = Object.fromEntries(
-    THEME_FAMILIES.map((f) => [f.key, { d: f.dark, l: f.light }]),
-  );
+  const sansStack = fontFamilyStack(uiFont, "system-ui, sans-serif");
+  const families = Object.fromEntries(THEME_FAMILIES.map((f) => [f.key, { d: f.dark, l: f.light }]));
+  const widths = layoutProperties(layout);
   return `(function(){
 var __site=${scriptSafeJson(site)};
-var __defs=${scriptSafeJson(defaults)};
 var __fam=${scriptSafeJson(families)};
-var __custom=${scriptSafeJson(customSlugs)};
 var __topics=${scriptSafeJson(topicColors)};
 window.__siteTheme=__site;
-window.__customThemeSlugs=__custom;
 window.__topicColors=__topics;
-function __a(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'}
 function __setTheme(t){document.documentElement.setAttribute('data-theme',t);}
-function __setAccent(h){var d=document.documentElement;d.style.setProperty('--acc',h);d.style.setProperty('--acc-bg',__a(h,0.08));d.style.setProperty('--acc-border',__a(h,0.25));}
-function __resetAccent(){var d=document.documentElement;d.style.removeProperty('--acc');d.style.removeProperty('--acc-bg');d.style.removeProperty('--acc-border');}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
-function __applyAccent(a){var d=document.documentElement;if(a&&__presets.indexOf(a)>=0){__resetAccent();d.setAttribute('data-accent',a);return;}d.removeAttribute('data-accent');if(a)__setAccent(a);else __resetAccent();}
-function __matchPageKey(p){
-  if(p==='/'||p==='')return 'home';
-  if(p==='/writing')return 'writing';
-  if(p.indexOf('/writing/')===0)return 'posts';
-  if(p==='/projects')return 'projects';
-  if(p==='/about'||p==='/now'||p==='/uses')return 'about';
-  return null;
-}
-function __readOverrides(){
-  var out={};
-  for(var k in __defs){if(Object.prototype.hasOwnProperty.call(__defs,k))out[k]=__defs[k];}
-  var saved=__site.page_overrides||{};
-  // A saved key wins even when empty — that's how a built-in default is switched off.
-  for(var k2 in saved){if(Object.prototype.hasOwnProperty.call(saved,k2))out[k2]=saved[k2];}
-  return out;
-}
-function __resolveFamily(fk){
-  if(__custom.indexOf(fk)>=0)return fk;
-  var f=__fam[fk]||__fam.default;
-  var light=__site.mode==='light'||(__site.mode!=='dark'&&matchMedia('(prefers-color-scheme: light)').matches);
-  return (light?(f.l||f.d):(f.d||f.l))||'dark';
-}
-function __applyRouteTheme(path){
-  // Precedence mirrors resolveTheme: session variant > page-override family > site family,
-  // each resolved to a dark/light variant by the mode. Keep the two in lockstep.
+function __applyRouteTheme(){
+  // Mirrors resolveTheme: the reader's session pick, else the owner's family in the
+  // reader's system light or dark. Keep the two in lockstep.
+  var d=document.documentElement;
   var sessionTheme=sessionStorage.getItem('${STORAGE.sessionTheme}');
   var sessionAccent=sessionStorage.getItem('${STORAGE.sessionAccent}');
-  var key=__matchPageKey(path);
-  var ov=key?__readOverrides()[key]:null;
-  var theme=sessionTheme||__resolveFamily((ov&&ov.theme)||__site.theme);
-  document.documentElement.setAttribute('data-theme', theme);
-  document.documentElement.removeAttribute('data-topic');
-  // Mirrors resolveTheme + applyAccent: session > page override (per-topic = none) > site.
-  __applyAccent(sessionAccent||(ov&&ov.accent==='per-topic'?'':(ov&&ov.accent)||__site.accent||''));
+  var f=__fam[__site.theme]||__fam.genuine;
+  var light=matchMedia('(prefers-color-scheme: light)').matches;
+  __setTheme(sessionTheme||(light?(f.l||f.d):(f.d||f.l)));
+  if(sessionAccent&&__presets.indexOf(sessionAccent)>=0)d.setAttribute('data-accent',sessionAccent);else d.removeAttribute('data-accent');
 }
-window.__a=__a;window.__setTheme=__setTheme;window.__setAccent=__setAccent;window.__resetAccent=__resetAccent;window.__applyRouteTheme=__applyRouteTheme;
-try{__applyRouteTheme(location.pathname);}catch(e){}
+window.__setTheme=__setTheme;window.__applyRouteTheme=__applyRouteTheme;
+try{__applyRouteTheme();}catch(e){}
+try{if(!__site.accent_words)document.documentElement.dataset.accentWords='off';}catch(e){}
 // Reading width/focus before first paint, so articles don't flash a wider column.
 try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'default';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';if(__rp.focusMode)__rd.classList.add('focus-mode');}catch(e){}
-// Owner-chosen fonts, before first paint — inline styles win over the SCSS
-// defaults on --sans/--mono/--mono-code (higher specificity than a class-
-// level rule), and over the global ligature rule on html itself, without
-// needing a second stylesheet pass.
+// Owner-chosen fonts and page widths, before first paint. Inline styles on html win
+// over the stylesheet's defaults for the same custom properties.
 try{
   var __fd=document.documentElement.style;
-  __fd.setProperty('--sans','${sansStack.replace(/'/g, "\\'")}');
-  __fd.setProperty('--mono','${codeStack.replace(/'/g, "\\'")}');
-  __fd.setProperty('--mono-code','${codeStack.replace(/'/g, "\\'")}');
-  ${ligaturesOn ? "" : "__fd.setProperty('font-feature-settings','normal');__fd.setProperty('font-variant-ligatures','none');document.documentElement.dataset.ligatures='off';"}
+  __fd.setProperty('--sans',${scriptSafeJson(sansStack)});
+  __fd.setProperty('--mono',${scriptSafeJson(codeStack)});
+  __fd.setProperty('--mono-code',${scriptSafeJson(codeStack)});
+  ${fonts.ligatures_enabled ? "" : "__fd.setProperty('font-feature-settings','normal');__fd.setProperty('font-variant-ligatures','none');document.documentElement.dataset.ligatures='off';"}
+  var __w=${scriptSafeJson(widths)};
+  for(var __k in __w){if(Object.prototype.hasOwnProperty.call(__w,__k))__fd.setProperty(__k,__w[__k]);}
+  document.documentElement.dataset.postRails=${scriptSafeJson(layout.post_rails)};
 }catch(e){}
 })();`;
 }

@@ -105,7 +105,6 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
   width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line2);
   border-radius: var(--radius); padding: 18px;
 }
-.reading-prefs-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 @media print {
   .hdr, .hdr-spacer, .ft2, .reading-dial-wrap, .sp-veil { display: none !important; }
