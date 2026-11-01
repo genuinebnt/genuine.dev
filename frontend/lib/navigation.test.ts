@@ -29,7 +29,7 @@ describe("areaForPath", () => {
   });
 
   it("prefers the most specific admin area", () => {
-    expect(areaForPath("/admin/settings/analytics")).toBe("analytics");
+    expect(areaForPath("/admin/analytics/server")).toBe("analytics");
     expect(areaForPath("/admin/settings/theme")).toBe("settings");
     expect(areaForPath("/admin/edit/x")).toBe("library");
   });

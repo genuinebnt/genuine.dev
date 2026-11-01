@@ -67,6 +67,11 @@ function PageChrome({
   // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
   const isWidthCappedFramePage = path === "/discover";
 
+  // Analytics is the board's own page frame, edge to edge with no footer.
+  if (path.startsWith("/admin/analytics")) {
+    return <main id="main">{children}</main>;
+  }
+
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
     return <main id="main" className="graph-main">{children}</main>;

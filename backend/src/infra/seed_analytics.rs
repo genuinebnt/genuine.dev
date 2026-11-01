@@ -51,6 +51,8 @@ const REFERRERS: &[(&str, Option<&str>, u32)] = &[
     ("reddit", Some("reddit.com"), 5),
     ("referral", Some("lobste.rs"), 4),
 ];
+/// Deepest quarter reached, weighted so about half of readers finish.
+const DEPTHS: &[(i16, u32)] = &[(0, 19), (25, 18), (50, 11), (75, 6), (100, 46)];
 const DEVICES: &[(&str, u32)] = &[("desktop", 71), ("mobile", 24), ("tablet", 5)];
 const COUNTRIES: &[(&str, u32)] = &[
     ("India", 30),
@@ -112,13 +114,14 @@ async fn seed_page_views(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Resu
                 } else {
                     rng.range(8_000, 70_000) as i32
                 },
+                depth: DEPTHS[rng.weighted(DEPTHS.iter().map(|d| d.1))].0,
             });
         }
     }
 
     for chunk in rows.chunks(400) {
         let mut qb = QueryBuilder::new(
-            "insert into page_views (occurred_at, path, referrer_class, referrer_host, device, country, visitor_hash, read_ms) ",
+            "insert into page_views (occurred_at, path, referrer_class, referrer_host, device, country, visitor_hash, read_ms, depth) ",
         );
         qb.push_values(chunk, |mut b, row| {
             b.push_bind(row.occurred_at)
@@ -128,7 +131,8 @@ async fn seed_page_views(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Resu
                 .push_bind(&row.device)
                 .push_bind(&row.country)
                 .push_bind(&row.visitor_hash)
-                .push_bind(row.read_ms);
+                .push_bind(row.read_ms)
+                .push_bind(row.depth);
         });
         qb.build().execute(pool).await?;
     }
@@ -235,6 +239,7 @@ struct PageViewRow {
     country: String,
     visitor_hash: String,
     read_ms: i32,
+    depth: i16,
 }
 
 struct RequestLogRow {

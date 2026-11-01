@@ -67,6 +67,17 @@ until the Writing page is rebuilt.
 
 **Graph:** done, checked against the real backend. Interaction is a reducer (`lib/graphInteraction.ts`), layout is `lib/graphLayout.ts` with a perf budget, and the empty cell is built. Not ported: anneal's PNG export (no control on the board). `/graph?node=<slug>` works but nothing links to it yet.
 
+## Analytics and Notifications (2026-11-01)
+
+Built 1:1 from the `Analytics` and `Notifications` boards and checked in dark, light and 390 px; the
+deviations are in IMPLEMENTATION.md. Migration **0021** adds `page_views.view_id` and `depth`.
+
+**Not verified** (check when someone has the means):
+- **Ask your analytics** end to end: no AI key was configured locally, so no answer was produced.
+
+**Owner decisions taken:** the Docker socket stays unmounted, so the Server view shows the API's own process
+instead of a container list. Newsletter open rates would need open tracking, which the site doesn't do.
+
 ## Standing rules from the owner
 
 - Delete superseded code in the same change, in the frontend and the backend alike. No shims and no
@@ -99,7 +110,7 @@ until the Writing page is rebuilt.
   - Owner action: in prod, pick the genuine family in Admin → Settings → Theme, because the stored
     setting overrides the default.
 - **Added to the plan (IMPLEMENTATION.md):**
-  - Analytics widgets are movable but not resizable.
+  - Analytics widgets are movable but not resizable. (⛔ 2026-11-01: fixed, per the board; ADR-054.)
   - The split editor becomes WYSIWYG.
   - Replace, don't accumulate; no workarounds; a clean-code gate on every PR.
   - Harper false positives in directive blocks: cause found, fix designed (§4 item 7).
@@ -146,10 +157,10 @@ Still to do, in order:
 - **Order changed by the owner (2026-11-01): build the biggest pages whose data already exists
   first; the deep data changes wait until a page needs them.**
   - Done: **Graph** ✅, **Login** ✅ (passphrase-only sign-in, server-side lock policy, `/api/status`;
-    ADR-044), **Search (⌘K)** ✅ (four tiers fused; ADR-045).
+    ADR-044), **Search (⌘K)** ✅ (four tiers fused; ADR-045), **Analytics** ✅ (Readers and Server;
+    read depth, migration 0021; ADR-054) and **Notifications** ✅ (the bell's panel).
   - Done: **Library** ✅ and **Calendar** ✅ (lifecycle state machine, ADR-051).
-  - Next: **Errors / States / Empty**, **Analytics** (only the latency widget
-    needs §5.5), then **Discover**.
+  - Next: **Errors / States / Empty**, then **Discover**.
   - Parked: the series record (step 2 below). A working draft of its migration and domain type is in
     the session scratchpad. Rebuild it from the step list below if that is gone.
   - **Projects and About removed** (owner, 2026-11-01): no Projects or About page; the project kind is

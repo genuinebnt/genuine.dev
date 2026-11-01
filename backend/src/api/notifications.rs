@@ -7,6 +7,7 @@ use axum::http::StatusCode;
 use axum::response::IntoResponse;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
@@ -25,14 +26,18 @@ pub struct NotificationOut {
     body: String,
     href: Option<String>,
     document_slug: Option<String>,
-    read_at: Option<String>,
-    created_at: String,
+    #[serde(with = "time::serde::rfc3339::option")]
+    read_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
 }
 
 #[derive(Serialize)]
 pub struct NotificationListOut {
     items: Vec<NotificationOut>,
     unread: i64,
+    scheduled: i64,
+    comments_this_week: i64,
 }
 
 #[derive(Deserialize)]
@@ -63,8 +68,8 @@ fn map_row(row: NotificationRow) -> NotificationOut {
         body: row.body,
         href: row.href,
         document_slug: row.document_slug,
-        read_at: row.read_at.map(|t| t.to_string()),
-        created_at: row.created_at.to_string(),
+        read_at: row.read_at,
+        created_at: row.created_at,
     }
 }
 
@@ -75,11 +80,13 @@ pub async fn list(
 ) -> Result<Json<NotificationListOut>, ApiError> {
     let limit = query.limit.clamp(1, 50);
     let repo = PgNotificationRepository::new(pool);
-    let items = repo.list(limit).await?;
-    let unread = repo.count_unread().await?;
+    let (items, unread, queue) =
+        tokio::try_join!(repo.list(limit), repo.count_unread(), repo.owner_queue())?;
     Ok(Json(NotificationListOut {
         items: items.into_iter().map(map_row).collect(),
         unread,
+        scheduled: queue.scheduled,
+        comments_this_week: queue.comments_this_week,
     }))
 }
 
