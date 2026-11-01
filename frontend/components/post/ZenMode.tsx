@@ -79,7 +79,8 @@ function useZenPage(active: boolean, page: ReadingPrefs["zenPage"]) {
     if (!active || page === "site") return;
     const root = document.documentElement;
     window.__setTheme?.(resolveVariantForMode(page === "night" ? "dark" : "light"));
-    if (page === "paper") root.dataset.zenPage = "paper";
+    // Also tells the boot script's system-mode listener to leave the page alone.
+    root.dataset.zenPage = page;
     return () => {
       delete root.dataset.zenPage;
       applyTheme();

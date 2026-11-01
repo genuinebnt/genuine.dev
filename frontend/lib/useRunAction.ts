@@ -5,7 +5,7 @@ import { useCallback } from "react";
 import { editHref } from "./navigation";
 import type { ShortcutAction } from "./shortcuts";
 import { readReadingPrefs, writeReadingPrefs } from "./siteExtras";
-import { isLightTheme, resolveVariantForMode, setSessionTheme } from "./theme";
+import { isLightTheme, setSessionMode } from "./theme";
 
 /**
  * Performs a shortcut action. The single-key shortcuts and the ⌘K commands both
@@ -28,7 +28,7 @@ export function useRunAction(): (action: ShortcutAction) => void {
           window.dispatchEvent(new CustomEvent("open-kbd-help"));
           break;
         case "toggle-mode":
-          setSessionTheme(resolveVariantForMode(isLightTheme() ? "dark" : "light"));
+          setSessionMode(isLightTheme() ? "dark" : "light");
           break;
         case "toggle-zen":
           writeReadingPrefs({ focusMode: !readReadingPrefs().focusMode });

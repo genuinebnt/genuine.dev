@@ -358,6 +358,13 @@ Decisions:
 - **Post, standfirst:** the board's lede paragraph is the post's summary.
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
   Contents button then opens the outline as a sheet.
+- **Themes, Appearance popover:** the board's nine-card grid shows the families the owner lets readers pick
+  (Settings → Appearance), so Default and Ayu appear beside the board's seven and any the owner turned off
+  don't. The board's "Paper" is the `marginal` family. Mode is System, Dark or Light: System follows the OS
+  live, and picking a family keeps the mode. The board has no time-of-day mode, so that code is gone.
+- **Themes, Motion:** both switches are the reader's own and are kept in this browser. "Animated accent
+  words" starts at the owner's setting. "Reduce motion" does what the OS setting does, for readers whose OS
+  isn't set.
 - **Zen, page colour:** Night and Day are the reader's own theme family in that mode, not the board's fixed
   dark and light; Paper is the board's paper palette laid over the light variant. The override lives only
   while a reading page is open in zen, so it never follows the reader to another page. Until the reader

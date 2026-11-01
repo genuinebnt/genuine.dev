@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
   ACCENT_PRESETS,
   STORAGE,
@@ -9,10 +10,12 @@ import {
   isAccentPreset,
   isLightTheme,
   pickableFamilies,
-  resolveFamily,
-  resolveVariantForMode,
+  sessionMode,
   setSessionAccent,
-  setSessionTheme,
+  setSessionFamily,
+  setSessionMode,
+  siteAccentWords,
+  type ThemeMode,
 } from "../../lib/theme";
 import { PALETTE_BY_KEY } from "../../lib/themePalettes";
 
@@ -25,35 +28,70 @@ const ACCENT_LABELS: Record<(typeof ACCENT_PRESETS)[number], string> = {
   gold: "Gold",
 };
 
-type Look = { light: boolean; family: string; accent: string };
+const MODES: { mode: ThemeMode; label: string }[] = [
+  { mode: "system", label: "System" },
+  { mode: "dark", label: "Dark" },
+  { mode: "light", label: "Light" },
+];
+
+type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs };
 
 function readLook(): Look {
   const sessionAccent = sessionStorage.getItem(STORAGE.sessionAccent);
   return {
+    mode: sessionMode(),
     light: isLightTheme(),
     family: familyOfVariant(currentTheme().theme),
     accent: isAccentPreset(sessionAccent) ? sessionAccent : "theme",
+    motion: readMotionPrefs(),
   };
 }
 
+const INITIAL: Look = {
+  mode: "system",
+  light: false,
+  family: "genuine",
+  accent: "theme",
+  motion: { accentWords: null, reduceMotion: false },
+};
+
+/** ⌘⇧L (Ctrl+Shift+L elsewhere), as the board's popover shows. */
+function isAppearanceShortcut(e: KeyboardEvent) {
+  return (e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === "l";
+}
+
 /**
- * The header's appearance popover: mode, theme family and accent, as this reader's
- * choice for the session (the owner's site default lives in Settings → Appearance).
+ * The header's Appearance popover (Themes board): mode, theme family, accent and
+ * motion, as this reader's own choice. Mode, family and accent last the session;
+ * motion is kept in this browser. The owner's defaults live in Settings → Appearance.
  */
 export function ThemePicker() {
   const [open, setOpen] = useState(false);
-  const [look, setLook] = useState<Look>({ light: false, family: "genuine", accent: "theme" });
+  const [look, setLook] = useState<Look>(INITIAL);
   const wrapRef = useRef<HTMLSpanElement>(null);
 
   const sync = useCallback(() => setLook(readLook()), []);
 
   useEffect(() => {
     sync();
-    // Another control (the mode toggle, `T`) can change the theme while this is open.
+    // Another control (the mode button, `T`, the palette) can change these while it's open.
     const observer = new MutationObserver(sync);
-    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-accent"] });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-accent", "data-accent-words", "data-motion"],
+    });
     return () => observer.disconnect();
   }, [sync]);
+
+  useEffect(() => {
+    const onShortcut = (e: KeyboardEvent) => {
+      if (!isAppearanceShortcut(e)) return;
+      e.preventDefault();
+      setOpen((v) => !v);
+    };
+    window.addEventListener("keydown", onShortcut);
+    return () => window.removeEventListener("keydown", onShortcut);
+  }, []);
 
   useEffect(() => {
     if (!open) return;
@@ -69,9 +107,7 @@ export function ThemePicker() {
     };
   }, [open]);
 
-  function pickFamily(familyKey: string) {
-    setSessionTheme(resolveFamily(familyKey, isLightTheme()));
-  }
+  const accentWords = look.motion.accentWords ?? siteAccentWords();
 
   return (
     <span className="thp-wrap" ref={wrapRef}>
@@ -79,8 +115,8 @@ export function ThemePicker() {
         className={`hd-ib${open ? " is-open" : ""}`}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        title="Theme and accent"
-        aria-label="Theme and accent"
+        title="Appearance · ⌘⇧L"
+        aria-label="Appearance"
         aria-expanded={open}
       >
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
@@ -89,56 +125,102 @@ export function ThemePicker() {
         </svg>
       </button>
       {open && (
-        <div className="thp-pop" role="dialog" aria-label="Theme and accent">
+        <div className="thp-pop" role="dialog" aria-label="Appearance">
           <div className="thp-head">
             <b>Appearance</b>
-            <span className="thp-cap">this visit</span>
+            <kbd>⌘⇧L</kbd>
           </div>
-          <div className="thp-seg" role="group" aria-label="Mode">
-            <button type="button" className={look.light ? "" : "on"} onClick={() => setSessionTheme(resolveVariantForMode("dark"))}>
-              Dark
-            </button>
-            <button type="button" className={look.light ? "on" : ""} onClick={() => setSessionTheme(resolveVariantForMode("light"))}>
-              Light
-            </button>
-          </div>
-          <div className="thp-fam" role="group" aria-label="Theme">
-            {pickableFamilies().map((family) => {
-              const palette = PALETTE_BY_KEY[family.dark ?? family.light ?? "dark"];
-              return (
+          <div className="thp-fld">
+            <span className="k-lab">Mode</span>
+            <div className="thp-seg" role="group" aria-label="Mode">
+              {MODES.map(({ mode, label }) => (
                 <button
-                  key={family.key}
+                  key={mode}
                   type="button"
-                  className={look.family === family.key ? "on" : ""}
-                  aria-pressed={look.family === family.key}
-                  onClick={() => pickFamily(family.key)}
+                  className={look.mode === mode ? "on" : ""}
+                  aria-pressed={look.mode === mode}
+                  onClick={() => setSessionMode(mode)}
                 >
-                  <i style={{ "--tb": palette?.bg, "--ta": palette?.acc } as CSSProperties} />
-                  {family.name}
+                  {label}
                 </button>
-              );
-            })}
+              ))}
+            </div>
           </div>
-          <div className="thp-acs" role="group" aria-label="Accent">
+          <div className="thp-fld">
+            <span className="k-lab">Theme</span>
+            <div className="thp-g" role="group" aria-label="Theme">
+              {pickableFamilies().map((family) => {
+                const variant = look.light ? (family.light ?? family.dark) : (family.dark ?? family.light);
+                const palette = PALETTE_BY_KEY[variant ?? "dark"];
+                return (
+                  <button
+                    key={family.key}
+                    type="button"
+                    className={`thc${look.family === family.key ? " on" : ""}`}
+                    aria-pressed={look.family === family.key}
+                    onClick={() => setSessionFamily(family.key)}
+                  >
+                    <span
+                      className="sw2"
+                      style={{ "--tb": palette?.bg, "--tf": palette?.text, "--ta": palette?.acc } as CSSProperties}
+                    >
+                      <i />
+                    </span>
+                    <b>
+                      <span>{family.name}</span>
+                      <small>{family.mood}</small>
+                    </b>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <div className="thp-fld">
+            <span className="k-lab">Accent</span>
+            <div className="thp-acs" role="group" aria-label="Accent">
+              <button
+                type="button"
+                className={look.accent === "theme" ? "on" : ""}
+                style={{ "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties}
+                aria-label="Theme default"
+                aria-pressed={look.accent === "theme"}
+                onClick={() => setSessionAccent("")}
+              />
+              {ACCENT_PRESETS.map((name) => (
+                <button
+                  key={name}
+                  type="button"
+                  data-accent-swatch={name}
+                  className={look.accent === name ? "on" : ""}
+                  aria-label={ACCENT_LABELS[name]}
+                  aria-pressed={look.accent === name}
+                  onClick={() => setSessionAccent(name)}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="thp-fld">
+            <span className="k-lab">Motion</span>
             <button
               type="button"
-              className={look.accent === "theme" ? "on" : ""}
-              style={{ "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties}
-              aria-label="Theme default"
-              aria-pressed={look.accent === "theme"}
-              onClick={() => setSessionAccent("")}
-            />
-            {ACCENT_PRESETS.map((name) => (
-              <button
-                key={name}
-                type="button"
-                data-accent-swatch={name}
-                className={look.accent === name ? "on" : ""}
-                aria-label={ACCENT_LABELS[name]}
-                aria-pressed={look.accent === name}
-                onClick={() => setSessionAccent(name)}
-              />
-            ))}
+              className="k-switch"
+              role="switch"
+              aria-checked={accentWords}
+              onClick={() => writeMotionPrefs({ accentWords: !accentWords }, siteAccentWords())}
+            >
+              <span className="k-track" />
+              Animated accent words
+            </button>
+            <button
+              type="button"
+              className="k-switch"
+              role="switch"
+              aria-checked={look.motion.reduceMotion}
+              onClick={() => writeMotionPrefs({ reduceMotion: !look.motion.reduceMotion }, siteAccentWords())}
+            >
+              <span className="k-track" />
+              Reduce motion
+            </button>
           </div>
         </div>
       )}
