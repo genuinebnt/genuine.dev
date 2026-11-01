@@ -35,6 +35,39 @@ code changes both go here so the history is complete.
   the TOC sheet, the diagram pager, the sidenote rewrite, the old comment, code-block, callout and `.toc`
   styles, and the post route's panel shell. The Articles layout setting now covers only the index.
 
+## 2026-11-01 — Redesign: 403, 410 and 429
+
+- **403 Forbidden** (Errors board): a draft's address now answers 403 instead of 404, and `getDoc` renders
+  `app/forbidden.tsx` through Next's `forbidden()` (`experimental.authInterrupts`).
+- **410 Gone**: `metadata.retired = { on, note?, see? }` retires a page. The API answers 410, and `proxy.ts`
+  serves `/gone` with that status, because a page component can't set one. `GET /api/retired` lists them.
+  `domain::Retirement` is tested (valid date, bad date ignored, off-site pointer dropped).
+- **429 Slow down**: `RateLimiter::check` replaces `allow` and returns the wait; every rate-limited endpoint
+  answers 429 with `Retry-After`. Subscribing while limited lands on `/slow-down?retry=N`, a live countdown.
+- `ApiError::into_response` is a single match (it had an early-return block plus a second match with
+  unreachable arms).
+- Fixed: the root `loading.tsx` from the previous entry made missing pages answer 200; removed.
+
+## 2026-11-01 — Redesign: Errors, States and Empty
+
+- **Error pages are the Errors board, 1:1.** One frame (`components/status/StatusFrame`, `_status.scss`):
+  eyebrow, headline, buttons and the big code on the right. Built: **404** with "did you mean", **500**
+  (with the failing request when the error carries one, and a `ref`), **503** (shown when the API is
+  unreachable), **401** (replaces the silent redirect when `/admin` is opened signed out) and **offline**.
+  The old `e404-*` styles and markup are deleted.
+- **"Did you mean" on 404.** `GET /api/suggest?path=` ranks published documents by `pg_trgm` similarity of
+  the mistyped address's last segment to their titles and slugs (`domain::search::guess_from_path` is the
+  tested parsing). Replaces the hard-coded suggestion list the old 404 showed.
+- **Offline lists what is on the device.** It reads the service worker's page cache and names each post by
+  its cached `<title>`, instead of two fixed links.
+- **Newsletter screens** (States board): "Check your inbox" after subscribing (`/newsletter/check`),
+  "You're subscribed" with the latest post, "You're off the list", and "That link has expired" with a form
+  to send a fresh one. See ADR-046: the pages are Next routes, the backend's HTML `message_page` is gone,
+  confirm and unsubscribe are JSON `POST`s, links last 24 hours (migration 0020), and unsubscribing deletes the
+  address. The footer form now goes to the check-your-inbox page instead of printing a line under itself.
+- **Search, nothing found** uses the Empty board's copy ("Nothing on that yet", "✦ Ask instead").
+- `loadFooterSummary` moved from the footer into `lib/footer.ts`, since the confirm page needs the latest post too.
+
 ## 2026-11-01 — Redesign: the reading pages' shared kit
 
 - **`styles/_reading-kit.scss`, ported 1:1 from `folio.css`:** the page frame (`ly-*`: head, tiles, rings,
@@ -45,6 +78,15 @@ code changes both go here so the history is complete.
   Writing, Home, Post, Topic, Series, Wiki and Projects are built on it in parallel, so it lands first.
   Naming rule (in the file's header): board prefixes that can't collide keep the board name; the boards'
   short generic names take `k-`.
+
+## 2026-11-01 — Graph: behaviour brought up to anneal's graph
+
+- **Interaction state machine** (`lib/graphInteraction.ts`, tested): mode, selection and route picking are one reducer instead of five `useState`s. The traced route is derived from its two ends, and a newer pick supersedes a slower answer.
+- **Pick a route on the canvas** (anneal's Path mode): "Pick on the graph" and "Path from here" wait for clicks; a click on empty canvas or Esc abandons the pick.
+- **Esc** clears the selection and any pick; `/graph?node=<slug>` opens on that page (a shareable link, like `?from=&to=`).
+- **Zoom-aware labels:** pages with fewer than two links get a label once zoomed in, as in anneal.
+- **Layout loop:** the slug→body map is built once per layout, not every frame.
+- Checked in dark, light and 390 px against the board. Not exported: anneal's PNG export has no control on the board.
 
 ## 2026-11-01 — Redesign: Search (⌘K)
 

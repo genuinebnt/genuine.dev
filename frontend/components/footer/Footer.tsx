@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { API } from "../../lib/api";
-import { publishingCadence, splitTagline, type FooterSummary } from "../../lib/footer";
+import { loadFooterSummary, publishingCadence, splitTagline } from "../../lib/footer";
 import type { SiteProfile } from "../../lib/siteProfile";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { NewsletterForm } from "./NewsletterForm";
@@ -15,16 +15,6 @@ const FAMILY = [
   { label: "cairn", href: "https://genuinebasil.dev/projects/cairn" },
   { label: "All projects", href: "https://genuinebasil.dev/#systems" },
 ];
-
-async function loadSummary(): Promise<FooterSummary | null> {
-  try {
-    const res = await fetch(`${API}/api/footer`, { cache: "no-store" });
-    return res.ok ? ((await res.json()) as FooterSummary) : null;
-  } catch {
-    // The footer must never take a page down with it.
-    return null;
-  }
-}
 
 function seriesNote(metadata?: Record<string, unknown>): string | null {
   const series = metadata?.series as { part?: unknown } | undefined;
@@ -40,7 +30,7 @@ export default async function Footer({
   profile: SiteProfile;
   topicColors: Record<string, string>;
 }) {
-  const summary = await loadSummary();
+  const summary = await loadFooterSummary();
   const { lead, last } = splitTagline(profile.tagline || profile.brand);
   const cadence = summary ? publishingCadence(summary.posts_last_90_days) : null;
   const latest = summary?.latest ?? null;

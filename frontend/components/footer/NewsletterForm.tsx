@@ -1,19 +1,25 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { subscribeToNewsletter } from "../../lib/newsletter";
+import { checkInboxPath, slowDownPath, subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
 
 /** The footer's subscribe field (`#subscribe`, the header CTA's target). */
 export function NewsletterForm() {
-  const [message, setMessage] = useState<string | null>(null);
+  const router = useRouter();
+  const [problem, setProblem] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    const email = String(data.get("email"));
     setSending(true);
-    setMessage(await subscribeToNewsletter(String(data.get("email")), String(data.get("website") ?? "")));
+    const result = await subscribeToNewsletter(email, String(data.get("website") ?? ""));
     setSending(false);
+    if (result.kind === "check_email") router.push(checkInboxPath(email));
+    else if (result.kind === "rate_limited") router.push(slowDownPath(result.retryAfter));
+    else setProblem(subscribeProblem(result));
   }
 
   return (
@@ -28,9 +34,9 @@ export function NewsletterForm() {
           Subscribe
         </button>
       </form>
-      {message && (
+      {problem && (
         <p className="ft2-msg" role="status">
-          {message}
+          {problem}
         </p>
       )}
     </div>

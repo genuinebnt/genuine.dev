@@ -1,3 +1,5 @@
+import { forbidden } from "next/navigation";
+
 // Server-side (SSR) reaches the backend directly (in prod: http://backend:3001);
 // client-side uses the public URL (in prod: "" → same-origin via Caddy).
 export const API =
@@ -138,6 +140,7 @@ export async function getDoc(
     return null;
   }
   if (res.status === 404) return null;
+  if (res.status === 403) forbidden();
   if (!res.ok) throw new Error(`GET /api/${kind}/${slug} → ${res.status}`);
   return res.json() as Promise<PostDetail>;
 }

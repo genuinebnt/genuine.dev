@@ -1,6 +1,6 @@
 /** Footer data (`GET /api/footer`) and the wording built from it. */
 
-import type { PostItem } from "./api";
+import { API, type PostItem } from "./api";
 
 export type FooterSummary = {
   subscribers: number;
@@ -23,4 +23,14 @@ export function splitTagline(tagline: string): { lead: string; last: string } {
   const trimmed = tagline.trim();
   const cut = trimmed.lastIndexOf(" ");
   return cut < 0 ? { lead: "", last: trimmed } : { lead: trimmed.slice(0, cut + 1), last: trimmed.slice(cut + 1) };
+}
+
+/** `GET /api/footer`, or null when the API doesn't answer: callers are decoration and must never take a page down. */
+export async function loadFooterSummary(): Promise<FooterSummary | null> {
+  try {
+    const res = await fetch(`${API}/api/footer`, { cache: "no-store" });
+    return res.ok ? ((await res.json()) as FooterSummary) : null;
+  } catch {
+    return null;
+  }
 }
