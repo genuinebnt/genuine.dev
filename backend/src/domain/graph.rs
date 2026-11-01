@@ -8,7 +8,7 @@
 
 use serde_json::Value as JsonValue;
 
-use super::{Kind, public_path};
+use super::{Kind, metadata_tags, metadata_topic, public_path};
 
 /// A published document, as far as the graph cares. Bodies are deliberately
 /// absent: the graph never reads one, and loading them would be most of the
@@ -278,9 +278,9 @@ pub fn build_graph(sources: Vec<GraphNodeSource>, links: &[(String, String)]) ->
         .into_iter()
         .filter_map(|source| {
             let href = public_path(source.kind, &source.slug, &source.metadata)?;
-            let tags = tags_of(&source.metadata);
+            let tags = metadata_tags(&source.metadata);
             let node = GraphNode {
-                topic: topic_of(&source.metadata, &tags),
+                topic: metadata_topic(&source.metadata),
                 slug: source.slug,
                 title: source.title,
                 summary: source.summary,
@@ -455,30 +455,6 @@ impl EdgeSet {
         edges.sort_by(|a, b| (&a.from, &a.to).cmp(&(&b.from, &b.to)));
         edges
     }
-}
-
-fn tags_of(metadata: &JsonValue) -> Vec<String> {
-    metadata
-        .get("tags")
-        .and_then(JsonValue::as_array)
-        .map(|tags| {
-            tags.iter()
-                .filter_map(JsonValue::as_str)
-                .map(|tag| tag.trim().to_lowercase())
-                .filter(|tag| !tag.is_empty())
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-fn topic_of(metadata: &JsonValue, tags: &[String]) -> String {
-    metadata
-        .get("topic")
-        .and_then(JsonValue::as_str)
-        .map(|topic| topic.trim().to_lowercase())
-        .filter(|topic| !topic.is_empty())
-        .or_else(|| tags.first().cloned())
-        .unwrap_or_default()
 }
 
 #[cfg(test)]

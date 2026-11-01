@@ -56,25 +56,6 @@
 .series-back-row--inline { gap: 16px; align-items: center; }
 .series-back-row--inline .series-back { font-size: 12px; }
 
-// ── Tag cloud (/tags) ───────────────────────────────────────────────────────────
-.tag-cloud { display: flex; flex-wrap: wrap; gap: 8px; }
-.tag-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 12px;
-  border-radius: 100px;
-  border: 1px solid var(--line2);
-  background: var(--panel);
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--mut);
-  text-decoration: none;
-  transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
-}
-.tag-chip:hover { border-color: var(--acc-border); color: var(--acc); background: var(--acc-bg); }
-.tag-chip-count { font-size: 10px; color: var(--dim); }
-.tag-chip:hover .tag-chip-count { color: var(--acc); }
 // Clickable tags in the article rail.
 a.toc-tag { text-decoration: none; transition: border-color 0.12s, color 0.12s; }
 a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }

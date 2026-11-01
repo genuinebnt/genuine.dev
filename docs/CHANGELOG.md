@@ -6,6 +6,24 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Topic page
+
+- **`/topics/{key}` is the Topic board, 1:1.** Rail of every topic (filterable by name, description or tag,
+  with a share-of-posts rule and "N read"), hero with the topic's description and a stat strip, the topic's
+  tags as AND filters over its post table (selection in the URL, `?tag=a&tag=b`), "Start here", the series
+  that touch the topic and its feeds. Built on `_reading-kit.scss`; `lib/topicPage.ts` holds the tested rules.
+- **Tags are filters, not pages.** `/tags` and `/tags/{tag}` are gone and permanently redirect to `/topics`,
+  which lands on the biggest topic, or on the topic with the most posts carrying `?tag=`. The old tag pages,
+  `lib/tags.ts` and the `.tag-cloud`/`.tag-chip` styles are deleted. Header tabs, the footer and post tags link
+  to topics.
+- **Per-topic feeds.** `/topics/{key}.xml` and `/topics/{key}.json` (backend, 404 for a topic with no posts)
+  replace the feeds' `?tag=` filter. Caddy routes them to the backend; Next rewrites them in dev. The sitemap
+  lists each topic page instead of `/tags`.
+- **One rule for a document's topic and tags.** `domain::metadata_topic` / `metadata_tags` replace the three
+  copies in the graph, Discover and the feeds.
+- **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. AppChrome gains the
+  frame-page branch (`main.ly-main`, no shell), which the other reading pages join.
+
 ## 2026-11-01 — Redesign: Errors, States and Empty
 
 - **Error pages are the Errors board, 1:1.** One frame (`components/status/StatusFrame`, `_status.scss`):

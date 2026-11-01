@@ -195,7 +195,7 @@ export default function DocArticle({
               <div className="toc-kv-label">Tags</div>
               <div className="toc-tags">
                 {tags.map((tag) => (
-                  <Link key={tag} href={`/tags/${encodeURIComponent(tag)}`} className="toc-tag">
+                  <Link key={tag} href={`/topics/${topic}?tag=${encodeURIComponent(tag)}`} className="toc-tag">
                     {tag}
                   </Link>
                 ))}

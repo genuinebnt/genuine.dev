@@ -17,7 +17,7 @@ use serde::Serialize;
 use serde_json::Value as JsonValue;
 use sqlx::{PgPool, Row};
 
-use crate::domain::{Kind, public_path};
+use crate::domain::{Kind, metadata_tags, metadata_topic, public_path};
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
 
@@ -124,27 +124,11 @@ struct Candidate {
 
 impl Candidate {
     fn tags(&self) -> Vec<String> {
-        self.metadata
-            .get("tags")
-            .and_then(JsonValue::as_array)
-            .map(|tags| {
-                tags.iter()
-                    .filter_map(JsonValue::as_str)
-                    .map(|tag| tag.trim().to_lowercase())
-                    .filter(|tag| !tag.is_empty())
-                    .collect()
-            })
-            .unwrap_or_default()
+        metadata_tags(&self.metadata)
     }
 
     fn topic(&self) -> String {
-        self.metadata
-            .get("topic")
-            .and_then(JsonValue::as_str)
-            .map(|t| t.trim().to_lowercase())
-            .filter(|t| !t.is_empty())
-            .or_else(|| self.tags().first().cloned())
-            .unwrap_or_default()
+        metadata_topic(&self.metadata)
     }
 
     fn href(&self) -> Option<String> {

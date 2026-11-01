@@ -85,7 +85,7 @@ wrong; fix it).
 | `Writing` | `/writing` (was `/blog`) | `WritingIndex.tsx`, `PostRows.tsx`, `ArticleTable.tsx` | Rail; list / grid / timeline (timeline replaces the planned `/blog/archive`). |
 | `Post` | `/writing/[slug]` | `DocArticle.tsx`, `ReadingTools.tsx`, `Reactions.tsx` | Player block, side notes, like (single kind), GitHub comments, collapsible rails. |
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
-| `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | Tags become filters; `/tags/*` redirects. |
+| `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | ✅ Built (`components/topic/TopicView.tsx`, `lib/topicPage.ts`). Tags are filters; `/tags/*` redirects; per-topic feeds. |
 | `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. |
 | `Projects` | `/projects`, `/projects/[slug]` | `ProjectsShell.tsx`, `ProjectCard.tsx`, `lib/projects.ts` | Rail + case study. |
 | `Graph` | `/graph` | `CorpusGraph.tsx` | Full-bleed canvas, floating panels, start/neighbours/path modes. |
@@ -297,6 +297,17 @@ Decisions:
   action (the forms say so in place). Each arrives with the feature that raises it, on the same `StatusFrame`.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
+- **Topic, "Start here":** the topic's three earliest posts, in the order they were written, with the next
+  unread one marked. `BLOG-PAGES-PLAN.md` wants up to three admin-picked posts; picking needs a field on the
+  topics record and a control in Settings → Topics, so it comes with those.
+- **Topic, header crumb:** reads "Writing / Topics". The board shows the topic's name ("Rust") in the
+  header's crumb too; the header has no way yet for a page to name itself, and the page's own crumb says it.
+- **Topic, `/topics`:** not a page. The board always opens on a topic, so `/topics` sends readers to the
+  biggest one, and an old `/tags/{tag}` link (now a redirect to `/topics?tag=`) to the topic with the most
+  posts carrying that tag, with the tag selected. Tag selections live in the URL (`?tag=a&tag=b`).
+- **Topic, "Follow":** Email goes to the footer's newsletter form on Home; per-topic subscriptions arrive with
+  `subscriber_topics` (Settings). The feeds are real: `/topics/{key}.xml` and `.json`.
+- **Topic, phones:** the board is drawn at 1440. Below 700 px the table drops its tags column.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
 - **Offline:** lists the posts the service worker cached, marked "read" or "saved". The board's per-post
   percentage needs reader progress (phase 2 step 4), so it returns with that.

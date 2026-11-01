@@ -97,7 +97,7 @@ export default async function Footer({
           <ul>
             <li><Link href="/writing">All writing</Link></li>
             <li><Link href="/series">Series</Link></li>
-            <li><Link href="/tags">Topics</Link></li>
+            <li><Link href="/topics">Topics</Link></li>
             <li><Link href="/wiki">Wiki</Link></li>
           </ul>
         </div>

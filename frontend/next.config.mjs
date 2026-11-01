@@ -18,6 +18,9 @@ const nextConfig = {
       { source: "/admin/settings/navbar", destination: "/admin/settings/navigation", permanent: true },
       { source: "/blog", destination: "/writing", permanent: true },
       { source: "/blog/:slug", destination: "/writing/:slug", permanent: true },
+      // Tags became filters on topic pages; `/topics` picks the topic a tag belongs to.
+      { source: "/tags", destination: "/topics", permanent: true },
+      { source: "/tags/:tag", destination: "/topics?tag=:tag", permanent: true },
     ];
   },
   async rewrites() {
@@ -25,6 +28,9 @@ const nextConfig = {
     return [
       { source: "/uploads/:path*", destination: `${api}/uploads/:path*` },
       { source: "/api/csp-report", destination: `${api}/api/csp-report` },
+      // Per-topic feeds are backend routes beside a frontend one (`/topics/[topic]`);
+      // in prod Caddy sends them to the backend, this does the same in dev.
+      { source: "/topics/:file([^/]+\\.(?:xml|json))", destination: `${api}/topics/:file` },
     ];
   },
   async headers() {

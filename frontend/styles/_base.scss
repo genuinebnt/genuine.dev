@@ -142,4 +142,8 @@ main.shell.page-w-narrow { max-width: var(--page-w-narrow); }
 // of source order, zeroing out the page's vertical rhythm.
 main.page { padding-block: 40px 48px; flex: 1 0 auto; }
 
+// Redesigned reading pages (AppChrome's frame pages) bring their own `ly-page` frame,
+// so `main` only fills the column and pushes any footer to the viewport bottom.
+main.ly-main { width: 100%; min-width: 0; flex: 1 0 auto; }
+
 

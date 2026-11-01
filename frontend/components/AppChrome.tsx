@@ -74,6 +74,20 @@ function PageChrome({
     // the shell gives them one fixed height to divide up.
     path === "/discover";
 
+  // Redesigned reading pages draw their own `ly-page` frame (`_reading-kit.scss`), so
+  // the shell adds nothing around them. Only Home and posts end with the footer.
+  const isFramePage = path === "/topics" || path.startsWith("/topics/");
+
+  if (isFramePage) {
+    const hasFooter = path === "/" || path.startsWith("/writing/");
+    return (
+      <>
+        <main id="main" className="ly-main">{children}</main>
+        {hasFooter && footer}
+      </>
+    );
+  }
+
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
     return <main id="main" className="graph-main">{children}</main>;
