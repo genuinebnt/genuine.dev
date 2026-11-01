@@ -2,14 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useSignedIn } from "../lib/auth/useSignedIn";
-import { SHORTCUT_GROUPS, resolveShortcut, type PendingPrefix, type ShortcutAction } from "../lib/shortcuts";
+import { SHORTCUT_GROUPS, isTyping, resolveShortcut, type PendingPrefix, type ShortcutAction } from "../lib/shortcuts";
 import { useRunAction } from "../lib/useRunAction";
-
-function isTyping(target: EventTarget | null): boolean {
-  const el = target as HTMLElement | null;
-  if (!el) return false;
-  return el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable;
-}
 
 /**
  * Global single-key shortcuts and the `?` sheet (docs/redesign Shortcuts board).
