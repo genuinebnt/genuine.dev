@@ -59,6 +59,20 @@ function PanelIcon({ side }: { side: "left" | "right" }) {
   );
 }
 
+/** The Start / Neighbours / Path switch: in the left panel, or over the canvas on a phone. */
+function ModeSwitch({ mode, onPick, phone = false }: { mode: GraphMode; onPick: (mode: GraphMode) => void; phone?: boolean }) {
+  return (
+    <div className={`gr-modes${phone ? " gphone" : ""}`} role="group" aria-label="Mode">
+      {MODES.map((m) => (
+        <button key={m.id} type="button" className={mode === m.id ? "on" : ""} aria-pressed={mode === m.id} onClick={() => onPick(m.id)}>
+          {m.label}
+          <kbd>{m.key}</kbd>
+        </button>
+      ))}
+    </div>
+  );
+}
+
 /** The graph page (docs/redesign Graph board): a full-bleed canvas between two floating panels. */
 export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const canvasRef = useRef<GraphCanvasHandle>(null);
@@ -305,14 +319,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   return (
     <div className="gfull" ref={shellRef}>
       <aside className={`gside l${left ? "" : " gone"}`} aria-label="Graph controls" aria-hidden={!left}>
-        <div className="gr-modes" role="group" aria-label="Mode">
-          {MODES.map((m) => (
-            <button key={m.id} type="button" className={mode === m.id ? "on" : ""} aria-pressed={mode === m.id} onClick={() => dispatch({ type: "mode", mode: m.id })}>
-              {m.label}
-              <kbd>{m.key}</kbd>
-            </button>
-          ))}
-        </div>
+        <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} />
 
         <section className="k-pn">
           {mode === "start" && (
@@ -529,6 +536,9 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           </div>
         </div>
 
+        {/* On a phone the modes sit over the canvas (Mobile2 board), not in the folded panel. */}
+        <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} phone />
+
         <div
           className="gr-ctl gfloat"
           // Centred in the free strip between the legend and the minimap, so neither covers it.
@@ -559,6 +569,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       </div>
 
       <aside className={`gside r${right ? "" : " gone"}`} aria-label="Selected page" aria-hidden={!right}>
+        {/* On a phone this panel is a bottom sheet; its grab bar closes it. */}
+        <button type="button" className="gr-grab" aria-label="Close" onClick={() => showPanel("right", false)} />
         {node && counts && (
           <>
             <section className="k-pn" style={{ "--c": topicColor(node.topic || undefined) } as CSSProperties}>
