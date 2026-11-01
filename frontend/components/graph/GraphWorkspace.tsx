@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
 import { getConnection, getDiscovery, type ConnectRoute, type CorpusGraph, type GraphEdgeKind } from "../../lib/api";
 import {
   EDGE_LABELS,
@@ -20,6 +20,7 @@ import {
   type GraphMode,
   type Similarity,
 } from "../../lib/graphView";
+import { initialInteraction, interact, routeEnds } from "../../lib/graphInteraction";
 import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
@@ -66,8 +67,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const searchParams = useSearchParams();
 
   const starts = useMemo(() => startCandidates(graph.nodes, 3), [graph.nodes]);
-  const [mode, setMode] = useState<GraphMode>("start");
-  const [selected, setSelected] = useState<string | null>(() => starts[0]?.slug ?? null);
+  const [interaction, dispatch] = useReducer(interact, starts[0]?.slug ?? null, initialInteraction);
+  const { mode, selected, pathFrom, pathTo, picking } = interaction;
   const [depth, setDepth] = useState(1);
   const [similarity, setSimilarity] = useState<Similarity>("links");
   const [colourBy, setColourBy] = useState<ColourBy>("topic");
@@ -87,8 +88,6 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   }, [left, right]);
   const [zoom, setZoom] = useState(1);
   const [read, setRead] = useState<Set<string>>(new Set());
-  const [pathFrom, setPathFrom] = useState("");
-  const [pathTo, setPathTo] = useState("");
   const [route, setRoute] = useState<ConnectRoute | null>(null);
   const [tracing, setTracing] = useState(false);
   const [semantic, setSemantic] = useState<string[]>([]);
@@ -106,22 +105,34 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     return () => window.removeEventListener(READ_HISTORY_EVENT, sync);
   }, []);
 
-  const trace = useCallback(async (from: string, to: string) => {
-    if (!from || !to || from === to) return;
-    setMode("path");
-    setPathFrom(from);
-    setPathTo(to);
-    setTracing(true);
-    setRoute(await getConnection(from, to));
-    setTracing(false);
-  }, []);
-
-  // `?from=a&to=b` traces on load, so a route is a link worth sending to someone.
+  // `?from=a&to=b` opens a traced route, so a route is a link worth sending to someone.
   useEffect(() => {
     const from = searchParams.get("from");
     const to = searchParams.get("to");
-    if (from && to) void trace(from, to);
-  }, [searchParams, trace]);
+    if (from && to) dispatch({ type: "set-route", from, to });
+  }, [searchParams]);
+
+  // The route is a function of its two ends; a newer pick supersedes a slower answer.
+  const ends = routeEnds(interaction);
+  const endsFrom = ends?.from;
+  const endsTo = ends?.to;
+  useEffect(() => {
+    if (!endsFrom || !endsTo) {
+      setRoute(null);
+      setTracing(false);
+      return;
+    }
+    let current = true;
+    setTracing(true);
+    getConnection(endsFrom, endsTo).then((found) => {
+      if (!current) return;
+      setRoute(found);
+      setTracing(false);
+    });
+    return () => {
+      current = false;
+    };
+  }, [endsFrom, endsTo]);
 
   // "Similar means: meaning" asks Discover for the selected page's semantic neighbours.
   useEffect(() => {
@@ -223,15 +234,20 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
 
   const select = useCallback(
     (slug: string | null) => {
-      setSelected(slug);
-      if (slug) {
-        showPanel("right", true);
-        // Picking a page from the starting points explores around it.
-        setMode((current) => (current === "start" ? "neighbours" : current));
-      }
+      dispatch({ type: "select", slug });
+      if (slug) showPanel("right", true);
     },
     [showPanel],
   );
+
+  // `?node=slug` (from the search palette's "Show in the graph") opens on that page.
+  const wanted = searchParams.get("node");
+  useEffect(() => {
+    if (!wanted || !bySlug.has(wanted)) return;
+    dispatch({ type: "mode", mode: "neighbours" });
+    dispatch({ type: "select", slug: wanted });
+    setRight(true);
+  }, [wanted, bySlug]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -243,6 +259,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       }
       if (e.key === "Escape") {
         setQuery("");
+        dispatch({ type: "clear" });
         findRef.current?.blur();
         return;
       }
@@ -256,7 +273,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       const picked = MODES.find((m) => m.key === e.key);
       if (picked) {
         e.preventDefault();
-        setMode(picked.id);
+        dispatch({ type: "mode", mode: picked.id });
       }
     };
     window.addEventListener("keydown", onKey, { capture: true });
@@ -297,7 +314,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       <aside className={`gside l${left ? "" : " gone"}`} aria-label="Graph controls" aria-hidden={!left}>
         <div className="gr-modes" role="group" aria-label="Mode">
           {MODES.map((m) => (
-            <button key={m.id} type="button" className={mode === m.id ? "on" : ""} aria-pressed={mode === m.id} onClick={() => setMode(m.id)}>
+            <button key={m.id} type="button" className={mode === m.id ? "on" : ""} aria-pressed={mode === m.id} onClick={() => dispatch({ type: "mode", mode: m.id })}>
               {m.label}
               <kbd>{m.key}</kbd>
             </button>
@@ -346,8 +363,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   className="k-select"
                   value={pathFrom}
                   onChange={(e) => {
-                    setPathFrom(e.target.value);
-                    void trace(e.target.value, pathTo);
+                    dispatch({ type: "set-route", from: e.target.value, to: pathTo });
                   }}
                 >
                   <option value="">Choose a page…</option>
@@ -363,8 +379,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   className="k-select"
                   value={pathTo}
                   onChange={(e) => {
-                    setPathTo(e.target.value);
-                    void trace(pathFrom, e.target.value);
+                    dispatch({ type: "set-route", from: pathFrom, to: e.target.value });
                   }}
                 >
                   <option value="">Choose a page…</option>
@@ -373,6 +388,9 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   ))}
                 </select>
               </div>
+              <button type="button" className="k-btn xs" onClick={() => dispatch({ type: "pick-route" })}>
+                {picking === "from" ? "Click the first page…" : picking === "to" ? "Now click the second page…" : "Pick on the graph"}
+              </button>
               {tracing && <span className="k-cap">Tracing…</span>}
               {route && route.hops.length === 0 && !tracing && <span className="k-cap">No route between these two.</span>}
               {route && route.hops.length > 0 && (
@@ -577,9 +595,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   type="button"
                   className="k-btn xs"
                   onClick={() => {
-                    setMode("path");
-                    setPathFrom(node.slug);
-                    setRoute(null);
+                    dispatch({ type: "route-from", slug: node.slug });
                     showPanel("left", true);
                   }}
                 >
