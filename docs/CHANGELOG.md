@@ -14,6 +14,12 @@ code changes both go here so the history is complete.
 - Deviations: pagination is hidden in the timeline view (a timeline is the whole archive); the table drops the series, then date and topic columns when the middle column is narrow, since the board's two rails leave about 640px at 1440px wide.
 - Removed `WritingIndex.tsx`, `ArticleGridCard.tsx` and their orphaned styles (`wri-shell`, `wri-post-row`, `wpr-*`, `new-badge`, `series-pill`, `pt-tag*`, `fc-path`, `fc-chips`), and the now-unused panel-page branch in `AppChrome`.
 
+## 2026-11-01 — Backend image: WASM gzip step
+
+- **The backend image compresses the editor WASM with `gzip -c`.** Cargo hard-links the artifact into
+  `deps/`, and `gzip -k` refuses a file with links, so the image build failed after the release compile and
+  master still could not deploy.
+
 ## 2026-11-01 — Redesign: Home
 
 - **Home is the Main board, 1:1** (`components/home/*`, `lib/home.ts`): the intro (eyebrow "Writing since … ·
