@@ -63,7 +63,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 restores the route. Typed text in the old `WritingIndex` filter and the new palette are separate code paths
 until the Writing page is rebuilt.
 
-**Graph (follow-up):** interaction is now a reducer (`lib/graphInteraction.ts`) with click-to-pick routes, Esc and `?node=`. Not verified against the real backend: this session's rustc (1.97.0) is older than `rig-*` requires (1.97.1), so the check used a mock `/api/graph`.
+**Graph:** done, checked against the real backend. Interaction is a reducer (`lib/graphInteraction.ts`), layout is `lib/graphLayout.ts` with a perf budget, and the empty cell is built. Not ported: anneal's PNG export (no control on the board). `/graph?node=<slug>` works but nothing links to it yet.
 
 ## Standing rules from the owner
 
