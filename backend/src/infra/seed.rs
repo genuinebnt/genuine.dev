@@ -10,7 +10,10 @@ use uuid::Uuid;
 use render::{NoLinkTargets, Renderer};
 
 use crate::app::ports::{ContentRepository, DocumentIndexRepository};
-use crate::domain::{Document, Kind, Lifecycle, Series, SeriesStatus, Slug};
+use crate::domain::{
+    Arrow, BoxTone, DiagramToken, Document, Kind, Lifecycle, Series, SeriesOutcome, SeriesStatus,
+    Slug,
+};
 use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
@@ -756,7 +759,40 @@ struct SeedSeries {
     description: &'static str,
     status: SeriesStatus,
     planned_parts: &'static [&'static str],
+    outcomes: &'static [SeedOutcome],
     parts: &'static [&'static str],
+}
+
+/// An outcome card of a seeded series (Series board, "What you'll be able to do").
+struct SeedOutcome {
+    label: &'static str,
+    part: i32,
+    text: &'static str,
+    diagram: &'static [SeedStep],
+}
+
+enum SeedStep {
+    Box(&'static str, BoxTone),
+    Arrow(Arrow),
+}
+
+impl SeedOutcome {
+    fn build(&self) -> Result<SeriesOutcome, AppError> {
+        let diagram = self
+            .diagram
+            .iter()
+            .map(|step| match step {
+                SeedStep::Box(text, tone) => DiagramToken::Box {
+                    text: (*text).to_owned(),
+                    tone: *tone,
+                },
+                SeedStep::Arrow(glyph) => DiagramToken::Arrow { glyph: *glyph },
+            })
+            .collect();
+        Ok(SeriesOutcome::new(
+            self.label, self.part, self.text, diagram,
+        )?)
+    }
 }
 
 const SEED_SERIES: [SeedSeries; 3] = [
@@ -765,6 +801,40 @@ const SEED_SERIES: [SeedSeries; 3] = [
         description: "From a Michael–Scott queue to hazard pointers, then the orderings that make it correct.",
         status: SeriesStatus::InProgress,
         planned_parts: &["A Treiber stack"],
+        outcomes: &[
+            SeedOutcome {
+                label: "Build",
+                part: 1,
+                text: "A queue whose producers never wait on each other.",
+                diagram: &[
+                    SeedStep::Box("A", BoxTone::Filled),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("B", BoxTone::Outline),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("C", BoxTone::Dashed),
+                ],
+            },
+            SeedOutcome {
+                label: "Reclaim",
+                part: 2,
+                text: "Free popped nodes without a use-after-free.",
+                diagram: &[
+                    SeedStep::Box("hp[0]", BoxTone::Violet),
+                    SeedStep::Arrow(Arrow::Both),
+                    SeedStep::Box("epoch 7", BoxTone::Green),
+                ],
+            },
+            SeedOutcome {
+                label: "Prove",
+                part: 3,
+                text: "Pick the weakest ordering that is still correct.",
+                diagram: &[
+                    SeedStep::Box("Acq", BoxTone::Green),
+                    SeedStep::Arrow(Arrow::Exchange),
+                    SeedStep::Box("Rel", BoxTone::Green),
+                ],
+            },
+        ],
         parts: &[
             "writing-a-lock-free-queue-from-scratch",
             "reclaiming-memory-hazard-pointers-vs-epochs",
@@ -777,6 +847,7 @@ const SEED_SERIES: [SeedSeries; 3] = [
             incremental reparsing and fuzzing.",
         status: SeriesStatus::Complete,
         planned_parts: &[],
+        outcomes: &[],
         parts: &[
             "crafting-a-parser-lexer",
             "crafting-a-parser-recursive-descent",
@@ -793,6 +864,7 @@ const SEED_SERIES: [SeedSeries; 3] = [
         description: "Eviction policies built from the mechanics up, starting with an LRU on an arena.",
         status: SeriesStatus::InProgress,
         planned_parts: &["ARC", "LFU", "CLOCK", "W-TinyLFU"],
+        outcomes: &[],
         parts: &["lru-cache-arena-not-rc-refcell"],
     },
 ];
@@ -811,6 +883,10 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
                 .iter()
                 .map(|title| (*title).to_owned())
                 .collect(),
+            seed.outcomes
+                .iter()
+                .map(SeedOutcome::build)
+                .collect::<Result<_, _>>()?,
         )?;
         let exists = series_repo
             .get(&series.slug, PartVisibility::IncludingDrafts)
@@ -818,6 +894,8 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
             .is_some();
         if !exists {
             series_repo.create(&series).await?;
+        } else if matches!(mode, SeedMode::Upsert) {
+            series_repo.update(&series.slug, &series).await?;
         }
         if !exists || matches!(mode, SeedMode::Upsert) {
             let parts: Vec<String> = seed.parts.iter().map(|slug| (*slug).to_owned()).collect();

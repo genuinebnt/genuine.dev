@@ -231,6 +231,59 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
 }
 .k-rule3 { display: block; height: 3px; border-radius: 2px; background: linear-gradient(90deg, var(--c, var(--acc)) var(--w, 38%), var(--raise) 0); }
 
+// ── progress phases and segment bars (board .phase / .segs) ────────────────
+.k-phase {
+  height: 30px; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 12px; border-radius: 3px;
+  font: 600 11px var(--mono); letter-spacing: 0.16em; white-space: nowrap; overflow: hidden; text-transform: uppercase;
+  &.done { background: var(--grn); color: var(--on-acc); }
+  &.cur { background: var(--c, var(--acc)); color: var(--on-acc); }
+  &.ahead { border: 1px solid var(--line); color: var(--dim); }
+  &.open { border: 1px solid var(--grn); color: var(--grn); }
+  &.big { height: 36px; font-size: 12px; }
+}
+.k-segs {
+  display: grid; gap: 4px; margin-top: 8px;
+  span { height: 4px; background: var(--line2); }
+  span.y { background: var(--grn); }
+  span.c { background: var(--acc); }
+  span.v { background: var(--vio); }
+  // A part that is planned but not written: an outline where the bar will be.
+  span.plan { background: none; border: 1px dashed var(--line); }
+}
+.k-grow { transform-origin: left; animation: k-grow 0.9s var(--ease) 0.3s both; }
+@keyframes k-grow { from { transform: scaleX(0); } }
+
+// ── cards with a small diagram (board .card / .dia / .bx) ──────────────────
+.k-card {
+  position: relative; text-align: left; padding: 28px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
+  display: flex; flex-direction: column; gap: 16px; min-width: 0; width: 100%; color: inherit; text-decoration: none;
+  transition: transform 0.25s var(--ease), border-color 0.2s, box-shadow 0.25s;
+  &.sel { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg); }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; width: 100%; }
+  .ttl { font: 600 14px var(--mono); }
+  .tag { font: 600 11px var(--mono); letter-spacing: 0.2em; flex: none; white-space: nowrap; text-transform: uppercase; }
+  .body { margin: 0; font-size: 14px; line-height: 1.6; color: var(--mut); text-wrap: pretty; }
+  h3 { margin: 0; font-size: 20px; line-height: 1.25; font-weight: 700; letter-spacing: -0.02em; text-wrap: balance; }
+  .meta { display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 11px var(--mono); color: var(--dim); span { display: inline-flex; align-items: center; gap: 6px; } }
+  .dia {
+    flex: 1; min-height: 120px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px;
+    font: 500 11px var(--mono); color: var(--mut);
+  }
+  .row { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
+  .bx {
+    min-width: 24px; height: 20px; padding: 0 4px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 3px;
+    font: 500 11px var(--mono); color: var(--mut);
+    &.a { border-color: var(--acc); color: var(--acc); }
+    &.f { border-color: var(--acc); background: var(--acc); color: var(--on-acc); }
+    &.v { border-color: var(--vio); background: var(--vio-bg); color: var(--vio); }
+    &.g { border-color: var(--grn); background: var(--grn-bg); color: var(--grn); }
+    &.b { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+    &.d { border-style: dashed; color: var(--dim); }
+  }
+  .ar { color: var(--dim); }
+}
+a.k-card:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 18px 34px -24px var(--shadow); }
+
 // ── chips, pills, status ────────────────────────────────────────────────────
 .k-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .k-chip {
@@ -400,7 +453,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 @keyframes cov-bar { from { transform: scaleY(0.55); } to { transform: scaleY(1); } }
 
 // ── progress segments (board .segs) ─────────────────────────────────────────
-.k-segs { display: grid; gap: 4px; margin-top: 8px; span { height: 4px; background: var(--line2); } span.y { background: var(--grn); } span.c { background: var(--acc); } span.v { background: var(--vio); } }
 
 // ── post prev/next (board .pn) ──────────────────────────────────────────────
 .k-pnav {
@@ -439,6 +491,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ly-page *, .rail-row, .k-stag > *, .cov *, .cov::before, .cov::after { animation: none !important; }
+  .ly-page *, .rail-row, .k-stag > *, .k-grow, .cov *, .cov::before, .cov::after { animation: none !important; }
   .rail-row:hover, .k-lift:hover { transform: none; }
 }

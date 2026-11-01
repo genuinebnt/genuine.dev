@@ -41,11 +41,11 @@ export default async function TagDetail({
           eyebrow="Tag"
           title={`#${tag}`}
           action={
-            <span className="series-back-row series-back-row--inline">
-              <Link href="/tags" className="series-back">
+            <span className="tag-back-row tag-back-row--inline">
+              <Link href="/tags" className="tag-back">
                 ← all tags
               </Link>
-              <Link href="/writing" className="series-back">
+              <Link href="/writing" className="tag-back">
                 all articles →
               </Link>
             </span>

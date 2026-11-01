@@ -5,7 +5,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::domain::{Series, SeriesStatus, Slug, Status};
+use crate::domain::{Series, SeriesOutcome, SeriesStatus, Slug, Status};
 use crate::error::AppError;
 
 /// A series with its parts in reading order.
@@ -41,6 +41,7 @@ struct SeriesRow {
     description: String,
     status: String,
     planned_parts: Vec<String>,
+    outcomes: JsonValue,
 }
 
 #[derive(sqlx::FromRow)]
@@ -67,6 +68,11 @@ impl TryFrom<SeriesRow> for Series {
             description: row.description,
             status: SeriesStatus::parse(&row.status)?,
             planned_parts: row.planned_parts,
+            outcomes: serde_json::from_value::<Vec<SeriesOutcome>>(row.outcomes).map_err(
+                |err| {
+                    AppError::Validation(format!("stored outcomes of series {}: {err}", row.slug))
+                },
+            )?,
         })
     }
 }
@@ -102,7 +108,8 @@ impl PgSeriesRepository {
     /// Every series, by name, each with its parts in reading order.
     pub async fn list(&self, visibility: PartVisibility) -> Result<Vec<SeriesWithParts>, AppError> {
         let rows = sqlx::query_as::<_, SeriesRow>(
-            "select id, slug, name, description, status, planned_parts from series order by lower(name)",
+            "select id, slug, name, description, status, planned_parts, outcomes from series \
+             order by lower(name)",
         )
         .fetch_all(&self.pool)
         .await?;
@@ -115,7 +122,8 @@ impl PgSeriesRepository {
         visibility: PartVisibility,
     ) -> Result<Option<SeriesWithParts>, AppError> {
         let rows = sqlx::query_as::<_, SeriesRow>(
-            "select id, slug, name, description, status, planned_parts from series where slug = $1",
+            "select id, slug, name, description, status, planned_parts, outcomes from series \
+             where slug = $1",
         )
         .bind(slug.as_str())
         .fetch_all(&self.pool)
@@ -126,14 +134,15 @@ impl PgSeriesRepository {
     /// `Validation` when a series with the same slug already exists.
     pub async fn create(&self, series: &Series) -> Result<(), AppError> {
         let inserted = sqlx::query(
-            "insert into series (slug, name, description, status, planned_parts) \
-             values ($1, $2, $3, $4, $5) on conflict (slug) do nothing",
+            "insert into series (slug, name, description, status, planned_parts, outcomes) \
+             values ($1, $2, $3, $4, $5, $6) on conflict (slug) do nothing",
         )
         .bind(series.slug.as_str())
         .bind(&series.name)
         .bind(&series.description)
         .bind(series.status.as_str())
         .bind(&series.planned_parts)
+        .bind(sqlx::types::Json(&series.outcomes))
         .execute(&self.pool)
         .await?
         .rows_affected();
@@ -151,7 +160,7 @@ impl PgSeriesRepository {
     pub async fn update(&self, slug: &Slug, series: &Series) -> Result<bool, AppError> {
         let result = sqlx::query(
             "update series set slug = $2, name = $3, description = $4, status = $5, \
-               planned_parts = $6, updated_at = now() \
+               planned_parts = $6, outcomes = $7, updated_at = now() \
              where slug = $1",
         )
         .bind(slug.as_str())
@@ -160,6 +169,7 @@ impl PgSeriesRepository {
         .bind(&series.description)
         .bind(series.status.as_str())
         .bind(&series.planned_parts)
+        .bind(sqlx::types::Json(&series.outcomes))
         .execute(&self.pool)
         .await;
         match result {

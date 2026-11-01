@@ -39,9 +39,8 @@ export default function AppChrome({
  * The admin editor is the one surface with no width setting: its file tree,
  * document and inspector are a single three-column instrument.
  *
- * Home, series detail, and 404 use padded shell + footer.
- * `/series` (the index) is a panel page: its `.projects-shell` layout doesn't
- * fit the footer under it.
+ * Frame pages (posts, wiki, series) draw the redesign's page frame edge to edge.
+ * Home and 404 use padded shell + footer.
  * The Library boards (`/admin`, its collections, `/admin/calendar`) run edge to edge without a
  * footer; comments use the padded shell without one; settings keep the panel shell.
  */
@@ -63,8 +62,7 @@ function PageChrome({
 
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
-    path === "/writing" ||
-    path === "/series";
+    path === "/writing";
 
   // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
   const isWidthCappedFramePage = path === "/discover";
@@ -81,7 +79,8 @@ function PageChrome({
 
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
-  const isFramePage = path.startsWith("/writing/") || path.startsWith("/wiki");
+  const isFramePage =
+    path.startsWith("/writing/") || path.startsWith("/wiki") || path === "/series" || path.startsWith("/series/");
   if (isFramePage) {
     const hasFooter = path === "/" || path.startsWith("/writing/");
     return (
