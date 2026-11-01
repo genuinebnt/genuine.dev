@@ -1,4 +1,4 @@
-import type { SeriesRecord } from "../../lib/series";
+import { seriesTopic, type SeriesRecord } from "../../lib/series";
 import { labelFor, type TopicLabel } from "./topicLabel";
 import { SeriesHero } from "./SeriesHero";
 import { SeriesOutcomes } from "./SeriesOutcomes";
@@ -22,7 +22,7 @@ export function SeriesPage({
         <div className="ly-cp">
           {current ? (
             <>
-              <SeriesHero series={current} topic={current.parts[0] ? labelFor(topics, current.parts[0].topic) : null} />
+              <SeriesHero series={current} topic={seriesTopic(current) ? labelFor(topics, seriesTopic(current)) : null} />
               <SeriesParts series={current} />
               <SeriesOutcomes outcomes={current.outcomes} />
             </>

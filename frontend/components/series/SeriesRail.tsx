@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { useReadHistory } from "../../lib/readHistory";
-import type { SeriesRecord } from "../../lib/series";
+import { seriesTopic, type SeriesRecord } from "../../lib/series";
 import { matchesFilter, railGroups, seriesReading } from "../../lib/seriesView";
 import { labelFor, type TopicLabel } from "./topicLabel";
 
@@ -45,7 +45,7 @@ export function SeriesRail({
             {group.series.map((series) => {
               const reading = seriesReading(series, (slug) => history[slug]?.percent ?? 0);
               const total = series.parts.length;
-              const topicKey = series.parts[0]?.topic ?? "";
+              const topicKey = seriesTopic(series);
               const topic = labelFor(topics, topicKey);
               const kind = series.status === "in_progress" ? " · writing" : reading.stage === "finished" ? " · read" : "";
               const style = {

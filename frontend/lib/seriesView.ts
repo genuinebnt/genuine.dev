@@ -1,7 +1,5 @@
+import { READ_PERCENT } from "./readHistory";
 import type { SeriesPart, SeriesRecord } from "./series";
-
-/** A part counts as read once the reader is this far through it (same rule as the header's progress). */
-export const READ_PERCENT = 90;
 
 export type PartState = "done" | "reading" | "unstarted";
 
