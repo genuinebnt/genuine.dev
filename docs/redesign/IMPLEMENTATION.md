@@ -107,7 +107,7 @@ wrong; fix it).
 ### Analytics widget layout
 
 > ⛔ Superseded (2026-11-01): the Analytics board's own note fixes every widget in place, so the two views
-> were built with fixed widgets and no drag hook. See the Analytics deviations below and ADR-053.
+> were built with fixed widgets and no drag hook. See the Analytics deviations below and ADR-054.
 
 Widgets are **movable but not resizable**: each kind has one well-chosen default size, and the owner can
 reorder, hide and re-add widgets but never stretch them.

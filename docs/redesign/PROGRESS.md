@@ -110,7 +110,7 @@ instead of a container list. Newsletter open rates would need open tracking, whi
   - Owner action: in prod, pick the genuine family in Admin → Settings → Theme, because the stored
     setting overrides the default.
 - **Added to the plan (IMPLEMENTATION.md):**
-  - Analytics widgets are movable but not resizable. (⛔ 2026-11-01: fixed, per the board; ADR-053.)
+  - Analytics widgets are movable but not resizable. (⛔ 2026-11-01: fixed, per the board; ADR-054.)
   - The split editor becomes WYSIWYG.
   - Replace, don't accumulate; no workarounds; a clean-code gate on every PR.
   - Harper false positives in directive blocks: cause found, fix designed (§4 item 7).
@@ -158,7 +158,7 @@ Still to do, in order:
   first; the deep data changes wait until a page needs them.**
   - Done: **Graph** ✅, **Login** ✅ (passphrase-only sign-in, server-side lock policy, `/api/status`;
     ADR-044), **Search (⌘K)** ✅ (four tiers fused; ADR-045), **Analytics** ✅ (Readers and Server;
-    read depth, migration 0021; ADR-053) and **Notifications** ✅ (the bell's panel).
+    read depth, migration 0021; ADR-054) and **Notifications** ✅ (the bell's panel).
   - Done: **Library** ✅ and **Calendar** ✅ (lifecycle state machine, ADR-051).
   - Next: **Errors / States / Empty**, then **Discover**.
   - Parked: the series record (step 2 below). A working draft of its migration and domain type is in
