@@ -7,7 +7,11 @@ import { TOPIC_CONTRAST_MIN, suggestPassing, worstContrast, type Background } fr
 import { fetchSiteTheme } from "../../../../lib/siteTheme";
 import { PALETTE_BY_KEY } from "../../../../lib/themePalettes";
 import { SITE_THEME_FALLBACK, THEME_FAMILIES, type SiteTheme } from "../../../../lib/theme";
-import { TOPIC_COVERS, fetchTopics, saveTopics, type Topic, type TopicCover } from "../../../../lib/topic";
+import { TOPIC_COVERS, deriveTopic, fetchTopics, saveTopics, type Topic, type TopicCover } from "../../../../lib/topic";
+import { getPosts, type PostItem } from "../../../../lib/api";
+
+/** How many posts a topic's "Start here" path holds (`domain::Topic`). */
+const START_HERE_MAX = 3;
 
 const KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 
@@ -22,7 +26,7 @@ function backgroundsFor(site: SiteTheme): Background[] {
 }
 
 function newTopic(key: string, color: string): Topic {
-  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color, description: "", cover: "sys" };
+  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color, description: "", cover: "sys", start_here: [] };
 }
 
 /** Settings → Topics (docs/redesign `Settings`, the Topic colours panel), editing the topic record. */
@@ -30,6 +34,7 @@ export default function TopicSettingsPage() {
   const [site, setSite] = useState<SiteTheme>(SITE_THEME_FALLBACK);
   const [saved, setSaved] = useState<Topic[]>([]);
   const [draft, setDraft] = useState<Topic[]>([]);
+  const [posts, setPosts] = useState<PostItem[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [newKey, setNewKey] = useState("");
   const [newColor, setNewColor] = useState("#4a90e8");
@@ -38,10 +43,11 @@ export default function TopicSettingsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void Promise.all([fetchSiteTheme(), fetchTopics()]).then(([theme, topics]) => {
+    void Promise.all([fetchSiteTheme(), fetchTopics(), getPosts()]).then(([theme, topics, published]) => {
       setSite(theme);
       setSaved(topics);
       setDraft(topics);
+      setPosts(published);
     });
   }, []);
 
@@ -136,7 +142,13 @@ export default function TopicSettingsPage() {
                     ✕
                   </button>
                 </div>
-                {isOpen && <TopicDetails topic={topic} onChange={(patch) => change(topic.key, patch)} />}
+                {isOpen && (
+                  <TopicDetails
+                    topic={topic}
+                    posts={posts.filter((post) => deriveTopic(post.metadata) === topic.key)}
+                    onChange={(patch) => change(topic.key, patch)}
+                  />
+                )}
               </div>
             );
           })}
@@ -167,8 +179,16 @@ export default function TopicSettingsPage() {
   );
 }
 
-/** The rest of a topic's record: the name readers see, what it covers, and its cards' cover. */
-function TopicDetails({ topic, onChange }: { topic: Topic; onChange: (patch: Partial<Topic>) => void }) {
+/** The rest of a topic's record: the name readers see, what it covers, its cards' cover and where to start. */
+function TopicDetails({
+  topic,
+  posts,
+  onChange,
+}: {
+  topic: Topic;
+  posts: PostItem[];
+  onChange: (patch: Partial<Topic>) => void;
+}) {
   const id = `topic-${topic.key}`;
   return (
     <div className="set-topic-details">
@@ -212,6 +232,73 @@ function TopicDetails({ topic, onChange }: { topic: Topic; onChange: (patch: Par
           onChange={(e) => onChange({ description: e.target.value })}
         />
       </div>
+      <StartHere picked={topic.start_here} posts={posts} onChange={(start_here) => onChange({ start_here })} />
+    </div>
+  );
+}
+
+/** The topic page's "Start here": up to three of the topic's posts, in reading order. */
+function StartHere({
+  picked,
+  posts,
+  onChange,
+}: {
+  picked: string[];
+  posts: PostItem[];
+  onChange: (next: string[]) => void;
+}) {
+  const titleOf = (slug: string) => posts.find((post) => post.slug === slug)?.title;
+  const choices = posts.filter((post) => !picked.includes(post.slug));
+  const move = (from: number, to: number) => {
+    const next = [...picked];
+    [next[from], next[to]] = [next[to], next[from]];
+    onChange(next);
+  };
+  return (
+    <div className="k-fld wide">
+      <span className="set-lab">Start here</span>
+      {picked.length > 0 && (
+        <ol className="set-start">
+          {picked.map((slug, i) => (
+            <li key={slug}>
+              <span className="n">{i + 1}</span>
+              <span className={titleOf(slug) ? undefined : "gone"}>{titleOf(slug) ?? `${slug} (not published)`}</span>
+              <button type="button" className="x" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>
+                ↑
+              </button>
+              <button
+                type="button"
+                className="x"
+                aria-label="Move down"
+                disabled={i === picked.length - 1}
+                onClick={() => move(i, i + 1)}
+              >
+                ↓
+              </button>
+              <button type="button" className="x" aria-label="Remove" onClick={() => onChange(picked.filter((s) => s !== slug))}>
+                ✕
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {picked.length < START_HERE_MAX && (
+        <select
+          className="k-select"
+          aria-label="Add a post to Start here"
+          value=""
+          disabled={choices.length === 0}
+          onChange={(e) => e.target.value && onChange([...picked, e.target.value])}
+        >
+          <option value="">{choices.length === 0 ? "No other published posts in this topic" : "Add a post…"}</option>
+          {choices.map((post) => (
+            <option key={post.slug} value={post.slug}>
+              {post.title}
+            </option>
+          ))}
+        </select>
+      )}
+      <span className="k-help">Up to {START_HERE_MAX} posts, in the order a newcomer should read them.</span>
     </div>
   );
 }

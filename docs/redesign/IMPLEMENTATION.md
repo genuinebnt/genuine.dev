@@ -85,7 +85,7 @@ wrong; fix it).
 | `Writing` | `/writing` (was `/blog`) | `WritingIndex.tsx`, `PostRows.tsx`, `ArticleTable.tsx` | Rail; list / grid / timeline (timeline replaces the planned `/blog/archive`). |
 | `Post` | `/writing/[slug]` | `DocArticle.tsx`, `ReadingTools.tsx`, `Reactions.tsx` | Player block, side notes, like (single kind), GitHub comments, collapsible rails. |
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
-| `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | Tags become filters; `/tags/*` redirects. |
+| `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | ✅ Built (`components/topic/TopicView.tsx`, `lib/topicPage.ts`). Tags are filters; `/tags/*` redirects; per-topic feeds. |
 | `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. ✅ Built. Deviations: the board draws only the Books view, so A–Z and Recently changed use the Writing board's table; History labels are derived from the versions (created, retitled, ± words, edited) because revisions carry no note; topic chips show the topic key until the topic record lands. |
 | `Projects` | — | — | ⛔ Not built: the owner removed projects from the site (2026-11-01, ADR-052). |
 | `Graph` | `/graph` | `CorpusGraph.tsx` | Full-bleed canvas, floating panels, start/neighbours/path modes. |
@@ -314,6 +314,14 @@ Decisions:
   monthly goal; the tiles show this month, scheduled, drafts and the streak.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
+- **Topic, "Start here":** the owner's picks (`topics.start_here`, migration 0029, edited in Settings → Topics),
+  with the next unread one marked. Until a topic has picks it shows the topic's three earliest posts.
+- **Topic, `/topics`:** not a page. The board always opens on a topic, so `/topics` sends readers to the
+  biggest one, and an old `/tags/{tag}` link (now a redirect to `/topics?tag=`) to the topic with the most
+  posts carrying that tag, with the tag selected. Tag selections live in the URL (`?tag=a&tag=b`).
+- **Topic, "Follow":** Email goes to the footer's newsletter form on Home; per-topic subscriptions arrive with
+  `subscriber_topics` (Settings). The feeds are real: `/topics/{key}.xml` and `.json`.
+- **Topic, phones:** the board is drawn at 1440. Below 700 px the table drops its tags column.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
 - **Offline:** lists the posts the service worker cached, marked "read" or "saved". The board's per-post
   percentage needs reader progress (phase 2 step 4), so it returns with that.
@@ -363,8 +371,8 @@ Decisions:
 - **Settings, Topic colours:** moved from the AI section (where the board draws it) to Topics. The check
   is WCAG 3:1 (large text and UI) against every theme readers can pick, dark and light, because one fixed
   colour cannot reach 4.5:1 on both. A failing colour offers the nearest passing shade of the same hue.
-  Clicking a topic opens the rest of its record (label, description, cover). Start-here posts are not in
-  the topic record yet, so the rail says "Colour, label, description and cover" instead of the board's copy.
+  Clicking a topic opens the rest of its record: label, description, cover, and up to three start-here
+  posts picked from the topic's published posts, in reading order.
 - **Settings, Profile and SEO:** the canonical domain is read-only, because it is set at deploy time
   (`NEXT_PUBLIC_SITE_URL`); the logo, favicon, social links and passphrase panels stay, since the boards
   have nowhere else for them.

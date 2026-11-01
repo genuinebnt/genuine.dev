@@ -1,15 +1,18 @@
-//! Machine-facing routes: health, RSS + JSON feeds (with optional `?tag=`), sitemap.
+//! Machine-facing routes: health, RSS + JSON feeds (site-wide and per topic), sitemap.
 
-use axum::extract::{Query, State};
-use axum::response::IntoResponse;
-use serde::Deserialize;
+use std::collections::BTreeSet;
+
+use axum::extract::{Path, State};
+use axum::http::header;
+use axum::response::{IntoResponse, Response};
 use serde_json::json;
 use time::format_description::well_known::{Rfc2822, Rfc3339};
 
+use crate::api::ApiError;
 use crate::app::ports::ContentRepository;
 use crate::config::site_url;
 use crate::domain::Document;
-use crate::domain::{WRITING_PATH, post_path};
+use crate::domain::{WRITING_PATH, metadata_topic, post_path, topic_path};
 use crate::infra::cache::SharedContentRepo;
 
 pub async fn healthz() -> &'static str {
@@ -31,56 +34,117 @@ fn xml_escape(s: &str) -> String {
         .replace('>', "&gt;")
 }
 
-#[derive(Deserialize, Default)]
-pub struct FeedQuery {
-    tag: Option<String>,
+/// Which posts a feed carries: everything, or one topic's (`/topics/{key}.xml`).
+enum FeedScope {
+    All,
+    Topic(String),
 }
 
-fn post_tags(metadata: &serde_json::Value) -> Vec<String> {
-    metadata
-        .get("tags")
-        .and_then(|t| t.as_array())
-        .map(|arr| {
-            arr.iter()
-                .filter_map(|v| v.as_str().map(str::to_owned))
-                .collect()
-        })
-        .unwrap_or_default()
-}
-
-/// Published posts, optionally narrowed to a single tag (case-insensitive).
-async fn feed_posts(content_repo: &SharedContentRepo, tag: &Option<String>) -> Vec<Document> {
-    let posts = match content_repo.list_published_posts().await {
-        Ok(posts) => posts,
-        Err(err) => {
-            tracing::error!("could not load posts for feed, serving empty: {err}");
-            Vec::new()
+impl FeedScope {
+    fn title(&self) -> String {
+        match self {
+            FeedScope::All => "genuine·folio".to_owned(),
+            FeedScope::Topic(key) => format!("genuine·folio · {key}"),
         }
-    };
-    match tag {
-        Some(t) => posts
-            .into_iter()
-            .filter(|p| {
-                post_tags(&p.metadata)
-                    .iter()
-                    .any(|x| x.eq_ignore_ascii_case(t))
-            })
-            .collect(),
-        None => posts,
+    }
+
+    fn path(&self, format: FeedFormat) -> String {
+        match self {
+            FeedScope::All => format!("/feed.{}", format.extension()),
+            FeedScope::Topic(key) => format!("{}.{}", topic_path(key), format.extension()),
+        }
     }
 }
 
-pub async fn feed(
+#[derive(Clone, Copy)]
+enum FeedFormat {
+    Rss,
+    Json,
+}
+
+impl FeedFormat {
+    fn extension(self) -> &'static str {
+        match self {
+            FeedFormat::Rss => "xml",
+            FeedFormat::Json => "json",
+        }
+    }
+}
+
+/// Splits a topic feed's file name (`rust.xml`, `rust.json`) into its topic key and format.
+fn parse_topic_feed_file(file: &str) -> Option<(String, FeedFormat)> {
+    let (key, extension) = file.rsplit_once('.')?;
+    let format = match extension {
+        "xml" => FeedFormat::Rss,
+        "json" => FeedFormat::Json,
+        _ => return None,
+    };
+    let key = key.trim().to_lowercase();
+    (!key.is_empty()).then_some((key, format))
+}
+
+async fn published_posts(content_repo: &SharedContentRepo) -> Vec<Document> {
+    content_repo
+        .list_published_posts()
+        .await
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load posts for feed, serving empty: {err}");
+            Vec::new()
+        })
+}
+
+fn in_scope(posts: Vec<Document>, scope: &FeedScope) -> Vec<Document> {
+    match scope {
+        FeedScope::All => posts,
+        FeedScope::Topic(key) => posts
+            .into_iter()
+            .filter(|post| metadata_topic(&post.metadata) == *key)
+            .collect(),
+    }
+}
+
+pub async fn feed(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+    let posts = published_posts(&content_repo).await;
+    render_feed(&FeedScope::All, FeedFormat::Rss, &posts)
+}
+
+pub async fn feed_json(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+    let posts = published_posts(&content_repo).await;
+    render_feed(&FeedScope::All, FeedFormat::Json, &posts)
+}
+
+/// `GET /topics/{key}.xml` and `/topics/{key}.json`: one topic's posts. A topic with
+/// no published post is a 404, so a typo doesn't subscribe anyone to an empty feed.
+pub async fn topic_feed(
     State(content_repo): State<SharedContentRepo>,
-    Query(q): Query<FeedQuery>,
-) -> impl IntoResponse {
-    let posts = feed_posts(&content_repo, &q.tag).await;
+    Path(file): Path<String>,
+) -> Result<Response, ApiError> {
+    let (key, format) = parse_topic_feed_file(&file).ok_or(ApiError::NotFound)?;
+    let scope = FeedScope::Topic(key);
+    let posts = in_scope(published_posts(&content_repo).await, &scope);
+    if posts.is_empty() {
+        return Err(ApiError::NotFound);
+    }
+    Ok(render_feed(&scope, format, &posts))
+}
+
+fn render_feed(scope: &FeedScope, format: FeedFormat, posts: &[Document]) -> Response {
+    match format {
+        FeedFormat::Rss => (
+            [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8")],
+            rss(scope, posts),
+        )
+            .into_response(),
+        FeedFormat::Json => (
+            [(header::CONTENT_TYPE, "application/feed+json; charset=utf-8")],
+            json_feed(scope, posts),
+        )
+            .into_response(),
+    }
+}
+
+fn rss(scope: &FeedScope, posts: &[Document]) -> String {
     let base = site_url();
-    let suffix = q
-        .tag
-        .as_deref()
-        .map(|t| format!(" · #{}", xml_escape(t)))
-        .unwrap_or_default();
     let items: String = posts
         .iter()
         .map(|p| {
@@ -98,26 +162,16 @@ pub async fn feed(
             )
         })
         .collect();
-    let body = format!(
+    format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel>\
-         <title>genuine·folio{suffix}</title><link>{base}</link>\
-         <description>Writing on Rust, systems, and security.</description>{items}</channel></rss>"
-    );
-    (
-        [(
-            axum::http::header::CONTENT_TYPE,
-            "application/rss+xml; charset=utf-8",
-        )],
-        body,
+         <title>{title}</title><link>{base}</link>\
+         <description>Writing on Rust, systems, and security.</description>{items}</channel></rss>",
+        title = xml_escape(&scope.title())
     )
 }
 
 /// JSON Feed 1.1 — same content as the RSS feed, machine-friendlier.
-pub async fn feed_json(
-    State(content_repo): State<SharedContentRepo>,
-    Query(q): Query<FeedQuery>,
-) -> impl IntoResponse {
-    let posts = feed_posts(&content_repo, &q.tag).await;
+fn json_feed(scope: &FeedScope, posts: &[Document]) -> String {
     let base = site_url();
     let items: Vec<_> = posts
         .iter()
@@ -136,23 +190,17 @@ pub async fn feed_json(
         .collect();
     let feed = json!({
         "version": "https://jsonfeed.org/version/1.1",
-        "title": format!("genuine·folio{}", q.tag.as_deref().map(|t| format!(" · #{t}")).unwrap_or_default()),
+        "title": scope.title(),
         "home_page_url": base,
-        "feed_url": format!("{base}/feed.json"),
+        "feed_url": format!("{base}{}", scope.path(FeedFormat::Json)),
         "items": items,
     });
-    (
-        [(
-            axum::http::header::CONTENT_TYPE,
-            "application/feed+json; charset=utf-8",
-        )],
-        serde_json::to_string(&feed).unwrap_or_else(|err| {
-            // `feed` is a `json!` value we built above, so this is unreachable in
-            // practice — logged rather than left silent in case that ever changes.
-            tracing::error!("could not encode JSON feed: {err}");
-            "{}".to_owned()
-        }),
-    )
+    serde_json::to_string(&feed).unwrap_or_else(|err| {
+        // `feed` is a `json!` value we built above, so this is unreachable in
+        // practice — logged rather than left silent in case that ever changes.
+        tracing::error!("could not encode JSON feed: {err}");
+        "{}".to_owned()
+    })
 }
 
 pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
@@ -168,8 +216,16 @@ pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl Into
     // Anything listed here has to actually resolve — a sitemap that advertises
     // a 404 is worse than one that omits the page.
     let mut urls = String::new();
-    for path in ["/", WRITING_PATH, "/series", "/tags", "/wiki"] {
+    for path in ["/", WRITING_PATH, "/series", "/wiki"] {
         urls.push_str(&format!("<url><loc>{base}{path}</loc></url>"));
+    }
+    let topics: BTreeSet<String> = posts
+        .iter()
+        .map(|p| metadata_topic(&p.metadata))
+        .filter(|key| !key.is_empty())
+        .collect();
+    for key in topics {
+        urls.push_str(&format!("<url><loc>{base}{}</loc></url>", topic_path(&key)));
     }
     for p in posts {
         urls.push_str(&format!(
@@ -188,4 +244,27 @@ pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl Into
         )],
         body,
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn topic_feed_file_names_its_topic_and_format() {
+        let (key, format) = parse_topic_feed_file("Rust.json").expect("parses");
+        assert_eq!(key, "rust");
+        assert!(matches!(format, FeedFormat::Json));
+        assert!(matches!(
+            parse_topic_feed_file("distributed.xml"),
+            Some((_, FeedFormat::Rss))
+        ));
+    }
+
+    #[test]
+    fn topic_feed_file_rejects_other_extensions_and_blank_keys() {
+        assert!(parse_topic_feed_file("rust.atom").is_none());
+        assert!(parse_topic_feed_file("rust").is_none());
+        assert!(parse_topic_feed_file(".xml").is_none());
+    }
 }

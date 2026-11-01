@@ -232,6 +232,38 @@ pub fn post_path(slug: &str) -> String {
     format!("{WRITING_PATH}/{slug}")
 }
 
+/// Where a topic's page is served.
+pub fn topic_path(key: &str) -> String {
+    format!("/topics/{key}")
+}
+
+/// A document's tags from `metadata.tags`, trimmed and lower-cased, blanks dropped.
+pub fn metadata_tags(metadata: &JsonValue) -> Vec<String> {
+    metadata
+        .get("tags")
+        .and_then(JsonValue::as_array)
+        .map(|tags| {
+            tags.iter()
+                .filter_map(JsonValue::as_str)
+                .map(|tag| tag.trim().to_lowercase())
+                .filter(|tag| !tag.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// A document's topic key: `metadata.topic`, else its first tag, else empty.
+/// The frontend's `deriveTopic` (`lib/topic.ts`) applies the same rule.
+pub fn metadata_topic(metadata: &JsonValue) -> String {
+    metadata
+        .get("topic")
+        .and_then(JsonValue::as_str)
+        .map(|topic| topic.trim().to_lowercase())
+        .filter(|topic| !topic.is_empty())
+        .or_else(|| metadata_tags(metadata).into_iter().next())
+        .unwrap_or_default()
+}
+
 /// [`public_path`] for callers that already know the wiki book (e.g. a scheduled publish).
 pub fn public_path_in_book(kind: Kind, slug: &str, wiki_book: Option<&str>) -> Option<String> {
     match kind {
@@ -252,6 +284,25 @@ pub fn public_path_in_book(kind: Kind, slug: &str, wiki_book: Option<&str>) -> O
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
+
+    #[test]
+    fn topic_prefers_the_explicit_key_and_lowercases_it() {
+        assert_eq!(
+            metadata_topic(&json!({ "topic": " Rust ", "tags": ["async"] })),
+            "rust"
+        );
+    }
+
+    #[test]
+    fn topic_falls_back_to_the_first_non_blank_tag() {
+        assert_eq!(
+            metadata_topic(&json!({ "topic": "", "tags": [" ", "Atomics", "unsafe"] })),
+            "atomics"
+        );
+        assert_eq!(metadata_topic(&json!({})), "");
+    }
+
     use time::Duration;
     use time::macros::datetime;
 

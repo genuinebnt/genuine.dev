@@ -12,6 +12,7 @@ struct TopicRow {
     color: String,
     description: String,
     cover: String,
+    start_here: Vec<String>,
 }
 
 impl TryFrom<TopicRow> for Topic {
@@ -24,6 +25,7 @@ impl TryFrom<TopicRow> for Topic {
             label: row.label,
             color: row.color,
             description: row.description,
+            start_here: row.start_here,
         })
     }
 }
@@ -40,7 +42,7 @@ impl PgTopicRepository {
     /// Every topic, by label.
     pub async fn list(&self) -> Result<Vec<Topic>, AppError> {
         let rows = sqlx::query_as::<_, TopicRow>(
-            "select key, label, color, description, cover from topics order by lower(label)",
+            "select key, label, color, description, cover, start_here from topics order by lower(label)",
         )
         .fetch_all(&self.pool)
         .await?;
@@ -59,15 +61,18 @@ impl PgTopicRepository {
             .await?;
         for topic in topics {
             sqlx::query(
-                "insert into topics (key, label, color, description, cover) values ($1, $2, $3, $4, $5) \
+                "insert into topics (key, label, color, description, cover, start_here) \
+                 values ($1, $2, $3, $4, $5, $6) \
                  on conflict (key) do update set label = excluded.label, color = excluded.color, \
-                   description = excluded.description, cover = excluded.cover",
+                   description = excluded.description, cover = excluded.cover, \
+                   start_here = excluded.start_here",
             )
             .bind(&topic.key)
             .bind(topic.label.trim())
             .bind(&topic.color)
             .bind(topic.description.trim())
             .bind(topic.cover.as_str())
+            .bind(&topic.start_here)
             .execute(&mut *tx)
             .await?;
         }
