@@ -1,0 +1,136 @@
+//! The Library and Calendar boards' own endpoints: lifecycle changes, views
+//! per document and the suggested publishing slots. Admin-only.
+
+use std::collections::HashMap;
+
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use time::{Duration, OffsetDateTime};
+
+use crate::api::admin::spawn_publish_notification;
+use crate::api::auth::AuthUser;
+use crate::api::{ApiError, parse_slug_or_404};
+use crate::app::document_use_cases::ChangeLifecycle;
+use crate::app::ports::{AnalyticsRepository, ContentRepository};
+use crate::domain::{Status, best_slots, public_path};
+use crate::infra::cache::SharedContentRepo;
+use crate::infra::repo::PgAnalyticsRepository;
+
+#[derive(Deserialize)]
+pub struct LifecycleReq {
+    status: String,
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    scheduled_at: Option<OffsetDateTime>,
+}
+
+/// Publish, schedule, reschedule or move back to draft, leaving the content as it is.
+pub async fn change_lifecycle(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+    Json(req): Json<LifecycleReq>,
+) -> Result<StatusCode, ApiError> {
+    let slug = parse_slug_or_404(&slug)?;
+    let requested = Status::parse(&req.status)
+        .ok_or_else(|| ApiError::BadRequest(format!("unknown status {:?}", req.status)))?;
+    let saved = ChangeLifecycle::new(content_repo.as_ref())
+        .execute(
+            &slug,
+            requested,
+            req.scheduled_at,
+            OffsetDateTime::now_utc(),
+        )
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    if saved.went_live {
+        spawn_publish_notification(&pool, &saved.doc.title, &saved.doc.slug);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize)]
+pub struct DocumentViews {
+    slug: String,
+    views: i64,
+    views_30d: i64,
+}
+
+#[derive(Serialize)]
+pub struct ViewsOut {
+    documents: Vec<DocumentViews>,
+    /// Every page view in the last 30 days and the 30 before, for the trend.
+    views_30d: i64,
+    views_previous_30d: i64,
+}
+
+/// Views per document, all time and over the last 30 days. Views are stored by
+/// path, so each document is matched on the path it's served at.
+pub async fn views(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<ViewsOut>, ApiError> {
+    let repo = PgAnalyticsRepository::new(pool);
+    let now = OffsetDateTime::now_utc();
+    let month_ago = now - Duration::days(30);
+    let (all_time, last_30d, previous_30d, docs) = tokio::try_join!(
+        repo.path_view_counts(OffsetDateTime::UNIX_EPOCH, now),
+        repo.path_view_counts(month_ago, now),
+        repo.path_view_counts(month_ago - Duration::days(30), month_ago),
+        content_repo.list_all(),
+    )?;
+    let all_time: HashMap<String, i64> = all_time.into_iter().collect();
+    let views_30d: i64 = last_30d.iter().map(|(_, n)| n).sum();
+    let last_30d: HashMap<String, i64> = last_30d.into_iter().collect();
+
+    let documents = docs
+        .into_iter()
+        .filter_map(|doc| {
+            let path = public_path(doc.kind, &doc.slug, &doc.metadata)?;
+            Some(DocumentViews {
+                views: all_time.get(&path).copied().unwrap_or(0),
+                views_30d: last_30d.get(&path).copied().unwrap_or(0),
+                slug: doc.slug,
+            })
+        })
+        .collect();
+    Ok(Json(ViewsOut {
+        documents,
+        views_30d,
+        views_previous_30d: previous_30d.iter().map(|(_, n)| n).sum(),
+    }))
+}
+
+#[derive(Serialize)]
+pub struct SlotOut {
+    /// ISO weekday, 1 = Monday, and hour, both UTC.
+    weekday: u8,
+    hour: u8,
+    lift_percent: i64,
+}
+
+/// The two busiest reading hours of the last 90 days, empty until there's
+/// enough traffic to rank them.
+pub async fn best_publishing_slots(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<Vec<SlotOut>>, ApiError> {
+    let now = OffsetDateTime::now_utc();
+    let histogram = PgAnalyticsRepository::new(pool)
+        .views_by_weekday_hour(now - Duration::days(90), now)
+        .await?;
+    Ok(Json(
+        best_slots(&histogram, 2)
+            .into_iter()
+            .map(|slot| SlotOut {
+                weekday: slot.weekday,
+                hour: slot.hour,
+                lift_percent: slot.lift_percent,
+            })
+            .collect(),
+    ))
+}

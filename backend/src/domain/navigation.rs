@@ -148,7 +148,7 @@ pub fn published_within(posts: &[Document], now: OffsetDateTime, window: Duratio
     let since = now - window;
     posts
         .iter()
-        .filter(|d| d.published_at.is_some_and(|at| at > since && at <= now))
+        .filter(|d| d.published_at().is_some_and(|at| at > since && at <= now))
         .count()
 }
 
@@ -156,7 +156,7 @@ impl NavSummary {
     /// `posts` and `wiki` are published documents of those kinds; `now` anchors "this week".
     pub fn build(posts: &[Document], wiki: &[Document], now: OffsetDateTime) -> Self {
         let mut newest_first: Vec<&Document> = posts.iter().collect();
-        newest_first.sort_by_key(|d| std::cmp::Reverse(d.published_at));
+        newest_first.sort_by_key(|d| std::cmp::Reverse(d.published_at()));
 
         let mut series: BTreeMap<(&str, &str), Vec<(i32, &str)>> = BTreeMap::new();
         for post in posts {
@@ -196,7 +196,7 @@ impl NavSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::{Kind, Status};
+    use crate::domain::{Kind, Lifecycle};
     use uuid::Uuid;
 
     fn post(slug: &str, days_ago: i64, part_of_db: Option<i32>) -> Document {
@@ -209,7 +209,9 @@ mod tests {
             body_markdown: String::new(),
             body_html: String::new(),
             reading_min: 1,
-            status: Status::Published,
+            lifecycle: Lifecycle::Published {
+                at: now() - Duration::days(days_ago),
+            },
             cover_image: None,
             series: part_of_db.map(|part| crate::domain::SeriesPlacement {
                 slug: "db".to_owned(),
@@ -217,7 +219,6 @@ mod tests {
                 part,
             }),
             metadata: serde_json::json!({}),
-            published_at: Some(now() - Duration::days(days_ago)),
             updated_at: now(),
         }
     }

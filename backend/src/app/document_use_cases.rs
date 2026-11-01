@@ -10,7 +10,7 @@ use render::{LinkTarget, LinkTargets, Renderer};
 use crate::app::ports::{
     ContentRepository, DocumentIndexRepository, RevisionRepository, RevisionSnapshot,
 };
-use crate::domain::{Document, Kind, SeriesPlacement, Slug, Status, public_path};
+use crate::domain::{Document, Kind, Lifecycle, SeriesPlacement, Slug, Status, public_path};
 use crate::error::AppError;
 
 /// Fields the web edge collects from the save form. Kept separate from
@@ -23,10 +23,20 @@ pub struct SaveDocumentInput {
     pub title: String,
     pub summary: String,
     pub status: String,
+    /// When to publish; read only when `status` is `scheduled`.
+    pub scheduled_at: Option<time::OffsetDateTime>,
     pub body_markdown: String,
     pub cover_image: Option<String>,
     pub series: Option<SeriesInput>,
     pub metadata: serde_json::Value,
+}
+
+/// The saved document, and whether this save is the one that took it live
+/// (subscribers hear about a post once, not on every later edit).
+#[derive(Debug)]
+pub struct SavedDocument {
+    pub doc: Document,
+    pub went_live: bool,
 }
 
 /// The series a save puts the document in, as the editor names it.
@@ -76,7 +86,7 @@ where
         &self,
         input: SaveDocumentInput,
         targets: &dyn LinkTargets,
-    ) -> Result<Document, AppError> {
+    ) -> Result<SavedDocument, AppError> {
         let slug = if input.slug.trim().is_empty() {
             Slug::from_title(&input.title)
         } else {
@@ -84,7 +94,7 @@ where
         }
         .map_err(|_| AppError::Validation("invalid slug/title".to_owned()))?;
 
-        let status = Status::parse(&input.status).unwrap_or(Status::Draft);
+        let requested = Status::parse(&input.status).unwrap_or(Status::Draft);
         let kind = Kind::parse(&input.kind).unwrap_or(Kind::Post);
         // A missing/`null` metadata payload normalizes to an empty object so the
         // column is always a JSON object rather than SQL null.
@@ -128,6 +138,14 @@ where
         // (re-embedding's `document_id` foreign key, chiefly) would then fail on
         // every save of an already-existing document, not just the first one.
         let existing = self.content_repo.get_by_slug(&slug).await?;
+        let now = time::OffsetDateTime::now_utc();
+        let lifecycle = Lifecycle::transition(
+            existing.as_ref().map(|doc| doc.lifecycle),
+            requested,
+            input.scheduled_at,
+            now,
+        )?;
+        let went_live = lifecycle.went_live_from(existing.as_ref().map(|doc| doc.lifecycle));
         let is_new = existing.is_none();
         let id = existing.map_or_else(Uuid::now_v7, |existing| existing.id);
         let doc = Document {
@@ -139,15 +157,11 @@ where
             body_markdown: input.body_markdown,
             body_html: rendered.html,
             reading_min: rendered.reading_min,
-            status,
+            lifecycle,
             cover_image,
             series,
             metadata,
-            published_at: match status {
-                Status::Published => Some(time::OffsetDateTime::now_utc()),
-                Status::Draft => None,
-            },
-            updated_at: time::OffsetDateTime::now_utc(),
+            updated_at: now,
         };
 
         self.content_repo.upsert(&doc).await?;
@@ -164,7 +178,7 @@ where
             summary: doc.summary.as_deref(),
             body_markdown: &doc.body_markdown,
             cover_image: doc.cover_image.as_deref(),
-            status: doc.status.as_str(),
+            status: doc.status().as_str(),
             metadata: &doc.metadata,
         };
         if let Err(err) = self.revision_repo.insert(&doc.slug, &snapshot).await {
@@ -175,7 +189,7 @@ where
             self.repair_referrers(&doc, &targets).await;
         }
 
-        Ok(doc)
+        Ok(SavedDocument { doc, went_live })
     }
 
     /// Re-renders the documents that already link to `doc`'s slug.
@@ -304,18 +318,48 @@ where
             body_markdown: source.body_markdown,
             body_html: rendered.html,
             reading_min: rendered.reading_min,
-            status: Status::Draft,
+            lifecycle: Lifecycle::Draft,
             cover_image: source.cover_image,
             // A copy at the source's part would push the original down; the
             // author places the copy when it's ready.
             series: None,
             metadata: source.metadata,
-            published_at: None,
             updated_at: time::OffsetDateTime::now_utc(),
         };
 
         self.content_repo.upsert(&doc).await?;
         Ok(Some(doc))
+    }
+}
+
+/// Moves a document through its lifecycle without touching its content: the
+/// Library's and Calendar's publish, schedule, reschedule and unpublish.
+pub struct ChangeLifecycle<'a, C> {
+    content_repo: &'a C,
+}
+
+impl<'a, C: ContentRepository> ChangeLifecycle<'a, C> {
+    pub fn new(content_repo: &'a C) -> Self {
+        Self { content_repo }
+    }
+
+    /// `None` when no document has this slug.
+    pub async fn execute(
+        &self,
+        slug: &Slug,
+        requested: Status,
+        scheduled_at: Option<time::OffsetDateTime>,
+        now: time::OffsetDateTime,
+    ) -> Result<Option<SavedDocument>, AppError> {
+        let Some(mut doc) = self.content_repo.get_by_slug(slug).await? else {
+            return Ok(None);
+        };
+        let before = doc.lifecycle;
+        doc.lifecycle = Lifecycle::transition(Some(before), requested, scheduled_at, now)?;
+        doc.updated_at = now;
+        self.content_repo.upsert(&doc).await?;
+        let went_live = doc.lifecycle.went_live_from(Some(before));
+        Ok(Some(SavedDocument { doc, went_live }))
     }
 }
 
@@ -524,11 +568,15 @@ mod tests {
             body_markdown: "body".to_owned(),
             body_html: "<p>body</p>".to_owned(),
             reading_min: 1,
-            status,
+            lifecycle: match status {
+                Status::Published => Lifecycle::Published {
+                    at: time::OffsetDateTime::UNIX_EPOCH,
+                },
+                _ => Lifecycle::Draft,
+            },
             cover_image: None,
             series: None,
             metadata: serde_json::json!({}),
-            published_at: None,
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
         }
     }
@@ -540,6 +588,7 @@ mod tests {
             title: "Hello, World!".to_owned(),
             summary: String::new(),
             status: "draft".to_owned(),
+            scheduled_at: None,
             body_markdown: "some body".to_owned(),
             cover_image: None,
             series: None,
@@ -558,7 +607,8 @@ mod tests {
         )
         .execute(base_input(), &NoLinkTargets)
         .await
-        .unwrap();
+        .unwrap()
+        .doc;
         assert_eq!(doc.slug, "hello-world");
     }
 
@@ -592,7 +642,8 @@ mod tests {
         )
         .execute(input, &NoLinkTargets)
         .await
-        .unwrap();
+        .unwrap()
+        .doc;
         assert!(
             repo.get_by_slug(&Slug::parse("brand-new").unwrap())
                 .await
@@ -618,7 +669,8 @@ mod tests {
         )
         .execute(input, &NoLinkTargets)
         .await
-        .unwrap();
+        .unwrap()
+        .doc;
         assert_eq!(doc.id, existing_id);
         assert_eq!(doc.title, "Updated Title");
     }
@@ -634,7 +686,8 @@ mod tests {
         )
         .execute(base_input(), &NoLinkTargets)
         .await
-        .unwrap();
+        .unwrap()
+        .doc;
         assert_eq!(doc.metadata, serde_json::json!({}));
     }
 
@@ -668,7 +721,7 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(doc.slug, "original-copy");
-        assert_eq!(doc.status, Status::Draft);
+        assert_eq!(doc.status(), Status::Draft);
         assert_eq!(doc.title, "original (copy)");
     }
 
@@ -693,14 +746,14 @@ mod tests {
         input.slug = "referrer".to_owned();
         input.body_markdown = "see [[somewhere]] and [[elsewhere]]".to_owned();
 
-        let doc = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links)
+        let saved = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links)
             .execute(input, &NoLinkTargets)
             .await
             .unwrap();
 
         let written = links.outgoing.lock().unwrap();
         let (id, recorded) = written.first().unwrap();
-        assert_eq!(*id, doc.id);
+        assert_eq!(*id, saved.doc.id);
         let targets: Vec<&str> = recorded.iter().map(|l| l.target_slug.as_str()).collect();
         assert_eq!(targets, ["somewhere", "elsewhere"]);
     }
@@ -780,5 +833,50 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(stored.body_html, "<p>untouched</p>");
+    }
+
+    #[tokio::test]
+    async fn rescheduling_moves_the_stored_time() {
+        let now = time::OffsetDateTime::now_utc();
+        let mut existing = sample_doc("queued", Status::Draft);
+        existing.lifecycle = Lifecycle::Scheduled {
+            at: now + time::Duration::days(1),
+        };
+        let repo = FakeContentRepo::new(vec![existing]);
+        let later = now + time::Duration::days(5);
+        let saved = ChangeLifecycle::new(&repo)
+            .execute(
+                &Slug::parse("queued").unwrap(),
+                Status::Scheduled,
+                Some(later),
+                now,
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(saved.doc.lifecycle, Lifecycle::Scheduled { at: later });
+        assert!(!saved.went_live);
+        let stored = repo
+            .get_by_slug(&Slug::parse("queued").unwrap())
+            .await
+            .unwrap()
+            .unwrap();
+        assert_eq!(stored.lifecycle, Lifecycle::Scheduled { at: later });
+    }
+
+    #[tokio::test]
+    async fn publishing_a_draft_from_the_library_counts_as_going_live() {
+        let repo = FakeContentRepo::new(vec![sample_doc("ready", Status::Draft)]);
+        let saved = ChangeLifecycle::new(&repo)
+            .execute(
+                &Slug::parse("ready").unwrap(),
+                Status::Published,
+                None,
+                time::OffsetDateTime::now_utc(),
+            )
+            .await
+            .unwrap()
+            .unwrap();
+        assert!(saved.went_live);
     }
 }

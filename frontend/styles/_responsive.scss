@@ -652,32 +652,4 @@
 .series-mod-drop-zone { border-color: var(--acc-border); box-shadow: 0 0 0 1px var(--acc-border) inset; }
 .series-mod-error { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; }
 
-/* ── Admin: wiki book tree management ──────────────────────────────────────── */
-// Separate family from .series-mod-* (not an extension of it) — depth needs
-// per-node indent, which the flat series list never needed.
-.wiki-mod-list { display: flex; flex-direction: column; gap: 10px; }
-.wiki-mod { border: 1px solid var(--line2); border-left: 3px solid var(--acc); border-radius: var(--radius); background: var(--panel); overflow: hidden; }
-.wiki-mod-head { display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-bottom: 1px solid var(--line2); flex-wrap: wrap; }
-.wiki-mod-name { font-size: 13px; color: var(--fg); font-weight: 500; }
-.wiki-mod-count { font-family: var(--mono); font-size: 10px; color: var(--dim); }
-.wiki-mod-tree { display: flex; flex-direction: column; padding: 4px 0; }
-.wiki-mod-node { display: flex; flex-direction: column; }
-.wiki-mod-children { display: flex; flex-direction: column; }
-.wiki-mod-row { display: flex; align-items: center; gap: 10px; padding: 6px 14px 6px calc(14px + var(--depth, 0) * 22px); border-bottom: 1px solid var(--line2); }
-.wiki-mod-node:last-child > .wiki-mod-row { border-bottom: none; }
-.wiki-mod-row:hover { background: var(--raise); }
-.wiki-mod-title { flex: 1; font-size: 12.5px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wiki-mod-status { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 100px; text-transform: uppercase; letter-spacing: .05em; flex: none; }
-.wiki-mod-status.s-published { background: var(--grn-bg); color: var(--grn); }
-.wiki-mod-status.s-draft { background: var(--raise); color: var(--dim); }
-.wiki-mod-status.s-scheduled { background: var(--fnc-bg); color: var(--fnc); }
-.wiki-mod-spacer { flex: 1; }
-.wiki-mod-controls { display: flex; align-items: center; gap: 4px; flex: none; }
-.wiki-mod-btn { font-family: var(--mono); font-size: 11px; color: var(--dim); background: none; border: 1px solid var(--line); border-radius: var(--radius); width: 22px; height: 22px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
-.wiki-mod-btn:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
-.wiki-mod-btn:disabled { opacity: 0.3; cursor: default; }
-.wiki-mod-edit { font-family: var(--mono); font-size: 10px; color: var(--dim); text-decoration: none; border: 1px solid var(--line); border-radius: 100px; padding: 2px 8px; flex: none; margin-left: 4px; }
-.wiki-mod-edit:hover { color: var(--acc); border-color: var(--acc-border); }
-.wiki-mod-empty { padding: 14px; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--dim); }
-
 
