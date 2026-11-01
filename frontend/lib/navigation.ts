@@ -150,7 +150,9 @@ export function tabsFor(
   switch (area) {
     case "home":
       return [
-        { label: "Latest", href: "/", count: count(summary?.writing.length) },
+        { label: "Featured", href: "/#featured" },
+        { label: "Latest", href: "/#latest", count: count(summary?.writing.length) },
+        { label: "Continue reading", href: "/#continue" },
         { label: "Topics", href: "/topics" },
       ];
     case "writing":
@@ -195,11 +197,15 @@ export function tabsFor(
   }
 }
 
-/** The tab a route sits under: the longest tab href that prefixes it ("/" only matches itself). */
+/**
+ * The tab a route sits under: the longest tab path that prefixes it ("/" only matches itself).
+ * Tabs that jump within one page (`/#latest`) share its path; the first of them is current.
+ */
 export function activeTab(tabs: HeaderTab[], pathname: string): HeaderTab | undefined {
+  const pathOf = (tab: HeaderTab) => tab.href.split("#")[0];
   return tabs
-    .filter((t) => (t.href === "/" ? pathname === "/" : matches(pathname, t.href)))
-    .sort((a, b) => b.href.length - a.href.length)[0];
+    .filter((t) => (pathOf(t) === "/" ? pathname === "/" : matches(pathname, pathOf(t))))
+    .sort((a, b) => pathOf(b).length - pathOf(a).length)[0];
 }
 
 export function areaLabel(area: HeaderArea, settings: NavigationSettings): string {

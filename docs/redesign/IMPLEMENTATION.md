@@ -263,7 +263,7 @@ Decisions:
 
 - **Header, `Aa`:** shown only on reading pages, where the reading pill it opens exists. The board shows it
   everywhere and links it to the Zen board.
-- **Header, tier-two tabs:** only tabs whose page exists are shown. Saved, Unread, Continue reading,
+- **Header, tier-two tabs:** only tabs whose page exists are shown (Home's five are built). Saved, Unread,
   Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
   those pages.
 - **Header, phones (≤ 760 px):** the board is drawn at 1440. Area pills scroll sideways and keep the current
@@ -323,6 +323,16 @@ Decisions:
   `subscriber_topics` (Settings). The feeds are real: `/topics/{key}.xml` and `.json`.
 - **Topic, phones:** the board is drawn at 1440. Below 700 px the table drops its tags column.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
+
+- **Home, lead art:** drawn from the post's own data in the board's diagram form: the topic's animated motif
+  on top, then the post's code glyph (`metadata.glyph`), one chip per line, in the board's chip colours.
+- **Home, series cards:** the boxes are part numbers (the board's first card); the caption under them counts
+  parts and planned parts instead of the board's hand-written part nicknames, which no record holds.
+- **Home, likes and comments:** the lead shows "♥ N · N comments". The board says "comments on GitHub"; comments
+  stay on-site until the GitHub Discussions move (§5.3), so the words follow where they live.
+- **Home, featured row:** with fewer than four pinned posts the side is filled with the newest unpinned posts,
+  so the row never has a hole. The continue strip is hidden until the reader has started something.
+- **Home, Built:** not shown. The owner removed the Projects page, so there is nothing for it to link to.
 - **Offline:** lists the posts the service worker cached, marked "read" or "saved". The board's per-post
   percentage needs reader progress (phase 2 step 4), so it returns with that.
 - **Newsletter links act as the page opens**, not on a second click: the board shows only the result. They

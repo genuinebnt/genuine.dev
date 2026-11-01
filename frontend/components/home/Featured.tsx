@@ -1,0 +1,120 @@
+import Link from "next/link";
+import type { PostItem } from "../../lib/api";
+import { postPath } from "../../lib/cmsPages";
+import { plural, shortDate, type LeadStats } from "../../lib/home";
+import { postGlyph } from "../../lib/metadata";
+import type { SeriesRecord } from "../../lib/series";
+import { Cover } from "./Cover";
+import { lookOf, topicStyle, type TopicLooks } from "./topics";
+
+/** The lead art's code lines take the board's chip colours in turn: violet, green, red. */
+const CHIP_TONES = ["v", "g", "b"];
+
+type Placement = { series: SeriesRecord; part: number };
+
+/** Which series a post belongs to, and its part number. */
+function placementOf(post: PostItem, series: SeriesRecord[]): Placement | null {
+  for (const s of series) {
+    const part = s.parts.find((p) => p.slug === post.slug);
+    if (part) return { series: s, part: part.part };
+  }
+  return null;
+}
+
+/** The owner's picks: one lead story and the next three. */
+export function Featured({
+  lead,
+  side,
+  series,
+  looks,
+  stats,
+}: {
+  lead: PostItem;
+  side: PostItem[];
+  series: SeriesRecord[];
+  looks: TopicLooks;
+  stats: LeadStats | null;
+}) {
+  const look = lookOf(lead, looks);
+  const glyph = postGlyph(lead.metadata);
+  const placement = placementOf(lead, series);
+  const partLine = placement && `${placement.series.name} · part ${placement.part} of ${placement.series.parts.length}`;
+
+  return (
+    <section id="featured" className="hm-hero">
+      <article className="ft-lead k-lift" style={topicStyle(look.color)}>
+        <div className="ft-meta">
+          <span className="k-pill solid">FEATURED</span>
+          <span className="k-tp">{look.label}</span>
+          {partLine && (
+            <span className="k-pill c" style={topicStyle("var(--vio)")}>
+              {partLine}
+            </span>
+          )}
+          <span className="k-cap" style={{ marginLeft: "auto" }}>
+            {lead.reading_min} min · {shortDate(lead.date)}
+          </span>
+        </div>
+        <div className="ft-art">
+          <span className="ft-dia">
+            <Cover cover={look.cover} />
+          </span>
+          {glyph?.split("\n").map((line, i) => (
+            <code key={i} className={`ft-chip ${CHIP_TONES[i % CHIP_TONES.length]}`}>
+              {line}
+            </code>
+          ))}
+        </div>
+        <div>
+          <h2>
+            <Link className="ft-go" href={postPath(lead.slug)}>
+              {lead.title}
+            </Link>
+          </h2>
+          {lead.summary && <p className="dek">{lead.summary}</p>}
+          <span className="k-cap ft-mcap">
+            {lead.reading_min} min{placement && ` · part ${placement.part} of ${placement.series.parts.length}`}
+          </span>
+          <div className="ft-acts">
+            <Link className="k-btn go" href={postPath(lead.slug)} tabIndex={-1}>
+              Read the post<span className="kb">↵</span>
+            </Link>
+            {placement && (
+              <Link className="k-btn" href={postPath(placement.series.parts[0].slug)}>
+                Start the series
+              </Link>
+            )}
+            {stats && (
+              <span className="k-cap" style={{ marginLeft: "auto" }}>
+                ♥ {stats.likes} · {plural(stats.comments, "comment")}
+              </span>
+            )}
+          </div>
+        </div>
+      </article>
+      {side.length > 0 && (
+        <div className="ft-side k-stag">
+          {side.map((post, i) => {
+            const sideLook = lookOf(post, looks);
+            return (
+              <Link key={post.slug} className="ft-mini k-lift" href={postPath(post.slug)} style={topicStyle(sideLook.color, i)}>
+                <div>
+                  <div className="ft-top">
+                    <span className="ft-num">{String(i + 2).padStart(2, "0")}</span>
+                    <span className="k-tp">{sideLook.label}</span>
+                    <span className="k-cap">{post.reading_min} min</span>
+                  </div>
+                  <h3>{post.title}</h3>
+                  {post.summary && <p>{post.summary}</p>}
+                </div>
+                <span className="thumb">
+                  <code>{postGlyph(post.metadata) ?? sideLook.label}</code>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

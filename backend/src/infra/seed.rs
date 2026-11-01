@@ -51,7 +51,7 @@ pub async fn seed_landing_page(pool: &PgPool) -> Result<(), AppError> {
         true,
         Kind::Page,
         "home",
-        "I build systems and write about how they break.",
+        "Home",
         None,
         HOME_MD,
         json!({}),
@@ -700,7 +700,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         matches!(mode, SeedMode::Upsert),
         Kind::Page,
         "home",
-        "I build systems and write about how they break.",
+        "Home",
         None,
         HOME_MD,
         json!({}),
@@ -2930,28 +2930,9 @@ admits it can't afford to track frequencies exactly and uses a count-min sketch 
 approximately right for a fraction of the memory.
 "##;
 
-const HOME_MD: &str = r#":::eyebrow Rust · Systems · Infosec
-:::
-
-# I build **systems** and write about how they break.
-
-Backend & distributed-systems engineer working mostly in **Rust**. I write deep
-technical posts on systems programming, distributed systems, and offensive/defensive
-security.
-
-:::meta-pills
-Focus | Rust
-Writing | coding · infosec
-Bug bounty | active
-Stack | axum · postgres
-:::
-
-:::home-divider
-:::
-
-:::featured-articles
-:::
-"#;
+/// The Home page's intro paragraph; the headline above it is the site tagline (Settings).
+const HOME_MD: &str = "Systems engineer, Rustacean and bug-bounty hunter. Long reads on lock-free code, \
+consensus, Postgres internals and the bugs that pay.\n";
 
 const USES_MD: &str = r#":::uses-section #f0703c Languages
 Rust | Primary language for everything systems. axum, tokio, sqlx, tonic, crossbeam. | daily
