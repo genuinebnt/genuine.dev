@@ -179,6 +179,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
+        .route("/newsletter/follow", post(newsletter::follow))
         .route("/newsletter/confirm/{token}", post(newsletter::confirm))
         .route(
             "/newsletter/unsubscribe/{token}",

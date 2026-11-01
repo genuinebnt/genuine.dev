@@ -14,7 +14,7 @@ code changes both go here so the history is complete.
   `UiPillToggle` and their styles are deleted; `/admin/settings/theme` and `/layout` redirect.
 - **Theme model simplified (owner's call):** per-page overrides, custom themes, theme import/export and
   the site accent picker are gone, front and back. The site keeps a default family, the families readers
-  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-053.
+  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-054.
 - **Page widths are site settings** (`site_layout`, `GET /api/layout`, `PUT /api/admin/layout`): reading
   column, index pages, both rails and which rails a post shows, set before first paint for every reader
   instead of in the owner's own browser.
@@ -28,8 +28,17 @@ code changes both go here so the history is complete.
 - **Newsletter emails** follow the Email board: designed HTML with a plain-text part, light with a dark
   override, the post's topic, reading time, series part and other recent posts, captured at publish.
   `List-Unsubscribe` + one-click POST (RFC 8058). "<Topic> posts only" narrows a subscription (migration
-  0026 `subscribers.topics`, `/newsletter/topics/[token]/[topic]`). Settings → Newsletter previews each
-  email in a light and a dark client and sends a test. ADR-054.
+  0026 `subscribers.topics`, `/newsletter/topics/[token]/[topic]`; series followers are unaffected). Settings → Newsletter previews each
+  email in a light and a dark client and sends a test. ADR-055.
+
+## 2026-11-01 — Redesign: the Series page
+
+- **`/series` and `/series/[slug]` are one page, 1:1 with the Series board.** The rail lists every series (In progress / Complete, a filter, this reader's progress through each); beside it the hero (where the reader is, minutes left, Start/Continue, Follow), the parts with per-part progress and the dashed planned ones, and the outcome cards. The bare `/series` opens on the first series still being written. Reading logic is pure and tested (`lib/seriesView.ts`).
+- **A series with no parts** renders the Empty board's cell: PLANNED pill, "Parts appear here as they are published.", and "Part 1, in progress · Follow".
+- **Follow a series** (migration 0022, ADR-053): `POST /api/newsletter/follow`, `subscriber_series`, `subscribers.all_posts`; a follower is emailed about that series' new parts only. The follow panel opens under the button and uses the same check-your-inbox and slow-down pages as subscribing.
+- **Outcome cards** (migration 0023, ADR-053): `series.outcomes`, validated by `domain::SeriesOutcome`, returned on `/api/series*`, seeded for the lock-free series as on the board.
+- **Kit:** `k-phase`, `k-segs` (one copy; `.plan` for a planned part), `k-grow`, `k-card` with `.dia/.bx/.ar` in `_reading-kit.scss`; `k-btn.lg` (the board's full-size `.btn`) in `_kit.scss`. `/series` is a frame page in `AppChrome` with no footer, as the board ends.
+- **Removed:** `SeriesList`, `SeriesPartsList`, `SeriesGridCard`, `SeriesPartGridCard`, the `.series-card/.series-part/.series-shell` and `post-table--series*` styles, the `series` list-table and view-mode variants, and the Series page-width setting (the page draws its own frame). The tag pages' leftover `series-page/series-back` classes are renamed `tag-page/tag-back`.
 
 ## 2026-11-01 — Remove projects and the About page
 

@@ -3,7 +3,7 @@
 
 // ── writing index — full-width list (top filters + scrollable rows) ───────────
 // Each public list section gets a distinct accent drawn from the theme palette,
-// matching the nav-pill tints in Nav.tsx: articles=blue, series=purple, projects=green.
+// matching the nav-pill tints in Nav.tsx: articles=blue, projects=green.
 // --section-acc et al. are set on the shell wrapper and consumed by the interactive
 // elements inside: eyebrow, stat card highlight, sort, chips, row hover, series-pill.
 .wri-shell {
@@ -17,12 +17,7 @@
   --section-acc-bg: var(--fnc-bg);
   --section-acc-border: color-mix(in srgb, var(--fnc) 30%, transparent);
 }
-.series-shell {
-  --section-acc: var(--vio);
-  --section-acc-bg: var(--vio-bg);
-  --section-acc-border: color-mix(in srgb, var(--vio) 30%, transparent);
-}
-.projects-shell:not(.series-shell) {
+.projects-shell {
   --section-acc: var(--grn);
   --section-acc-bg: var(--grn-bg);
   --section-acc-border: color-mix(in srgb, var(--grn) 30%, transparent);
@@ -207,18 +202,6 @@
     .col-meta { width: 140px; }
     .col-meta + .col-meta { width: 100px; }
     .col-meta + .col-meta + .col-meta { width: 70px; }
-  }
-  &.post-table--series {
-    .col-title { width: auto; }
-    .col-meta { width: 140px; }
-    .col-meta + .col-meta { width: 100px; }
-    .col-meta + .col-meta + .col-meta { width: 70px; }
-  }
-  // SeriesPartsList has only 1 meta column, not 3, so it needs its own
-  // width variant rather than sharing `--series`'s proportions.
-  &.post-table--series-parts {
-    .col-title { width: 78%; }
-    .col-meta { width: 19%; }
   }
 }
 .pt-cell--bars {

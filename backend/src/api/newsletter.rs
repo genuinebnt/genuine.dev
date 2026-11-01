@@ -1,5 +1,5 @@
-//! Newsletter: JSON subscribe, confirm and unsubscribe. The pages emails link to
-//! are frontend routes that call these.
+//! Newsletter: JSON subscribe, follow-a-series, confirm and unsubscribe. The pages
+//! emails link to are frontend routes that call these.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -13,7 +13,7 @@ use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{ConfirmOutcome, Email, Mailer, SubscriberRepository};
+use crate::app::ports::{ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository};
 use crate::infra::email_templates::{self, RenderedEmail, Scheme};
 use crate::infra::mailer::{AppMailer, test_recipient};
 use crate::infra::newsletter;
@@ -37,27 +37,41 @@ pub enum SubscribeOut {
     AlreadySubscribed,
 }
 
+/// The checks every list sign-up shares. `None` means a bot filled the honeypot: answer
+/// as if it worked, so the trap isn't revealed.
+fn screen_signup(
+    limiter: &RateLimiter,
+    headers: &HeaderMap,
+    email: &str,
+    honeypot: &str,
+) -> Result<Option<String>, ApiError> {
+    if !honeypot.trim().is_empty() {
+        return Ok(None);
+    }
+    // One budget for subscribing and following: both send the same confirmation mail.
+    limiter
+        .check(
+            &format!("subscribe:{}", client_ip(headers)),
+            5,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
+    let email = email.trim().to_lowercase();
+    if !email.contains('@') || email.len() < 3 {
+        return Err(ApiError::BadRequest("enter a valid email".to_owned()));
+    }
+    Ok(Some(email))
+}
+
 pub async fn subscribe(
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(body): Json<SubscribeReq>,
 ) -> Result<Json<SubscribeOut>, ApiError> {
-    // Honeypot filled → silently drop (don't reveal the trap to the bot).
-    if !body.website.trim().is_empty() {
+    let Some(email) = screen_signup(&limiter, &headers, &body.email, &body.website)? else {
         return Ok(Json(SubscribeOut::CheckEmail));
-    }
-    limiter
-        .check(
-            &format!("subscribe:{}", client_ip(&headers)),
-            5,
-            Duration::from_secs(60),
-        )
-        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
-    let email = body.email.trim().to_lowercase();
-    if !email.contains('@') || email.len() < 3 {
-        return Err(ApiError::BadRequest("enter a valid email".to_owned()));
-    }
+    };
     // subscribe() writes the row and the confirmation email's outbox entry in
     // one transaction; the outbox worker delivers it. Nothing is sent from the
     // request path any more, so a slow or refused mail server no longer blocks
@@ -68,6 +82,42 @@ pub async fn subscribe(
     } else {
         SubscribeOut::CheckEmail
     }))
+}
+
+#[derive(Deserialize)]
+pub struct FollowReq {
+    email: String,
+    /// The series' slug.
+    series: String,
+    #[serde(default)]
+    website: String,
+}
+
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum FollowOut {
+    CheckEmail,
+    Following,
+}
+
+/// Follow one series: an email for each new part, nothing else.
+pub async fn follow(
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(body): Json<FollowReq>,
+) -> Result<Json<FollowOut>, ApiError> {
+    let Some(email) = screen_signup(&limiter, &headers, &body.email, &body.website)? else {
+        return Ok(Json(FollowOut::CheckEmail));
+    };
+    match PgSubscriberRepository::new(pool)
+        .follow(&email, body.series.trim())
+        .await?
+    {
+        FollowOutcome::CheckEmail => Ok(Json(FollowOut::CheckEmail)),
+        FollowOutcome::Following => Ok(Json(FollowOut::Following)),
+        FollowOutcome::UnknownSeries => Err(ApiError::NotFound),
+    }
 }
 
 /// What a confirmation link led to, for the page that asked.

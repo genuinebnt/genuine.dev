@@ -49,20 +49,11 @@
   // rather than clip or wrap.
   .post-table.post-table--public {
     min-width: 0;
-    &.post-table--articles .col-title,
-    &.post-table--series .col-title {
+    &.post-table--articles .col-title {
       width: 46%;
     }
-    &.post-table--articles .col-meta,
-    &.post-table--series .col-meta {
+    &.post-table--articles .col-meta {
       width: 18%;
-      white-space: normal;
-    }
-    &.post-table--series-parts .col-title {
-      width: 74%;
-    }
-    &.post-table--series-parts .col-meta {
-      width: 21%;
       white-space: normal;
     }
     // The muted status tick carries no meaning on public lists (always muted) and

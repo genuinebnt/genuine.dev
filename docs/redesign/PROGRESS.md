@@ -89,7 +89,7 @@ until the Writing page is rebuilt.
   (deviations in IMPLEMENTATION.md §4), and the newsletter emails from `Email`. Migrations 0024
   (`ai_calls`) and 0026 (`subscribers.topics`). Per-page theme overrides, custom themes, theme
   import/export and the site accent picker are removed at the owner's request; page widths are site
-  settings now. ADR-053, ADR-054. Still to build from this chunk: `AuthorTools` (review links, content
+  settings now. ADR-054, ADR-055. Still to build from this chunk: `AuthorTools` (review links, content
   health, writing goals, social card, import), with migration 0025 for review links.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,
@@ -182,7 +182,7 @@ Still to do, in order:
      continue-reading), plus saved posts (`lib/savedPosts.ts`).
   5. **`GET /api/popular?days=30&limit=3`**, from `page_views` (titles and ranks only).
   6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post ✅ (see CHANGELOG and the Post
-     deviations in IMPLEMENTATION.md), Topic, Series, Wiki ✅ (Wiki and WikiIndex; deviations in IMPLEMENTATION.md),
+     deviations in IMPLEMENTATION.md), Topic, Series ✅ (rail, hero, parts, outcome cards, follow; see CHANGELOG and ADR-053), Wiki ✅ (Wiki and WikiIndex; deviations in IMPLEMENTATION.md),
      errors and states. The shared components come with the first page that uses them: the `ly-*`
      frame, rail, kbar, chips, seg, tables, `pc` cards with `cov-*` covers, timeline, pagination.
 

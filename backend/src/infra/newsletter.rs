@@ -141,7 +141,7 @@ async fn try_enqueue_new_post(pool: &PgPool, slug: &str) -> Result<(), AppError>
         return Ok(());
     };
     let subscribers = PgSubscriberRepository::new(pool.clone())
-        .list_confirmed_for(post.topic.as_deref())
+        .recipients_for(slug, post.topic.as_deref())
         .await?;
     if subscribers.is_empty() {
         return Ok(());

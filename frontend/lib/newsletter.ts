@@ -49,6 +49,47 @@ export function subscribeProblem(result: SubscribeResult): string | null {
   }
 }
 
+export type FollowResult =
+  | { kind: "check_email" }
+  | { kind: "following" }
+  | { kind: "invalid" }
+  | { kind: "rate_limited"; retryAfter: number }
+  | { kind: "failed" };
+
+/**
+ * Follows one series: an email for each new part. A new address gets the same confirmation link as a
+ * subscribe; a confirmed one follows at once. Never throws. `website` is the honeypot.
+ */
+export async function followSeries(email: string, series: string, website: string): Promise<FollowResult> {
+  try {
+    const res = await fetch(`${API}/api/newsletter/follow`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ email, series, website }),
+    });
+    if (res.status === 429) return { kind: "rate_limited", retryAfter: await retryAfterOf(res) };
+    if (!res.ok) return { kind: "invalid" };
+    const body = (await res.json()) as { status: "check_email" | "following" };
+    return { kind: body.status };
+  } catch {
+    return { kind: "failed" };
+  }
+}
+
+/** The words shown in the follow panel for a result that didn't lead to another page. */
+export function followProblem(result: FollowResult): string | null {
+  switch (result.kind) {
+    case "invalid":
+      return "Enter a valid email.";
+    case "failed":
+      return "Something went wrong. Try again in a moment.";
+    case "check_email":
+    case "following":
+    case "rate_limited":
+      return null;
+  }
+}
+
 /** The page a rate-limited request lands on, counting down to when it can be tried again. */
 export const slowDownPath = (retryAfter: number) => `/slow-down?retry=${retryAfter}`;
 

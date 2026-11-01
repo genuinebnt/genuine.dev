@@ -34,10 +34,9 @@ export default function AppChrome({
  * which the boot script sets as `--page-w-index`; the graph, the editor and the
  * Library boards are canvases and always fill the window.
  *
- * Home, series detail, and 404 use padded shell + footer.
- * `/series` (the index) is a panel page: its `.projects-shell` layout doesn't fit
- * a footer under it. Comments use the padded shell without one; Settings is a
- * frame page without one.
+ * Frame pages (posts, wiki, series) draw the redesign's page frame edge to edge.
+ * Home and 404 use padded shell + footer. `/writing` is a panel page. Comments use
+ * the padded shell without a footer; Settings is a frame page without one.
  */
 function PageChrome({
   children,
@@ -53,7 +52,7 @@ function PageChrome({
   const isAdminList = path === "/admin/comments";
 
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
-  const isPanelPage = path === "/writing" || path === "/series";
+  const isPanelPage = path === "/writing";
 
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.
@@ -72,7 +71,8 @@ function PageChrome({
 
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
-  const isFullWidthFramePage = path.startsWith("/writing/") || path.startsWith("/wiki");
+  const isFullWidthFramePage =
+    path.startsWith("/writing/") || path.startsWith("/wiki") || path === "/series" || path.startsWith("/series/");
   if (isFullWidthFramePage) {
     const hasFooter = path === "/" || path.startsWith("/writing/");
     return (
