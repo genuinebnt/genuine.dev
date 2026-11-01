@@ -2,6 +2,7 @@
 
 pub mod ai;
 pub mod ai_chat;
+pub mod ai_usage;
 pub mod analytics;
 pub mod analytics_repo;
 pub mod auth;
@@ -10,12 +11,14 @@ pub mod connect;
 pub mod db;
 pub mod discover;
 pub mod document_index;
+pub mod email_templates;
 pub mod embeddings_repo;
 pub mod grammar;
 pub mod graph;
 pub mod links;
 pub mod login_guard;
 pub mod mailer;
+pub mod newsletter;
 pub mod notifications;
 pub mod outbox;
 pub mod outline;

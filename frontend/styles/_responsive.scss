@@ -98,19 +98,10 @@
   .ui-name { width: auto; }
   .ui-tag { margin-left: 0; }
   .projects-shell { height: auto; overflow: visible; }
-  .rail-toggle { display: none; } // collapse is a desktop affordance
   .stat-cards { --grid-min: 120px; }
-  .ts-admin-shell,
-  .ts-admin-shell.ts-collapsed { grid-template-columns: 1fr; height: auto; overflow: visible; }
-  .ts-admin-nav { display: none; }
-  .ts-admin-mobile-nav { display: flex; }
-  .ts-main { overflow: visible; padding: 20px var(--gutter) 40px; }
 
-
-
-  // Panel pages stack on small screens but still fill the viewport below the nav.
-  .editor-fullbleed,
-  .panel-fullbleed { height: auto; max-height: none; flex: 1 1 auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
+  // The editor stacks on small screens but still fills the viewport below the nav.
+  .editor-fullbleed { height: auto; max-height: none; flex: 1 1 auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
   .editor-shell { display: flex; flex-direction: column; height: auto; overflow: visible; }
   .editor-shell .file-tree { display: none; }
   // The status bar is a single nowrap flex row on desktop; on a phone its pills and

@@ -15,7 +15,9 @@ use crate::api::ApiError;
 use crate::api::analytics::{ReadersQuery, load_readers};
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role};
+use crate::domain::AiFeature;
 use crate::infra::ai;
+use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::RateLimiter;
 
@@ -56,6 +58,7 @@ pub async fn ask(
     if req.question.trim().is_empty() {
         return Err(ApiError::BadRequest("ask a question".to_owned()));
     }
+    ai_usage::admit(&pool, AiFeature::Analytics).await?;
     let settings = load(&pool).await?;
     let readers = load_readers(
         &pool,
@@ -69,7 +72,7 @@ pub async fn ask(
     )
     .await?;
     let figures = serde_json::to_string(&readers).map_err(|_| ApiError::Internal)?;
-    let answer = ai::complete(
+    let completed = ai::complete(
         &settings,
         AiRequest {
             messages: vec![
@@ -86,5 +89,14 @@ pub async fn ask(
         },
     )
     .await?;
-    Ok(Json(AskOut { answer }))
+    ai_usage::record(
+        &pool,
+        CallKind::Feature(AiFeature::Analytics),
+        req.question.trim(),
+        &completed.usage,
+    )
+    .await;
+    Ok(Json(AskOut {
+        answer: completed.text,
+    }))
 }

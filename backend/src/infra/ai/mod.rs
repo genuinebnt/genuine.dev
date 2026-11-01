@@ -5,6 +5,7 @@
 pub mod chunking;
 pub mod embeddings;
 pub mod pipeline;
+pub mod reindex;
 pub mod tools;
 
 use rig_agent::run::response::PromptError;
@@ -16,7 +17,7 @@ use rig_core::providers::{anthropic, openai};
 use sqlx::PgPool;
 use url::Url;
 
-use crate::app::ports::{AiRequest, Role};
+use crate::app::ports::{AiRequest, AiUsage, Role};
 use crate::domain::{AiProviderKind, AiSettings, is_disallowed_ip};
 use crate::error::AppError;
 use tools::{ListRecentPostsTool, SearchPostsTool};
@@ -157,11 +158,26 @@ fn build_agent(
 /// follow-up call that uses the result, plus headroom for the model calling
 /// both tools in the same turn — harmless when the agent has no tools
 /// attached, since there's nothing for it to loop on either way.
+/// A finished completion: the model's text and what producing it used.
+pub struct Completed {
+    pub text: String,
+    pub usage: AiUsage,
+}
+
+/// The provider's counters as the usage log stores them; an unreported counter is 0.
+pub(crate) fn usage_of(usage: &rig_core::completion::Usage) -> AiUsage {
+    AiUsage {
+        input_tokens: usage.input_tokens.unwrap_or(0),
+        output_tokens: usage.output_tokens.unwrap_or(0),
+        cost_usd: usage.cost.as_ref().map(|cost| cost.total),
+    }
+}
+
 async fn run(
     settings: &AiSettings,
     req: AiRequest,
     tools: Option<ChatTools>,
-) -> Result<String, AppError> {
+) -> Result<Completed, AppError> {
     let api_key = resolve_api_key(settings)
         .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
     let max_tokens = u64::from(req.max_tokens);
@@ -173,7 +189,10 @@ async fn run(
         .history(history)
         .max_turns(4)
         .await
-        .map(|response| response.output())
+        .map(|response| Completed {
+            usage: usage_of(&response.usage),
+            text: response.output(),
+        })
         .map_err(|e| map_prompt_error(provider_name(settings), e))
 }
 
@@ -186,7 +205,7 @@ fn openai_base_url(settings: &AiSettings) -> Option<&str> {
 }
 
 /// Runs one completion against the configured provider.
-pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<String, AppError> {
+pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<Completed, AppError> {
     run(settings, req, None).await
 }
 
@@ -199,7 +218,7 @@ pub async fn chat_complete_with_tools(
     settings: &AiSettings,
     pool: &PgPool,
     req: AiRequest,
-) -> Result<String, AppError> {
+) -> Result<Completed, AppError> {
     let tools = (
         ListRecentPostsTool::new(pool.clone()),
         SearchPostsTool::new(pool.clone()),

@@ -2,18 +2,25 @@
 //! env vars are set, otherwise a `Log` variant that just logs the email (dev
 //! default) so the newsletter flow works without a provider during development.
 
+use lettre::message::MultiPart;
+use lettre::message::header::{HeaderName, HeaderValue};
 use lettre::transport::smtp::authentication::Credentials;
 use lettre::{AsyncSmtpTransport, AsyncTransport, Message, Tokio1Executor};
 
-use crate::app::ports::Mailer;
+use crate::app::ports::{Email, Mailer};
 use crate::error::AppError;
 
 /// Dev logger — logs instead of sending. Kept for tests and explicit use.
 pub struct LogMailer;
 
 impl Mailer for LogMailer {
-    async fn send(&self, to: &str, subject: &str, body: &str) -> Result<(), AppError> {
-        tracing::info!("[email] to={to} subject={subject:?}\n{body}");
+    async fn send(&self, email: &Email) -> Result<(), AppError> {
+        tracing::info!(
+            "[email] to={} subject={:?}\n{}",
+            email.to,
+            email.subject,
+            email.text
+        );
         Ok(())
     }
 }
@@ -63,26 +70,44 @@ impl AppMailer {
 }
 
 impl Mailer for AppMailer {
-    async fn send(&self, to: &str, subject: &str, body: &str) -> Result<(), AppError> {
+    async fn send(&self, email: &Email) -> Result<(), AppError> {
         match self {
-            AppMailer::Log => LogMailer.send(to, subject, body).await,
-            AppMailer::Smtp(settings) => settings.send(to, subject, body).await,
+            AppMailer::Log => LogMailer.send(email).await,
+            AppMailer::Smtp(settings) => settings.send(email).await,
         }
     }
 }
 
 impl SmtpSettings {
-    async fn send(&self, to: &str, subject: &str, body: &str) -> Result<(), AppError> {
-        let email = Message::builder()
+    async fn send(&self, email: &Email) -> Result<(), AppError> {
+        let mut builder = Message::builder()
             .from(self.from.parse().map_err(|_| {
                 AppError::Mail(format!("invalid MAIL_FROM address '{}'", self.from))
             })?)
-            .to(to
+            .to(email
+                .to
                 .parse()
-                .map_err(|_| AppError::Mail(format!("invalid recipient '{to}'")))?)
-            .subject(subject)
-            .body(body.to_owned())
-            .map_err(|e| AppError::Mail(e.to_string()))?;
+                .map_err(|_| AppError::Mail(format!("invalid recipient '{}'", email.to)))?)
+            .subject(&email.subject);
+        if let Some(url) = &email.unsubscribe_url {
+            builder = builder
+                .raw_header(HeaderValue::new(
+                    HeaderName::new_from_ascii_str("List-Unsubscribe"),
+                    format!("<{url}>"),
+                ))
+                .raw_header(HeaderValue::new(
+                    HeaderName::new_from_ascii_str("List-Unsubscribe-Post"),
+                    "List-Unsubscribe=One-Click".to_owned(),
+                ));
+        }
+        let message = match &email.html {
+            Some(html) => builder.multipart(MultiPart::alternative_plain_html(
+                email.text.clone(),
+                html.clone(),
+            )),
+            None => builder.body(email.text.clone()),
+        }
+        .map_err(|e| AppError::Mail(e.to_string()))?;
 
         let transport = AsyncSmtpTransport::<Tokio1Executor>::starttls_relay(&self.host)
             .map_err(|e| AppError::Mail(e.to_string()))?
@@ -94,9 +119,17 @@ impl SmtpSettings {
             .build();
 
         transport
-            .send(email)
+            .send(message)
             .await
             .map_err(|e| AppError::Mail(e.to_string()))?;
         Ok(())
     }
+}
+
+/// Where "Send test" goes: the address mail is sent from, which is the owner's own
+/// mailbox. `None` when `MAIL_FROM` is unset or isn't an address.
+pub fn test_recipient() -> Option<String> {
+    let from = std::env::var("MAIL_FROM").ok()?;
+    let mailbox: lettre::message::Mailbox = from.parse().ok()?;
+    Some(mailbox.email.to_string())
 }

@@ -182,31 +182,24 @@ export function fontFamilyStack(font: FontOption, fallback: string): string {
 }
 
 /** Field names match the JSON wire format directly (`domain::FontSettings` on
- *  the backend), same convention as `SiteTheme`'s `page_overrides` — no
- *  camelCase mapping layer. */
+ *  the backend), same convention as `SiteTheme` — no camelCase mapping layer. */
 export interface FontSettings {
   ui_font: string;
   code_font: string;
   ligatures_enabled: boolean;
-  use_code_font_for_ui: boolean;
 }
 
 export const DEFAULT_FONT_SETTINGS: FontSettings = {
   ui_font: "inter",
   code_font: "jetbrains-mono",
   ligatures_enabled: true,
-  use_code_font_for_ui: false,
 };
 
-/** Live preview only — mirrors `previewAccent` in `lib/theme.ts`: mutates the
- *  root custom properties directly, no localStorage, no persistence. Callers
- *  are responsible for restoring the prior values on unmount. */
-export function previewFonts(fonts: FontSettings) {
+/** Applies saved fonts to the open page, as the boot script does on the next load. */
+export function applyFonts(fonts: FontSettings) {
   const root = document.documentElement.style;
   const codeStack = fontFamilyStack(findCodeFont(fonts.code_font), "ui-monospace, monospace");
-  const sansStack = fonts.use_code_font_for_ui
-    ? codeStack
-    : fontFamilyStack(findUiFont(fonts.ui_font), "system-ui, sans-serif");
+  const sansStack = fontFamilyStack(findUiFont(fonts.ui_font), "system-ui, sans-serif");
   root.setProperty("--sans", sansStack);
   root.setProperty("--mono", codeStack);
   root.setProperty("--mono-code", codeStack);
@@ -222,10 +215,8 @@ export function previewFonts(fonts: FontSettings) {
   }
 }
 
-/** Every Google Fonts family query this settings combination needs loaded,
- *  deduped — used to build the single `<link>` `href` for both the public
- *  site (only the active selection) and the admin settings page (every
- *  catalog option at once, for live preview). */
+/** The Google Fonts family query for the fonts in play, for the root layout's single
+ *  `<link>`. */
 export function googleFontsQuery(fonts: FontOption[]): string {
   const families = fonts
     .map((f) => f.googleFont)

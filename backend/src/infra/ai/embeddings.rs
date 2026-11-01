@@ -13,7 +13,7 @@ use rig_core::operation::Embedding;
 use rig_core::providers::{openai, voyageai};
 use sqlx::PgPool;
 
-use crate::app::ports::{EmbeddingProvider, SiteSettingsRepository};
+use crate::app::ports::{Embedded, EmbeddingProvider, SiteSettingsRepository};
 use crate::domain::{EmbeddingProviderKind, EmbeddingSettings};
 use crate::error::AppError;
 use crate::infra::embeddings_repo::{self, RetrievedChunk};
@@ -90,7 +90,7 @@ fn provider_name(settings: &EmbeddingSettings) -> &'static str {
 async fn embed_texts(
     settings: &EmbeddingSettings,
     texts: Vec<String>,
-) -> Result<Vec<Vec<f32>>, AppError> {
+) -> Result<Embedded, AppError> {
     let response = embedding_model(settings)?.call(texts).await.map_err(|e| {
         AppError::Ai(format!(
             "{} embedding request failed: {e}",
@@ -98,11 +98,14 @@ async fn embed_texts(
         ))
     })?;
     // pgvector stores f32; the providers return f64 for precision they don't actually carry.
-    Ok(response
-        .embeddings
-        .into_iter()
-        .map(|e| e.vec.into_iter().map(|v| v as f32).collect())
-        .collect())
+    Ok(Embedded {
+        usage: super::usage_of(&response.usage),
+        vectors: response
+            .embeddings
+            .into_iter()
+            .map(|e| e.vec.into_iter().map(|v| v as f32).collect())
+            .collect(),
+    })
 }
 
 pub struct RigEmbeddingProvider {
@@ -116,7 +119,7 @@ impl RigEmbeddingProvider {
 }
 
 impl EmbeddingProvider for RigEmbeddingProvider {
-    async fn embed(&self, texts: Vec<String>) -> Result<Vec<Vec<f32>>, AppError> {
+    async fn embed(&self, texts: Vec<String>) -> Result<Embedded, AppError> {
         embed_texts(&self.settings, texts).await
     }
 }
@@ -137,6 +140,7 @@ pub async fn search_similar(
 pub async fn embed_query(settings: &EmbeddingSettings, query: &str) -> Result<Vec<f32>, AppError> {
     embed_texts(settings, vec![query.to_owned()])
         .await?
+        .vectors
         .pop()
         .ok_or_else(|| AppError::Ai("embedding provider returned no vector for the query".into()))
 }

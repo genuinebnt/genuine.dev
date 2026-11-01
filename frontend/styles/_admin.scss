@@ -146,10 +146,9 @@
 .pt-slug { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: -1px; margin-bottom: 4px; }
 
 // ── editor shell — 3-panel layout ────────────────────────────────────────────
-// full-bleed wrapper: panel pages fill the viewport below the sticky nav (no footer).
-// Flex column so the single child shell (post-shell, projects-shell, etc.) always stretches.
-.editor-fullbleed,
-.panel-fullbleed {
+// The editor fills the viewport below the sticky nav (no footer); a flex column so
+// its shell always stretches.
+.editor-fullbleed {
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -163,8 +162,6 @@
 // descendant (the 640px `.post-table`) propagates up every column in the panel chain
 // and drags the whole page sideways on phones. Each column must be free to shrink;
 // the wide element then scrolls inside `.table-scroll` where it belongs.
-.panel-fullbleed,
-.panel-stage,
 .projects-shell,
 .post-col,
 .post-list,
@@ -173,23 +170,6 @@
   min-width: 0;
 }
 
-// Panel pages: full viewport height below the nav; width is capped per route.
-.panel-fullbleed > .panel-stage {
-  flex: 1 1 auto;
-  min-height: 0;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-}
-// Per-surface width, set in Admin → Settings → Layout (see `lib/pageLayout.ts`).
-// `margin-inline: auto` rather than a padded wrapper, so the shells inside keep
-// owning their own gutters.
-.panel-fullbleed.page-w-wide > .panel-stage { max-width: var(--page-w-wide); margin-inline: auto; }
-.panel-fullbleed.page-w-narrow > .panel-stage { max-width: var(--page-w-narrow); margin-inline: auto; }
-.panel-stage > :is(.post-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .graph-page) {
-  flex: 1 1 auto;
-  min-height: 0;
-}
 .editor-fullbleed > *:last-child {
   flex: 1 1 auto;
   min-height: 0;

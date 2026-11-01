@@ -5,6 +5,7 @@ use std::sync::Arc;
 use axum::extract::FromRef;
 use sqlx::PgPool;
 
+use crate::infra::ai::reindex::Reindexer;
 use crate::infra::analytics::RequestLogWriter;
 use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
@@ -26,6 +27,7 @@ pub struct AppState {
     pub content_repo: SharedContentRepo,
     pub site_settings: SharedSiteSettingsRepo,
     pub system_metrics: SystemMetrics,
+    pub reindexer: Reindexer,
 }
 
 impl AppState {
@@ -46,6 +48,7 @@ impl AppState {
             content_repo,
             site_settings,
             system_metrics: SystemMetrics::spawn(),
+            reindexer: Reindexer::default(),
         }
     }
 }
@@ -95,5 +98,11 @@ impl FromRef<AppState> for PgPool {
 impl FromRef<AppState> for NotificationHub {
     fn from_ref(state: &AppState) -> NotificationHub {
         state.notifications.clone()
+    }
+}
+
+impl FromRef<AppState> for Reindexer {
+    fn from_ref(state: &AppState) -> Reindexer {
+        state.reindexer.clone()
     }
 }

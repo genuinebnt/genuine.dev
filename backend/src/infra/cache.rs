@@ -169,7 +169,7 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
 }
 
 /// The one cache-wrapped `SiteSettingsRepository` every handler shares. Same
-/// reasoning as `SharedContentRepo`: `site_theme`/`custom_themes`/
+/// reasoning as `SharedContentRepo`: `site_theme`/`site_layout`/
 /// `site_fonts` are all read on effectively every page render
 /// (the root layout fetches them before first paint) and change only
 /// when the owner edits settings — a cold Postgres round trip per key, per

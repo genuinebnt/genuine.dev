@@ -1,7 +1,7 @@
 import { API } from "./api";
 import { authed } from "./admin/client";
 import { SITE_THEME_FALLBACK, type SiteTheme } from "./theme";
-import type { CustomTheme } from "./customTheme";
+import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "./siteLayout";
 import { DEFAULT_FONT_SETTINGS, type FontSettings } from "./fonts";
 
 /**
@@ -28,12 +28,12 @@ export async function saveSiteTheme(theme: SiteTheme): Promise<void> {
   await authed("/api/admin/theme", { method: "PUT", body: JSON.stringify(theme) });
 }
 
-/** Owner-defined custom themes. Server-read so their CSS is present before first paint. */
-export const fetchCustomThemes = (): Promise<CustomTheme[]> => publicGet("/api/custom-themes", []);
+/** The owner's page widths. Server-read so the first paint already has them. */
+export const fetchSiteLayout = (): Promise<SiteLayout> => publicGet("/api/layout", DEFAULT_SITE_LAYOUT);
 
-/** Replace the whole custom-theme list. */
-export async function saveCustomThemes(themes: CustomTheme[]): Promise<void> {
-  await authed("/api/admin/custom-themes", { method: "PUT", body: JSON.stringify(themes) });
+/** Admin save. */
+export async function saveSiteLayout(layout: SiteLayout): Promise<void> {
+  await authed("/api/admin/layout", { method: "PUT", body: JSON.stringify(layout) });
 }
 
 /** The site's chosen fonts, read from the server. Same "before first paint" reasoning

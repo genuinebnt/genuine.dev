@@ -1,184 +1,304 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
-import { TOPIC_COVERS, fetchTopics, saveTopics, type Topic, type TopicCover } from "../../../../lib/topic";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import { SaveState } from "../../../../components/admin/settings/controls";
+import { TOPIC_CONTRAST_MIN, suggestPassing, worstContrast, type Background } from "../../../../lib/contrast";
+import { fetchSiteTheme } from "../../../../lib/siteTheme";
+import { PALETTE_BY_KEY } from "../../../../lib/themePalettes";
+import { SITE_THEME_FALLBACK, THEME_FAMILIES, type SiteTheme } from "../../../../lib/theme";
+import { TOPIC_COVERS, deriveTopic, fetchTopics, saveTopics, type Topic, type TopicCover } from "../../../../lib/topic";
+import { getPosts, type PostItem } from "../../../../lib/api";
 
-function validKey(key: string): boolean {
-  return /^[a-z][a-z0-9-]{0,39}$/.test(key);
+/** How many posts a topic's "Start here" path holds (`domain::Topic`). */
+const START_HERE_MAX = 3;
+
+const KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
+
+/** Every variant, dark and light, of the themes readers can pick: where a topic colour can land. */
+function backgroundsFor(site: SiteTheme): Background[] {
+  return THEME_FAMILIES.filter((family) => site.reader_families.includes(family.key)).flatMap((family) =>
+    [family.dark, family.light].flatMap((variant) => {
+      const palette = variant ? PALETTE_BY_KEY[variant] : undefined;
+      return palette ? [{ name: palette.name, bg: palette.bg }] : [];
+    }),
+  );
 }
 
-function blankTopic(key: string): Topic {
-  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color: "#00d4a4", description: "", cover: "sys", start_here: [] };
+function newTopic(key: string, color: string): Topic {
+  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color, description: "", cover: "sys", start_here: [] };
 }
 
+/** Settings → Topics (docs/redesign `Settings`, the Topic colours panel), editing the topic record. */
 export default function TopicSettingsPage() {
+  const [site, setSite] = useState<SiteTheme>(SITE_THEME_FALLBACK);
   const [saved, setSaved] = useState<Topic[]>([]);
   const [draft, setDraft] = useState<Topic[]>([]);
+  const [posts, setPosts] = useState<PostItem[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
   const [newKey, setNewKey] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [newColor, setNewColor] = useState("#4a90e8");
+  const [addError, setAddError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    void fetchTopics().then((topics) => {
+    void Promise.all([fetchSiteTheme(), fetchTopics(), getPosts()]).then(([theme, topics, published]) => {
+      setSite(theme);
       setSaved(topics);
       setDraft(topics);
+      setPosts(published);
     });
   }, []);
 
+  const backgrounds = useMemo(() => backgroundsFor(site), [site]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
   function change(key: string, patch: Partial<Topic>) {
     setDraft((prev) => prev.map((t) => (t.key === key ? { ...t, ...patch } : t)));
-    setStatus(null);
   }
 
   function remove(key: string) {
     setDraft((prev) => prev.filter((t) => t.key !== key));
-    setStatus(null);
+    if (open === key) setOpen(null);
   }
 
   function addTopic() {
-    setError(null);
     const key = newKey.trim().toLowerCase();
-    if (!validKey(key)) {
-      setError("Topic key must be lowercase letters, numbers and hyphens.");
-      return;
-    }
-    if (draft.some((t) => t.key === key)) {
-      setError(`"${key}" already exists.`);
-      return;
-    }
-    setDraft((prev) => [...prev, blankTopic(key)]);
+    if (!KEY_PATTERN.test(key)) return setAddError("Lowercase letters, numbers and hyphens, starting with a letter.");
+    if (draft.some((t) => t.key === key)) return setAddError(`"${key}" is already a topic.`);
+    setAddError(null);
+    setDraft((prev) => [...prev, newTopic(key, newColor)]);
+    setOpen(key);
     setNewKey("");
-    setStatus(null);
   }
 
   async function save() {
-    setBusy(true);
+    setSaving(true);
     setError(null);
     try {
       await saveTopics(draft);
       setSaved(draft);
-      setStatus("Saved.");
-    } catch (e) {
-      setError(String(e));
+    } catch {
+      setError("not saved");
     } finally {
-      setBusy(false);
+      setSaving(false);
     }
   }
 
-  function discard() {
-    setDraft(saved);
-    setError(null);
-    setStatus(null);
-  }
-
   return (
-    <AdminSettingsShell active="topics">
-      <div className="ts-page-title">Topics</div>
-      <div className="ts-page-sub">
-        A post&rsquo;s topic names its subject. Its colour marks the post everywhere (lists, badges, filter
-        chips) and, when a post page&rsquo;s accent is &ldquo;per-topic&rdquo;, the whole page while you read it.
-        The cover is the animated motif its cards draw. Removing a topic keeps its posts; they fall back to a
-        derived colour.
-      </div>
-
-      <div className="ts-sec-h">topics</div>
-      <table className="ts-ov-table">
-        <thead>
-          <tr>
-            <th>key</th>
-            <th>label</th>
-            <th>color</th>
-            <th>cover</th>
-            <th>description</th>
-            <th>actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          {draft.map((t) => (
-            <tr key={t.key}>
-              <td>
-                <div className="ts-ot-page">{t.key}</div>
-              </td>
-              <td>
-                <input
-                  className="mf-input"
-                  value={t.label}
-                  maxLength={40}
-                  onChange={(e) => change(t.key, { label: e.target.value })}
-                />
-              </td>
-              <td>
-                <label className="ts-build-color">
-                  <input type="color" value={t.color} onChange={(e) => change(t.key, { color: e.target.value })} />
-                  <span className="ts-build-hex">{t.color}</span>
-                </label>
-              </td>
-              <td>
-                <select
-                  className="mf-input"
-                  value={t.cover}
-                  onChange={(e) => change(t.key, { cover: e.target.value as TopicCover })}
-                >
-                  {TOPIC_COVERS.map((cover) => (
-                    <option key={cover} value={cover}>
-                      {cover}
-                    </option>
-                  ))}
-                </select>
-              </td>
-              <td>
-                <input
-                  className="mf-input"
-                  value={t.description}
-                  maxLength={280}
-                  placeholder="What this topic covers"
-                  onChange={(e) => change(t.key, { description: e.target.value })}
-                />
-              </td>
-              <td>
-                <button type="button" className="ts-tc-del" aria-label={`Remove ${t.key}`} onClick={() => remove(t.key)}>
-                  ✕
-                </button>
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <div className="ts-sec-h">add a topic</div>
-      <div className="ts-builder">
-        <div className="ts-build-row">
-          <label className="ts-build-field ts-build-name">
-            <span>key</span>
+    <SettingsFrame section="topics">
+      <section className="ly-pn set-pn">
+        <h5 className="ly-pnh">
+          <span>Topic colours</span>
+          {dirty || saving || error ? (
+            <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />
+          ) : (
+            <span style={{ letterSpacing: 0, textTransform: "none", fontWeight: 500 }}>checked against every theme</span>
+          )}
+        </h5>
+        <div>
+          {draft.map((topic) => {
+            const worst = worstContrast(topic.color, backgrounds);
+            const passes = worst.ratio >= TOPIC_CONTRAST_MIN;
+            const suggestion = passes ? null : suggestPassing(topic.color, backgrounds);
+            const isOpen = open === topic.key;
+            return (
+              <div key={topic.key} className="set-topic">
+                <div className="set-colour" style={{ "--c": topic.color } as CSSProperties}>
+                  <label title={`Change the ${topic.label} colour`}>
+                    <input
+                      type="color"
+                      value={topic.color}
+                      aria-label={`${topic.label} colour`}
+                      onChange={(e) => change(topic.key, { color: e.target.value })}
+                    />
+                  </label>
+                  <button
+                    type="button"
+                    className="name"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : topic.key)}
+                  >
+                    {topic.label}
+                    {!passes && ` · on ${worst.against}`}
+                  </button>
+                  <span className="cap">{topic.color}</span>
+                  {passes ? (
+                    <span className="k-pill c k-st-pub">AA {worst.ratio.toFixed(1)}</span>
+                  ) : suggestion ? (
+                    <button
+                      type="button"
+                      className="k-pill c k-st-draft"
+                      title={`Use ${suggestion}: the nearest shade that reads on every theme`}
+                      onClick={() => change(topic.key, { color: suggestion })}
+                    >
+                      fails {worst.ratio.toFixed(1)} · use {suggestion}
+                    </button>
+                  ) : (
+                    <span className="k-pill c k-st-draft">fails {worst.ratio.toFixed(1)}</span>
+                  )}
+                  <button type="button" className="x" aria-label={`Remove ${topic.label}`} onClick={() => remove(topic.key)}>
+                    ✕
+                  </button>
+                </div>
+                {isOpen && (
+                  <TopicDetails
+                    topic={topic}
+                    posts={posts.filter((post) => deriveTopic(post.metadata) === topic.key)}
+                    onChange={(patch) => change(topic.key, patch)}
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+        <div className="k-fld">
+          <label htmlFor="topic-new">Add a topic</label>
+          <div className="set-add">
             <input
-              className="mf-input"
+              id="topic-new"
+              className={`k-inp mono${addError ? " err" : ""}`}
               placeholder="web-security"
               value={newKey}
               onChange={(e) => setNewKey(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && addTopic()}
             />
-          </label>
+            <input type="color" value={newColor} aria-label="New topic colour" onChange={(e) => setNewColor(e.target.value)} />
+            <button type="button" className="k-btn xs" onClick={addTopic}>
+              Add
+            </button>
+          </div>
+          <span className={`k-help${addError ? " err" : ""}`}>
+            {addError ??
+              `A colour must reach ${TOPIC_CONTRAST_MIN}:1 on every theme readers can pick, dark and light. Removing a topic keeps its posts; they fall back to a derived colour.`}
+          </span>
         </div>
-        <div className="ts-build-actions">
-          <button type="button" className="btn primary" onClick={addTopic}>
-            add topic
-          </button>
-        </div>
-        {error && <div className="media-error">{error}</div>}
-      </div>
+      </section>
+    </SettingsFrame>
+  );
+}
 
-      <div className="ts-save-bar">
-        <span className="ts-save-bar-txt">{status ?? (dirty ? "Unsaved changes" : "Saved.")}</span>
-        <button type="button" className="ts-btn-lg ts-ghost" disabled={!dirty || busy} onClick={discard}>
-          discard
-        </button>
-        <button type="button" className="ts-btn-lg ts-primary" disabled={!dirty || busy} onClick={() => void save()}>
-          {busy ? "saving…" : "save topics"}
-        </button>
+/** The rest of a topic's record: the name readers see, what it covers, its cards' cover and where to start. */
+function TopicDetails({
+  topic,
+  posts,
+  onChange,
+}: {
+  topic: Topic;
+  posts: PostItem[];
+  onChange: (patch: Partial<Topic>) => void;
+}) {
+  const id = `topic-${topic.key}`;
+  return (
+    <div className="set-topic-details">
+      <div className="k-fld">
+        <label htmlFor={`${id}-label`}>Label</label>
+        <input
+          id={`${id}-label`}
+          className="k-inp"
+          value={topic.label}
+          maxLength={40}
+          onChange={(e) => onChange({ label: e.target.value })}
+        />
+        <span className="k-help">
+          Posts use the key <code>{topic.key}</code>.
+        </span>
       </div>
-    </AdminSettingsShell>
+      <div className="k-fld">
+        <label htmlFor={`${id}-cover`}>Cover</label>
+        <select
+          id={`${id}-cover`}
+          className="k-select"
+          value={topic.cover}
+          onChange={(e) => onChange({ cover: e.target.value as TopicCover })}
+        >
+          {TOPIC_COVERS.map((cover) => (
+            <option key={cover} value={cover}>
+              {cover}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="k-fld wide">
+        <label htmlFor={`${id}-description`}>Description</label>
+        <textarea
+          id={`${id}-description`}
+          className="k-inp set-area"
+          rows={2}
+          value={topic.description}
+          maxLength={280}
+          placeholder="What this topic covers"
+          onChange={(e) => onChange({ description: e.target.value })}
+        />
+      </div>
+      <StartHere picked={topic.start_here} posts={posts} onChange={(start_here) => onChange({ start_here })} />
+    </div>
+  );
+}
+
+/** The topic page's "Start here": up to three of the topic's posts, in reading order. */
+function StartHere({
+  picked,
+  posts,
+  onChange,
+}: {
+  picked: string[];
+  posts: PostItem[];
+  onChange: (next: string[]) => void;
+}) {
+  const titleOf = (slug: string) => posts.find((post) => post.slug === slug)?.title;
+  const choices = posts.filter((post) => !picked.includes(post.slug));
+  const move = (from: number, to: number) => {
+    const next = [...picked];
+    [next[from], next[to]] = [next[to], next[from]];
+    onChange(next);
+  };
+  return (
+    <div className="k-fld wide">
+      <span className="set-lab">Start here</span>
+      {picked.length > 0 && (
+        <ol className="set-start">
+          {picked.map((slug, i) => (
+            <li key={slug}>
+              <span className="n">{i + 1}</span>
+              <span className={titleOf(slug) ? undefined : "gone"}>{titleOf(slug) ?? `${slug} (not published)`}</span>
+              <button type="button" className="x" aria-label="Move up" disabled={i === 0} onClick={() => move(i, i - 1)}>
+                ↑
+              </button>
+              <button
+                type="button"
+                className="x"
+                aria-label="Move down"
+                disabled={i === picked.length - 1}
+                onClick={() => move(i, i + 1)}
+              >
+                ↓
+              </button>
+              <button type="button" className="x" aria-label="Remove" onClick={() => onChange(picked.filter((s) => s !== slug))}>
+                ✕
+              </button>
+            </li>
+          ))}
+        </ol>
+      )}
+      {picked.length < START_HERE_MAX && (
+        <select
+          className="k-select"
+          aria-label="Add a post to Start here"
+          value=""
+          disabled={choices.length === 0}
+          onChange={(e) => e.target.value && onChange([...picked, e.target.value])}
+        >
+          <option value="">{choices.length === 0 ? "No other published posts in this topic" : "Add a post…"}</option>
+          {choices.map((post) => (
+            <option key={post.slug} value={post.slug}>
+              {post.title}
+            </option>
+          ))}
+        </select>
+      )}
+      <span className="k-help">Up to {START_HERE_MAX} posts, in the order a newcomer should read them.</span>
+    </div>
   );
 }

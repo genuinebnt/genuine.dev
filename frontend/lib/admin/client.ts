@@ -180,8 +180,60 @@ export const adminGetEmbeddingSettings = async (): Promise<EmbeddingSettingsView
 export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
-export const adminReindexEmbeddings = async (): Promise<{ documents: number; failed: number }> =>
-  (await authed("/api/admin/ai/reindex", { method: "POST" })).json();
+/** A switchable place AI shows up; mirrors `domain::AiFeature`. */
+export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics";
+
+export interface AiFeaturesView {
+  features: { feature: AiFeature; on: boolean }[];
+  monthly_cap_cents: number;
+  selection_only: boolean;
+}
+
+export const adminGetAiFeatures = async (): Promise<AiFeaturesView> =>
+  (await authed("/api/admin/ai/features")).json();
+
+export const adminPutAiFeatures = (features: AiFeaturesView) =>
+  authed("/api/admin/ai/features", { method: "PUT", body: JSON.stringify(features) });
+
+export interface AiUsageSummary {
+  month_spend_usd: number;
+  by_feature: { feature: string; calls: number; tokens: number }[];
+  recent: { at: string; feature: string; label: string; cost_usd: number | null }[];
+}
+
+export const adminGetAiUsage = async (): Promise<AiUsageSummary> =>
+  (await authed("/api/admin/ai/usage")).json();
+
+/** Sends the configured model a tiny request; resolves with the round trip in ms. */
+export const adminTestAi = async (): Promise<{ latency_ms: number }> =>
+  (await authed("/api/admin/ai/test", { method: "POST" })).json();
+
+export interface ReindexProgress {
+  running: boolean;
+  pausing: boolean;
+  done: number;
+  total: number;
+  failed: number;
+}
+
+export interface IndexStatus {
+  pages: number;
+  passages: number;
+  reindex: ReindexProgress;
+}
+
+export const adminIndexStatus = async (): Promise<IndexStatus> =>
+  (await authed("/api/admin/ai/reindex")).json();
+
+export const adminReindex = async (changedOnly: boolean): Promise<ReindexProgress> =>
+  (
+    await authed("/api/admin/ai/reindex", {
+      method: "POST",
+      body: JSON.stringify({ changed_only: changedOnly }),
+    })
+  ).json();
+
+export const adminPauseReindex = () => authed("/api/admin/ai/reindex/pause", { method: "POST" });
 
 export interface AiSuggestReq {
   text: string;
@@ -392,3 +444,24 @@ export const adminRegenerateLastAiMessage = async (id: string): Promise<AiConver
 
 export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
   authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });
+
+export type EmailTemplate = "new-post" | "confirm";
+
+/** A newsletter email rendered for the Settings preview, in both mail-client schemes. */
+export interface EmailPreview {
+  subject: string;
+  preheader: string;
+  light: string;
+  dark: string;
+  /** Where "Send test" goes; null when the server can't send. */
+  test_to: string | null;
+}
+
+export const adminEmailPreview = async (template: EmailTemplate): Promise<EmailPreview> =>
+  (await authed(`/api/admin/newsletter/preview?template=${template}`)).json();
+
+export const adminSendTestEmail = async (template: EmailTemplate): Promise<{ sent_to: string }> =>
+  (await authed("/api/admin/newsletter/test", { method: "POST", body: JSON.stringify({ template }) })).json();
+
+export const adminNewsletterStats = async (): Promise<{ confirmed: number }> =>
+  (await authed("/api/admin/newsletter/stats")).json();

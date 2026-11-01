@@ -9,9 +9,10 @@ use uuid::Uuid;
 
 use super::chunking::chunk_markdown;
 use super::embeddings::RigEmbeddingProvider;
-use crate::app::ports::EmbeddingProvider;
+use crate::app::ports::{AiUsage, EmbeddingProvider};
 use crate::domain::{Document, EmbeddingSettings};
 use crate::error::AppError;
+use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::embeddings_repo::{self, EmbeddingRow};
 
 /// The save hook fires `reembed_document` fire-and-forget on every save, and
@@ -65,7 +66,15 @@ pub async fn reembed_document(
     }
 
     let provider = RigEmbeddingProvider::new(settings.clone());
-    let vectors = provider.embed(chunks.clone()).await?;
+    let embedded = provider.embed(chunks.clone()).await?;
+    ai_usage::record(
+        pool,
+        CallKind::Embeddings,
+        &format!("embed · {}", doc.title),
+        &embedded.usage,
+    )
+    .await;
+    let vectors = embedded.vectors;
 
     let rows = chunks
         .into_iter()
@@ -91,39 +100,72 @@ struct PendingChunk {
 /// without giving up the benefit of batching at all.
 const REINDEX_BATCH_SIZE: usize = 100;
 
-/// Re-embeds every document in `documents`, batching the embedding-provider
-/// calls **across** documents rather than making one call per document like
-/// [`reembed_document`] — `reindex` runs over the whole corpus at once, and
-/// one HTTP round trip per document adds up fast as the corpus grows. Chunks
-/// from every document are pooled and embedded in fixed-size batches, then
-/// routed back and written per document (still through the same
-/// per-document lock as `reembed_document`, so a concurrent save-triggered
-/// re-embed can't race a document a reindex is also touching). Returns the
-/// number of documents that failed.
+/// How a reindex run ended.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct ReindexOutcome {
+    pub done: usize,
+    pub failed: usize,
+    pub chunks: usize,
+    pub usage: AiUsage,
+}
+
+/// Re-embeds `documents`, batching provider calls **across** documents rather than
+/// one call per document like [`reembed_document`]: documents are taken in groups
+/// whose chunks fill about one batch, embedded together, then written back per
+/// document under the same per-document lock a save uses. `on_group` hears the
+/// running totals after each group, and returning `false` from it stops the run
+/// there, so a paused reindex keeps every group it finished.
 pub async fn reembed_all(
     pool: &PgPool,
     settings: &EmbeddingSettings,
     documents: &[Document],
-) -> usize {
-    let mut pending = Vec::new();
-    for doc in documents {
-        for text in chunk_markdown(&doc.body_markdown) {
-            pending.push(PendingChunk {
-                document_id: doc.id,
-                text,
-            });
+    mut on_group: impl FnMut(&ReindexOutcome) -> bool,
+) -> ReindexOutcome {
+    let provider = RigEmbeddingProvider::new(settings.clone());
+    let mut outcome = ReindexOutcome::default();
+    let mut group: Vec<&Document> = Vec::new();
+    let mut pending: Vec<PendingChunk> = Vec::new();
+
+    for (index, doc) in documents.iter().enumerate() {
+        pending.extend(
+            chunk_markdown(&doc.body_markdown)
+                .into_iter()
+                .map(|text| PendingChunk {
+                    document_id: doc.id,
+                    text,
+                }),
+        );
+        group.push(doc);
+        let last = index + 1 == documents.len();
+        if pending.len() < REINDEX_BATCH_SIZE && !last {
+            continue;
+        }
+        embed_group(pool, settings, &provider, &group, &pending, &mut outcome).await;
+        group.clear();
+        pending.clear();
+        if !on_group(&outcome) {
+            break;
         }
     }
+    outcome
+}
 
-    let provider = RigEmbeddingProvider::new(settings.clone());
+async fn embed_group(
+    pool: &PgPool,
+    settings: &EmbeddingSettings,
+    provider: &RigEmbeddingProvider,
+    group: &[&Document],
+    pending: &[PendingChunk],
+    outcome: &mut ReindexOutcome,
+) {
     let mut rows_by_document: HashMap<Uuid, Vec<EmbeddingRow>> = HashMap::new();
-    let mut failed_documents: std::collections::HashSet<Uuid> = std::collections::HashSet::new();
-
     for batch in pending.chunks(REINDEX_BATCH_SIZE) {
         let texts: Vec<String> = batch.iter().map(|c| c.text.clone()).collect();
         match provider.embed(texts).await {
-            Ok(vectors) => {
-                for (chunk, embedding) in batch.iter().zip(vectors) {
+            Ok(embedded) => {
+                add_usage(&mut outcome.usage, &embedded.usage);
+                outcome.chunks += batch.len();
+                for (chunk, embedding) in batch.iter().zip(embedded.vectors) {
                     rows_by_document
                         .entry(chunk.document_id)
                         .or_default()
@@ -135,17 +177,14 @@ pub async fn reembed_all(
             }
             Err(err) => {
                 tracing::warn!(error = %err, "reindex: batch embedding call failed");
-                failed_documents.extend(batch.iter().map(|c| c.document_id));
+                outcome.failed += group.len();
+                outcome.done += group.len();
+                return;
             }
         }
     }
 
-    let mut failed = 0;
-    for doc in documents {
-        if failed_documents.contains(&doc.id) {
-            failed += 1;
-            continue;
-        }
+    for doc in group {
         let rows = rows_by_document.remove(&doc.id).unwrap_or_default();
         let lock = document_lock(doc.id);
         let _guard = lock.lock().await;
@@ -153,8 +192,17 @@ pub async fn reembed_all(
             embeddings_repo::replace_embeddings(pool, doc.id, &settings.model, rows).await
         {
             tracing::warn!(document_id = %doc.id, error = %err, "reindex: failed to store embeddings");
-            failed += 1;
+            outcome.failed += 1;
         }
+        outcome.done += 1;
     }
-    failed
+}
+
+fn add_usage(total: &mut AiUsage, call: &AiUsage) {
+    total.input_tokens += call.input_tokens;
+    total.output_tokens += call.output_tokens;
+    total.cost_usd = match (total.cost_usd, call.cost_usd) {
+        (None, None) => None,
+        (a, b) => Some(a.unwrap_or(0.0) + b.unwrap_or(0.0)),
+    };
 }

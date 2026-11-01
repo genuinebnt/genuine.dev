@@ -1013,6 +1013,52 @@ async fn unsubscribing_deletes_the_address() {
     assert_eq!(remaining, 0);
 }
 
+#[tokio::test]
+async fn a_subscriber_narrowed_to_one_topic_only_gets_that_topic_and_untopiced_posts() {
+    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+    for email in ["all@example.com", "rust@example.com"] {
+        let (token, _) = repo.subscribe(email).await.expect("subscribe");
+        assert_eq!(
+            repo.confirm(&token).await.expect("confirm"),
+            genuine_dev::app::ports::ConfirmOutcome::Confirmed
+        );
+        if email.starts_with("rust") {
+            assert!(repo.set_topics(&token, Some("rust")).await.expect("narrow"));
+        }
+    }
+    let emails = |subs: Vec<genuine_dev::app::ports::Subscriber>| {
+        let mut emails: Vec<String> = subs.into_iter().map(|s| s.email).collect();
+        emails.sort();
+        emails
+    };
+
+    let for_rust = emails(
+        repo.recipients_for("a-post", Some("rust"))
+            .await
+            .expect("rust"),
+    );
+    let for_ctf = emails(
+        repo.recipients_for("a-post", Some("ctf"))
+            .await
+            .expect("ctf"),
+    );
+    let for_none = emails(repo.recipients_for("a-post", None).await.expect("none"));
+
+    assert_eq!(for_rust, ["all@example.com", "rust@example.com"]);
+    assert_eq!(for_ctf, ["all@example.com"]);
+    assert_eq!(for_none, ["all@example.com", "rust@example.com"]);
+    assert!(
+        !repo
+            .set_topics("no-such-token", None)
+            .await
+            .expect("unknown")
+    );
+}
+
 fn part_of(slug: &str, series: &str, part: i32) -> Document {
     Document {
         series: Some(SeriesPlacement {
@@ -1180,7 +1226,7 @@ async fn recipient_emails(
 ) -> Vec<String> {
     use genuine_dev::app::ports::SubscriberRepository;
     let mut emails: Vec<_> = repo
-        .recipients_for(post)
+        .recipients_for(post, None)
         .await
         .expect("recipients")
         .into_iter()

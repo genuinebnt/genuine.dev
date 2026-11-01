@@ -5,13 +5,18 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::app::ports::{ConfirmOutcome, FollowOutcome, SubscriberRepository};
+use crate::api::auth::AuthUser;
+use crate::app::ports::{ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository};
+use crate::infra::email_templates::{self, RenderedEmail, Scheme};
+use crate::infra::mailer::{AppMailer, test_recipient};
+use crate::infra::newsletter;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::subscribers::PgSubscriberRepository;
 
@@ -154,4 +159,133 @@ pub async fn unsubscribe(
     } else {
         Err(ApiError::NotFound)
     }
+}
+
+/// The "<Topic> posts only" choice: narrows a subscription to one topic, or back to
+/// every post with `all`. Called by the page the email links to, on the reader's
+/// click, for the same mail-scanner reason as `confirm`.
+pub async fn set_topics(
+    State(pool): State<PgPool>,
+    Path((token, topic)): Path<(String, String)>,
+) -> Result<StatusCode, ApiError> {
+    let valid = !topic.is_empty()
+        && topic.len() <= 40
+        && topic
+            .bytes()
+            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
+    if !valid {
+        return Err(ApiError::BadRequest("unknown topic".to_owned()));
+    }
+    let only = (topic != "all").then_some(topic.as_str());
+    if PgSubscriberRepository::new(pool)
+        .set_topics(&token, only)
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+/// Confirmed subscribers, for the Settings rail and the Newsletter section.
+pub async fn stats(_user: AuthUser, State(pool): State<PgPool>) -> Result<Json<Value>, ApiError> {
+    let confirmed = PgSubscriberRepository::new(pool).count_confirmed().await?;
+    Ok(Json(json!({ "confirmed": confirmed })))
+}
+
+#[derive(Deserialize, Clone, Copy, PartialEq, Eq)]
+#[serde(rename_all = "kebab-case")]
+pub enum Template {
+    NewPost,
+    Confirm,
+}
+
+#[derive(Deserialize)]
+pub struct TemplateQuery {
+    template: Template,
+}
+
+/// A rendering for the Settings preview: one per scheme, since the preview shows a
+/// light and a dark mail client side by side.
+#[derive(Serialize)]
+pub struct Preview {
+    subject: String,
+    preheader: String,
+    light: String,
+    dark: String,
+    /// Where "Send test" goes, or `None` when it can't send.
+    test_to: Option<String>,
+}
+
+/// Placeholder recipient shown in previews; never sent to.
+const SAMPLE_ADDRESS: &str = "you@example.com";
+/// Previews and tests carry a token no subscriber has, so their links lead nowhere.
+const SAMPLE_TOKEN: &str = "preview";
+
+async fn render(
+    pool: &PgPool,
+    template: Template,
+    scheme: Scheme,
+) -> Result<RenderedEmail, ApiError> {
+    let site = newsletter::site(pool).await?;
+    match template {
+        Template::Confirm => Ok(email_templates::confirm(
+            &site,
+            SAMPLE_ADDRESS,
+            SAMPLE_TOKEN,
+            scheme,
+        )),
+        Template::NewPost => {
+            let post = match newsletter::latest_post_slug(pool).await? {
+                Some(slug) => newsletter::post_mail(pool, &slug).await?,
+                None => None,
+            }
+            .ok_or_else(|| {
+                ApiError::BadRequest("publish a post to preview this email".to_owned())
+            })?;
+            Ok(email_templates::new_post(
+                &site,
+                &post,
+                SAMPLE_TOKEN,
+                scheme,
+            ))
+        }
+    }
+}
+
+/// The email a template sends, rendered with the latest post, in both schemes.
+pub async fn preview(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Query(query): Query<TemplateQuery>,
+) -> Result<Json<Preview>, ApiError> {
+    let light = render(&pool, query.template, Scheme::Light).await?;
+    let dark = render(&pool, query.template, Scheme::Dark).await?;
+    Ok(Json(Preview {
+        subject: light.subject,
+        preheader: light.preheader,
+        light: light.html,
+        dark: dark.html,
+        test_to: test_recipient(),
+    }))
+}
+
+/// Sends a template, exactly as subscribers get it, to the owner's own address.
+pub async fn send_test(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(query): Json<TemplateQuery>,
+) -> Result<Json<Value>, ApiError> {
+    let to = test_recipient()
+        .ok_or_else(|| ApiError::BadRequest("set MAIL_FROM to send a test".to_owned()))?;
+    let rendered = render(&pool, query.template, Scheme::Auto).await?;
+    let email = Email {
+        to: to.clone(),
+        subject: format!("[Test] {}", rendered.subject),
+        text: rendered.text,
+        html: Some(rendered.html),
+        unsubscribe_url: None,
+    };
+    AppMailer::from_env().send(&email).await?;
+    Ok(Json(json!({ "sent_to": to })))
 }

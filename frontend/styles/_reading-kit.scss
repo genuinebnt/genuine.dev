@@ -54,9 +54,10 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
   display: grid; grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr) clamp(270px, 20vw, 340px); gap: 20px; align-items: start;
   &.two { grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr); }
   &.tworight { grid-template-columns: minmax(0, 1fr) clamp(270px, 20vw, 340px); }
-  // A page with a rail gets genuine.dev's column: 360px so card titles stay on one line.
-  &:has(> .rail) { grid-template-columns: minmax(0, 360px) minmax(0, 1fr) minmax(0, 320px); }
-  &.two:has(> .rail) { grid-template-columns: minmax(0, 360px) minmax(0, 1fr); }
+  // A page with a rail gets genuine.dev's column (360px by default, so card titles stay on
+  // one line); the owner sets both rail widths in Settings → Appearance.
+  &:has(> .rail) { grid-template-columns: minmax(0, var(--rail-lw, 360px)) minmax(0, 1fr) minmax(0, var(--rail-rw, 320px)); }
+  &.two:has(> .rail) { grid-template-columns: minmax(0, var(--rail-lw, 360px)) minmax(0, 1fr); }
 }
 .ly-lp, .ly-rp {
   position: sticky; top: calc(var(--nav-h) + 14px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;

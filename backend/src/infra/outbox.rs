@@ -16,8 +16,9 @@ use serde_json::Value;
 use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::app::ports::Mailer;
+use crate::app::ports::{Email, Mailer};
 use crate::error::AppError;
+use crate::infra::email_templates::{self, NewPostMail, Scheme, Site};
 
 const TICK_SECS: u64 = 10;
 /// Rows claimed per pass. Small because each one is an SMTP round trip.
@@ -102,9 +103,10 @@ async fn drain_once(pool: &PgPool) -> Result<usize, AppError> {
     }
 
     let mailer = crate::infra::mailer::AppMailer::from_env();
+    let site = crate::infra::newsletter::site(pool).await?;
     let n = claimed.len();
     for (id, event_type, payload) in claimed {
-        match deliver(&mailer, &event_type, &payload).await {
+        match deliver(&mailer, &site, &event_type, &payload).await {
             Ok(()) => {
                 sqlx::query(
                     "update outbox set published_at = now(), last_error = null where id = $1",
@@ -134,7 +136,18 @@ async fn drain_once(pool: &PgPool) -> Result<usize, AppError> {
     Ok(n)
 }
 
-async fn deliver(mailer: &impl Mailer, event_type: &str, payload: &Value) -> Result<(), AppError> {
+async fn deliver(
+    mailer: &impl Mailer,
+    site: &Site,
+    event_type: &str,
+    payload: &Value,
+) -> Result<(), AppError> {
+    let email = compose(site, event_type, payload)?;
+    mailer.send(&email).await
+}
+
+/// Builds the email an outbox row asks for.
+fn compose(site: &Site, event_type: &str, payload: &Value) -> Result<Email, AppError> {
     let field = |k: &str| -> Result<String, AppError> {
         payload
             .get(k)
@@ -142,32 +155,44 @@ async fn deliver(mailer: &impl Mailer, event_type: &str, payload: &Value) -> Res
             .map(str::to_owned)
             .ok_or_else(|| AppError::Mail(format!("outbox payload missing {k}")))
     };
-    let base = crate::config::site_url();
     let to = field("to")?;
+    let token = field("token")?;
 
     match event_type {
         CONFIRM => {
-            let token = field("token")?;
-            mailer
-                .send(
-                    &to,
-                    "Confirm your subscription",
-                    &format!("Confirm your subscription:\n{base}/newsletter/confirm/{token}"),
-                )
-                .await
+            let rendered = email_templates::confirm(site, &to, &token, Scheme::Auto);
+            Ok(Email {
+                to,
+                subject: rendered.subject,
+                text: rendered.text,
+                html: Some(rendered.html),
+                unsubscribe_url: None,
+            })
         }
         NEW_POST => {
-            let (token, title, slug) = (field("token")?, field("title")?, field("slug")?);
-            mailer
-                .send(
-                    &to,
-                    &format!("New post: {title}"),
-                    &format!(
-                        "New post: {title}\n{base}{}\n\nUnsubscribe: {base}/newsletter/unsubscribe/{token}",
-                        crate::domain::post_path(&slug)
-                    ),
-                )
-                .await
+            let post = match payload.get("post") {
+                Some(post) => serde_json::from_value::<NewPostMail>(post.clone())
+                    .map_err(|e| AppError::Mail(format!("outbox post payload: {e}")))?,
+                // Rows queued before the post snapshot existed carry only these two.
+                None => NewPostMail {
+                    title: field("title")?,
+                    summary: None,
+                    path: crate::domain::post_path(&field("slug")?),
+                    topic: None,
+                    reading_min: 0,
+                    series: None,
+                    comments_on: false,
+                    also_new: Vec::new(),
+                },
+            };
+            let rendered = email_templates::new_post(site, &post, &token, Scheme::Auto);
+            Ok(Email {
+                to,
+                subject: rendered.subject,
+                text: rendered.text,
+                html: Some(rendered.html),
+                unsubscribe_url: Some(email_templates::one_click_unsubscribe_url(site, &token)),
+            })
         }
         // An unknown type is a bug, not a transient failure — retrying it six
         // times changes nothing, so let it exhaust its attempts and stay put

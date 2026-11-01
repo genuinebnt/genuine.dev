@@ -189,11 +189,11 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
     case "settings":
       return [
         { label: "Site", href: "/admin/settings/site" },
-        { label: "Appearance", href: "/admin/settings/theme" },
+        { label: "Appearance", href: "/admin/settings/appearance" },
         { label: "Navigation", href: "/admin/settings/navigation" },
-        { label: "Layout", href: "/admin/settings/layout" },
         { label: "Topics", href: "/admin/settings/topics" },
         { label: "AI", href: "/admin/settings/ai" },
+        { label: "Newsletter", href: "/admin/settings/newsletter" },
       ];
   }
 }
