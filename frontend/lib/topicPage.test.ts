@@ -55,6 +55,11 @@ describe("filterRail", () => {
 describe("tag filters", () => {
   const rust = postsInTopic(posts, "rust");
 
+  it("drops the topic's own key from its posts' tags", () => {
+    const tagged = postsInTopic([post("intro", "2026-01-01", "rust", ["rust", "ownership"])], "rust");
+    expect(tagged[0].tags).toEqual(["ownership"]);
+  });
+
   it("lists a topic's posts newest first", () => {
     expect(rust.map((p) => p.slug)).toEqual(["queue", "tokio", "pin", "ownership"]);
   });

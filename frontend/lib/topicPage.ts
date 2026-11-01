@@ -43,20 +43,21 @@ function byNewest(a: { date: string | null }, b: { date: string | null }): numbe
   return (b.date ?? "").localeCompare(a.date ?? "");
 }
 
-function toTopicPost(post: PostItem): TopicPost {
+// A topic's own key as a tag ("rust" on every Rust post) filters nothing, so it is dropped.
+function toTopicPost(post: PostItem, key: string): TopicPost {
   return {
     slug: post.slug,
     title: post.title,
     summary: post.summary,
     date: post.date,
     readingMin: post.reading_min,
-    tags: postTags(post.metadata),
+    tags: postTags(post.metadata).filter((tag) => tag !== key),
   };
 }
 
 /** A topic's posts, newest first. */
 export function postsInTopic(posts: PostItem[], key: string): TopicPost[] {
-  return posts.filter((post) => deriveTopic(post.metadata) === key).map(toTopicPost).sort(byNewest);
+  return posts.filter((post) => deriveTopic(post.metadata) === key).map((post) => toTopicPost(post, key)).sort(byNewest);
 }
 
 /** Tags across posts with how many carry each, most-used first, then by name. */
