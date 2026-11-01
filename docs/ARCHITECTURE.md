@@ -347,9 +347,14 @@ root; a root's own `book` equals its own slug), `order` is 1-based among
 siblings sharing the same `parent`. No separate table and no recursive
 query: nesting depth is just how long the `parent` chain runs, and both the
 reorder write (`repo::set_book_order`, one atomic `jsonb_to_recordset`
-update) and the whole-book read (`repo::list_book_flat`, one flat query)
-stay non-recursive — the tree itself is built and walked in Rust
-(`domain::wiki`) over the small in-memory row set a book returns. This
+update) and the read (`GET /api/wiki`, every published wiki page in one flat
+query) stay non-recursive — `domain::wiki::shelve` groups the pages into books
+and puts each book in depth-first reading order in Rust, so the frontend gets
+books ready to draw and keeps no copy of the tree logic. A page's public
+history (`GET /api/wiki/{slug}/history`) is read from `document_revisions`:
+only versions saved while published count, and since revisions carry no
+author note, `domain::history` labels each one against the one before it
+(created, retitled, ± words, edited). This
 mirrors `metadata.series = {name, part}`'s proven jsonb-first pattern one
 level deeper (migration `0011` only adds a supporting expression index, not
 a new table).

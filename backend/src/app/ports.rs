@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use render::{CodeBlock, WikiLinkRef};
 
-use crate::domain::{Document, Slug, WikiRow};
+use crate::domain::{Document, Slug};
 use crate::error::AppError;
 
 /// Sends transactional email. Dev uses a logging impl; prod swaps a provider.
@@ -120,9 +120,6 @@ pub trait DocumentAdjacencyRepository {
         &self,
         slug: &str,
     ) -> Result<(Option<AdjacentDoc>, Option<AdjacentDoc>), AppError>;
-    /// Every published wiki page in `book`, flat (unordered tree) — the caller
-    /// builds/walks the tree itself (see `domain::build_tree`/`dfs_flatten`).
-    async fn wiki_book_pages(&self, book: &str) -> Result<Vec<WikiRow>, AppError>;
     /// Published documents whose body contains a `[[wikilink]]` to `slug` —
     /// "what links here", the reverse of `document_links`.
     async fn backlinks(&self, slug: &str) -> Result<Vec<Backlink>, AppError>;

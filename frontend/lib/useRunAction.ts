@@ -17,9 +17,13 @@ export function useRunAction(): (action: ShortcutAction) => void {
   return useCallback(
     (action: ShortcutAction) => {
       switch (action.kind) {
-        case "search":
-          window.dispatchEvent(new CustomEvent("open-cmdk"));
+        case "search": {
+          // A page with its own filter (the boards show `/` on it) takes `/`; ⌘K always opens the palette.
+          const pageFilter = document.querySelector<HTMLInputElement>("[data-page-filter]");
+          if (pageFilter) pageFilter.focus();
+          else window.dispatchEvent(new CustomEvent("open-cmdk"));
           break;
+        }
         case "help":
           window.dispatchEvent(new CustomEvent("open-kbd-help"));
           break;

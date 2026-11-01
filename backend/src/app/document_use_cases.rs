@@ -147,6 +147,7 @@ where
                 Status::Published => Some(time::OffsetDateTime::now_utc()),
                 Status::Draft => None,
             },
+            updated_at: time::OffsetDateTime::now_utc(),
         };
 
         self.content_repo.upsert(&doc).await?;
@@ -310,6 +311,7 @@ where
             series: None,
             metadata: source.metadata,
             published_at: None,
+            updated_at: time::OffsetDateTime::now_utc(),
         };
 
         self.content_repo.upsert(&doc).await?;
@@ -527,6 +529,7 @@ mod tests {
             series: None,
             metadata: serde_json::json!({}),
             published_at: None,
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
         }
     }
 

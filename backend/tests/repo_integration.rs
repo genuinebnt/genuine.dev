@@ -153,6 +153,7 @@ fn doc(slug: &str, kind: Kind, status: Status, title: &str, summary: &str) -> Do
             Status::Published => Some(time::OffsetDateTime::now_utc()),
             Status::Draft => None,
         },
+        updated_at: time::OffsetDateTime::now_utc(),
     }
 }
 

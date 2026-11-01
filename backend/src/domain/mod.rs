@@ -8,6 +8,7 @@ mod embedding_settings;
 mod error;
 mod fonts;
 mod graph;
+mod history;
 mod login_policy;
 mod navigation;
 mod profile;
@@ -35,9 +36,11 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
+pub use history::{Change, HistoryEntry, Version, page_history};
 pub use login_policy::{LOCK_DURATION, LoginAttempts, LoginGate, MAX_FAILURES};
 pub use navigation::{
-    Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,
+    Area, AreaSetting, BookSlugs, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs,
+    published_within,
 };
 pub use profile::SiteProfile;
 pub use projection::project_to_plane;
@@ -47,4 +50,4 @@ pub use series::{Series, SeriesPlacement, SeriesStatus};
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};
 pub use topic::{Topic, TopicCover, validate_topics};
-pub use wiki::{WikiNode, WikiRow, build_tree, dfs_flatten};
+pub use wiki::{Book, shelve};

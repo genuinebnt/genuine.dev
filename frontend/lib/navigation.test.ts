@@ -17,7 +17,7 @@ const summary: NavSummary = {
     { slug: "db", name: "db", slugs: ["a", "b"] },
     { slug: "net", name: "net", slugs: ["c"] },
   ],
-  wiki: ["w1", "w2"],
+  wiki: [{ book: "w1", pages: ["w1", "w2"] }],
   new_this_week: 1,
 };
 
@@ -92,6 +92,7 @@ describe("document routes", () => {
   it("knows which routes are a single readable document", () => {
     expect(readableSlug("/writing/a")).toBe("a");
     expect(readableSlug("/wiki/book/page")).toBe("page");
+    expect(readableSlug("/wiki/book")).toBe("book");
     expect(readableSlug("/writing")).toBeNull();
   });
 

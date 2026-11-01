@@ -6,7 +6,7 @@
  * reading" and read marks. A document counts as read at `READ_PERCENT`.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 /** Scrolled through this much of a document, it counts as read. */
 export const READ_PERCENT = 90;
@@ -142,4 +142,13 @@ export function useReadHistory(): ReadHistory {
     };
   }, []);
   return history;
+}
+
+/** The documents this reader has finished, kept current like `useReadHistory`. */
+export function useReadSlugs(): Set<string> {
+  const history = useReadHistory();
+  return useMemo(
+    () => new Set(Object.keys(history).filter((slug) => history[slug].percent >= READ_PERCENT)),
+    [history],
+  );
 }

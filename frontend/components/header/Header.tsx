@@ -25,7 +25,8 @@ import {
   type NavSummary,
   type NavigationSettings,
 } from "../../lib/navigation";
-import { READ_HISTORY_EVENT, readSlugs, recordProgress } from "../../lib/readHistory";
+import { useHeaderPlace } from "./HeaderPlace";
+import { recordProgress, useReadSlugs } from "../../lib/readHistory";
 import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
 import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
@@ -135,16 +136,12 @@ export default function Header({ initials }: { initials: string }) {
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [summary, setSummary] = useState<NavSummary | null>(null);
-  const [read, setRead] = useState<Set<string>>(() => new Set());
+  const read = useReadSlugs();
   const [adminCounts, setAdminCounts] = useState<{ drafts: number; scheduled: number } | null>(null);
 
   useEffect(() => {
     getNavigation().then((value) => setNavigation(parseNavigation(value)), () => undefined);
     getNavSummary().then(setSummary, () => undefined);
-    const syncRead = () => setRead(readSlugs());
-    syncRead();
-    window.addEventListener(READ_HISTORY_EVENT, syncRead);
-    return () => window.removeEventListener(READ_HISTORY_EVENT, syncRead);
   }, []);
 
   useEffect(() => {
@@ -171,7 +168,9 @@ export default function Header({ initials }: { initials: string }) {
 
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const tabs = tabsFor(area, summary);
-  const current = activeTab(tabs, pathname);
+  const place = useHeaderPlace();
+  // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
+  const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
 
   const pills = admin
     ? (Object.keys(ADMIN_AREAS) as AdminArea[]).map((id) => ({
@@ -376,7 +375,7 @@ export default function Header({ initials }: { initials: string }) {
           <div className="hd-crumb">
             <span>{areaLabel(area, navigation)}</span>
             <i>/</i>
-            <b>{current?.label ?? "Overview"}</b>
+            <b>{place?.here ?? current?.label ?? "Overview"}</b>
           </div>
           <div className="hd-tabs" style={{ "--c": areaColor(area) } as CSSProperties}>
             {tabs.map((tab) => {

@@ -124,10 +124,16 @@ pub struct NavSummary {
     pub writing: Vec<String>,
     /// Every series with its parts in reading order, series sorted by name.
     pub series: Vec<SeriesSlugs>,
-    /// Every published wiki page.
-    pub wiki: Vec<String>,
+    /// Every wiki book with its pages in reading order.
+    pub wiki: Vec<BookSlugs>,
     /// Posts published in the last seven days.
     pub new_this_week: usize,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct BookSlugs {
+    pub book: String,
+    pub pages: Vec<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -175,7 +181,13 @@ impl NavSummary {
                     }
                 })
                 .collect(),
-            wiki: wiki.iter().map(|d| d.slug.clone()).collect(),
+            wiki: super::shelve(wiki)
+                .into_iter()
+                .map(|book| BookSlugs {
+                    pages: book.pages.iter().map(|page| page.slug.clone()).collect(),
+                    book: book.slug,
+                })
+                .collect(),
             new_this_week: published_within(posts, now, Duration::days(7)),
         }
     }
@@ -206,6 +218,7 @@ mod tests {
             }),
             metadata: serde_json::json!({}),
             published_at: Some(now() - Duration::days(days_ago)),
+            updated_at: now(),
         }
     }
 

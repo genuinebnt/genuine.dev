@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { usePageLayout } from "../lib/usePageLayout";
 import { widthForPath } from "../lib/pageLayout";
+import { HeaderPlaceProvider } from "./header/HeaderPlace";
 
 const SIGN_IN_PATH = "/admin/login";
 
@@ -19,10 +20,10 @@ export default function AppChrome({
   const path = usePathname();
   if (path === SIGN_IN_PATH) return <main id="main">{children}</main>;
   return (
-    <>
+    <HeaderPlaceProvider>
       {header}
       <PageChrome footer={footer}>{children}</PageChrome>
-    </>
+    </HeaderPlaceProvider>
   );
 }
 
@@ -61,32 +62,27 @@ function PageChrome({
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
     path === "/writing" ||
-    path === "/series" ||
-    // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
-    // which is the same two-column shape as a blog post — they were the one
-    // set of rail pages still being served the footer shell.
-    // The `/wiki` index belongs here too: it uses the same `.projects-shell` as
-    // /projects and /series, so in the padded shell it took the page gutter *and*
-    // the list gutter and sat visibly further in than its siblings.
-    path.startsWith("/wiki");
+    path === "/series";
 
-  // Pages built on the redesign's page frame (`.ly-page`), which brings its own
-  // gutters: the shell around them only sets the width.
-  const isFramePage = path === "/discover";
+  // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
+  const isWidthCappedFramePage = path === "/discover";
 
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
     return <main id="main" className="graph-main">{children}</main>;
   }
 
-  // A post draws its own three-column frame with its own measure, so the shell adds no width cap.
-  if (path.startsWith("/writing/")) {
+  // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
+  // Only the Main and Post boards end with the footer.
+  const isFramePage = path.startsWith("/writing/") || path.startsWith("/wiki");
+  if (isFramePage) {
+    const hasFooter = path === "/" || path.startsWith("/writing/");
     return (
       <>
         <main id="main" className="ly-main">
           {children}
         </main>
-        {footer}
+        {hasFooter && footer}
       </>
     );
   }
@@ -105,7 +101,7 @@ function PageChrome({
     );
   }
 
-  if (isFramePage) {
+  if (isWidthCappedFramePage) {
     return (
       <>
         <main id="main" className={`frame-main page-w-${width}`}>

@@ -1,3 +1,4 @@
+-- allow-data-loss: metadata.series and the topic_colors setting are copied into the new series and topics tables above their removal, so nothing is lost.
 -- The series record (docs/redesign IMPLEMENTATION §5.1).
 --
 -- A series used to be a name repeated in every part's `metadata.series`, so it
