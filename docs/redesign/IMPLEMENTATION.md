@@ -82,7 +82,7 @@ wrong; fix it).
 | Board | Route | Reuse | New |
 |---|---|---|---|
 | `Main` | `/` | `HomePage.tsx`, `lib/homePage.ts` | Featured (admin-pinned) lead + three; continue-reading strip; animated covers; topic cards; year density. |
-| `Writing` | `/writing` (was `/blog`) | `WritingIndex.tsx`, `PostRows.tsx`, `ArticleTable.tsx` | Rail; list / grid / timeline (timeline replaces the planned `/blog/archive`). ✅ Built (`components/writing/WritingPage.tsx`, `lib/writing.ts`). Deviations: per-topic feed is `/feed.xml?topic=` not `/topics/{t}.xml`; Start here is the first three posts until the topic record gets an owner-picked list; no pagination in timeline; the table hides columns when the middle is narrow. |
+| `Writing` | `/writing` (was `/blog`) | `WritingIndex.tsx`, `PostRows.tsx`, `ArticleTable.tsx` | Rail; list / grid / timeline (timeline replaces the planned `/blog/archive`). ✅ Built (`components/writing/WritingPage.tsx`, `lib/writing.ts`). Deviations: Start here is the first three posts until the topic record gets an owner-picked list; no pagination in timeline; the table hides columns when the middle is narrow. |
 | `Post` | `/writing/[slug]` | `DocArticle.tsx`, `ReadingTools.tsx`, `Reactions.tsx` | Player block, side notes, like (single kind), GitHub comments, collapsible rails. |
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
 | `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | Tags become filters; `/tags/*` redirects. |

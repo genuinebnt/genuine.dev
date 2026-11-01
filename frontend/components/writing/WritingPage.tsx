@@ -669,7 +669,7 @@ function MostRead({ popular }: { popular: PopularPost[] }) {
 }
 
 function Follow({ current }: { current: ReturnType<TopicLookup> | null }) {
-  const feed = current ? `${API}/feed.xml?topic=${encodeURIComponent(current.key)}` : `${API}/feed.xml`;
+  const feed = current ? `${API}/topics/${encodeURIComponent(current.key)}.xml` : `${API}/feed.xml`;
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">
