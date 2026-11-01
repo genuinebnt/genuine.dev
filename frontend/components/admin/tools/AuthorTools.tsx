@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { adminList } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
 import { getToken } from "../../../lib/auth";
 import ContentHealthCard from "./ContentHealthCard";
+import ImportCard from "./ImportCard";
 import ReviewLinksCard from "./ReviewLinksCard";
 import SocialCardPanel from "./SocialCardPanel";
 import WritingGoalsCard from "./WritingGoalsCard";
@@ -15,7 +16,7 @@ import WritingGoalsCard from "./WritingGoalsCard";
  * Author tools (docs/redesign AuthorTools): the owner's cards for getting a draft out
  * of the door. Cards about one document (review links, social card) work on the one
  * picked above them, which `?doc=` preselects so a review-comment notification lands
- * on its draft.
+ * on its draft. An import adds its draft to the picker.
  */
 export default function AuthorTools() {
   const router = useRouter();
@@ -23,11 +24,7 @@ export default function AuthorTools() {
   const [docs, setDocs] = useState<AdminItem[] | null>(null);
   const [slug, setSlug] = useState<string | null>(params.get("doc"));
 
-  useEffect(() => {
-    if (!getToken()) {
-      router.push("/admin/login");
-      return;
-    }
+  const loadDocs = useCallback(() => {
     adminList().then(
       (items) => {
         const sorted = byReviewNeed(items);
@@ -37,6 +34,14 @@ export default function AuthorTools() {
       () => router.push("/admin/login"),
     );
   }, [router]);
+
+  useEffect(() => {
+    if (!getToken()) {
+      router.push("/admin/login");
+      return;
+    }
+    loadDocs();
+  }, [router, loadDocs]);
 
   const picked = docs?.find((d) => d.slug === slug) ?? null;
 
@@ -86,6 +91,7 @@ export default function AuthorTools() {
           <ContentHealthCard />
           <WritingGoalsCard />
           <SocialCardPanel item={picked} />
+          <ImportCard onImported={loadDocs} />
         </div>
       </div>
     </div>

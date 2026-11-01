@@ -2933,6 +2933,7 @@ dependencies = [
  "argon2",
  "axum",
  "axum-prometheus",
+ "base64 0.22.1",
  "divan",
  "dotenvy",
  "genuine-render",

@@ -240,3 +240,44 @@ export function firstQuote(markdown: string): string | null {
     .find((l) => l.startsWith(">") && l.replace(/^>+\s*/, "").length > 0);
   return line ? line.replace(/^>+\s*/, "").slice(0, CARD_QUOTE_MAX) : null;
 }
+
+// ── Import (POST /api/admin/import) ──────────────────────────────────────────
+
+export type ImportSource =
+  | { kind: "gist"; url: string }
+  | { kind: "notebook" | "markdown"; name: string; content: string };
+
+export interface ImportResult {
+  slug: string;
+  title: string;
+  headings: number;
+  code_blocks: number;
+  paragraphs: number;
+  figures: number;
+}
+
+/** The server takes up to 16 MB; a notebook is sent as text, figures inline. */
+export const IMPORT_MAX_BYTES = 15 * 1024 * 1024;
+
+export const importDraft = async (source: ImportSource): Promise<ImportResult> =>
+  (await authed("/api/admin/import", { method: "POST", body: JSON.stringify(source) })).json();
+
+/** Which import a file is, by its extension; `null` for one the importer can't read. */
+export function importKindOf(fileName: string): "notebook" | "markdown" | null {
+  const ext = fileName.toLowerCase().split(".").pop() ?? "";
+  if (ext === "ipynb") return "notebook";
+  if (["md", "markdown", "mdx"].includes(ext)) return "markdown";
+  return null;
+}
+
+/** "1 heading, 3 code blocks, 2 paragraphs": what the draft holds, leaving out what it has none of. */
+export function importSummary(result: ImportResult): string {
+  const parts = [
+    [result.headings, "heading"],
+    [result.code_blocks, "code block"],
+    [result.paragraphs, "paragraph"],
+    [result.figures, "figure"],
+  ] as const;
+  const named = parts.filter(([n]) => n > 0).map(([n, noun]) => `${n} ${noun}${n === 1 ? "" : "s"}`);
+  return named.length > 0 ? named.join(", ") : "an empty draft";
+}

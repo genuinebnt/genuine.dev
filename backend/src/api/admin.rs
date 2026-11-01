@@ -330,7 +330,7 @@ pub async fn duplicate(
 /// response or be transactional with the write that triggered it. A failure
 /// here has no other visibility to the owner besides a server log, so it's
 /// also worth a notification — not just `tracing::debug!`.
-fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
+pub(crate) fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
     let embed_pool = pool.clone();
     let embed_hub = hub.clone();
     let embed_doc = doc.clone();
