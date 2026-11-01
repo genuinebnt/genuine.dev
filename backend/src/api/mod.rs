@@ -57,8 +57,6 @@ fn api_routes() -> Router<AppState> {
             "/posts/{slug}/reactions",
             get(content::list_reactions).post(content::create_reaction),
         )
-        .route("/projects", get(content::list_projects))
-        .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
         .route("/popular", get(popular::get))
         .route("/series", get(series::list))

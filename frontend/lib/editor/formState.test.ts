@@ -73,7 +73,6 @@ describe("buildDocMetadata", () => {
       ctfPlatform: "",
       ctfPoints: "",
       tags: "",
-      tech: "",
       kind: "post",
       coverAlt: "",
       metaDescription: "",
@@ -85,28 +84,6 @@ describe("buildDocMetadata", () => {
     expect(md.tags).toBeUndefined();
   });
 
-  it("keeps tech on projects only", () => {
-    const md = buildDocMetadata({}, {
-      featured: false,
-      topic: "",
-      wikiBook: "",
-      wikiParent: "",
-      ctfEvent: "",
-      ctfCategory: "",
-      ctfDifficulty: "",
-      ctfPlatform: "",
-      ctfPoints: "",
-      tags: "api",
-      tech: "rust, axum",
-      kind: "project",
-      coverAlt: "",
-      metaDescription: "",
-      ogImage: "",
-      canonical: "",
-      noindex: false,
-    });
-    expect(md.tech).toEqual(["rust", "axum"]);
-  });
 });
 
 describe("BLANK_DOC", () => {
@@ -132,7 +109,6 @@ describe("ctf metadata", () => {
       ctfPlatform: "",
       ctfPoints: "",
       tags: "",
-      tech: "",
       kind: "post",
       scheduleAt: "",
       coverAlt: "",

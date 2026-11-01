@@ -142,7 +142,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       return;
     }
     let cancelled = false;
-    getDiscovery({ from: selected, k: 6, scope: "all" }).then((found) => {
+    getDiscovery({ from: selected, k: 6 }).then((found) => {
       if (!cancelled) setSemantic((found?.results ?? []).map((r) => r.slug).filter((slug) => bySlug.has(slug)));
     });
     return () => {

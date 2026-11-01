@@ -52,7 +52,6 @@ export function AdminSettingsMobileNav({ active }: { active: AdminSettingsSectio
 
 const CONTENT_LINKS = [
   { href: "/admin", icon: "✎", label: "Posts" },
-  { href: "/admin?kind=project", icon: "⊞", label: "Projects" },
   { href: "/admin?status=scheduled", icon: "◷", label: "Scheduled" },
 ];
 

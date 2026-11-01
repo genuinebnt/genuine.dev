@@ -193,9 +193,7 @@ async fn retrieve_context(pool: &PgPool, query: &str) -> (String, Vec<SourceRef>
 /// Sourced from `frontend/components/editor/insertTemplates.ts` — the
 /// author-facing "Insert block" menu's own template strings are the
 /// authoritative syntax, not a re-derived description of it. Covers every
-/// directive the editor's own "Insert block" menu offers, split into general
-/// content (any post/wiki chapter) and portfolio/case-study-only (project
-/// pages) so the model doesn't reach for a `:::hero` in a blog post.
+/// directive the editor's own "Insert block" menu offers.
 const DIRECTIVE_REFERENCE: &str = r#"
 
 This site also supports ":::name ... :::" directive blocks for richer content beyond plain
@@ -275,25 +273,4 @@ General content directives (any post or wiki chapter):
 - :::section name here
   ::: — a plain section-label divider (no title quoting, just the label text)
 
-Portfolio/case-study-page-only directives (only use these if the document is
-already a project page — i.e. it already uses one of these — never introduce
-them into a regular post/wiki chapter):
-- :::hero "Eyebrow text" "Title — [[accented half]]"
-  One-paragraph summary.
-  ---
-  Label | Value
-  ::: — the page hero; also switches the page to the wide portfolio layout
-- :::rainbow
-  ::: — a decorative gradient divider
-- :::comm-table
-  from → to | protocol | mode | pattern | failure behavior
-  ::: — a structured service-communication table, one row per line
-- :::signal-list
-  :::sig category kind
-  Explanation.
-  :::
-  ::: — tagged signal callouts (kind is one of: db, warn, info, …)
-- :::footer-links
-  Label | href
-  ::: — case-study footer navigation links, one "label | href" per line
 "#;

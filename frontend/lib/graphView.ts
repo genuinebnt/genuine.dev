@@ -79,7 +79,7 @@ export function seriesMembersOf(edges: GraphEdge[]): Set<string> {
   return members;
 }
 
-const KIND_COLOURS: Record<string, string> = { post: "var(--acc)", project: "var(--fnc)", wiki: "var(--grn)" };
+const KIND_COLOURS: Record<string, string> = { post: "var(--acc)", wiki: "var(--grn)" };
 
 export function colourFor(node: GraphNode, by: ColourBy, read: Set<string>): string {
   if (by === "kind") return KIND_COLOURS[node.kind] ?? "var(--mut)";

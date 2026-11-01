@@ -40,13 +40,6 @@
   // Count, sorts and the view toggle stack rather than compete for one line.
   .pc-header { margin-top: 16px; padding-top: 14px; gap: 10px; }
 
-  // The case-study link can't sit beside the text at this width without
-  // squeezing the description into a column two words wide.
-  .home-proj-row { flex-wrap: wrap; padding: 18px 16px; gap: 10px; }
-  .hpr-info { flex: 1 1 100%; }
-  .hpr-link { padding-top: 0; }
-
-
   // Column widths must match the compound-class specificity of the per-variant
   // desktop rules (`.post-table--public.post-table--articles .col-title`, etc.),
   // or they silently lose regardless of source order.
@@ -57,12 +50,10 @@
   .post-table.post-table--public {
     min-width: 0;
     &.post-table--articles .col-title,
-    &.post-table--projects .col-title,
     &.post-table--series .col-title {
       width: 46%;
     }
     &.post-table--articles .col-meta,
-    &.post-table--projects .col-meta,
     &.post-table--series .col-meta {
       width: 18%;
       white-space: normal;
@@ -93,16 +84,9 @@
     }
   }
 
-  .hpr-content { flex-direction: column; align-items: flex-start; gap: 10px; }
-  .hpr-link { white-space: normal; }
-
   .art-prevnext { flex-direction: column; }
   .prevnext { grid-template-columns: 1fr; }
 
-  .about-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
-  .about-sidebar { border-right: none; border-bottom: 1px solid var(--line2); }
-  .about-body { overflow: visible; }
-  .about-right { max-width: none; }
   .hero { max-width: none; }
   .article-layout { grid-template-columns: 1fr; }
   .toc { display: none; }
@@ -133,9 +117,6 @@
   .ts-admin-mobile-nav { display: flex; }
   .ts-main { overflow: visible; padding: 20px var(--gutter) 40px; }
 
-  .portfolio-hero { padding: 28px 0 24px; }
-  .portfolio-section { margin-bottom: 36px; }
-  .portfolio-title { font-size: 22px; }
 
 
   // Panel pages stack on small screens but still fill the viewport below the nav.

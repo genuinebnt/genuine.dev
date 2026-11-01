@@ -1,26 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// ── portfolio case studies (NotiQ, genuine.dev) ─────────────────────────────
-.portfolio-page {
-  max-width: 1000px;
-  margin: 0 auto;
-  padding-bottom: 80px;
-  --grid-min: 220px;
-  --grid-gap: 8px;
-}
-.portfolio-hero { padding: 40px 0 32px; border-bottom: 1px solid var(--line2); margin-bottom: 0; }
-.portfolio-title { font-size: 26px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 12px; }
-.portfolio-lead { color: var(--mut); font-size: 14px; max-width: 580px; line-height: 1.7; margin-bottom: 22px; }
-.portfolio-meta { display: flex; gap: 8px; flex-wrap: wrap; }
-.portfolio-pill { font-family: var(--mono); font-size: 10px; color: var(--mut); background: var(--panel); border: 1px solid var(--line2); border-radius: 100px; padding: 3px 10px; }
-.portfolio-pill strong { color: var(--fg); font-weight: 500; }
-.portfolio-section { margin-bottom: 44px; }
-.portfolio-rainbow { margin-bottom: 32px; }
-.portfolio-concept-panel { display: block; padding-top: 20px; }
-.portfolio-footer-links { display: flex; gap: 10px; flex-wrap: wrap; }
-.portfolio-page .service-grid { grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
-.table-scroll-wide { overflow-x: auto; -webkit-overflow-scrolling: touch; }
 .svc-card { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; }
 .svc-card.gateway  { border-left: 2px solid var(--fnc); }
 .svc-card.queue    { border-left: 2px solid var(--acc); }
@@ -66,14 +46,6 @@
 .phase.open .phase-body { display: block; }
 .decision p { font-size: 12px; color: var(--mut); line-height: 1.6; }
 
-.comm-table { width: 100%; min-width: 560px; border-collapse: collapse; }
-.comm-table th { background: var(--raise); color: var(--mut); font-weight: 500; padding: 8px 12px; border: 1px solid var(--line2); text-align: left; font-size: 11px; font-family: var(--mono); }
-.comm-table td { padding: 9px 12px; border: 1px solid var(--line2); color: var(--mut); vertical-align: top; font-size: 12px; line-height: 1.6; }
-.comm-table td:first-child { color: var(--fg); background: var(--panel); white-space: nowrap; font-family: var(--mono); font-size: 11px; }
-.tag-grpc  { color: var(--acc);   font-family: var(--mono); font-size: 11px; }
-.tag-async { color: var(--fnc);  font-family: var(--mono); font-size: 11px; }
-.tag-udp   { color: var(--grn); font-family: var(--mono); font-size: 11px; }
-
 .concept-card { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; }
 .concept-domain { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 100px; display: inline-block; margin-bottom: 6px; }
 .concept-domain.dist   { background: var(--fnc-bg);   color: var(--fnc);   border: 1px solid rgba(96,165,250,0.25); }
@@ -93,23 +65,6 @@
 .stack-crate { font-family: var(--mono); font-size: 12px; color: var(--fg); margin-bottom: 4px; }
 .stack-role  { font-size: 11px; color: var(--mut); line-height: 1.6; }
 
-.signal-list { display: flex; flex-direction: column; gap: 10px; }
-.signal-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); }
-.signal-tag  { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 100px; white-space: nowrap; flex-shrink: 0; margin-top: 2px; }
-.signal-tag.db    { background: var(--acc-bg);    color: var(--acc);    border: 1px solid var(--acc-border); }
-.signal-tag.dist  { background: var(--fnc-bg);   color: var(--fnc);   border: 1px solid rgba(96,165,250,0.25); }
-.signal-tag.cloud { background: var(--warn-bg);   color: var(--warn);   border: 1px solid rgba(245,158,11,0.25); }
-.signal-tag.micro { background: var(--vio-bg); color: var(--vio); border: 1px solid rgba(167,139,250,0.25); }
-.signal-tag.rust  { background: rgba(232,121,249,0.07); color: #e879f9; border: 1px solid rgba(232,121,249,0.25); }
-.signal-text { font-size: 12px; color: var(--mut); line-height: 1.6; }
-
-.notiq-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 0; }
-.notiq-tab { font-family: var(--mono); font-size: 11px; padding: 6px 14px; border-radius: var(--radius); border: 1px solid var(--line2); background: var(--panel); color: var(--mut); cursor: pointer; transition: all .15s; white-space: nowrap; }
-.notiq-tab:hover { border-color: var(--line); color: var(--fg); }
-.notiq-tab.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
-.notiq-panel { display: none; padding-top: 20px; }
-.notiq-panel.active { display: block; }
-
 // ── /now page ─────────────────────────────────────────────────────────────────
 .now-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
 .now-toc { border-right: 1px solid var(--line2); background: var(--panel); padding: var(--panel-rail-pad); overflow-y: auto; min-height: 0; }
@@ -121,12 +76,6 @@
 .now-toc-divider { margin: 26px 0 0; border: none; border-top: 1px solid var(--line2); }
 // The rule sits only under the *active* item in the mockup — a full-height rail
 // down every item competes with the sidebar's own edge.
-.about-sidebar {
-  .now-toc-divider + .now-toc-h { margin-top: 20px; }
-  .now-toc-link { font-size: 13px; color: var(--dim); padding: 8px 0 8px 12px; border-left-color: transparent; }
-  .now-toc-link:hover { color: var(--mut); border-left-color: var(--line); }
-  .now-toc-link.now-cur { color: var(--acc); border-left-color: var(--acc); }
-}
 .now-toc-updated { font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--dim); line-height: 1.6; }
 .now-toc-updated strong { color: var(--mut); }
 .now-body { padding: 24px 28px 40px; overflow-y: auto; min-height: 0; }
@@ -146,8 +95,6 @@
 .now-prog-block { margin-bottom: 16px; }
 .now-prog-label { font-family: var(--mono); font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; }
 .now-prog-list { display: flex; flex-direction: column; gap: var(--grid-gap); }
-.now-portfolio-block { margin-bottom: 16px; }
-.now-portfolio-label { font-family: var(--mono); font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 8px; }
 .now-prog-item {
   display: flex;
   align-items: center;
@@ -184,35 +131,3 @@
 .ui-name { font-size: 13px; font-weight: 500; width: 150px; flex-shrink: 0; }
 .ui-desc { font-size: 12.5px; color: var(--mut); line-height: 1.6; flex: 1; }
 .ui-tag { font-family: var(--mono); font-size: 10px; padding: 1px 7px; border-radius: 100px; background: var(--raise); border: 1px solid var(--line2); color: var(--dim); margin-left: 10px; align-self: flex-start; flex-shrink: 0; margin-top: 2px; }
-
-
-// ── About page main column ──────────────────────────────────────────────────
-// Section headings run a hairline out to the column edge, so a long page reads
-// as a set of bands rather than one undifferentiated scroll.
-.about-right .prose h2 {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  font-size: 15px;
-  font-weight: 700;
-  margin: 34px 0 16px;
-}
-.about-right .prose h2::after {
-  content: "";
-  flex: 1;
-  height: 1px;
-  background: var(--line2);
-}
-// The opening paragraph is the page's thesis; the one after it is context.
-.about-right .prose > p:first-child {
-  font-size: 19px;
-  line-height: 1.6;
-  color: var(--fg);
-  font-weight: 500;
-}
-.about-right .prose > p:first-child + p {
-  font-size: 14.5px;
-  line-height: 1.7;
-  color: var(--mut);
-  margin-top: 12px;
-}

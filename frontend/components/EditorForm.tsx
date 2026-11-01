@@ -118,7 +118,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [ctfPoints, setCtfPoints] = useState(baseline.ctfPoints);
   const [seriesPart, setSeriesPart] = useState(baseline.seriesPart);
   const [tags, setTags] = useState(baseline.tags);
-  const [tech, setTech] = useState(baseline.tech);
   const [topic, setTopic] = useState(baseline.topic);
   const [scheduleAt, setScheduleAt] = useState(baseline.scheduleAt);
 
@@ -180,7 +179,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     coverAlt,
     featured,
     tags,
-    tech,
     topic,
     seriesName,
     seriesPart,
@@ -247,11 +245,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
 
   const metaFields = useMemo(
     () => ({
-      featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, tech, kind,
+      featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, kind,
       coverAlt, metaDescription, ogImage, canonical, noindex,
       ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints,
     }),
-    [featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, tech, kind,
+    [featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, kind,
      coverAlt, metaDescription, ogImage, canonical, noindex,
      ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints],
   );
@@ -606,7 +604,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setCtfPlatform(f.ctfPlatform);
     setCtfPoints(f.ctfPoints);
     setTags(f.tags);
-    setTech(f.tech);
     setTopic(f.topic);
     setMetaDescription(f.metaDescription);
     setOgImage(f.ogImage);
@@ -1015,8 +1012,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               setFeatured={setFeatured}
               tags={tags}
               setTags={setTags}
-              tech={tech}
-              setTech={setTech}
               topic={topic}
               setTopic={setTopic}
               ctfEvent={ctfEvent}

@@ -199,7 +199,7 @@
 // owning their own gutters.
 .panel-fullbleed.page-w-wide > .panel-stage { max-width: var(--page-w-wide); margin-inline: auto; }
 .panel-fullbleed.page-w-narrow > .panel-stage { max-width: var(--page-w-narrow); margin-inline: auto; }
-.panel-stage > :is(.wri-shell, .post-shell, .about-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .graph-page) {
+.panel-stage > :is(.wri-shell, .post-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .graph-page) {
   flex: 1 1 auto;
   min-height: 0;
 }
