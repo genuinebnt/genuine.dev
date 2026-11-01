@@ -268,8 +268,17 @@ Decisions:
 - **Header, tier-two tabs:** only tabs whose page exists are shown (Home's five are built). Saved, Unread,
   Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
   those pages.
-- **Header, phones (≤ 760 px):** the board is drawn at 1440. Area pills scroll sideways and keep the current
-  one in view. The theme picker, feeds and Subscribe give way; Subscribe stays in the footer.
+- **Header, phones (≤ 760 px):** built from the Mobile boards: one tier (logo, the page's name, search,
+  mode) and the areas in a bottom dock. Two deviations: the logo stays on every page (Mobile2 drops it on
+  some), and tier two stays as a sideways row of tabs where an area has more than one, because Discover,
+  Topics and the admin sections (Series, Calendar, Comments, Author tools, each Settings page) are reached
+  only from it. Home goes without, as on the board. The theme picker, feeds, `Aa`, Edit and Subscribe give
+  way; Subscribe stays in the footer, `Aa` in the reading pill. Signed in, the avatar and New post stay.
+- **Header, phone reading bar:** back returns to the previous page when it was on this site, else to the
+  area's list. The middle opens the contents sheet, and share uses the system sheet where there is one
+  (copying the link elsewhere). The dock gives way on reading pages and in the editor.
+- **Dock:** the board's 22px bottom padding is `max(14px, env(safe-area-inset-bottom))`, so phones with a
+  home indicator keep it clear and others don't carry the gap.
 - **Graph, legend and controls:** the page/link count sits at the top of the legend rather than in the
   control bar. The bar centres in the free strip between the legend and the minimap, so at 1440 px with
   both panels open nothing overlaps (on the board they do).
@@ -357,7 +366,8 @@ Decisions:
 - **Post, measure and rails:** the column's Standard width is the owner's `--read-w` (Settings → Appearance, 720 px by default against the board's 700); Narrow and Wide step 100 px under and 140 px over it. the rails are the site-wide `--rail-lw`/`--rail-rw` wide, and `html[data-post-rails]` sets which open first; the reader's toggles still work.
 - **Post, standfirst:** the board's lede paragraph is the post's summary.
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
-  Contents button then opens the outline as a sheet.
+  Contents button (or the phone header's progress) then opens the Mobile board's contents sheet. Its grab
+  bar is a button that closes it; the board's A−/A/A+ step the reading font size, and A resets it.
 - **Themes, Appearance popover:** the board's nine-card grid shows the families the owner lets readers pick
   (Settings → Appearance), so Default and Ayu appear beside the board's seven and any the owner turned off
   don't. The board's "Paper" is the `marginal` family. Mode is System, Dark or Light: System follows the OS
