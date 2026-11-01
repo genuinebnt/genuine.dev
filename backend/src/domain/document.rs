@@ -184,9 +184,6 @@ pub struct Document {
     pub summary: Option<String>,
     pub body_markdown: String,
     pub body_html: String,
-    /// The page's words as a reader sees them, rendered with `body_html`; what
-    /// full-text search indexes (weighted below the title and summary).
-    pub search_text: String,
     pub reading_min: i32,
     pub lifecycle: Lifecycle,
     pub cover_image: Option<String>,

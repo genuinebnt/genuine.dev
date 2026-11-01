@@ -335,7 +335,6 @@ mod tests {
             summary: None,
             body_markdown: String::new(),
             body_html: String::new(),
-            search_text: String::new(),
             reading_min: 1,
             lifecycle: crate::domain::Lifecycle::Draft,
             cover_image: None,

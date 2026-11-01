@@ -6,10 +6,8 @@
 //! The fixture is a realistic article (code with highlights, directives, a table,
 //! math, footnotes, wikilinks); `long` repeats it to show how cost scales.
 
-use genuine_dev::app::ports::{NoLinkTargets, Renderer};
 use genuine_dev::infra::ai::chunking::chunk_markdown;
-use genuine_dev::infra::directive;
-use genuine_dev::infra::render::MarkdownRenderer;
+use render::{MarkdownRenderer, NoLinkTargets, Renderer, directive};
 
 const ARTICLE: &str = include_str!("fixtures/article.md");
 

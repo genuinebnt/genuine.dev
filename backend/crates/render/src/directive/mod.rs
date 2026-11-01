@@ -12,7 +12,7 @@ pub mod args;
 
 pub use args::Args;
 
-use crate::app::ports::Diagnostic;
+use crate::types::Diagnostic;
 
 /// A `:::name arg` block: its raw inner text plus any directives nested inside it.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -22,6 +22,8 @@ pub struct Block {
     pub arg: String,
     /// 1-based line of the opening fence, for diagnostics.
     pub line: usize,
+    /// 1-based line of the closing `:::`, or of the last line when the block is never closed.
+    pub end_line: usize,
     /// Raw inner text, nested fences included. Leaf directives render this directly.
     pub body: String,
     /// Directives nested one level inside. Container directives render these.
@@ -93,6 +95,23 @@ fn parse_nodes(
             text.push_str(&unescape_fence(raw));
             text.push('\n');
             *cursor += 1;
+            continue;
+        }
+
+        // A code fence is opaque: a `:::` line inside one is code, not a directive.
+        if is_code_fence(raw) {
+            *cursor += 1;
+            text.push_str(raw);
+            text.push('\n');
+            while *cursor < lines.len() {
+                let (_, code_line) = lines[*cursor];
+                *cursor += 1;
+                text.push_str(code_line);
+                text.push('\n');
+                if is_code_fence(code_line) {
+                    break;
+                }
+            }
             continue;
         }
 
@@ -171,6 +190,9 @@ fn parse_block(
         name: name.to_owned(),
         arg: arg.to_owned(),
         line,
+        end_line: lines
+            .get(cursor.saturating_sub(1))
+            .map_or(line, |(n, _)| *n),
         body,
         children: inner
             .into_iter()
@@ -189,6 +211,12 @@ fn closing_fence_excluded(lines: &[(usize, &str)], cursor: usize) -> usize {
             .get(cursor - 1)
             .is_some_and(|(_, l)| l.trim() == ":::");
     if closed { cursor - 1 } else { cursor }
+}
+
+/// Whether `line` opens or closes a ```` ``` ```` code fence. The renderer and this parser share
+/// the rule, so the two never disagree about what is code.
+pub fn is_code_fence(line: &str) -> bool {
+    line.trim_start().starts_with("```")
 }
 
 /// Turn a leading `\:::` back into a literal `:::`. Indentation is preserved.

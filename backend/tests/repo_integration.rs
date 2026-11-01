@@ -11,7 +11,7 @@
 use std::sync::OnceLock;
 
 use genuine_dev::app::ports::{
-    CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository, WikiLinkRef,
+    CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository,
 };
 use genuine_dev::domain::{Document, EdgeKind, Kind, Lifecycle, Slug, Status};
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
@@ -20,6 +20,7 @@ use genuine_dev::infra::graph::load_graph;
 use genuine_dev::infra::repo::{
     PgCommentRepository, PgContentRepository, PgReactionRepository, get_backlinks,
 };
+use render::WikiLinkRef;
 use sqlx::{Connection, PgConnection, PgPool};
 use testcontainers::core::wait::LogWaitStrategy;
 use testcontainers::core::{IntoContainerPort, WaitFor};
@@ -141,7 +142,6 @@ fn doc(slug: &str, kind: Kind, status: Status, title: &str, summary: &str) -> Do
         summary: Some(summary.to_owned()),
         body_markdown: String::new(),
         body_html: String::new(),
-        search_text: String::new(),
         reading_min: 1,
         lifecycle: match status {
             Status::Published => Lifecycle::Published {
@@ -849,7 +849,7 @@ async fn full_text_matches_a_word_prefix_in_the_body_and_quotes_it() {
         "Job runners",
         "Workers.",
     );
-    post.search_text = "Postgres can serve as a queue with SKIP LOCKED.".to_owned();
+    post.body_html = "<p>Postgres can serve as a queue with SKIP LOCKED.</p>".to_owned();
     repo.create(&post).await.unwrap();
     let mut draft = doc(
         "draft-queues",
@@ -858,7 +858,7 @@ async fn full_text_matches_a_word_prefix_in_the_body_and_quotes_it() {
         "Queue draft",
         "Unfinished.",
     );
-    draft.search_text = "A queue that isn't published.".to_owned();
+    draft.body_html = "<p>A queue that isn't published.</p>".to_owned();
     repo.create(&draft).await.unwrap();
 
     let query = genuine_dev::domain::search::prefix_tsquery("que").unwrap();
@@ -877,7 +877,7 @@ async fn full_text_ranks_a_title_match_first_and_says_so() {
     let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool.clone());
     let mut in_body = doc("body", Kind::Post, Status::Published, "Notes", "Misc.");
-    in_body.search_text = "Something about raft elections.".to_owned();
+    in_body.body_html = "<p>Something about raft elections.</p>".to_owned();
     repo.create(&in_body).await.unwrap();
     repo.create(&doc(
         "title",
@@ -916,7 +916,7 @@ async fn code_search_finds_the_matching_line_in_published_code_only() {
     let draft = doc("wip", Kind::Post, Status::Draft, "WIP", "Not yet.");
     repo.create(&published).await.unwrap();
     repo.create(&draft).await.unwrap();
-    let block = |code: &str| genuine_dev::app::ports::CodeBlock {
+    let block = |code: &str| render::CodeBlock {
         language: "rust".to_owned(),
         filename: Some("src/queue.rs".to_owned()),
         code: code.to_owned(),

@@ -9,9 +9,10 @@ use uuid::Uuid;
 use crate::app::ports::{Backlink, ContentRepository, DueScheduledPost};
 use crate::domain::{Document, HourlyViews, Kind, Lifecycle, Slug, Status};
 use crate::error::AppError;
+use crate::infra::search_text::reader_text;
 
 macro_rules! select_cols {
-    () => { "id, slug, kind, title, summary, body_markdown, body_html, search_text, reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at" }
+    () => { "id, slug, kind, title, summary, body_markdown, body_html, reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at" }
 }
 
 #[derive(sqlx::FromRow)]
@@ -23,7 +24,6 @@ struct DocumentRow {
     summary: Option<String>,
     body_markdown: String,
     body_html: String,
-    search_text: String,
     reading_min: i32,
     status: String,
     cover_image: Option<String>,
@@ -61,7 +61,6 @@ impl From<DocumentRow> for Document {
             summary: r.summary,
             body_markdown: r.body_markdown,
             body_html: r.body_html,
-            search_text: r.search_text,
             reading_min: r.reading_min,
             lifecycle,
             cover_image: r.cover_image,
@@ -96,7 +95,8 @@ impl ContentRepository for PgContentRepository {
         .bind(&doc.summary)
         .bind(&doc.body_markdown)
         .bind(&doc.body_html)
-        .bind(&doc.search_text)
+        // Derived here, at the one place a document is written, so it can never drift from the HTML.
+        .bind(reader_text(&doc.body_html))
         .bind(doc.reading_min)
         .bind(doc.status().as_str())
         .bind(&doc.cover_image)
@@ -130,7 +130,8 @@ impl ContentRepository for PgContentRepository {
         .bind(&doc.summary)
         .bind(&doc.body_markdown)
         .bind(&doc.body_html)
-        .bind(&doc.search_text)
+        // Derived here, at the one place a document is written, so it can never drift from the HTML.
+        .bind(reader_text(&doc.body_html))
         .bind(doc.reading_min)
         .bind(doc.status().as_str())
         .bind(&doc.cover_image)
