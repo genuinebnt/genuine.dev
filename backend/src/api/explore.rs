@@ -265,12 +265,16 @@ pub async fn get_connection(
 
 #[derive(Deserialize)]
 pub struct DiscoverQuery {
-    /// Slug to find neighbours of. Omitted means "pick a good starting page" —
-    /// the backend knows which documents are actually embedded, and the
-    /// frontend doesn't.
+    /// Slug to find neighbours of. Omitted (with no `q`) means "pick a good
+    /// starting page" — the backend knows which documents are actually
+    /// embedded, and the frontend doesn't.
     from: Option<String>,
+    /// A typed question. Takes precedence over `from`.
+    q: Option<String>,
     #[serde(default = "default_k")]
     k: usize,
+    /// `all` widens the search from posts and wiki pages to projects too.
+    scope: Option<String>,
 }
 
 fn default_k() -> usize {
@@ -282,21 +286,81 @@ fn default_k() -> usize {
 /// caller ask for the whole thing on every request.
 const MAX_K: usize = 12;
 
+/// A question is a sentence, not a document; anything longer is cut before it's
+/// embedded, which also bounds what one request can spend at the provider.
+const MAX_QUESTION_CHARS: usize = 300;
+
+fn scope_of(scope: Option<&str>) -> discover::Scope {
+    match scope {
+        Some("all") => discover::Scope::Everything,
+        _ => discover::Scope::Writing,
+    }
+}
+
 pub async fn get_discover(
     State(pool): State<PgPool>,
     Query(query): Query<DiscoverQuery>,
 ) -> Result<Json<Discovery>, ApiError> {
+    let question: Option<String> = query
+        .q
+        .as_deref()
+        .map(str::trim)
+        .filter(|q| !q.is_empty())
+        .map(|q| q.chars().take(MAX_QUESTION_CHARS).collect());
     let slug = query
         .from
         .as_deref()
         .map(crate::api::parse_slug_or_404)
         .transpose()?;
+    let origin = match &question {
+        Some(question) => discover::Origin::Question(question),
+        None => discover::Origin::Page(slug.as_ref().map(|s| s.as_str())),
+    };
     let discovery = discover::discover(
         &pool,
-        slug.as_ref().map(|s| s.as_str()),
+        origin,
         query.k.clamp(1, MAX_K),
+        scope_of(query.scope.as_deref()),
     )
     .await?
     .ok_or(ApiError::NotFound)?;
     Ok(Json(discovery))
+}
+
+#[derive(Deserialize)]
+pub struct MapQuery {
+    scope: Option<String>,
+}
+
+/// `GET /api/discover/map` — every embedded page placed by meaning; 404 when
+/// nothing is embedded.
+pub async fn get_discover_map(
+    State(pool): State<PgPool>,
+    Query(query): Query<MapQuery>,
+) -> Result<Json<discover::DiscoverMap>, ApiError> {
+    discover::map(&pool, scope_of(query.scope.as_deref()))
+        .await?
+        .map(Json)
+        .ok_or(ApiError::NotFound)
+}
+
+#[derive(Deserialize)]
+pub struct SurpriseQuery {
+    from: String,
+    /// Which of the far-but-related pages to show; "Another" increments it.
+    #[serde(default)]
+    turn: usize,
+}
+
+/// `GET /api/discover/surprise?from=slug&turn=n`; 404 when the page isn't
+/// published or isn't embedded.
+pub async fn get_discover_surprise(
+    State(pool): State<PgPool>,
+    Query(query): Query<SurpriseQuery>,
+) -> Result<Json<discover::Surprise>, ApiError> {
+    let slug = crate::api::parse_slug_or_404(&query.from)?;
+    discover::surprise(&pool, slug.as_str(), query.turn)
+        .await?
+        .map(Json)
+        .ok_or(ApiError::NotFound)
 }
