@@ -63,7 +63,6 @@ function PageChrome({
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
     path === "/writing" ||
-    path.startsWith("/writing/") ||
     path === "/series" ||
     // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
     // which is the same two-column shape as a blog post — they were the one
@@ -85,6 +84,18 @@ function PageChrome({
   // The Library and Calendar boards are drawn edge to edge with no footer.
   if (isLibraryRoute(path)) {
     return <main id="main" className="board-main">{children}</main>;
+  }
+
+  // A post draws its own three-column frame with its own measure, so the shell adds no width cap.
+  if (path.startsWith("/writing/")) {
+    return (
+      <>
+        <main id="main" className="ly-main">
+          {children}
+        </main>
+        {footer}
+      </>
+    );
   }
 
   if (isEditor) {

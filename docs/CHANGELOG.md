@@ -32,6 +32,35 @@ code changes both go here so the history is complete.
   document goes live (`SavedDocument::went_live`).
 - **Removed:** `lib/adminDocs.ts`, `AdminGridCard.tsx`, `AdminFilterPanel.tsx`, `WikiTreeEditor.tsx`, the
   old admin grid/filter styles and the unused `admin` view-mode preference.
+## 2026-11-01 — Redesign: the Post page
+
+- **`/writing/[slug]` is the Post board, 1:1** (`components/post/*`, `styles/_post.scss`): three columns that
+  collapse independently (⌘B, ⌥⌘B, or the head's toggles), the page scrolling with the window and ending in
+  the footer. Left: reading progress with minutes left, the outline with read / current / ahead states,
+  published date, read time with word count, topic and tag chips. Right: the series path with the parts
+  this reader has finished, "Linked here" by kind, related posts with time and tags. Under the article: the
+  end bar (like, copy link, share), series or previous/next navigation, and the comments in the board's look.
+- **Reading pill rebuilt** (`ReadingTools.tsx`): contents (where the rail doesn't fit), copy link, print,
+  zen, and the Aa panel: size, width, font, line spacing, **notes** (side / hover / end) and **ligatures**.
+  It docks beside the side rail while that rail is open. Reading prefs are now parsed field by field
+  (`parseReadingPrefs`), and the default width is the board's Standard.
+- **Notes reworked.** Footnotes used to be rewritten into sidenotes, destroying the list at the end. Each
+  reference now gets a copy of its note beside it and the list stays, so CSS alone places notes in the
+  margin (when the column has room), on hover, or at the end, and switching needs no second pass.
+- **`:::diagram-sequence` renders the player block**: stage, a caption line per step, Back / Next / Play /
+  Restart, clickable step ticks, ← → and Space when focused. Replaces the prev/next pager.
+- **Code blocks** show the file name and a language chip, in the board's frame, everywhere rendered
+  markdown appears (one style for the post, the wiki and the editor). Callouts, asides, pull quotes and
+  details take the board's look the same way.
+- **API:** a document's detail now carries `headings` (its `h2`/`h3` outline, read with an HTML parser in
+  `infra::outline`; this replaces two regex TOC extractors in the frontend), `word_count`, and each
+  backlink's `kind`.
+- **Shortcuts:** J / K move between sections, C copies a link to the current one, L likes; the `?` sheet
+  lists them under "Reading a post".
+- **Removed:** the floating like button (`Reactions.tsx`), the old reading dial and its typography panel,
+  the TOC sheet, the diagram pager, the sidenote rewrite, the old comment, code-block, callout and `.toc`
+  styles, and the post route's panel shell. The Articles layout setting now covers only the index.
+
 ## 2026-11-01 — Redesign: Discover
 
 - **`/discover` is the Discover board, 1:1** on the shared page frame and rail: the "Find by meaning" head

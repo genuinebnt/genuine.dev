@@ -92,6 +92,7 @@ pub struct BacklinkItem {
     slug: String,
     title: String,
     href: String,
+    kind: &'static str,
 }
 
 impl From<crate::app::ports::Backlink> for BacklinkItem {
@@ -100,6 +101,7 @@ impl From<crate::app::ports::Backlink> for BacklinkItem {
             slug: b.slug,
             title: b.title,
             href: b.href,
+            kind: b.kind.as_str(),
         }
     }
 }
@@ -111,6 +113,9 @@ pub struct PostDetail {
     summary: Option<String>,
     body_html: String,
     reading_min: i32,
+    word_count: usize,
+    /// The `h2`/`h3` outline, for the contents rail.
+    headings: Vec<crate::infra::outline::Heading>,
     date: Option<String>,
     kind: String,
     cover_image: Option<String>,
@@ -139,12 +144,18 @@ fn item(d: Document) -> PostItem {
 impl From<DocumentDetail> for PostDetail {
     fn from(d: DocumentDetail) -> Self {
         let doc = d.doc;
+        let word_count = crate::infra::search_text::reader_text(&doc.body_html)
+            .split_whitespace()
+            .count();
+        let headings = crate::infra::outline::headings(&doc.body_html);
         PostDetail {
             slug: doc.slug,
             title: doc.title,
             summary: doc.summary,
             body_html: doc.body_html,
             reading_min: doc.reading_min,
+            word_count,
+            headings,
             date: doc.lifecycle.published_at().map(|t| t.date().to_string()),
             kind: doc.kind.as_str().to_owned(),
             cover_image: doc.cover_image,

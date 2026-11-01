@@ -1,7 +1,6 @@
-import type { PostDetail } from "../lib/api";
+import type { Heading, PostDetail } from "../lib/api";
 import { DocInteractive } from "./DocInteractive";
 import { Comments, CommentMeta, PostCommentsProvider } from "./PostComments";
-import Reactions from "./Reactions";
 import { SeriesBanner } from "./SeriesBanner";
 import { ReadingTools } from "./ReadingTools";
 import { PostTopicAccent } from "./PostTopicAccent";
@@ -13,32 +12,11 @@ import { WikiSidebar } from "./wiki/WikiSidebar";
 import type { WikiBook } from "../lib/wiki";
 import { postPath } from "../lib/cmsPages";
 
-// comrak puts the id on an inner anchor (`<h2>Heading<a id="slug" href="#slug">​</a></h2>`),
-// not the heading element itself — mirrors ReadingTools.readToc() and pageToc.ts.
 type TocLeaf = { id: string; text: string };
 type TocNode = TocLeaf & { children: TocLeaf[] };
 
-function extractTOC(html: string) {
-  const matches = [...html.matchAll(/<h([23])([^>]*)>(.*?)<\/h\1>/g)];
-  return matches
-    .map((m) => {
-      const attrs = m[2];
-      const inner = m[3];
-      const id =
-        attrs.match(/id="([^"]+)"/)?.[1] ??
-        inner.match(/<a[^>]*\sid="([^"]+)"/)?.[1] ??
-        "";
-      return {
-        level: parseInt(m[1]),
-        id,
-        text: inner.replace(/<[^>]+>/g, "").trim(),
-      };
-    })
-    .filter((t) => t.id);
-}
-
 /** Nest h3s under their preceding h2 so the rail reads as a hierarchy, not a flat list. */
-function nestTOC(flat: ReturnType<typeof extractTOC>): TocNode[] {
+function nestTOC(flat: Heading[]): TocNode[] {
   const groups: TocNode[] = [];
   for (const item of flat) {
     if (item.level === 2 || groups.length === 0) {
@@ -72,7 +50,7 @@ export default function DocArticle({
   /** Site settings → comments toggle. Pass explicitly from a server component. */
   commentsEnabled?: boolean;
 }) {
-  const toc = extractTOC(doc.body_html);
+  const toc = doc.headings;
   const isWiki = doc.kind === "wiki";
   const hasToc = meta && toc.length > 0;
   const hasWikiSidebar = meta && isWiki && !!wikiBook;
@@ -132,7 +110,7 @@ export default function DocArticle({
         </article>
         <DocInteractive />
         </div>
-        <ReadingTools slug={doc.slug} />
+        <ReadingTools headings={doc.headings} />
       </>
     );
   }
@@ -354,8 +332,7 @@ export default function DocArticle({
       </div>
 
       <DocInteractive />
-      <ReadingTools slug={doc.slug} />
-      {!isProject && <Reactions slug={doc.slug} />}
+      <ReadingTools headings={doc.headings} />
     </>
   );
 }

@@ -375,8 +375,14 @@ pub async fn get_backlinks(pool: &PgPool, slug: &str) -> Result<Vec<Backlink>, A
     Ok(rows
         .into_iter()
         .filter_map(|(slug, title, kind, metadata)| {
-            let href = crate::domain::public_path(Kind::parse(&kind)?, &slug, &metadata)?;
-            Some(Backlink { slug, title, href })
+            let kind = Kind::parse(&kind)?;
+            let href = crate::domain::public_path(kind, &slug, &metadata)?;
+            Some(Backlink {
+                slug,
+                title,
+                href,
+                kind,
+            })
         })
         .collect())
 }

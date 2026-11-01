@@ -96,14 +96,6 @@
   .hpr-content { flex-direction: column; align-items: flex-start; gap: 10px; }
   .hpr-link { white-space: normal; }
 
-  // Reading width is genuinely inert below this breakpoint — narrow/wide's caps
-  // both resolve to 100% on a phone viewport. Grayed out rather than hidden, so
-  // the control isn't lost when switching back to a wider viewport.
-  .rd-typ-row--width .rd-typ-opt {
-    opacity: 0.35;
-    pointer-events: none;
-  }
-
   .art-prevnext { flex-direction: column; }
   .prevnext { grid-template-columns: 1fr; }
 
@@ -171,7 +163,6 @@
   .portfolio-hero { padding: 28px 0 24px; }
   .portfolio-section { margin-bottom: 36px; }
   .portfolio-title { font-size: 22px; }
-  .reading-dial-wrap { right: var(--gutter); bottom: 16px; }
 
 
   // Panel pages stack on small screens but still fill the viewport below the nav.
@@ -690,34 +681,4 @@
 .series-mod-drop-zone { border-color: var(--acc-border); box-shadow: 0 0 0 1px var(--acc-border) inset; }
 .series-mod-error { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; }
 
-/* ── Floating like ─────────────────────────────────────────────────────────── */
-/* Bottom-left FAB (the reading dial owns bottom-right). Heart fills + bursts on like. */
-.like-fab-wrap { position: fixed; bottom: 24px; left: var(--gutter); z-index: 30; }
-.like-fab {
-  position: relative; display: inline-flex; align-items: center; gap: 8px;
-  height: 44px; padding: 0 16px; border-radius: 999px;
-  color: var(--mut); cursor: pointer;
-  @include liquid-glass(var(--panel), 82%);
-  transition: color var(--dur-2) var(--ease-out), border-color var(--dur-2) var(--ease-out),
-              background var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-spring);
-}
-.like-fab:hover { color: var(--acc); border-color: var(--acc-border); background: var(--raise); transform: translateY(-1px); }
-.like-fab.liked { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
-.like-fab svg { display: block; }
-.like-fab.liked > svg path { animation: like-pop .28s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.like-fab-count { font-family: var(--mono); font-size: 13px; min-width: 8px; }
-@keyframes like-pop { 0% { transform: scale(1); } 45% { transform: scale(1.35); } 100% { transform: scale(1); } }
-
-/* Heart-burst: six little hearts fan out and fade on each new like. */
-.like-burst { position: absolute; inset: 0; display: block; pointer-events: none; color: var(--acc); }
-.like-burst svg { position: absolute; top: 10px; left: 14px; width: 14px; height: 14px; opacity: 0; transform-origin: center; animation: heart-burst .7s ease-out forwards; }
-@keyframes heart-burst {
-  0%   { opacity: 1; transform: rotate(calc(var(--i) * 60deg)) translateY(0) scale(.4); }
-  70%  { opacity: 1; }
-  100% { opacity: 0; transform: rotate(calc(var(--i) * 60deg)) translateY(-34px) scale(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .like-fab.liked > svg path, .like-burst svg { animation: none; }
-  .like-burst { display: none; }
-}
 

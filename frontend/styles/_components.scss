@@ -212,92 +212,6 @@ article h1 { margin-bottom: 12px; }
 
 
 // Reader controls speed-dial (width · focus · admin edit) — article pages.
-.reading-dial-wrap { position: fixed; bottom: 24px; right: var(--gutter); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 10px; }
-.reading-fab {
-  width: 44px; height: 44px; border-radius: 999px;
-  display: inline-flex; align-items: center; justify-content: center;
-  color: var(--acc); cursor: pointer;
-  @include liquid-glass(var(--acc-bg), 90%);
-  border-color: var(--acc-border);
-  transition: background var(--dur-2) var(--ease-out), color var(--dur-2) var(--ease-out),
-              transform var(--dur-2) var(--ease-spring);
-}
-.reading-fab:hover { transform: scale(1.06); }
-.reading-fab:hover, .reading-fab.open { background: var(--acc); color: #04130f; }
-.rd-fab-icon { width: 19px; height: 19px; stroke: currentColor; fill: none; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
-.reading-fab.open .rd-fab-icon { transform: rotate(90deg); }
-
-// The vertical bar — always rendered, animates open/closed from the FAB.
-.reading-dial {
-  display: flex; flex-direction: column; align-items: center; gap: 8px;
-  padding: 8px; border-radius: 999px;
-  background: var(--panel); border: 1px solid var(--line);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  transform-origin: bottom center;
-  opacity: 0; visibility: hidden; pointer-events: none;
-  transform: translateY(12px) scale(0.9);
-  transition: opacity 0.2s ease, transform 0.22s cubic-bezier(0.34, 1.4, 0.64, 1), visibility 0.22s;
-}
-.reading-dial-wrap.is-open .reading-dial { opacity: 1; visibility: visible; pointer-events: auto; transform: none; }
-.rd-btn {
-  width: 36px; height: 36px; border-radius: 999px; flex-shrink: 0;
-  display: inline-flex; align-items: center; justify-content: center;
-  border: 1px solid var(--line2); background: var(--raise); color: var(--mut);
-  cursor: pointer; text-decoration: none;
-  font-family: var(--mono); font-size: 12px; font-weight: 500;
-  transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.12s;
-}
-.rd-btn:hover { color: var(--fg); border-color: var(--line); transform: scale(1.09); }
-.rd-btn.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
-.rd-icon { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.rd-sep { width: 18px; height: 1px; background: var(--line2); flex-shrink: 0; margin: 1px 0; }
-
-// The "Aa" reading-settings popover — anchored to the left of the dial
-// (`.reading-dial-wrap` is `position: fixed`, so it's this panel's
-// positioning context even though it's a plain flex column otherwise).
-.rd-typography-panel {
-  position: absolute;
-  bottom: 0;
-  right: calc(100% + 12px);
-  width: 220px;
-  padding: 14px;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  border-radius: var(--radius);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
-  animation: rd-typ-in 0.16s cubic-bezier(0.34, 1.4, 0.64, 1);
-}
-@keyframes rd-typ-in {
-  from { opacity: 0; transform: translateX(8px) scale(0.96); }
-  to { opacity: 1; transform: none; }
-}
-.rd-typ-row { display: flex; flex-direction: column; gap: 6px; }
-.rd-typ-label {
-  font-family: var(--mono); font-size: 10px; text-transform: uppercase;
-  letter-spacing: 0.08em; color: var(--dim);
-}
-.rd-typ-opts { display: flex; gap: 6px; }
-.rd-typ-opt {
-  flex: 1; height: 30px; border-radius: var(--radius);
-  border: 1px solid var(--line2); background: var(--raise); color: var(--mut);
-  font-family: var(--mono); font-size: 11px; cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
-}
-.rd-typ-opt:hover { color: var(--fg); border-color: var(--line); }
-.rd-typ-opt.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
-.rd-typ-opt--wide { font-size: 10px; }
-.rd-typ-focus {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px; border-radius: var(--radius);
-  border: 1px solid var(--line2); background: var(--raise); color: var(--mut);
-  font-family: var(--mono); font-size: 11px; cursor: pointer;
-  transition: border-color 0.12s, color 0.12s, background 0.12s;
-}
-.rd-typ-focus:hover { color: var(--fg); border-color: var(--line); }
-.rd-typ-focus.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
 
 .btn { font-family: var(--mono); font-size: 12px; padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); text-decoration: none; cursor: pointer; }
 // Button variants — used by modals (publish, confirm dialogs).
@@ -352,36 +266,6 @@ article h1 { margin-bottom: 12px; }
 // post with no headings (the only case that reaches it) has no way to scroll.
 .article-solo { max-width: var(--read-w); margin: 0 auto; width: 100%; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px 28px 40px; }
 .article-solo .article { min-width: 0; width: 100%; }
-.toc { position: sticky; top: 20px; align-self: start; font-size: 12px; }
-.toc .toc-h { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 12px; }
-.toc a { display: block; color: var(--mut); text-decoration: none; padding: 4px 0 4px 12px; border-left: 2px solid var(--line2); cursor: pointer; }
-.toc a.cur, .toc a.active { color: var(--acc); border-left-color: var(--acc); }
-.toc a.sub { padding-left: 24px; font-size: 11.5px; }
 .article { min-width: 0; }
 .article p.dim { color: var(--mut); }
 
-/* code block (overrides .prose pre) */
-.code { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); margin: 18px 0; overflow: hidden; }
-.code .chead { display: flex; align-items: center; justify-content: space-between; padding: 7px 14px; border-bottom: 1px solid var(--line2); background: var(--raise); }
-.code .cfile { font-family: var(--mono); font-size: 11px; color: var(--mut); }
-.code .ccopy { font-family: var(--mono); font-size: 10px; color: var(--dim); border: 1px solid var(--line); border-radius: 5px; padding: 2px 8px; cursor: pointer; background: transparent; transition: color var(--dur-1) var(--ease-out), border-color var(--dur-1) var(--ease-out); }
-// Confirming the copy landed: the label turns accent and gives one small pop.
-.code .ccopy.is-copied { color: var(--acc); border-color: var(--acc-border); animation: copy-pop var(--dur-2) var(--ease-spring); }
-@keyframes copy-pop { from { transform: scale(0.9); } to { transform: scale(1); } }
-.code pre { --code-ln-col: 2ch; padding: 14px 0; overflow-x: auto; font-family: var(--mono-code); font-size: 12.5px; line-height: 1.75; margin: 0; border: none; border-radius: 0; white-space: normal; }
-.code .code-line { display: flex; align-items: flex-start; padding: 0 16px; line-height: 1.75; font-size: 12.5px; }
-.code .code-line .ln { flex: 0 0 var(--code-ln-col); text-align: right; padding-right: 14px; color: var(--dim); user-select: none; font-size: 11px; line-height: 1.75; padding-top: 1px; }
-// `overflow-x` lives on `.code pre` only — the whole block scrolls as one unit. No
-// `min-width: 0` here on purpose: a flex item defaults to `min-width: auto`, so a long
-// unwrapped (`white-space: pre`) line keeps its full natural width and makes its `.code-line`
-// row — and so `pre`, whose scrollWidth is the widest row — actually grow and scroll.
-// `min-width: 0` previously let the item shrink instead, so the overflowing text just
-// painted outside its box and visually bled into neighboring lines rather than scrolling.
-.code .code-line .code-txt { flex: 1; min-width: 0; white-space: pre; }
-.code .code-line.hl { display: flex; background: color-mix(in srgb, var(--acc) 12%, transparent); box-shadow: inset 2px 0 0 var(--acc); }
-.code .ln { color: var(--dim); user-select: none; }
-/* Fence flags (`wrap="true"` / `linenos="false"`) — soft-wrap long lines / drop the gutter. */
-.code.wrap .code-line .code-txt { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: visible; }
-.code.nolines pre { --code-ln-col: 0ch; }
-.code.nolines .code-line .ln { display: none; }
-.prose .code pre { padding: 14px 0; margin: 0; background: transparent; border: none; }

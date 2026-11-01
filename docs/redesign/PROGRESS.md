@@ -175,7 +175,8 @@ Still to do, in order:
   4. **Reader state in the browser:** `lib/readHistory.ts` keeps per-post progress (for "started" and
      continue-reading), plus saved posts (`lib/savedPosts.ts`).
   5. **`GET /api/popular?days=30&limit=3`**, from `page_views` (titles and ranks only).
-  6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post, Topic, Series, Wiki, Projects,
+  6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post ✅ (see CHANGELOG and the Post
+     deviations in IMPLEMENTATION.md), Topic, Series, Wiki, Projects,
      errors and states. The shared components come with the first page that uses them: the `ly-*`
      frame, rail, kbar, chips, seg, tables, `pc` cards with `cov-*` covers, timeline, pagination.
 
