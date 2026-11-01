@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { PORTFOLIO_RAINBOW } from "../../lib/projects";
-import { ReadingProgress } from "../ReadingProgress";
 
 interface Pill {
   label: string;
@@ -64,7 +63,6 @@ export function PortfolioSection({
 export function PortfolioPageShell({ children }: { children: ReactNode }) {
   return (
     <>
-      <ReadingProgress targetId="reading-target" />
       <div id="reading-target" className="portfolio-page">
         {children}
       </div>

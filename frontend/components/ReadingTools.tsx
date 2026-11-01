@@ -5,6 +5,7 @@ import Link from "next/link";
 import { getToken } from "../lib/auth";
 import { readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
+import { OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 
 const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string; glyph: string }[] = [
   { id: "narrow", label: "Narrow", glyph: "N" },
@@ -162,7 +163,16 @@ export function ReadingTools({ slug }: { slug: string }) {
     setPrefs(readReadingPrefs());
     const sync = () => setPrefs(readReadingPrefs());
     window.addEventListener("reading-prefs-updated", sync);
-    return () => window.removeEventListener("reading-prefs-updated", sync);
+    // The header's "Aa" control opens the typography panel of this pill.
+    const openTypography = () => {
+      setOpen(true);
+      setTypographyOpen(true);
+    };
+    window.addEventListener(OPEN_READING_SETTINGS_EVENT, openTypography);
+    return () => {
+      window.removeEventListener("reading-prefs-updated", sync);
+      window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openTypography);
+    };
   }, []);
 
   useEffect(() => {

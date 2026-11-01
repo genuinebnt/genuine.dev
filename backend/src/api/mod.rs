@@ -9,6 +9,7 @@ mod error;
 mod explore;
 mod feeds;
 mod grammar;
+mod navigation;
 mod newsletter;
 mod notifications;
 mod profile;
@@ -58,6 +59,8 @@ fn api_routes() -> Router<AppState> {
         .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
         .route("/wiki", get(content::list_wiki))
+        .route("/nav", get(content::nav_summary))
+        .route("/navigation", get(navigation::get))
         .route("/wiki/{slug}", get(content::get_doc))
         .route("/search", get(content::search))
         .route("/graph", get(explore::get_graph))
@@ -123,6 +126,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/custom-themes", put(theme::put_custom))
         .route("/admin/topic-colors", put(theme::put_topic_colors))
         .route("/admin/fonts", put(theme::put_fonts))
+        .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))

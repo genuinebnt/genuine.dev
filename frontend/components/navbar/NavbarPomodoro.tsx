@@ -1,6 +1,6 @@
 "use client";
 
-import { formatTimer } from "../../lib/navbar";
+import { formatTimer } from "./NavbarProviders";
 import { useNavbarPomodoro } from "./NavbarProviders";
 import { PauseIcon, PlayIcon, ResetIcon } from "./icons";
 

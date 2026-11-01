@@ -6,6 +6,40 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign phase 1b, step 2: the two-tier header and shortcuts
+
+- **New header (`components/header/`) on every page, 1:1 with the Header board.** It replaces `Nav.tsx`.
+  - Fixed position, and it no longer hides on scroll.
+  - Area pills with read-progress rings.
+  - The ⌘K search field.
+  - Feeds, `Aa` (reading pages), the light/dark toggle and the theme/accent picker.
+  - Signed in: an edit pencil and an avatar. Signed out: Subscribe.
+  - Admin: the API latency chip, notifications, New post and the avatar.
+  - Tier two: crumb, pill tabs and chips.
+  - A gradient scroll-progress bar whose tip changes colour, plus a skip link.
+- **Backend:**
+  - `GET /api/nav` (`domain::NavSummary`: published slugs per area, new this week).
+  - `GET /api/navigation`, `PUT /api/admin/navigation` (`domain::NavigationSettings`, validated).
+  - `domain::SeriesPlacement` is now the one reader of `metadata.series`; the graph and retrieval
+    use it too.
+- **Reading history** stays in the browser (`lib/readHistory.ts`). A post counts as read at 90% scrolled.
+- **Named accents** (copper, teal, violet, blue, rose, gold) resolve per mode in CSS through
+  `html[data-accent]`; the boot script mirrors this.
+- **Settings → Navigation** (was Navbar, which now redirects) saves to the server:
+  - Area order (drag or arrows), visibility and labels.
+  - Header widgets: search, theme, reading, clock, pomodoro, countdown.
+- **Shortcuts:** `/` search, `?` sheet, `T` light/dark, `Z` zen, `G` then H/W/S/K/G/D(/L/A/E signed in),
+  `E` edit, `N` new post. The `?` sheet follows the Shortcuts board. Logic is in `lib/shortcuts.ts`,
+  with tests.
+- **Removed:**
+  - Components: `Nav`, `MobileNav`, `ReadingProgress`, `EditButton`, `useHideNavOnScroll`.
+  - Navbar widgets: cluster, search, status, theme picker, appearance.
+  - Navbar settings: `navbar.ts`, presets, `NavbarPreview`, `useNavbarConfig`.
+  - The status-line setting, the page-layout nav width and `_nav-chrome.scss`.
+  - The kept widgets moved to `_header.scss` and the TOC sheet to `_reader.scss`.
+- **Verified** in a production build against the dev database: dark, light, 390 px, signed in and out,
+  admin; shortcuts tested in a browser.
+
 ## 2026-11-01 — Redesign phase 1b, step 1: the boards' token vocabulary
 
 - Every frontend CSS custom property now uses the boards' names (`folio.css`, from anneal), so board CSS

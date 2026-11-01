@@ -1,0 +1,404 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { adminList } from "../../lib/admin/client";
+import { API, getNavSummary, getNavigation } from "../../lib/api";
+import { useSignedIn } from "../../lib/auth/useSignedIn";
+import {
+  ADMIN_AREAS,
+  OPEN_READING_SETTINGS_EVENT,
+  PUBLIC_AREAS,
+  activeTab,
+  areaColor,
+  areaForPath,
+  areaLabel,
+  areaProgress,
+  defaultNavigation,
+  editHref,
+  isAdminPath,
+  parseNavigation,
+  readableSlug,
+  tabsFor,
+  type AdminArea,
+  type NavSummary,
+  type NavigationSettings,
+} from "../../lib/navigation";
+import { READ_HISTORY_EVENT, markRead, readSlugs } from "../../lib/readHistory";
+import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
+import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
+import NavbarClock from "../navbar/NavbarClock";
+import NavbarCountdown from "../navbar/NavbarCountdown";
+import NavbarNotifications from "../navbar/NavbarNotifications";
+import NavbarPomodoro from "../navbar/NavbarPomodoro";
+import { NavbarProviders } from "../navbar/NavbarProviders";
+import { ThemePicker } from "./ThemePicker";
+
+/** A document counts as read once the reader is this far through it. */
+const READ_THRESHOLD = 90;
+const LATENCY_POLL_MS = 30_000;
+
+function useScrollProgress(pathname: string): number {
+  const [progress, setProgress] = useState(0);
+  useEffect(() => {
+    let frame = 0;
+    const measure = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        setProgress(pageProgress());
+      });
+    };
+    measure();
+    // Capture phase: article pages scroll inside a panel, not the window.
+    window.addEventListener("scroll", measure, { capture: true, passive: true });
+    window.addEventListener("resize", measure);
+    return () => {
+      window.removeEventListener("scroll", measure, { capture: true });
+      window.removeEventListener("resize", measure);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [pathname]);
+  return progress;
+}
+
+function useLightMode(): boolean {
+  const [light, setLight] = useState(false);
+  useEffect(() => {
+    const sync = () => setLight(isLightTheme());
+    sync();
+    const observer = new MutationObserver(sync);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    return () => observer.disconnect();
+  }, []);
+  return light;
+}
+
+/** Round-trip time to the API, as the owner's browser sees it. */
+function useApiLatency(enabled: boolean): number | null {
+  const [ms, setMs] = useState<number | null>(null);
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    const probe = async () => {
+      const started = performance.now();
+      try {
+        await fetch(`${API}/healthz`, { cache: "no-store" });
+        if (!cancelled) setMs(Math.round(performance.now() - started));
+      } catch {
+        if (!cancelled) setMs(null);
+      }
+    };
+    void probe();
+    const id = window.setInterval(probe, LATENCY_POLL_MS);
+    return () => {
+      cancelled = true;
+      window.clearInterval(id);
+    };
+  }, [enabled]);
+  return ms;
+}
+
+type Chip = { label: string; value: string; color: string };
+
+function SunIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+      <circle cx="8" cy="8" r="3" />
+      <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1" />
+    </svg>
+  );
+}
+
+function MoonIcon() {
+  return (
+    <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M13.5 9.6A6 6 0 0 1 6.4 2.5a6 6 0 1 0 7.1 7.1Z" />
+    </svg>
+  );
+}
+
+/**
+ * The site header (docs/redesign Header board): fixed, two tiers, the same on every page.
+ * Public pages show the reader's areas with read-progress rings; /admin shows the owner's.
+ */
+export default function Header({ initials }: { initials: string }) {
+  const pathname = usePathname();
+  const admin = isAdminPath(pathname);
+  const area = areaForPath(pathname);
+  const signedIn = useSignedIn();
+  const light = useLightMode();
+  const progress = useScrollProgress(pathname);
+  const latency = useApiLatency(admin && signedIn);
+
+  const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
+  const [summary, setSummary] = useState<NavSummary | null>(null);
+  const [read, setRead] = useState<Set<string>>(() => new Set());
+  const [adminCounts, setAdminCounts] = useState<{ drafts: number; scheduled: number } | null>(null);
+
+  useEffect(() => {
+    getNavigation().then((value) => setNavigation(parseNavigation(value)), () => undefined);
+    getNavSummary().then(setSummary, () => undefined);
+    const syncRead = () => setRead(readSlugs());
+    syncRead();
+    window.addEventListener(READ_HISTORY_EVENT, syncRead);
+    return () => window.removeEventListener(READ_HISTORY_EVENT, syncRead);
+  }, []);
+
+  useEffect(() => {
+    if (!admin || !signedIn) return;
+    adminList().then((items) => {
+      const drafts = items.filter((item) => item.status === "draft");
+      setAdminCounts({
+        drafts: drafts.length,
+        scheduled: drafts.filter((item) => typeof item.metadata?.scheduled_for === "string").length,
+      });
+    }, () => undefined);
+  }, [admin, signedIn, pathname]);
+
+  // On a phone the pills scroll sideways; keep the current area in view.
+  useEffect(() => {
+    document.querySelector(".hd-areas a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [area]);
+
+  // Finishing an article marks it read, which fills its area's ring.
+  const readable = readableSlug(pathname);
+  useEffect(() => {
+    if (readable && progress >= READ_THRESHOLD) markRead(readable);
+  }, [readable, progress]);
+
+  const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
+  const tabs = tabsFor(area, summary);
+  const current = activeTab(tabs, pathname);
+
+  const pills = admin
+    ? (Object.keys(ADMIN_AREAS) as AdminArea[]).map((id) => ({
+        id,
+        label: ADMIN_AREAS[id].label,
+        href: ADMIN_AREAS[id].href,
+        color: ADMIN_AREAS[id].color,
+        ring: 0,
+        small: "",
+        separated: false,
+      }))
+    : navigation.areas
+        .filter((setting) => setting.enabled)
+        .map((setting) => ({
+          id: setting.area,
+          label: areaLabel(setting.area, navigation),
+          href: PUBLIC_AREAS[setting.area].href,
+          color: PUBLIC_AREAS[setting.area].color,
+          ring: ringsByArea?.[setting.area].ring ?? 0,
+          small: ringsByArea?.[setting.area].small ?? "",
+          // Explore is a different kind of place (a canvas, not a list), so the board sets it apart.
+          separated: setting.area === "explore",
+        }));
+
+  const chips: Chip[] = admin
+    ? adminCounts
+      ? [
+          { label: "scheduled", value: String(adminCounts.scheduled), color: "var(--vio)" },
+          { label: "drafts", value: String(adminCounts.drafts), color: "var(--warn)" },
+        ]
+      : []
+    : summary && ringsByArea
+      ? [
+          {
+            label: "read",
+            value: `${summary.writing.filter((slug) => read.has(slug)).length} of ${summary.writing.length}`,
+            color: "var(--grn)",
+          },
+          { label: "new this week", value: String(summary.new_this_week), color: "var(--acc)" },
+        ]
+      : [];
+
+  const toggleMode = () => setSessionTheme(resolveVariantForMode(isLightTheme() ? "dark" : "light"));
+  const modeTitle = light ? "Light mode: switch to dark" : "Dark mode: switch to light";
+  const edit = signedIn ? editHref(pathname) : null;
+  const widgets = navigation.widgets;
+
+  const skipToContent = (event: React.MouseEvent) => {
+    event.preventDefault();
+    const main = document.querySelector("main");
+    if (!main) return;
+    main.setAttribute("tabindex", "-1");
+    main.focus();
+    main.scrollIntoView();
+  };
+
+  return (
+    <NavbarProviders>
+      <div className="hdr-spacer" aria-hidden="true" />
+      <a className="hdr-skip" href="#main" onClick={skipToContent}>
+        Skip to content
+      </a>
+      <header className="hdr">
+        <span
+          className="hd-prog"
+          style={{ width: `${progress}%`, "--tipc": progressTipColor(progress) } as CSSProperties}
+          role="progressbar"
+          aria-label="Reading progress"
+          aria-valuenow={Math.round(progress)}
+          aria-valuemin={0}
+          aria-valuemax={100}
+        />
+        <div className="hd-t1">
+          <div className="hd-l">
+            <Link className="hd-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
+              <span className="hd-mk" aria-hidden="true">
+                <span style={{ background: "var(--acc)" }} />
+                <span style={{ background: "var(--vio)" }} />
+                <span style={{ background: "var(--grn)" }} />
+                <span style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} />
+              </span>
+              {admin && <b>admin</b>}
+            </Link>
+            <nav className="hd-areas" aria-label="Areas">
+              {pills.map((pill) => (
+                <span key={pill.id} style={{ display: "contents" }}>
+                  {pill.separated && <span className="hd-asep" aria-hidden="true" />}
+                  <Link
+                    className={pill.id === area ? "on" : ""}
+                    href={pill.href}
+                    aria-current={pill.id === area ? "page" : undefined}
+                    style={{ "--c": pill.color } as CSSProperties}
+                  >
+                    {!admin && (
+                      <span className="hd-ring" style={{ "--p": pill.ring, "--c": pill.color } as CSSProperties} aria-hidden="true" />
+                    )}
+                    {pill.label}
+                    {pill.small && <small>{pill.small}</small>}
+                  </Link>
+                </span>
+              ))}
+            </nav>
+          </div>
+
+          {widgets.search && (
+            <button
+              className="hd-srch"
+              type="button"
+              onClick={() => window.dispatchEvent(new CustomEvent("open-cmdk"))}
+              aria-label="Search"
+              aria-keyshortcuts="Meta+K Control+K"
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.5 10.5 14 14" />
+              </svg>
+              <span>{admin ? "Search documents, settings, commands…" : "Search posts, series, wiki, code…"}</span>
+              <kbd>⌘K</kbd>
+            </button>
+          )}
+
+          <div className="hdr-r">
+            {widgets.clock && <span className="hd-opt"><NavbarClock /></span>}
+            {widgets.pomodoro && <span className="hd-opt"><NavbarPomodoro /></span>}
+            {widgets.countdown && <span className="hd-opt"><NavbarCountdown /></span>}
+
+            {admin ? (
+              <>
+                {latency !== null && (
+                  <span className="hd-chip hd-opt">
+                    <span className="hd-dot ping" />
+                    API <b>{latency} ms</b>
+                  </span>
+                )}
+                <span className="hd-vsep" />
+                <Link className="hd-ib" href="/" title="View the site" aria-label="View the site">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M9 2.5h4.5V7M13.5 2.5 7 9M11.5 9.5v3.5a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5h3.5" />
+                  </svg>
+                </Link>
+                <button className="hd-ib" type="button" onClick={toggleMode} title={`${modeTitle} · T`} aria-label={modeTitle}>
+                  {light ? <SunIcon /> : <MoonIcon />}
+                </button>
+                {signedIn && <NavbarNotifications />}
+                <Link className="hd-cta go" href="/admin/new">
+                  <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                    <path d="M8 3v10M3 8h10" />
+                  </svg>
+                  New post<small>N</small>
+                </Link>
+                <span className="hd-av" title="Signed in">{initials}</span>
+              </>
+            ) : (
+              <>
+                <a className="hd-ib hd-opt" href={`${API}/feed.xml`} title="RSS and JSON feeds" aria-label="Feeds">
+                  <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                    <path d="M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5A5.5 5.5 0 0 1 8.5 13" />
+                    <circle cx="3.6" cy="12.4" r="1" fill="currentColor" />
+                  </svg>
+                </a>
+                {widgets.reading && readable && (
+                  <button
+                    className="hd-ib"
+                    type="button"
+                    onClick={() => window.dispatchEvent(new Event(OPEN_READING_SETTINGS_EVENT))}
+                    title="Reading settings"
+                    aria-label="Reading settings"
+                  >
+                    <span className="hd-aa">Aa</span>
+                  </button>
+                )}
+                <button className="hd-ib" type="button" onClick={toggleMode} title={`${modeTitle} · T`} aria-label={modeTitle}>
+                  {light ? <SunIcon /> : <MoonIcon />}
+                </button>
+                {widgets.theme && <ThemePicker pathname={pathname} />}
+                {signedIn ? (
+                  <>
+                    <span className="hd-vsep" />
+                    {edit && (
+                      <Link className="hd-ib" href={edit} title="Edit this page · E" aria-label="Edit this page">
+                        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                          <path d="M10.5 2.5 13.5 5.5 6 13H3v-3z" />
+                          <path d="M9 4l3 3" />
+                        </svg>
+                      </Link>
+                    )}
+                    <Link className="hd-av" href="/admin" title="Admin: Library, Analytics, Settings" aria-label="Open admin">
+                      {initials}
+                    </Link>
+                  </>
+                ) : (
+                  <a className="hd-cta" href="#subscribe">
+                    Subscribe<small>email · rss</small>
+                  </a>
+                )}
+              </>
+            )}
+          </div>
+        </div>
+
+        <div className="hd-t2">
+          <div className="hd-crumb">
+            <span>{areaLabel(area, navigation)}</span>
+            <i>/</i>
+            <b>{current?.label ?? "Overview"}</b>
+          </div>
+          <div className="hd-tabs" style={{ "--c": areaColor(area) } as CSSProperties}>
+            {tabs.map((tab) => {
+              const on = tab === current;
+              return (
+                <Link key={tab.href + tab.label} className={on ? "on" : ""} href={tab.href} aria-current={on ? "page" : undefined}>
+                  {tab.label}
+                  {tab.count !== undefined && <span className={on ? "hd-n hot" : "hd-n"}>{tab.count}</span>}
+                </Link>
+              );
+            })}
+          </div>
+          <span className="hd-sp" />
+          <div className="hd-chips">
+            {chips.map((chip) => (
+              <span key={chip.label} className="hd-chip" style={{ "--c": chip.color } as CSSProperties}>
+                <span className="hd-dot" />
+                {chip.label} <b>{chip.value}</b>
+              </span>
+            ))}
+          </div>
+        </div>
+      </header>
+    </NavbarProviders>
+  );
+}

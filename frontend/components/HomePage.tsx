@@ -4,7 +4,6 @@ import type { PostDetail, PostItem } from "../lib/api";
 import { projectIsFeatured } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
 import { parseHomeSegments } from "../lib/homePage";
-import { EditButton } from "./EditButton";
 
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -89,7 +88,6 @@ export default function HomePage({
         // the CMS's featured-projects slot renders nothing here.
         return null;
       })}
-      <EditButton slug={doc.slug} />
     </>
   );
 }

@@ -2,7 +2,6 @@
 
 export const RECENT_DOCS_KEY = "recentDocs";
 export const READING_PREFS_KEY = "readingPrefs";
-export const STATUS_LINE_KEY = "siteStatusLine";
 export const CLOCK_TZ_KEY = "navbarClockTz";
 export const EDITOR_AUTOSAVE_PREFIX = "editor-autosave:";
 export const GRAMMAR_CHECK_ENABLED_KEY = "grammarCheckEnabled";
@@ -91,16 +90,6 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.dataset.fontFamily = prefs.fontFamily;
   root.dataset.lineSpacing = prefs.lineSpacing;
   root.classList.toggle("focus-mode", prefs.focusMode);
-}
-
-export function readStatusLine(): string {
-  if (typeof window === "undefined") return "";
-  return localStorage.getItem(STATUS_LINE_KEY) ?? "";
-}
-
-export function writeStatusLine(line: string) {
-  localStorage.setItem(STATUS_LINE_KEY, line.trim());
-  window.dispatchEvent(new Event("status-line-updated"));
 }
 
 export function readClockTz(): string {

@@ -8,6 +8,7 @@ use sqlx::types::time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
+use crate::domain::SeriesPlacement;
 use crate::error::AppError;
 
 /// One chunk of a document plus the vector it embedded to.
@@ -47,7 +48,7 @@ struct NearestChunkRow {
 
 impl From<NearestChunkRow> for RetrievedChunk {
     fn from(row: NearestChunkRow) -> Self {
-        let (series_name, series_part) = extract_series(&row.metadata);
+        let series = SeriesPlacement::of(&row.metadata);
         RetrievedChunk {
             chunk_text: row.chunk_text,
             document_title: row.title,
@@ -56,8 +57,8 @@ impl From<NearestChunkRow> for RetrievedChunk {
             document_status: row.status,
             published_at: row.published_at.and_then(|t| t.format(&Rfc3339).ok()),
             tags: extract_tags(&row.metadata),
-            series_name,
-            series_part,
+            series_name: series.as_ref().map(|s| s.name.clone()),
+            series_part: series.map(|s| s.part),
             wiki_book: extract_wiki_book(&row.metadata),
         }
     }
@@ -100,16 +101,6 @@ pub(crate) fn extract_tags(metadata: &serde_json::Value) -> Vec<String> {
                 .collect()
         })
         .unwrap_or_default()
-}
-
-fn extract_series(metadata: &serde_json::Value) -> (Option<String>, Option<i64>) {
-    let series = metadata.get("series");
-    let name = series
-        .and_then(|s| s.get("name"))
-        .and_then(|v| v.as_str())
-        .map(str::to_owned);
-    let part = series.and_then(|s| s.get("part")).and_then(|v| v.as_i64());
-    (name, part)
 }
 
 fn extract_wiki_book(metadata: &serde_json::Value) -> Option<String> {

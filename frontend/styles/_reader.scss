@@ -71,10 +71,9 @@ html[data-font-family="serif"] {
 }
 html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
 
-html.focus-mode .nav,
+html.focus-mode .hdr,
 html.focus-mode .footer,
-html.focus-mode .read-progress { opacity: 0; pointer-events: none; transition: opacity .2s; }
-html.focus-mode .nav:hover,
+html.focus-mode .hdr:hover,
 html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 
 .prose h2.has-anchor, .prose h3.has-anchor, .prose h4.has-anchor {
@@ -248,3 +247,31 @@ html.focus-mode .footer:hover { opacity: 1; pointer-events: auto; }
 .series-banner-name { color: inherit; font-weight: 600; text-decoration: none; }
 .series-banner-name:hover { text-decoration: underline; }
 
+// ── Table-of-contents sheet (phones/tablets, where the side rail is hidden) ────
+// Opened from the floating reading dial; the rail is the desktop equivalent.
+.rd-toc { display: none; }
+.toc-scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); opacity: 0; pointer-events: none; transition: opacity 0.24s var(--ease-out); z-index: 44; }
+.toc-scrim.is-open { opacity: 1; pointer-events: auto; }
+.toc-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
+  max-height: 70dvh; display: flex; flex-direction: column;
+  @include liquid-glass($tint: 86%);
+  border-width: 1px 0 0;
+  border-radius: 14px 14px 0 0; padding: 6px 0 max(14px, env(safe-area-inset-bottom));
+  transform: translateY(100%); transition: transform 0.3s var(--ease-out);
+}
+.toc-sheet.is-open { transform: none; }
+.toc-sheet-head { display: flex; align-items: center; justify-content: space-between; padding: 10px 18px 8px; font-family: var(--mono); font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line2); }
+.toc-sheet-close { background: none; border: none; color: var(--mut); font-size: 15px; cursor: pointer; padding: 2px 6px; }
+.toc-sheet-list { overflow-y: auto; @include ui-scrollbar-hidden; padding: 6px 8px; }
+.toc-sheet-link { display: block; width: 100%; text-align: left; background: none; border: none; color: var(--fg); font-size: 14.5px; padding: 12px 12px; border-radius: var(--radius); cursor: pointer; }
+.toc-sheet-link.sub { padding-left: 28px; font-size: 13.5px; color: var(--mut); }
+.toc-sheet-link:hover { background: var(--raise); color: var(--acc); }
+.toc-sheet-empty { color: var(--mut); font-size: 13px; padding: 14px 16px; }
+
+// Matches where `.toc-col` is hidden — above this the side rail already shows it.
+@media (max-width: 760px) {
+  .rd-toc { display: inline-flex; }
+}
+// The TOC sheet locks the page behind it while open.
+body.sheet-open { overflow: hidden; }

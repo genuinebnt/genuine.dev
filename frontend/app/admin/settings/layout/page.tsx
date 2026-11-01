@@ -29,11 +29,6 @@ export default function LayoutSettingsPage() {
     setSaved(false);
   }
 
-  function pickNav(width: PageWidth) {
-    setDraft((current) => ({ ...current, nav: width }));
-    setSaved(false);
-  }
-
   function save() {
     writePageLayout(draft);
     setSaved(true);
@@ -57,36 +52,8 @@ export default function LayoutSettingsPage() {
         instrument, and capping it would break the layout rather than restyle it.
       </div>
 
-      <div className="ts-sec-h">navbar</div>
-      <div className="nb-opts">
-        <div className="nb-opt">
-          <div className="nb-opt-text">
-            <div className="nb-opt-label">Navbar width</div>
-            <div className="nb-opt-hint">
-              Full bleed spans the viewport. The centred measures line the bar&rsquo;s contents
-              up with the page beneath it.
-            </div>
-          </div>
-          <div className="ts-mode-switch" role="radiogroup" aria-label="Navbar width">
-            {WIDTH_ORDER.map((width) => (
-              <button
-                key={width}
-                type="button"
-                role="radio"
-                aria-checked={draft.nav === width}
-                title={PAGE_WIDTHS[width].description}
-                className={`ts-mode-btn${draft.nav === width ? " on" : ""}`}
-                onClick={() => pickNav(width)}
-              >
-                {PAGE_WIDTHS[width].label}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
       <div className="ts-sec-h">surfaces</div>
-      <table className="ts-ov-table navbar-admin-table">
+      <table className="ts-ov-table ts-table-gap">
         <thead>
           <tr>
             <th>surface</th>

@@ -7,7 +7,6 @@ import { extractPanelSections } from "../lib/pageToc";
 import { useScrollSpy } from "../hooks/useScrollSpy";
 import { scrollToHashTarget } from "../lib/scrollRoot";
 import { DocInteractive } from "./DocInteractive";
-import { EditButton } from "./EditButton";
 
 type Shell = "uses-shell" | "now-shell";
 
@@ -105,7 +104,6 @@ export function PanelDocPage({
         </div>
       </div>
       <DocInteractive />
-      <EditButton slug={doc.slug} />
     </>
   );
 }

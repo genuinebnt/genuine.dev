@@ -298,3 +298,9 @@ export async function getDiscovery(slug: string | undefined, k = 5): Promise<Dis
     return null;
   }
 }
+
+/** Published slugs per header area, for the reader-progress rings. */
+export const getNavSummary = () => get<import("./navigation").NavSummary>("/api/nav");
+
+/** The header areas and widgets the owner configured (raw; parse with `parseNavigation`). */
+export const getNavigation = () => get<unknown>("/api/navigation");

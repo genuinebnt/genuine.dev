@@ -4,7 +4,6 @@ import { Comments, CommentMeta, PostCommentsProvider } from "./PostComments";
 import Reactions from "./Reactions";
 import { SeriesBanner } from "./SeriesBanner";
 import { ReadingTools } from "./ReadingTools";
-import { ReadingProgress } from "./ReadingProgress";
 import { PostTopicAccent } from "./PostTopicAccent";
 import Link from "next/link";
 import { deriveTopic, topicColor } from "../lib/topic";
@@ -117,7 +116,6 @@ export default function DocArticle({
     const isPortfolio = doc.body_html.includes('class="portfolio-hero"');
     return (
       <>
-        <ReadingProgress targetId="reading-target" />
         <div className={isPortfolio ? "portfolio-page" : "article-solo"}>
           <article id="reading-target" className="article">
           {series && (
@@ -141,7 +139,6 @@ export default function DocArticle({
   return (
     <>
       <PostTopicAccent topic={topic} />
-      <ReadingProgress targetId="reading-target" />
       <div className={hasSidebar ? "post-shell" : "article-solo"}>
       {/* Left: wiki tree, or TOC + meta kv */}
       {hasWikiSidebar ? (

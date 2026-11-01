@@ -1,0 +1,218 @@
+/**
+ * The site header's model: its areas, which one a route belongs to, the tier-two tabs,
+ * and a reader's progress through each area. Pure, so `Header` stays a view.
+ *
+ * Mirrors `backend/src/domain/navigation.rs` (settings and the `/api/nav` summary).
+ */
+
+export type PublicArea = "writing" | "series" | "wiki" | "explore";
+export type AdminArea = "library" | "analytics" | "settings";
+export type HeaderArea = PublicArea | AdminArea | "home";
+
+export type AreaSetting = { area: PublicArea; enabled: boolean; label: string };
+export type HeaderWidgets = {
+  search: boolean;
+  theme: boolean;
+  reading: boolean;
+  clock: boolean;
+  pomodoro: boolean;
+  countdown: boolean;
+};
+export type NavigationSettings = { areas: AreaSetting[]; widgets: HeaderWidgets };
+
+export type NavSummary = {
+  writing: string[];
+  series: { name: string; slugs: string[] }[];
+  wiki: string[];
+  new_this_week: number;
+};
+
+type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
+
+export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
+  writing: { label: "Writing", href: "/blog", color: "var(--acc)", routes: ["/blog", "/tags"] },
+  series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
+  wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
+  explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover"] },
+};
+
+export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
+  library: { label: "Library", href: "/admin", color: "var(--acc)", routes: ["/admin"] },
+  analytics: {
+    label: "Analytics",
+    href: "/admin/settings/analytics",
+    color: "var(--fnc)",
+    routes: ["/admin/settings/analytics"],
+  },
+  settings: { label: "Settings", href: "/admin/settings", color: "var(--vio)", routes: ["/admin/settings"] },
+};
+
+const PUBLIC_ORDER: PublicArea[] = ["writing", "series", "wiki", "explore"];
+
+export function defaultNavigation(): NavigationSettings {
+  return {
+    areas: PUBLIC_ORDER.map((area) => ({ area, enabled: true, label: "" })),
+    widgets: { search: true, theme: true, reading: true, clock: false, pomodoro: false, countdown: false },
+  };
+}
+
+/** Narrows an untrusted settings value, falling back to the defaults field by field. */
+export function parseNavigation(value: unknown): NavigationSettings {
+  const fallback = defaultNavigation();
+  if (!value || typeof value !== "object") return fallback;
+  const raw = value as { areas?: unknown; widgets?: unknown };
+  const areas = Array.isArray(raw.areas)
+    ? raw.areas.filter(
+        (a): a is AreaSetting =>
+          !!a && typeof a === "object" && PUBLIC_ORDER.includes((a as AreaSetting).area),
+      )
+    : [];
+  const complete = new Set(areas.map((a) => a.area)).size === PUBLIC_ORDER.length && areas.length === PUBLIC_ORDER.length;
+  const widgets = { ...fallback.widgets };
+  if (raw.widgets && typeof raw.widgets === "object") {
+    for (const key of Object.keys(widgets) as (keyof HeaderWidgets)[]) {
+      const flag = (raw.widgets as Record<string, unknown>)[key];
+      if (typeof flag === "boolean") widgets[key] = flag;
+    }
+  }
+  return {
+    areas: complete
+      ? areas.map((a) => ({ area: a.area, enabled: a.enabled !== false, label: typeof a.label === "string" ? a.label : "" }))
+      : fallback.areas,
+    widgets,
+  };
+}
+
+const ADMIN_PREFIX = "/admin";
+
+export function isAdminPath(pathname: string): boolean {
+  return pathname === ADMIN_PREFIX || pathname.startsWith(`${ADMIN_PREFIX}/`);
+}
+
+function matches(pathname: string, route: string): boolean {
+  return pathname === route || pathname.startsWith(`${route}/`);
+}
+
+/** The area a route belongs to. The longest matching route wins, so analytics isn't settings. */
+export function areaForPath(pathname: string): HeaderArea {
+  const table: [HeaderArea, string][] = isAdminPath(pathname)
+    ? (Object.entries(ADMIN_AREAS) as [AdminArea, AreaDefinition][]).flatMap(([id, def]) =>
+        def.routes.map((route): [HeaderArea, string] => [id, route]),
+      )
+    : (Object.entries(PUBLIC_AREAS) as [PublicArea, AreaDefinition][]).flatMap(([id, def]) =>
+        def.routes.map((route): [HeaderArea, string] => [id, route]),
+      );
+  const best = table
+    .filter(([, route]) => matches(pathname, route))
+    .sort((a, b) => b[1].length - a[1].length)[0];
+  return best ? best[0] : "home";
+}
+
+export type Progress = { ring: number; small: string };
+
+function percent(part: number, whole: number): number {
+  return whole === 0 ? 0 : Math.round((part / whole) * 100);
+}
+
+/** Per-area ring fill (0–100) and the small count beside the label. */
+export function areaProgress(summary: NavSummary, read: Set<string>): Record<PublicArea, Progress> {
+  const readOf = (slugs: string[]) => slugs.filter((s) => read.has(s)).length;
+  const writingRead = readOf(summary.writing);
+  const seriesParts = summary.series.flatMap((s) => s.slugs);
+  const finishedSeries = summary.series.filter((s) => s.slugs.length > 0 && s.slugs.every((slug) => read.has(slug))).length;
+  const wikiRead = readOf(summary.wiki);
+  return {
+    writing: { ring: percent(writingRead, summary.writing.length), small: `${writingRead}/${summary.writing.length}` },
+    series: { ring: percent(readOf(seriesParts), seriesParts.length), small: `${finishedSeries}/${summary.series.length}` },
+    wiki: { ring: percent(wikiRead, summary.wiki.length), small: wikiRead > 0 ? String(wikiRead) : "" },
+    explore: { ring: 0, small: "" },
+  };
+}
+
+export type HeaderTab = { label: string; href: string; count?: number };
+
+/**
+ * Tier-two tabs per area, from the `Header` board, limited to routes that exist.
+ * Board tabs whose page isn't built yet (Saved, Unread, Continue reading, Calendar, …)
+ * are added by the phase that builds the page (docs/redesign/PROGRESS.md).
+ */
+export function tabsFor(area: HeaderArea, summary: NavSummary | null): HeaderTab[] {
+  const count = (n: number | undefined) => (summary ? n : undefined);
+  switch (area) {
+    case "home":
+      return [
+        { label: "Latest", href: "/", count: count(summary?.writing.length) },
+        { label: "Topics", href: "/tags" },
+      ];
+    case "writing":
+      return [
+        { label: "All writing", href: "/blog", count: count(summary?.writing.length) },
+        { label: "Topics", href: "/tags" },
+      ];
+    case "series":
+      return [{ label: "All series", href: "/series", count: count(summary?.series.length) }];
+    case "wiki":
+      return [{ label: "Books", href: "/wiki", count: count(summary?.wiki.length) }];
+    case "explore":
+      return [
+        { label: "Graph", href: "/graph" },
+        { label: "Discover", href: "/discover" },
+      ];
+    case "library":
+      return [
+        { label: "Everything", href: "/admin" },
+        { label: "Series", href: "/admin/series" },
+        { label: "Wiki", href: "/admin/wiki" },
+        { label: "Comments", href: "/admin/comments" },
+      ];
+    case "analytics":
+      return [{ label: "Readers", href: "/admin/settings/analytics" }];
+    case "settings":
+      return [
+        { label: "Site", href: "/admin/settings/site" },
+        { label: "Appearance", href: "/admin/settings/theme" },
+        { label: "Navigation", href: "/admin/settings/navigation" },
+        { label: "Layout", href: "/admin/settings/layout" },
+        { label: "Topics", href: "/admin/settings/topics" },
+        { label: "AI", href: "/admin/settings/ai" },
+      ];
+  }
+}
+
+/** The tab a route sits under: the longest tab href that prefixes it ("/" only matches itself). */
+export function activeTab(tabs: HeaderTab[], pathname: string): HeaderTab | undefined {
+  return tabs
+    .filter((t) => (t.href === "/" ? pathname === "/" : matches(pathname, t.href)))
+    .sort((a, b) => b.href.length - a.href.length)[0];
+}
+
+export function areaLabel(area: HeaderArea, settings: NavigationSettings): string {
+  if (area === "home") return "Home";
+  if (area in ADMIN_AREAS) return ADMIN_AREAS[area as AdminArea].label;
+  const custom = settings.areas.find((a) => a.area === area)?.label.trim();
+  return custom || PUBLIC_AREAS[area as PublicArea].label;
+}
+
+export function areaColor(area: HeaderArea): string {
+  if (area === "home") return "var(--grn)";
+  if (area in ADMIN_AREAS) return ADMIN_AREAS[area as AdminArea].color;
+  return PUBLIC_AREAS[area as PublicArea].color;
+}
+
+/** The slug of a single readable document on this route, if it is one. */
+export function readableSlug(pathname: string): string | null {
+  const blog = /^\/blog\/([^/]+)$/.exec(pathname);
+  if (blog) return blog[1];
+  const wikiPage = /^\/wiki\/[^/]+\/([^/]+)$/.exec(pathname);
+  return wikiPage ? wikiPage[1] : null;
+}
+
+/** The editor route for the document on this route, if any. A wiki book's own page is a
+ *  document too; a series page is not (it is keyed by series name). */
+export function editHref(pathname: string): string | null {
+  const slug = readableSlug(pathname) ?? /^\/wiki\/([^/]+)$/.exec(pathname)?.[1] ?? null;
+  return slug ? `/admin/edit/${slug}` : null;
+}
+
+/** Fired by the header to open the reading pill's typography panel on reading pages. */
+export const OPEN_READING_SETTINGS_EVENT = "open-reading-settings";

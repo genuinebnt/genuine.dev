@@ -75,36 +75,10 @@ Still to do, in order:
   `--line`/`--line2`, `--fg`/`--mut`/`--dim`, `--vio`/`--grn`/`--fnc`/`--bad`, plus their `-bg`
   tints). Board CSS therefore ports without translation (commit on `redesign-phase1`). Rendering is
   unchanged, verified by screenshot.
-- **1b step 2: the header.** Next. Spec below.
-- **1c:** footer v2, motion, glass. After the header.
-
-### 1b step 2 spec: the two-tier header (board `Header.dc.html`, CSS `folio.css` lines 32–86, 1265–1284)
-
-Build `components/Header.tsx` and replace `components/Nav.tsx`. It is mounted in `app/layout.tsx`
-and `AppChrome.tsx`, and `PortfolioLayout.tsx` uses `<Nav>` too. Port the CSS verbatim into
-`styles/_header.scss` and delete the old nav rules from `_nav-chrome.scss`. Tokens now match, so
-copy the rules as they are.
-
-| Board element | App source |
-|---|---|
-| Fixed header + 103 px spacer; skip link to `main` | New. Remove `useHideNavOnScroll` (the header must not hide). |
-| Logo mark (4 squares, rotates on hover) | Replaces `TypewriterBrand`. |
-| Area pills (Writing, Series, Wiki, \| Explore) with read-progress rings and `5/14` counts | Areas from `lib/navbar.ts` `NAVBAR_SECTIONS` (keep as settings). Read counts come from the local reading history (`lib/readingStats.ts` / `hooks`): read ÷ published per area. The ring is `--p` in percent. |
-| Admin areas (Library, Analytics, Settings) on `/admin/*`, brand text `admin` | `pathname.startsWith("/admin")`. |
-| Search field (⌘K) | Opens the existing `CommandPalette`. Placeholder text differs between public and admin. |
-| Public right side: feeds, `Aa` (reading pill), dark/light toggle, theme picker popover | Toggle and picker drive `lib/theme.ts`: mode via the existing `__setTheme`, family via `THEME_FAMILIES`, accent via `__setAccent` / the empty theme default. The picker lists the families and accents from the board. |
-| Signed in: edit pencil (`E`) + avatar linking to `/admin`; signed out: Subscribe CTA | `getToken()` from `lib/auth`; the pencil reuses `EditButton.tsx` logic, which is then deleted. |
-| Admin right side: API latency chip, view site, theme toggle, bell (count), New post (`N`), avatar | Latency from the analytics latency endpoint (plan §5.5); the bell uses `NavbarNotifications` data. |
-| Tier 2: crumb `Area / Here`, pill tabs per area with counts, right-side chips | A route → tabs table (as in the board's `TABS`). Counts come from the existing list APIs; chips: read/new this week (public), scheduled/drafts (admin). |
-| Scroll progress: 2 px bar, the tip colour changes at 30/55/80 % | Replaces `ReadingProgress.tsx`, on every page; rAF-throttled as on the board. |
-
-Delete once the header is in: `Nav.tsx`, `MobileNav.tsx` (replace it with the board's narrow layout,
-or record a decision if the board has none), `TypewriterBrand.tsx`, `ReadingProgress.tsx`,
-`hooks/useHideNavOnScroll`, the `navbar/*` widgets the header doesn't use, and their SCSS.
-Clock, pomodoro and countdown move to off-by-default settings (§6), so keep their components.
-
-**Done when:** every page shows the header matching the board in dark and light, at 1440 and 390,
-both signed in and signed out; lint, typecheck, tests and build pass; a CHANGELOG entry exists.
+- **1b step 2** ✅ The header, navigation settings and shortcuts (see CHANGELOG). Verified in a production
+  build: dark, light, 390 px, signed in and out, admin.
+- **1c: next.** Footer v2 (`Footer.dc.html`), plus the rest of the motion and glass the boards use
+  (`_motion.scss` exists with the RGB words). Then phase 2, the reading pages (IMPLEMENTATION.md §7).
 
 ## Git state
 

@@ -1,5 +1,6 @@
 @use "sass:map";
 @use "sass:color";
+@use "sass:list";
 
 @function a($c, $alpha) {
   @return color.change($c, $alpha: $alpha);
@@ -173,8 +174,14 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --read-measure-wide: min(860px, 100%);
   --read-measure-focus: min(720px, 100%);
   --gutter: 32px;    // home/footer horizontal padding (mockup 28px; +4px breathing room)
-  --nav-gutter: 24px; // aligned slightly inward of content gutter
-  --nav-h: 57px;     // sticky nav height; full-bleed surfaces subtract this
+  // The fixed two-tier header (58 + 44 + 1px border); full-bleed surfaces subtract this.
+  --nav-h: 103px;
+  // Board helper tokens (docs/redesign/folio.css), derived so every theme family gets them.
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --inset: color-mix(in oklab, color-mix(in oklab, var(--bg) 45%, var(--panel)) 97%, var(--fg) 3%);
+  // Ink on an accent fill: the ground colour reads on the accent in both modes.
+  --on-acc: var(--bg);
+  --shadow: oklch(0 0 0 / 0.5);
   --panel-rail: minmax(240px, 280px); // sidebar rail — matches about page
   --panel-rail-pad: 24px 20px;
   --panel-rail-title: 18px;
@@ -252,14 +259,38 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 @each $name, $t in $themes {
   [data-theme="#{$name}"] { @include theme-vars($t); }
 }
+// The light variants. Anything that differs by mode keys off this one list.
+$light-variants: light, nord-light, gruvbox-light, rose-light, catppuccin-light, one-light,
+  ayu-light, marginal-light, genuine-light;
+$light-selectors: ();
+@each $variant in $light-variants {
+  $light-selectors: list.append($light-selectors, '[data-theme="#{$variant}"]', $separator: comma);
+}
+$light-selector: list.join($light-selectors, (), $separator: comma);
+
 // `color-scheme` makes native controls (date/time pickers, native scrollbars,
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
-:root, [data-theme="dark"],
-[data-theme="nord"], [data-theme="gruvbox"], [data-theme="rose"],
-[data-theme="catppuccin"], [data-theme="one"], [data-theme="ayu"], [data-theme="marginal"], [data-theme="genuine"] { color-scheme: dark; }
-[data-theme="light"],
-[data-theme="nord-light"], [data-theme="gruvbox-light"], [data-theme="rose-light"],
-[data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"], [data-theme="marginal-light"], [data-theme="genuine-light"] { color-scheme: light; }
+:root { color-scheme: dark; }
+#{$light-selector} { color-scheme: light; --shadow: oklch(0.3 0.02 255 / 0.14); }
+
+// Named accents a reader can pick in the header (`html[data-accent]`, set by
+// `applyThemeForPath`). Each has a dark and a light value, so one choice reads well
+// in both modes; a single inline hex can't, which is why presets aren't hex.
+$accent-presets: (
+  "copper": (dark: oklch(0.76 0.11 55), light: oklch(0.50 0.13 50)),
+  "teal": (dark: oklch(0.76 0.12 165), light: oklch(0.47 0.12 165)),
+  "violet": (dark: oklch(0.72 0.14 290), light: oklch(0.50 0.17 290)),
+  "blue": (dark: oklch(0.74 0.12 240), light: oklch(0.48 0.14 245)),
+  "rose": (dark: oklch(0.74 0.14 10), light: oklch(0.52 0.18 12)),
+  "gold": (dark: oklch(0.82 0.13 85), light: oklch(0.52 0.12 80)),
+);
+@each $name, $values in $accent-presets {
+  html[data-accent="#{$name}"] { --acc: #{map.get($values, dark)}; }
+  html[data-accent="#{$name}"]:is(#{$light-selector}) { --acc: #{map.get($values, light)}; }
+  // The picker's swatch for this accent, in the current mode.
+  [data-accent-swatch="#{$name}"] { --sw: #{map.get($values, dark)}; }
+  :is(#{$light-selector}) [data-accent-swatch="#{$name}"] { --sw: #{map.get($values, light)}; }
+}
 @each $name, $acc in $topics {
   [data-topic="#{$name}"] {
     --acc: #{$acc};

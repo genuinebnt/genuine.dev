@@ -12,6 +12,10 @@ const nextConfig = {
   // The CSP header's `report-uri` is a same-origin relative path the *browser*
   // posts to directly (not something `lib/api.ts`'s absolute-URL fetches cover),
   // so it needs its own rewrite too — in prod Caddy already fronts `/api`.
+  // Renamed admin routes keep working from bookmarks.
+  async redirects() {
+    return [{ source: "/admin/settings/navbar", destination: "/admin/settings/navigation", permanent: true }];
+  },
   async rewrites() {
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001";
     return [

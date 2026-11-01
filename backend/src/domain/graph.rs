@@ -335,11 +335,11 @@ fn add_series_edges(edges: &mut EdgeSet, placed: &[(GraphNode, JsonValue)]) {
     let mut by_series: std::collections::HashMap<String, Vec<(i64, &str)>> =
         std::collections::HashMap::new();
     for (node, metadata) in placed {
-        if let Some((name, part)) = series_of(metadata) {
+        if let Some(placement) = super::series::SeriesPlacement::of(metadata) {
             by_series
-                .entry(name)
+                .entry(placement.name)
                 .or_default()
-                .push((part, node.slug.as_str()));
+                .push((placement.part, node.slug.as_str()));
         }
     }
     for mut parts in by_series.into_values() {
@@ -380,18 +380,6 @@ fn add_tag_edges(edges: &mut EdgeSet, placed: &[(GraphNode, JsonValue)]) {
             }
         }
     }
-}
-
-fn series_of(metadata: &JsonValue) -> Option<(String, i64)> {
-    let series = metadata.get("series")?;
-    let name = series.get("name")?.as_str()?.trim().to_owned();
-    // A part written as a JSON string ("2") is common from form input, so
-    // both shapes are accepted rather than silently dropping the membership.
-    let part = series
-        .get("part")
-        .and_then(|p| p.as_i64().or_else(|| p.as_str()?.parse().ok()))
-        .unwrap_or(0);
-    (!name.is_empty()).then_some((name, part))
 }
 
 /// Accumulates edges, keeping one per unordered pair — the strongest kind

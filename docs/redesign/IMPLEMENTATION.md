@@ -256,6 +256,18 @@ Decisions:
    - No Tantivy or Meilisearch: Postgres GIN already is an inverted index, and this corpus is tiny.
      The `SearchBackend` port keeps that door open.
 
+### Recorded deviations from the boards
+
+- **Header, `Aa`:** shown only on reading pages, where the reading pill it opens exists. The board shows it
+  everywhere and links it to the Zen board.
+- **Header, tier-two tabs:** only tabs whose page exists are shown. Saved, Unread, Continue reading,
+  Projects, Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
+  those pages.
+- **Header, phones (≤ 760 px):** the board is drawn at 1440. Area pills scroll sideways and keep the current
+  one in view. The theme picker, feeds and Subscribe give way; Subscribe stays in the footer.
+- **Shortcut sheet:** lists only shortcuts that work. "Reading a post" (J/K, ⌘B, H, L, C, diagram
+  stepping) arrives with the post page in phase 2. Editor shortcuts live in the editor (phase 4).
+
 ## 5. Backend work
 
 1. **Series record.** Table `series (id, slug, name, description, status)`, `documents.series_id` +

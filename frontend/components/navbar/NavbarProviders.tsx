@@ -1,7 +1,6 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { formatTimer } from "../../lib/navbar";
 
 const WORK_SEC = 25 * 60;
 const BREAK_SEC = 5 * 60;
@@ -156,4 +155,11 @@ export function useNavbarCountdown(): CountdownState {
   const ctx = useContext(CountdownCtx);
   if (!ctx) throw new Error("useNavbarCountdown requires NavbarProviders");
   return ctx;
+}
+
+/** `m:ss` for the header timers. */
+export function formatTimer(totalSeconds: number): string {
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
 }

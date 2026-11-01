@@ -9,27 +9,12 @@
 }
 
 // ── mobile: single column; panels stack and scroll naturally ─────────────────
-// Reader-sized screens: the section links and widget clusters move into the burger
-// sheet — they were wrapping onto a cramped second row and overflowing the bar.
-// Scoped under `.nav` so specificity (not source order) decides the override.
-@media (max-width: 1024px) {
-  .nav .nav-links, .nav .nav-cluster, .nav .nav-cta { display: none; }
-  // `margin-left: auto` + `flex: none` pin the burger to the right edge; a shrinkable
-  // logo keeps a long brand from crowding it on narrow phones.
-  .nav .mobile-nav { display: flex; align-items: center; flex: none; margin-left: auto; }
-  // The logo is a flex item: letting it shrink (min-width:0) collapsed it to zero
-  // width on narrow bars, making the home link untappable. Pin its intrinsic size —
-  // `.nav-spacer` already absorbs the slack.
-  .nav .logo { flex: 0 0 auto; }
-}
 
 @media (max-width: 760px) {
-  :root { --gutter: 24px; --nav-gutter: 20px; }
+  :root { --gutter: 24px; }
 
   h1 { font-size: 24px; }
   main.shell { padding: 0 var(--gutter); }
-  // Mobile nav lives entirely in the burger sheet — no wrapped second row.
-  .nav-inner { padding: 10px var(--nav-gutter); flex-wrap: nowrap; gap: 10px; overflow-x: visible; }
   main.page { padding-block: 32px 44px; }
   .footer-inner { padding-left: var(--gutter); padding-right: var(--gutter); }
   .footer-news { flex-direction: column; align-items: stretch; }
@@ -197,7 +182,7 @@
   .portfolio-hero { padding: 28px 0 24px; }
   .portfolio-section { margin-bottom: 36px; }
   .portfolio-title { font-size: 22px; }
-  .edit-fab, .reading-dial-wrap { right: var(--gutter); bottom: 16px; }
+  .reading-dial-wrap { right: var(--gutter); bottom: 16px; }
 
   .cmdk-overlay { padding: 12vh 16px 16px; }
   .cmdk-modal { max-width: none; }

@@ -54,7 +54,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
   const isAuth = path === "/admin/login";
 
   if (isEditor) {
-    return <main className="editor-fullbleed">{children}</main>;
+    return <main id="main" className="editor-fullbleed">{children}</main>;
   }
 
   if (isPanelPage || isAdminSettings) {
@@ -76,19 +76,19 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
 
   if (isAdminList) {
     return (
-      <main className={`shell page page-w-${width}`}>
+      <main id="main" className={`shell page page-w-${width}`}>
         <div key={path} className="route-fade">{children}</div>
       </main>
     );
   }
 
   if (isAuth) {
-    return <main className="auth-fullbleed">{children}</main>;
+    return <main id="main" className="auth-fullbleed">{children}</main>;
   }
 
   return (
     <>
-      <main className={`shell page page-w-${width}`}>
+      <main id="main" className={`shell page page-w-${width}`}>
         <div key={path} className="route-fade">{children}</div>
       </main>
       <Footer />

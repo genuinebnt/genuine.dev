@@ -152,6 +152,19 @@ pub async fn list_projects(
     Ok(Json(docs.into_iter().map(item).collect()))
 }
 
+/// Published slugs per header area, for the reader-progress rings (`domain::navigation`).
+pub async fn nav_summary(
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<crate::domain::NavSummary>, ApiError> {
+    let posts = content_repo.list_published_posts().await?;
+    let wiki = content_repo.list_published_by_kind("wiki").await?;
+    Ok(Json(crate::domain::NavSummary::build(
+        &posts,
+        &wiki,
+        time::OffsetDateTime::now_utc(),
+    )))
+}
+
 pub async fn list_wiki(
     State(content_repo): State<SharedContentRepo>,
 ) -> Result<Json<Vec<PostItem>>, ApiError> {

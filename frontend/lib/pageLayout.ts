@@ -85,12 +85,10 @@ const DEFAULT_WIDTHS: Record<PageSurfaceId, PageWidth> = {
 
 export type PageLayoutSettings = {
   surfaces: Record<PageSurfaceId, PageWidth>;
-  /** The navbar's own measure — it can centre with the content or span the viewport. */
-  nav: PageWidth;
 };
 
 export function defaultPageLayout(): PageLayoutSettings {
-  return { surfaces: { ...DEFAULT_WIDTHS }, nav: "full" };
+  return { surfaces: { ...DEFAULT_WIDTHS } };
 }
 
 export function readPageLayout(): PageLayoutSettings {
@@ -104,7 +102,6 @@ export function readPageLayout(): PageLayoutSettings {
       const value = parsed.surfaces?.[id];
       if (isWidth(value)) base.surfaces[id] = value;
     }
-    if (isWidth(parsed.nav)) base.nav = parsed.nav;
     return base;
   } catch {
     return base;

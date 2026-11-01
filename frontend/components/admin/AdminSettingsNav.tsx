@@ -7,7 +7,7 @@ export type AdminSettingsSection =
   | "theme"
   | "topics"
   | "settings"
-  | "navbar"
+  | "navigation"
   | "layout"
   | "site"
   | "analytics"
@@ -23,7 +23,7 @@ const SITE_LINKS: {
   { id: "theme", href: "/admin/settings/theme", icon: "◑", label: "Theme" },
   { id: "topics", href: "/admin/settings/topics", icon: "◈", label: "Topics" },
   { id: "settings", href: "/admin/settings", icon: "⚙", label: "Settings" },
-  { id: "navbar", href: "/admin/settings/navbar", icon: "◆", label: "Navbar" },
+  { id: "navigation", href: "/admin/settings/navigation", icon: "◆", label: "Navigation" },
   { id: "layout", href: "/admin/settings/layout", icon: "▤", label: "Layout" },
   { id: "site", href: "/admin/settings/site", icon: "⚑", label: "Site" },
   { id: "analytics", href: "/admin/settings/analytics", icon: "↗", label: "Analytics" },

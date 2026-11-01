@@ -114,20 +114,6 @@
 .ts-error { font-family: var(--mono); font-size: 11px; color: var(--bad, #ef4444); margin-bottom: 10px; }
 .ts-saved-note { font-family: var(--mono); font-size: 11px; color: var(--grn, #4ade80); margin-left: 10px; }
 
-.nav-acc-sw {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 1px solid color-mix(in srgb, var(--line) 80%, transparent);
-  padding: 0;
-  cursor: pointer;
-  transition: transform 0.12s ease, box-shadow 0.12s ease;
-}
-.nav-acc-sw:hover { transform: scale(1.12); }
-.nav-acc-sw.active {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--acc);
-}
-.nav-accent-custom .accent-dot { width: 14px; height: 14px; border-radius: 50%; }
 
 // Theme swatches (nav tray + admin) — a flat dot in the family's own signature accent,
 // so themes stay easy to tell apart at a glance (a two-tone split reads as noise at 16px
@@ -297,17 +283,6 @@ article h1 { margin-bottom: 12px; }
 .auth-card .ph-title { margin-bottom: 18px; }
 .form-error { color: #ef5350; font-size: 13px; margin-top: 12px; }
 
-// Floating edit affordance on article pages (admin only).
-.edit-fab {
-  position: fixed; bottom: 24px; right: var(--gutter); z-index: 30;
-  display: inline-flex; align-items: center; gap: 7px;
-  font-family: var(--mono); font-size: 12px; padding: 9px 16px; border-radius: 999px;
-  color: var(--acc); text-decoration: none;
-  @include liquid-glass(var(--acc-bg), 90%);
-  border-color: var(--acc-border);
-}
-.edit-fab-icon { width: 14px; height: 14px; flex-shrink: 0; stroke: currentColor; fill: none; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
-.edit-fab:hover { background: var(--acc); color: #04130f; }
 
 // Reader controls speed-dial (width · focus · admin edit) — article pages.
 .reading-dial-wrap { position: fixed; bottom: 24px; right: var(--gutter); z-index: 30; display: flex; flex-direction: column; align-items: center; gap: 10px; }

@@ -305,8 +305,8 @@ export function resolveTheme(input: ThemeInputs): {
       ? input.sessionTheme
       : resolved;
 
-  // A session accent is always a real colour (the navbar sets a hex), so it never means
-  // per-topic; only an unshadowed page-override accent of "per-topic" does.
+  // A session accent is a header pick (a preset name), so it never means per-topic;
+  // only an unshadowed page-override accent of "per-topic" does.
   if (input.sessionAccent) {
     return { theme, accent: input.sessionAccent, perTopic: false };
   }
@@ -332,19 +332,34 @@ declare global {
   }
 }
 
+/** Accents the header picker offers by name; CSS gives each a dark and a light value. */
+export const ACCENT_PRESETS = ["copper", "teal", "violet", "blue", "rose", "gold"] as const;
+export type AccentPreset = (typeof ACCENT_PRESETS)[number];
+
+export function isAccentPreset(value: string | null | undefined): value is AccentPreset {
+  return (ACCENT_PRESETS as readonly string[]).includes(value ?? "");
+}
+
+/** Applies a resolved accent: a preset by attribute (per-mode CSS), a hex inline, or neither. */
+function applyAccent(accent: string | null) {
+  const root = document.documentElement;
+  if (isAccentPreset(accent)) {
+    window.__resetAccent?.();
+    root.setAttribute("data-accent", accent);
+    return;
+  }
+  root.removeAttribute("data-accent");
+  if (accent) window.__setAccent?.(accent);
+  else window.__resetAccent?.();
+}
+
 export function applyThemeForPath(pathname: string) {
   if (typeof window === "undefined") return;
 
   const { theme, accent, perTopic } = resolveThemeForPath(pathname);
   window.__setTheme?.(theme);
 
-  if (perTopic) {
-    window.__resetAccent?.();
-  } else if (accent) {
-    window.__setAccent?.(accent);
-  } else {
-    window.__resetAccent?.();
-  }
+  applyAccent(perTopic ? null : accent);
 
   if (!perTopic || matchPageKey(pathname) !== "posts") {
     document.documentElement.removeAttribute("data-topic");
@@ -562,6 +577,8 @@ function __a(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+((n>>16)&255)+','
 function __setTheme(t){document.documentElement.setAttribute('data-theme',t);}
 function __setAccent(h){var d=document.documentElement;d.style.setProperty('--acc',h);d.style.setProperty('--acc-bg',__a(h,0.08));d.style.setProperty('--acc-border',__a(h,0.25));}
 function __resetAccent(){var d=document.documentElement;d.style.removeProperty('--acc');d.style.removeProperty('--acc-bg');d.style.removeProperty('--acc-border');}
+var __presets=${JSON.stringify(ACCENT_PRESETS)};
+function __applyAccent(a){var d=document.documentElement;if(a&&__presets.indexOf(a)>=0){__resetAccent();d.setAttribute('data-accent',a);return;}d.removeAttribute('data-accent');if(a)__setAccent(a);else __resetAccent();}
 function __matchPageKey(p){
   if(p==='/'||p==='')return 'home';
   if(p==='/blog')return 'writing';
@@ -594,17 +611,8 @@ function __applyRouteTheme(path){
   var theme=sessionTheme||__resolveFamily((ov&&ov.theme)||__site.theme);
   document.documentElement.setAttribute('data-theme', theme);
   document.documentElement.removeAttribute('data-topic');
-  if(sessionAccent){
-    __setAccent(sessionAccent);
-  }else if(ov&&ov.accent==='per-topic'){
-    __resetAccent();
-  }else if(ov&&ov.accent){
-    __setAccent(ov.accent);
-  }else if(__site.accent){
-    __setAccent(__site.accent);
-  }else{
-    __resetAccent();
-  }
+  // Mirrors resolveTheme + applyAccent: session > page override (per-topic = none) > site.
+  __applyAccent(sessionAccent||(ov&&ov.accent==='per-topic'?'':(ov&&ov.accent)||__site.accent||''));
 }
 window.__a=__a;window.__setTheme=__setTheme;window.__setAccent=__setAccent;window.__resetAccent=__resetAccent;window.__applyRouteTheme=__applyRouteTheme;
 try{__applyRouteTheme(location.pathname);}catch(e){}

@@ -1,0 +1,40 @@
+@use "tokens" as *;
+
+// The `?` sheet (docs/redesign Shortcuts board).
+.sk-overlay {
+  position: fixed; inset: 0; z-index: 9500; display: grid; place-items: center; padding: 40px 16px;
+  background: radial-gradient(60% 50% at 50% 40%, var(--acc-bg), transparent 70%),
+    color-mix(in oklab, var(--bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+.sk-card {
+  width: min(980px, 100%); max-height: calc(100dvh - 80px); overflow-y: auto; overscroll-behavior: contain;
+  padding: 28px 30px; border: 1px solid var(--line); border-radius: 18px;
+  background: color-mix(in oklab, var(--panel) 92%, transparent);
+  box-shadow: 0 40px 90px -40px var(--shadow);
+  animation: sk-in 0.3s var(--ease);
+}
+.sk-head { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
+.sk-title { margin: 0; flex: 1; font-size: 30px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; color: var(--fg); }
+.sk-close {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 8px;
+  border: 1px solid var(--line2); background: none; color: var(--mut); font: 600 12px var(--sans); cursor: pointer;
+  &:hover { color: var(--fg); border-color: var(--line); }
+}
+.sk-overlay kbd {
+  min-width: 22px; text-align: center; font: 500 11px var(--mono); border: 1px solid var(--line2);
+  border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim);
+}
+.sk-keys {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px;
+  h4 { margin: 0 0 8px; font: 600 10.5px var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
+}
+.sk-row {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0;
+  border-top: 1px solid var(--line2); font-size: 13px; color: var(--mut);
+  kbd + kbd { margin-left: 4px; }
+}
+@keyframes sk-in { from { opacity: 0; transform: translateY(-10px) scale(0.97); } }
+@media (max-width: 760px) { .sk-keys { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { .sk-card { animation: none; } }

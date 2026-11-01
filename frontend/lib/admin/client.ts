@@ -378,3 +378,6 @@ export const adminDeleteAiConversation = (id: string) =>
 
 export const adminRegenerateLastAiMessage = async (id: string): Promise<AiConversationDetail> =>
   (await authed(`/api/admin/ai/conversations/${id}/regenerate`, { method: "POST" })).json();
+
+export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
+  authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });

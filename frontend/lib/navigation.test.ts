@@ -1,0 +1,102 @@
+import { describe, expect, it } from "vitest";
+import {
+  activeTab,
+  areaForPath,
+  areaProgress,
+  defaultNavigation,
+  editHref,
+  parseNavigation,
+  readableSlug,
+  tabsFor,
+  type NavSummary,
+} from "./navigation";
+
+const summary: NavSummary = {
+  writing: ["a", "b", "c", "d"],
+  series: [
+    { name: "db", slugs: ["a", "b"] },
+    { name: "net", slugs: ["c"] },
+  ],
+  wiki: ["w1", "w2"],
+  new_this_week: 1,
+};
+
+describe("areaForPath", () => {
+  it("places detail routes under their area", () => {
+    expect(areaForPath("/blog/lock-free-queue")).toBe("writing");
+    expect(areaForPath("/discover")).toBe("explore");
+    expect(areaForPath("/")).toBe("home");
+  });
+
+  it("prefers the most specific admin area", () => {
+    expect(areaForPath("/admin/settings/analytics")).toBe("analytics");
+    expect(areaForPath("/admin/settings/theme")).toBe("settings");
+    expect(areaForPath("/admin/edit/x")).toBe("library");
+  });
+
+  it("does not treat a lookalike prefix as the area", () => {
+    expect(areaForPath("/blogroll")).toBe("home");
+  });
+});
+
+describe("areaProgress", () => {
+  it("counts reads per area and finished series", () => {
+    const progress = areaProgress(summary, new Set(["a", "b", "w1"]));
+    expect(progress.writing).toEqual({ ring: 50, small: "2/4" });
+    expect(progress.series).toEqual({ ring: 67, small: "1/2" });
+    expect(progress.wiki).toEqual({ ring: 50, small: "1" });
+  });
+
+  it("shows empty progress for an empty site rather than dividing by zero", () => {
+    const empty = areaProgress({ writing: [], series: [], wiki: [], new_this_week: 0 }, new Set());
+    expect(empty.writing).toEqual({ ring: 0, small: "0/0" });
+    expect(empty.wiki.small).toBe("");
+  });
+});
+
+describe("parseNavigation", () => {
+  it("falls back to the defaults when an area is missing", () => {
+    const parsed = parseNavigation({ areas: [{ area: "writing", enabled: false, label: "" }] });
+    expect(parsed.areas).toEqual(defaultNavigation().areas);
+  });
+
+  it("keeps a complete, reordered area list and known widget flags", () => {
+    const areas = [
+      { area: "wiki", enabled: true, label: "Notes" },
+      { area: "writing", enabled: true, label: "" },
+      { area: "series", enabled: false, label: "" },
+      { area: "explore", enabled: true, label: "" },
+    ];
+    const parsed = parseNavigation({ areas, widgets: { clock: true, bogus: true } });
+    expect(parsed.areas.map((a) => a.area)).toEqual(["wiki", "writing", "series", "explore"]);
+    expect(parsed.areas[2].enabled).toBe(false);
+    expect(parsed.widgets.clock).toBe(true);
+    expect(parsed.widgets).not.toHaveProperty("bogus");
+  });
+});
+
+describe("tabs", () => {
+  it("marks the longest matching tab, and the home tab only on the home page", () => {
+    const tabs = tabsFor("settings", null);
+    expect(activeTab(tabs, "/admin/settings/theme")?.label).toBe("Appearance");
+    expect(activeTab(tabsFor("home", null), "/blog")).toBeUndefined();
+  });
+
+  it("shows counts only once the summary has loaded", () => {
+    expect(tabsFor("writing", null)[0].count).toBeUndefined();
+    expect(tabsFor("writing", summary)[0].count).toBe(4);
+  });
+});
+
+describe("document routes", () => {
+  it("knows which routes are a single readable document", () => {
+    expect(readableSlug("/blog/a")).toBe("a");
+    expect(readableSlug("/wiki/book/page")).toBe("page");
+    expect(readableSlug("/blog")).toBeNull();
+  });
+
+  it("links a wiki book page to its editor but not a series page", () => {
+    expect(editHref("/wiki/book")).toBe("/admin/edit/book");
+    expect(editHref("/series/db")).toBeNull();
+  });
+});

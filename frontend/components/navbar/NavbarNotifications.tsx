@@ -397,7 +397,7 @@ export default function NavbarNotifications() {
     <div className="nav-notif" ref={wrapRef}>
       <button
         type="button"
-        className={`nav-ic-btn nav-notif-btn${open ? " is-open" : ""}`}
+        className={`hd-ib nav-notif-btn${open ? " is-open" : ""}`}
         aria-expanded={open}
         aria-label={unread > 0 ? `${unread} unread notifications` : "Notifications"}
         onClick={() => setOpen((v) => !v)}

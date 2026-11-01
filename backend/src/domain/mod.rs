@@ -8,8 +8,10 @@ mod embedding_settings;
 mod error;
 mod fonts;
 mod graph;
+mod navigation;
 mod profile;
 mod reading;
+mod series;
 mod slug;
 mod theme;
 mod topic;
@@ -26,8 +28,12 @@ pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};
 pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, build_graph,
 };
+pub use navigation::{
+    Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs,
+};
 pub use profile::SiteProfile;
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
+pub use series::SeriesPlacement;
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};
 pub use topic::{TopicColor, validate_topic_colors};

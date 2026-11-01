@@ -1,0 +1,598 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// The site header: two tiers, fixed (docs/redesign Header board, folio.css "header").
+// Tier one: logo, area pills with read-progress rings, search, controls.
+// Tier two: crumb, the area's pill tabs, status chips. A 2px bar under it shows
+// scroll progress, its glowing tip taking the colour of the stretch it crosses.
+
+.hdr-spacer { height: var(--nav-h); flex: none; }
+
+.hdr-skip {
+  position: fixed; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px;
+  background: var(--fg); color: var(--bg); font: 600 13px var(--sans); text-decoration: none;
+  transition: top 0.2s var(--ease);
+  &:focus { top: 12px; }
+}
+
+.hdr {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 30;
+  background: color-mix(in oklab, var(--bg) 88%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(10px);
+  backdrop-filter: saturate(1.4) blur(10px);
+  border-bottom: 1px solid var(--line2);
+  view-transition-name: site-header;
+  font-family: var(--sans); font-size: 14px; color: var(--fg);
+  :focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+}
+// Resets at zero specificity, so every component's single class wins over them.
+:where(.hdr) a { color: inherit; text-decoration: none; }
+:where(.hdr) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+
+.hd-prog {
+  position: absolute; left: 0; bottom: -1px; height: 2px; z-index: 2; border-radius: 0 2px 2px 0;
+  transition: width 0.12s linear;
+  background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn)) 0 0 / 100vw 100% no-repeat;
+  box-shadow: 0 0 10px color-mix(in oklab, var(--tipc, var(--acc)) 55%, transparent);
+  &::after {
+    content: ""; position: absolute; right: -1px; top: -2px; width: 6px; height: 6px; border-radius: 50%;
+    background: var(--tipc, var(--acc)); box-shadow: 0 0 8px var(--tipc, var(--acc));
+    transition: background 0.3s, box-shadow 0.3s;
+  }
+}
+html.focus-mode .hd-prog { opacity: 0; }
+
+// ── tier one ────────────────────────────────────────────────────────────────
+.hd-t1 { height: 58px; display: flex; align-items: center; gap: 20px; padding: 0 20px; }
+.hd-l { display: flex; align-items: center; gap: 16px; min-width: 0; }
+
+.hd-logo {
+  display: flex; align-items: center; gap: 10px; flex: none; padding: 4px 6px; margin-left: -6px; border-radius: 8px;
+  b { font: 500 13px var(--mono); }
+}
+.hd-mk {
+  display: grid; grid-template-columns: repeat(2, 6px); gap: 2px; transition: transform 0.5s var(--ease);
+  span { width: 6px; height: 6px; border-radius: 1px; transition: border-radius 0.3s; }
+}
+.hd-logo:hover .hd-mk { transform: rotate(90deg); }
+.hd-logo:hover .hd-mk span { border-radius: 50%; }
+
+.hd-areas {
+  position: relative; display: flex; padding: 3px; border: 1px solid var(--line2); border-radius: 12px;
+  background: var(--panel); flex: none;
+  a {
+    position: relative; display: inline-flex; align-items: center; gap: 9px; height: 34px; padding: 0 14px 2px;
+    border-radius: 8px; font: 600 12px var(--mono); color: var(--mut); transition: color 0.25s, background 0.25s;
+    &:hover { color: var(--fg); }
+    &.on { color: var(--bg); background: var(--fg); }
+    &.on::after {
+      content: ""; position: absolute; left: 24%; right: 24%; bottom: 3px; height: 2px; border-radius: 2px;
+      background: var(--c);
+    }
+  }
+  small { font: 500 11px var(--mono); opacity: 0.7; }
+}
+.hd-asep { width: 1px; margin: 7px 4px; background: var(--line2); flex: none; }
+
+.hd-ring {
+  --p: 0; width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--c) calc(var(--p) * 1%), color-mix(in oklab, currentColor 22%, transparent) 0);
+  &::after { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--panel); }
+}
+.hd-areas a.on .hd-ring {
+  background: conic-gradient(var(--bg) calc(var(--p) * 1%), color-mix(in oklab, var(--bg) 30%, transparent) 0);
+  &::after { background: var(--fg); }
+}
+
+.hd-srch {
+  flex: 1; min-width: 0; max-width: 440px; margin: 0 auto; height: 36px; display: flex; align-items: center; gap: 10px;
+  padding: 0 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); color: var(--dim);
+  font: 500 12px var(--mono); text-align: left; transition: border-color 0.2s, color 0.2s;
+  &:hover { border-color: var(--line); color: var(--mut); }
+  svg { width: 15px; height: 15px; flex: none; }
+  span { flex: 1; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  kbd {
+    font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px;
+    background: var(--inset); color: var(--dim);
+  }
+}
+
+.hdr-r { display: flex; align-items: center; gap: 8px; flex: none; }
+
+.hd-cta {
+  position: relative; overflow: hidden; height: 34px; display: inline-flex; align-items: center; gap: 8px;
+  padding: 0 14px; border-radius: 8px; background: var(--fg); color: var(--bg); font: 600 12px var(--mono);
+  transition: transform 0.2s var(--ease), box-shadow 0.25s;
+  &:hover { transform: translateY(-1px); box-shadow: 0 8px 22px -10px var(--fg); }
+  small { font: 500 11px var(--mono); opacity: 0.7; }
+  &.go { background: var(--grn); color: var(--on-acc); }
+}
+
+// The one icon-button shape in the header, also used by the optional widgets.
+.hd-ib {
+  position: relative; width: 34px; height: 34px; display: grid; place-items: center; flex: none;
+  border: 1px solid var(--line2); border-radius: 12px; color: var(--mut);
+  transition: border-color 0.2s, transform 0.18s var(--ease), background 0.2s, color 0.2s;
+  &:hover, &.is-open { border-color: var(--line); background: var(--raise); transform: translateY(-1px); color: var(--fg); }
+  svg { width: 15px; height: 15px; }
+  .hd-aa { font: 700 12px var(--sans); }
+}
+.hd-bell .hd-n-badge {
+  position: absolute; top: -5px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+  background: var(--acc); color: var(--on-acc); font: 700 10px/16px var(--mono); text-align: center;
+  animation: hd-badge 0.5s var(--ease) both;
+}
+.hd-vsep { width: 1px; height: 22px; background: var(--line2); margin: 0 2px; flex: none; }
+.hd-av {
+  width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--acc); display: grid; place-items: center;
+  font: 600 11px var(--mono); color: var(--acc); flex: none;
+}
+
+// ── theme and accent picker ─────────────────────────────────────────────────
+.thp-wrap { position: relative; }
+.thp-pop {
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: 340px; padding: 14px;
+  display: grid; gap: 12px; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 16px;
+  background: color-mix(in oklab, var(--panel) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5);
+  backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 30px 70px -24px var(--shadow);
+  animation: hd-pop-in 0.22s var(--ease) both; transform-origin: top right;
+}
+.thp-head { display: flex; justify-content: space-between; align-items: center; b { font-size: 14px; } }
+.thp-cap { font: 400 11px var(--mono); color: var(--dim); }
+.thp-seg {
+  display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; width: 100%;
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  button {
+    display: inline-flex; align-items: center; justify-content: center; height: 30px; padding: 0 12px;
+    border-radius: 9px; color: var(--dim); font: 600 12px var(--sans); transition: background 0.2s, color 0.2s;
+    &:hover { color: var(--fg); }
+    &.on {
+      background: color-mix(in oklab, var(--acc) 12%, var(--bg)); color: var(--fg);
+      box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--acc) 28%, transparent);
+    }
+  }
+}
+.thp-fam {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
+  button {
+    display: grid; gap: 5px; justify-items: center; padding: 6px 4px; border-radius: 10px;
+    border: 1px solid transparent; font: 600 10.5px var(--sans); color: var(--mut);
+    &:hover { background: var(--raise); color: var(--fg); }
+    &.on { border-color: var(--acc); background: var(--acc-bg); color: var(--fg); }
+  }
+  i {
+    width: 100%; height: 26px; border-radius: 7px; background: linear-gradient(135deg, var(--tb) 55%, var(--ta) 0);
+    border: 1px solid color-mix(in oklab, var(--fg) 14%, transparent);
+  }
+}
+.thp-acs {
+  display: flex; gap: 8px;
+  button {
+    width: 28px; height: 28px; border-radius: 50%; background: var(--sw);
+    box-shadow: inset 0 0 0 2px color-mix(in oklab, #000 18%, transparent);
+    transition: transform 0.2s var(--ease), box-shadow 0.2s;
+    &:hover { transform: scale(1.12); }
+    &.on { box-shadow: 0 0 0 2px var(--panel), 0 0 0 4px var(--sw); }
+  }
+}
+
+// ── tier two ────────────────────────────────────────────────────────────────
+.hd-t2 {
+  height: 44px; display: flex; align-items: center; gap: 14px; padding: 0 20px; overflow: hidden;
+  border-top: 1px solid var(--line2);
+}
+.hd-crumb {
+  display: flex; align-items: center; gap: 8px; flex: none; font: 500 12px var(--mono); color: var(--dim); white-space: nowrap;
+  i { font-style: normal; color: var(--line); }
+  b { color: var(--fg); font-weight: 500; }
+}
+.hd-tabs {
+  position: relative; display: flex; align-items: stretch; height: 100%; gap: 2px; min-width: 0;
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
+  &::-webkit-scrollbar { display: none; }
+  a {
+    position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 0 13px;
+    font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; transition: color 0.2s;
+    &:hover, &.on { color: var(--fg); }
+    &.on::after {
+      content: ""; position: absolute; left: 13px; right: 13px; bottom: 0; height: 2px; border-radius: 2px;
+      background: var(--c, var(--acc));
+    }
+  }
+}
+.hd-n {
+  font: 600 11px var(--mono); padding: 1px 6px; border-radius: 999px; background: var(--raise); color: var(--mut);
+  &.hot { background: var(--fg); color: var(--bg); }
+}
+.hd-sp { flex: 1; }
+.hd-chips { display: flex; gap: 8px; flex: none; }
+.hd-chip {
+  display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px; border: 1px solid var(--line2);
+  border-radius: 999px; font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
+  b { color: var(--fg); font-weight: 600; }
+}
+.hd-dot {
+  width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--grn));
+  &.ping { animation: hd-ping 2s var(--ease) infinite; box-shadow: 0 0 0 0 color-mix(in oklab, var(--c, var(--grn)) 60%, transparent); }
+}
+
+@keyframes hd-pop-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes hd-badge { 0% { transform: scale(0); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
+@keyframes hd-ping { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+
+// ── narrow screens ──────────────────────────────────────────────────────────
+// The board is drawn at 1440. Below that the same pieces give way in order of
+// importance: area counts, then the search label and chips, then the crumb.
+@media (max-width: 1100px) {
+  .hd-areas small, .hd-chips { display: none; }
+  .hd-srch { max-width: 260px; }
+}
+@media (max-width: 760px) {
+  .hd-t1 { gap: 10px; padding: 0 12px; }
+  .hd-t2 { padding: 0 12px; }
+  .hd-l { flex: 1; overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain; }
+  .hd-areas a { padding: 0 10px 2px; }
+  .hd-srch { flex: none; width: 34px; padding: 0; justify-content: center; span, kbd { display: none; } }
+  .hd-crumb, .hd-vsep { display: none; }
+  // The area pills are the primary navigation; secondary controls make room for them.
+  // Subscribe lives in the footer too, and the theme picker is a desktop nicety.
+  .hdr-r .hd-opt, .hdr-r > .thp-wrap, .hdr-r > .hd-cta { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hd-prog, .hd-mk, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
+}
+
+// ── optional widgets (Settings → Navigation) and notifications ──────────────
+.nav-ic { width: 14px; height: 14px; }
+
+// Small in-widget affordances (timer play/pause/reset). Deliberately below the
+// control height — they're secondary to the value they sit next to.
+.nav-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: none;
+  color: var(--dim);
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
+}
+.nav-mini-btn:hover { color: var(--acc); background: var(--raise); }
+.nav-mini-btn .nav-ic { width: 11px; height: 11px; }
+
+
+// ── clock ────────────────────────────────────────────────────────────────────
+// Two lines, both flush right, so the time and the date share one edge with the
+// divider that follows them.
+.nav-clock {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 1px;
+  font-family: var(--mono);
+  line-height: 1.25;
+  white-space: nowrap;
+  text-align: right;
+}
+.nav-clock-time {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--fg);
+  font-variant-numeric: tabular-nums;
+}
+.nav-clock-live {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--grn);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--grn) 16%, transparent);
+  flex: none;
+}
+.nav-clock-meta {
+  font-size: 10px;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+}
+
+// ── timers ───────────────────────────────────────────────────────────────────
+.nav-timer { display: inline-flex; align-items: center; gap: 4px; }
+.nav-timer-display {
+  font-family: var(--mono);
+  font-size: 11.5px;
+  color: var(--mut);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+// Muted at rest; only a running timer takes the accent, so several enabled
+// timers don't read as several always-on highlights.
+.nav-timer.is-running .nav-timer-display { color: var(--acc); }
+.nav-timer-preset {
+  font-family: var(--mono);
+  font-size: 10px;
+  padding: 2px 7px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--raise);
+  color: var(--mut);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.nav-timer-preset:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
+.nav-timer-preset:disabled { opacity: 0.45; cursor: default; }
+
+// ── notifications ────────────────────────────────────────────────────────────
+.nav-notif { position: relative; display: inline-flex; align-items: center; }
+.nav-notif-btn.is-open { background: var(--raise); border-color: var(--line); color: var(--fg); }
+.nav-notif-badge {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 3px;
+  border-radius: 100px;
+  background: var(--acc);
+  color: var(--bg);
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 14px;
+  text-align: center;
+  box-shadow: 0 0 0 1px var(--bg);
+}
+.nav-notif-panel {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  width: min(340px, calc(100vw - 2 * 16px));
+  max-height: min(420px, 70dvh);
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: 0 16px 48px rgba(0, 0, 0, 0.35);
+  z-index: 55;
+  overflow: hidden;
+  transform-origin: top right;
+  animation: nav-notif-panel-in 0.16s cubic-bezier(0.34, 1.4, 0.64, 1);
+}
+@keyframes nav-notif-panel-in {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+.nav-notif-tabs {
+  display: flex;
+  gap: 2px;
+  padding: 8px 10px 0;
+  border-bottom: 1px solid var(--line2);
+}
+.nav-notif-tab {
+  padding: 6px 10px;
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  transition: color 0.12s ease;
+}
+.nav-notif-tab:hover { color: var(--fg); }
+.nav-notif-tab.active { color: var(--acc); border-bottom-color: var(--acc); }
+.nav-notif-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line2);
+  background: var(--raise);
+}
+.nav-notif-title {
+  font-family: var(--mono);
+  font-size: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+.nav-notif-mark-all {
+  border: none;
+  background: transparent;
+  color: var(--acc);
+  font-family: var(--mono);
+  font-size: 10px;
+  cursor: pointer;
+  padding: 0;
+}
+.nav-notif-mark-all:hover { text-decoration: underline; }
+.nav-notif-list {
+  overflow-y: auto;
+  overflow-x: hidden;
+  @include ui-scrollbar;
+}
+.nav-notif-empty {
+  padding: 20px 14px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 11px;
+  color: var(--dim);
+}
+.nav-notif-item {
+  position: relative;
+  display: block;
+  width: 100%;
+  border-bottom: 1px solid var(--line2);
+  background: transparent;
+  transition: background 0.12s ease, opacity 0.2s ease, transform 0.2s ease;
+  // Room for the dismiss button, which sits absolutely over the top-right
+  // of the row rather than fighting the main button's own flex layout.
+  padding-right: 26px;
+}
+.nav-notif-item:last-child { border-bottom: none; }
+.nav-notif-item:hover { background: var(--raise); }
+.nav-notif-item:hover .nav-notif-dismiss { opacity: 1; }
+.nav-notif-item.is-unread {
+  background: color-mix(in srgb, var(--acc-bg) 45%, transparent);
+}
+.nav-notif-item.is-unread:hover {
+  background: color-mix(in srgb, var(--acc-bg) 70%, transparent);
+}
+// Severity persists after the item is marked read — an unresolved failure
+// shouldn't fade to looking like routine history just because it's been
+// seen once. The unread accent tint (above) still layers on top for the
+// separate "is this new" signal. Kind-label color (below) carries the
+// severity signal instead of a border stripe.
+.nav-notif-item--error { background: color-mix(in srgb, var(--bad) 5%, transparent); }
+.nav-notif-item--error:hover { background: color-mix(in srgb, var(--bad) 9%, transparent); }
+.nav-notif-item.is-new { animation: nav-notif-item-in 0.32s cubic-bezier(0.34, 1.4, 0.64, 1); }
+@keyframes nav-notif-item-in {
+  from { opacity: 0; transform: translateX(10px); background: color-mix(in srgb, var(--acc-bg) 80%, transparent); }
+  to { opacity: 1; transform: none; }
+}
+.nav-notif-item.is-dismissing {
+  opacity: 0;
+  transform: translateX(16px);
+  pointer-events: none;
+}
+.nav-notif-item-main {
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border: none;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  min-width: 0;
+}
+.nav-notif-dismiss {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  background: transparent;
+  color: var(--dim);
+  font-size: 11px;
+  line-height: 1;
+  cursor: pointer;
+  border-radius: 999px;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease, background 0.12s ease;
+}
+.nav-notif-dismiss:hover { color: var(--fg); background: var(--panel); }
+// Always visible on touch (no hover state to reveal it there).
+@media (hover: none) {
+  .nav-notif-dismiss { opacity: 0.6; }
+}
+.nav-notif-count {
+  flex-shrink: 0;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--dim);
+}
+.nav-notif-retry {
+  display: block;
+  margin: 0 12px 10px;
+  padding: 3px 9px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--bad);
+  background: var(--bad-bg);
+  border: 1px solid color-mix(in srgb, var(--bad) 30%, transparent);
+  border-radius: 100px;
+  cursor: pointer;
+}
+.nav-notif-retry:hover:not(:disabled) { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+.nav-notif-retry:disabled { opacity: 0.6; cursor: default; }
+.nav-notif-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+.nav-notif-kind {
+  font-family: var(--mono);
+  font-size: 9px;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+.nav-notif-kind.is-unread { color: var(--acc); }
+// Severity wins over the plain unread accent for the kind label specifically —
+// "failed" should read red whether or not it's been seen yet.
+.nav-notif-item--error .nav-notif-kind { color: var(--bad); }
+.nav-notif-item--success .nav-notif-kind { color: var(--grn); }
+.nav-notif-time {
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--dim);
+  flex-shrink: 0;
+}
+.nav-notif-item-title {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 500;
+  margin-bottom: 2px;
+  color: var(--fg);
+}
+.nav-notif-item-title-text {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.nav-notif-item-body {
+  font-size: 12px;
+  color: var(--mut);
+  line-height: 1.45;
+  // The parent `.nav-notif-item-main` is a `<button>` — the UA stylesheet
+  // defaults buttons to `white-space: nowrap`, which inherits down here and
+  // silently defeats wrapping/line-clamp alike unless reset explicitly.
+  white-space: normal;
+  overflow-wrap: break-word;
+  // Clamp to 2 lines with an ellipsis rather than wrapping indefinitely — a
+  // long DB-error message shouldn't be able to blow the panel out tall.
+  // "Show more" (below) lifts the clamp per-item when it's worth reading in full.
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.nav-notif-item-body.is-expanded {
+  display: block;
+  -webkit-line-clamp: unset;
+  overflow: visible;
+}
+.nav-notif-expand {
+  display: inline-block;
+  margin-top: 4px;
+  font-family: var(--mono);
+  font-size: 10px;
+  color: var(--acc);
+  cursor: pointer;
+}
+.nav-notif-expand:hover { text-decoration: underline; }

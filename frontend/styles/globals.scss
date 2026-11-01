@@ -7,7 +7,9 @@
 // pulls in via `@use "tokens" as *;` / `@use "base" as *;`.
 @use "tokens" as *;
 @use "base" as *;
-@use "nav-chrome" as *;
+@use "header" as *;
+@use "motion" as *;
+@use "shortcuts" as *;
 @use "components" as *;
 @use "code-highlight" as *;
 @use "editor-inline" as *;

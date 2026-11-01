@@ -5,11 +5,9 @@ import Link from "next/link";
 import AdminSettingsShell from "../../../components/admin/AdminSettingsShell";
 import {
   readClockTz,
-  readStatusLine,
   writeClockTz,
   writeReadingPrefs,
   readReadingPrefs,
-  writeStatusLine,
 } from "../../../lib/siteExtras";
 
 const SECTIONS = [
@@ -20,10 +18,10 @@ const SECTIONS = [
     description: "Presets, accent color, per-page overrides, and live preview.",
   },
   {
-    href: "/admin/settings/navbar",
+    href: "/admin/settings/navigation",
     icon: "◆",
-    title: "Navbar",
-    description: "Nav widgets — clock, timers, appearance toggle, search, and tray order.",
+    title: "Navigation",
+    description: "Header areas (order, names, visibility) and optional header widgets.",
   },
   {
     href: "/admin/settings/site",
@@ -58,18 +56,15 @@ const TZ_OPTIONS = [
 ];
 
 export default function AdminSettingsPage() {
-  const [statusLine, setStatusLine] = useState("");
   const [clockTz, setClockTz] = useState("UTC");
   const [proseWidth, setProseWidth] = useState<"narrow" | "standard" | "wide">("wide");
 
   useEffect(() => {
-    setStatusLine(readStatusLine());
     setClockTz(readClockTz());
     setProseWidth(readReadingPrefs().proseWidth);
   }, []);
 
   function saveSiteExtras() {
-    writeStatusLine(statusLine);
     writeClockTz(clockTz);
     writeReadingPrefs({ proseWidth });
   }
@@ -78,23 +73,11 @@ export default function AdminSettingsPage() {
     <AdminSettingsShell active="settings">
       <div className="ts-page-title">Settings</div>
       <div className="ts-page-sub">
-        Site configuration for public pages. Theme and navbar changes preview in your browser until
-        you save.
+        Site configuration for public pages. Theme changes preview in your browser until you save.
       </div>
 
       <div className="ts-sec-h">site extras</div>
       <div className="settings-inline-form">
-        <div className="settings-field">
-          <label htmlFor="status-line">Navbar status line</label>
-          <input
-            id="status-line"
-            className="mf-input"
-            value={statusLine}
-            onChange={(e) => setStatusLine(e.target.value)}
-            placeholder="Building in public…"
-            maxLength={80}
-          />
-        </div>
         <div className="settings-field">
           <label htmlFor="clock-tz">Clock timezone</label>
           <select id="clock-tz" className="mf-input" value={clockTz} onChange={(e) => setClockTz(e.target.value)}>

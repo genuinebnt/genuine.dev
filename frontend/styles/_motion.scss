@@ -1,0 +1,21 @@
+@use "tokens" as *;
+
+// Motion shared across pages (docs/redesign folio.css "motion"). Everything here
+// stops for readers who ask for reduced motion.
+
+// Words lit by a slow RGB wave, like a backlit keyboard (titles: "shortcuts.", "on pace").
+.rgb {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc)) 0 0 / 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: rgb-wave 9s linear infinite;
+  filter: drop-shadow(0 0 14px color-mix(in oklab, var(--vio) 22%, transparent));
+  &.fast { animation-duration: 4s; }
+}
+@keyframes rgb-wave { to { background-position: 300% 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .rgb { animation: none; }
+}
