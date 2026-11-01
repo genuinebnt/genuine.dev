@@ -1,4 +1,6 @@
 use serde_json::Value as JsonValue;
+
+use super::SeriesPlacement;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -64,19 +66,18 @@ pub struct Document {
     pub summary: Option<String>,
     pub body_markdown: String,
     pub body_html: String,
-    /// The page's words as a reader sees them, rendered with `body_html`; what
-    /// full-text search indexes (weighted below the title and summary).
-    pub search_text: String,
     pub reading_min: i32,
     pub status: Status,
     pub cover_image: Option<String>,
-    /// Freeform JSON bag for series membership (`{series:{name,part}}`),
-    /// wiki/book placement (`{wiki:{book,parent,order}}` — `book`/`parent`
+    pub series: Option<SeriesPlacement>,
+    /// Freeform JSON bag for wiki/book placement (`{wiki:{book,parent,order}}` — `book`/`parent`
     /// are slugs, `parent: null` marks a book root; nesting depth is just
     /// how long the `parent` chain runs, no schema change needed to go
     /// deeper), featured flag (`{featured:true}`), tech stack, links, etc.
     pub metadata: JsonValue,
     pub published_at: Option<OffsetDateTime>,
+    /// When the document was last saved; what a reader sees as "updated".
+    pub updated_at: OffsetDateTime,
 }
 
 /// The public URL path a document is served at, or `None` when it isn't

@@ -153,56 +153,36 @@ async function renderMathBlocks(root: ParentNode) {
 }
 
 /**
- * Turn comrak's footnotes into Tufte-style sidenotes: each `[^n]` reference becomes a
- * numbered marker plus a note that sits in the reading column's right margin (wide
- * screens) or expands inline when the marker is clicked (narrow). The bottom
- * `<section class="footnotes">` is removed once its content has been hoisted.
+ * Give each footnote reference a copy of its note, right after it, so the reader's
+ * Notes setting can place notes in the margin or show them on hover; comrak's list at
+ * the end stays, for the End setting and wherever the margin is too narrow. Which of
+ * the two shows is CSS (`html[data-notes]`, `.has-notes`), so changing the setting
+ * needs no second pass over the page.
  */
-function transformFootnotesToSidenotes(root: HTMLElement) {
+function attachNoteBodies(root: HTMLElement) {
   const section = root.querySelector<HTMLElement>("section.footnotes");
-  if (!section) return;
+  if (!section || root.classList.contains("has-notes")) return;
 
-  // Note bodies keyed by their `fn-*` id, minus the back-reference arrow.
   const notes = new Map<string, string>();
   section.querySelectorAll<HTMLLIElement>("li[id]").forEach((li) => {
     const clone = li.cloneNode(true) as HTMLElement;
     clone.querySelectorAll("a.footnote-backref").forEach((a) => a.remove());
-    // A sidenote is inline content, so unwrap the single wrapping <p>.
+    // A note beside the text is inline content, so the single wrapping <p> goes.
     const paragraph = clone.querySelector("p");
     notes.set(li.id, (paragraph ?? clone).innerHTML.trim());
   });
 
-  let converted = 0;
   root.querySelectorAll<HTMLElement>("sup.footnote-ref").forEach((sup) => {
-    const href = sup.querySelector("a")?.getAttribute("href") ?? "";
-    const body = notes.get(href.replace(/^#/, ""));
-    if (!body) return;
-    converted += 1;
-    const number = converted;
-    const id = `sn-${number}`;
-
-    const marker = document.createElement("label");
-    marker.className = "sn-ref";
-    marker.setAttribute("for", id);
-    marker.textContent = String(number);
-
-    const toggle = document.createElement("input");
-    toggle.type = "checkbox";
-    toggle.id = id;
-    toggle.className = "sn-toggle";
-
+    const link = sup.querySelector("a");
+    const body = notes.get(link?.getAttribute("href")?.replace(/^#/, "") ?? "");
+    if (!body || !link) return;
     const note = document.createElement("span");
     note.className = "sidenote";
-    note.innerHTML = `<span class="sn-num">${number}</span>${body}`;
-
-    const fragment = document.createDocumentFragment();
-    fragment.append(marker, toggle, note);
-    sup.replaceWith(fragment);
+    note.setAttribute("role", "note");
+    note.innerHTML = `<b>${link.textContent ?? ""}</b>${body}`;
+    sup.after(note);
   });
-
-  if (converted === 0) return;
-  section.remove();
-  root.classList.add("has-sidenotes");
+  root.classList.add("has-notes");
 }
 
 function attachHeadingAnchors(proseRoot: HTMLElement) {
@@ -237,7 +217,7 @@ function attachHeadingAnchors(proseRoot: HTMLElement) {
 }
 
 function attachImageLightbox(proseRoot: HTMLElement) {
-  proseRoot.querySelectorAll<HTMLImageElement>(".prose img, .panel-prose img").forEach((img) => {
+  proseRoot.querySelectorAll<HTMLImageElement>(".px img, .prose img, .panel-prose img").forEach((img) => {
     if (img.closest(".code, .mermaid-wrap")) return;
     img.style.cursor = "zoom-in";
     img.addEventListener("click", () => {
@@ -252,22 +232,80 @@ function attachImageLightbox(proseRoot: HTMLElement) {
   });
 }
 
-/** Pages a `:::diagram-sequence` to `nextIndex` (clamped), updating the active
- *  step, the counter text, and the prev/next buttons' disabled state. */
-function setActiveDiagramStep(wrap: HTMLElement, nextIndex: number) {
-  const steps = Array.from(wrap.querySelectorAll<HTMLElement>(".diagram-seq-step"));
-  if (steps.length === 0) return;
-  const clamped = Math.max(0, Math.min(nextIndex, steps.length - 1));
-  steps.forEach((s, i) => s.classList.toggle("active", i === clamped));
-  const counter = wrap.querySelector<HTMLElement>(".diagram-seq-counter");
-  if (counter) counter.textContent = `${clamped + 1} / ${steps.length}`;
-  const prev = wrap.querySelector<HTMLButtonElement>(".diagram-seq-prev");
-  if (prev) prev.disabled = clamped === 0;
-  const next = wrap.querySelector<HTMLButtonElement>(".diagram-seq-next");
-  if (next) next.disabled = clamped === steps.length - 1;
+/** How long the player holds each step while playing. */
+const PLAYER_STEP_MS = 1600;
+
+/** The step a `:::diagram-sequence` player is showing. */
+function playerStep(player: HTMLElement): number {
+  return Number(player.querySelector(".pl-step.on")?.getAttribute("data-index") ?? 0);
 }
 
-function highlightCodeLineFromHash() {
+/** Shows step `nextIndex` (clamped) of a player: the stage, the caption line, the
+ *  counter, the ticks and the Back/Next buttons all follow. */
+function showPlayerStep(player: HTMLElement, nextIndex: number) {
+  const steps = Array.from(player.querySelectorAll<HTMLElement>(".pl-step"));
+  if (steps.length === 0) return;
+  const at = Math.max(0, Math.min(nextIndex, steps.length - 1));
+  steps.forEach((step, i) => step.classList.toggle("on", i === at));
+  player.querySelectorAll<HTMLElement>(".pl-tick").forEach((tick, i) => {
+    tick.classList.toggle("past", i < at);
+    tick.classList.toggle("now", i === at);
+  });
+  const say = player.querySelector<HTMLElement>(".pl-say");
+  if (say) {
+    say.querySelector("b")!.textContent = `STEP ${at + 1}`;
+    say.querySelector("span")!.textContent = steps[at].dataset.say ?? "";
+    // Replays the caption's rise each step.
+    say.style.animation = "none";
+    void say.offsetWidth;
+    say.style.animation = "";
+  }
+  const counter = player.querySelector<HTMLElement>(".pl-ctl .n");
+  if (counter) counter.textContent = `step ${at + 1} of ${steps.length}`;
+  player.querySelector<HTMLButtonElement>(".pl-back")!.disabled = at === 0;
+  player.querySelector<HTMLButtonElement>(".pl-next")!.disabled = at === steps.length - 1;
+}
+
+/** Play and pause, per player; a running timer is kept so pausing or leaving stops it. */
+function playerControls() {
+  const timers = new Map<HTMLElement, number>();
+
+  function setPlayLabel(player: HTMLElement, playing: boolean) {
+    const play = player.querySelector<HTMLButtonElement>(".pl-play");
+    if (!play) return;
+    play.textContent = playing ? "Pause" : "Play";
+    play.classList.toggle("on", playing);
+  }
+
+  function stop(player: HTMLElement) {
+    const timer = timers.get(player);
+    if (timer !== undefined) window.clearInterval(timer);
+    timers.delete(player);
+    setPlayLabel(player, false);
+  }
+
+  function play(player: HTMLElement) {
+    const last = Number(player.dataset.count ?? 1) - 1;
+    if (playerStep(player) >= last) showPlayerStep(player, 0);
+    setPlayLabel(player, true);
+    timers.set(
+      player,
+      window.setInterval(() => {
+        const at = playerStep(player);
+        if (at >= last) stop(player);
+        else showPlayerStep(player, at + 1);
+      }, PLAYER_STEP_MS),
+    );
+  }
+
+  return {
+    toggle: (player: HTMLElement) => (timers.has(player) ? stop(player) : play(player)),
+    stop,
+    stopAll: () => [...timers.keys()].forEach(stop),
+  };
+}
+
+export function highlightCodeLineFromHash() {
   const raw = window.location.hash.replace(/^#/, "");
   const match = raw.match(/^L(\d+)$/i);
   if (!match) return;
@@ -281,8 +319,8 @@ function highlightCodeLineFromHash() {
 
 /**
  * Activate every JS-driven enhancement over a container of backend-rendered HTML:
- * mermaid diagrams, KaTeX math, footnote→sidenote hoisting, code copy buttons,
- * accordion/tab directives, heading anchors and the image lightbox.
+ * mermaid diagrams, KaTeX math, notes beside their references, code copy buttons,
+ * accordion/tab directives, diagram players, heading anchors and the image lightbox.
  *
  * Scoped to `root` (never the whole document) and returns a cleanup, so it can be
  * re-run safely each time the HTML is replaced — which is what the admin editor's
@@ -297,7 +335,7 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
     try {
       await navigator.clipboard.writeText(code);
       const originalText = btn.innerText;
-      btn.innerText = "copied!";
+      btn.innerText = "✓ Copied";
       btn.classList.add("is-copied");
       setTimeout(() => {
         btn.innerText = originalText;
@@ -309,7 +347,9 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
   };
   copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
 
-  // Delegated interactivity for directive blocks (accordion phases, concept tabs).
+  const players = playerControls();
+
+  // Delegated interactivity for directive blocks (accordion phases, concept tabs, players).
   // One listener on the root survives async render, and stays isolated from any
   // other activated container on the page.
   const handleDirectiveClick = (e: Event) => {
@@ -334,32 +374,40 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
       panels[index]?.classList.add("active");
       return;
     }
-    const navButton = target.closest<HTMLElement>(".diagram-seq-prev, .diagram-seq-next");
-    if (navButton) {
-      const wrap = navButton.closest<HTMLElement>(".diagram-seq-wrap");
-      if (!wrap) return;
-      const current = wrap.querySelector(".diagram-seq-step.active");
-      const currentIndex = current ? Number(current.getAttribute("data-index")) : 0;
-      const delta = navButton.classList.contains("diagram-seq-next") ? 1 : -1;
-      setActiveDiagramStep(wrap, currentIndex + delta);
+    const control = target.closest<HTMLElement>(".pl-back, .pl-next, .pl-play, .pl-restart, .pl-tick");
+    const player = control?.closest<HTMLElement>(".pl");
+    if (control && player) {
+      if (control.classList.contains("pl-play")) {
+        players.toggle(player);
+        return;
+      }
+      players.stop(player);
+      const at = playerStep(player);
+      if (control.classList.contains("pl-back")) showPlayerStep(player, at - 1);
+      else if (control.classList.contains("pl-next")) showPlayerStep(player, at + 1);
+      else if (control.classList.contains("pl-restart")) showPlayerStep(player, 0);
+      else showPlayerStep(player, Number(control.dataset.index));
     }
   };
   root.addEventListener("click", handleDirectiveClick);
 
-  // Arrow-key paging for a focused diagram sequence — scoped to the wrapper
-  // itself (tabindex="0" on the server-rendered markup) so this never fires
-  // from an arrow key pressed anywhere else on the page.
+  // Keys for a focused player — scoped to the figure itself (tabindex="0" on the
+  // server-rendered markup) so they never fire from a key pressed anywhere else.
   const handleDirectiveKeydown = (e: KeyboardEvent) => {
+    const player = (e.target as HTMLElement | null)?.closest<HTMLElement>(".pl");
+    if (!player || e.target !== player) return;
+    if (e.key === " ") {
+      e.preventDefault();
+      players.toggle(player);
+      return;
+    }
     if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
-    const wrap = (e.target as HTMLElement | null)?.closest<HTMLElement>(".diagram-seq-wrap");
-    if (!wrap) return;
-    const current = wrap.querySelector(".diagram-seq-step.active");
-    const currentIndex = current ? Number(current.getAttribute("data-index")) : 0;
-    setActiveDiagramStep(wrap, currentIndex + (e.key === "ArrowRight" ? 1 : -1));
+    players.stop(player);
+    showPlayerStep(player, playerStep(player) + (e.key === "ArrowRight" ? 1 : -1));
   };
   root.addEventListener("keydown", handleDirectiveKeydown);
 
-  transformFootnotesToSidenotes(root);
+  attachNoteBodies(root);
   attachHeadingAnchors(root);
   attachImageLightbox(root);
   void renderMermaidBlocks(root);
@@ -369,6 +417,7 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);
+    players.stopAll();
   };
 }
 

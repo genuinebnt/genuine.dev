@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { usePageLayout } from "../lib/usePageLayout";
 import { widthForPath } from "../lib/pageLayout";
+import { HeaderPlaceProvider } from "./header/HeaderPlace";
 
 const SIGN_IN_PATH = "/admin/login";
 
@@ -19,10 +20,10 @@ export default function AppChrome({
   const path = usePathname();
   if (path === SIGN_IN_PATH) return <main id="main">{children}</main>;
   return (
-    <>
+    <HeaderPlaceProvider>
       {header}
       <PageChrome footer={footer}>{children}</PageChrome>
-    </>
+    </HeaderPlaceProvider>
   );
 }
 
@@ -61,18 +62,10 @@ function PageChrome({
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
     path === "/writing" ||
-    path.startsWith("/writing/") ||
-    path === "/series" ||
-    // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
-    // which is the same two-column shape as a blog post — they were the one
-    // set of rail pages still being served the footer shell.
-    // The `/wiki` index belongs here too: it uses the same `.projects-shell` as
-    // /projects and /series, so in the padded shell it took the page gutter *and*
-    // the list gutter and sat visibly further in than its siblings.
-    path.startsWith("/wiki") ||
-    // Discover is a three-pane page: its columns only align to each other if
-    // the shell gives them one fixed height to divide up.
-    path === "/discover";
+    path === "/series";
+
+  // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
+  const isWidthCappedFramePage = path === "/discover";
 
   // Redesigned reading pages draw their own `ly-page` frame (`_reading-kit.scss`), so
   // the shell adds nothing around them. Only Home and posts end with the footer.
@@ -93,22 +86,43 @@ function PageChrome({
     return <main id="main" className="graph-main">{children}</main>;
   }
 
+  // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
+  // Only the Main and Post boards end with the footer.
+  const isFramePage = path.startsWith("/writing/") || path.startsWith("/wiki");
+  if (isFramePage) {
+    const hasFooter = path === "/" || path.startsWith("/writing/");
+    return (
+      <>
+        <main id="main" className="ly-main">
+          {children}
+        </main>
+        {hasFooter && footer}
+      </>
+    );
+  }
+
   if (isEditor) {
     return <main id="main" className="editor-fullbleed">{children}</main>;
   }
 
   if (isPanelPage || isAdminSettings) {
     return (
-      // `disc-shell` marks the one panel route whose columns stack on small
-      // screens — see `_explore.scss`, where it drops the fixed viewport
-      // height so the stacked content can scroll instead of being clipped.
-      <main
-        className={`panel-fullbleed page-w-${width}${path === "/discover" ? " disc-shell" : ""}`}
-      >
+      <main className={`panel-fullbleed page-w-${width}`}>
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}
         <div key={path} className="panel-stage route-fade">{children}</div>
       </main>
+    );
+  }
+
+  if (isWidthCappedFramePage) {
+    return (
+      <>
+        <main id="main" className={`frame-main page-w-${width}`}>
+          <div key={path} className="route-fade">{children}</div>
+        </main>
+        {footer}
+      </>
     );
   }
 

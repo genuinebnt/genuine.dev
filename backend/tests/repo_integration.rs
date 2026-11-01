@@ -11,15 +11,18 @@
 use std::sync::OnceLock;
 
 use genuine_dev::app::ports::{
-    CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository, WikiLinkRef,
+    CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository,
 };
-use genuine_dev::domain::{Document, EdgeKind, Kind, Slug, Status};
+use genuine_dev::domain::{Document, EdgeKind, Kind, SeriesPlacement, Slug, Status};
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
 use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::graph::load_graph;
 use genuine_dev::infra::repo::{
     PgCommentRepository, PgContentRepository, PgReactionRepository, get_backlinks,
+    get_series_neighbors, set_series_parts,
 };
+use genuine_dev::infra::series::{PartVisibility, PgSeriesRepository};
+use render::WikiLinkRef;
 use sqlx::{Connection, PgConnection, PgPool};
 use testcontainers::core::wait::LogWaitStrategy;
 use testcontainers::core::{IntoContainerPort, WaitFor};
@@ -141,15 +144,16 @@ fn doc(slug: &str, kind: Kind, status: Status, title: &str, summary: &str) -> Do
         summary: Some(summary.to_owned()),
         body_markdown: String::new(),
         body_html: String::new(),
-        search_text: String::new(),
         reading_min: 1,
         status,
         cover_image: None,
+        series: None,
         metadata: serde_json::json!({}),
         published_at: match status {
             Status::Published => Some(time::OffsetDateTime::now_utc()),
             Status::Draft => None,
         },
+        updated_at: time::OffsetDateTime::now_utc(),
     }
 }
 
@@ -844,7 +848,7 @@ async fn full_text_matches_a_word_prefix_in_the_body_and_quotes_it() {
         "Job runners",
         "Workers.",
     );
-    post.search_text = "Postgres can serve as a queue with SKIP LOCKED.".to_owned();
+    post.body_html = "<p>Postgres can serve as a queue with SKIP LOCKED.</p>".to_owned();
     repo.create(&post).await.unwrap();
     let mut draft = doc(
         "draft-queues",
@@ -853,7 +857,7 @@ async fn full_text_matches_a_word_prefix_in_the_body_and_quotes_it() {
         "Queue draft",
         "Unfinished.",
     );
-    draft.search_text = "A queue that isn't published.".to_owned();
+    draft.body_html = "<p>A queue that isn't published.</p>".to_owned();
     repo.create(&draft).await.unwrap();
 
     let query = genuine_dev::domain::search::prefix_tsquery("que").unwrap();
@@ -872,7 +876,7 @@ async fn full_text_ranks_a_title_match_first_and_says_so() {
     let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool.clone());
     let mut in_body = doc("body", Kind::Post, Status::Published, "Notes", "Misc.");
-    in_body.search_text = "Something about raft elections.".to_owned();
+    in_body.body_html = "<p>Something about raft elections.</p>".to_owned();
     repo.create(&in_body).await.unwrap();
     repo.create(&doc(
         "title",
@@ -911,7 +915,7 @@ async fn code_search_finds_the_matching_line_in_published_code_only() {
     let draft = doc("wip", Kind::Post, Status::Draft, "WIP", "Not yet.");
     repo.create(&published).await.unwrap();
     repo.create(&draft).await.unwrap();
-    let block = |code: &str| genuine_dev::app::ports::CodeBlock {
+    let block = |code: &str| render::CodeBlock {
         language: "rust".to_owned(),
         filename: Some("src/queue.rs".to_owned()),
         code: code.to_owned(),
@@ -1003,4 +1007,164 @@ async fn unsubscribing_deletes_the_address() {
         .await
         .expect("count");
     assert_eq!(remaining, 0);
+}
+
+fn part_of(slug: &str, series: &str, part: i32) -> Document {
+    Document {
+        series: Some(SeriesPlacement {
+            slug: Slug::from_title(series).unwrap().as_str().to_owned(),
+            name: series.to_owned(),
+            part,
+        }),
+        ..doc(slug, Kind::Post, Status::Published, slug, "Body.")
+    }
+}
+
+async fn parts_of(pool: &PgPool, series: &str) -> Vec<(i32, String)> {
+    sqlx::query_as(
+        "select d.series_part, d.slug from documents d join series s on s.id = d.series_id \
+         where s.slug = $1 order by d.series_part",
+    )
+    .bind(series)
+    .fetch_all(pool)
+    .await
+    .expect("parts")
+}
+
+#[tokio::test]
+async fn saving_a_part_creates_its_series_and_inserts_at_its_position() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+
+    repo.upsert(&part_of("a", "Lock free", 1)).await.unwrap();
+    repo.upsert(&part_of("b", "Lock free", 2)).await.unwrap();
+    repo.upsert(&part_of("c", "Lock free", 1)).await.unwrap();
+
+    assert_eq!(
+        parts_of(&pool, "lock-free").await,
+        [
+            (1, "c".to_owned()),
+            (2, "a".to_owned()),
+            (3, "b".to_owned())
+        ]
+    );
+    let saved = repo.get_by_slug(&slug("a")).await.unwrap().unwrap();
+    assert_eq!(
+        saved.series,
+        Some(SeriesPlacement {
+            slug: "lock-free".to_owned(),
+            name: "Lock free".to_owned(),
+            part: 2
+        })
+    );
+}
+
+#[tokio::test]
+async fn a_part_past_the_end_lands_last_and_leaving_closes_the_gap() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+
+    repo.upsert(&part_of("a", "db", 1)).await.unwrap();
+    repo.upsert(&part_of("b", "db", 9)).await.unwrap();
+    repo.upsert(&part_of("c", "db", 3)).await.unwrap();
+    assert_eq!(
+        parts_of(&pool, "db").await,
+        [
+            (1, "a".to_owned()),
+            (2, "b".to_owned()),
+            (3, "c".to_owned())
+        ]
+    );
+
+    repo.upsert(&doc("a", Kind::Post, Status::Published, "a", "Body."))
+        .await
+        .unwrap();
+    assert_eq!(
+        parts_of(&pool, "db").await,
+        [(1, "b".to_owned()), (2, "c".to_owned())]
+    );
+}
+
+#[tokio::test]
+async fn setting_parts_moves_posts_between_series_and_renumbers_both() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    for (slug, series, part) in [
+        ("a", "one", 1),
+        ("b", "one", 2),
+        ("c", "one", 3),
+        ("x", "two", 1),
+    ] {
+        repo.upsert(&part_of(slug, series, part)).await.unwrap();
+    }
+
+    set_series_parts(&pool, &slug("two"), &["b".to_owned(), "x".to_owned()])
+        .await
+        .unwrap();
+
+    assert_eq!(
+        parts_of(&pool, "one").await,
+        [(1, "a".to_owned()), (2, "c".to_owned())]
+    );
+    assert_eq!(
+        parts_of(&pool, "two").await,
+        [(1, "b".to_owned()), (2, "x".to_owned())]
+    );
+    let err = set_series_parts(&pool, &slug("two"), &["nope".to_owned()]).await;
+    assert!(
+        err.is_err(),
+        "an unknown post is rejected and nothing changes"
+    );
+    assert_eq!(parts_of(&pool, "two").await.len(), 2);
+}
+
+#[tokio::test]
+async fn series_reads_hide_draft_parts_and_neighbors_skip_them() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    repo.upsert(&part_of("a", "db", 1)).await.unwrap();
+    repo.upsert(&Document {
+        status: Status::Draft,
+        published_at: None,
+        ..part_of("b", "db", 2)
+    })
+    .await
+    .unwrap();
+    repo.upsert(&part_of("c", "db", 3)).await.unwrap();
+
+    let series = PgSeriesRepository::new(pool.clone());
+    let public = series
+        .get(&slug("db"), PartVisibility::PublishedOnly)
+        .await
+        .unwrap()
+        .unwrap();
+    let slugs: Vec<_> = public.parts.iter().map(|p| p.slug.as_str()).collect();
+    assert_eq!(slugs, ["a", "c"]);
+    let admin = series
+        .get(&slug("db"), PartVisibility::IncludingDrafts)
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(admin.parts.len(), 3);
+
+    let (prev, next) = get_series_neighbors(&pool, "c").await.unwrap();
+    assert_eq!(prev.map(|p| p.slug).as_deref(), Some("a"));
+    assert!(next.is_none());
+}
+
+#[tokio::test]
+async fn deleting_a_series_keeps_its_parts_as_standalone_posts() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    repo.upsert(&part_of("a", "db", 1)).await.unwrap();
+
+    assert!(
+        PgSeriesRepository::new(pool.clone())
+            .delete(&slug("db"))
+            .await
+            .unwrap()
+    );
+
+    let kept = repo.get_by_slug(&slug("a")).await.unwrap().unwrap();
+    assert_eq!(kept.series, None);
 }

@@ -25,7 +25,8 @@ import {
   type NavSummary,
   type NavigationSettings,
 } from "../../lib/navigation";
-import { READ_HISTORY_EVENT, markRead, readSlugs } from "../../lib/readHistory";
+import { useHeaderPlace } from "./HeaderPlace";
+import { recordProgress, useReadSlugs } from "../../lib/readHistory";
 import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
 import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
@@ -36,18 +37,19 @@ import { NavbarProviders } from "../navbar/NavbarProviders";
 import { ThemePicker } from "./ThemePicker";
 
 /** A document counts as read once the reader is this far through it. */
-const READ_THRESHOLD = 90;
 const LATENCY_POLL_MS = 30_000;
 
 function useScrollProgress(pathname: string): number {
-  const [progress, setProgress] = useState(0);
+  // Keyed by the page it was measured on, so a new page reads 0 until it is measured
+  // rather than inheriting (and recording) the last page's progress.
+  const [measured, setMeasured] = useState({ pathname, progress: 0 });
   useEffect(() => {
     let frame = 0;
     const measure = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        setProgress(pageProgress());
+        setMeasured({ pathname, progress: pageProgress() });
       });
     };
     measure();
@@ -60,7 +62,7 @@ function useScrollProgress(pathname: string): number {
       if (frame) cancelAnimationFrame(frame);
     };
   }, [pathname]);
-  return progress;
+  return measured.pathname === pathname ? measured.progress : 0;
 }
 
 function useLightMode(): boolean {
@@ -134,16 +136,12 @@ export default function Header({ initials }: { initials: string }) {
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [summary, setSummary] = useState<NavSummary | null>(null);
-  const [read, setRead] = useState<Set<string>>(() => new Set());
+  const read = useReadSlugs();
   const [adminCounts, setAdminCounts] = useState<{ drafts: number; scheduled: number } | null>(null);
 
   useEffect(() => {
     getNavigation().then((value) => setNavigation(parseNavigation(value)), () => undefined);
     getNavSummary().then(setSummary, () => undefined);
-    const syncRead = () => setRead(readSlugs());
-    syncRead();
-    window.addEventListener(READ_HISTORY_EVENT, syncRead);
-    return () => window.removeEventListener(READ_HISTORY_EVENT, syncRead);
   }, []);
 
   useEffect(() => {
@@ -162,15 +160,17 @@ export default function Header({ initials }: { initials: string }) {
     document.querySelector(".hd-areas a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [area]);
 
-  // Finishing an article marks it read, which fills its area's ring.
+  // How far the reader gets is remembered; finishing marks it read and fills its area's ring.
   const readable = readableSlug(pathname);
   useEffect(() => {
-    if (readable && progress >= READ_THRESHOLD) markRead(readable);
+    if (readable) recordProgress(readable, progress);
   }, [readable, progress]);
 
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const tabs = tabsFor(area, summary);
-  const current = activeTab(tabs, pathname);
+  const place = useHeaderPlace();
+  // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
+  const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
 
   const pills = admin
     ? (Object.keys(ADMIN_AREAS) as AdminArea[]).map((id) => ({
@@ -375,7 +375,7 @@ export default function Header({ initials }: { initials: string }) {
           <div className="hd-crumb">
             <span>{areaLabel(area, navigation)}</span>
             <i>/</i>
-            <b>{current?.label ?? "Overview"}</b>
+            <b>{place?.here ?? current?.label ?? "Overview"}</b>
           </div>
           <div className="hd-tabs" style={{ "--c": areaColor(area) } as CSSProperties}>
             {tabs.map((tab) => {

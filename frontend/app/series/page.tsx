@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
-import { getPosts } from "../../lib/api";
-import { groupSeries } from "../../lib/series";
+import { fetchSeriesList } from "../../lib/series";
 import SeriesList from "../../components/SeriesList";
 
 export const dynamic = "force-dynamic";
@@ -11,8 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function SeriesIndex() {
-  const posts = await getPosts();
-  const series = groupSeries(posts);
+  const series = (await fetchSeriesList()).filter((s) => s.parts.length > 0);
 
   return <SeriesList series={series} />;
 }

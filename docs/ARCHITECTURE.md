@@ -136,6 +136,7 @@ Rendering happens **on save**, not on read — the public path just serves store
 erDiagram
     documents ||--o{ document_tags : "tagged"
     documents ||--o{ document_code_blocks : "holds"
+    series |o--o{ documents : "orders parts (ADR-050)"
     tags ||--o{ document_tags : "labels"
     documents ||--o{ comments : "receives"
     documents ||--o{ document_revisions : "versioned"
@@ -154,12 +155,29 @@ erDiagram
         int reading_min
         text status "draft | published"
         text cover_image
-        jsonb metadata "per-kind extras"
+        jsonb metadata "per-kind extras; topic key in metadata.topic"
+        uuid series_id FK "null unless a series part"
+        int series_part "1-based, unique and gapless per series"
         timestamptz published_at
         timestamptz created_at
         timestamptz updated_at
         text search_text "the page's prose as a reader sees it, rendered on save"
         tsvector search_tsv "weighted: title A, summary B, search_text C"
+    }
+    series {
+        uuid id PK
+        text slug UK "from the name"
+        text name
+        text description
+        text status "in_progress | complete"
+        text_arr planned_parts "announced, not written"
+    }
+    topics {
+        text key PK "matches documents.metadata.topic"
+        text label
+        text color "#rrggbb"
+        text description
+        text cover "rust | dist | sec | db | sys"
     }
     document_code_blocks {
         uuid document_id FK
@@ -330,9 +348,14 @@ root; a root's own `book` equals its own slug), `order` is 1-based among
 siblings sharing the same `parent`. No separate table and no recursive
 query: nesting depth is just how long the `parent` chain runs, and both the
 reorder write (`repo::set_book_order`, one atomic `jsonb_to_recordset`
-update) and the whole-book read (`repo::list_book_flat`, one flat query)
-stay non-recursive — the tree itself is built and walked in Rust
-(`domain::wiki`) over the small in-memory row set a book returns. This
+update) and the read (`GET /api/wiki`, every published wiki page in one flat
+query) stay non-recursive — `domain::wiki::shelve` groups the pages into books
+and puts each book in depth-first reading order in Rust, so the frontend gets
+books ready to draw and keeps no copy of the tree logic. A page's public
+history (`GET /api/wiki/{slug}/history`) is read from `document_revisions`:
+only versions saved while published count, and since revisions carry no
+author note, `domain::history` labels each one against the one before it
+(created, retitled, ± words, edited). This
 mirrors `metadata.series = {name, part}`'s proven jsonb-first pattern one
 level deeper (migration `0011` only adds a supporting expression index, not
 a new table).
@@ -345,6 +368,10 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 050 | 2026-11-01 | **Series and topics are records, not metadata or a settings blob** (migration 0018) | ✅ | The redesign's Series and Topic pages need things a post's `metadata.series {name, part}` and the `site_settings.topic_colors` overrides couldn't hold: a series description, status and planned parts, and a series with no published parts yet; a topic label, description and cover motif. `series` is a table; `documents.series_id`/`series_part` place a part, with `unique (series_id, series_part) deferrable` and renumbering on every write so parts stay gapless (saving at part *n* inserts there). `PUT /admin/series/{slug}/parts` sets a whole series' membership in one write, which replaced the old name-keyed reorder and the two-call cross-series move. `topics` replaces the hardcoded seven colours that lived in three hand-synced copies (`TOPIC_COLORS`, `$topics`, `.t-*`): the layout now emits `--t-<key>` variables and `[data-topic]` scopes from the record, so server and client components colour topics identically on first paint. Supersedes the `series`-in-metadata half of ADR-014. |
+| 049 | 2026-11-01 | **CI refuses unannotated destructive migrations** | ✅ | The pipeline is anneal's (ADR-041); this adds anneal's migration guard. Postgres is the only source of truth and the backend migrates on start, so a destructive migration reaches production with no further prompt. `scripts/check-migrations.py` diffs `backend/migrations` against the PR base or the previous master commit: edits, renames and deletions of applied migrations fail (sqlx checksums them), and a new migration with DROP TABLE/COLUMN, TRUNCATE, DELETE FROM, ALTER COLUMN TYPE or an UPDATE without WHERE fails unless it carries `-- allow-data-loss: <why>`. A comment, not a separate allowlist, keeps the reason next to the SQL it excuses. A regex over the SQL can be fooled, which is fine: it is an early warning, and every deploy still takes a backup first. |
+| 048 | 2026-11-01 | **Discover by meaning: questions, passages, a PCA map and "surprise me", all from the stored chunks** | ✅ | The Discover board asks four things of the same vectors, and none of them needed a schema change, because `document_embeddings` already stores every chunk's text and position. **Passages:** a result is collapsed from its nearest chunk (ADR-033), so that chunk is returned as the passage, numbered by position, and the card links into the page with a URL text fragment rather than a stored anchor. **Questions:** a typed question is embedded with the same provider and searched exactly like a page centroid (same HNSW-vs-exact recall check); `ts_headline` marks the question's words inside each passage, labelled as wording overlap, not as the reason it matched. With no provider the question falls back to full text over the weighted index ⌘K uses (any word, `ts_rank_cd`), and the panel says so. **Map:** `domain::project_to_plane` is a PCA over page centroids (Gram matrix + power iteration, pure and tested), linear on purpose so distance on the map means distance in embedding space; t-SNE/UMAP would read better and invent clusters a sixty-page corpus doesn't have. Computed per request (pages × pages is tiny), so no projection is stored to go stale. **Surprise:** "far but related" is a page in another topic just past the nearest five, joined to the source by the existing weighted shortest path (`infra::connect`); "different topic, same idea" is the nearest page sharing neither topic nor tags, shown with the closest pair of chunks across the two pages. |
+| 047 | 2026-11-01 | **403, 410 and 429 are real responses with real producers** | ✅ | **403:** `GET /api/{posts,projects,pages,wiki}/{slug}` answers 403 when the slug is a draft (404 only when nothing lives there), so a reader holding a draft's link is told to ask for a preview link. `getDoc` calls Next's `forbidden()` (`experimental.authInterrupts`), which renders `app/forbidden.tsx` with a real 403. **410:** a document with `metadata.retired = { on: "YYYY-MM-DD", note?, see?: { label, href } }` (`domain::Retirement`; an invalid date is ignored so a half-written block can't take a page offline, and `see` must be a path on this site) answers 410 `{title, retired_on, note, see}`. A page component can't set a status in Next, so `proxy.ts` asks `GET /api/retired` (kept for a minute) and rewrites those addresses to `/gone` with status 410; `/gone` reads which address from a request header and looks it up again, so it cannot be made to say anything the API didn't. **429:** `RateLimiter::check` replaces `allow` and returns the wait, so every limited endpoint (comments, reactions, subscribe, AI, search) answers 429 with `Retry-After` and `retry_after_secs`, not just login. Subscribing while limited goes to `/slow-down?retry=N`, which counts down. `ApiError::into_response` is one match: the old early-return plus a second match with unreachable arms is gone. |
 | 046 | 2026-11-01 | **Newsletter links are frontend pages; the API is JSON-only; unsubscribing deletes** | ✅ | The Errors/States boards give "check your inbox", "you're subscribed", "you're off the list" and "link expired" their own screens, so `/newsletter/check`, `/newsletter/confirm/[token]` and `/newsletter/unsubscribe/[token]` are Next routes and Caddy no longer sends `/newsletter/*` to the backend. `POST /api/newsletter/confirm/{token}` answers `confirmed`, `expired {email}` or `unknown`; `POST .../unsubscribe/{token}` answers 204 or 404; `subscribe` answers `check_email` or `already_subscribed`. A link lives 24 hours (migration 0020, `token_expires_at`); subscribing again while pending issues a fresh token, which is the resend path, so no separate resend endpoint exists. Unsubscribing deletes the row, as the board promises ("your address is deleted"), so `status` is now `pending | confirmed`. The pages call the API when they open, not during server render, so a mail scanner that only fetches HTML confirms and removes nobody. `GET /api/suggest?path=` powers the 404's "did you mean": `pg_trgm` similarity of the last path segment against titles and slugs (floor 0.25, three results). |
 | 045 | 2026-11-01 | **Search: four tiers fused in the browser; the render also produces what search indexes** | ✅ | The Search board needs titles and tags to match as you type, whole-page full text, code, and meaning. Titles and tags run client-side over a trigram inverted index (`lib/search/typeahead.ts`), served whole from `GET /api/search/index` with an ETag: it is a few hundred entries, so a round trip per keystroke would be slower than the work. Full text, code and meaning are server tiers behind one `GET /api/search`, debounced, and the palette merges all four with reciprocal rank fusion, keeping the strongest reason per document. What search indexes is produced by the same render that produces `body_html` (`Rendered.search_text`, `Rendered.code_blocks`), because directives are prose that only exists once rendered, and a second parser of the markdown would be a second thing to keep right. `search_text` is stored next to `body_html` and is not derived in SQL. Code blocks go to `document_code_blocks` (rewritten per save like `document_links`), behind `DocumentIndexRepository`, which supersedes `DocumentLinkRepository`. Because stored output now depends on the renderer, `RENDERER_VERSION` (in `infra/render.rs`) is recorded in `site_settings` and startup re-renders the corpus once when it changes (`infra/rerender.rs`, in the background, without touching `updated_at`). Typed text becomes `to_tsquery` prefix terms built from letters and digits only (`domain::search::prefix_tsquery`, property-tested), so typed text cannot inject query syntax. Meaning needs an embedding provider, costs money per query, and so is rate-limited and optional (`meaning: null`). Replaces the original `plainto_tsquery` over title and summary (migration 0001) and the markdown-stripping excerpt cleaner. |
 | 044 | 2026-11-01 | **Passphrase-only sign-in with a server-side lock policy; a public `/api/status`** | ✅ | The Login board asks for one passphrase. The site has exactly one account (seeded from `ADMIN_USERNAME`/`ADMIN_PASSWORD`), so a username added nothing but a second thing to type. `POST /api/auth/login` now takes `{passphrase}` and verifies it against the owner's hash; with no owner, it verifies a dummy hash so the timing matches. The board shows attempts left and a 15-minute lock, so the policy has to be the server's: a client-side count resets on reload. It is a pure state machine in `domain::login_policy` (`LoginAttempts`, `LoginGate::{Open, Locked}`, time passed in), kept per client in memory by `infra::login_guard`. In memory is right for one instance: a restart forgets failures, which favours the owner and gives an attacker nothing, since they can't restart the server. Refusals carry what the form needs: 401 `{attempts_left}`, or 429 `{retry_after_secs}` with `Retry-After`. This supersedes ADR-029's per-minute `RateLimiter` on login only; the other public writes keep it. `GET /api/status` gives the sign-in page live, non-sensitive figures: db latency, readers today and a week ago, subscribers, and the build (`BUILD_SHA`, which CI bakes into the image). It deliberately leaves out drafts and the publishing queue, which the board shows: nothing unpublished is visible before sign-in. |
@@ -377,7 +404,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 | 017 | 2026-06-29 | **Document revision history** — snapshot on every save (`document_revisions`), deduped + newest-50 retained; **restore is client-side** (load snapshot into editor → user saves) | ✅ | Durable, diffable version history beyond local autosave. Snapshot-on-save keeps the write path simple; non-destructive restore means a restore is just another edit (auto-snapshotted). Linked by stable `documents.id`. |
 | 016 | 2026-06-28 | **TipTap WYSIWYG editor serializing to Markdown** + **`StorageBackend` port** (local-disk image uploads via `POST /api/admin/upload`, served at `/uploads/*`) | ✅ | Keeps `body_markdown` + the `:::`/syntect render pipeline as source of truth; `:::` directives are custom editor nodes storing raw source losslessly (structured forms layered on top). Storage is a port so object storage can swap in later (rule of three deferred — one impl now). |
 | 015 | 2026-06-28 | **Self-hosted, DB-backed comments** (`comments` table + `/api/posts/{slug}/comments`), not Giscus | ✅ | Keeps the CMS fully self-contained — no GitHub dependency. Flat + unauthenticated for now; moderation/threading are additive. |
-| 014 | 2026-06-28 | **`:::` block directives + attributed code fences rendered server-side** (syntect line numbers/highlight); `featured`/`series` live in `documents.metadata` | ✅ | Reuses NotiQ's component library across posts/projects (ADR-007) with zero schema churn; directive HTML is themed via CSS variables. Interactivity is attached client-side by `DocInteractive`. |
+| 014 | 2026-06-28 | **`:::` block directives + attributed code fences rendered server-side** (syntect line numbers/highlight); `featured`/`series` live in `documents.metadata` | ✅ (`series` ⛔ moved to its own table, ADR-050) | Reuses NotiQ's component library across posts/projects (ADR-007) with zero schema churn; directive HTML is themed via CSS variables. Interactivity is attached client-side by `DocInteractive`. |
 | 013 | 2026-06-28 | **Split architecture: Rust axum JSON API (`backend/`) + React/Next.js/TS SPA (`frontend/`)**, JWT auth. ⛔ supersedes ADR-009 + ADR-012 | ✅ | Leptos is pre-1.0 (breaking churn); React+TS gives stability + huge ecosystem (incl. TipTap for WYSIWYG) + clean front/back separation. Rust domain/infra/repo/render/auth/mailer/subscribers/migrations all reused behind the API. |
 | 012 | 2026-06-28 | UI stays Leptos + SCSS; no React/Tailwind/UI-kit | ⛔ superseded by 013 | Reversed — owner chose React+TS (Leptos pre-1.0 stability concern). |
 | 011 | 2026-06-28 | sqlx **runtime-checked** queries (`query`/`query_as`), not compile-time `query!` macros | ✅ | Compile-time macros couple every build to a live DB and slow iteration. Correctness via integration tests instead. |

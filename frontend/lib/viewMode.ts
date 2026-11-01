@@ -5,7 +5,7 @@
 
 export const VIEW_MODE_KEY = "viewModePrefs";
 
-export type ViewModeSection = "blog" | "series" | "series-detail" | "projects" | "admin" | "wiki";
+export type ViewModeSection = "blog" | "series" | "series-detail" | "projects" | "admin";
 export type ViewMode = "list" | "grid";
 
 type ViewModePrefs = Partial<Record<ViewModeSection, ViewMode>>;

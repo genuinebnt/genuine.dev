@@ -129,13 +129,16 @@ pub async fn search_similar(
     query: &str,
     limit: i64,
 ) -> Result<Vec<RetrievedChunk>, AppError> {
-    let query_vector = embed_texts(settings, vec![query.to_owned()])
+    let query_vector = embed_query(settings, query).await?;
+    embeddings_repo::nearest_chunks(pool, query_vector, &settings.model, limit).await
+}
+
+/// One query's vector, in the configured model's space.
+pub async fn embed_query(settings: &EmbeddingSettings, query: &str) -> Result<Vec<f32>, AppError> {
+    embed_texts(settings, vec![query.to_owned()])
         .await?
         .pop()
-        .ok_or_else(|| {
-            AppError::Ai("embedding provider returned no vector for the query".into())
-        })?;
-    embeddings_repo::nearest_chunks(pool, query_vector, &settings.model, limit).await
+        .ok_or_else(|| AppError::Ai("embedding provider returned no vector for the query".into()))
 }
 
 #[cfg(test)]

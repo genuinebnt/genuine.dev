@@ -16,19 +16,11 @@ const FAMILY = [
   { label: "All projects", href: "https://genuinebasil.dev/#systems" },
 ];
 
-function seriesNote(metadata?: Record<string, unknown>): string | null {
-  const series = metadata?.series as { part?: unknown } | undefined;
-  const part = Number(series?.part);
-  return Number.isFinite(part) && part > 0 ? `part ${part}` : null;
-}
-
 /** Site footer (docs/redesign Footer board), rendered on the server; three small client islands. */
 export default async function Footer({
   profile,
-  topicColors,
 }: {
   profile: SiteProfile;
-  topicColors: Record<string, string>;
 }) {
   const summary = await loadFooterSummary();
   const { lead, last } = splitTagline(profile.tagline || profile.brand);
@@ -69,7 +61,7 @@ export default async function Footer({
         {latest && (
           <div className="ft2-latest">
             <div className="ft2-lab">Latest</div>
-            <Link className="rail-row" href={postPath(latest.slug)} style={{ "--c": topicColor(topic, topicColors) } as CSSProperties}>
+            <Link className="rail-row" href={postPath(latest.slug)} style={{ "--c": topicColor(topic) } as CSSProperties}>
               <span className="rail-top">
                 <span className="rail-t">{latest.title}</span>
                 <span className="rail-m">{latest.reading_min} min</span>
@@ -81,7 +73,7 @@ export default async function Footer({
               <span className="rail-tags">
                 {topic && <span className="rail-tp">{topic}</span>}
                 <span className="rail-k">
-                  {[latest.date ? new Date(latest.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : null, seriesNote(latest.metadata)]
+                  {[latest.date ? new Date(latest.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }) : null, latest.series ? `part ${latest.series.part}` : null]
                     .filter(Boolean)
                     .join(" · ")}
                 </span>

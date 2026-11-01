@@ -36,25 +36,6 @@ export async function saveCustomThemes(themes: CustomTheme[]): Promise<void> {
   await authed("/api/admin/custom-themes", { method: "PUT", body: JSON.stringify(themes) });
 }
 
-export interface TopicColor {
-  key: string;
-  color: string;
-}
-
-/** Owner topic-accent overrides/additions. Server-read so a post page renders themed. */
-export const fetchTopicColors = (): Promise<TopicColor[]> => publicGet("/api/topic-colors", []);
-
-/** Replace the whole topic-colour list. */
-export async function saveTopicColors(colors: TopicColor[]): Promise<void> {
-  await authed("/api/admin/topic-colors", { method: "PUT", body: JSON.stringify(colors) });
-}
-
-/** `fetchTopicColors()`'s array shape, converted to the `{key: color}` map every
- *  reader/page component needs to resolve a topic's accent. */
-export function topicColorMap(colors: TopicColor[]): Record<string, string> {
-  return Object.fromEntries(colors.map((t) => [t.key, t.color]));
-}
-
 /** The site's chosen fonts, read from the server. Same "before first paint" reasoning
  *  as `fetchSiteTheme` — a visitor's first render must already be in the owner's fonts. */
 export const fetchFontSettings = (): Promise<FontSettings> =>

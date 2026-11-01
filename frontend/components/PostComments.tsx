@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { CommentsProvider, formatRelativeTime, useComments } from "../hooks/useComments";
+import { CommentsProvider, useComments } from "../hooks/useComments";
 
 export function PostCommentsProvider({
   slug,
@@ -29,41 +29,63 @@ export function CommentMeta() {
   );
 }
 
+/** Avatar colours, picked by name so one commenter keeps one colour. */
+const AVATAR_COLORS = ["var(--fnc)", "var(--vio)", "var(--acc)", "var(--grn)", "var(--warn)"];
+
+function avatarColor(name: string): string {
+  let hash = 0;
+  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) >>> 0;
+  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
+}
+
+function initials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  const letters = words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "?").slice(0, 2);
+  return letters.toUpperCase();
+}
+
+const commentDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+
+/** The comments under a post (the Post board's comment list), with the form to add one. */
 export function Comments() {
   const { comments, loading, error, submit, submitting } = useComments();
   const [name, setName] = useState("");
   const [body, setBody] = useState("");
-  const [website, setWebsite] = useState(""); // honeypot — hidden; bots fill it
+  const [website, setWebsite] = useState(""); // honeypot: hidden, bots fill it
+
+  const heading = loading ? "Comments" : `${comments.length} comment${comments.length !== 1 ? "s" : ""}`;
 
   return (
-    <div className="art-comments">
-      <div className="art-cmth">
-        {loading ? "Comments" : `${comments.length} comment${comments.length !== 1 ? "s" : ""}`}
+    <section className="post-comments" aria-label="Comments">
+      <div className="k-sech">
+        <span className="t">{heading}</span>
+        <span className="rule" />
+      </div>
+      <div className="cm-list">
+        {loading ? (
+          <p className="cm-empty">Loading comments…</p>
+        ) : comments.length === 0 ? (
+          <p className="cm-empty">No comments yet.</p>
+        ) : (
+          comments.map((c) => (
+            <div key={c.id} className="cm">
+              <span className="avi" style={{ "--c": avatarColor(c.name) } as React.CSSProperties} aria-hidden>
+                {initials(c.name)}
+              </span>
+              <div>
+                <div className="cm-h">
+                  <b>{c.name}</b>
+                  <time dateTime={c.date}>{commentDate.format(new Date(c.date))}</time>
+                </div>
+                <p className="cm-b">{c.body}</p>
+              </div>
+            </div>
+          ))
+        )}
       </div>
 
-      {error && <div className="art-cmt-error">{error}</div>}
-
-      {loading ? (
-        <div className="art-cmt-loading">Loading comments…</div>
-      ) : (
-        comments.map((c) => (
-          <div key={c.id} className="art-cmt">
-            <div className="art-cmt-av" aria-hidden>
-              {c.name.charAt(0).toUpperCase()}
-            </div>
-            <div>
-              <div>
-                <span className="art-cmt-name">{c.name}</span>
-                <span className="art-cmt-time">{formatRelativeTime(c.date)}</span>
-              </div>
-              <div className="art-cmt-body">{c.body}</div>
-            </div>
-          </div>
-        ))
-      )}
-
       <form
-        className="art-cmt-form"
+        className="cm-form"
         onSubmit={async (e) => {
           e.preventDefault();
           if (!name.trim() || !body.trim()) return;
@@ -72,7 +94,7 @@ export function Comments() {
             setName("");
             setBody("");
           } catch {
-            /* hook sets error */
+            // useComments reports the failure in `error`.
           }
         }}
       >
@@ -86,25 +108,13 @@ export function Comments() {
           value={website}
           onChange={(e) => setWebsite(e.target.value)}
         />
-        <input
-          type="text"
-          placeholder="Name"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          required
-          maxLength={80}
-        />
-        <textarea
-          placeholder="Leave a comment…"
-          value={body}
-          onChange={(e) => setBody(e.target.value)}
-          required
-          maxLength={4000}
-        />
-        <button type="submit" disabled={submitting}>
-          {submitting ? "Submitting…" : "Submit"}
+        <input type="text" placeholder="Name" aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} required maxLength={80} />
+        <textarea placeholder="Leave a comment…" aria-label="Comment" value={body} onChange={(e) => setBody(e.target.value)} required maxLength={4000} />
+        {error && <p className="cm-err">{error}</p>}
+        <button className="k-btn fg" type="submit" disabled={submitting}>
+          {submitting ? "Posting…" : "Post comment"}
         </button>
       </form>
-    </div>
+    </section>
   );
 }

@@ -1,0 +1,40 @@
+//! The most-read posts, from the first-party page views.
+
+use sqlx::PgPool;
+
+use crate::domain::WRITING_PATH;
+use crate::error::AppError;
+
+/// A post and how many views it had in the window.
+#[derive(sqlx::FromRow)]
+pub struct PopularPost {
+    pub slug: String,
+    pub title: String,
+    pub topic: Option<String>,
+    pub views: i64,
+}
+
+/// The `limit` published posts with the most views in the last `days`, most
+/// read first. A view counts against a post when its path is the post's URL.
+pub async fn most_read_posts(
+    pool: &PgPool,
+    days: i32,
+    limit: i64,
+) -> Result<Vec<PopularPost>, AppError> {
+    let rows = sqlx::query_as::<_, PopularPost>(
+        "select d.slug, d.title, d.metadata->>'topic' as topic, count(*) as views \
+         from page_views v \
+         join documents d on v.path = $3 || '/' || d.slug \
+         where d.kind = 'post' and d.status = 'published' \
+           and v.occurred_at > now() - make_interval(days => $1) \
+         group by d.slug, d.title, d.metadata->>'topic' \
+         order by views desc, d.slug \
+         limit $2",
+    )
+    .bind(days)
+    .bind(limit)
+    .bind(WRITING_PATH)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows)
+}

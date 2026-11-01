@@ -6,8 +6,6 @@ import type { CSSProperties } from "react";
 import type { PostItem } from "../lib/api";
 import { deriveTopic, topicColor } from "../lib/topic";
 import { docBreadcrumb } from "../lib/breadcrumb";
-import { postSeries } from "../lib/metadata";
-import { seriesSlug } from "../lib/series";
 import { postPath } from "../lib/cmsPages";
 
 /** Tags rendered inline per card; the rest collapse into a "+N" chip — same
@@ -44,7 +42,7 @@ export function ArticleGridCard({ post, seriesTotal }: { post: PostItem; seriesT
   const topic = deriveTopic(metadata);
   const color = topicColor(topic);
   const tags = (metadata?.tags as string[] | undefined) ?? [];
-  const series = postSeries(metadata);
+  const series = post.series;
   const href = postPath(post.slug);
 
   return (
@@ -71,7 +69,7 @@ export function ArticleGridCard({ post, seriesTotal }: { post: PostItem; seriesT
           {isNew(post.date) && <span className="new-badge">new</span>}
           {series && (
             <Link
-              href={`/series/${seriesSlug(series.name)}`}
+              href={`/series/${series.slug}`}
               className="series-pill"
               title={series.name}
               onClick={(e) => e.stopPropagation()}

@@ -8,13 +8,16 @@ use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
-use crate::app::ports::{ContentRepository, DocumentIndexRepository, NoLinkTargets, Renderer};
-use crate::domain::{Document, Kind, Slug, Status};
+use render::{NoLinkTargets, Renderer};
+
+use crate::app::ports::{ContentRepository, DocumentIndexRepository};
+use crate::domain::{Document, Kind, Series, SeriesStatus, Slug, Status};
 use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
-use crate::infra::render::MarkdownRenderer;
-use crate::infra::repo::PgContentRepository;
+use crate::infra::repo::{PgContentRepository, set_series_parts};
+use crate::infra::series::{PartVisibility, PgSeriesRepository};
+use render::MarkdownRenderer;
 
 pub async fn seed_if_empty(pool: &PgPool) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
@@ -281,7 +284,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "featured": true,
             "topic": "rust",
-            "series": { "name": "Lock-free data structures in Rust", "part": 1 },
             "tags": ["rust", "concurrency"]
         }),
         2,
@@ -301,7 +303,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "featured": true,
             "topic": "rust",
-            "series": { "name": "Lock-free data structures in Rust", "part": 2 },
             "tags": ["rust", "concurrency"]
         }),
         9,
@@ -494,8 +495,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         MEMORY_ORDER_MD,
         json!({
             "topic": "rust",
-            "tags": ["rust", "concurrency"],
-            "series": { "name": "Lock-free data structures in Rust", "part": 3 }
+            "tags": ["rust", "concurrency"]
         }),
         95,
     )
@@ -530,7 +530,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "featured": true,
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 1 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         3,
@@ -549,7 +548,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RD_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 2 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         11,
@@ -568,7 +566,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_AST_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 3 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         19,
@@ -587,7 +584,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_PRATT_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 4 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         27,
@@ -606,7 +602,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RECOVERY_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 5 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         35,
@@ -625,7 +620,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_AMBIGUITY_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 6 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         43,
@@ -644,7 +638,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RESILIENT_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 7 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         51,
@@ -663,7 +656,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_TESTING_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 8 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         59,
@@ -707,7 +699,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "featured": true,
             "topic": "rust",
-            "series": { "name": "Caching algorithms in Rust", "part": 1 },
             "tags": ["rust", "data-structures", "caching"]
         }),
         0,
@@ -849,8 +840,86 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     )
     .await?;
 
+    seed_series(pool, mode).await?;
     resolve_seed_links(pool).await?;
 
+    Ok(())
+}
+
+/// A seeded series and its parts in reading order.
+struct SeedSeries {
+    name: &'static str,
+    description: &'static str,
+    status: SeriesStatus,
+    planned_parts: &'static [&'static str],
+    parts: &'static [&'static str],
+}
+
+const SEED_SERIES: [SeedSeries; 3] = [
+    SeedSeries {
+        name: "Lock-free data structures in Rust",
+        description: "From a Michael–Scott queue to hazard pointers, then the orderings that make it correct.",
+        status: SeriesStatus::InProgress,
+        planned_parts: &["A Treiber stack"],
+        parts: &[
+            "writing-a-lock-free-queue-from-scratch",
+            "reclaiming-memory-hazard-pointers-vs-epochs",
+            "memory-ordering-in-practice",
+        ],
+    },
+    SeedSeries {
+        name: "Crafting a parser in Rust",
+        description: "A lexer, recursive descent, an AST and Pratt parsing, then error recovery, \
+            incremental reparsing and fuzzing.",
+        status: SeriesStatus::Complete,
+        planned_parts: &[],
+        parts: &[
+            "crafting-a-parser-lexer",
+            "crafting-a-parser-recursive-descent",
+            "crafting-a-parser-ast",
+            "crafting-a-parser-pratt",
+            "crafting-a-parser-error-recovery",
+            "crafting-a-parser-ambiguity",
+            "crafting-a-parser-resilient-incremental",
+            "crafting-a-parser-testing-fuzzing",
+        ],
+    },
+    SeedSeries {
+        name: "Caching algorithms in Rust",
+        description: "Eviction policies built from the mechanics up, starting with an LRU on an arena.",
+        status: SeriesStatus::InProgress,
+        planned_parts: &["ARC", "LFU", "CLOCK", "W-TinyLFU"],
+        parts: &["lru-cache-arena-not-rc-refcell"],
+    },
+];
+
+/// Creates the seed series and places their parts. An existing series is left
+/// as the owner arranged it, except on a refresh, which re-places every part
+/// (the upserts above take each post out of its series).
+async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
+    let series_repo = PgSeriesRepository::new(pool.clone());
+    for seed in &SEED_SERIES {
+        let series = Series::new(
+            seed.name,
+            seed.description,
+            seed.status,
+            seed.planned_parts
+                .iter()
+                .map(|title| (*title).to_owned())
+                .collect(),
+        )?;
+        let exists = series_repo
+            .get(&series.slug, PartVisibility::IncludingDrafts)
+            .await?
+            .is_some();
+        if !exists {
+            series_repo.create(&series).await?;
+        }
+        if !exists || matches!(mode, SeedMode::Upsert) {
+            let parts: Vec<String> = seed.parts.iter().map(|slug| (*slug).to_owned()).collect();
+            set_series_parts(pool, &series.slug, &parts).await?;
+        }
+    }
     Ok(())
 }
 
@@ -876,7 +945,6 @@ async fn resolve_seed_links(pool: &PgPool) -> Result<(), AppError> {
             continue;
         }
         doc.body_html = rendered.html;
-        doc.search_text = rendered.search_text;
         repo.upsert(&doc).await?;
         link_repo.replace_outgoing(doc.id, &rendered.links).await?;
     }
@@ -915,15 +983,16 @@ async fn insert(
         summary: summary.map(str::to_owned),
         body_markdown: markdown.to_owned(),
         body_html: rendered.html,
-        search_text: rendered.search_text,
         reading_min: rendered.reading_min,
         status: Status::Published,
         cover_image: existing.as_ref().and_then(|d| d.cover_image.clone()),
+        series: None,
         metadata,
         published_at: existing
             .as_ref()
             .and_then(|d| d.published_at)
             .or_else(|| Some(OffsetDateTime::now_utc() - Duration::days(days_ago))),
+        updated_at: OffsetDateTime::now_utc(),
     };
     if upsert {
         let kind_str = kind.as_str();
@@ -4019,8 +4088,8 @@ Every save re-embeds the document unconditionally into `document_embeddings`, ch
 
 Sixteen tables across five areas: content (documents, tags, revisions, comments,
 reactions, embeddings), site-wide config, auth, growth (subscribers, notifications,
-media), and analytics/AI. `site_settings` alone carries five keys — `site_theme`,
-`site_fonts`, `site_profile`, `custom_themes`, `topic_colors`.
+media), and analytics/AI. `site_settings` alone carries four keys — `site_theme`,
+`site_fonts`, `site_profile`, `custom_themes`.
 
 :::diagram
 <svg width="100%" viewBox="0 0 984 560" style="display:block;min-width:760px;">
@@ -5262,6 +5331,86 @@ mod tests {
         DIST_PARTITIONING_MD,
         DIST_REPLICATION_MD,
     ];
+
+    /// The editor reads and writes Markdown through `render::editor`. Whatever it rewrites
+    /// (list markers, escaping, wikilink spelling) must not change what readers see.
+    #[test]
+    fn editor_round_trip_renders_every_seed_document_identically() {
+        let renderer = MarkdownRenderer::new();
+        let corpus = [
+            LOCKFREE_PART1_MD,
+            LOCKFREE_PART2_MD,
+            SSRF_MD,
+            SKIP_LOCKED_MD,
+            CONSISTENT_HASH_MD,
+            EXPLAIN_MD,
+            IDOR_MD,
+            TOKIO_SCHED_MD,
+            RAFT_MD,
+            PIN_MD,
+            BPF_MD,
+            SWIM_MD,
+            CHECKOUT_MD,
+            MEMORY_ORDER_MD,
+            POOLING_MD,
+            PARSER_LEXER_MD,
+            PARSER_RD_MD,
+            PARSER_AST_MD,
+            PARSER_PRATT_MD,
+            PARSER_RECOVERY_MD,
+            PARSER_AMBIGUITY_MD,
+            PARSER_RESILIENT_MD,
+            PARSER_TESTING_MD,
+            TERMINAL_BLOCKS_MD,
+            LRU_ARENA_MD,
+            NOTIQ_MD,
+            DB_LABS_MD,
+            FOLIO_MD,
+            HOME_MD,
+            USES_MD,
+            NOW_MD,
+            ABOUT_MD,
+            RUST_PREP_OWNERSHIP_MD,
+            DIST_CAP_MD,
+            RUST_PREP_INTRO_MD,
+            RUST_PREP_TRAITS_MD,
+            RUST_PREP_CONCURRENCY_MD,
+            RUST_PREP_QUESTIONS_MD,
+            PENTEST_INTRO_MD,
+            PENTEST_RECON_MD,
+            PENTEST_VULN_CLASSES_MD,
+            PENTEST_PRIVESC_MD,
+            PENTEST_REPORTING_MD,
+            DIST_INTRO_MD,
+            DIST_CONSENSUS_MD,
+            DIST_PARTITIONING_MD,
+            DIST_REPLICATION_MD,
+        ];
+        for md in corpus {
+            let written = render::editor::to_markdown(&render::editor::parse_markdown(md));
+            // The editor joins soft-wrapped lines; a newline and a space render alike in HTML.
+            let collapse = |html: String| html.split_whitespace().collect::<Vec<_>>().join(" ");
+            let before = collapse(renderer.render(md, &NoLinkTargets).html);
+            let after = collapse(renderer.render(&written, &NoLinkTargets).html);
+            if before != after {
+                let at = before
+                    .bytes()
+                    .zip(after.bytes())
+                    .take_while(|(a, b)| a == b)
+                    .count();
+                let from = at.saturating_sub(200);
+                panic!(
+                    "round trip changed the page:\nBEFORE …{}\nAFTER  …{}",
+                    &before[before.floor_char_boundary(from)
+                        ..before.floor_char_boundary((at + 200).min(before.len()))],
+                    &after[after.floor_char_boundary(from)
+                        ..after.floor_char_boundary((at + 200).min(after.len()))]
+                );
+            }
+            let again = render::editor::to_markdown(&render::editor::parse_markdown(&written));
+            assert_eq!(written, again, "a second round trip changed the Markdown");
+        }
+    }
 
     // Guards against exactly the bug that shipped once already: a wrong colon
     // count (`::::` instead of `:::`) on a directive fence doesn't error, it

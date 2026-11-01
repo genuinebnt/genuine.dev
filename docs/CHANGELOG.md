@@ -24,6 +24,121 @@ code changes both go here so the history is complete.
 - **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. AppChrome gains the
   frame-page branch (`main.ly-main`, no shell), which the other reading pages join.
 
+## 2026-11-01 — Reading data: series and topics records, most read, reader state
+
+- **Series record** (migration 0018): `series` table (slug, name, description, status, planned parts) and `documents.series_id`/`series_part`, migrated from `metadata.series`. Parts stay unique and gapless; saving a post at part *n* inserts it there. Public `GET /api/series`, `/api/series/{slug}` (published parts only); admin CRUD under `/api/admin/series` and `PUT /api/admin/series/{slug}/parts` (whole membership in one write). Every document DTO carries `series: {slug, name, part} | null`; the save request takes `series: {name, part} | null`.
+- **Topics record**: `topics` table (key, label, colour, description, cover), seeded with the seven curated topics plus any owner colour overrides, replacing `site_settings.topic_colors`. `GET /api/topics`, `PUT /api/admin/topics`. The layout emits `--t-<key>` variables, so `topicColor()` is a CSS value that's right on first paint; the hardcoded `TOPIC_COLORS`, `$topics` and `.t-*` copies are gone.
+- **`GET /api/popular?days=30&limit=3`**: most-read published posts from page views, `{slug, title, topic, href, rank, share}`.
+- **Reader state** (browser only): `lib/readHistory.ts` now keeps per-post progress (`READ_PERCENT = 90`, `continueReading`, `useReadHistory`, `clearReadHistory`), folding in the old finished-only list; `lib/savedPosts.ts` for saved posts.
+- Admin series board writes one call per drop now, so the partial-failure "retry" state is gone. Dev seed creates three series (one complete, two in progress with planned parts).
+
+## 2026-11-01 — Deploy pipeline, the anneal way
+
+- **CI guards migrations** (`scripts/check-migrations.py`, "Migration safety" in the backend job), ported from
+  anneal's progress-safety check: an applied migration can't be edited, renamed or deleted (sqlx would refuse
+  to start), and a new one that can destroy data (DROP TABLE/COLUMN, TRUNCATE, DELETE FROM, ALTER COLUMN TYPE,
+  UPDATE without WHERE) fails unless it says `-- allow-data-loss: <why>`, which shows as a warning on the run.
+- **`docs/DEPLOY.md` describes production as it is**, in anneal's shape: the VM shared with anneal
+  (`46.224.108.227`), the checkout at `~/genuine.dev`, how CI, the forced-command key, the gateway and backups
+  fit together, the destructive migrations already on master (0016, 0017, 0020), and the owner-only one-time
+  setup as exact commands. The runbook had a wrong IP and the `/srv/folio` path, and `ssh-deploy.sh` named
+  `genuine-folio`; the README's migration guide now uses `genuine.dev` too.
+
+## 2026-11-01 — Redesign: the Wiki and Wiki index pages
+
+- **`/wiki` is the WikiIndex board, 1:1** (`components/wiki/WikiShelf.tsx`, `styles/_wiki.scss`): "The shelf."
+  with Books / Pages / You've read tiles, a find-a-page filter (`/` focuses it), and Books / A–Z / Recently
+  changed. Books are the board's cards: topic, title over its rule, numbered pages with ✓ for the ones read,
+  and the read bar with "updated" or "complete". A–Z and Recently changed list every page in the Writing
+  board's table, since the board draws only the Books view. The view is in the URL (`?view=`), so the
+  header's Books / Recently changed / Index A–Z tabs and the page agree.
+- **Wiki pages are the Wiki board** (`components/wiki/WikiPage.tsx`, `WikiRail.tsx`, `WikiHistory.tsx`): the
+  left rail lists every book (pages, read bar, topic, progress), the open book showing its numbered pages;
+  the article is centred with "Book / Page n of m", topic, minutes and "updated … · n edits", the Post
+  page's body and outline components, and prev/next by page that steps into the neighbouring book at either
+  end. The right rail has On this page, Linked from (by kind) and History. A book's own URL is its root page.
+- **API:** `GET /api/wiki` returns books with their pages in reading order (`domain::wiki::shelve`), replacing
+  the frontend's copy of the tree logic; `GET /api/wiki/{slug}/history` labels each published version against
+  the one before it (`domain::history`; no migration, as revisions have no note). List and detail items carry
+  `updated` (`Document.updated_at`). `/api/nav`'s `wiki` lists books with their pages, so the header's Books
+  tab counts books.
+- **Header place:** a page can name its header tab and crumb (`components/header/HeaderPlace.tsx`, the boards'
+  `tab` and `here`); the wiki uses it for its views and for "Book / Page".
+- **Deleted:** `WikiBookList`, `WikiGridCard`, `WikiSidebar` and their styles, DocArticle's wiki branches,
+  the backend's `wiki_prev`/`wiki_next` and `list_book_flat`, the wiki list header and view-mode entries,
+  and the wiki's page-width setting (frame pages are full width).
+
+## 2026-11-01 — Redesign: the Post page
+
+- **`/writing/[slug]` is the Post board, 1:1** (`components/post/*`, `styles/_post.scss`): three columns that
+  collapse independently (⌘B, ⌥⌘B, or the head's toggles), the page scrolling with the window and ending in
+  the footer. Left: reading progress with minutes left, the outline with read / current / ahead states,
+  published date, read time with word count, topic and tag chips. Right: the series path with the parts
+  this reader has finished, "Linked here" by kind, related posts with time and tags. Under the article: the
+  end bar (like, copy link, share), series or previous/next navigation, and the comments in the board's look.
+- **Reading pill rebuilt** (`ReadingTools.tsx`): contents (where the rail doesn't fit), copy link, print,
+  zen, and the Aa panel: size, width, font, line spacing, **notes** (side / hover / end) and **ligatures**.
+  It docks beside the side rail while that rail is open. Reading prefs are now parsed field by field
+  (`parseReadingPrefs`), and the default width is the board's Standard.
+- **Notes reworked.** Footnotes used to be rewritten into sidenotes, destroying the list at the end. Each
+  reference now gets a copy of its note beside it and the list stays, so CSS alone places notes in the
+  margin (when the column has room), on hover, or at the end, and switching needs no second pass.
+- **`:::diagram-sequence` renders the player block**: stage, a caption line per step, Back / Next / Play /
+  Restart, clickable step ticks, ← → and Space when focused. Replaces the prev/next pager.
+- **Code blocks** show the file name and a language chip, in the board's frame, everywhere rendered
+  markdown appears (one style for the post, the wiki and the editor). Callouts, asides, pull quotes and
+  details take the board's look the same way.
+- **API:** a document's detail now carries `headings` (its `h2`/`h3` outline, read with an HTML parser in
+  `infra::outline`; this replaces two regex TOC extractors in the frontend), `word_count`, and each
+  backlink's `kind`.
+- **Shortcuts:** J / K move between sections, C copies a link to the current one, L likes; the `?` sheet
+  lists them under "Reading a post".
+- **Removed:** the floating like button (`Reactions.tsx`), the old reading dial and its typography panel,
+  the TOC sheet, the diagram pager, the sidenote rewrite, the old comment, code-block, callout and `.toc`
+  styles, and the post route's panel shell. The Articles layout setting now covers only the index.
+
+## 2026-11-01 — Redesign: Discover
+
+- **`/discover` is the Discover board, 1:1** on the shared page frame and rail: the "Find by meaning" head
+  with passages / recall / query-time tiles, a question box, the view bar (Passages, Reading path, Map,
+  Surprise me; `k`; Posts + wiki; Exclude read), the page rail, and the right panel (how these were found,
+  the distance histogram, how many results are linked on the graph). Every control is a link, so each view
+  is a shareable URL (`lib/discover.ts`).
+- **Ask a question.** `GET /api/discover?q=` embeds the question and returns the nearest pages with the
+  passage that matched, the question's words marked. Without an embedding provider it matches the words
+  instead (full text) and says so.
+- **Passages.** Every result carries its nearest chunk and links straight to it (text fragment). Results
+  also say whether an authored link joins them to the source.
+- **Map.** `GET /api/discover/map` places every embedded page by a PCA of the page vectors
+  (`domain::project_to_plane`); topics are soft patches, the source is ringed with its neighbours.
+- **Surprise me.** `GET /api/discover/surprise` returns a far-but-related page in another topic with the
+  route that joins them ("Another" cycles), and the nearest page sharing no topic or tags with the two
+  passages that say the same thing.
+- **Removed:** `DiscoverInternals.tsx`, `DiscoverSourcePicker.tsx`, `ReadingPathList.tsx` and every
+  `disc-*`/`path-*` rule; `/discover` is no longer a panel route.
+
+## 2026-11-01 — Graph: empty state, layout module and perf budget
+
+- **Empty cell** (`GraphEmpty`): fewer than three pages shows the board's two-dot preview and the shared `.k-empty` card, with live page/link counts. Replaces the one-line "Nothing published yet."
+- **Failed route trace** says so ("Couldn't trace a route. Try again.") instead of showing nothing.
+- **`lib/graphLayout.ts`**: seeding and the simulation step moved out of the canvas into pure, tested functions. Behaviour unchanged (checked on the real backend).
+- **Perf budget** (`graphLayout.perf.test.ts`): measured 0.016 ms/step at 50 pages, 0.17 ms at 200, 3.5 ms at 1000 (a frame is 16 ms). Plain JS is well inside it, so no WASM path: crossing the boundary every frame would cost more than it saves at these sizes.
+- **A failed `/api/graph` is an error, not an empty graph.** `getGraph()` returns null on failure; the Graph page shows "The graph didn't load" with Try again (`GraphUnavailable`). Discover reads `graph?.nodes ?? []`; the post sidebar card stays empty.
+- Verified against the real backend (rustc updated to 1.99.1), including a traced route and the `?from=&to=` link.
+
+## 2026-11-01 — Redesign: 403, 410 and 429
+
+- **403 Forbidden** (Errors board): a draft's address now answers 403 instead of 404, and `getDoc` renders
+  `app/forbidden.tsx` through Next's `forbidden()` (`experimental.authInterrupts`).
+- **410 Gone**: `metadata.retired = { on, note?, see? }` retires a page. The API answers 410, and `proxy.ts`
+  serves `/gone` with that status, because a page component can't set one. `GET /api/retired` lists them.
+  `domain::Retirement` is tested (valid date, bad date ignored, off-site pointer dropped).
+- **429 Slow down**: `RateLimiter::check` replaces `allow` and returns the wait; every rate-limited endpoint
+  answers 429 with `Retry-After`. Subscribing while limited lands on `/slow-down?retry=N`, a live countdown.
+- `ApiError::into_response` is a single match (it had an early-return block plus a second match with
+  unreachable arms).
+- Fixed: the root `loading.tsx` from the previous entry made missing pages answer 200; removed.
+
 ## 2026-11-01 — Redesign: Errors, States and Empty
 
 - **Error pages are the Errors board, 1:1.** One frame (`components/status/StatusFrame`, `_status.scss`):

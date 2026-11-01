@@ -121,8 +121,8 @@ describe("adminRowTopic", () => {
 
 describe("adminRowAccent", () => {
   it("derives bar color from first tag when topic is unset", () => {
-    expect(adminRowAccent({ slug: "x", kind: "post", metadata: { tags: ["rust"] } }).cssClass).toBe(
-      "t-rust",
+    expect(adminRowAccent({ slug: "x", kind: "post", metadata: { tags: ["rust"] } }).color).toMatch(
+      /^var\(--t-rust,/,
     );
   });
 

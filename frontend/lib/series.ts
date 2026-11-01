@@ -1,63 +1,56 @@
-import type { PostItem } from "./api";
-import { postSeries } from "./metadata";
-import { deriveTopic } from "./topic";
+import { API } from "./api";
 
-/** URL-safe slug for a series name (used for `/series/:slug`). */
-export function seriesSlug(name: string): string {
-  return name
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
-}
-
+/** One written part of a series, in reading order. */
 export type SeriesPart = {
   slug: string;
   title: string;
   summary: string | null;
-  reading_min: number;
-  date: string | null;
+  /** 1-based and gapless within the series. */
   part: number;
+  reading_min: number;
+  status: "draft" | "published";
+  date: string | null;
+  topic: string | null;
 };
 
-export type Series = {
-  name: string;
+export type SeriesStatus = "in_progress" | "complete";
+
+/** The series record (`/api/series`). Public reads carry published parts only. */
+export type SeriesRecord = {
   slug: string;
-  topic: string;
+  name: string;
+  description: string;
+  status: SeriesStatus;
+  /** Titles announced but not written yet, read after the written parts. */
+  planned_parts: string[];
   parts: SeriesPart[];
 };
 
-/** Group published posts into series by `metadata.series.name`, parts ordered ascending. */
-export function groupSeries(posts: PostItem[]): Series[] {
-  const map = new Map<string, Series>();
-  for (const post of posts) {
-    const meta = postSeries(post.metadata);
-    if (!meta) continue;
-    const slug = seriesSlug(meta.name);
-    let entry = map.get(slug);
-    if (!entry) {
-      entry = { name: meta.name, slug, topic: deriveTopic(post.metadata), parts: [] };
-      map.set(slug, entry);
-    }
-    entry.parts.push({
-      slug: post.slug,
-      title: post.title,
-      summary: post.summary,
-      reading_min: post.reading_min,
-      date: post.date,
-      part: meta.part,
-    });
+/** Every series, for the reading pages. Empty when the API is unreachable, like
+ *  the other listings in `lib/api.ts`. */
+export async function fetchSeriesList(): Promise<SeriesRecord[]> {
+  try {
+    const res = await fetch(`${API}/api/series`, { cache: "no-store" });
+    if (!res.ok) return [];
+    return (await res.json()) as SeriesRecord[];
+  } catch {
+    return [];
   }
-
-  const list = [...map.values()];
-  for (const series of list) series.parts.sort((a, b) => a.part - b.part);
-  list.sort((a, b) => b.parts.length - a.parts.length || a.name.localeCompare(b.name));
-  return list;
 }
 
-export function findSeries(posts: PostItem[], slug: string): Series | undefined {
-  return groupSeries(posts).find((series) => series.slug === slug);
+/** One series, or `null` when there is no series at that address. */
+export async function fetchSeries(slug: string): Promise<SeriesRecord | null> {
+  const res = await fetch(`${API}/api/series/${encodeURIComponent(slug)}`, { cache: "no-store" });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`GET /api/series/${slug} → ${res.status}`);
+  return (await res.json()) as SeriesRecord;
 }
 
-export function totalReadingMin(series: Series): number {
+export function totalReadingMin(series: Pick<SeriesRecord, "parts">): number {
   return series.parts.reduce((sum, part) => sum + part.reading_min, 0);
+}
+
+/** The series' topic is its first part's: a series reads as one subject. */
+export function seriesTopic(series: Pick<SeriesRecord, "parts">): string {
+  return series.parts[0]?.topic ?? "";
 }

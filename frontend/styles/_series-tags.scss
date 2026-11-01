@@ -89,7 +89,7 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .reading-prefs-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 
 @media print {
-  .hdr, .hdr-spacer, .ft2, .reading-dial-wrap, .sp-veil { display: none !important; }
+  .hdr, .hdr-spacer, .ft2, .rdl, .sp-veil { display: none !important; }
   main.shell, .page, .article-col, .prose { max-width: none !important; padding: 0 !important; }
   .prose a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 10px; color: #666; }
   body { background: #fff; color: #000; }

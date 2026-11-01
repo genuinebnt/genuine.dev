@@ -42,13 +42,13 @@ pub async fn subscribe(
     if !body.website.trim().is_empty() {
         return Ok(Json(SubscribeOut::CheckEmail));
     }
-    if !limiter.allow(
-        &format!("subscribe:{}", client_ip(&headers)),
-        5,
-        Duration::from_secs(60),
-    ) {
-        return Err(ApiError::TooManyRequests);
-    }
+    limiter
+        .check(
+            &format!("subscribe:{}", client_ip(&headers)),
+            5,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     let email = body.email.trim().to_lowercase();
     if !email.contains('@') || email.len() < 3 {
         return Err(ApiError::BadRequest("enter a valid email".to_owned()));

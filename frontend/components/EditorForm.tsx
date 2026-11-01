@@ -22,6 +22,7 @@ import {
   buildDocMetadataForPublish,
   fieldsFromDoc,
   isEditorDirty,
+  seriesFromFields,
   type EditorFields,
 } from "../lib/editor/formState";
 import {
@@ -50,7 +51,8 @@ import { EditorInspector, describeSelection, type InspectorType } from "./editor
 import { ConfirmDialog } from "./ui/ConfirmDialog";
 import EditorFileTree, { groupEditorDocs } from "./editor/EditorFileTree";
 import EditorMetaTab from "./editor/EditorMetaTab";
-import { adminMetadata, docWiki, postSeries, postTags } from "../lib/metadata";
+import { adminMetadata, docWiki, postTags } from "../lib/metadata";
+import { fetchTopics } from "../lib/topic";
 import EditorOutlineTab from "./editor/EditorOutlineTab";
 import PublishModal from "./editor/PublishModal";
 import {
@@ -161,6 +163,10 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setGrammarEnabled(next);
     writeGrammarCheckEnabled(next);
   }
+  const [knownTopics, setKnownTopics] = useState<string[]>([]);
+  useEffect(() => {
+    void fetchTopics().then((topics) => setKnownTopics(topics.map((t) => t.key)));
+  }, []);
   const editorRef = useRef<Editor | null>(null);
   const autosaveKey = initial.slug || TAB_NEW;
 
@@ -207,7 +213,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const knownSeries = useMemo(() => {
     const parts = new Map<string, number>();
     docs.forEach((d) => {
-      const s = postSeries(adminMetadata(d));
+      const s = d.series;
       if (s) parts.set(s.name, Math.max(parts.get(s.name) ?? 0, s.part));
     });
     return [...parts.entries()]
@@ -432,6 +438,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
         status: saveStatus,
         body: saveBody,
         cover_image: coverImage,
+        series: seriesFromFields({ seriesName, seriesPart }),
         metadata,
       });
       setBody(saveBody);
@@ -595,6 +602,8 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
       status: rev.status,
       body_markdown: rev.body_markdown,
       cover_image: rev.cover_image,
+      // A revision doesn't record series membership, so restoring keeps the current one.
+      series: null,
       metadata: rev.metadata,
     });
     setTitle(f.title);
@@ -602,7 +611,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setCoverImage(f.coverImage);
     setCoverAlt(f.coverAlt);
     setFeatured(f.featured);
-    setSeriesName(f.seriesName);
     setWikiBook(f.wikiBook);
     setWikiParent(f.wikiParent);
     setCtfEvent(f.ctfEvent);
@@ -610,7 +618,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setCtfDifficulty(f.ctfDifficulty);
     setCtfPlatform(f.ctfPlatform);
     setCtfPoints(f.ctfPoints);
-    setSeriesPart(f.seriesPart);
     setTags(f.tags);
     setTech(f.tech);
     setTopic(f.topic);
@@ -1040,6 +1047,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               seriesPart={seriesPart}
               setSeriesPart={setSeriesPart}
               knownSeries={knownSeries}
+              knownTopics={knownTopics}
               wikiBook={wikiBook}
               setWikiBook={setWikiBook}
               wikiParent={wikiParent}

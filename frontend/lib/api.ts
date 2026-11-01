@@ -1,3 +1,5 @@
+import { forbidden } from "next/navigation";
+
 // Server-side (SSR) reaches the backend directly (in prod: http://backend:3001);
 // client-side uses the public URL (in prod: "" → same-origin via Caddy).
 export const API =
@@ -5,21 +7,34 @@ export const API =
     ? (process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001")
     : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:3001");
 
+/** A post's place in a series; `part` is 1-based and gapless within the series. */
+export type SeriesPlacement = { slug: string; name: string; part: number };
+
 export type PostItem = {
   slug: string;
   title: string;
   summary: string | null;
   reading_min: number;
   date: string | null;
+  /** Posts only; other kinds never belong to a series. */
+  series?: SeriesPlacement | null;
+  /** The day it was last saved (`YYYY-MM-DD`). */
+  updated: string;
   metadata?: Record<string, unknown>;
 };
 
 export type PostNavItem = { slug: string; title: string };
 
-export type Backlink = PostNavItem & { href: string };
+export type Backlink = PostNavItem & { href: string; kind: string };
+
+/** One `h2`/`h3` of a rendered page, with the anchor id comrak gave it. */
+export type Heading = { level: 2 | 3; id: string; text: string };
 
 export type PostDetail = PostItem & {
   body_html: string;
+  /** Words of prose, code left out. */
+  word_count: number;
+  headings: Heading[];
   kind: string;
   cover_image: string | null;
   prev: PostNavItem | null;
@@ -30,8 +45,6 @@ export type PostDetail = PostItem & {
   backlinks?: Backlink[];
   series_prev?: PostNavItem | null;
   series_next?: PostNavItem | null;
-  wiki_prev?: PostNavItem | null;
-  wiki_next?: PostNavItem | null;
 };
 
 async function get<T>(path: string): Promise<T> {
@@ -57,7 +70,29 @@ async function listOrEmpty<T>(path: string): Promise<T[]> {
 
 export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
 export const getProjects = () => listOrEmpty<PostItem>("/api/projects");
-export const getWiki = () => listOrEmpty<PostItem>("/api/wiki");
+/** A wiki book: its root page's title, summary and metadata, and every page in reading order. */
+export type WikiBook = {
+  slug: string;
+  title: string;
+  summary: string | null;
+  metadata: Record<string, unknown>;
+  /** The day any of its pages last changed. */
+  updated: string | null;
+  pages: PostItem[];
+};
+
+export const getWikiBooks = () => listOrEmpty<WikiBook>("/api/wiki");
+
+/** One published version of a wiki page, labelled by what it changed. */
+export type WikiHistoryEntry = { date: string } & (
+  | { change: "created" }
+  | { change: "retitled" }
+  | { change: "resized"; words: number }
+  | { change: "edited" }
+);
+
+/** A page's public edit history, newest first; empty when it can't be fetched. */
+export const getWikiHistory = (slug: string) => listOrEmpty<WikiHistoryEntry>(`/api/wiki/${slug}/history`);
 /**
  * A full-text hit. A superset of `PostItem`, so anything that lists posts can
  * take these unchanged; the extra fields are what a *result* needs and an
@@ -132,6 +167,7 @@ export async function getDoc(
     return null;
   }
   if (res.status === 404) return null;
+  if (res.status === 403) forbidden();
   if (!res.ok) throw new Error(`GET /api/${kind}/${slug} → ${res.status}`);
   return res.json() as Promise<PostDetail>;
 }
@@ -217,12 +253,13 @@ export type MissingTarget = { target: string; linked_from: string[] };
 
 export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[]; stats: GraphStats; missing?: MissingTarget[] };
 
-/** An empty graph renders as "nothing written yet", which is honest and not a crash. */
-export async function getGraph(): Promise<CorpusGraph> {
+/** Null when the request fails. A graph with no nodes is a real answer ("nothing
+ *  published yet"); callers must not confuse the two. */
+export async function getGraph(): Promise<CorpusGraph | null> {
   try {
     return await get<CorpusGraph>("/api/graph");
   } catch {
-    return { nodes: [], edges: [], stats: { components: 0, loops: 0 }, missing: [] };
+    return null;
   }
 }
 
@@ -288,6 +325,14 @@ export async function getReadingPath(slug: string, steps = 6): Promise<ReadingPa
   }
 }
 
+/** The chunk of a result nearest the search: why it's a result. */
+export type DiscoverPassage = {
+  /** 1-based passage number within its page; null for a full-text snippet. */
+  index: number | null;
+  /** May carry `MATCH_START`/`MATCH_END` around a question's words (`lib/searchSnippet`). */
+  text: string;
+};
+
 export type DiscoverResult = {
   slug: string;
   title: string;
@@ -297,14 +342,17 @@ export type DiscoverResult = {
   topic: string;
   tags: string[];
   score: number;
-  /** Cosine distance; null when the tag fallback produced this result. */
+  /** Cosine distance; null when a fallback (tags, full text) produced this result. */
   distance: number | null;
   shared_tags: string[];
+  passage: DiscoverPassage | null;
+  /** An authored link joins it to the source page. */
+  linked: boolean;
 };
 
 export type ExactNeighbour = { slug: string; title: string; distance: number };
 
-/** Discriminated on `signal` — the two paths report genuinely different numbers. */
+/** Discriminated on `signal` — the paths report genuinely different numbers. */
 export type DiscoverInternals =
   | {
       signal: "embeddings";
@@ -320,7 +368,7 @@ export type DiscoverInternals =
       missed: ExactNeighbour[];
       distribution: ExactNeighbour[];
     }
-  | { signal: "tags"; reason: string; documents_scanned: number };
+  | { signal: "tags" | "words"; reason: string; documents_scanned: number };
 
 export type DiscoverSource = {
   slug: string;
@@ -330,17 +378,76 @@ export type DiscoverSource = {
 };
 
 export type Discovery = {
-  /** Echoed back — with no `slug` the backend picks the starting page itself. */
-  source: DiscoverSource;
+  /** The page searched from (the backend picks one when none was given); null for a question. */
+  source: DiscoverSource | null;
+  question: string | null;
   results: DiscoverResult[];
   internals: DiscoverInternals;
 };
 
-/** Omit `slug` to let the backend choose a starting page that's actually embedded. */
-export async function getDiscovery(slug: string | undefined, k = 5): Promise<Discovery | null> {
-  const from = slug ? `from=${encodeURIComponent(slug)}&` : "";
+/** `writing` is posts and wiki pages; `all` adds projects. */
+export type DiscoverScope = "writing" | "all";
+
+export type DiscoverQuery = {
+  from?: string;
+  question?: string;
+  k: number;
+  scope: DiscoverScope;
+};
+
+const scopeParam = (scope: DiscoverScope) => (scope === "all" ? "&scope=all" : "");
+
+export async function getDiscovery({ from, question, k, scope }: DiscoverQuery): Promise<Discovery | null> {
+  const origin = question
+    ? `q=${encodeURIComponent(question)}&`
+    : from
+      ? `from=${encodeURIComponent(from)}&`
+      : "";
   try {
-    return await get<Discovery>(`/api/discover?${from}k=${k}`);
+    return await get<Discovery>(`/api/discover?${origin}k=${k}${scopeParam(scope)}`);
+  } catch {
+    return null;
+  }
+}
+
+export type MapPoint = {
+  slug: string;
+  title: string;
+  href: string;
+  kind: string;
+  topic: string;
+  /** 0–1 across the map. */
+  x: number;
+  y: number;
+};
+
+export type DiscoverMap = { model: string; points: MapPoint[] };
+
+/** Null when nothing is embedded: there's no meaning to place pages by. */
+export async function getDiscoverMap(scope: DiscoverScope): Promise<DiscoverMap | null> {
+  try {
+    return await get<DiscoverMap>(`/api/discover/map?${scopeParam(scope).slice(1)}`);
+  } catch {
+    return null;
+  }
+}
+
+export type BridgeStep = { slug: string; title: string; hop: "authored" | "tag" | "semantic" };
+
+export type Surprise = {
+  source: DiscoverSource;
+  far: { result: DiscoverResult; bridge: BridgeStep[] } | null;
+  same_idea: {
+    result: DiscoverResult;
+    source_passage: DiscoverPassage;
+    passage: DiscoverPassage;
+  } | null;
+};
+
+/** Null when the page isn't embedded. `turn` cycles the far-but-related pick. */
+export async function getSurprise(from: string, turn: number): Promise<Surprise | null> {
+  try {
+    return await get<Surprise>(`/api/discover/surprise?from=${encodeURIComponent(from)}&turn=${turn}`);
   } catch {
     return null;
   }

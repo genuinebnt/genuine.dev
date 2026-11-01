@@ -12,14 +12,21 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
+use crate::api::error::GoneNotice;
+use crate::api::series::SeriesPlacementOut;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::SubscriberRepository as _;
-use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
-use crate::domain::Document;
+use crate::app::ports::{
+    AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository, RevisionRepository,
+};
+use crate::domain::{
+    Book, Change, Document, Kind, Retirement, Status, Version, page_history, public_path, shelve,
+};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
-    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
+    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository,
+    REVISION_RETENTION,
 };
 use crate::infra::subscribers::PgSubscriberRepository;
 
@@ -31,12 +38,32 @@ fn reaction_repo(pool: &PgPool) -> PgReactionRepository {
     PgReactionRepository::new(pool.clone())
 }
 
+/// A published document, or the reason a reader can't have it: 403 when the
+/// address is a draft (so a reader holding the link is told to ask for a preview
+/// link), 404 when nothing lives there.
 async fn published_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
     let slug = crate::api::parse_slug_or_404(slug)?;
-    content_repo
-        .get_published_by_slug(&slug)
-        .await?
-        .ok_or(ApiError::NotFound)
+    if let Some(doc) = content_repo.get_published_by_slug(&slug).await? {
+        return Ok(doc);
+    }
+    match content_repo.get_by_slug(&slug).await? {
+        Some(_) => Err(ApiError::Forbidden),
+        None => Err(ApiError::NotFound),
+    }
+}
+
+/// Like [`published_doc`], and 410 when the owner has retired the page.
+async fn readable_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
+    let doc = published_doc(content_repo, slug).await?;
+    match Retirement::from_metadata(&doc.metadata) {
+        Some(retirement) => Err(ApiError::Gone(GoneNotice {
+            title: doc.title,
+            retired_on: retirement.retired_on,
+            note: retirement.note,
+            see: retirement.see,
+        })),
+        None => Ok(doc),
+    }
 }
 
 #[derive(Serialize)]
@@ -46,6 +73,9 @@ pub struct PostItem {
     summary: Option<String>,
     reading_min: i32,
     date: Option<String>,
+    series: Option<SeriesPlacementOut>,
+    /// The day it was last saved, for "updated" labels and recency sorting.
+    updated: String,
     metadata: JsonValue,
 }
 
@@ -71,6 +101,7 @@ pub struct BacklinkItem {
     slug: String,
     title: String,
     href: String,
+    kind: &'static str,
 }
 
 impl From<crate::app::ports::Backlink> for BacklinkItem {
@@ -79,6 +110,7 @@ impl From<crate::app::ports::Backlink> for BacklinkItem {
             slug: b.slug,
             title: b.title,
             href: b.href,
+            kind: b.kind.as_str(),
         }
     }
 }
@@ -90,9 +122,14 @@ pub struct PostDetail {
     summary: Option<String>,
     body_html: String,
     reading_min: i32,
+    word_count: usize,
+    /// The `h2`/`h3` outline, for the contents rail.
+    headings: Vec<crate::infra::outline::Heading>,
     date: Option<String>,
+    updated: String,
     kind: String,
     cover_image: Option<String>,
+    series: Option<SeriesPlacementOut>,
     metadata: JsonValue,
     prev: Option<PostNavItem>,
     next: Option<PostNavItem>,
@@ -100,8 +137,6 @@ pub struct PostDetail {
     backlinks: Vec<BacklinkItem>,
     series_prev: Option<PostNavItem>,
     series_next: Option<PostNavItem>,
-    wiki_prev: Option<PostNavItem>,
-    wiki_next: Option<PostNavItem>,
 }
 
 fn item(d: Document) -> PostItem {
@@ -111,6 +146,8 @@ fn item(d: Document) -> PostItem {
         summary: d.summary,
         reading_min: d.reading_min,
         date: d.published_at.map(|t| t.date().to_string()),
+        series: d.series.map(SeriesPlacementOut::from),
+        updated: d.updated_at.date().to_string(),
         metadata: d.metadata,
     }
 }
@@ -118,15 +155,24 @@ fn item(d: Document) -> PostItem {
 impl From<DocumentDetail> for PostDetail {
     fn from(d: DocumentDetail) -> Self {
         let doc = d.doc;
+        // Prose words only: markup, directive syntax and code don't count.
+        let word_count = crate::infra::search_text::reader_text(&doc.body_html)
+            .split_whitespace()
+            .count();
+        let headings = crate::infra::outline::headings(&doc.body_html);
         PostDetail {
             slug: doc.slug,
             title: doc.title,
             summary: doc.summary,
             body_html: doc.body_html,
             reading_min: doc.reading_min,
+            word_count,
+            headings,
             date: doc.published_at.map(|t| t.date().to_string()),
+            updated: doc.updated_at.date().to_string(),
             kind: doc.kind.as_str().to_owned(),
             cover_image: doc.cover_image,
+            series: doc.series.map(SeriesPlacementOut::from),
             metadata: doc.metadata,
             prev: d.prev.map(PostNavItem::from),
             next: d.next.map(PostNavItem::from),
@@ -134,8 +180,6 @@ impl From<DocumentDetail> for PostDetail {
             backlinks: d.backlinks.into_iter().map(BacklinkItem::from).collect(),
             series_prev: d.series_prev.map(PostNavItem::from),
             series_next: d.series_next.map(PostNavItem::from),
-            wiki_prev: d.wiki_prev.map(PostNavItem::from),
-            wiki_next: d.wiki_next.map(PostNavItem::from),
         }
     }
 }
@@ -195,11 +239,94 @@ pub async fn nav_summary(
     )))
 }
 
+/// A wiki book with its pages in reading order. The title, summary and
+/// metadata are the root page's, which is the book's title page.
+#[derive(Serialize)]
+pub struct WikiBookItem {
+    slug: String,
+    title: String,
+    summary: Option<String>,
+    metadata: JsonValue,
+    /// The day any of its pages last changed.
+    updated: Option<String>,
+    pages: Vec<PostItem>,
+}
+
+impl From<Book<'_>> for WikiBookItem {
+    fn from(book: Book<'_>) -> Self {
+        let root = book.root();
+        WikiBookItem {
+            title: book.title().to_owned(),
+            summary: root.and_then(|r| r.summary.clone()),
+            metadata: root.map_or_else(
+                || JsonValue::Object(Default::default()),
+                |r| r.metadata.clone(),
+            ),
+            updated: book
+                .pages
+                .iter()
+                .map(|p| p.updated_at)
+                .max()
+                .map(|at| at.date().to_string()),
+            pages: book.pages.into_iter().cloned().map(item).collect(),
+            slug: book.slug,
+        }
+    }
+}
+
+/// Every published wiki page, shelved into books.
 pub async fn list_wiki(
     State(content_repo): State<SharedContentRepo>,
-) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo.list_published_by_kind("wiki").await?;
-    Ok(Json(docs.into_iter().map(item).collect()))
+) -> Result<Json<Vec<WikiBookItem>>, ApiError> {
+    let pages = content_repo.list_published_by_kind("wiki").await?;
+    Ok(Json(
+        shelve(&pages).into_iter().map(WikiBookItem::from).collect(),
+    ))
+}
+
+/// One entry in a wiki page's public history.
+#[derive(Serialize)]
+pub struct HistoryItem {
+    date: String,
+    #[serde(flatten)]
+    change: Change,
+}
+
+/// What a published wiki page's readers saw change, newest first. Only
+/// versions saved while published count: drafts before publication were
+/// never public.
+pub async fn wiki_history(
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+) -> Result<Json<Vec<HistoryItem>>, ApiError> {
+    let doc = published_doc(&content_repo, &slug).await?;
+    if doc.kind != Kind::Wiki {
+        return Err(ApiError::NotFound);
+    }
+    let revisions = PgRevisionRepository::new(pool).list(&doc.slug).await?;
+    // The list is capped at the retention limit; a full list may have lost
+    // its oldest versions, including the one that published the page.
+    let starts_at_creation = i64::try_from(revisions.len()).is_ok_and(|n| n < REVISION_RETENTION);
+    let versions: Vec<Version<'_>> = revisions
+        .iter()
+        .rev()
+        .filter(|r| r.status == Status::Published.as_str())
+        .map(|r| Version {
+            saved_at: r.created_at,
+            title: &r.title,
+            body_markdown: &r.body_markdown,
+        })
+        .collect();
+    Ok(Json(
+        page_history(&versions, starts_at_creation)
+            .into_iter()
+            .map(|entry| HistoryItem {
+                date: entry.saved_at.date().to_string(),
+                change: entry.change,
+            })
+            .collect(),
+    ))
 }
 
 /// Detail for any published doc by slug (posts, projects, pages).
@@ -208,8 +335,42 @@ pub async fn get_doc(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
-    let doc = published_doc(&content_repo, &slug).await?;
+    let doc = readable_doc(&content_repo, &slug).await?;
     Ok(Json(assemble_detail(pool, doc).await?))
+}
+
+/// One retired page, as the frontend's gateway needs it to answer 410 itself.
+#[derive(Serialize)]
+pub struct RetiredPage {
+    path: String,
+    #[serde(flatten)]
+    notice: GoneNotice,
+}
+
+/// Every retired page and its address. Next can only set a response status from its
+/// proxy, so that asks this list (cached for a minute) before routing a request.
+pub async fn list_retired(
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<Vec<RetiredPage>>, ApiError> {
+    let retired = content_repo
+        .list_all()
+        .await?
+        .into_iter()
+        .filter(|doc| doc.status == Status::Published)
+        .filter_map(|doc| {
+            let retirement = Retirement::from_metadata(&doc.metadata)?;
+            Some(RetiredPage {
+                path: public_path(doc.kind, &doc.slug, &doc.metadata)?,
+                notice: GoneNotice {
+                    title: doc.title,
+                    retired_on: retirement.retired_on,
+                    note: retirement.note,
+                    see: retirement.see,
+                },
+            })
+        })
+        .collect();
+    Ok(Json(retired))
 }
 
 /// Rendered detail for a doc of any status — the admin draft preview. Guarded by
@@ -298,13 +459,13 @@ pub async fn create_comment(
             date: time::OffsetDateTime::now_utc().date().to_string(),
         }));
     }
-    if !limiter.allow(
-        &format!("comment:{}", client_ip(&headers)),
-        10,
-        Duration::from_secs(60),
-    ) {
-        return Err(ApiError::TooManyRequests);
-    }
+    limiter
+        .check(
+            &format!("comment:{}", client_ip(&headers)),
+            10,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     // Basic validation — keep it simple, no auth required.
     if body.name.trim().is_empty() || body.body.trim().is_empty() {
         return Err(ApiError::BadRequest("name and body are required".into()));
@@ -382,9 +543,9 @@ pub async fn create_reaction(
         return Err(ApiError::BadRequest("invalid reactor".to_owned()));
     }
     let ip = client_ip(&headers);
-    if !limiter.allow(&format!("react:{ip}"), 60, Duration::from_secs(60)) {
-        return Err(ApiError::TooManyRequests);
-    }
+    limiter
+        .check(&format!("react:{ip}"), 60, Duration::from_secs(60))
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     let reactions = reaction_repo(&pool);
     if reactions
         .toggle(&slug, &req.kind, &req.reactor)

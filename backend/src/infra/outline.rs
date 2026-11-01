@@ -1,0 +1,82 @@
+//! A page's outline — its `h2`/`h3` headings — read from the rendered HTML, for the
+//! post page's contents rail and its section shortcuts.
+//!
+//! Read with an HTML parser rather than kept from the render: the outline is only
+//! needed when a page is served, and the stored HTML is its source of truth.
+
+use scraper::{Html, Selector};
+use serde::Serialize;
+
+/// One heading a reader can jump to.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+pub struct Heading {
+    /// 2 or 3.
+    pub level: u8,
+    /// The anchor id comrak gave it.
+    pub id: String,
+    pub text: String,
+}
+
+/// The `h2` and `h3` headings of `html`, in document order. Headings without an
+/// anchor can't be linked to, so they're left out.
+pub fn headings(html: &str) -> Vec<Heading> {
+    let fragment = Html::parse_fragment(html);
+    let heading = Selector::parse("h2, h3").expect("static selector");
+    let anchor = Selector::parse("a[id]").expect("static selector");
+    fragment
+        .select(&heading)
+        .filter_map(|element| {
+            // comrak puts the id on an empty anchor inside the heading, not on the heading.
+            let id = element
+                .value()
+                .id()
+                .or_else(|| element.select(&anchor).next()?.value().id())?;
+            let text = element.text().collect::<String>();
+            let text = text.trim_matches(|c: char| c.is_whitespace() || c == '\u{200b}');
+            let level = if element.value().name() == "h2" { 2 } else { 3 };
+            (!text.is_empty()).then(|| Heading {
+                level,
+                id: id.to_owned(),
+                text: text.to_owned(),
+            })
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_comrak_heading_anchors_in_order() {
+        let html = r##"<h2><a href="#why" aria-hidden="true" class="anchor" id="why"></a>Why</h2><p>x</p><h3><a id="tags" href="#tags"></a>Tagged <code>ptrs</code></h3>"##;
+        assert_eq!(
+            headings(html),
+            vec![
+                Heading {
+                    level: 2,
+                    id: "why".into(),
+                    text: "Why".into()
+                },
+                Heading {
+                    level: 3,
+                    id: "tags".into(),
+                    text: "Tagged ptrs".into()
+                },
+            ]
+        );
+    }
+
+    #[test]
+    fn skips_headings_without_an_anchor_and_deeper_levels() {
+        let html = "<h2>No id</h2><h4 id=\"deep\">Deep</h4><h3 id=\"own\">Own id</h3>";
+        assert_eq!(
+            headings(html),
+            vec![Heading {
+                level: 3,
+                id: "own".into(),
+                text: "Own id".into()
+            }]
+        );
+    }
+}

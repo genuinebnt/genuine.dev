@@ -170,8 +170,8 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
 
 /// The one cache-wrapped `SiteSettingsRepository` every handler shares. Same
 /// reasoning as `SharedContentRepo`: `site_theme`/`custom_themes`/
-/// `topic_colors`/`site_fonts` are all read on effectively every page render
-/// (the root layout fetches all four before first paint) and change only
+/// `site_fonts` are all read on effectively every page render
+/// (the root layout fetches them before first paint) and change only
 /// when the owner edits settings — a cold Postgres round trip per key, per
 /// request, for data that's cheap to keep warm in-process.
 pub type SharedSiteSettingsRepo = Arc<CachedSiteSettingsRepository<PgSiteSettingsRepository>>;
@@ -190,8 +190,8 @@ impl<R: SiteSettingsRepository> CachedSiteSettingsRepository<R> {
     pub fn new(inner: R) -> Self {
         Self {
             inner,
-            // A handful of well-known keys (theme, fonts, custom themes, topic
-            // colors, …) — generous headroom, not a real memory concern.
+            // A handful of well-known keys (theme, fonts, custom themes, …) —
+            // generous headroom, not a real memory concern.
             by_key: Cache::builder().max_capacity(200).time_to_live(TTL).build(),
         }
     }
@@ -335,12 +335,13 @@ mod tests {
             summary: None,
             body_markdown: String::new(),
             body_html: String::new(),
-            search_text: String::new(),
             reading_min: 1,
             status: crate::domain::Status::Published,
             cover_image: None,
+            series: None,
             metadata: serde_json::json!({}),
             published_at: None,
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
         }
     }
 

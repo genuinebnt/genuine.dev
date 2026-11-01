@@ -86,7 +86,7 @@ wrong; fix it).
 | `Post` | `/writing/[slug]` | `DocArticle.tsx`, `ReadingTools.tsx`, `Reactions.tsx` | Player block, side notes, like (single kind), GitHub comments, collapsible rails. |
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
 | `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | ✅ Built (`components/topic/TopicView.tsx`, `lib/topicPage.ts`). Tags are filters; `/tags/*` redirects; per-topic feeds. |
-| `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. |
+| `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. ✅ Built. Deviations: the board draws only the Books view, so A–Z and Recently changed use the Writing board's table; History labels are derived from the versions (created, retitled, ± words, edited) because revisions carry no note; topic chips show the topic key until the topic record lands. |
 | `Projects` | `/projects`, `/projects/[slug]` | `ProjectsShell.tsx`, `ProjectCard.tsx`, `lib/projects.ts` | Rail + case study. |
 | `Graph` | `/graph` | `CorpusGraph.tsx` | Full-bleed canvas, floating panels, start/neighbours/path modes. |
 | `Discover` | `/discover` | `DiscoverSourcePicker.tsx`, `DiscoverInternals.tsx` | Typed question, passages, map, surprise (§5.6). |
@@ -272,8 +272,9 @@ Decisions:
   clusters and reheat controls and the minimap.
 - **Graph, "meaning":** draws the selected page's Discover neighbours. A graph-wide meaning layout needs
   the per-chunk embeddings (§5.6).
-- **Shortcut sheet:** lists only shortcuts that work. "Reading a post" (J/K, ⌘B, H, L, C, diagram
-  stepping) arrives with the post page in phase 2. Editor shortcuts live in the editor (phase 4).
+- **Shortcut sheet:** lists only shortcuts that work. "Reading a post" came with the post page (J/K, ⌘B,
+  L, C, diagram stepping); H (highlight) arrives with the highlights feature (phase 5). Editor shortcuts
+  live in the editor (phase 4).
 
 - **Login, left panel:** shows only public figures from `/api/status`: readers, subscribers, db latency
   and the build. The board shows draft counts, the next scheduled post and its title. Those are
@@ -292,9 +293,6 @@ Decisions:
   screen's width.
 - **Search, meaning:** appears only when an embedding provider is configured. Not exercised locally, where none is.
 
-- **Errors, 403 / 410 / 429:** not built. Nothing in the app produces them yet: 403 belongs to review links
-  (§5.7), 410 to retired projects, and a 429 page to a flow that rate-limits a whole page rather than one
-  action (the forms say so in place). Each arrives with the feature that raises it, on the same `StatusFrame`.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
 - **Topic, "Start here":** the topic's three earliest posts, in the order they were written, with the next
@@ -313,9 +311,38 @@ Decisions:
   percentage needs reader progress (phase 2 step 4), so it returns with that.
 - **Newsletter links act as the page opens**, not on a second click: the board shows only the result. They
   run in the browser, so a scanner that fetches HTML alone changes nothing.
-- **Empty states:** Search's is built. The first-run checklist (Library, phase 4), the home with no posts
+- **Empty states:** Search's is built. Each of the others is built by the thread that owns its page, from the Empty board. The first-run checklist (Library, phase 4), the home with no posts
   (Home), analytics before traffic (Analytics), the graph under three pages (Graph) and a series with no
   parts (Series) come with those pages. "Suggest it as a topic" has no backend and isn't shown.
+- **Post, comments:** stay on the site's own comments (with the board's look) until the GitHub
+  Discussions move (§5.3). So there is no "from GitHub Discussions · synced" line, no reply/upvote row,
+  no AUTHOR badge, no "Comment on GitHub" or "Show all" button; the form posts here instead.
+- **Post, end bar:** "Suggest an edit" waits for the same move (it has nowhere public to go yet). Share
+  appears only where the browser has a share sheet; Copy link is always there.
+- **Post, "Updated · diff":** not shown yet. The reader-side updated date is coming from the Wiki slice;
+  a public diff of revisions is not planned.
+- **Post, player:** the board's player also lights the lines of code that run in each step, and has a
+  title. Neither is in the `:::diagram-sequence` grammar yet; both belong with the editor's grammar work.
+  The speed chip (1×) is left out until there is more than one speed.
+- **Post, series path:** a "planned" part needs the series record's status (§5.1); until then only
+  published parts are listed.
+- **Post, measure and rails:** the column's Standard width is the owner's `--read-w` (Settings → Appearance, 720 px by default against the board's 700); Narrow and Wide step 100 px under and 140 px over it. the rails are the site-wide `--rail-lw`/`--rail-rw` wide, and `html[data-post-rails]` sets which open first; the reader's toggles still work.
+- **Post, standfirst:** the board's lede paragraph is the post's summary.
+- **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
+  Contents button then opens the outline as a sheet.
+- **Discover, "Others asked":** not shown. It needs the questions people ask to be stored, which is a new
+  table; it waits for the owner's go-ahead on that migration.
+- **Discover, map:** blobs are the topics' patches (centre and spread of each topic's pages). The board's
+  Topics / Clusters toggle is left out: the topics are the only grouping the data has, and a clustering
+  layer would name groups nobody wrote. The control bar keeps "Hide read" and shows the page count and model.
+- **Discover, reading path:** each step shows its reading time and whether the author or the rank ordered
+  it, instead of the board's bare numbers. "Save as reading list" waits for saved lists (the Saved tab).
+- **Discover, surprise:** the bridge joins pages with the reason for each hop ("links to", "shares tags
+  with", "reads like"); the board's in-between words were concepts, which the corpus doesn't record.
+- **Discover, passages:** "¶ n" is the passage's position in the page (chunk number), and "jump to
+  passage" is a URL text fragment, so it lands on the passage where the browser supports it.
+- **Discover, phones:** the rail, tiles and right panel are hidden; Surprise me is left off, as on the
+  phone board.
 
 ## 5. Backend work
 

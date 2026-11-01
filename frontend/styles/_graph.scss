@@ -129,7 +129,16 @@
   canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 }
 
-.gempty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mut); font-size: 14px; }
+// Empty state: a two-dot preview above the shared empty card.
+.gempty { display: grid; place-items: center; }
+.gempty-card { position: relative; width: min(440px, calc(100% - 32px)); display: grid; gap: 4px; }
+.gdots {
+  position: relative; height: 150px; border: 1px solid var(--line2); border-radius: 14px; background: radial-gradient(circle at 50% 50%, var(--panel), var(--bg));
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  line { stroke: var(--line); stroke-width: 1.5; stroke-dasharray: 4 4; }
+  i { position: absolute; width: 12px; height: 12px; margin: -6px; border-radius: 50%; background: var(--c); }
+}
+.gempty-card .k-empty { border: 0; padding: 26px; }
 
 @media (max-width: 900px) {
   .gside { width: min(290px, calc(100% - 24px)); }

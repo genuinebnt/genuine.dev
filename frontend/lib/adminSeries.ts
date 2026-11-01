@@ -7,14 +7,13 @@
  * unit-testable without a DOM.
  */
 import type { AdminItem } from "./admin/types";
-import { adminMetadata, postSeries } from "./metadata";
 
 export const UNASSIGNED = "__unassigned__";
 
 export type SeriesPart = { slug: string; title: string; part: number; status: string };
 
-/** Groups AdminItem[] into {containerId -> ordered parts}; posts (kind==="post")
- *  with no valid series land under UNASSIGNED. Parts within a series are sorted
+/** Groups AdminItem[] into {series slug -> ordered parts}; posts (kind==="post")
+ *  in no series land under UNASSIGNED. Parts within a series are sorted
  *  ascending by their stored `part` (not renumbered — that only happens on move). */
 export function buildSeriesContainers(rows: AdminItem[]): Map<string, SeriesPart[]> {
   const containers = new Map<string, SeriesPart[]>();
@@ -22,15 +21,15 @@ export function buildSeriesContainers(rows: AdminItem[]): Map<string, SeriesPart
 
   for (const row of rows) {
     if (row.kind !== "post") continue;
-    const series = postSeries(adminMetadata(row));
+    const series = row.series;
     const part: SeriesPart = { slug: row.slug, title: row.title, part: series?.part ?? 0, status: row.status };
     if (!series) {
       unassigned.push(part);
       continue;
     }
-    const arr = containers.get(series.name) ?? [];
+    const arr = containers.get(series.slug) ?? [];
     arr.push(part);
-    containers.set(series.name, arr);
+    containers.set(series.slug, arr);
   }
 
   for (const arr of containers.values()) arr.sort((a, b) => a.part - b.part);
@@ -38,6 +37,13 @@ export function buildSeriesContainers(rows: AdminItem[]): Map<string, SeriesPart
   containers.set(UNASSIGNED, unassigned);
 
   return containers;
+}
+
+/** Series slug -> display name, for the columns' headings. */
+export function seriesNames(rows: AdminItem[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const row of rows) if (row.series) names.set(row.series.slug, row.series.name);
+  return names;
 }
 
 /** Pure: relocates `activeSlug` from container `fromId` to `toId` at `toIndex`,
