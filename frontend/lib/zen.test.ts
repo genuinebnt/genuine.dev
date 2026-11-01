@@ -1,23 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { minutesLeft, paragraphAt, readProgress } from "./zen";
-
-describe("readProgress", () => {
-  it("counts a page too short to scroll as read", () => {
-    expect(readProgress(0, 800, 900)).toBe(100);
-  });
-
-  it("is the share of the scrollable distance covered", () => {
-    expect(readProgress(500, 2000, 1000)).toBe(50);
-  });
-});
-
-describe("minutesLeft", () => {
-  it("rounds up and never says zero before the end", () => {
-    expect(minutesLeft(12, 50)).toBe(6);
-    expect(minutesLeft(12, 99)).toBe(1);
-    expect(minutesLeft(12, 100)).toBe(0);
-  });
-});
+import { paragraphAt } from "./zen";
 
 describe("paragraphAt", () => {
   it("picks the paragraph crossing the reading line", () => {

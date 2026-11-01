@@ -93,6 +93,11 @@ export function isAdminPath(pathname: string): boolean {
   return pathname === ADMIN_PREFIX || pathname.startsWith(`${ADMIN_PREFIX}/`);
 }
 
+/** The editor's routes, which bring their own top bar and toolbar. */
+export function isEditorPath(pathname: string): boolean {
+  return pathname.startsWith(`${ADMIN_PREFIX}/new`) || pathname.startsWith(`${ADMIN_PREFIX}/edit`);
+}
+
 function matches(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`);
 }
@@ -241,3 +246,6 @@ export function editHref(pathname: string): string | null {
 
 /** Fired by the header to open the reading pill's typography panel on reading pages. */
 export const OPEN_READING_SETTINGS_EVENT = "open-reading-settings";
+
+/** Fired by the phone header's reading bar to open the contents sheet. */
+export const OPEN_CONTENTS_EVENT = "open-contents";

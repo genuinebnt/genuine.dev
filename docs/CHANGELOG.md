@@ -6,6 +6,23 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: phones (Mobile board)
+
+- **Phone header:** one 52px tier with the logo, the page's name, search and mode. The area pills move to a
+  **dock** at the bottom (read-progress rings, Explore's graph icon; the admin's Library, Analytics and
+  Settings with their glyphs). Tier two stays as a sideways row of tabs where an area has more than one;
+  Home goes without it, as on the board. `--nav-h` and the new `--dock-h` follow, so the graph still fits.
+- **Reading bar:** on a post or wiki page the phone header becomes back, "38% · 11 min left" (a tap opens
+  the contents) and share (the system share sheet, or copy the link). No dock there; the reading pill stays.
+  Pages pass their reading time to the header through `HeaderPlace`.
+- **Contents sheet:** the board's sheet replaces the plain outline: the sections read and the one you're in,
+  the section count, and A−/A/A+ and Zen along the bottom. It used to open empty on phones because an old
+  `.toc { display: none }` from the retired article layout hid its list; that rule and five other dead
+  rules for retired classes are gone from `_responsive.scss`.
+- **One scroll sampler:** the header bar, the contents rail, the sheet and zen now share
+  `lib/useReadingPosition.ts` (`useScrollProgress`, `useCurrentSection`) instead of three copies; zen's own
+  `readProgress` and `minutesLeft` are gone in favour of `pageProgress` and `postOutline.minutesLeft`.
+
 ## 2026-11-02 — Continuous deployment is live
 
 - **Every green commit on `master` now deploys itself to production** (blog.genuinebasil.dev), the way anneal

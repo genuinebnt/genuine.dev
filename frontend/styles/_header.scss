@@ -237,16 +237,64 @@ html.focus-mode .hd-prog { opacity: 0; }
   .hd-areas small, .hd-chips { display: none; }
   .hd-srch { max-width: 260px; }
 }
+// Phone-only pieces (Mobile board): the page title beside the logo, the reading bar, the dock.
+.hd-title, .hd-rd, .dock { display: none; }
+
+// Phones follow the Mobile board: one 52px tier with the logo, the page's name, search and
+// mode; the areas move to the dock at the bottom. Tier two stays as a row of tabs where an
+// area has more than one (the board leaves it out, but Discover, Topics and the admin
+// sections are reached only from it). A reading page swaps tier one for the reading bar.
 @media (max-width: 760px) {
-  .hd-t1 { gap: 10px; padding: 0 12px; }
-  .hd-t2 { padding: 0 12px; }
-  .hd-l { flex: 1; overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain; }
-  .hd-areas a { padding: 0 10px 2px; }
-  .hd-srch { flex: none; width: 34px; padding: 0; justify-content: center; span, kbd { display: none; } }
-  .hd-crumb, .hd-vsep { display: none; }
-  // The area pills are the primary navigation; secondary controls make room for them.
-  // Subscribe lives in the footer too, and the theme picker is a desktop nicety.
-  .hdr-r .hd-opt, .hdr-r > .thp-wrap, .hdr-r > .hd-cta { display: none; }
+  :root { --nav-h: 53px; --dock-h: 0px; }
+  :root:has(.hdr.phone-tabs) { --nav-h: 93px; }
+  :root:has(.dock) { --dock-h: 68px; }
+  body:has(.dock) { padding-bottom: var(--dock-h); }
+
+  .hd-t1 { height: 52px; gap: 10px; padding: 0 14px; }
+  .hd-l { flex: 1; min-width: 0; gap: 10px; }
+  .hd-areas, .hd-crumb, .hd-chips, .hd-vsep { display: none; }
+  .hd-title { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 15px; }
+  .hd-srch {
+    flex: none; width: 34px; padding: 0; margin: 0; justify-content: center; background: none;
+    span, kbd { display: none; }
+  }
+  // The board keeps search and mode; the rest is on the dock, the footer or the reading pill.
+  .hdr-r .hd-opt, .hdr-r > .thp-wrap, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
+  .hdr-r > .hd-cta.go { height: 32px; padding: 0 12px; small { display: none; } }
+
+  .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
+  .hdr:not(.phone-tabs) .hd-t2 { display: none; }
+
+  .hdr.reading .hd-t1 { display: none; }
+  .hdr.reading .hd-rd { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; }
+  .hd-rd-at {
+    flex: 1; min-width: 0; height: 34px; text-align: center;
+    .cap { font: 500 11px var(--mono); color: var(--dim); }
+  }
+
+  .dock {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; justify-content: space-around;
+    padding: 6px 10px max(14px, env(safe-area-inset-bottom)); border-top: 1px solid var(--line2);
+    background: color-mix(in oklab, var(--panel) 78%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+    font-family: var(--sans);
+    a {
+      position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 74px;
+      padding: 6px 10px; border-radius: 12px; font: 600 11px var(--mono); color: var(--dim); text-decoration: none;
+      transition: color 0.25s, background 0.25s;
+      &.on { color: var(--bg); background: var(--fg); }
+      &.on::after {
+        content: ""; position: absolute; left: 30%; right: 30%; bottom: 3px; height: 2px; border-radius: 2px;
+        background: var(--c);
+      }
+    }
+    svg { width: 18px; height: 18px; }
+    i { font-style: normal; font-size: 16px; line-height: 18px; }
+    a.on .hd-ring {
+      background: conic-gradient(var(--bg) calc(var(--p) * 1%), color-mix(in oklab, var(--bg) 30%, transparent) 0);
+      &::after { background: var(--fg); }
+    }
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

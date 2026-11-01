@@ -5,9 +5,10 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 /**
  * Where a page says the reader is, for the header's second row (the board's `tab` and `here`):
  * which tier-two tab is current when the URL alone can't tell (a view picked on the page), and
- * the crumb's last step (a book and page, a post title).
+ * the crumb's last step (a book and page, a post title). A reading page also gives its
+ * reading time, for the phone header's "minutes left".
  */
-export type Place = { tab?: string; here?: string };
+export type Place = { tab?: string; here?: string; minutes?: number };
 
 const PlaceContext = createContext<{ place: Place | null; setPlace: (place: Place | null) => void }>({
   place: null,
@@ -21,12 +22,12 @@ export function HeaderPlaceProvider({ children }: { children: ReactNode }) {
 }
 
 /** Declares the page's place while it is mounted. Renders nothing. */
-export function HeaderPlace({ tab, here }: Place) {
+export function HeaderPlace({ tab, here, minutes }: Place) {
   const { setPlace } = useContext(PlaceContext);
   useEffect(() => {
-    setPlace({ tab, here });
+    setPlace({ tab, here, minutes });
     return () => setPlace(null);
-  }, [setPlace, tab, here]);
+  }, [setPlace, tab, here, minutes]);
   return null;
 }
 

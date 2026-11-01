@@ -385,16 +385,31 @@ html[data-notes="hover"] .px {
 }
 .rdl-lig { justify-content: flex-start; width: 100%; .k-cap { margin-left: auto; } }
 
-// The outline sheet: the contents rail's stand-in where the rail doesn't fit.
+// The contents sheet (Mobile board `.sheet`): the contents rail's stand-in where the rail doesn't fit.
 .rdl-sheet {
-  position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 70dvh; display: grid; grid-template-rows: auto minmax(0, 1fr);
-  border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; background: color-mix(in oklab, var(--panel) 92%, transparent);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 -24px 60px -22px var(--shadow);
+  position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 72dvh;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
+  padding: 10px 18px max(28px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+  background: color-mix(in oklab, var(--panel) 78%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 -30px 60px -30px var(--shadow);
   animation: rd-up 0.26s var(--ease) both;
-  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 8px; }
-  nav { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 18px; @include ui-scrollbar-hidden; }
+  // A thumb-sized target around the board's 38×5 bar.
+  .grab {
+    display: grid; place-items: center; width: 64px; height: 17px; margin: 0 auto; padding: 0 0 12px;
+    border: 0; background: none; cursor: pointer;
+    &::after { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    b { font-size: 16px; }
+    .cap { font: 500 11px var(--mono); color: var(--dim); }
+  }
+  .toc { --c: var(--acc); min-height: 0; overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
 }
-.rdl-scrim { position: fixed; inset: 0; z-index: 39; background: color-mix(in oklab, var(--bg) 55%, transparent); }
+.rdl-sheet-seg { width: 100%; margin-top: 12px; }
+.rdl-scrim { position: fixed; inset: 0; z-index: 39; background: oklch(0 0 0 / 0.45); }
 
 @keyframes rdl-in { from { opacity: 0; transform: translateY(12px) scale(0.9); } }
 @keyframes rd-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }

@@ -2,6 +2,7 @@
 
 import { usePathname } from "next/navigation";
 import { isLibraryRoute } from "../lib/library";
+import { isEditorPath } from "../lib/navigation";
 import { HeaderPlaceProvider } from "./header/HeaderPlace";
 
 const SIGN_IN_PATH = "/admin/login";
@@ -45,7 +46,7 @@ function PageChrome({
 }) {
   const path = usePathname();
 
-  const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
+  const isEditor = isEditorPath(path);
 
   const isAdminList = path === "/admin/comments";
 

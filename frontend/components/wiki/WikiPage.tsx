@@ -52,7 +52,7 @@ export default function WikiPage({
 
   return (
     <div className="ly-page" style={{ "--c": "var(--grn)" } as CSSProperties}>
-      <HeaderPlace here={`${book.title} / ${doc.title}`} />
+      <HeaderPlace here={`${book.title} / ${doc.title}`} minutes={doc.reading_min} />
       <div className="ly-lay">
         <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} />
 
