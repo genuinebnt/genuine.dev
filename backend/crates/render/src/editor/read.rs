@@ -1,0 +1,450 @@
+//! Markdown → the editor document.
+
+use comrak::nodes::{AstNode, ListType, NodeList, NodeTable, NodeValue, TableAlignment};
+use comrak::{Arena, Options, parse_document};
+
+use super::*;
+use crate::directive::{self, Args, Block, Node};
+use crate::html::fence_attr;
+use crate::types::Diagnostic;
+
+/// The comrak options the reader uses. They match the renderer's, so the editor reads a
+/// document exactly as the site renders it.
+fn codec_options() -> Options<'static> {
+    let mut options = Options::default();
+    options.extension.table = true;
+    options.extension.strikethrough = true;
+    options.extension.tasklist = true;
+    options.extension.footnotes = true;
+    options.extension.autolink = true;
+    options.extension.wikilinks_title_after_pipe = true;
+    options.render.r#unsafe = true;
+    options
+}
+
+const PLACEHOLDER_PREFIX: &str = "<!--genuine-directive-";
+const PLACEHOLDER_SUFFIX: &str = "-->";
+
+/// Parse stored Markdown into the editor's document.
+pub fn parse_markdown(markdown: &str) -> EditorNode {
+    EditorNode::Doc {
+        content: parse_blocks(markdown),
+    }
+}
+
+fn parse_blocks(markdown: &str) -> Vec<EditorNode> {
+    let lines: Vec<&str> = markdown.lines().collect();
+    let (nodes, _) = directive::parse(markdown);
+    let blocks: Vec<Block> = nodes
+        .into_iter()
+        .filter_map(|node| match node {
+            Node::Directive(block) => Some(block),
+            Node::Text(_) => None,
+        })
+        .collect();
+
+    let comrak_input = with_placeholders(&lines, &blocks);
+    let comrak_lines: Vec<&str> = comrak_input.lines().collect();
+    let options = codec_options();
+    let arena = Arena::new();
+    let root = parse_document(&arena, &comrak_input, &options);
+
+    let reader = Reader {
+        source_lines: &lines,
+        comrak_lines: &comrak_lines,
+        directives: &blocks,
+    };
+    root.children()
+        .flat_map(|node| reader.block(node))
+        .collect()
+}
+
+/// The document with each top-level directive replaced by `<!--genuine-directive-N-->`,
+/// alone between blank lines so comrak reads it as one HTML block.
+fn with_placeholders(lines: &[&str], blocks: &[Block]) -> String {
+    let mut out = String::with_capacity(lines.iter().map(|l| l.len() + 1).sum());
+    let mut next_block = blocks.iter().enumerate().peekable();
+    let mut index = 0;
+    while index < lines.len() {
+        if let Some((n, block)) = next_block.next_if(|(_, b)| b.line == index + 1) {
+            out.push('\n');
+            out.push_str(PLACEHOLDER_PREFIX);
+            out.push_str(&n.to_string());
+            out.push_str(PLACEHOLDER_SUFFIX);
+            out.push_str("\n\n");
+            index = block.end_line;
+            continue;
+        }
+        out.push_str(lines[index]);
+        out.push('\n');
+        index += 1;
+    }
+    out
+}
+
+struct Reader<'s> {
+    source_lines: &'s [&'s str],
+    comrak_lines: &'s [&'s str],
+    directives: &'s [Block],
+}
+
+impl Reader<'_> {
+    fn block<'a>(&self, node: &'a AstNode<'a>) -> Option<EditorNode> {
+        let value = node.data.borrow().value.clone();
+        let converted = match value {
+            NodeValue::Paragraph => EditorNode::Paragraph {
+                content: inlines(node),
+            },
+            NodeValue::Heading(heading) => EditorNode::Heading {
+                attrs: HeadingAttrs {
+                    level: heading.level,
+                },
+                content: inlines(node),
+            },
+            NodeValue::BlockQuote => EditorNode::Blockquote {
+                content: self.children(node),
+            },
+            NodeValue::List(list) => return Some(self.list(node, &list)),
+            NodeValue::CodeBlock(code) => code_block(&code.info, &code.literal),
+            NodeValue::ThematicBreak => EditorNode::HorizontalRule,
+            NodeValue::Table(table) => self.table(node, &table),
+            NodeValue::HtmlBlock(html) => match placeholder_index(&html.literal) {
+                Some(index) => self.directive(&self.directives[index]),
+                None => EditorNode::RawBlock {
+                    attrs: SourceAttrs {
+                        source: html.literal.trim_end_matches('\n').to_owned(),
+                    },
+                },
+            },
+            _ => self.raw(node),
+        };
+        Some(converted)
+    }
+
+    fn children<'a>(&self, node: &'a AstNode<'a>) -> Vec<EditorNode> {
+        let blocks: Vec<EditorNode> = node.children().filter_map(|c| self.block(c)).collect();
+        // ProseMirror needs at least one block in a container.
+        if blocks.is_empty() {
+            vec![EditorNode::Paragraph { content: vec![] }]
+        } else {
+            blocks
+        }
+    }
+
+    fn list<'a>(&self, node: &'a AstNode<'a>, list: &NodeList) -> EditorNode {
+        let tasks = node
+            .children()
+            .filter(|item| matches!(item.data.borrow().value, NodeValue::TaskItem(_)))
+            .count();
+        let items = node.children().count();
+        if tasks == items && items > 0 {
+            return EditorNode::TaskList {
+                content: node
+                    .children()
+                    .map(|item| {
+                        let checked = matches!(
+                            &item.data.borrow().value,
+                            NodeValue::TaskItem(task) if task.symbol.is_some()
+                        );
+                        EditorNode::TaskItem {
+                            attrs: TaskItemAttrs { checked },
+                            content: self.children(item),
+                        }
+                    })
+                    .collect(),
+            };
+        }
+        // A list mixing tasks and plain items has no ProseMirror shape; keep it as written.
+        if tasks > 0 {
+            return self.raw(node);
+        }
+        let content = node
+            .children()
+            .map(|item| EditorNode::ListItem {
+                content: self.children(item),
+            })
+            .collect();
+        match list.list_type {
+            ListType::Bullet => EditorNode::BulletList {
+                attrs: ListAttrs { tight: list.tight },
+                content,
+            },
+            ListType::Ordered => EditorNode::OrderedList {
+                attrs: OrderedListAttrs {
+                    start: list.start,
+                    tight: list.tight,
+                },
+                content,
+            },
+        }
+    }
+
+    fn table<'a>(&self, node: &'a AstNode<'a>, table: &NodeTable) -> EditorNode {
+        let alignments = table
+            .alignments
+            .iter()
+            .map(|alignment| match alignment {
+                TableAlignment::Left => Some("left".to_owned()),
+                TableAlignment::Center => Some("center".to_owned()),
+                TableAlignment::Right => Some("right".to_owned()),
+                TableAlignment::None => None,
+            })
+            .collect();
+        let rows = node
+            .children()
+            .map(|row| {
+                let header = matches!(row.data.borrow().value, NodeValue::TableRow(true));
+                let cells = row
+                    .children()
+                    .map(|cell| {
+                        let content = vec![EditorNode::Paragraph {
+                            content: inlines(cell),
+                        }];
+                        if header {
+                            EditorNode::TableHeader { content }
+                        } else {
+                            EditorNode::TableCell { content }
+                        }
+                    })
+                    .collect();
+                EditorNode::TableRow { content: cells }
+            })
+            .collect();
+        EditorNode::Table {
+            attrs: TableAttrs { alignments },
+            content: rows,
+        }
+    }
+
+    fn directive(&self, block: &Block) -> EditorNode {
+        let source = self.source_lines[block.line - 1..block.end_line].join("\n");
+        let closed =
+            block.end_line > block.line && self.source_lines[block.end_line - 1].trim() == ":::";
+        let inner = || {
+            let end = if closed {
+                block.end_line - 1
+            } else {
+                block.end_line
+            };
+            parse_blocks(&self.source_lines[block.line..end].join("\n"))
+        };
+        let mut ignored: Vec<Diagnostic> = Vec::new();
+        match block.name.as_str() {
+            "callout" if closed => {
+                let args = Args::parse(&block.arg, block.line, &mut ignored);
+                let variant = args
+                    .word(0)
+                    .filter(|word| CALLOUT_VARIANTS.contains(word))
+                    .map(str::to_owned);
+                let skip = usize::from(variant.is_some());
+                let title = (0..args.len())
+                    .find_map(|i| args.quoted(i))
+                    .map_or_else(|| args.rest(skip), str::to_owned);
+                EditorNode::Callout {
+                    attrs: CalloutAttrs { variant, title },
+                    content: non_empty(inner()),
+                }
+            }
+            "aside" if closed => {
+                let args = Args::parse(&block.arg, block.line, &mut ignored);
+                let title = match args.quoted(1) {
+                    Some(quoted) => quoted.to_owned(),
+                    None if args.len() > 1 => args.rest(1),
+                    None => String::new(),
+                };
+                EditorNode::Aside {
+                    attrs: AsideAttrs {
+                        avatar: args.word(0).unwrap_or_default().to_owned(),
+                        title,
+                    },
+                    content: non_empty(inner()),
+                }
+            }
+            _ => EditorNode::Directive {
+                attrs: DirectiveAttrs {
+                    name: block.name.clone(),
+                    source,
+                },
+            },
+        }
+    }
+
+    /// The node's own source lines, verbatim. Lines after the first lose the indentation
+    /// the node starts at, which the writer adds back when the node sits inside a list.
+    fn raw<'a>(&self, node: &'a AstNode<'a>) -> EditorNode {
+        let position = node.data.borrow().sourcepos;
+        let (start, end) = (position.start.line.max(1), position.end.line.max(1));
+        let indent = position.start.column.saturating_sub(1);
+        let source = self.comrak_lines[start - 1..end.min(self.comrak_lines.len())]
+            .iter()
+            .enumerate()
+            .map(|(i, line)| {
+                let cut = if i == 0 {
+                    indent
+                } else {
+                    leading_spaces(line).min(indent)
+                };
+                line.get(cut..).unwrap_or_default()
+            })
+            .collect::<Vec<_>>()
+            .join("\n");
+        EditorNode::RawBlock {
+            attrs: SourceAttrs { source },
+        }
+    }
+}
+
+fn leading_spaces(line: &str) -> usize {
+    line.len() - line.trim_start_matches(' ').len()
+}
+
+fn non_empty(blocks: Vec<EditorNode>) -> Vec<EditorNode> {
+    if blocks.is_empty() {
+        vec![EditorNode::Paragraph { content: vec![] }]
+    } else {
+        blocks
+    }
+}
+
+fn placeholder_index(literal: &str) -> Option<usize> {
+    literal
+        .trim()
+        .strip_prefix(PLACEHOLDER_PREFIX)?
+        .strip_suffix(PLACEHOLDER_SUFFIX)?
+        .parse()
+        .ok()
+}
+
+fn code_block(info: &str, literal: &str) -> EditorNode {
+    let info = info.trim();
+    let language = info
+        .split_whitespace()
+        .next()
+        .filter(|word| !word.contains('='));
+    let text = literal.strip_suffix('\n').unwrap_or(literal);
+    EditorNode::CodeBlock {
+        attrs: CodeBlockAttrs {
+            language: language.map(str::to_owned),
+            filename: fence_attr(info, "filename"),
+            highlight: fence_attr(info, "highlight"),
+            wrap: fence_attr(info, "wrap").as_deref() == Some("true"),
+            line_numbers: fence_attr(info, "linenos").as_deref() != Some("false"),
+        },
+        content: if text.is_empty() {
+            vec![]
+        } else {
+            vec![EditorNode::Text {
+                text: text.to_owned(),
+                marks: vec![],
+            }]
+        },
+    }
+}
+
+fn inlines<'a>(node: &'a AstNode<'a>) -> Vec<EditorNode> {
+    let mut out = Vec::new();
+    let mut marks = Vec::new();
+    for child in node.children() {
+        inline(child, &mut marks, &mut out);
+    }
+    out
+}
+
+fn inline<'a>(node: &'a AstNode<'a>, marks: &mut Vec<Mark>, out: &mut Vec<EditorNode>) {
+    let value = node.data.borrow().value.clone();
+    let wrap = |mark: Mark, marks: &mut Vec<Mark>, out: &mut Vec<EditorNode>| {
+        marks.push(mark);
+        for child in node.children() {
+            inline(child, marks, out);
+        }
+        marks.pop();
+    };
+    match value {
+        NodeValue::Text(text) => push_text(out, &text, marks),
+        NodeValue::SoftBreak => push_text(out, " ", marks),
+        NodeValue::LineBreak => out.push(EditorNode::HardBreak {
+            marks: marks.clone(),
+        }),
+        NodeValue::Code(code) => {
+            marks.push(Mark::Code);
+            push_text(out, &code.literal, marks);
+            marks.pop();
+        }
+        NodeValue::Emph => wrap(Mark::Italic, marks, out),
+        NodeValue::Strong => wrap(Mark::Bold, marks, out),
+        NodeValue::Strikethrough => wrap(Mark::Strike, marks, out),
+        NodeValue::Link(link) => wrap(
+            Mark::Link {
+                attrs: LinkAttrs {
+                    href: link.url.clone(),
+                    title: (!link.title.is_empty()).then(|| link.title.clone()),
+                },
+            },
+            marks,
+            out,
+        ),
+        NodeValue::WikiLink(link) => wrap(
+            Mark::Wikilink {
+                attrs: WikilinkAttrs {
+                    target: link.url.clone(),
+                },
+            },
+            marks,
+            out,
+        ),
+        NodeValue::Image(link) => out.push(EditorNode::Image {
+            attrs: ImageAttrs {
+                src: link.url.clone(),
+                alt: Some(plain_text(node)).filter(|alt| !alt.is_empty()),
+                title: (!link.title.is_empty()).then(|| link.title.clone()),
+            },
+            marks: marks.clone(),
+        }),
+        NodeValue::FootnoteReference(reference) => out.push(EditorNode::FootnoteReference {
+            attrs: LabelAttrs {
+                label: reference.name.clone(),
+            },
+        }),
+        NodeValue::HtmlInline(html) => out.push(EditorNode::RawInline {
+            attrs: SourceAttrs { source: html },
+        }),
+        _ => {
+            for child in node.children() {
+                inline(child, marks, out);
+            }
+        }
+    }
+}
+
+/// Append text, merging it into the previous text node when the marks match.
+fn push_text(out: &mut Vec<EditorNode>, text: &str, marks: &[Mark]) {
+    if text.is_empty() {
+        return;
+    }
+    if let Some(EditorNode::Text {
+        text: previous,
+        marks: previous_marks,
+    }) = out.last_mut()
+        && previous_marks.as_slice() == marks
+    {
+        previous.push_str(text);
+        return;
+    }
+    out.push(EditorNode::Text {
+        text: text.to_owned(),
+        marks: marks.to_vec(),
+    });
+}
+
+fn plain_text<'a>(node: &'a AstNode<'a>) -> String {
+    let mut text = String::new();
+    for descendant in node.descendants() {
+        match &descendant.data.borrow().value {
+            NodeValue::Text(t) => text.push_str(t),
+            NodeValue::Code(code) => text.push_str(&code.literal),
+            NodeValue::SoftBreak | NodeValue::LineBreak => text.push(' '),
+            _ => {}
+        }
+    }
+    text
+}

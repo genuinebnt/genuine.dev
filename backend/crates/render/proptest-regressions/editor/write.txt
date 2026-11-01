@@ -1,0 +1,21 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc f7daefc10e11c9cf9f9d293b2549ffd67f2eb635bb515df3ba6ae3bde8904344 # shrinks to content = [Text { text: "~", marks: [Code] }, Text { text: "-", marks: [Code] }]
+cc a58e2ea5fd7c904fd9ab8476babccb878228d90a67c10a965053c501d71ebbb7 # shrinks to content = [Text { text: "a", marks: [] }, Text { text: "a", marks: [Italic, Code] }]
+cc 910a7fbe73deee3292f5f9887789fe24457ac2bdde98654e091fe867d9e99bc4 # shrinks to content = [Text { text: "&", marks: [Italic] }, Text { text: "1", marks: [Strike] }]
+cc 28cd4d49540c3edfa762b61ecedd5dec5bdc7474c43c7627d7ee2295703f74e2 # shrinks to content = [Text { text: "(", marks: [Strike, Code] }, Text { text: "|", marks: [Italic, Strike, Code] }]
+cc aaa1f67acff8d235c17f2fcf3a4d87493a4be7d97e0e2df2d8a4825f41e5d7a3 # shrinks to content = [Text { text: " ", marks: [Strike] }, Text { text: "a", marks: [Italic, Strike] }, Text { text: "a", marks: [] }]
+cc 251866bc1cda0a1937fe848ecc32290ff28da029ba68ee50ba7c21e249fbb016 # shrinks to content = [Text { text: "1", marks: [] }, Text { text: "~", marks: [Bold, Strike] }]
+cc 793eebe2f216ea1f7de62349b269eaf2197b0c20c6496cc139b7d126719427dd # shrinks to content = [Text { text: "<", marks: [Bold] }, Text { text: "a", marks: [] }]
+cc a361340a4cd0e97d80a10e6c0e8cc33dd44ad5b9647fc5f29dc155a8d9daa181 # shrinks to content = [Text { text: "& ", marks: [] }]
+cc 9b30f203e1f5234e18949d369ca258b9e7a246efeeed7917961935785fafb7e6 # shrinks to content = [Text { text: "&", marks: [Italic, Strike] }, Text { text: "a", marks: [] }]
+cc 83c962dd1e07b642807c41887e7a7e1040473afde5be6d5214e261e512f9a132 # shrinks to content = [Text { text: "-", marks: [Bold] }, Text { text: "1", marks: [Italic] }, Text { text: "é", marks: [] }]
+cc 0b3d8a605c34d41a9c50dacd3d52131233c26359069f4f119aae3c3a4ff7bfaa # shrinks to content = [Text { text: "&", marks: [Bold] }, Text { text: "|", marks: [Italic] }, Text { text: "a", marks: [Bold] }, Text { text: "-", marks: [Italic] }]
+cc a8dea2e94a496f21eba5d5a022d9c93557082ca822346b82930f33a1f5b5a41a # shrinks to content = [Text { text: "1", marks: [Bold, Italic, Strike] }, Text { text: "1", marks: [Bold, Strike] }]
+cc 310f436e66ebe8d7c8e63513b56998a5eb97d6b8122dc051ec9e5ef14622321f # shrinks to content = [Text { text: ":", marks: [Bold, Italic] }, Text { text: "`", marks: [Bold] }, Text { text: "(", marks: [Bold, Italic] }, Text { text: ":", marks: [Italic] }]
+cc a6c90b69e001b8444a04c9348f1f5c632157eed87a72db6c44c10ef22e2470a6 # shrinks to content = [Text { text: " 1", marks: [Bold, Italic] }, Text { text: ":", marks: [Italic, Strike] }, Text { text: "(", marks: [Bold, Italic, Strike] }]
+cc f03d3f66cd600a8e71b4ce2ca1d8ab07770cad43be531f12737b83ce79e3f0b3 # shrinks to content = [Text { text: "<", marks: [Italic] }, Text { text: "é& ", marks: [Bold, Italic] }]

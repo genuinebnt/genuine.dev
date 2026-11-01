@@ -6,6 +6,20 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Editor codec in Rust (WASM)
+
+- **The renderer is a crate of its own** (`backend/crates/render`), linked by the API and compiled to WASM
+  (`crates/render-wasm`, served at `/api/editor/render.wasm`) for the admin editor: one parser for the site and
+  the editor (ADR-059).
+- **A direct Markdown writer** replaces comrak's formatter for the editor's save path. It follows CommonMark's
+  flanking rules so text always reads back as written; property tests run 2,000 random marked texts per case.
+- **A compact save stream** (`lib/editor/wire.ts` → `render::editor::from_wire`) replaces JSON from `getJSON()`.
+- **Syntax highlighting is the render crate's `highlight` feature**; the WASM build leaves it out (686 KB, was
+  2.9 MB) and the editor keeps lowlight, which is about 20× faster in the browser.
+- **Benchmark** `frontend/bench/editorCodec.mjs` (Chromium): open is about 5× faster than tiptap-markdown,
+  save 1.3–7× faster, at 1× to 32× a long post.
+- CI clippy-checks the WASM build and runs the render tests without syntect.
+
 ## 2026-11-01 — Redesign: Author tools (review links, writing goals)
 
 - **Author tools** (`/admin/tools`, a Library header tab; `components/admin/tools/*`,
