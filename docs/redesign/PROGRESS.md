@@ -63,6 +63,8 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 restores the route. Typed text in the old `WritingIndex` filter and the new palette are separate code paths
 until the Writing page is rebuilt.
 
+**Graph (follow-up):** interaction is now a reducer (`lib/graphInteraction.ts`) with click-to-pick routes, Esc and `?node=`. Not verified against the real backend: this session's rustc (1.97.0) is older than `rig-*` requires (1.97.1), so the check used a mock `/api/graph`.
+
 ## Standing rules from the owner
 
 - Delete superseded code in the same change, in the frontend and the backend alike. No shims and no

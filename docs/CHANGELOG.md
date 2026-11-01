@@ -26,6 +26,15 @@ code changes both go here so the history is complete.
 - **Search, nothing found** uses the Empty board's copy ("Nothing on that yet", "✦ Ask instead").
 - `loadFooterSummary` moved from the footer into `lib/footer.ts`, since the confirm page needs the latest post too.
 
+## 2026-11-01 — Graph: behaviour brought up to anneal's graph
+
+- **Interaction state machine** (`lib/graphInteraction.ts`, tested): mode, selection and route picking are one reducer instead of five `useState`s. The traced route is derived from its two ends, and a newer pick supersedes a slower answer.
+- **Pick a route on the canvas** (anneal's Path mode): "Pick on the graph" and "Path from here" wait for clicks; a click on empty canvas or Esc abandons the pick.
+- **Esc** clears the selection and any pick; `/graph?node=<slug>` opens on that page (a shareable link, like `?from=&to=`).
+- **Zoom-aware labels:** pages with fewer than two links get a label once zoomed in, as in anneal.
+- **Layout loop:** the slug→body map is built once per layout, not every frame.
+- Checked in dark, light and 390 px against the board. Not exported: anneal's PNG export has no control on the board.
+
 ## 2026-11-01 — Redesign: Search (⌘K)
 
 - **⌘K is the Search board, 1:1.** A glass palette over a blurred page: scope chips (All / Posts / Wiki /
