@@ -28,6 +28,75 @@ code changes both go here so the history is complete.
 - `ArticleTable` (only the old tag page used it) is deleted.
 - **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. `/topics` joins AppChrome's frame pages.
 
+
+## 2026-11-01 — Redesign: the Series page
+
+- **`/series` and `/series/[slug]` are one page, 1:1 with the Series board.** The rail lists every series (In progress / Complete, a filter, this reader's progress through each); beside it the hero (where the reader is, minutes left, Start/Continue, Follow), the parts with per-part progress and the dashed planned ones, and the outcome cards. The bare `/series` opens on the first series still being written. Reading logic is pure and tested (`lib/seriesView.ts`).
+- **A series with no parts** renders the Empty board's cell: PLANNED pill, "Parts appear here as they are published.", and "Part 1, in progress · Follow".
+- **Follow a series** (migration 0022, ADR-053): `POST /api/newsletter/follow`, `subscriber_series`, `subscribers.all_posts`; a follower is emailed about that series' new parts only. The follow panel opens under the button and uses the same check-your-inbox and slow-down pages as subscribing.
+- **Outcome cards** (migration 0023, ADR-053): `series.outcomes`, validated by `domain::SeriesOutcome`, returned on `/api/series*`, seeded for the lock-free series as on the board.
+- **Kit:** `k-phase`, `k-segs` (one copy; `.plan` for a planned part), `k-grow`, `k-card` with `.dia/.bx/.ar` in `_reading-kit.scss`; `k-btn.lg` (the board's full-size `.btn`) in `_kit.scss`. `/series` is a frame page in `AppChrome` with no footer, as the board ends.
+- **Removed:** `SeriesList`, `SeriesPartsList`, `SeriesGridCard`, `SeriesPartGridCard`, the `.series-card/.series-part/.series-shell` and `post-table--series*` styles, the `series` list-table and view-mode variants, and the Series page-width setting (the page draws its own frame). The tag pages' leftover `series-page/series-back` classes are renamed `tag-page/tag-back`.
+
+## 2026-11-01 — Remove projects and the About page
+
+- **The project content kind is gone** (owner decision: projects live on the static site at
+  genuinebasil.dev). `Kind::Project`, `/api/projects`, project nodes in the graph and Discover, the
+  Projects search group, the admin Projects filter/stat/nav link and "feature" toggle, the editor's
+  `project` kind and tech-stack field, and the three seed case studies (NotiQ, Bedrock, genuine.dev).
+- **The About page is gone:** the seed `about` page, and the `projects` and `about` theme page-override
+  keys (`PAGE_KEYS`, `lib/theme.ts` and the boot script).
+- **Case-study-only directives removed:** `:::hero`, `:::rainbow`, `:::comm-table`,
+  `:::signal-list`/`:::sig`, `:::footer-links`, `:::featured-projects`, `:::portfolio-projects`, with their
+  insert templates, AI prompt reference, grammar entries and styles.
+- **About and project styles deleted:** the `.about-*` page shell, the home "selected projects" rows, `.proj` cards,
+  project table and row variants, and their responsive and focus-mode rules; nothing renders them any more.
+- **Discover loses its scope switch.** The "Posts + wiki" chip, `?scope=all` and the backend `Scope`
+  enum only ever existed to leave projects out; with no projects every scope returned the same pages.
+- **Migration 0027 (irreversible):** deletes every `kind = 'project'` document and the `about` page (with
+  their tags links, comments, revisions, reactions, embeddings, code blocks and outgoing wikilinks by
+  cascade), and strips the `projects`/`about` keys from the stored site theme's page overrides.
+- **Dead frontend code deleted:** `ProjectsShell`, `ProjectCard`, `ProjectGridCard`, `ProjectStatusBadge`,
+  `components/portfolio/*`, `lib/projects.ts`, `lib/projectLinks.ts`, `lib/projectStatus.ts`,
+  `lib/features.ts`, the projects variants of `ListTableHead`/`viewMode`/pagination, and
+  `NEXT_PUBLIC_SHOW_WIP_PROJECTS`.
+- **Fixed: seed content and directive HTML still used the retired colour tokens** (`--surface2`, `--faint`,
+  `--blue`…), so SVG diagrams drew black boxes. Renamed to the board vocabulary in `seed.rs` and
+  `render.rs`; `RENDERER_VERSION` → 2 so stored documents re-render.
+
+
+## 2026-11-01 — Release build fix
+
+- **`infra::search` is compiled in release builds again.** A stale `#[cfg(debug_assertions)]` left on the
+  line above `pub mod search` made the module debug-only, so `cargo test` passed while the release Docker
+  build (`api/search.rs`, `infra/discover.rs`) failed and no master commit since the Search palette could ship.
+
+## 2026-11-01 — Redesign: Library and Calendar
+
+- **Library is `/admin`, 1:1 with the Library board.** One page for every kind: summary tiles, a rail of
+  collections (Everything, Posts, Wiki, Pages), a toolbar with search, status chips, sort and a
+  List / Board switch, and an "Up next" aside. List is a paged table (title, status, views, updated) with
+  row menus and a bulk bar (publish, schedule, unpublish); Board is a Draft / Scheduled / Published kanban
+  you drag cards across. `/admin/posts`, `/admin/pages` and `/admin/wiki` open the same
+  page on that collection. The Wiki collection shows books and their chapters, reordered by drag or
+  Alt+↑/↓. With no documents yet, the page shows the Empty board's first-run checklist.
+- **Calendar is `/admin/calendar`, 1:1 with the Calendar board.** Month, week and list views of what was
+  published and what is scheduled; drag a scheduled post to another day to move it (same time of day),
+  or drag a draft from the tray onto a day to schedule it at that day's best hour. A day card offers Open,
+  Reschedule and Publish now. Summary tiles show this month, scheduled, drafts and the publishing streak;
+  "Best slots" lists the weekday and hour readers arrive most, in local time.
+- **The document lifecycle is a domain type.** `Lifecycle::{Draft, Scheduled { at }, Published { at }}`
+  with tested transitions (scheduling needs a future time; a published document can't be scheduled, only
+  unpublished first; republishing keeps the first publish date). Migration 0019 adds
+  `documents.scheduled_at`, moves `metadata.scheduled_for` into it as status `scheduled`, and adds check
+  constraints so status and dates can't disagree. The scheduler goes through `publish_if_due`.
+- **New endpoints.** `PUT /api/admin/docs/{slug}/lifecycle` (publish, schedule, unpublish without a full
+  save), `GET /api/admin/docs/views` (views per document, from `page_views` by public path) and
+  `GET /api/admin/calendar/slots` (busiest weekday/hour slots once there are 200 views).
+- **Fixed: every save of a published post re-sent the newsletter.** Notification now goes out only when a
+  document goes live (`SavedDocument::went_live`).
+- **Removed:** `lib/adminDocs.ts`, `AdminGridCard.tsx`, `AdminFilterPanel.tsx`, `WikiTreeEditor.tsx`, the
+  old admin grid/filter styles and the unused `admin` view-mode preference.
 ## 2026-11-01 — Reading data: series and topics records, most read, reader state
 
 - **Series record** (migration 0018): `series` table (slug, name, description, status, planned parts) and `documents.series_id`/`series_part`, migrated from `metadata.series`. Parts stay unique and gapless; saving a post at part *n* inserts it there. Public `GET /api/series`, `/api/series/{slug}` (published parts only); admin CRUD under `/api/admin/series` and `PUT /api/admin/series/{slug}/parts` (whole membership in one write). Every document DTO carries `series: {slug, name, part} | null`; the save request takes `series: {name, part} | null`.

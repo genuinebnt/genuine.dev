@@ -1,5 +1,4 @@
-import { projectCaseStudyHref } from "./projects";
-import type { AdminItem } from "./auth";
+import type { DocMetadata } from "./admin/types";
 import { docWiki } from "./metadata";
 
 /** Public path for admin preview / “view live” links. */
@@ -11,10 +10,9 @@ export function postPath(slug: string): string {
   return `${WRITING_PATH}/${slug}`;
 }
 
-export function publicDocPath(item: Pick<AdminItem, "slug" | "kind" | "metadata">): string | null {
+export function publicDocPath(item: { slug: string; kind: string; metadata?: DocMetadata }): string | null {
   if (item.kind === "post") return postPath(item.slug);
   if (item.kind === "page") return item.slug === "home" ? "/" : `/${item.slug}`;
-  if (item.kind === "project") return projectCaseStudyHref(item.slug);
   if (item.kind === "wiki") {
     const wiki = docWiki(item.metadata);
     if (!wiki) return null;

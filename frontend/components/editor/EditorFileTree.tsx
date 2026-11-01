@@ -6,7 +6,6 @@ import type { AdminItem } from "../../lib/admin/types";
 type GroupedDocs = {
   posts: AdminItem[];
   pages: AdminItem[];
-  projects: AdminItem[];
   wiki: AdminItem[];
 };
 
@@ -115,16 +114,6 @@ export default function EditorFileTree({
               {renderRows(grouped.pages, false)}
             </>
           )}
-          {grouped.projects.length > 0 && (
-            <>
-              <div className="dir-row">
-                <span className="dicon">▾</span>
-                <span className="dname">projects</span>
-                <span className="dcount">{grouped.projects.length}</span>
-              </div>
-              {renderRows(grouped.projects, false)}
-            </>
-          )}
           {grouped.wiki.length > 0 && (
             <>
               <div className="dir-row">
@@ -148,7 +137,6 @@ export function groupEditorDocs(docs: AdminItem[], filter: string): GroupedDocs 
   );
   return {
     posts: filtered.filter((d) => d.kind === "post"),
-    projects: filtered.filter((d) => d.kind === "project"),
     pages: filtered.filter((d) => d.kind === "page"),
     wiki: filtered.filter((d) => d.kind === "wiki"),
   };

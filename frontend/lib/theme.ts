@@ -19,7 +19,7 @@ export function isLightTheme(): boolean {
   return getComputedStyle(document.documentElement).colorScheme === "light";
 }
 
-export type PageOverrideKey = "home" | "writing" | "projects" | "about" | "posts";
+export type PageOverrideKey = "home" | "writing" | "posts";
 
 export interface PageOverride {
   theme?: ThemeValue | null;
@@ -34,13 +34,6 @@ export const PAGE_OVERRIDE_DEFS: Array<{
 }> = [
   { key: "home", page: "Home", url: "genuine.dev/" },
   { key: "writing", page: "Articles", url: "genuine.dev/writing" },
-  {
-    key: "projects",
-    page: "Projects",
-    url: "genuine.dev/projects",
-    defaultOverride: { accent: "#7c8cff" },
-  },
-  { key: "about", page: "About", url: "genuine.dev/about" },
   {
     key: "posts",
     page: "Post pages",
@@ -225,8 +218,6 @@ export function matchPageKey(pathname: string): PageOverrideKey | null {
   if (pathname === "/") return "home";
   if (pathname === "/writing") return "writing";
   if (pathname.startsWith("/writing/")) return "posts";
-  if (pathname === "/projects") return "projects";
-  if (pathname === "/about" || pathname === "/now" || pathname === "/uses") return "about";
   return null;
 }
 
@@ -570,8 +561,6 @@ function __matchPageKey(p){
   if(p==='/'||p==='')return 'home';
   if(p==='/writing')return 'writing';
   if(p.indexOf('/writing/')===0)return 'posts';
-  if(p==='/projects')return 'projects';
-  if(p==='/about'||p==='/now'||p==='/uses')return 'about';
   return null;
 }
 function __readOverrides(){

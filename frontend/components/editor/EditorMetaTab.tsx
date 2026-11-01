@@ -1,6 +1,7 @@
 "use client";
 
 import { publicDocPath } from "../../lib/cmsPages";
+import { DOC_STATUSES, parseDocStatus, type DocStatus } from "../../lib/lifecycle";
 import { topicColor } from "../../lib/topic";
 import { CTF_DIFFICULTIES } from "../../lib/metadata";
 import UiCheckbox from "../ui/UiCheckbox";
@@ -26,16 +27,14 @@ export type MetaTabProps = {
   setSummary: (v: string) => void;
   kind: string;
   setKind: (v: string) => void;
-  status: string;
-  setStatus: (v: string) => void;
+  status: DocStatus;
+  setStatus: (v: DocStatus) => void;
   scheduleAt: string;
   setScheduleAt: (v: string) => void;
   featured: boolean;
   setFeatured: (v: boolean) => void;
   tags: string;
   setTags: (v: string) => void;
-  tech: string;
-  setTech: (v: string) => void;
   topic: string;
   setTopic: (v: string) => void;
   seriesName: string;
@@ -95,8 +94,6 @@ export default function EditorMetaTab({
   setFeatured,
   tags,
   setTags,
-  tech,
-  setTech,
   topic,
   setTopic,
   seriesName,
@@ -138,9 +135,6 @@ export default function EditorMetaTab({
   words,
   readMin,
 }: MetaTabProps) {
-  const scheduledHint = scheduleAt.trim()
-    ? "Shows as scheduled in admin until published"
-    : "Leave empty to save as a plain draft";
 
   const matchedSeries = knownSeries.find(
     (s) => s.name.trim().toLowerCase() === seriesName.trim().toLowerCase(),
@@ -201,24 +195,27 @@ export default function EditorMetaTab({
             <div className="mf-label">kind</div>
             <select className="mf-input" value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="post">post</option>
-              <option value="project">project</option>
               <option value="page">page</option>
               <option value="wiki">wiki</option>
             </select>
           </div>
           <div className="meta-field" style={{ flex: 1 }}>
             <div className="mf-label">status</div>
-            <select className="mf-input" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="draft">draft</option>
-              <option value="published">published</option>
+            <select className="mf-input" value={status} onChange={(e) => setStatus(parseDocStatus(e.target.value))}>
+              {DOC_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
             </select>
           </div>
         </div>
-        <div className="meta-field">
-          <div className="mf-label">schedule for (optional)</div>
-          <ScheduleDateTimeInput value={scheduleAt} onChange={setScheduleAt} />
-          <div className="slug-preview">{scheduledHint}</div>
-        </div>
+        {status === "scheduled" && (
+          <div className="meta-field">
+            <div className="mf-label">publish at</div>
+            <ScheduleDateTimeInput value={scheduleAt} onChange={setScheduleAt} />
+          </div>
+        )}
       </div>
 
       <div className="sb-section">
@@ -286,18 +283,6 @@ export default function EditorMetaTab({
           </div>
         )}
       </div>
-
-      {kind === "project" && (
-        <div className="sb-section">
-          <div className="sb-h">tech stack</div>
-          <input
-            className="mf-input"
-            placeholder="rust, postgres, …"
-            value={tech}
-            onChange={(e) => setTech(e.target.value)}
-          />
-        </div>
-      )}
 
       {kind === "post" && (
       <div className="sb-section">

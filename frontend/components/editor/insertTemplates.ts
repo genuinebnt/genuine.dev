@@ -73,30 +73,4 @@ export const DIRECTIVE_TEMPLATES: { label: string; source: string }[] = [
     source:
       ':::diagram-sequence\n:::step "Step 1"\n<svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:300px;">\n  <rect x="20" y="40" width="120" height="40" rx="6" fill="var(--acc-bg)" stroke="var(--acc-border)"/>\n  <text x="80" y="65" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">start</text>\n</svg>\n:::\n:::step "Step 2"\n<svg viewBox="0 0 320 120" xmlns="http://www.w3.org/2000/svg" style="width:100%;max-width:300px;">\n  <rect x="20" y="40" width="120" height="40" rx="6" fill="var(--acc-bg)" stroke="var(--acc-border)"/>\n  <text x="80" y="65" text-anchor="middle" fill="var(--acc)" font-family="var(--mono)" font-size="12">start</text>\n  <line x1="140" y1="60" x2="178" y2="60" stroke="var(--dim)" stroke-width="1.5"/>\n  <rect x="180" y="40" width="120" height="40" rx="6" fill="var(--fnc-bg)" stroke="rgba(96,165,250,0.3)"/>\n  <text x="240" y="65" text-anchor="middle" fill="var(--fnc)" font-family="var(--mono)" font-size="12">next</text>\n</svg>\n:::\n:::',
   },
-  // ── Portfolio case-study blocks ────────────────────────────────────────────
-  // Everything a project page needs, so a new case study is authored entirely in the
-  // editor. A `:::hero` also switches the page to the wide portfolio layout.
-  {
-    label: "Portfolio hero",
-    source:
-      ':::hero "Rust · Distributed Systems" "Project — [[the accent half]]"\nOne paragraph on what it is and why it was interesting to build.\n---\nLanguage | Rust\nPattern | hexagonal monolith\nInfra | Postgres\n:::',
-  },
-  {
-    label: "Rainbow divider",
-    source: ":::rainbow\n:::",
-  },
-  {
-    label: "Communication table",
-    source:
-      ":::comm-table\ngateway → service | gRPC | grpc | sync request/reply | circuit breaker trips → 503\nservice → worker | async queue | async | outbox + LISTEN/NOTIFY | worker down → jobs persist\n:::",
-  },
-  {
-    label: "Signal list (tagged)",
-    source:
-      ":::signal-list\n:::sig storage db\nSKIP LOCKED gives lock-free row exclusion without advisory locks.\n:::\n:::sig tradeoff warn\nThe outbox costs a write; dual-write risk costs correctness.\n:::\n:::",
-  },
-  {
-    label: "Case-study footer links",
-    source: ":::footer-links\n← All projects | /projects\nGitHub → | https://github.com/you/repo\n:::",
-  },
 ];

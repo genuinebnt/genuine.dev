@@ -9,6 +9,7 @@ mod error;
 mod explore;
 mod feeds;
 mod grammar;
+mod library;
 mod navigation;
 mod newsletter;
 mod notifications;
@@ -57,8 +58,6 @@ fn api_routes() -> Router<AppState> {
             "/posts/{slug}/reactions",
             get(content::list_reactions).post(content::create_reaction),
         )
-        .route("/projects", get(content::list_projects))
-        .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
         .route("/popular", get(popular::get))
         .route("/series", get(series::list))
@@ -114,6 +113,12 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/conversations/{id}/regenerate",
             post(ai::regenerate_last),
         )
+        .route("/admin/docs/views", get(library::views))
+        .route(
+            "/admin/docs/{slug}/lifecycle",
+            put(library::change_lifecycle),
+        )
+        .route("/admin/calendar/slots", get(library::best_publishing_slots))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))
@@ -165,6 +170,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
+        .route("/newsletter/follow", post(newsletter::follow))
         .route("/newsletter/confirm/{token}", post(newsletter::confirm))
         .route(
             "/newsletter/unsubscribe/{token}",

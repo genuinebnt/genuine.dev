@@ -15,11 +15,10 @@ import {
   type EditDoc,
   type RevisionDetail,
 } from "../lib/auth";
-import { effectiveStatus, clearScheduledMetadata } from "../lib/adminDocs";
+import { lifecycleRequest, type DocStatus } from "../lib/lifecycle";
 import {
   BLANK_DOC,
   buildDocMetadata,
-  buildDocMetadataForPublish,
   fieldsFromDoc,
   isEditorDirty,
   seriesFromFields,
@@ -119,7 +118,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   const [ctfPoints, setCtfPoints] = useState(baseline.ctfPoints);
   const [seriesPart, setSeriesPart] = useState(baseline.seriesPart);
   const [tags, setTags] = useState(baseline.tags);
-  const [tech, setTech] = useState(baseline.tech);
   const [topic, setTopic] = useState(baseline.topic);
   const [scheduleAt, setScheduleAt] = useState(baseline.scheduleAt);
 
@@ -181,7 +179,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     coverAlt,
     featured,
     tags,
-    tech,
     topic,
     seriesName,
     seriesPart,
@@ -248,11 +245,11 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
 
   const metaFields = useMemo(
     () => ({
-      featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, tech, kind, scheduleAt,
+      featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, kind,
       coverAlt, metaDescription, ogImage, canonical, noindex,
       ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints,
     }),
-    [featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, tech, kind, scheduleAt,
+    [featured, topic, seriesName, seriesPart, wikiBook, wikiParent, tags, kind,
      coverAlt, metaDescription, ogImage, canonical, noindex,
      ctfEvent, ctfCategory, ctfDifficulty, ctfPlatform, ctfPoints],
   );
@@ -289,14 +286,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     [directiveGrammarIssues],
   );
 
-  const statusLabel = useMemo(
-    () =>
-      effectiveStatus({
-        status,
-        metadata: scheduleAt ? { scheduled_for: scheduleAt } : {},
-      }),
-    [status, scheduleAt],
-  );
 
   const canonicalUrl = useMemo(() => {
     const path = publicDocPath({ slug: slug || "…", kind });
@@ -421,29 +410,26 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
 
   async function persist(
     redirectAdmin: boolean,
-    opts: { forceDraft?: boolean; forcePublished?: boolean; metadata?: ReturnType<typeof metadataFields> } = {},
+    lifecycle: { status: DocStatus; scheduleAt: string } = { status, scheduleAt },
   ) {
     setSaving(true);
     setErr(null);
-    const saveStatus = opts.forceDraft ? "draft" : opts.forcePublished ? "published" : status;
     const saveBody = currentBody();
-    let metadata = opts.metadata ?? metadataFields();
-    if (saveStatus === "published") metadata = clearScheduledMetadata(metadata);
     try {
       const { slug: savedSlug } = await adminSave({
         slug,
         kind,
         title,
         summary: summary || "",
-        status: saveStatus,
+        ...lifecycleRequest(lifecycle.status, lifecycle.scheduleAt),
         body: saveBody,
         cover_image: coverImage,
         series: seriesFromFields({ seriesName, seriesPart }),
-        metadata,
+        metadata: metadataFields(),
       });
       setBody(saveBody);
-      setStatus(saveStatus);
-      if (saveStatus === "published") setScheduleAt("");
+      setStatus(lifecycle.status);
+      setScheduleAt(lifecycle.status === "scheduled" ? lifecycle.scheduleAt : "");
       clearEditorAutosave(autosaveKey);
       setRecovery(null);
       setHistoryRefresh((k) => k + 1);
@@ -457,8 +443,9 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     }
   }
 
+  /** Saves without going live: a scheduled document stays scheduled, a live one goes back to draft. */
   async function handleSaveDraft() {
-    await persist(false, { forceDraft: true });
+    await persist(false, { status: status === "scheduled" ? "scheduled" : "draft", scheduleAt });
   }
 
   function openPublishModal() {
@@ -468,13 +455,10 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
   }
 
   async function handlePublishFromModal() {
-    const metadata = buildDocMetadataForPublish(baseMetadata, metaFields, publishMode, publishScheduleDate);
     if (publishMode === "schedule") {
-      if (publishScheduleDate) setScheduleAt(publishScheduleDate);
-      await persist(true, { forceDraft: true, metadata });
+      await persist(true, { status: "scheduled", scheduleAt: publishScheduleDate });
     } else {
-      setScheduleAt("");
-      await persist(true, { forcePublished: true, metadata });
+      await persist(true, { status: "published", scheduleAt: "" });
     }
     setShowPublishModal(false);
   }
@@ -599,7 +583,8 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
       kind,
       title: rev.title,
       summary: rev.summary,
-      status: rev.status,
+      status,
+      scheduled_at: null,
       body_markdown: rev.body_markdown,
       cover_image: rev.cover_image,
       // A revision doesn't record series membership, so restoring keeps the current one.
@@ -619,7 +604,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
     setCtfPlatform(f.ctfPlatform);
     setCtfPoints(f.ctfPoints);
     setTags(f.tags);
-    setTech(f.tech);
     setTopic(f.topic);
     setMetaDescription(f.metaDescription);
     setOgImage(f.ogImage);
@@ -883,7 +867,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
         </div>
 
         <div className="editor-status-bar">
-          <span className={`esb-pill${statusLabel === "draft" ? " draft" : ""}`}>{statusLabel}</span>
+          <span className={`esb-pill${status === "draft" ? " draft" : ""}`}>{status}</span>
           {warnCount > 0 && (
             <span className="esb-warn" onClick={() => setSideTab("diag")} style={{ cursor: "pointer" }}>
               ⚠ {warnCount} warning{warnCount > 1 ? "s" : ""}
@@ -1028,8 +1012,6 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
               setFeatured={setFeatured}
               tags={tags}
               setTags={setTags}
-              tech={tech}
-              setTech={setTech}
               topic={topic}
               setTopic={setTopic}
               ctfEvent={ctfEvent}

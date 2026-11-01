@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use render::{CodeBlock, WikiLinkRef};
 
-use crate::domain::{Document, Slug};
+use crate::domain::{Document, HourlyViews, Slug};
 use crate::error::AppError;
 
 /// Sends transactional email. Dev uses a logging impl; prod swaps a provider.
@@ -61,7 +61,8 @@ pub trait EmbeddingProvider: Send + Sync {
 #[allow(async_fn_in_trait)]
 pub trait ContentRepository {
     async fn create(&self, doc: &Document) -> Result<(), AppError>;
-    /// Insert or update by slug (admin save). Preserves an existing `published_at`.
+    /// Insert or update by slug (admin save). Stores the lifecycle as given:
+    /// `Lifecycle::transition` has already decided its dates.
     async fn upsert(&self, doc: &Document) -> Result<(), AppError>;
     async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
     /// All documents incl. drafts (admin dashboard).
@@ -78,15 +79,16 @@ pub trait ContentRepository {
     async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError>;
     async fn search_published(&self, query: &str) -> Result<Vec<Document>, AppError>;
     async fn count(&self) -> Result<i64, AppError>;
-    /// Drafts whose `metadata.scheduled_for` has passed — the scheduled-publish
+    /// Scheduled documents whose time has passed — the scheduled-publish
     /// worker's due list. One query on `documents`, so it lives on this port
     /// rather than a dedicated one (see the ADR note on over-fragmentation).
     async fn list_due_scheduled_posts(&self) -> Result<Vec<DueScheduledPost>, AppError>;
 }
 
-/// A draft due to be auto-published by the scheduled-publish worker.
+/// A scheduled document due to be auto-published by the scheduled-publish worker.
 pub struct DueScheduledPost {
     pub slug: String,
+    pub scheduled_at: time::OffsetDateTime,
     pub kind: String,
     pub title: String,
     pub wiki_book: Option<String>,
@@ -316,16 +318,33 @@ pub enum ConfirmOutcome {
     Unknown,
 }
 
+/// What asking to follow a series did.
+#[derive(Debug, PartialEq, Eq)]
+pub enum FollowOutcome {
+    /// The address isn't confirmed yet: a confirmation link was queued, and the follow
+    /// takes effect once it is opened.
+    CheckEmail,
+    /// A confirmed address: following from now on.
+    Following,
+    UnknownSeries,
+}
+
 #[allow(async_fn_in_trait)]
 pub trait SubscriberRepository {
-    /// Records a pending subscriber, or issues a fresh link to one still pending
-    /// (that is the resend path). Returns the confirm token and whether they're
-    /// already confirmed.
+    /// Records a pending subscriber to every post, or issues a fresh link to one still
+    /// pending (that is the resend path). An address that only followed series takes
+    /// every post from now on. Returns the confirm token and whether they're already
+    /// confirmed.
     async fn subscribe(&self, email: &str) -> Result<(String, bool), AppError>;
+    /// Follows one series by its slug. A new address joins through the same double
+    /// opt-in as `subscribe`, but for that series' parts only.
+    async fn follow(&self, email: &str, series_slug: &str) -> Result<FollowOutcome, AppError>;
     async fn confirm(&self, token: &str) -> Result<ConfirmOutcome, AppError>;
     /// Deletes the subscriber. Returns true if one existed.
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError>;
-    async fn list_confirmed(&self) -> Result<Vec<Subscriber>, AppError>;
+    /// Who a newly published document is announced to: confirmed subscribers to every
+    /// post, and confirmed followers of the document's series.
+    async fn recipients_for(&self, document_slug: &str) -> Result<Vec<Subscriber>, AppError>;
     async fn count_confirmed(&self) -> Result<i64, AppError>;
 }
 
@@ -542,6 +561,12 @@ pub trait AnalyticsRepository {
         start: OffsetDateTime,
         end: OffsetDateTime,
     ) -> Result<Vec<(String, i64)>, AppError>;
+    /// Views per (ISO weekday, UTC hour) over the window, for the Calendar's best slots.
+    async fn views_by_weekday_hour(
+        &self,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<Vec<HourlyViews>, AppError>;
     /// (new, returning) visitor counts: returning = seen more than once in the window.
     async fn new_vs_returning(
         &self,

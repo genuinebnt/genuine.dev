@@ -37,10 +37,9 @@ where
     }
 
     pub async fn execute(&self, doc: Document) -> Result<DocumentDetail, AppError> {
-        // Posts and projects both get prev/next within their own kind; related
-        // posts and series links stay post-only. Pages have no adjacency.
+        // Posts get prev/next, related posts and series links. Pages have no adjacency.
         let (prev, next) = match doc.kind {
-            Kind::Post | Kind::Project => {
+            Kind::Post => {
                 self.adjacency
                     .adjacent(&doc.slug, doc.kind.as_str())
                     .await?

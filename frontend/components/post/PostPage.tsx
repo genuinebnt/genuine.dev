@@ -23,7 +23,7 @@ function formatDate(iso: string | null): string | null {
   return iso ? longDate.format(new Date(`${iso}T00:00:00Z`)) : null;
 }
 
-const KIND_COLORS: Record<string, string> = { wiki: "var(--grn)", post: "var(--acc)", project: "var(--fnc)" };
+const KIND_COLORS: Record<string, string> = { wiki: "var(--grn)", post: "var(--acc)" };
 
 function MetaRail({ doc, topic, topicClr, tags }: { doc: PostDetail; topic: string; topicClr: string; tags: string[] }) {
   const published = formatDate(doc.date);

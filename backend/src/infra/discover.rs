@@ -54,21 +54,6 @@ pub enum Origin<'a> {
     Question(&'a str),
 }
 
-/// Which kinds of page a search may return.
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub enum Scope {
-    /// Posts and wiki pages: the board's default, since a project page reads as
-    /// a portfolio entry rather than an answer.
-    Writing,
-    Everything,
-}
-
-impl Scope {
-    fn admits(self, kind: Kind) -> bool {
-        self == Scope::Everything || matches!(kind, Kind::Post | Kind::Wiki)
-    }
-}
-
 /// The passage of a result that made it a result: its nearest chunk.
 #[derive(Serialize, Clone)]
 pub struct Passage {
@@ -209,9 +194,8 @@ pub async fn discover(
     pool: &PgPool,
     origin: Origin<'_>,
     k: usize,
-    scope: Scope,
 ) -> Result<Option<Discovery>, AppError> {
-    let candidates = load_candidates(pool, scope).await?;
+    let candidates = load_candidates(pool).await?;
     match origin {
         Origin::Page(slug) => from_page(pool, slug, &candidates, k).await,
         Origin::Question(question) => from_question(pool, question, &candidates, k)
@@ -233,10 +217,7 @@ async fn from_page(
             None => return Ok(None),
         },
     };
-    // The source may be outside the scope (a project, searched for writing
-    // only), so it's looked up across every kind.
-    let everything = load_candidates(pool, Scope::Everything).await?;
-    let Some(source) = everything.iter().find(|c| c.slug == source_slug) else {
+    let Some(source) = candidates.iter().find(|c| c.slug == source_slug) else {
         return Ok(None);
     };
 
@@ -381,10 +362,10 @@ async fn default_source(pool: &PgPool) -> Result<Option<String>, AppError> {
     .await?)
 }
 
-async fn load_candidates(pool: &PgPool, scope: Scope) -> Result<Vec<Candidate>, AppError> {
+async fn load_candidates(pool: &PgPool) -> Result<Vec<Candidate>, AppError> {
     let rows = sqlx::query(
         "select slug, kind, title, summary, metadata from documents \
-         where status = 'published' and kind in ('post', 'project', 'wiki')",
+         where status = 'published' and kind in ('post', 'wiki')",
     )
     .fetch_all(pool)
     .await?;
@@ -400,7 +381,6 @@ async fn load_candidates(pool: &PgPool, scope: Scope) -> Result<Vec<Candidate>, 
                 metadata: row.get("metadata"),
             })
         })
-        .filter(|candidate| scope.admits(candidate.kind))
         .collect())
 }
 
@@ -832,12 +812,12 @@ pub struct DiscoverMap {
     pub points: Vec<MapPoint>,
 }
 
-/// Every embedded page in `scope`, projected onto a plane
+/// Every embedded page, projected onto a plane
 /// ([`project_to_plane`]). `None` when nothing is embedded: without vectors
 /// there is no meaning to place pages by.
-pub async fn map(pool: &PgPool, scope: Scope) -> Result<Option<DiscoverMap>, AppError> {
+pub async fn map(pool: &PgPool) -> Result<Option<DiscoverMap>, AppError> {
     let model = embeddings::load_settings(pool).await.model;
-    let candidates = load_candidates(pool, scope).await?;
+    let candidates = load_candidates(pool).await?;
     let by_slug: HashMap<&str, &Candidate> =
         candidates.iter().map(|c| (c.slug.as_str(), c)).collect();
     let centroids: Vec<Centroid> = load_centroids(pool, &model)
@@ -921,9 +901,8 @@ pub async fn surprise(
     turn: usize,
 ) -> Result<Option<Surprise>, AppError> {
     let model = embeddings::load_settings(pool).await.model;
-    let candidates = load_candidates(pool, Scope::Writing).await?;
-    let everything = load_candidates(pool, Scope::Everything).await?;
-    let Some(source) = everything.iter().find(|c| c.slug == source_slug) else {
+    let candidates = load_candidates(pool).await?;
+    let Some(source) = candidates.iter().find(|c| c.slug == source_slug) else {
         return Ok(None);
     };
     let centroids = load_centroids(pool, &model).await?;
@@ -961,7 +940,7 @@ pub async fn surprise(
     let far = match far_pick {
         Some((candidate, distance)) => Some(FarPick {
             result: result_of(candidate, &source_tags, Some(*distance)),
-            bridge: bridge(pool, &source.slug, &candidate.slug, &everything).await?,
+            bridge: bridge(pool, &source.slug, &candidate.slug, &candidates).await?,
         }),
         None => None,
     };

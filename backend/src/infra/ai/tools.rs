@@ -36,7 +36,7 @@ impl From<Document> for PostSummary {
             title: d.title,
             slug: d.slug,
             kind: d.kind.as_str().to_owned(),
-            published_at: d.published_at.map(|t| t.date().to_string()),
+            published_at: d.lifecycle.published_at().map(|t| t.date().to_string()),
             summary: d.summary,
             tags,
         }
@@ -124,7 +124,7 @@ impl Tool for SearchPostsTool {
     type Output = Vec<PostSummary>;
 
     fn description(&self) -> String {
-        "Full-text keyword search over published content (posts, projects, wiki, pages), \
+        "Full-text keyword search over published content (posts, wiki, pages), \
          ranked by match relevance, returning title/slug/kind/date/summary/tags for each hit. \
          Use for exact-term questions like 'do I have a post about X' where you want a \
          title/slug list, not the retrieved-excerpts context already provided in this \

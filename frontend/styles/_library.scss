@@ -1,0 +1,259 @@
+@use "tokens" as *;
+
+// The Library and Calendar boards (docs/redesign Library, Calendar). Shared frame,
+// table, rail and controls come from `_kit.scss`; this holds what only these two use.
+
+// No shell gutter and no footer (see AppChrome).
+.board-main { flex: 1 0 auto; }
+
+// ── lifecycle pills: one colour per state ───────────────────────────────────
+.st-draft { --c: var(--warn); }
+.st-sched { --c: var(--vio); }
+.st-pub { --c: var(--grn); }
+
+// ── Library: selection, bulk bar, board ─────────────────────────────────────
+.lb-ck {
+  width: 16px; height: 16px; padding: 0; border-radius: 4px; border: 1.5px solid var(--line); background: none;
+  display: grid; place-items: center; font: 700 10px var(--mono); color: var(--on-acc); cursor: pointer;
+  &.on { background: var(--acc); border-color: var(--acc); }
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+}
+.lb-more {
+  border: 0; background: none; padding: 0; cursor: pointer; font: 500 12px var(--mono); color: var(--dim);
+  &:hover { color: var(--fg); }
+}
+.lb-menu {
+  position: absolute; right: 12px; top: calc(100% - 6px); z-index: 20; min-width: 180px; display: grid; gap: 2px; padding: 6px;
+  border-radius: 12px;
+  @include liquid-glass(var(--panel), 90%);
+  > button, > a {
+    display: block; width: 100%; padding: 7px 10px; border: 0; border-radius: 8px; background: none; text-align: left;
+    font: 500 13px var(--sans); color: var(--fg); text-decoration: none; cursor: pointer;
+    &:hover { background: var(--raise); }
+    &.bad { color: var(--bad); }
+  }
+}
+.lb-row { position: relative; }
+.lb-sched { gap: 10px; padding: 12px; min-width: 240px; }
+.lb-bulk {
+  display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px 8px 16px;
+  border: 1px solid color-mix(in oklab, var(--acc) 45%, var(--line)); border-radius: 12px;
+  background: color-mix(in oklab, var(--acc) 8%, var(--panel)); animation: lb-up 0.3s var(--ease);
+  b { font: 600 12.5px var(--mono); color: var(--acc); }
+  .k-btn.bad { border-color: color-mix(in oklab, var(--bad) 55%, var(--line)); color: var(--bad); &:hover { background: var(--bad-bg); } }
+}
+@keyframes lb-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
+.lb-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.lb-col {
+  display: grid; gap: 8px; padding: 10px; border: 1px solid var(--line2); border-radius: 14px; background: var(--inset);
+  min-height: 420px; align-content: start; transition: border-color 0.15s;
+  &.over { border-color: var(--c); }
+}
+.lb-more-cards {
+  height: 34px; border: 1px dashed var(--line); border-radius: 10px; background: none; cursor: pointer;
+  font: 500 11px var(--mono); color: var(--mut);
+  &:hover { color: var(--fg); border-color: var(--c); }
+}
+.lb-colh {
+  display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px;
+  font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c);
+  span:last-child { color: var(--dim); }
+}
+.lb-card {
+  display: grid; gap: 8px; padding: 12px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  cursor: grab; color: inherit; text-decoration: none;
+  transition: transform 0.2s var(--ease), box-shadow 0.2s, border-color 0.2s;
+  &:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 14px 24px -18px var(--shadow); }
+  &.lift { transform: rotate(-2deg) translateY(-4px); box-shadow: 0 24px 40px -20px var(--shadow); border-color: var(--acc); }
+  b { font-size: 13.5px; line-height: 1.35; }
+  .m { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font: 500 10.5px var(--mono); color: var(--dim); }
+}
+.lb-drop {
+  height: 3px; margin: 6px 0; border-radius: 2px; background: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg); position: relative;
+  &::before { content: ""; position: absolute; left: -5px; top: -3.5px; width: 10px; height: 10px; border-radius: 50%; background: var(--acc); }
+}
+.lb-chips { display: flex; gap: 8px; flex-wrap: nowrap; }
+.lb-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--dim)); }
+.lb-sort { height: 34px; width: auto; min-width: 130px; }
+.lb-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.lb-err { margin: 0; font: 500 12px var(--mono); color: var(--bad); }
+// Wiki collection: a chapter row carries its depth and can be dragged.
+.lb-wiki {
+  .k-pt { padding-left: calc(var(--depth, 0) * 22px); }
+  .k-tr[draggable="true"] { cursor: grab; }
+  .k-tr.drop { box-shadow: inset 0 3px 0 var(--acc); }
+}
+@media (max-width: 1100px) { .lb-cols { grid-template-columns: minmax(0, 1fr); } .lb-col { min-height: 0; } }
+// Columns follow the table's own width, not the viewport: the board is drawn with an
+// 840 px centre column, and between the rail and the aside it is often narrower.
+.lb-tbl { container: lb-tbl / inline-size; }
+.lb-tr { grid-template-columns: 24px 94px minmax(0, 1fr) 112px 92px 80px 28px; }
+@container lb-tbl (max-width: 720px) {
+  .lb-tr { grid-template-columns: 24px 94px minmax(0, 1fr) 92px 80px 28px; }
+  .lb-tr > .lb-topic { display: none; }
+}
+// On a phone the table keeps the title and its subtitle.
+@container lb-tbl (max-width: 480px) {
+  .lb-tbl .lb-tr { grid-template-columns: 24px minmax(0, 1fr) 28px; padding: 8px 14px; }
+  .lb-tr > :nth-child(2), .lb-tr > :nth-child(n + 4):not(:last-child) { display: none; }
+}
+
+// ── Calendar (folio .c-*) ───────────────────────────────────────────────────
+.cal-page { padding-bottom: 64px; --ca: var(--acc); }
+.cal-wrap { max-width: 1360px; margin: 0 auto; padding: 28px 40px 0; display: flex; flex-direction: column; gap: 16px; .sp { flex: 1; } }
+.cal-title { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; }
+.cal-h1 { margin: 6px 0 0; font-size: 34px; font-weight: 800; letter-spacing: -0.03em; }
+.cal-link { font: 600 12px var(--mono); color: var(--ca); text-decoration: none; }
+.cal-sum { display: grid; grid-template-columns: minmax(0, 1.5fr) repeat(2, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 10px; }
+.cal-tile {
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 12px 16px; display: flex; flex-direction: column; gap: 3px; min-width: 0;
+  small { font: 600 11px var(--mono); letter-spacing: 0.16em; color: var(--dim); }
+  > b { font-size: 22px; font-weight: 800; letter-spacing: -0.025em; line-height: 1.15; i { font-style: normal; font-size: 13px; font-weight: 600; color: var(--mut); letter-spacing: 0; } }
+  &.big > b { font-size: 24px; }
+  > span { font-size: 12px; color: var(--dim); line-height: 1.45; }
+}
+.cal-tcs { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px; }
+.cal-tc {
+  display: inline-flex; align-items: center; gap: 7px; height: 28px; padding: 0 10px; border-radius: 8px; background: var(--raise);
+  font: 600 11px var(--sans); color: var(--mut);
+  i { width: 8px; height: 8px; border-radius: 3px; background: var(--grn); }
+  b { font: 700 11px var(--mono); color: var(--grn); }
+}
+.cal-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; h2 { margin: 0; font-size: 24px; font-weight: 800; letter-spacing: -0.025em; } }
+.cal-nav { display: flex; gap: 8px; }
+.cal-nb, .cal-tb {
+  height: 34px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); cursor: pointer;
+  &:hover { border-color: var(--dim); color: var(--fg); }
+}
+.cal-nb { width: 34px; display: grid; place-items: center; font: 600 16px var(--mono); color: var(--fg); }
+.cal-tb { padding: 0 13px; font: 600 12px var(--mono); color: var(--mut); }
+.cal-views {
+  display: flex; gap: 4px; padding: 3px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  button { height: 28px; padding: 0 13px; border: 0; border-radius: 8px; background: none; font: 700 12px var(--sans); color: var(--dim); cursor: pointer; }
+  button.on { background: var(--raise); color: var(--fg); }
+}
+.cal-layout { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 22px; align-items: stretch; }
+.cal-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.cal-grid { border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+.cal-row { display: grid; grid-template-columns: 50px repeat(7, minmax(0, 1fr)); gap: 6px; }
+.cal-dh { font: 600 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-align: center; padding: 2px 0 4px; }
+.cal-wk {
+  border-radius: 8px; display: flex; flex-direction: column; gap: 3px; align-items: center; justify-content: center; font: 600 11px var(--mono);
+  border: 1px solid transparent;
+  b { color: var(--mut); letter-spacing: 0.1em; }
+  span { display: flex; align-items: center; gap: 4px; color: var(--fg); font-weight: 700; }
+  i { width: 6px; height: 6px; border-radius: 2px; display: inline-block; background: var(--grn); }
+}
+.cal-day {
+  --th: var(--dim);
+  position: relative; min-height: 112px; border-radius: 12px; border: 1px solid var(--line2); background: var(--inset); padding: 7px 8px;
+  display: flex; flex-direction: column; gap: 4px; text-align: left; min-width: 0; overflow: hidden; user-select: none; color: var(--fg);
+  font: inherit; cursor: pointer; transition: border-color 0.12s, transform 0.12s;
+  &:hover:not(.out) { border-color: var(--dim); transform: translateY(-1px); }
+  &.out { opacity: 0.35; }
+  .n { display: flex; justify-content: space-between; align-items: center; font: 600 11px var(--mono); color: var(--mut); }
+  .k { font: 700 11px var(--mono); letter-spacing: 0.12em; color: var(--dim); }
+  .t { font-size: 11px; line-height: 1.3; font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .tg {
+    display: flex; align-items: center; gap: 5px; font: 600 11px var(--mono); letter-spacing: 0.04em; color: var(--mut);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    i { width: 7px; height: 7px; border-radius: 3px; background: var(--th); flex: none; }
+  }
+  .flag {
+    font: 700 11px var(--mono); color: var(--warn); background: var(--warn-bg); border-radius: 4px; padding: 1px 5px; align-self: flex-start;
+    max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .pin { color: var(--acc); font-size: 11px; font-style: normal; }
+  &.has { background: linear-gradient(180deg, color-mix(in oklab, var(--th) 9%, var(--bg)), var(--bg) 70%); box-shadow: inset 3px 0 0 var(--th); }
+  &.pub .k { color: var(--grn); }
+  &.sch .k { color: var(--vio); }
+  &.sch { cursor: grab; }
+  &.slot { border-style: dashed; border-color: color-mix(in oklab, var(--grn) 55%, var(--line2)); .k { color: var(--grn); } }
+  &.drop { border: 2px solid var(--acc); padding: 6px 7px; background: var(--acc-bg); }
+  &.drag { opacity: 0.5; }
+  &.today { border: 2px solid var(--acc); padding: 6px 7px; box-shadow: 0 0 0 4px var(--acc-bg); .k { color: var(--acc); font-weight: 800; } }
+  &.sel { outline: 2px solid var(--fg); outline-offset: 1px; background-color: var(--raise); }
+  &.week { min-height: 260px; }
+}
+.cal-key {
+  display: grid; grid-template-columns: 34px auto 34px auto 34px auto 34px auto; justify-content: start; gap: 8px 12px; align-items: center;
+  font-size: 12px; color: var(--mut);
+  .sw { width: 34px; height: 22px; border-radius: 8px; border: 1px solid var(--line2); background: var(--inset); }
+  .sw.pub { background: color-mix(in oklab, var(--grn) 14%, var(--inset)); border-color: var(--grn); }
+  .sw.sch { background: color-mix(in oklab, var(--vio) 16%, var(--inset)); border-color: var(--vio); }
+  .sw.slot { border-style: dashed; border-color: var(--grn); }
+  .sw.td { border: 2px solid var(--acc); }
+}
+.cal-list {
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); overflow: hidden;
+  > div { display: grid; grid-template-columns: 130px 110px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--line2); font-size: 13.5px; }
+  > div:last-child { border-bottom: 0; }
+  .num { font: 500 12px var(--mono); color: var(--dim); }
+}
+.cal-rail { position: relative; min-height: 540px; }
+.cal-card {
+  position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  border: 1px solid var(--line2); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
+  @include liquid-glass(var(--panel), 72%);
+  &::-webkit-scrollbar { display: none; }
+}
+.cal-dd {
+  display: flex; flex-direction: column; gap: 6px;
+  .big { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
+  .chip { align-self: flex-start; font: 700 11px var(--mono); letter-spacing: 0.12em; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
+}
+.cal-also {
+  margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px;
+  a { color: var(--mut); text-decoration: none; &:hover { color: var(--fg); } }
+}
+.cal-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.cal-when { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: 500 12px var(--mono); }
+.cal-drafts { display: grid; gap: 8px; .k-it { cursor: grab; } }
+@media (max-width: 1180px) {
+  .cal-sum { grid-template-columns: 1fr 1fr; }
+  .cal-layout { grid-template-columns: minmax(0, 1fr); }
+  .cal-rail { min-height: 0; }
+  .cal-card { position: static; overflow: visible; }
+  .cal-wrap { padding-inline: 20px; }
+}
+@media (max-width: 640px) {
+  .cal-sum { grid-template-columns: 1fr; }
+  .cal-row { grid-template-columns: 30px repeat(7, minmax(0, 1fr)); gap: 3px; }
+  .cal-wk span { display: none; }
+  .cal-day { min-height: 60px; padding: 4px; .k, .t, .tg, .flag { display: none; } }
+  .cal-grid { padding: 8px; }
+  .cal-wrap { padding-inline: 12px; }
+  .cal-key { grid-template-columns: 34px auto 34px auto; }
+  .cal-list > div { grid-template-columns: 90px minmax(0, 1fr); .cal-k, :last-child { display: none; } }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-bulk { animation: none; }
+  .lb-card:hover, .cal-day:hover:not(.out) { transform: none; }
+}
+
+// ── first run (docs/redesign Empty, "Admin · first run") ───────────────────
+.lb-first {
+  max-width: 640px; margin: 24px auto 0; display: grid; gap: 14px; padding: 26px; border: 1px solid var(--line2); border-radius: 18px;
+  @include liquid-glass(var(--panel), 72%);
+}
+.lb-eyebrow {
+  display: inline-flex; align-items: center; gap: 8px; font: 600 11px var(--mono); letter-spacing: 0.16em;
+  text-transform: uppercase; color: var(--c);
+}
+.lb-rdt { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
+.lb-steps { display: grid; gap: 8px; }
+.lb-step {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 12px 14px;
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); color: inherit; text-decoration: none;
+  transition: border-color 0.2s, transform 0.2s var(--ease);
+  &:hover { border-color: var(--line); transform: translateY(-1px); }
+  i {
+    width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; font: 700 11px var(--mono); font-style: normal;
+    border: 1.5px solid var(--line); color: var(--dim);
+  }
+  b { font-size: 14px; color: var(--fg); }
+  small { display: block; font-size: 12px; color: var(--dim); }
+  &.done i { background: var(--grn); border-color: var(--grn); color: var(--on-acc); }
+  &.done b { color: var(--mut); text-decoration: line-through; text-decoration-color: var(--line); }
+}
+@media (prefers-reduced-motion: reduce) { .lb-step:hover { transform: none; } }

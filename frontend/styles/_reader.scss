@@ -25,33 +25,17 @@ html.focus-mode[data-prose-width="standard"] {
     max-width: none;
   }
 
-  .about-body { @include read-column-host; }
-
-  // `.about-body` is the read-column host, so the measure is applied there —
-  // but this must not become "no measure at all": the about page is prose, and
-  // the width preference chooses *which* measure it gets, not whether it has one.
-  .about-right {
-    max-width: var(--read-measure);
-    width: 100%;
-  }
-
-  .about-right .prose {
-    max-width: none;
-  }
-
   .now-body,
   .uses-body { @include read-column-host; }
 }
 
 html.focus-mode {
   .toc-col,
-  .now-toc,
-  .about-sidebar { display: none; }
+  .now-toc { display: none; }
 
   .post-shell,
   .now-shell,
-  .uses-shell,
-  .about-shell { grid-template-columns: 1fr; }
+  .uses-shell { grid-template-columns: 1fr; }
 }
 // Reader typography — the "Aa" panel in `ReadingTools`. Targets both the
 // rendered article body (`.prose`) and the admin editor's live WYSIWYG

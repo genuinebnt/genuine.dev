@@ -46,31 +46,25 @@ export default function DocArticle({
   const ctf = postCtf(doc.metadata);
   const eyebrow = [topic, ...tags.filter((t) => t !== topic)].filter(Boolean).join(" · ");
 
-  // Prev/next and the "back" link route within the doc's own section.
-  const isProject = doc.kind === "project";
-  const listBase = isProject ? "/projects" : "/writing";
-  const pnIndexLabel = isProject ? "Back to projects" : "Back to articles";
+  // Prev/next and the "back" link route within the articles section.
+  const listBase = "/writing";
+  const pnIndexLabel = "Back to articles";
   const pnPrev = doc.prev;
   const pnNext = doc.next;
   const pnHref = (slug: string) => `${listBase}/${slug}`;
   const pnIndexHref = listBase;
 
   if (!meta) {
-    // A `:::hero` block carries its own title and wants the wide portfolio shell, so a
-    // converted case study renders exactly like the hand-built page it replaced.
-    const isPortfolio = doc.body_html.includes('class="portfolio-hero"');
     return (
       <>
-        <div className={isPortfolio ? "portfolio-page" : "article-solo"}>
+        <div className="article-solo">
           <article id="reading-target" className="article">
           {series && (
             <SeriesBanner series={series} prev={doc.series_prev} next={doc.series_next} />
           )}
-          {!isPortfolio && (
-            <h1 className="art-h1" style={{ fontSize: "32px", lineHeight: 1.15, marginBottom: "16px" }}>
-              {doc.title}
-            </h1>
-          )}
+          <h1 className="art-h1" style={{ fontSize: "32px", lineHeight: 1.15, marginBottom: "16px" }}>
+            {doc.title}
+          </h1>
           {ctf && <CtfBanner ctf={ctf} />}
           <div className="prose" dangerouslySetInnerHTML={{ __html: doc.body_html }} />
         </article>

@@ -7,11 +7,7 @@
  */
 import type { DocMetadata, EditDoc, SaveReq } from "../admin/types";
 import { docWiki, postCtf } from "../metadata";
-import {
-  applyScheduledMetadata,
-  clearScheduledMetadata,
-  scheduleInputFromMetadata,
-} from "../adminDocs";
+import { localInputFromIso, type DocStatus } from "../lifecycle";
 
 export const BLANK_DOC: EditDoc = {
   slug: "",
@@ -19,6 +15,7 @@ export const BLANK_DOC: EditDoc = {
   title: "",
   summary: null,
   status: "draft",
+  scheduled_at: null,
   body_markdown: "",
   cover_image: null,
   series: null,
@@ -36,13 +33,12 @@ export type EditorFields = {
   slug: string;
   summary: string;
   kind: string;
-  status: string;
+  status: DocStatus;
   body: string;
   coverImage: string | null;
   coverAlt: string;
   featured: boolean;
   tags: string;
-  tech: string;
   topic: string;
   seriesName: string;
   seriesPart: string;
@@ -53,6 +49,7 @@ export type EditorFields = {
   ctfDifficulty: string;
   ctfPlatform: string;
   ctfPoints: string;
+  /** `datetime-local` value; saved only when `status` is `scheduled`. */
   scheduleAt: string;
   metaDescription: string;
   ogImage: string;
@@ -77,7 +74,6 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     coverAlt: (md.coverAlt as string | undefined) ?? "",
     featured: Boolean(md.featured),
     tags: csv(md.tags),
-    tech: csv(md.tech),
     topic: (md.topic as string | undefined) ?? "",
     seriesName: doc.series?.name ?? "",
     seriesPart: String(doc.series?.part ?? 1),
@@ -88,7 +84,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     ctfDifficulty: ctf?.difficulty ?? "",
     ctfPlatform: ctf?.platform ?? "",
     ctfPoints: ctf?.points !== undefined ? String(ctf.points) : "",
-    scheduleAt: scheduleInputFromMetadata(md),
+    scheduleAt: localInputFromIso(doc.scheduled_at),
     metaDescription: seo.description ?? "",
     ogImage: seo.image ?? "",
     canonical: seo.canonical ?? "",
@@ -109,12 +105,12 @@ export function buildDocMetadata(
   fields: Pick<
     EditorFields,
     | "featured" | "topic" | "wikiBook" | "wikiParent"
-    | "tags" | "tech" | "kind" | "scheduleAt"
+    | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
   >,
 ): DocMetadata {
-  let next: DocMetadata = { ...base };
+  const next: DocMetadata = { ...base };
   next.featured = fields.featured;
   if (fields.topic) next.topic = fields.topic;
   else delete next.topic;
@@ -147,8 +143,6 @@ export function buildDocMetadata(
   } else delete next.ctf;
   if (toList(fields.tags).length) next.tags = toList(fields.tags);
   else delete next.tags;
-  if (fields.kind === "project" && toList(fields.tech).length) next.tech = toList(fields.tech);
-  else delete next.tech;
   if (fields.coverAlt.trim()) next.coverAlt = fields.coverAlt.trim();
   else delete next.coverAlt;
 
@@ -159,20 +153,7 @@ export function buildDocMetadata(
   if (fields.noindex) seo.noindex = true;
   if (Object.keys(seo).length) next.seo = seo;
   else delete next.seo;
-
-  next = applyScheduledMetadata(next, fields.scheduleAt);
   return next;
-}
-
-export function buildDocMetadataForPublish(
-  base: DocMetadata,
-  fields: Parameters<typeof buildDocMetadata>[1],
-  mode: "now" | "schedule",
-  scheduleDate: string,
-): DocMetadata {
-  const merged = buildDocMetadata(base, fields);
-  if (mode === "now") return clearScheduledMetadata(merged);
-  return applyScheduledMetadata(merged, scheduleDate);
 }
 
 export function isEditorDirty(initial: EditDoc, current: EditorFields): boolean {
@@ -188,7 +169,6 @@ export function isEditorDirty(initial: EditDoc, current: EditorFields): boolean 
     current.coverAlt !== baseline.coverAlt ||
     current.featured !== baseline.featured ||
     current.tags !== baseline.tags ||
-    current.tech !== baseline.tech ||
     current.topic !== baseline.topic ||
     current.seriesName !== baseline.seriesName ||
     current.seriesPart !== baseline.seriesPart ||

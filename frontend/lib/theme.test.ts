@@ -130,10 +130,6 @@ describe("matchPageKey", () => {
     expect(matchPageKey("/")).toBe("home");
     expect(matchPageKey("/writing")).toBe("writing");
     expect(matchPageKey("/writing/some-post")).toBe("posts");
-    expect(matchPageKey("/projects")).toBe("projects");
-    expect(matchPageKey("/about")).toBe("about");
-    expect(matchPageKey("/now")).toBe("about");
-    expect(matchPageKey("/uses")).toBe("about");
   });
 
   it("returns null for paths with no page override, including admin", () => {
@@ -154,14 +150,6 @@ describe("resolveThemeForPath (no window — SSR/node fallback)", () => {
     expect(resolveThemeForPath("/admin")).toEqual({
       theme: "genuine",
       accent: "",
-      perTopic: false,
-    });
-  });
-
-  it("applies the projects page's static accent default", () => {
-    expect(resolveThemeForPath("/projects")).toEqual({
-      theme: "genuine",
-      accent: "#7c8cff",
       perTopic: false,
     });
   });

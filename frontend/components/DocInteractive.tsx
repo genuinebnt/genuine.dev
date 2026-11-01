@@ -428,7 +428,7 @@ export function DocInteractive() {
   useEffect(() => {
     const readingTarget = document.getElementById("reading-target");
     const proseRoot = readingTarget ?? document.querySelector<HTMLElement>(
-      ".article-col, .about-body, .uses-body, .now-body, .article, .article-solo .article",
+      ".article-col, .uses-body, .now-body, .article, .article-solo .article",
     );
 
     const deactivate = proseRoot ? activateRenderedDoc(proseRoot) : undefined;

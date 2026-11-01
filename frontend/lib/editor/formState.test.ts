@@ -3,7 +3,6 @@ import type { EditDoc } from "../admin/types";
 import {
   BLANK_DOC,
   buildDocMetadata,
-  buildDocMetadataForPublish,
   fieldsFromDoc,
   isEditorDirty,
   seriesFromFields,
@@ -14,14 +13,14 @@ const BASE: EditDoc = {
   kind: "post",
   title: "My Post",
   summary: "Summary",
-  status: "draft",
+  status: "scheduled",
+  scheduled_at: "2026-08-01T09:00:00.000Z",
   body_markdown: "Body",
   cover_image: null,
   series: null,
   metadata: {
     topic: "rust",
     tags: ["rust"],
-    scheduled_for: "2026-08-01T09:00:00.000Z",
   },
 };
 
@@ -74,9 +73,7 @@ describe("buildDocMetadata", () => {
       ctfPlatform: "",
       ctfPoints: "",
       tags: "",
-      tech: "",
       kind: "post",
-      scheduleAt: "",
       coverAlt: "",
       metaDescription: "",
       ogImage: "",
@@ -85,73 +82,8 @@ describe("buildDocMetadata", () => {
     });
     expect(md.topic).toBeUndefined();
     expect(md.tags).toBeUndefined();
-    expect(md.scheduled_for).toBeUndefined();
   });
 
-  it("keeps tech on projects only", () => {
-    const md = buildDocMetadata({}, {
-      featured: false,
-      topic: "",
-      wikiBook: "",
-      wikiParent: "",
-      ctfEvent: "",
-      ctfCategory: "",
-      ctfDifficulty: "",
-      ctfPlatform: "",
-      ctfPoints: "",
-      tags: "api",
-      tech: "rust, axum",
-      kind: "project",
-      scheduleAt: "",
-      coverAlt: "",
-      metaDescription: "",
-      ogImage: "",
-      canonical: "",
-      noindex: false,
-    });
-    expect(md.tech).toEqual(["rust", "axum"]);
-  });
-});
-
-describe("buildDocMetadataForPublish", () => {
-  const fieldSlice = {
-    featured: false,
-    topic: "rust",
-    seriesName: "",
-    seriesPart: "1",
-    wikiBook: "",
-    wikiParent: "",
-    ctfEvent: "",
-    ctfCategory: "",
-    ctfDifficulty: "",
-    ctfPlatform: "",
-    ctfPoints: "",
-    tags: "rust",
-    tech: "",
-    kind: "post" as const,
-    scheduleAt: "2026-08-01T09:00",
-    coverAlt: "",
-    metaDescription: "",
-    ogImage: "",
-    canonical: "",
-    noindex: false,
-  };
-
-  it("clears schedule when publishing now", () => {
-    const md = buildDocMetadataForPublish(
-      { scheduled_for: "2026-08-01T09:00:00.000Z" },
-      fieldSlice,
-      "now",
-      "",
-    );
-    expect(md.scheduled_for).toBeUndefined();
-    expect(md.topic).toBe("rust");
-  });
-
-  it("writes schedule date when publishing later", () => {
-    const md = buildDocMetadataForPublish({}, fieldSlice, "schedule", "2026-09-15T08:00");
-    expect(md.scheduled_for).toBe(new Date("2026-09-15T08:00").toISOString());
-  });
 });
 
 describe("BLANK_DOC", () => {
@@ -177,7 +109,6 @@ describe("ctf metadata", () => {
       ctfPlatform: "",
       ctfPoints: "",
       tags: "",
-      tech: "",
       kind: "post",
       scheduleAt: "",
       coverAlt: "",

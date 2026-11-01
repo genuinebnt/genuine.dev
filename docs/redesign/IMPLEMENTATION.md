@@ -87,7 +87,7 @@ wrong; fix it).
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
 | `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | ✅ Built (`components/topic/TopicView.tsx`, `lib/topicPage.ts`). Tags are filters; `/tags/*` redirects; per-topic feeds. |
 | `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. ✅ Built. Deviations: the board draws only the Books view, so A–Z and Recently changed use the Writing board's table; History labels are derived from the versions (created, retitled, ± words, edited) because revisions carry no note; topic chips show the topic key until the topic record lands. |
-| `Projects` | `/projects`, `/projects/[slug]` | `ProjectsShell.tsx`, `ProjectCard.tsx`, `lib/projects.ts` | Rail + case study. |
+| `Projects` | — | — | ⛔ Not built: the owner removed projects from the site (2026-11-01, ADR-052). |
 | `Graph` | `/graph` | `CorpusGraph.tsx` | Full-bleed canvas, floating panels, start/neighbours/path modes. |
 | `Discover` | `/discover` | `DiscoverSourcePicker.tsx`, `DiscoverInternals.tsx` | Typed question, passages, map, surprise (§5.6). |
 | `Zen`, `Themes` | (modes, not routes) | `ReadingTools.tsx`, theme libs | |
@@ -200,7 +200,7 @@ Decisions:
      isn't on the roadmap.
    - Revisit only if code blocks get "go to definition" or similar.
 5. **State machines, not stringly-typed state:**
-   - **Document lifecycle:** today `Status` is `Draft | Published`, and scheduling hides in
+   - ✅ **Document lifecycle** (done: `domain::Lifecycle`, migration 0019, ADR-051). Was: `Status` was `Draft | Published`, and scheduling hid in
      `metadata.scheduled_for`. Make it a domain type with explicit, tested transitions:
      `Draft → Scheduled(at) → Published`, `Scheduled → Draft`, `Published → Draft` (unpublish).
      Store `scheduled_for` as a column. The scheduler calls the transition; it doesn't run raw SQL
@@ -261,7 +261,7 @@ Decisions:
 - **Header, `Aa`:** shown only on reading pages, where the reading pill it opens exists. The board shows it
   everywhere and links it to the Zen board.
 - **Header, tier-two tabs:** only tabs whose page exists are shown. Saved, Unread, Continue reading,
-  Projects, Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
+  Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
   those pages.
 - **Header, phones (≤ 760 px):** the board is drawn at 1440. Area pills scroll sideways and keep the current
   one in view. The theme picker, feeds and Subscribe give way; Subscribe stays in the footer.
@@ -293,6 +293,22 @@ Decisions:
   screen's width.
 - **Search, meaning:** appears only when an embedding provider is configured. Not exercised locally, where none is.
 
+- **Library, AI brief and plan card:** omitted. They need the AI writing features (phase 5); the aside keeps
+  Up next.
+- **Library, board columns:** Draft, Scheduled and Published, one per lifecycle state.
+- **Library, bulk actions:** publish, schedule and unpublish. Tagging and moving between collections stay in
+  the editor, where the fields live.
+- **Library, rail:** Everything, Posts, Wiki and Pages. There is no Projects collection (the owner dropped
+  the Projects page). Media is not in the rail until there is a media library. Series joins when the series record
+  lands. Discussions and Site health are left out: comments move to GitHub, and health is Analytics → Server.
+- **Library, Read to end and Newsletter:** pending the analytics read-depth data (migration 0021) and the
+  readers endpoint; the column and the panel are added then rather than shown empty.
+- **Library, page size:** ten rows a page.
+- **Library, first run:** the checklist leaves out the Discussions and Newsletter steps for the same reasons.
+- **Library and Calendar, phones:** the rail and the aside stack above and below the table; the month grid
+  keeps its seven columns but drops event titles below 640 px (the List view has them).
+- **Calendar, drafts:** drafts have no due date, so they sit in a tray you drag from, not on days. There is no
+  monthly goal; the tiles show this month, scheduled, drafts and the streak.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
 - **Topic, "Start here":** the owner's picks (`topics.start_here`, migration 0029, edited in Settings → Topics),
@@ -404,7 +420,7 @@ Removed outright, not migrated:
 | Phase | Scope | Done when |
 |---|---|---|
 | 1. Foundation | Tokens, base, theme attributes + picker, header, footer, fonts, motion | Every existing page renders in the new chrome in all themes; no visual regressions in content. |
-| 2. Reading | Home, Writing, Post (incl. player, side notes, pill), Topic, Series, Wiki, Projects, errors | Public site fully on the new design; `/blog` redirects. |
+| 2. Reading | Home, Writing, Post (incl. player, side notes, pill), Topic, Series, Wiki, errors | Public site fully on the new design; `/blog` redirects. |
 | 3. Explore | Graph, Discover (document-level first), ⌘K | Graph full-bleed; Discover passages behind a flag until §5.6 lands. |
 | 4. Admin | Login, Library, Editor chrome, Calendar, Analytics, Settings, Notifications | Owner can do everything from the new admin; old admin routes redirect. |
 | 5. New features | Reader features, author tools, extras, email templates | One feature per PR, each with its backend piece. |

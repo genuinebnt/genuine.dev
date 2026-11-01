@@ -137,6 +137,8 @@ erDiagram
     documents ||--o{ document_tags : "tagged"
     documents ||--o{ document_code_blocks : "holds"
     series |o--o{ documents : "orders parts (ADR-050)"
+    subscribers ||--o{ subscriber_series : "follows (ADR-053)"
+    series ||--o{ subscriber_series : "followed by"
     tags ||--o{ document_tags : "labels"
     documents ||--o{ comments : "receives"
     documents ||--o{ document_revisions : "versioned"
@@ -147,18 +149,19 @@ erDiagram
     documents {
         uuid id PK
         text slug UK
-        text kind "post | project | page | wiki"
+        text kind "post | page | wiki"
         text title
         text summary
         text body_markdown
         text body_html "rendered on save"
         int reading_min
-        text status "draft | published"
+        text status "draft | scheduled | published (check)"
         text cover_image
         jsonb metadata "per-kind extras; topic key in metadata.topic"
         uuid series_id FK "null unless a series part"
         int series_part "1-based, unique and gapless per series"
-        timestamptz published_at
+        timestamptz published_at "set iff published (check)"
+        timestamptz scheduled_at "set iff scheduled (check)"
         timestamptz created_at
         timestamptz updated_at
         text search_text "the page's prose as a reader sees it, rendered on save"
@@ -171,6 +174,7 @@ erDiagram
         text description
         text status "in_progress | complete"
         text_arr planned_parts "announced, not written"
+        jsonb outcomes "outcome cards, domain::SeriesOutcome (ADR-053)"
     }
     topics {
         text key PK "matches documents.metadata.topic"
@@ -223,8 +227,14 @@ erDiagram
         text status "pending | confirmed"
         text token "confirm / unsubscribe"
         timestamptz token_expires_at "24 h after the link was issued"
+        bool all_posts "false = follows series only"
         timestamptz created_at
         timestamptz confirmed_at
+    }
+    subscriber_series {
+        uuid subscriber_id FK "cascade on unsubscribe"
+        uuid series_id FK
+        timestamptz created_at
     }
     comments {
         uuid id PK
@@ -369,6 +379,9 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 052 | 2026-11-01 | **Projects leave the CMS** | ✅ | The owner's projects live on the static site (genuinebasil.dev), so the CMS's project kind had no page to render on. Rather than keep a kind with nowhere public to go, `Kind::Project` is removed end to end (API, graph, Discover, search, admin, editor, seed) along with the directives that existed only for case studies (`hero`, `rainbow`, `comm-table`, `signal-list`, `footer-links`, `featured-projects`, `portfolio-projects`). Migration 0027 deletes any project rows; production had none. The About page goes with it. Supersedes the project parts of ADR-007/014. |
+| 053 | 2026-11-01 | **Following one series; outcome cards on the series record** | ✅ | The Series board has "Follow series" and a planned part's "Notify me", so a reader can ask for one series' new parts without taking every post. Migration 0022 adds `subscriber_series` and `subscribers.all_posts` (default true, so everyone already subscribed keeps every post); `POST /api/newsletter/follow {email, series}` goes through the same double opt-in, rate limit and honeypot as subscribing (shared `screen_signup`), a confirmed address follows at once, and subscribing later only widens `all_posts`. Publishing announces a post to `SubscriberRepository::recipients_for(slug)`: confirmed subscribers to every post plus confirmed followers of the post's series, which replaces `list_confirmed`. Unsubscribing deletes the row and its follows cascade. The board's "What you'll be able to do" cards are data the owner writes, so migration 0023 adds `series.outcomes` (jsonb array) holding `domain::SeriesOutcome { label, part, text, diagram }`; it deserialises only through `SeriesOutcome::new` (`serde(try_from)`), so stored rows and API input pass the same checks, and box tones and arrows are enums matching the board's `.bx` variants. A sibling table rather than Settings' planned per-topic column: a series is a record with an id, a topic is a key. |
+| 051 | 2026-11-01 | **The document lifecycle is a domain state machine with its own columns; the Library and Calendar change it through one endpoint** | ✅ | Scheduling used to hide in `metadata.scheduled_for` beside a two-valued `status`, so "scheduled" was a convention the scheduler, the editor and the admin list each re-derived. `domain::Lifecycle::{Draft, Scheduled { at }, Published { at }}` makes it one value with tested transitions (`transition`, `publish_if_due`, `went_live_from`), and migration 0019 stores it as `status` + `scheduled_at` + `published_at` with check constraints, so a row can't be scheduled without a time or published without a date. The scheduler's update is guarded by `scheduled_at = $2`, so a post rescheduled while the tick runs is not published at the old time. `PUT /api/admin/docs/{slug}/lifecycle` (`app::ChangeLifecycle`) lets the Library's bulk bar, kanban drops and the Calendar's drags change state without sending the whole document back; it returns whether the document went live, which is now the only trigger for the newsletter (a re-save of a published post used to send it again). Per-document views come from `page_views` by public path (`domain::public_path`), so no new table. Best publishing slots are computed in the domain (`publishing::best_slots`) from a UTC weekday/hour histogram and shown in the browser's local time; below 200 views there is no signal and the endpoint returns none. |
 | 050 | 2026-11-01 | **Series and topics are records, not metadata or a settings blob** (migration 0018) | ✅ | The redesign's Series and Topic pages need things a post's `metadata.series {name, part}` and the `site_settings.topic_colors` overrides couldn't hold: a series description, status and planned parts, and a series with no published parts yet; a topic label, description and cover motif. `series` is a table; `documents.series_id`/`series_part` place a part, with `unique (series_id, series_part) deferrable` and renumbering on every write so parts stay gapless (saving at part *n* inserts there). `PUT /admin/series/{slug}/parts` sets a whole series' membership in one write, which replaced the old name-keyed reorder and the two-call cross-series move. `topics` replaces the hardcoded seven colours that lived in three hand-synced copies (`TOPIC_COLORS`, `$topics`, `.t-*`): the layout now emits `--t-<key>` variables and `[data-topic]` scopes from the record, so server and client components colour topics identically on first paint. Supersedes the `series`-in-metadata half of ADR-014. |
 | 049 | 2026-11-01 | **CI refuses unannotated destructive migrations** | ✅ | The pipeline is anneal's (ADR-041); this adds anneal's migration guard. Postgres is the only source of truth and the backend migrates on start, so a destructive migration reaches production with no further prompt. `scripts/check-migrations.py` diffs `backend/migrations` against the PR base or the previous master commit: edits, renames and deletions of applied migrations fail (sqlx checksums them), and a new migration with DROP TABLE/COLUMN, TRUNCATE, DELETE FROM, ALTER COLUMN TYPE or an UPDATE without WHERE fails unless it carries `-- allow-data-loss: <why>`. A comment, not a separate allowlist, keeps the reason next to the SQL it excuses. A regex over the SQL can be fooled, which is fine: it is an early warning, and every deploy still takes a backup first. |
 | 048 | 2026-11-01 | **Discover by meaning: questions, passages, a PCA map and "surprise me", all from the stored chunks** | ✅ | The Discover board asks four things of the same vectors, and none of them needed a schema change, because `document_embeddings` already stores every chunk's text and position. **Passages:** a result is collapsed from its nearest chunk (ADR-033), so that chunk is returned as the passage, numbered by position, and the card links into the page with a URL text fragment rather than a stored anchor. **Questions:** a typed question is embedded with the same provider and searched exactly like a page centroid (same HNSW-vs-exact recall check); `ts_headline` marks the question's words inside each passage, labelled as wording overlap, not as the reason it matched. With no provider the question falls back to full text over the weighted index ⌘K uses (any word, `ts_rank_cd`), and the panel says so. **Map:** `domain::project_to_plane` is a PCA over page centroids (Gram matrix + power iteration, pure and tested), linear on purpose so distance on the map means distance in embedding space; t-SNE/UMAP would read better and invent clusters a sixty-page corpus doesn't have. Computed per request (pages × pages is tiny), so no projection is stored to go stale. **Surprise:** "far but related" is a page in another topic just past the nearest five, joined to the source by the existing weighted shortest path (`infra::connect`); "different topic, same idea" is the nearest page sharing neither topic nor tags, shown with the closest pair of chunks across the two pages. |
