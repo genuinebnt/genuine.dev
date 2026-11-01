@@ -16,7 +16,7 @@ export default async function TagsIndex() {
   const tags = allTags(posts);
 
   return (
-    <div className="series-page">
+    <div className="tag-page">
       <PageHeader eyebrow="Tags" title="Browse by tag" />
 
       {tags.length === 0 ? (

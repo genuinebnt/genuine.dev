@@ -28,7 +28,11 @@
 @use "search" as *;
 @use "reader" as *;
 @use "series-tags" as *;
+<<<<<<< HEAD
 @use "post" as *;
+=======
+@use "series" as *;
+>>>>>>> a8ea47e (Build the Series page from the redesign board (WIP: waits on the series record))
 @use "explore" as *;
 @use "responsive" as *;
 @use "admin-extras" as *;

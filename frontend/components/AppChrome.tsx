@@ -63,8 +63,7 @@ function PageChrome({
 
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
-    path === "/writing" ||
-    path === "/series";
+    path === "/writing";
 
   // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
   const isWidthCappedFramePage = path === "/discover";
@@ -81,7 +80,8 @@ function PageChrome({
 
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
-  const isFramePage = path.startsWith("/writing/") || path.startsWith("/wiki");
+  const isFramePage =
+    path.startsWith("/writing/") || path.startsWith("/wiki") || path === "/series" || path.startsWith("/series/");
   if (isFramePage) {
     const hasFooter = path === "/" || path.startsWith("/writing/");
     return (

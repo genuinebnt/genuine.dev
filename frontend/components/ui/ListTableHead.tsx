@@ -1,21 +1,11 @@
 /** Column label row for public list pages — mirrors admin `post-table th` typography. */
-type Variant = "articles" | "series" | "series-parts";
+type Variant = "articles";
 
 const COLUMNS: Record<Variant, { label: string; align?: "right" }[]> = {
   articles: [
     { label: "title / tags" },
     { label: "topic" },
     { label: "date" },
-    { label: "read", align: "right" },
-  ],
-  series: [
-    { label: "series" },
-    { label: "topic" },
-    { label: "parts" },
-    { label: "read", align: "right" },
-  ],
-  "series-parts": [
-    { label: "part" },
     { label: "read", align: "right" },
   ],
 };

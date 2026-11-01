@@ -58,13 +58,6 @@
       width: 18%;
       white-space: normal;
     }
-    &.post-table--series-parts .col-title {
-      width: 74%;
-    }
-    &.post-table--series-parts .col-meta {
-      width: 21%;
-      white-space: normal;
-    }
     // The muted status tick carries no meaning on public lists (always muted) and
     // just floats as a stray line beside tall wrapped rows on a phone. Drop it and
     // sit the topic accent bar flush against the text.

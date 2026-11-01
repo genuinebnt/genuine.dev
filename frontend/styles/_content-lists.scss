@@ -214,12 +214,6 @@
     .col-meta + .col-meta { width: 100px; }
     .col-meta + .col-meta + .col-meta { width: 70px; }
   }
-  // SeriesPartsList has only 1 meta column, not 3, so it needs its own
-  // width variant rather than sharing `--series`'s proportions.
-  &.post-table--series-parts {
-    .col-title { width: 78%; }
-    .col-meta { width: 19%; }
-  }
 }
 .pt-cell--bars {
   position: relative;
