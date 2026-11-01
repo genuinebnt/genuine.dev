@@ -743,12 +743,12 @@ function SystemSummary({ data }: { data: SystemMetricsResponse | null }) {
     <>
       <div className="dd-status-strip">
         <div className="dd-status-item">
-          <span className="dd-status-dot" />host — up {formatUptime(current.uptime_secs)}
+          <span className="dd-status-dot" />host — up {current.uptime_secs === null ? "—" : formatUptime(current.uptime_secs)}
         </div>
         <div className="dd-status-divider" />
         <div className="dd-status-item">
           <span className="dd-status-dot" />
-          load avg — {current.load_avg_1.toFixed(2)}, {current.load_avg_5.toFixed(2)}, {current.load_avg_15.toFixed(2)}
+          load avg — {current.load_average ? `${current.load_average.one.toFixed(2)}, ${current.load_average.five.toFixed(2)}, ${current.load_average.fifteen.toFixed(2)}` : "—"}
         </div>
         <div className="dd-status-divider" />
         <div className="dd-status-item">
@@ -918,16 +918,20 @@ function NetIoStat({ data }: { data: SystemMetricsResponse }) {
   );
 }
 
+function formatLoad(value: number | undefined): string {
+  return value === undefined ? "—" : value.toFixed(2);
+}
+
 function LoadAverageStat({ data }: { data: SystemMetricsResponse }) {
   const { current, history } = data;
   return (
     <div className="dd-load">
       <div className="dd-load-row">
-        <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_1.toFixed(2)}</span><span className="dd-load-lab">1 min</span></div>
-        <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_5.toFixed(2)}</span><span className="dd-load-lab">5 min</span></div>
-        <div className="dd-load-item"><span className="dd-load-num">{current.load_avg_15.toFixed(2)}</span><span className="dd-load-lab">15 min</span></div>
+        <div className="dd-load-item"><span className="dd-load-num">{formatLoad(current.load_average?.one)}</span><span className="dd-load-lab">1 min</span></div>
+        <div className="dd-load-item"><span className="dd-load-num">{formatLoad(current.load_average?.five)}</span><span className="dd-load-lab">5 min</span></div>
+        <div className="dd-load-item"><span className="dd-load-num">{formatLoad(current.load_average?.fifteen)}</span><span className="dd-load-lab">15 min</span></div>
       </div>
-      <Sparkline values={history.map((h) => h.load_avg_1)} tone="acc" style={{ flex: 1, minHeight: 22, marginTop: 0 }} />
+      <Sparkline values={history.flatMap((h) => (h.load_average ? [h.load_average.one] : []))} tone="acc" style={{ flex: 1, minHeight: 22, marginTop: 0 }} />
     </div>
   );
 }

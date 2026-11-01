@@ -3,7 +3,7 @@
 //! cover the class of question retrieval structurally can't answer
 //! ("what are my latest posts", "do I have a post about X").
 
-use rig_core::tool::Tool;
+use rig_core::tool::{Tool, ToolContext};
 use serde::{Deserialize, Serialize};
 use serde_json::json;
 use sqlx::PgPool;
@@ -86,7 +86,11 @@ impl Tool for ListRecentPostsTool {
         })
     }
 
-    async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+    async fn call(
+        &self,
+        _context: &mut ToolContext,
+        args: Self::Args,
+    ) -> Result<Self::Output, Self::Error> {
         let repo = PgContentRepository::new(self.pool.clone());
         let limit = i64::try_from(args.limit.unwrap_or(5)).unwrap_or(i64::MAX);
         let posts = repo
@@ -138,7 +142,11 @@ impl Tool for SearchPostsTool {
         })
     }
 
-    async fn call(&self, args: Self::Args) -> Result<Self::Output, Self::Error> {
+    async fn call(
+        &self,
+        _context: &mut ToolContext,
+        args: Self::Args,
+    ) -> Result<Self::Output, Self::Error> {
         let repo = PgContentRepository::new(self.pool.clone());
         let posts = repo
             .search_published(&args.query)

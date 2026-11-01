@@ -7,9 +7,11 @@ pub mod embeddings;
 pub mod pipeline;
 pub mod tools;
 
-use rig_core::agent::Agent;
-use rig_core::client::CompletionClient;
-use rig_core::completion::{Message, Prompt, PromptError};
+use rig_agent::run::response::PromptError;
+use rig_agent::{Agent, AgentBuilder};
+use rig_core::DynModel;
+use rig_core::completion::Message;
+use rig_core::operation::Completion;
 use rig_core::providers::{anthropic, openai};
 use sqlx::PgPool;
 use url::Url;
@@ -68,7 +70,12 @@ fn split_request(req: AiRequest) -> (String, Vec<Message>, Message) {
 /// (`AiRateLimited`), which the web edge maps to "wait and retry" (429)
 /// instead of the generic `Ai` error's "something is broken" (502).
 fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
-    if err.provider_response_status() == Some(reqwest::StatusCode::TOO_MANY_REQUESTS) {
+    let status = match &err {
+        PromptError::Provider(provider_error) => provider_error.provider_response_status(),
+        PromptError::Report(report) => report.provider_response_status(),
+        _ => None,
+    };
+    if status == Some(reqwest::StatusCode::TOO_MANY_REQUESTS) {
         AppError::AiRateLimited(format!("{provider} rate-limited this request: {err}"))
     } else {
         AppError::Ai(format!("{provider} returned an error: {err}"))
@@ -79,33 +86,6 @@ fn map_prompt_error(provider: &str, err: PromptError) -> AppError {
 /// both, single-shot editor actions (`complete`) never want either, so there's
 /// no case in between worth a finer-grained parameter.
 type ChatTools = (ListRecentPostsTool, SearchPostsTool);
-
-/// Builds the Anthropic agent for one request, with or without tools attached.
-/// A separate function per provider (rather than one generic over
-/// `CompletionModel`) because building the client itself — API key, and for
-/// OpenAI-compatible, a custom `base_url` — differs per provider; unifying
-/// just this part would trade a little duplication here for a lot of generic
-/// plumbing everywhere else.
-fn build_anthropic_agent(
-    api_key: String,
-    model: &str,
-    preamble: &str,
-    max_tokens: u64,
-    tools: Option<ChatTools>,
-) -> Result<Agent<anthropic::completion::CompletionModel>, AppError> {
-    let client = anthropic::Client::builder()
-        .api_key(api_key)
-        .build()
-        .map_err(|e| AppError::Ai(format!("anthropic client build failed: {e}")))?;
-    let builder = client
-        .agent(model)
-        .preamble(preamble)
-        .max_tokens(max_tokens);
-    Ok(match tools {
-        Some((list_recent, search)) => builder.tool(list_recent).tool(search).build(),
-        None => builder.build(),
-    })
-}
 
 /// Re-validates the *resolved* address of `base_url` on every request, since
 /// `AiSettings::validate` only checks the literal host at save time and can't
@@ -129,51 +109,72 @@ async fn validate_resolved_base_url(raw: &str) -> Result<(), AppError> {
     Ok(())
 }
 
-/// Builds the OpenAI (or OpenAI-compatible) agent for one request. See
-/// [`build_anthropic_agent`] for why this isn't unified across providers.
-async fn build_openai_agent(
+/// The configured provider's completion model, erased to the completion
+/// operation so one agent builder serves every provider. OpenAI-compatible
+/// endpoints get their resolved address re-checked first (SSRF guard).
+async fn completion_model(
+    settings: &AiSettings,
     api_key: String,
-    base_url: Option<&str>,
-    model: &str,
-    preamble: &str,
-    max_tokens: u64,
-    tools: Option<ChatTools>,
-) -> Result<Agent<openai::responses_api::ResponsesCompletionModel>, AppError> {
-    let mut client_builder = openai::Client::builder().api_key(api_key);
-    if let Some(base_url) = base_url {
-        validate_resolved_base_url(base_url).await?;
-        client_builder = client_builder.base_url(base_url);
-    }
-    let client = client_builder
-        .build()
-        .map_err(|e| AppError::Ai(format!("openai client build failed: {e}")))?;
-    let builder = client
-        .agent(model)
-        .preamble(preamble)
-        .max_tokens(max_tokens);
-    Ok(match tools {
-        Some((list_recent, search)) => builder.tool(list_recent).tool(search).build(),
-        None => builder.build(),
+) -> Result<DynModel<Completion>, AppError> {
+    Ok(match settings.provider {
+        AiProviderKind::Anthropic => anthropic::Anthropic::new(api_key)
+            .completion(settings.model.clone())
+            .into(),
+        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
+            let mut config = openai::OpenAIConfig::new(api_key);
+            if let Some(base_url) = openai_base_url(settings) {
+                validate_resolved_base_url(base_url).await?;
+                config = config.with_base_url(base_url);
+            }
+            config.client().responses(settings.model.clone()).into()
+        }
     })
 }
 
-/// Runs the actual prompt against a built agent, regardless of provider or
-/// whether it carries tools. `max_turns(4)` allows a tool call plus a
+fn provider_name(settings: &AiSettings) -> &'static str {
+    match settings.provider {
+        AiProviderKind::Anthropic => "anthropic",
+        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => "openai",
+    }
+}
+
+fn build_agent(
+    model: DynModel<Completion>,
+    preamble: &str,
+    max_tokens: u64,
+    tools: Option<ChatTools>,
+) -> Agent {
+    let builder = AgentBuilder::new(model)
+        .preamble(preamble)
+        .max_tokens(max_tokens);
+    match tools {
+        Some((list_recent, search)) => builder.tool(list_recent).tool(search).build(),
+        None => builder.build(),
+    }
+}
+
+/// Runs one request end to end. `max_turns(4)` allows a tool call plus a
 /// follow-up call that uses the result, plus headroom for the model calling
 /// both tools in the same turn — harmless when the agent has no tools
 /// attached, since there's nothing for it to loop on either way.
-async fn run_agent<M: rig_core::completion::CompletionModel + 'static>(
-    agent: Agent<M>,
-    prompt: Message,
-    history: Vec<Message>,
-    provider_name: &str,
+async fn run(
+    settings: &AiSettings,
+    req: AiRequest,
+    tools: Option<ChatTools>,
 ) -> Result<String, AppError> {
+    let api_key = resolve_api_key(settings)
+        .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
+    let max_tokens = u64::from(req.max_tokens);
+    let (preamble, history, prompt) = split_request(req);
+    let model = completion_model(settings, api_key).await?;
+    let agent = build_agent(model, &preamble, max_tokens, tools);
     agent
         .prompt(prompt)
         .history(history)
         .max_turns(4)
         .await
-        .map_err(|e| map_prompt_error(provider_name, e))
+        .map(|response| response.output())
+        .map_err(|e| map_prompt_error(provider_name(settings), e))
 }
 
 /// Resolves the `base_url` to pass to the OpenAI client builder — only
@@ -186,30 +187,7 @@ fn openai_base_url(settings: &AiSettings) -> Option<&str> {
 
 /// Runs one completion against the configured provider.
 pub async fn complete(settings: &AiSettings, req: AiRequest) -> Result<String, AppError> {
-    let api_key = resolve_api_key(settings)
-        .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let max_tokens = u64::from(req.max_tokens);
-    let (preamble, history, prompt) = split_request(req);
-
-    match settings.provider {
-        AiProviderKind::Anthropic => {
-            let agent =
-                build_anthropic_agent(api_key, &settings.model, &preamble, max_tokens, None)?;
-            run_agent(agent, prompt, history, "anthropic").await
-        }
-        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
-            let agent = build_openai_agent(
-                api_key,
-                openai_base_url(settings),
-                &settings.model,
-                &preamble,
-                max_tokens,
-                None,
-            )
-            .await?;
-            run_agent(agent, prompt, history, "openai").await
-        }
-    }
+    run(settings, req, None).await
 }
 
 /// Like [`complete`], but attaches `list_recent_posts`/`search_posts` tools
@@ -222,34 +200,11 @@ pub async fn chat_complete_with_tools(
     pool: &PgPool,
     req: AiRequest,
 ) -> Result<String, AppError> {
-    let api_key = resolve_api_key(settings)
-        .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
-    let max_tokens = u64::from(req.max_tokens);
-    let (preamble, history, prompt) = split_request(req);
-    let tools = Some((
+    let tools = (
         ListRecentPostsTool::new(pool.clone()),
         SearchPostsTool::new(pool.clone()),
-    ));
-
-    match settings.provider {
-        AiProviderKind::Anthropic => {
-            let agent =
-                build_anthropic_agent(api_key, &settings.model, &preamble, max_tokens, tools)?;
-            run_agent(agent, prompt, history, "anthropic").await
-        }
-        AiProviderKind::OpenAi | AiProviderKind::OpenAiCompatible => {
-            let agent = build_openai_agent(
-                api_key,
-                openai_base_url(settings),
-                &settings.model,
-                &preamble,
-                max_tokens,
-                tools,
-            )
-            .await?;
-            run_agent(agent, prompt, history, "openai").await
-        }
-    }
+    );
+    run(settings, req, Some(tools)).await
 }
 
 #[cfg(test)]

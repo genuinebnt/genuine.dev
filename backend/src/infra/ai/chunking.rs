@@ -154,3 +154,32 @@ mod tests {
         assert!(chunks.iter().all(|c| c.len() <= MAX_CHUNK_CHARS));
     }
 }
+
+#[cfg(test)]
+mod properties {
+    use super::*;
+    use proptest::prelude::*;
+
+    fn words(text: &str) -> Vec<&str> {
+        text.split_whitespace().collect()
+    }
+
+    proptest! {
+        /// Chunking loses no words, reorders none, and only exceeds the size limit for a
+        /// single unbreakable word.
+        #[test]
+        fn chunks_keep_every_word_in_order_within_the_limit(
+            paragraphs in prop::collection::vec("(#{1,3} )?[a-z]{1,12}( [a-z]{1,12}){0,400}", 0..12),
+        ) {
+            let markdown = paragraphs.join("\n\n");
+            let chunks = chunk_markdown(&markdown);
+
+            let rejoined: Vec<&str> = chunks.iter().flat_map(|c| words(c)).collect();
+            prop_assert_eq!(rejoined, words(&markdown));
+            for chunk in &chunks {
+                prop_assert!(!chunk.trim().is_empty());
+                prop_assert!(chunk.len() <= MAX_CHUNK_CHARS || words(chunk).len() == 1, "{} chars", chunk.len());
+            }
+        }
+    }
+}

@@ -1,31 +1,68 @@
-//! `testcontainers`-backed integration tests for `infra::repo::PgContentRepository`
-//! — real filters/pagination/FTS behaviour against a real Postgres, not the
-//! domain/render unit fakes the rest of the suite uses (see `docs/ROADMAP.md`
-//! §13 "Known gap"). Needs a local Docker daemon; skipped implicitly (fails
-//! fast with a clear error) if one isn't reachable.
+//! `testcontainers`-backed integration tests for the Postgres adapters — real
+//! filters/pagination/FTS/vector behaviour against a real Postgres, not the
+//! domain/render unit fakes the rest of the suite uses. Needs a local Docker
+//! daemon; fails fast with a clear error if one isn't reachable.
+//!
+//! One container serves the whole run: migrations run once into a template
+//! database, and every test gets its own database cloned from it
+//! (`create database … template`, near-instant). Tests stay fully isolated
+//! without paying a container start and a full migration run each.
+
+use std::sync::OnceLock;
 
 use genuine_dev::app::ports::{
     CommentRepository, ContentRepository, DocumentLinkRepository, ReactionRepository, WikiLinkRef,
 };
 use genuine_dev::domain::{Document, EdgeKind, Kind, Slug, Status};
+use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::graph::load_graph;
 use genuine_dev::infra::links::PgDocumentLinkRepository;
 use genuine_dev::infra::repo::{
     PgCommentRepository, PgContentRepository, PgReactionRepository, get_backlinks,
 };
-use sqlx::PgPool;
+use sqlx::{Connection, PgConnection, PgPool};
 use testcontainers::core::wait::LogWaitStrategy;
 use testcontainers::core::{IntoContainerPort, WaitFor};
 use testcontainers::runners::AsyncRunner;
 use testcontainers::{ContainerAsync, GenericImage, ImageExt};
 use uuid::Uuid;
 
+/// Must match the literal in `start_and_migrate_template`.
+const TEMPLATE_DATABASE: &str = "folio_template";
+
+/// The running container and the server URL (no database path) tests connect through.
+struct SharedPostgres {
+    server_url: String,
+    // Held only to keep the container (and the runtime its client lives on) alive
+    // for the whole test binary; the testcontainers reaper removes it on exit.
+    _container: ContainerAsync<GenericImage>,
+    _runtime: tokio::runtime::Runtime,
+}
+
 /// The dev stack runs on `pgvector/pgvector` (see `docker-compose`/README),
 /// and migration `0013_pgvector.sql` does `create extension vector` — a plain
 /// `postgres` image would fail that migration, so the test container has to
-/// match it rather than use `testcontainers_modules::postgres` (which is
-/// pinned to the vanilla image and offers no way to swap the repository).
-async fn spawn_postgres() -> (ContainerAsync<GenericImage>, PgPool) {
+/// match it.
+fn shared_postgres() -> &'static SharedPostgres {
+    static SHARED: OnceLock<SharedPostgres> = OnceLock::new();
+    SHARED.get_or_init(|| {
+        // Each `#[tokio::test]` has its own runtime, and blocking inside one is not
+        // allowed, so the one-time setup gets a thread and a runtime of its own.
+        std::thread::spawn(|| {
+            let runtime = tokio::runtime::Runtime::new().expect("test setup runtime");
+            let (container, server_url) = runtime.block_on(start_and_migrate_template());
+            SharedPostgres {
+                server_url,
+                _container: container,
+                _runtime: runtime,
+            }
+        })
+        .join()
+        .expect("shared Postgres setup")
+    })
+}
+
+async fn start_and_migrate_template() -> (ContainerAsync<GenericImage>, String) {
     let container = GenericImage::new("pgvector/pgvector", "pg17")
         .with_wait_for(WaitFor::Log(
             // The official postgres entrypoint logs this once for the bootstrap
@@ -47,17 +84,48 @@ async fn spawn_postgres() -> (ContainerAsync<GenericImage>, PgPool) {
         .get_host_port_ipv4(5432)
         .await
         .expect("mapped Postgres port");
-    let url = format!("postgres://postgres:postgres@127.0.0.1:{port}/postgres");
+    let server_url = format!("postgres://postgres:postgres@127.0.0.1:{port}");
 
-    let pool = PgPool::connect(&url)
+    let mut admin = PgConnection::connect(&format!("{server_url}/postgres"))
         .await
         .expect("connect to test container");
-    sqlx::migrate!("./migrations")
-        .run(&pool)
+    sqlx::query("create database folio_template")
+        .execute(&mut admin)
         .await
-        .expect("run migrations against test container");
+        .expect("create template database");
 
-    (container, pool)
+    // A template can't be cloned while anything is connected to it, so this pool
+    // is closed before any test runs.
+    let template = PgPool::connect(&format!("{server_url}/{TEMPLATE_DATABASE}"))
+        .await
+        .expect("connect to template database");
+    sqlx::migrate!("./migrations")
+        .run(&template)
+        .await
+        .expect("run migrations into the template database");
+    template.close().await;
+
+    (container, server_url)
+}
+
+/// A fresh, fully migrated database for one test.
+async fn fresh_database() -> PgPool {
+    let server_url = &shared_postgres().server_url;
+    let name = format!("test_{}", Uuid::now_v7().simple());
+    let mut admin = PgConnection::connect(&format!("{server_url}/postgres"))
+        .await
+        .expect("connect to test container");
+    // The name is built from a UUID only, so splicing it into the statement is safe;
+    // identifiers can't be bind parameters.
+    sqlx::query(sqlx::AssertSqlSafe(format!(
+        "create database {name} template {TEMPLATE_DATABASE}"
+    )))
+    .execute(&mut admin)
+    .await
+    .expect("clone the template database");
+    PgPool::connect(&format!("{server_url}/{name}"))
+        .await
+        .expect("connect to the test database")
 }
 
 fn slug(s: &str) -> Slug {
@@ -86,7 +154,7 @@ fn doc(slug: &str, kind: Kind, status: Status, title: &str, summary: &str) -> Do
 
 #[tokio::test]
 async fn create_then_get_by_slug_round_trips_a_draft() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool);
 
     let created = doc(
@@ -104,7 +172,7 @@ async fn create_then_get_by_slug_round_trips_a_draft() {
 
 #[tokio::test]
 async fn get_published_by_slug_excludes_drafts() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool);
 
     repo.create(&doc(
@@ -129,7 +197,7 @@ async fn get_published_by_slug_excludes_drafts() {
 
 #[tokio::test]
 async fn delete_is_idempotent_on_a_missing_slug() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool);
 
     // No row for this slug exists — deleting it must not error.
@@ -138,7 +206,7 @@ async fn delete_is_idempotent_on_a_missing_slug() {
 
 #[tokio::test]
 async fn list_published_by_kind_filters_out_other_kinds_and_drafts() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool);
 
     repo.create(&doc(
@@ -176,7 +244,7 @@ async fn list_published_by_kind_filters_out_other_kinds_and_drafts() {
 
 #[tokio::test]
 async fn list_recent_published_posts_respects_the_limit() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool);
 
     for i in 0..5 {
@@ -197,7 +265,7 @@ async fn list_recent_published_posts_respects_the_limit() {
 
 #[tokio::test]
 async fn search_published_matches_title_via_full_text_search() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool);
 
     repo.create(&doc(
@@ -229,7 +297,7 @@ async fn search_published_matches_title_via_full_text_search() {
 
 #[tokio::test]
 async fn upsert_preserves_published_at_across_edits() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool);
 
     let mut d = doc(
@@ -263,7 +331,7 @@ async fn upsert_preserves_published_at_across_edits() {
 
 #[tokio::test]
 async fn reaction_toggle_adds_then_removes_on_a_published_post() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
     let reactions = PgReactionRepository::new(pool);
 
@@ -302,7 +370,7 @@ async fn reaction_toggle_adds_then_removes_on_a_published_post() {
 
 #[tokio::test]
 async fn reaction_toggle_on_a_missing_or_unpublished_post_returns_none() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
     let reactions = PgReactionRepository::new(pool);
 
@@ -332,7 +400,7 @@ async fn reaction_toggle_on_a_missing_or_unpublished_post_returns_none() {
 
 #[tokio::test]
 async fn comment_list_all_with_post_joins_the_owning_document() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
     let comments = PgCommentRepository::new(pool);
 
@@ -374,7 +442,7 @@ fn doc_with(
 
 #[tokio::test]
 async fn backlinks_lists_published_referrers_and_hides_draft_ones() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
     let links = PgDocumentLinkRepository::new(pool.clone());
 
@@ -427,7 +495,7 @@ async fn backlinks_lists_published_referrers_and_hides_draft_ones() {
 
 #[tokio::test]
 async fn replacing_a_documents_links_removes_the_ones_it_no_longer_has() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
     let links = PgDocumentLinkRepository::new(pool.clone());
 
@@ -467,7 +535,7 @@ async fn replacing_a_documents_links_removes_the_ones_it_no_longer_has() {
 
 #[tokio::test]
 async fn the_graph_joins_links_by_slug_so_a_later_written_target_connects_itself() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
     let links = PgDocumentLinkRepository::new(pool.clone());
 
@@ -516,7 +584,7 @@ async fn the_graph_joins_links_by_slug_so_a_later_written_target_connects_itself
 
 #[tokio::test]
 async fn the_graph_leaves_out_drafts_and_pages() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
 
     for d in [
@@ -543,7 +611,7 @@ async fn subscribe_writes_the_row_and_its_email_in_one_transaction() {
     use genuine_dev::app::ports::SubscriberRepository;
     use genuine_dev::infra::subscribers::PgSubscriberRepository;
 
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgSubscriberRepository::new(pool.clone());
 
     let (_token, already) = repo
@@ -567,7 +635,7 @@ async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
     use genuine_dev::app::ports::SubscriberRepository;
     use genuine_dev::infra::subscribers::PgSubscriberRepository;
 
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
     let repo = PgSubscriberRepository::new(pool.clone());
 
     let (token, _) = repo
@@ -600,7 +668,7 @@ async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
 
 #[tokio::test]
 async fn claiming_bumps_attempts_and_defers_the_row() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
 
     sqlx::query(
         "insert into outbox (id, aggregate_id, event_type, payload) \
@@ -650,7 +718,7 @@ async fn claiming_bumps_attempts_and_defers_the_row() {
 
 #[tokio::test]
 async fn a_row_past_its_attempt_budget_stops_being_claimed() {
-    let (_container, pool) = spawn_postgres().await;
+    let pool = fresh_database().await;
 
     sqlx::query(
         "insert into outbox (id, aggregate_id, event_type, payload, attempts, last_error) \
@@ -684,4 +752,79 @@ async fn a_row_past_its_attempt_budget_stops_being_claimed() {
         kept, 1,
         "and they stay in the table with the reason, rather than vanishing"
     );
+}
+
+/// A unit vector along `axis` in the 1024-dimension embedding space.
+fn unit_vector(axis: usize) -> Vec<f32> {
+    let mut vector = vec![0.0; 1024];
+    vector[axis] = 1.0;
+    vector
+}
+
+#[tokio::test]
+async fn nearest_chunks_ranks_by_similarity_and_ignores_other_models() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let near = doc(
+        "near",
+        Kind::Post,
+        Status::Published,
+        "Near",
+        "close to the query",
+    );
+    let far = doc(
+        "far",
+        Kind::Post,
+        Status::Published,
+        "Far",
+        "orthogonal to the query",
+    );
+    let stale = doc(
+        "stale",
+        Kind::Post,
+        Status::Published,
+        "Stale",
+        "an older model",
+    );
+    for d in [&near, &far, &stale] {
+        repo.create(d).await.unwrap();
+    }
+    let row = |text: &str, vector| EmbeddingRow {
+        chunk_text: text.to_owned(),
+        embedding: vector,
+    };
+    embeddings_repo::replace_embeddings(
+        &pool,
+        near.id,
+        "current",
+        vec![row("near chunk", unit_vector(0))],
+    )
+    .await
+    .unwrap();
+    embeddings_repo::replace_embeddings(
+        &pool,
+        far.id,
+        "current",
+        vec![row("far chunk", unit_vector(1))],
+    )
+    .await
+    .unwrap();
+    // Identical to the query, but embedded by a model that is no longer configured.
+    embeddings_repo::replace_embeddings(
+        &pool,
+        stale.id,
+        "previous",
+        vec![row("stale chunk", unit_vector(0))],
+    )
+    .await
+    .unwrap();
+
+    let chunks = embeddings_repo::nearest_chunks(&pool, unit_vector(0), "current", 10)
+        .await
+        .unwrap();
+
+    let slugs: Vec<&str> = chunks.iter().map(|c| c.document_slug.as_str()).collect();
+    assert_eq!(slugs, ["near", "far"]);
+    assert_eq!(chunks[0].document_title, "Near");
+    assert_eq!(chunks[0].document_status, "published");
 }

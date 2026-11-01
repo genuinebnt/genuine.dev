@@ -158,10 +158,10 @@ export interface SystemSnapshot {
   disk_write_bytes_per_sec: number;
   net_rx_bytes_per_sec: number;
   net_tx_bytes_per_sec: number;
-  load_avg_1: number;
-  load_avg_5: number;
-  load_avg_15: number;
-  uptime_secs: number;
+  /** `null` where the host doesn't report a load average. */
+  load_average: { one: number; five: number; fifteen: number } | null;
+  /** `null` where the host doesn't report its uptime. */
+  uptime_secs: number | null;
 }
 export interface SystemMetricsResponse {
   current: SystemSnapshot;

@@ -60,7 +60,8 @@ pub async fn reembed_document(
 
     let chunks = chunk_markdown(&doc.body_markdown);
     if chunks.is_empty() {
-        return embeddings_repo::replace_embeddings(pool, doc, &settings.model, Vec::new()).await;
+        return embeddings_repo::replace_embeddings(pool, doc.id, &settings.model, Vec::new())
+            .await;
     }
 
     let provider = RigEmbeddingProvider::new(settings.clone());
@@ -75,7 +76,7 @@ pub async fn reembed_document(
         })
         .collect();
 
-    embeddings_repo::replace_embeddings(pool, doc, &settings.model, rows).await
+    embeddings_repo::replace_embeddings(pool, doc.id, &settings.model, rows).await
 }
 
 /// Chunks that came from a specific document, tracked through a batched embed
@@ -149,7 +150,7 @@ pub async fn reembed_all(
         let lock = document_lock(doc.id);
         let _guard = lock.lock().await;
         if let Err(err) =
-            embeddings_repo::replace_embeddings(pool, doc, &settings.model, rows).await
+            embeddings_repo::replace_embeddings(pool, doc.id, &settings.model, rows).await
         {
             tracing::warn!(document_id = %doc.id, error = %err, "reindex: failed to store embeddings");
             failed += 1;

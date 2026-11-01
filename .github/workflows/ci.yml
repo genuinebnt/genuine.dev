@@ -47,7 +47,7 @@ jobs:
       - run: cargo audit
 
   frontend:
-    name: Frontend (lint, tests, build + types, audit)
+    name: Frontend (lint, types, tests, build, audit)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -67,8 +67,9 @@ jobs:
           key: next-${{ hashFiles('frontend/package-lock.json') }}-${{ hashFiles('frontend/**/*.ts', 'frontend/**/*.tsx', 'frontend/**/*.scss') }}
           restore-keys: next-${{ hashFiles('frontend/package-lock.json') }}-
       - run: npm run lint
+      # The native TypeScript 7 compiler; `next build` skips its own, slower check.
+      - run: npm run typecheck
       - run: npm test
-      # `next build` also type-checks the whole project (tsconfig includes the tests), so no separate tsc step.
       - run: npm run build
       # Fail only on high/critical advisories (moderate transitive deps don't block).
       - run: npm audit --audit-level=high

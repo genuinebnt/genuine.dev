@@ -319,3 +319,66 @@ mod tests {
         assert!(matches!(&nodes[2], Node::Text(t) if t == "after\n"));
     }
 }
+
+/// Invariants of the scanner over arbitrary input, which example tests can't cover.
+#[cfg(test)]
+mod properties {
+    use super::*;
+    use proptest::prelude::*;
+
+    fn text_of(nodes: &[Node]) -> String {
+        nodes
+            .iter()
+            .filter_map(|n| match n {
+                Node::Text(text) => Some(text.as_str()),
+                Node::Directive(_) => None,
+            })
+            .collect()
+    }
+
+    proptest! {
+        /// The parser never fails, and every diagnostic points at a real line.
+        #[test]
+        fn diagnostics_always_point_at_a_line_of_the_input(src in "(?s).{0,400}") {
+            let (_, diagnostics) = parse(&src);
+            let line_count = src.lines().count();
+            for diagnostic in diagnostics {
+                prop_assert!((1..=line_count).contains(&diagnostic.line), "{diagnostic:?} in {line_count} lines");
+            }
+        }
+
+        /// Prose without fences passes through untouched: nothing dropped, nothing invented.
+        #[test]
+        fn text_without_fences_is_kept_verbatim(lines in prop::collection::vec("[^:\\\\\n]{0,40}", 0..12)) {
+            let src = lines.join("\n");
+            let (nodes, diagnostics) = parse(&src);
+            let expected: String = src.lines().map(|line| format!("{line}\n")).collect();
+            prop_assert!(diagnostics.is_empty());
+            prop_assert_eq!(text_of(&nodes), expected);
+        }
+
+        /// A well-formed block comes back with its name, argument line and body.
+        #[test]
+        fn a_closed_block_round_trips(
+            name in "[a-z][a-z-]{0,10}",
+            arg in "[a-z0-9 ]{0,20}",
+            body_lines in prop::collection::vec("[a-zA-Z0-9 ,.]{0,30}", 0..6),
+        ) {
+            let body: String = body_lines.iter().map(|line| format!("{line}\n")).collect();
+            let src = format!(":::{name} {arg}\n{body}:::\n");
+            let (nodes, diagnostics) = parse(&src);
+            prop_assert!(diagnostics.is_empty(), "{diagnostics:?}");
+            let blocks: Vec<&Block> = nodes
+                .iter()
+                .filter_map(|n| match n {
+                    Node::Directive(block) => Some(block),
+                    Node::Text(_) => None,
+                })
+                .collect();
+            prop_assert_eq!(blocks.len(), 1);
+            prop_assert_eq!(&blocks[0].name, &name);
+            prop_assert_eq!(blocks[0].arg.trim(), arg.trim());
+            prop_assert_eq!(blocks[0].body.trim_end(), body.trim_end());
+        }
+    }
+}

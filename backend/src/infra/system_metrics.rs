@@ -43,16 +43,24 @@ pub struct SystemSnapshot {
     pub disk_write_bytes_per_sec: u64,
     pub net_rx_bytes_per_sec: u64,
     pub net_tx_bytes_per_sec: u64,
-    pub load_avg_1: f64,
-    pub load_avg_5: f64,
-    pub load_avg_15: f64,
-    pub uptime_secs: u64,
+    /// `None` where the host doesn't report one (sysinfo returns an error rather than zeros).
+    pub load_average: Option<LoadAverage>,
+    /// `None` where the host doesn't report it.
+    pub uptime_secs: Option<u64>,
 }
 
 #[derive(Serialize)]
 pub struct SystemMetricsResponse {
     pub current: SystemSnapshot,
     pub history: Vec<SystemSnapshot>,
+}
+
+/// 1, 5 and 15 minute load averages; reported together or not at all.
+#[derive(Debug, Clone, Copy, Serialize)]
+pub struct LoadAverage {
+    pub one: f64,
+    pub five: f64,
+    pub fifteen: f64,
 }
 
 struct Collector {
@@ -66,12 +74,12 @@ struct Collector {
 }
 
 impl Collector {
-    fn new() -> Self {
-        let mut sys = System::new_all();
+    fn new() -> Result<Self, sysinfo::Error> {
+        let mut sys = System::new_all()?;
         sys.refresh_all();
-        let disks = Disks::new_with_refreshed_list();
-        let networks = Networks::new_with_refreshed_list();
-        Self {
+        let disks = Disks::new_with_refreshed_list()?;
+        let networks = Networks::new_with_refreshed_list()?;
+        Ok(Self {
             sys,
             disks,
             networks,
@@ -79,7 +87,7 @@ impl Collector {
             prev_disk_write: 0,
             prev_net_rx: 0,
             prev_net_tx: 0,
-        }
+        })
     }
 
     fn tick(&mut self) -> SystemSnapshot {
@@ -128,7 +136,11 @@ impl Collector {
         self.prev_net_rx = net_rx;
         self.prev_net_tx = net_tx;
 
-        let load = System::load_average();
+        let load_average = System::load_average().ok().map(|load| LoadAverage {
+            one: load.one,
+            five: load.five,
+            fifteen: load.fifteen,
+        });
 
         SystemSnapshot {
             cpu_pct,
@@ -141,10 +153,8 @@ impl Collector {
             disk_write_bytes_per_sec: disk_write_rate,
             net_rx_bytes_per_sec: net_rx_rate,
             net_tx_bytes_per_sec: net_tx_rate,
-            load_avg_1: load.one,
-            load_avg_5: load.five,
-            load_avg_15: load.fifteen,
-            uptime_secs: System::uptime(),
+            load_average,
+            uptime_secs: System::uptime().ok(),
         }
     }
 }
@@ -164,7 +174,15 @@ impl SystemMetrics {
             Arc::new(RwLock::new(VecDeque::with_capacity(HISTORY_LEN)));
         let task_state = state.clone();
         tokio::spawn(async move {
-            let mut collector = Collector::new();
+            // Without a collector the System tab simply has no data (`current` stays `None`,
+            // which the API already reports as unavailable); the rest of the server is unaffected.
+            let mut collector = match Collector::new() {
+                Ok(collector) => collector,
+                Err(err) => {
+                    tracing::warn!("system metrics unavailable: {err}");
+                    return;
+                }
+            };
             loop {
                 let snapshot = collector.tick();
                 {
@@ -180,9 +198,8 @@ impl SystemMetrics {
         Self { state }
     }
 
-    /// The latest snapshot plus trailing history, oldest first — `None` only
-    /// in the impossible-in-practice window before the background task's
-    /// first tick has landed.
+    /// The latest snapshot plus trailing history, oldest first. `None` before the
+    /// background task's first tick lands, or when the host couldn't be read at all.
     pub async fn current(&self) -> Option<SystemMetricsResponse> {
         let history = self.state.read().await;
         let current = history.back()?.clone();

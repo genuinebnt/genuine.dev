@@ -13,6 +13,12 @@ Where the build stands and what comes next, so a fresh session can pick it up co
 - Every mockup change also goes to `docs/redesign/` and gets re-bundled (`python3 bundle.py`).
 - Glassy, translucent surfaces for floating UI. Don't sync the old `docs/mockups`.
 
+- **1:1 parity with the boards.** Each phase ports its boards exactly (layout, components, states, motion,
+  copy), and is checked side by side with the board in dark and light at 1440 and 390 wide before it
+  counts as done. Any deliberate deviation is written into IMPLEMENTATION.md.
+- **Production has no data yet,** so schema reworks (document lifecycle columns, dropping `comments`,
+  and so on) can be done directly, without data-migration ceremony.
+
 ## Done
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,

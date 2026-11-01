@@ -1,6 +1,10 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: "standalone",
+  // Types are checked once, by the native TypeScript 7 compiler (`npm run typecheck`,
+  // a CI step of its own), which is far faster than Next's in-build check on the
+  // TS 6 API. Checking twice would only cost build time.
+  typescript: { ignoreBuildErrors: true },
   // Uploaded images are stored as site-relative `/uploads/*` paths (portable
   // across environments). Proxy them to the backend so they resolve in dev;
   // in prod Caddy fronts `/uploads` directly.

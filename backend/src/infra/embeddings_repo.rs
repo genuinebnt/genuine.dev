@@ -1,15 +1,13 @@
-//! Persistence for `document_embeddings` (RAG Phase 3/4 — migration 0013).
-//! Similarity *search* lives in `infra::ai::embeddings` instead (it needs a
-//! provider-specific embedding model to embed the query, via `rig-postgres` —
-//! this file stays plain `sqlx`, no `rig-core` dependency).
+//! Persistence and similarity search for `document_embeddings` (RAG, migration 0013).
+//! Plain `sqlx` + pgvector: turning query text into a vector is the embedding
+//! provider's job (`infra::ai::embeddings`); finding its nearest chunks is a query.
 
 use pgvector::Vector;
-use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
+use sqlx::types::time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
-use crate::domain::Document;
 use crate::error::AppError;
 
 /// One chunk of a document plus the vector it embedded to.
@@ -36,51 +34,58 @@ pub struct RetrievedChunk {
     pub wiki_book: Option<String>,
 }
 
-/// The `document` column's shape — a self-contained retrieval payload stored
-/// on every row. `rig-postgres`'s search reads `(id, document, embedding)`
-/// with no join back to `documents`, so everything needed to attribute and
-/// contextualize a retrieved chunk has to live here instead of being looked
-/// up at query time.
-#[derive(Serialize, Deserialize)]
-pub struct StoredDocument {
-    pub chunk_text: String,
-    pub title: String,
-    pub slug: String,
-    // Everything below is new as of ADR-027's context-enrichment follow-up —
-    // `#[serde(default)]` so rows embedded before this change (which only
-    // ever wrote chunk_text/title/slug) still deserialize instead of hard
-    // failing a whole retrieval call over one stale row.
-    #[serde(default)]
-    pub kind: String,
-    #[serde(default)]
-    pub status: String,
-    #[serde(default)]
-    pub published_at: Option<String>,
-    #[serde(default)]
-    pub tags: Vec<String>,
-    #[serde(default)]
-    pub series_name: Option<String>,
-    #[serde(default)]
-    pub series_part: Option<i64>,
-    #[serde(default)]
-    pub wiki_book: Option<String>,
+#[derive(sqlx::FromRow)]
+struct NearestChunkRow {
+    chunk_text: String,
+    title: String,
+    slug: String,
+    kind: String,
+    status: String,
+    published_at: Option<OffsetDateTime>,
+    metadata: serde_json::Value,
 }
 
-impl From<StoredDocument> for RetrievedChunk {
-    fn from(doc: StoredDocument) -> Self {
+impl From<NearestChunkRow> for RetrievedChunk {
+    fn from(row: NearestChunkRow) -> Self {
+        let (series_name, series_part) = extract_series(&row.metadata);
         RetrievedChunk {
-            chunk_text: doc.chunk_text,
-            document_title: doc.title,
-            document_slug: doc.slug,
-            document_kind: doc.kind,
-            document_status: doc.status,
-            published_at: doc.published_at,
-            tags: doc.tags,
-            series_name: doc.series_name,
-            series_part: doc.series_part,
-            wiki_book: doc.wiki_book,
+            chunk_text: row.chunk_text,
+            document_title: row.title,
+            document_slug: row.slug,
+            document_kind: row.kind,
+            document_status: row.status,
+            published_at: row.published_at.and_then(|t| t.format(&Rfc3339).ok()),
+            tags: extract_tags(&row.metadata),
+            series_name,
+            series_part,
+            wiki_book: extract_wiki_book(&row.metadata),
         }
     }
+}
+
+/// The `limit` chunks nearest to `query` by cosine distance, among rows embedded
+/// with `model` only: vectors from a since-changed provider live in a different
+/// space, so comparing across models would rank noise.
+pub async fn nearest_chunks(
+    pool: &PgPool,
+    query: Vec<f32>,
+    model: &str,
+    limit: i64,
+) -> Result<Vec<RetrievedChunk>, AppError> {
+    let rows: Vec<NearestChunkRow> = sqlx::query_as(
+        "select e.chunk_text, d.title, d.slug, d.kind, d.status, d.published_at, d.metadata \
+         from document_embeddings e \
+         join documents d on d.id = e.document_id \
+         where e.model = $1 \
+         order by e.embedding <=> $2 \
+         limit $3",
+    )
+    .bind(model)
+    .bind(Vector::from(query))
+    .bind(limit.max(0))
+    .fetch_all(pool)
+    .await?;
+    Ok(rows.into_iter().map(RetrievedChunk::from).collect())
 }
 
 /// Shared with `infra::ai::tools` — same `metadata.tags` shape, one place
@@ -115,58 +120,33 @@ fn extract_wiki_book(metadata: &serde_json::Value) -> Option<String> {
         .map(str::to_owned)
 }
 
-/// Builds the per-chunk `document` payload from a `Document`'s own fields —
-/// same values for every chunk of one document, so this is computed once per
-/// `replace_embeddings` call and cloned per row.
-fn stored_document_template(doc: &Document, chunk_text: String) -> StoredDocument {
-    let (series_name, series_part) = extract_series(&doc.metadata);
-    StoredDocument {
-        chunk_text,
-        title: doc.title.clone(),
-        slug: doc.slug.clone(),
-        kind: doc.kind.as_str().to_owned(),
-        status: doc.status.as_str().to_owned(),
-        published_at: doc.published_at.and_then(|t| t.format(&Rfc3339).ok()),
-        tags: extract_tags(&doc.metadata),
-        series_name,
-        series_part,
-        wiki_book: extract_wiki_book(&doc.metadata),
-    }
-}
-
-/// Replaces every stored chunk for `doc.id` with `rows` in one transaction —
+/// Replaces every stored chunk for `document_id` with `rows` in one transaction —
 /// always a full delete-then-insert, never a partial update, so a document's
 /// embeddings never end up a mix of two different edits or two different
-/// embedding models. Every row's `document` payload is stamped from `doc`'s
-/// *current* fields (title, tags, series position, status, …) — always
-/// fresh, since every save re-embeds unconditionally.
+/// embedding models.
 pub async fn replace_embeddings(
     pool: &PgPool,
-    doc: &Document,
+    document_id: Uuid,
     model: &str,
     rows: Vec<EmbeddingRow>,
 ) -> Result<(), AppError> {
     let mut tx = pool.begin().await?;
 
     sqlx::query("delete from document_embeddings where document_id = $1")
-        .bind(doc.id)
+        .bind(document_id)
         .execute(&mut *tx)
         .await?;
 
     for (index, row) in rows.into_iter().enumerate() {
-        let document = stored_document_template(doc, row.chunk_text.clone());
-        let document_json = serde_json::to_value(&document)
-            .map_err(|e| AppError::Db(sqlx::Error::Encode(Box::new(e))))?;
         sqlx::query(
             "insert into document_embeddings \
-             (id, document_id, chunk_index, chunk_text, document, embedding, model) \
-             values ($1, $2, $3, $4, $5, $6, $7)",
+             (id, document_id, chunk_index, chunk_text, embedding, model) \
+             values ($1, $2, $3, $4, $5, $6)",
         )
         .bind(Uuid::now_v7())
-        .bind(doc.id)
+        .bind(document_id)
         .bind(i32::try_from(index).unwrap_or(i32::MAX))
         .bind(&row.chunk_text)
-        .bind(document_json)
         .bind(Vector::from(row.embedding))
         .bind(model)
         .execute(&mut *tx)

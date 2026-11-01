@@ -6,6 +6,36 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Latest packages, rig 0.46 rework, faster and stronger tests
+
+- **Every Rust and JS dependency is on its latest version, majors included.** Notable: sqlx 0.9 (dynamic SQL
+  must be marked `AssertSqlSafe`), comrak 0.59, OpenTelemetry 0.33, sysinfo 0.40, rig 0.46, ESLint 10,
+  TypeScript 7, Vitest 5, Mermaid 12, KaTeX 0.19.
+- **rig 0.46:**
+  - `infra::ai` builds one provider-erased completion model and agent (`rig-agent`). Rate-limit detection
+    reads the provider status from either error shape. Tools take the new `ToolContext`.
+  - Embeddings go through a `DynModel<Embedding>`.
+  - `rig-postgres` is removed: `embeddings_repo::nearest_chunks` is our own sqlx query joining
+    `documents`. Migration 0016 drops the now-unused `document_embeddings.document` copy, and the
+    leading-space SQL workaround goes with it.
+- **sysinfo 0.40:**
+  - The metrics collector can fail to start; that is logged, and the System tab reports no data.
+  - `load_average` (one object) and `uptime_secs` are nullable in the API, and the dashboard shows "—".
+- **TypeScript 7 runs side by side with the TS 6 API**, the setup the TypeScript team documents:
+  `typescript` aliases `@typescript/typescript6` for typescript-eslint and Next, and `tsc` is TS 7.
+  `npm run typecheck` is the one type check (0.4 s); `next build` no longer repeats it.
+- **Tests:**
+  - Integration tests share one container and clone a migrated template database per test: 2.5 s
+    instead of about 9 s. A new test covers `nearest_chunks` ranking and model filtering.
+  - 8 property tests cover the directive scanner, argument grammar, slugs and chunking. They caught a
+    real bug, now fixed: a quote inside a word (`:::callout info"Heads up"`) was silently split into
+    garbage arguments and is now reported.
+  - Benchmarks: `cargo bench --bench content_pipeline` (render 0.64 ms per article; directive scan
+    4 µs; chunking 3 µs).
+  - No tests were removed: the low-value candidates protect stored-string contracts.
+
+---
+
 ## 2026-11-01 — CI/CD like anneal: tested images, push-to-deploy, faster builds
 
 - **One workflow** (`.github/workflows/ci.yml`; `deploy.yml` deleted). Checks run on every push and PR.

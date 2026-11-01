@@ -78,6 +78,16 @@ impl Args {
                 value.push(c);
                 chars.next();
             }
+            // A quote can only open an argument. Inside a word it is a missing space
+            // (`info"Heads up"`), which would otherwise split the title into garbage words.
+            if value.contains('"') {
+                diagnostics.push(Diagnostic {
+                    line,
+                    message: format!(
+                        "quote inside `{value}` — put a space before the opening `\"`"
+                    ),
+                });
+            }
             args.push(Arg {
                 value,
                 quoted: false,
@@ -198,5 +208,60 @@ mod tests {
     fn an_empty_quoted_string_is_still_a_quoted_argument() {
         let (args, _) = parse(r#""""#);
         assert_eq!(args.quoted(0), Some(""));
+    }
+}
+
+/// The argument grammar round-trips any mix of words and quoted strings.
+#[cfg(test)]
+mod properties {
+    use super::*;
+    use proptest::prelude::*;
+
+    #[derive(Debug, Clone)]
+    enum Token {
+        Word(String),
+        Quoted(String),
+    }
+
+    fn token() -> impl Strategy<Value = Token> {
+        prop_oneof![
+            "[a-z0-9#.-]{1,10}".prop_map(Token::Word),
+            "[a-zA-Z0-9 ,.]{0,16}".prop_map(Token::Quoted),
+        ]
+    }
+
+    proptest! {
+        #[test]
+        fn rendered_tokens_parse_back_to_the_same_values(tokens in prop::collection::vec(token(), 0..8)) {
+            let line = tokens
+                .iter()
+                .map(|t| match t {
+                    Token::Word(word) => word.clone(),
+                    Token::Quoted(text) => format!("\"{text}\""),
+                })
+                .collect::<Vec<_>>()
+                .join(" ");
+            let mut diagnostics = Vec::new();
+            let args = Args::parse(&line, 1, &mut diagnostics);
+
+            prop_assert!(diagnostics.is_empty(), "{diagnostics:?}");
+            prop_assert_eq!(args.len(), tokens.len());
+            for (index, token) in tokens.iter().enumerate() {
+                match token {
+                    Token::Word(word) => prop_assert_eq!(args.word(index), Some(word.as_str())),
+                    Token::Quoted(text) => prop_assert_eq!(args.quoted(index), Some(text.as_str())),
+                }
+            }
+        }
+
+        /// A line with an odd number of quotes is always malformed, wherever the stray
+        /// quote sits, and is always reported.
+        #[test]
+        fn an_odd_number_of_quotes_is_always_reported(line in "[a-z \"]{0,24}") {
+            prop_assume!(line.matches('"').count() % 2 == 1);
+            let mut diagnostics = Vec::new();
+            Args::parse(&line, 1, &mut diagnostics);
+            prop_assert!(!diagnostics.is_empty(), "no diagnostic for {line:?}");
+        }
     }
 }
