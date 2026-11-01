@@ -11,6 +11,7 @@ mod graph;
 mod login_policy;
 mod navigation;
 mod profile;
+mod projection;
 mod publishing;
 mod reading;
 mod retirement;
@@ -40,6 +41,7 @@ pub use navigation::{
     Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,
 };
 pub use profile::SiteProfile;
+pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use retirement::{Retirement, RetirementLink};

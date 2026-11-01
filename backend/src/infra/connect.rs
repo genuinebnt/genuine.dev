@@ -22,14 +22,14 @@ const SEMANTIC_NEIGHBOURS: usize = 6;
 
 /// A document's position in embedding space — the centroid of its chunks.
 #[derive(sqlx::FromRow)]
-struct Centroid {
-    slug: String,
-    embedding: pgvector::Vector,
+pub(crate) struct Centroid {
+    pub(crate) slug: String,
+    pub(crate) embedding: pgvector::Vector,
 }
 
 /// Cosine distance, matching pgvector's `<=>` so the numbers here mean the same
 /// thing they do on `/discover`.
-fn cosine_distance(a: &[f32], b: &[f32]) -> f64 {
+pub(crate) fn cosine_distance(a: &[f32], b: &[f32]) -> f64 {
     let (mut dot, mut norm_a, mut norm_b) = (0.0_f64, 0.0_f64, 0.0_f64);
     for (x, y) in a.iter().zip(b) {
         dot += (*x as f64) * (*y as f64);
@@ -48,7 +48,7 @@ fn cosine_distance(a: &[f32], b: &[f32]) -> f64 {
 /// at this corpus size the whole embedding set is a few hundred kilobytes, and
 /// forty-odd index queries to build one graph would cost more than the arithmetic.
 /// Revisit if the corpus reaches thousands, where the reverse is true.
-async fn load_centroids(pool: &PgPool, model: &str) -> Result<Vec<Centroid>, AppError> {
+pub(crate) async fn load_centroids(pool: &PgPool, model: &str) -> Result<Vec<Centroid>, AppError> {
     Ok(sqlx::query_as(
         "select d.slug, avg(e.embedding)::vector as embedding \
          from document_embeddings e \

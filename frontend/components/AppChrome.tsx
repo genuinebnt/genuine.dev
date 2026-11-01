@@ -71,10 +71,11 @@ function PageChrome({
     // The `/wiki` index belongs here too: it uses the same `.projects-shell` as
     // /projects and /series, so in the padded shell it took the page gutter *and*
     // the list gutter and sat visibly further in than its siblings.
-    path.startsWith("/wiki") ||
-    // Discover is a three-pane page: its columns only align to each other if
-    // the shell gives them one fixed height to divide up.
-    path === "/discover";
+    path.startsWith("/wiki");
+
+  // Pages built on the redesign's page frame (`.ly-page`), which brings its own
+  // gutters: the shell around them only sets the width.
+  const isFramePage = path === "/discover";
 
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
@@ -92,16 +93,22 @@ function PageChrome({
 
   if (isPanelPage || isAdminSettings) {
     return (
-      // `disc-shell` marks the one panel route whose columns stack on small
-      // screens — see `_explore.scss`, where it drops the fixed viewport
-      // height so the stacked content can scroll instead of being clipped.
-      <main
-        className={`panel-fullbleed page-w-${width}${path === "/discover" ? " disc-shell" : ""}`}
-      >
+      <main className={`panel-fullbleed page-w-${width}`}>
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}
         <div key={path} className="panel-stage route-fade">{children}</div>
       </main>
+    );
+  }
+
+  if (isFramePage) {
+    return (
+      <>
+        <main id="main" className={`frame-main page-w-${width}`}>
+          <div key={path} className="route-fade">{children}</div>
+        </main>
+        {footer}
+      </>
     );
   }
 
