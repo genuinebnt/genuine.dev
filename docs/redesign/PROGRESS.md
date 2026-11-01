@@ -53,8 +53,8 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
    Notifications, Email templates, then the phase-5 features.
 
 **Owner actions** (not code):
-- Set the deploy secrets and the `production` environment (`docs/DEPLOY.md` §12): `DEPLOY_SSH_KEY`,
-  `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`. Until then the deploy job fails on every push to `master`. Images
+- Add the CI deploy key on the VM and set the secrets (`docs/DEPLOY.md` "One-time setup", exact commands):
+  `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`. Until then the deploy job fails on every push to `master`. Images
   and tests still run.
 - In production, choose the *genuine* theme family in Admin → Settings → Theme.
 - Check the first GitHub-hosted CI run: the gha cache, the retag and the SSH step have not run for real.
@@ -121,9 +121,9 @@ Still to do, in order:
 1. **Owner:** decide what to commit. The branch is `redesign-mockup`, and the CI/CD fix needs to reach
    `master` to take effect. Suggest a separate branch or PR for CI/CD plus the dependency upgrades,
    apart from the redesign phase-1a work.
-2. **Owner, once:** the deploy key as a forced command, the three secrets and the `production`
-   environment (DEPLOY.md §12). Check the server's checkout path, which is `/srv/folio` in the runbook,
-   and that the server's `.env` no longer needs `BACKEND_IMAGE`/`FRONTEND_IMAGE` (now ignored).
+2. **Owner, once:** the deploy key as a forced command and the three secrets (DEPLOY.md "One-time
+   setup"). The checkout is `~/genuine.dev` on the VM shared with anneal; the server's `.env` no longer
+   needs `BACKEND_IMAGE`/`FRONTEND_IMAGE` (now ignored).
 3. **The first deploy runs the new `deploy.sh`.** The running containers carry no revision label, so
    that first deploy can't auto-roll back; watch it. The Caddyfile is unchanged, so the gateway isn't
    recreated.
@@ -181,4 +181,4 @@ Still to do, in order:
 
 Work goes straight to `master` (the owner authorised this). Commit on a temporary branch and fast-forward
 `master` if a checkout is awkward. The first CI run on `master` fails at the deploy step until the one-time
-setup in `docs/DEPLOY.md` §12 is done (deploy key, secrets, `production` environment).
+setup in `docs/DEPLOY.md` "One-time setup" is done (deploy key and secrets).

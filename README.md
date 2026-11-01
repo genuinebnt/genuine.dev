@@ -128,9 +128,9 @@ exact command), so you can't lock yourself out. Run the app as `deploy` from her
 on the box), or copy your local checkout over:
 
 ```bash
-git clone git@github.com:<you>/genuine.dev.git genuine-folio   # needs a key/token on the box
+git clone git@github.com:<you>/genuine.dev.git genuine.dev   # needs a key/token on the box
 # — or, from your machine:
-rsync -az --exclude node_modules --exclude target --exclude .next ./ deploy@NEW_IP:~/genuine-folio/
+rsync -az --exclude node_modules --exclude target --exclude .next ./ deploy@NEW_IP:~/genuine.dev/
 ```
 
 **3. Configure.** Create a host `.env` next to `docker-compose.prod.yml`:
@@ -162,7 +162,7 @@ just prod-seed --landing  # optional: seed starter content
 
 **6. Ongoing:**
 
-- Update: automatic. Every green commit on `master` deploys itself (GitHub Actions; one-time setup in `docs/DEPLOY.md` §12). By hand: `just prod-deploy [sha]`.
+- Update: automatic. Every green commit on `master` deploys itself (GitHub Actions; owner-only setup in `docs/DEPLOY.md` "One-time setup"). By hand: `just prod-deploy [sha]`.
 - Logs: `just prod-logs` (or `just prod-logs backend`).
 - Backups: cron `just prod-backup` (pg_dump → `backups/`, newest 14 kept; every deploy takes one first; add an offsite copy).
 
@@ -181,16 +181,16 @@ scp scripts/server-setup.sh root@NEW_IP:/root/
 ssh root@NEW_IP 'bash /root/server-setup.sh'
 
 # 2. get the repo onto the new box (clone with a key/token, or rsync your checkout)
-ssh deploy@NEW_IP 'git clone git@github.com:<you>/genuine.dev.git genuine-folio'
+ssh deploy@NEW_IP 'git clone git@github.com:<you>/genuine.dev.git genuine.dev'
 
 # 3. old box:  bundle everything
 just prod-export                         # → genuine-migration-<ts>.tar.gz
 
 # 4. copy the bundle over (use the origin IP, not the proxied hostname)
-scp genuine-migration-*.tar.gz deploy@NEW_IP:~/genuine-folio/
+scp genuine-migration-*.tar.gz deploy@NEW_IP:~/genuine.dev/
 
 # 5. new box:  restore + start
-ssh deploy@NEW_IP 'cd genuine-folio && just prod-import genuine-migration-*.tar.gz'
+ssh deploy@NEW_IP 'cd genuine.dev && just prod-import genuine-migration-*.tar.gz'
 
 # 6. repoint DNS (Cloudflare A record) → new IP
 ```
