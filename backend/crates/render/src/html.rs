@@ -29,8 +29,8 @@ use syntect::html::{ClassStyle, line_tokens_to_classed_spans};
 use syntect::parsing::{ParseState, ScopeStack, SyntaxSet};
 use syntect::util::LinesWithEndings;
 
-use crate::app::ports::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
-use crate::infra::directive::{self, Args, Block, Node};
+use crate::directive::{self, Args, Block, Node};
+use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
@@ -103,7 +103,6 @@ impl Renderer for MarkdownRenderer {
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
 
         Rendered {
-            search_text: crate::infra::search_text::reader_text(&html),
             html,
             reading_min: reading_time(markdown),
             diagnostics,
@@ -1276,7 +1275,9 @@ impl MarkdownRenderer {
 
         while let Some((index, line)) = lines.next() {
             let source_line = index + 1;
-            let Some(info) = line.trim_start().strip_prefix("```") else {
+            let Some(info) =
+                directive::is_code_fence(line).then(|| line.trim_start().trim_start_matches('`'))
+            else {
                 out.push_str(line);
                 out.push('\n');
                 source_line_of_output_line.push(source_line);
@@ -1285,7 +1286,7 @@ impl MarkdownRenderer {
 
             let mut body: Vec<&str> = Vec::new();
             for (_, l) in lines.by_ref() {
-                if l.trim_start().starts_with("```") {
+                if directive::is_code_fence(l) {
                     break;
                 }
                 body.push(l);
@@ -1307,55 +1308,26 @@ impl MarkdownRenderer {
         (out, source_line_of_output_line, code_blocks)
     }
 
-    fn render_code_block(&self, fence: CodeFence, code: &str) -> String {
-        let CodeFence {
-            language,
-            filename,
-            highlight,
-            wrap,
-            line_numbers,
-        } = fence;
-
-        if language.eq_ignore_ascii_case("ansi") || language.eq_ignore_ascii_case("terminal") {
-            return render_ansi_block(code, filename, highlight, wrap, line_numbers);
-        }
-
+    /// Highlight `code` as `language` (a fence token), one string of classed spans per line.
+    /// Each line's HTML is well-formed on its own, so the site and the editor can wrap lines
+    /// however they need.
+    pub fn highlight_lines(&self, code: &str, language: &str) -> Vec<String> {
         let syntax = self
             .syntax_set
-            .find_syntax_by_token(&language)
+            .find_syntax_by_token(language)
             .unwrap_or_else(|| self.syntax_set.find_syntax_plain_text());
-        // Classed spans (not a fixed syntect `Theme`'s literal RGB) so code blocks pick up
-        // colors from the active site theme's CSS vars instead of always rendering the
-        // same syntax colors regardless of light/dark or which theme is selected.
         let mut parse_state = ParseState::new(syntax);
         let mut scope_stack = ScopeStack::new();
         // `line_tokens_to_classed_spans` is designed for one continuous HTML string across
         // all lines — a scope spanning several source lines (e.g. a `{ }` block) opens a
-        // `<span>` on one line's output and only closes it on a later line's. We instead wrap
-        // every line in its own `.code-txt`, which must be independently well-formed, so we
-        // track the exact opening-tag text still open at each line boundary (carry_open) and
-        // replay it: reopen at the start of the next line, close out at the end of this one.
+        // `<span>` on one line's output and only closes it on a later line's. Each line here
+        // must be independently well-formed, so we track the exact opening-tag text still
+        // open at each line boundary (carry_open) and replay it: reopen at the start of the
+        // next line, close out at the end of this one.
         let mut carry_open: Vec<String> = Vec::new();
-
-        let code = code.trim_end_matches('\n');
-        let line_count = code.lines().count().max(1);
-        let ln_width = line_count.to_string().len().max(2);
-
-        let mut pre = String::new();
-        for (i, raw_line) in LinesWithEndings::from(code).enumerate() {
-            let line_no = i + 1;
-            let hl = if highlight.contains(&line_no) {
-                " hl"
-            } else {
-                ""
-            };
-            let mut line_html = format!(
-                r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">"#
-            );
-            for tag in &carry_open {
-                line_html.push_str(tag);
-            }
-
+        let mut lines = Vec::new();
+        for raw_line in LinesWithEndings::from(code) {
+            let mut line_html: String = carry_open.concat();
             let ops = parse_state
                 .parse_line(raw_line, &self.syntax_set)
                 .unwrap_or_default();
@@ -1365,8 +1337,7 @@ impl MarkdownRenderer {
             if classed.trim().is_empty() && carry_open.is_empty() {
                 line_html.push_str("<span>&nbsp;</span>");
             } else {
-                // `carry_open` mirrors exactly what's open at any scanning point, whether it
-                // was opened on this line or replayed from a previous one: every `<span
+                // `carry_open` mirrors exactly what's open at any scanning point: every `<span
                 // class="...">` pushes, every `</span>` pops. Scanning for these substrings is
                 // reliable because syntect HTML-escapes real `<`/`>` in the source, so a
                 // literal `<span`/`</span>` in the string can only be a tag it emitted.
@@ -1383,13 +1354,46 @@ impl MarkdownRenderer {
                         }
                     }
                 }
-                let classed_no_nl = classed.replace(['\n', '\r'], "");
-                line_html.push_str(&classed_no_nl);
+                line_html.push_str(&classed.replace(['\n', '\r'], ""));
                 line_html.push_str(&"</span>".repeat(carry_open.len()));
             }
+            lines.push(line_html);
+        }
+        lines
+    }
 
-            line_html.push_str("</span></span>");
-            pre.push_str(&line_html);
+    fn render_code_block(&self, fence: CodeFence, code: &str) -> String {
+        let CodeFence {
+            language,
+            filename,
+            highlight,
+            wrap,
+            line_numbers,
+        } = fence;
+
+        if language.eq_ignore_ascii_case("ansi") || language.eq_ignore_ascii_case("terminal") {
+            return render_ansi_block(code, filename, highlight, wrap, line_numbers);
+        }
+
+        let code = code.trim_end_matches('\n');
+        let line_count = code.lines().count().max(1);
+        let ln_width = line_count.to_string().len().max(2);
+
+        let mut pre = String::new();
+        for (i, classed) in self
+            .highlight_lines(code, &language)
+            .into_iter()
+            .enumerate()
+        {
+            let line_no = i + 1;
+            let hl = if highlight.contains(&line_no) {
+                " hl"
+            } else {
+                ""
+            };
+            pre.push_str(&format!(
+                r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">{classed}</span></span>"#
+            ));
         }
         let pre = pre.trim_end_matches('\n');
 
@@ -1612,7 +1616,7 @@ fn reading_time(markdown: &str) -> i32 {
 #[cfg(test)]
 mod wikilink_tests {
     use super::*;
-    use crate::app::ports::{LinkTarget, NoLinkTargets};
+    use crate::types::{LinkTarget, NoLinkTargets};
 
     /// Knows one page, so every test can exercise both the resolved and the
     /// unresolved branch without a second fixture.
@@ -1729,7 +1733,7 @@ mod wikilink_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::NoLinkTargets;
+    use crate::types::NoLinkTargets;
 
     #[test]
     fn highlights_fenced_code() {
@@ -2219,7 +2223,7 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
 #[cfg(test)]
 mod diagnostic_tests {
     use super::*;
-    use crate::app::ports::NoLinkTargets;
+    use crate::types::NoLinkTargets;
 
     fn diagnose(markdown: &str) -> Vec<Diagnostic> {
         MarkdownRenderer::new()
@@ -2415,7 +2419,7 @@ mod diagnostic_tests {
 #[cfg(test)]
 mod portfolio_directive_tests {
     use super::*;
-    use crate::app::ports::NoLinkTargets;
+    use crate::types::NoLinkTargets;
 
     fn html(md: &str) -> String {
         MarkdownRenderer::new().render(md, &NoLinkTargets).html
@@ -2541,7 +2545,7 @@ mod hero_title_tests {
 #[cfg(test)]
 mod accordion_open_tests {
     use super::MarkdownRenderer;
-    use crate::app::ports::{NoLinkTargets, Renderer};
+    use crate::types::{NoLinkTargets, Renderer};
 
     #[test]
     fn a_phase_is_closed_by_default() {
@@ -2594,7 +2598,7 @@ mod accordion_open_tests {
 #[cfg(test)]
 mod portfolio_extra_tests {
     use super::MarkdownRenderer;
-    use crate::app::ports::{NoLinkTargets, Renderer};
+    use crate::types::{NoLinkTargets, Renderer};
 
     fn html(md: &str) -> String {
         MarkdownRenderer::new().render(md, &NoLinkTargets).html

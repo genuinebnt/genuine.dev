@@ -8,9 +8,9 @@ use std::collections::HashMap;
 
 use sqlx::PgPool;
 
-use crate::app::ports::{LinkTarget, LinkTargets};
 use crate::domain::{Document, Kind, public_path};
 use crate::error::AppError;
+use render::{LinkTarget, LinkTargets};
 
 /// Every linkable document, keyed by slug — the corpus a render resolves
 /// `[[wikilinks]]` against.
