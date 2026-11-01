@@ -413,6 +413,23 @@ Decisions:
 - **Notifications, panel:** rendered into `body` rather than inside the header, because the header's own
   `backdrop-filter` would limit the panel's blur to the header strip.
 
+- **Author tools, where it lives:** `/admin/tools`, a Library header tab ("Author tools") drawn on the
+  Calendar's frame (crumb, title, Library link). The board is the cards alone.
+- **Author tools, built in stages:** review links and writing goals first; content health, the social card
+  and import follow in their own changes.
+- **Author tools, review links:** a Draft picker above the link (the board shows one draft's link with no
+  way to choose). Copy sits beside Revoke, and "Make link" replaces both when no link is open. The Expires
+  and Readers-can choices make the next link; an open link keeps its own, and "new link with the settings
+  below" makes another. The board's highlighted passage above the comment is the quote inside each
+  comment card, since a comment may quote any passage. Reply opens an inline field; the owner's replies
+  sit under the comment they answer.
+- **Author tools, review page (`/r/{token}`):** not on any board. It is the Post board's reading column
+  (title, topic, minutes, body) with a comment column; selecting a passage quotes it. A closed or unknown
+  link shows the States board's centred card. Never indexed.
+- **Author tools, writing goals:** a Goal − / + stepper under the strip; the board has no way to set the
+  goal. Drafted weeks are weeks a post was saved while still a draft; "next slot" is the Calendar's top
+  best slot moved to its next date, and is hidden until there are enough reads to suggest one.
+
 ## 5. Backend work
 
 1. **Series record.** Table `series (id, slug, name, description, status)`, `documents.series_id` +

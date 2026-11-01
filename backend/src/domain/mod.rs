@@ -9,6 +9,7 @@ mod document;
 mod embedding_settings;
 mod error;
 mod fonts;
+mod goals;
 mod graph;
 mod history;
 mod login_policy;
@@ -18,6 +19,7 @@ mod projection;
 mod publishing;
 mod reading;
 mod retirement;
+mod review;
 pub mod search;
 mod series;
 pub mod site_layout;
@@ -42,6 +44,9 @@ pub use document::{
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
 pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};
+pub use goals::{
+    WEEKS_SHOWN, WeekMark, WritingGoal, next_on, published_this_month, streak_months, weekly_marks,
+};
 pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
@@ -57,6 +62,7 @@ pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use retirement::{Retirement, RetirementLink};
+pub use review::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
 pub use series::{
     Arrow, BoxTone, DiagramToken, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
 };

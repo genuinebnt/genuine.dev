@@ -145,6 +145,8 @@ erDiagram
     documents ||--o{ reactions : "reacted to"
     documents ||--o{ document_embeddings : "chunked + embedded (RAG, ADR-026)"
     documents ||--o{ document_links : "links out via [[wikilink]] (ADR-032)"
+    documents ||--o{ review_links : "shared for review (ADR-058)"
+    review_links ||--o{ review_comments : "collects"
 
     documents {
         uuid id PK
@@ -245,6 +247,25 @@ erDiagram
         bigint input_tokens
         bigint output_tokens
         double cost_usd "null when the provider reports no price"
+        timestamptz created_at
+    }
+    review_links {
+        uuid id PK
+        text token UK "random v4, the only secret"
+        uuid document_id FK "cascade"
+        bool can_comment
+        timestamptz expires_at
+        timestamptz revoked_at "null while not revoked"
+        timestamptz created_at
+    }
+    review_comments {
+        uuid id PK
+        uuid link_id FK "cascade"
+        text anchor "quoted passage, empty for the whole draft"
+        text body
+        text author_name "a reviewer's name, or the site's for the owner"
+        bool from_owner
+        timestamptz resolved_at
         timestamptz created_at
     }
     comments {
@@ -395,6 +416,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 058 | 2026-11-01 | **Draft review links are their own records, open to anyone with the token for a fixed time; the writing goal is a setting and its record is derived** | ✅ | The AuthorTools board sends a draft to reviewers without accounts. Migration 0031 adds `review_links` (random v4 token, `can_comment`, `expires_at`, `revoked_at`) and `review_comments` (quoted `anchor`, name, body, `from_owner`, `resolved_at`), both cascading from the document. `domain::ReviewLinkState::at(now, expires_at, revoked_at)` decides open / expired / revoked in one place, and `ReviewComment::new` checks the name, body and passage lengths for reviewers and owner alike. `GET /api/review/{token}` returns the rendered draft only while open; a closed or read-only link refuses comments as if the token were unknown, so probing tells nothing. Comments go through the same IP rate limit and honeypot as post comments and ring the owner's bell (`review_comment`, linking to `/admin/tools?doc=`). Comments on a review are kept apart from public `comments` because they belong to a link, not a published page, and must disappear with the draft. The writing goal is `site_settings.writing_goal`; published days come from `documents.published_at`, drafted weeks from draft `document_revisions`, words from published bodies, and the next slot from the Calendar's best slots, so nothing new is stored. Week marks, the month count and the streak are pure domain functions (`domain::goals`). |
 | 057 | 2026-11-01 | **The newsletter sends designed HTML with a text part, one-click unsubscribe, and per-topic subscriptions** | ✅ | The Email board draws the new-post and confirm emails. They are rendered by pure functions in `infra::email_templates` (table layout, inline styles, because mail clients drop most CSS): light by default with a `prefers-color-scheme: dark` override for clients that honour it, while the Settings preview renders either scheme outright so it doesn't depend on the admin's browser. Every email is `multipart/alternative` with a plain-text part. The `Mailer` port now takes an `Email` value instead of `(to, subject, body)`. New-post emails carry `List-Unsubscribe` pointing at `POST /api/newsletter/unsubscribe/{token}` with `List-Unsubscribe-Post` (RFC 8058), since a mail client's button has no page to click through. What the email says about a post (topic, reading time, series part, other recent posts) is captured when it is published and stored in each outbox row, so a retried delivery sends the same email; rows queued before this carry only title and slug and still render. "<Topic> posts only" narrows a subscription (`subscribers.topics`, migration 0026, additive; null keeps every existing subscriber on every post), through a frontend page that calls `POST /api/newsletter/topics/{token}/{topic}`, same pattern as ADR-046. A post with no topic still goes to everyone. The topic narrows only a subscription to every post: `recipients_for(slug, topic)` still adds the post's series followers (ADR-053). The board's Digest tab is not built: there is no digest send. |
 | 056 | 2026-11-01 | **Settings is one page with a rail; the theme is a default family plus the families readers may pick; page widths and AI spend are site settings** | ✅ | The Settings and SettingsMore boards replace the old settings index and its Theme and Layout pages. **Theme:** the owner asked to drop what the boards don't draw, so per-page overrides, custom themes, theme import/export and the site accent picker are deleted front and back (supersedes ADR-018 and the theme half of ADR-016). `SiteTheme` is now `{theme, reader_families, accent_words}`; stored blobs from before still parse, their extra fields ignored. Readers keep their own family and accent choices. **Layout:** reading column, index pages, both rail widths and which rails a post shows are `site_layout` in `site_settings` (`domain::SiteLayout`, validated ranges), applied as CSS variables by the boot script before first paint (supersedes ADR-036's per-browser localStorage widths, which only the owner's own browser ever saw). **AI:** each feature can be switched off, spend has a monthly cap, and every call is logged with its tokens and cost (`ai_calls`, migration 0024; cost comes from rig's reported usage, so it is null for providers that don't price). `infra::ai_usage::admit` refuses a feature that is off or over the cap with 403 `AiPaused` before any provider is called; search's meaning tier just drops out. Reindexing is a background job with progress, pause and "changed only" (documents whose embeddings are older than their last edit or from another model). **Topics:** Settings → Topics edits the topic record (ADR-050), start-here posts included. A topic keeps one fixed colour across every theme, so the colour is checked (WCAG, 3:1, `lib/contrast.ts`) against every theme readers can pick, and a passing shade of the same hue is suggested; 4.5:1 is impossible for one colour on both dark and light grounds. |
 | 055 | 2026-11-01 | **A series part has an optional short label, stored beside its position** (migration 0030) | ✅ | The Main board's series cards caption the parts by name ("queue → reclaim → ordering → (soon) stack"). A post's title is far too long for that and no record held a short name, so `documents.series_label` holds one, next to `series_part`, because it names the post's place in that series and goes when the post leaves it (`check`: only set while `series_id` is, never blank). It is optional: the card shows "part N" for a part without one. It travels in `SeriesPlacement` (every document DTO and the save request) and in each `/api/series` part. The same migration backfills the labels and the code glyphs (`metadata.glyph`) of the seeded posts, once, filling only empty values: production still runs the dev seed, and a backfill on every start would bring back a label or glyph the owner had cleared. |

@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Author tools (review links, writing goals)
+
+- **Author tools** (`/admin/tools`, a Library header tab; `components/admin/tools/*`,
+  `styles/_author-tools.scss`), from the AuthorTools board. This change brings two of its five cards;
+  content health, the social card and import follow.
+- **Draft review links:** a private link to one draft for 1, 7 or 30 days, read-only or open to comments,
+  revocable (migration 0031 `review_links` + `review_comments`, `domain::review`, `infra::reviews`,
+  `api::reviews`). Reviewers open `/r/{token}` with no account, select a passage to quote it and leave a
+  named comment (rate-limited, honeypot); the owner's bell rings and the owner replies or resolves from
+  the card. ADR-058.
+- **Writing goals:** posts-a-month goal (`site_settings.writing_goal`), this month against it, the
+  streak of months that met it, words published in 30 days, the next best slot, and 26 weeks marked
+  published / drafted / missed (`domain::goals`, `infra::writing`, `GET /api/admin/writing/stats`).
+- Avatar initials and colours moved to `lib/avatar.ts`, shared by post comments and review comments.
+
 ## 2026-11-01 — Redesign: Settings and the newsletter emails
 
 - **Settings is one page with a rail** (`components/admin/settings/*`, `styles/_settings.scss`), 1:1 with
