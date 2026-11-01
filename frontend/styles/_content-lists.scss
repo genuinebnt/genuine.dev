@@ -1,22 +1,10 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// ── writing index — full-width list (top filters + scrollable rows) ───────────
-// Each public list section gets a distinct accent drawn from the theme palette,
-// matching the nav-pill tints in Nav.tsx: articles=blue, series=purple, projects=green.
-// --section-acc et al. are set on the shell wrapper and consumed by the interactive
-// elements inside: eyebrow, stat card highlight, sort, chips, row hover, series-pill.
-.wri-shell {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-  min-height: 0;
-  overflow: hidden;
-  width: 100%;
-  --section-acc: var(--fnc);
-  --section-acc-bg: var(--fnc-bg);
-  --section-acc-border: color-mix(in srgb, var(--fnc) 30%, transparent);
-}
+// ── list shells (series, projects) ───────────────────────────────────────────
+// Each public list section gets a distinct accent drawn from the theme palette:
+// series=purple, projects=green. --section-acc et al. are set on the shell wrapper and
+// consumed by the interactive elements inside.
 .series-shell {
   --section-acc: var(--vio);
   --section-acc-bg: var(--vio-bg);
@@ -33,7 +21,6 @@
 // Matches `--gutter`, the inset every non-panel page uses. These index pages had
 // their own tighter 20px, which is why /wiki — which renders in the normal shell,
 // not the panel one — sat visibly further in than /blog, /projects and /series.
-.wri-shell,
 .projects-shell { --list-gutter: var(--gutter); }
 .list-page-top {
   flex-shrink: 0;
@@ -57,10 +44,8 @@
 .fs-h { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 10px; }
 .filter-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius); cursor: pointer; margin-bottom: 1px; }
 .filter-item:hover { background: var(--raise); }
-.filter-item.wri-active { background: var(--acc-bg); }
 .fi-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .fi-label { font-family: var(--mono); font-size: var(--panel-rail-label); color: var(--mut); flex: 1; }
-.filter-item.wri-active .fi-label { color: var(--acc); }
 .fi-count { font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--dim); }
 .fi-more {
   display: block; width: 100%; text-align: left; margin-top: 2px; padding: 5px 8px;
@@ -68,7 +53,6 @@
   font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--dim);
 }
 .fi-more:hover { color: var(--acc); }
-.filter-item.wri-active .fi-count { color: var(--acc); opacity: 0.7; }
 .fc-footer { padding: 12px 20px; border-top: 1px solid var(--line2); }
 .sort-row { display: flex; align-items: center; gap: 6px; }
 .sort-label { font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--dim); }
@@ -103,7 +87,7 @@
 // a card grid behaves on the web.
 // `flex: 1 1 auto`, not a percentage `height`: a percentage height on a flex
 // item resolves against the *whole* flex container's height, ignoring how
-// much of it `.list-page-top` (a sibling of this column inside `.wri-shell`)
+// much of it `.list-page-top` (a sibling of this column inside the list shell)
 // already used — that overflowed the panel outright. Flex-grow instead
 // distributes only the space actually left over after siblings are laid
 // out: the column still fills the remaining panel height on a short page
@@ -115,8 +99,8 @@
 // panel and scrolls the real page instead of clipping internally.
 .post-col--grid { flex: 1 1 auto; overflow: visible; }
 // `.post-col--grid` alone isn't enough: `.panel-fullbleed` (`height`+`max-height`
-// capped to the viewport slot, `overflow: hidden`) and `.wri-shell`/
-// `.projects-shell` (`height: 100%`, `overflow: hidden`) are ALL fixed-size,
+// capped to the viewport slot, `overflow: hidden`) and `.projects-shell`
+// (`height: 100%`, `overflow: hidden`) are ALL fixed-size,
 // clipping ancestors too — a single-viewport "app shell" where every *other*
 // panel page scrolls internally (`.post-list`'s own `overflow-y: auto`,
 // list mode's table). A tall grid page has nowhere left to overflow *into*:
@@ -131,7 +115,6 @@
   max-height: none;
   overflow: visible;
 }
-.wri-shell:has(.post-col--grid),
 .projects-shell:has(.post-col--grid) {
   height: auto;
   min-height: calc(100dvh - var(--nav-h));
@@ -301,22 +284,6 @@
 .yr-label { font-family: var(--mono); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; }
 .yr-line { flex: 1; height: 1px; background: var(--line2); }
 .yr-count { font-family: var(--mono); font-size: 10px; color: var(--dim); }
-.wri-post-row {
-  position: relative;
-  display: flex;
-  gap: 0;
-  border-bottom: 1px solid var(--line2);
-  cursor: pointer;
-  text-decoration: none;
-  color: inherit;
-  isolation: isolate;
-}
-.wri-post-row-stretch { position: absolute; inset: 0; z-index: 1; }
-.wri-post-row-stretch:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
-a.wri-post-row { display: flex; }
-.wri-post-row:hover { background: var(--raise); }
-.wri-post-row:hover .wpr-title,
-.wri-post-row:hover .pc-name { color: var(--acc); }
 .topic-bar { width: var(--bar-topic-w, 3px); flex-shrink: 0; align-self: stretch; min-height: 100%; }
 .content-bars {
   // Geometry vars inherited from `.pt-cell--bars` (single source of truth).
@@ -353,7 +320,6 @@ a.wri-post-row { display: flex; }
 .list-row-cols .wpr-top { margin-bottom: 0; }
 .list-row-cols .wpr-summary { margin-bottom: 6px; }
 .list-row-cols .wpr-chips { margin-top: 6px; }
-.wri-post-row .pc-name { font-family: inherit; font-size: 13px; }
 .wpr-date { font-family: var(--mono); font-size: 10px; color: var(--dim); white-space: nowrap; padding-top: 2px; align-self: start; }
 .wpr-summary { font-size: 12px; color: var(--mut); line-height: 1.6; margin-bottom: 8px; }
 .wpr-footer { display: flex; align-items: center; gap: 8px; }
@@ -440,7 +406,6 @@ a.wri-post-row { display: flex; }
 .pc-link-external { position: relative; z-index: 2; font-family: var(--mono); font-size: 11px; color: var(--dim); text-decoration: none; }
 .pc-link-primary:hover,
 .pc-link-external:hover { color: var(--acc); }
-.wri-post-row .pc-inner { flex: 1; padding: 14px 16px; }
 .pc-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
 .pc-name { font-family: var(--mono); font-size: 14px; font-weight: 500; flex: 1; transition: color 0.12s; }
 .pc-badge { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 100px; white-space: nowrap; }

@@ -136,7 +136,6 @@
 }
 .pg-btn:hover:not(:disabled) { border-color: var(--line); background: var(--panel); }
 .pg-btn:disabled { opacity: 0.4; cursor: default; }
-.pagination.wri-pagination,
 .pagination.proj-pagination { flex-shrink: 0; margin: 0; padding: 12px var(--list-gutter, 16px) 14px; border-top: 1px solid var(--line2); background: transparent; }
 // Sticky-footer trick, grid mode only: on a short page the grid doesn't fill
 // `.post-col--grid`'s full flex-grown height, so this margin absorbs the
@@ -147,7 +146,6 @@
 // three-class compound selector — a bare `.post-col--grid .pagination`
 // matched the base rule's `margin: 0` on specificity (2 classes each) and
 // lost on source order.
-.post-col--grid .pagination.wri-pagination,
 .post-col--grid .pagination.proj-pagination { margin-top: auto; }
 .post-table { width: 100%; min-width: 640px; border-collapse: collapse; }
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin-top: 16px; }
@@ -168,7 +166,7 @@
 
 // ── editor shell — 3-panel layout ────────────────────────────────────────────
 // full-bleed wrapper: panel pages fill the viewport below the sticky nav (no footer).
-// Flex column so the single child shell (wri-shell, post-shell, etc.) always stretches.
+// Flex column so the single child shell (post-shell, projects-shell, etc.) always stretches.
 .editor-fullbleed,
 .panel-fullbleed {
   flex: 1 1 auto;
@@ -186,7 +184,6 @@
 // the wide element then scrolls inside `.table-scroll` where it belongs.
 .panel-fullbleed,
 .panel-stage,
-.wri-shell,
 .projects-shell,
 .post-col,
 .post-list,
@@ -208,7 +205,7 @@
 // owning their own gutters.
 .panel-fullbleed.page-w-wide > .panel-stage { max-width: var(--page-w-wide); margin-inline: auto; }
 .panel-fullbleed.page-w-narrow > .panel-stage { max-width: var(--page-w-narrow); margin-inline: auto; }
-.panel-stage > :is(.wri-shell, .post-shell, .about-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .graph-page) {
+.panel-stage > :is(.post-shell, .about-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .graph-page) {
   flex: 1 1 auto;
   min-height: 0;
 }

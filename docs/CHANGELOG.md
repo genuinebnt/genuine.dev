@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Writing page rebuilt from its board
+
+- **`/writing` is 1:1 with `docs/redesign/Writing.dc.html`**: a left rail (search, topics with read share and their record's description, series with done/total), head tiles (posts, read ring, saved, this year), a filter bar (read state, length, sort, view) and three views: list (year-grouped table), grid (topic covers) and timeline (month bars per year). Right rail: Start here, Most read (`/api/popular`), Follow. Every filter lives in the URL (`?topic=&tag=&q=&state=&length=&sort=&view=&page=`), and L/G/T switch views. Logic is pure in `lib/writing.ts` (tested); the page is `components/writing/WritingPage.tsx`.
+- **Per-topic feed**: `/feed.xml?topic=<key>` (combines with `?tag=`), linked from Follow. Chosen over a separate `/topics/{t}.xml` route so there is one feed handler.
+- Deviations: Start here is the topic's first three posts, oldest first, until the topic record gains an owner-picked list; pagination is hidden in the timeline view (a timeline is the whole archive); the table drops the series, then date and topic columns when the middle column is narrow, since the board's two rails leave about 640px at 1440px wide.
+- Removed `WritingIndex.tsx` and its `wri-shell` / `wri-post-row` styles. `ArticleTable` and `ArticleGridCard` stay while `/tags` uses them.
+
 ## 2026-11-01 — Reading data: series and topics records, most read, reader state
 
 - **Series record** (migration 0018): `series` table (slug, name, description, status, planned parts) and `documents.series_id`/`series_part`, migrated from `metadata.series`. Parts stay unique and gapless; saving a post at part *n* inserts it there. Public `GET /api/series`, `/api/series/{slug}` (published parts only); admin CRUD under `/api/admin/series` and `PUT /api/admin/series/{slug}/parts` (whole membership in one write). Every document DTO carries `series: {slug, name, part} | null`; the save request takes `series: {name, part} | null`.

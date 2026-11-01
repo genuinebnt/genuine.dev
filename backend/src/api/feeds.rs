@@ -34,6 +34,8 @@ fn xml_escape(s: &str) -> String {
 #[derive(Deserialize, Default)]
 pub struct FeedQuery {
     tag: Option<String>,
+    /// A topic key (`metadata.topic`): the "Follow <topic>" feed on the reading pages.
+    topic: Option<String>,
 }
 
 fn post_tags(metadata: &serde_json::Value) -> Vec<String> {
@@ -48,8 +50,8 @@ fn post_tags(metadata: &serde_json::Value) -> Vec<String> {
         .unwrap_or_default()
 }
 
-/// Published posts, optionally narrowed to a single tag (case-insensitive).
-async fn feed_posts(content_repo: &SharedContentRepo, tag: &Option<String>) -> Vec<Document> {
+/// Published posts, optionally narrowed to a tag and a topic (both case-insensitive).
+async fn feed_posts(content_repo: &SharedContentRepo, q: &FeedQuery) -> Vec<Document> {
     let posts = match content_repo.list_published_posts().await {
         Ok(posts) => posts,
         Err(err) => {
@@ -57,30 +59,39 @@ async fn feed_posts(content_repo: &SharedContentRepo, tag: &Option<String>) -> V
             Vec::new()
         }
     };
-    match tag {
-        Some(t) => posts
-            .into_iter()
-            .filter(|p| {
+    posts
+        .into_iter()
+        .filter(|p| {
+            q.tag.as_deref().is_none_or(|t| {
                 post_tags(&p.metadata)
                     .iter()
                     .any(|x| x.eq_ignore_ascii_case(t))
             })
-            .collect(),
-        None => posts,
-    }
+        })
+        .filter(|p| {
+            q.topic.as_deref().is_none_or(|topic| {
+                p.metadata
+                    .get("topic")
+                    .and_then(|v| v.as_str())
+                    .is_some_and(|key| key.eq_ignore_ascii_case(topic))
+            })
+        })
+        .collect()
 }
 
 pub async fn feed(
     State(content_repo): State<SharedContentRepo>,
     Query(q): Query<FeedQuery>,
 ) -> impl IntoResponse {
-    let posts = feed_posts(&content_repo, &q.tag).await;
+    let posts = feed_posts(&content_repo, &q).await;
     let base = site_url();
-    let suffix = q
-        .tag
-        .as_deref()
-        .map(|t| format!(" · #{}", xml_escape(t)))
-        .unwrap_or_default();
+    let suffix: String = [
+        q.topic.as_deref().map(|t| format!(" · {}", xml_escape(t))),
+        q.tag.as_deref().map(|t| format!(" · #{}", xml_escape(t))),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
     let items: String = posts
         .iter()
         .map(|p| {
@@ -117,7 +128,7 @@ pub async fn feed_json(
     State(content_repo): State<SharedContentRepo>,
     Query(q): Query<FeedQuery>,
 ) -> impl IntoResponse {
-    let posts = feed_posts(&content_repo, &q.tag).await;
+    let posts = feed_posts(&content_repo, &q).await;
     let base = site_url();
     let items: Vec<_> = posts
         .iter()
