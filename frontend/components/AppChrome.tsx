@@ -29,14 +29,12 @@ export default function AppChrome({
 /**
  * Chooses page chrome by route.
  *
- * Panel pages (`panel-fullbleed`) fill the viewport height below the nav. How wide
- * pages run is the owner's "Index pages" width (Settings → Appearance → Layout),
- * which the boot script sets as `--page-w-index`; the graph, the editor and the
- * Library boards are canvases and always fill the window.
- *
- * Frame pages (Home, posts, wiki, series, topics) draw the redesign's page frame edge
- * to edge. 404 uses padded shell + footer. `/writing` is a panel page. Comments use
- * the padded shell without a footer; Settings is a frame page without one.
+ * Frame pages (Home, writing, posts, wiki, series, topics) draw the redesign's page
+ * frame edge to edge. Discover and Settings sit in a frame capped at the owner's
+ * "Index pages" width (Settings → Appearance → Layout, the boot script's
+ * `--page-w-index`). The graph, the editor, Analytics and the Library boards are
+ * canvases and fill the window. 404 uses the padded shell and footer; comments the
+ * padded shell without one.
  */
 function PageChrome({
   children,
@@ -50,9 +48,6 @@ function PageChrome({
   const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
 
   const isAdminList = path === "/admin/comments";
-
-  // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
-  const isPanelPage = path === "/writing";
 
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.
@@ -78,7 +73,7 @@ function PageChrome({
   // Only the Main and Post boards end with the footer.
   const isFullWidthFramePage =
     path === "/" ||
-    path.startsWith("/writing/") ||
+    path.startsWith("/writing") ||
     path.startsWith("/wiki") ||
     path === "/series" ||
     path.startsWith("/series/") ||
@@ -98,16 +93,6 @@ function PageChrome({
 
   if (isEditor) {
     return <main id="main" className="editor-fullbleed">{children}</main>;
-  }
-
-  if (isPanelPage) {
-    return (
-      <main className="panel-fullbleed">
-        {/* key={path} replays the entrance fade on each route change (opacity only —
-            a transform here would break position:fixed chrome). */}
-        <div key={path} className="panel-stage route-fade">{children}</div>
-      </main>
-    );
   }
 
   if (isWidthCappedFramePage) {

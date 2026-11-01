@@ -84,8 +84,6 @@
   .phase-header { grid-template-columns: 40px 1fr; }
   .editor-layout { grid-template-columns: 1fr; }
   .editor-side { position: static; }
-  .wri-shell { height: auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
-  .wri-shell,
   .projects-shell { --list-gutter: var(--gutter); }
   .post-col { overflow: visible; min-height: calc(100dvh - var(--nav-h)); }
   .post-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
@@ -102,9 +100,8 @@
   .projects-shell { height: auto; overflow: visible; }
   .stat-cards { --grid-min: 120px; }
 
-  // Panel pages stack on small screens but still fill the viewport below the nav.
-  .editor-fullbleed,
-  .panel-fullbleed { height: auto; max-height: none; flex: 1 1 auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
+  // The editor stacks on small screens but still fills the viewport below the nav.
+  .editor-fullbleed { height: auto; max-height: none; flex: 1 1 auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
   .editor-shell { display: flex; flex-direction: column; height: auto; overflow: visible; }
   .editor-shell .file-tree { display: none; }
   // The status bar is a single nowrap flex row on desktop; on a phone its pills and

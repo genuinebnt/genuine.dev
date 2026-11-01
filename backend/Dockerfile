@@ -18,8 +18,10 @@ COPY . .
 # `healthcheck` is the compose health probe (the runtime image has no curl).
 RUN cargo build --release --locked --bin genuine-dev --bin seed --bin healthcheck
 # The admin editor's renderer: the same crate, as WASM, served by the API (/api/editor/render.wasm).
+# `gzip -c` because cargo hard-links the artifact into deps/, and gzip refuses to compress a file with links.
 RUN cargo build --profile wasm --locked -p genuine-render-wasm --target wasm32-unknown-unknown \
- && gzip -9 -k target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm
+ && gzip -9 -c target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm \
+    > target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm.gz
 
 # ---- runtime ----
 # Distroless: glibc + ca-certificates, no shell or package manager — tiny (~25 MB

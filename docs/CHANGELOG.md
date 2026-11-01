@@ -30,6 +30,21 @@ code changes both go here so the history is complete.
   `List-Unsubscribe` + one-click POST (RFC 8058). "<Topic> posts only" narrows a subscription (migration
   0026 `subscribers.topics`, `/newsletter/topics/[token]/[topic]`; series followers are unaffected). Settings → Newsletter previews each
   email in a light and a dark client and sends a test. ADR-057.
+- **Panel page shell removed:** with Writing on the page frame, nothing renders `.panel-fullbleed`/`.panel-stage`, so `AppChrome`'s panel branch and their styles are deleted.
+
+## 2026-11-01 — Writing page rebuilt from its board
+
+- **`/writing` is 1:1 with `docs/redesign/Writing.dc.html`**: a left rail (search, topics with read share and their record's description, series with done/total), head tiles (posts, read ring, saved, this year), a filter bar (read state, length, sort, view) and three views: list (year-grouped table), grid (topic covers) and timeline (month bars per year). Right rail: Start here, Most read (`/api/popular`), Follow. Every filter lives in the URL (`?topic=&tag=&q=&state=&length=&sort=&view=&page=`), and L/G/T switch views. Logic is pure in `lib/writing.ts` (tested); the page is `components/writing/WritingPage.tsx`.
+- Follow links to the topic's feed at `/topics/<key>.xml` (from the Topic page work), or `/feed.xml` with no topic.
+- Start here uses the topic's owner-picked posts (`topics.start_here`, the same choice as the topic page via `lib/topicPage.startHere`), falling back to its first three posts.
+- Deviations: pagination is hidden in the timeline view (a timeline is the whole archive); the table drops the series, then date and topic columns when the middle column is narrow, since the board's two rails leave about 640px at 1440px wide.
+- Removed `WritingIndex.tsx`, `ArticleGridCard.tsx` and their orphaned styles (`wri-shell`, `wri-post-row`, `wpr-*`, `new-badge`, `series-pill`, `pt-tag*`, `fc-path`, `fc-chips`), and the now-unused panel-page branch in `AppChrome`.
+
+## 2026-11-01 — Backend image: WASM gzip step
+
+- **The backend image compresses the editor WASM with `gzip -c`.** Cargo hard-links the artifact into
+  `deps/`, and `gzip -k` refuses a file with links, so the image build failed after the release compile and
+  master still could not deploy.
 
 ## 2026-11-01 — Redesign: Home
 
@@ -189,6 +204,7 @@ code changes both go here so the history is complete.
   document goes live (`SavedDocument::went_live`).
 - **Removed:** `lib/adminDocs.ts`, `AdminGridCard.tsx`, `AdminFilterPanel.tsx`, `WikiTreeEditor.tsx`, the
   old admin grid/filter styles and the unused `admin` view-mode preference.
+
 ## 2026-11-01 — Reading data: series and topics records, most read, reader state
 
 - **Series record** (migration 0018): `series` table (slug, name, description, status, planned parts) and `documents.series_id`/`series_part`, migrated from `metadata.series`. Parts stay unique and gapless; saving a post at part *n* inserts it there. Public `GET /api/series`, `/api/series/{slug}` (published parts only); admin CRUD under `/api/admin/series` and `PUT /api/admin/series/{slug}/parts` (whole membership in one write). Every document DTO carries `series: {slug, name, part} | null`; the save request takes `series: {name, part} | null`.
