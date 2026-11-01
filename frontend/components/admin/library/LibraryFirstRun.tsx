@@ -52,7 +52,7 @@ export default function LibraryFirstRun() {
   const done = steps.filter((s) => s.done).length;
 
   return (
-    <main className="k-ly-page">
+    <div className="k-ly-page">
       <section className="lb-first">
         <div className="lb-eyebrow" style={{ "--c": "var(--grn)" } as CSSProperties}>
           <span className="hd-dot ping" />
@@ -85,6 +85,6 @@ export default function LibraryFirstRun() {
           ))}
         </div>
       </section>
-    </main>
+    </div>
   );
 }

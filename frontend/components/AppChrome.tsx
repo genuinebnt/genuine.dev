@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { usePageLayout } from "../lib/usePageLayout";
 import { widthForPath } from "../lib/pageLayout";
+import { isLibraryRoute } from "../lib/library";
 
 const SIGN_IN_PATH = "/admin/login";
 
@@ -40,7 +41,8 @@ export default function AppChrome({
  * Home, portfolio case studies, series detail, and 404 use padded shell + footer.
  * `/series` (the index) is a panel page, same as `/projects` — both use the same
  * `.projects-shell` layout, which the footer doesn't fit under.
- * Admin content list (`/admin`) uses padded shell without footer; settings keep panel shell.
+ * The Library boards (`/admin`, its collections, `/admin/calendar`) run edge to edge without a
+ * footer; comments use the padded shell without one; settings keep the panel shell.
  */
 function PageChrome({
   children,
@@ -54,7 +56,7 @@ function PageChrome({
 
   const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
 
-  const isAdminList = path === "/admin" || path === "/admin/comments";
+  const isAdminList = path === "/admin/comments";
 
   const isAdminSettings = path.startsWith("/admin/settings");
 
@@ -77,6 +79,11 @@ function PageChrome({
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
     return <main id="main" className="graph-main">{children}</main>;
+  }
+
+  // The Library and Calendar boards are drawn edge to edge with no footer.
+  if (isLibraryRoute(path)) {
+    return <main id="main" className="board-main">{children}</main>;
   }
 
   if (isEditor) {

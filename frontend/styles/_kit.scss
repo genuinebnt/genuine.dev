@@ -241,6 +241,8 @@
   .k-ly-lp.k-rail { height: auto; }
   .k-rail-list { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; mask-image: none; padding: 4px 0 8px; }
   .k-rail-row { flex: 0 0 240px; margin-bottom: 0; }
+  // In a sideways strip the group heading would sit as a card of its own.
+  .k-rail-gh { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .k-rail-row:hover { transform: none; }

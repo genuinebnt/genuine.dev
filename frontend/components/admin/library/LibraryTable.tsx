@@ -14,8 +14,6 @@ import {
 import { topicColor } from "../../../lib/topic";
 import RowMenu from "./RowMenu";
 
-export const LIBRARY_COLUMNS = "24px 94px minmax(0,1fr) 112px 92px 80px 28px";
-
 /** The Library's list view: one row per document, selectable for the bulk bar. */
 export default function LibraryTable({
   rows,
@@ -36,14 +34,13 @@ export default function LibraryTable({
   onDelete: (slug: string) => void;
   onDuplicate: (slug: string) => void;
 }) {
-  const columns = { gridTemplateColumns: LIBRARY_COLUMNS } as CSSProperties;
   return (
     <div className="k-tbl lb-tbl">
-      <div className="k-tr th" style={columns}>
+      <div className="k-tr th lb-tr">
         <span />
         <span>Status</span>
         <span>Title</span>
-        <span>Topic</span>
+        <span className="lb-topic">Topic</span>
         <span>Updated</span>
         <span style={{ textAlign: "right" }}>Views</span>
         <span />
@@ -58,7 +55,7 @@ export default function LibraryTable({
         const pill = STATUS_PILL[row.status];
         const topic = topicOf(row);
         return (
-          <div key={row.slug} className={`k-tr lb-row${on ? " cur" : ""}`} style={columns}>
+          <div key={row.slug} className={`k-tr lb-tr lb-row${on ? " cur" : ""}`}>
             <button
               type="button"
               className={`lb-ck${on ? " on" : ""}`}
@@ -75,7 +72,7 @@ export default function LibraryTable({
               {row.title}
               <small>{rowSubtitle(row, bookTitles, now)}</small>
             </Link>
-            <span className="k-tp" style={{ "--c": topic ? topicColor(topic) : "var(--dim)" } as CSSProperties}>
+            <span className="k-tp lb-topic" style={{ "--c": topic ? topicColor(topic) : "var(--dim)" } as CSSProperties}>
               {topic || "—"}
             </span>
             <span className="k-num">{relativeTime(row.updated_at, now)}</span>

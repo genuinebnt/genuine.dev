@@ -5,7 +5,7 @@
  * Mirrors `backend/src/domain/navigation.rs` (settings and the `/api/nav` summary).
  */
 
-import { COLLECTIONS, COLLECTION_ORDER, type Collection } from "./library";
+import { CALENDAR_HREF, COLLECTIONS, COLLECTION_ORDER, type Collection } from "./library";
 
 export type PublicArea = "writing" | "series" | "wiki" | "explore";
 export type AdminArea = "library" | "analytics" | "settings";
@@ -168,7 +168,7 @@ export function tabsFor(
       return [
         ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),
         { label: "Series", href: "/admin/series" },
-        { label: "Calendar", href: "/admin/calendar" },
+        { label: "Calendar", href: CALENDAR_HREF },
         { label: "Comments", href: "/admin/comments" },
       ];
     case "analytics":

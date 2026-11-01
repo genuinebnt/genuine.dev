@@ -7,6 +7,9 @@ import { BOARD_COLUMNS, formatCount, slotLabel, topicOf, type LibraryRow } from 
 import { topicColor } from "../../../lib/topic";
 import SchedulePrompt from "./SchedulePrompt";
 
+/** Cards a column shows before pointing at the list; a board of fifty live posts plans nothing. */
+const CARDS_PER_COLUMN = 8;
+
 /**
  * The Library's board view: a column per lifecycle state. Dragging a card to another
  * column moves the document there; the Scheduled column asks for a time first.
@@ -15,10 +18,13 @@ export default function LibraryKanban({
   rows,
   now,
   onMove,
+  onShowList,
 }: {
   rows: LibraryRow[];
   now: Date;
   onMove: (slug: string, next: DocStatus, at: string | null) => void;
+  /** Opens the list view filtered to one state, for the cards a column leaves out. */
+  onShowList: (status: DocStatus) => void;
 }) {
   const [dragging, setDragging] = useState<string | null>(null);
   const [over, setOver] = useState<DocStatus | null>(null);
@@ -57,7 +63,7 @@ export default function LibraryKanban({
               <span>{cards.length}</span>
             </div>
             {over === column.status && dragging && <div className="lb-drop" />}
-            {cards.map((row) => {
+            {cards.slice(0, CARDS_PER_COLUMN).map((row) => {
               const topic = topicOf(row);
               return (
                 <Link
@@ -88,6 +94,11 @@ export default function LibraryKanban({
                 </Link>
               );
             })}
+            {cards.length > CARDS_PER_COLUMN && (
+              <button type="button" className="lb-more-cards" onClick={() => onShowList(column.status)}>
+                {cards.length - CARDS_PER_COLUMN} more in the list →
+              </button>
+            )}
           </div>
         );
       })}

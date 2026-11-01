@@ -3,7 +3,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { AdminItem } from "../../../lib/admin/types";
-import { countdown, slotLabel, upNext } from "../../../lib/library";
+import { CALENDAR_HREF, countdown, slotLabel, upNext } from "../../../lib/library";
 
 /** The right column: what goes out next, linking to the Calendar. */
 export default function LibraryAside({ rows, now }: { rows: AdminItem[]; now: Date }) {
@@ -13,7 +13,7 @@ export default function LibraryAside({ rows, now }: { rows: AdminItem[]; now: Da
       <section className="k-pn">
         <h5 className="k-pnh">
           <span>Up next</span>
-          <Link href="/admin/calendar">calendar</Link>
+          <Link href={CALENDAR_HREF}>calendar</Link>
         </h5>
         {queue.length === 0 ? (
           <p>Nothing scheduled. Pick a draft and choose a time from its ⋯ menu, or drag it onto a day in the calendar.</p>

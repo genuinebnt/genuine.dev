@@ -41,6 +41,8 @@ const KIND_COLOR: Record<DayEvent["kind"], string> = {
 };
 const WEEKDAYS = ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"];
 const WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+/** Events the day card spells out with their actions; the rest of a busy day is a list of links. */
+const DETAILED_EVENTS = 3;
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
 const MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
 const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long" });
@@ -108,7 +110,7 @@ export default function PublishingCalendar() {
     setSelected(key);
   }
 
-  if (items === null) return <main className="cal-page" aria-busy="true" />;
+  if (items === null) return <div className="cal-page" aria-busy="true" />;
 
   const monthStart = new Date(month.year, month.month, 1);
   const monthEnd = new Date(month.year, month.month + 1, 1);
@@ -134,7 +136,7 @@ export default function PublishingCalendar() {
   }
 
   return (
-    <main className="cal-page">
+    <div className="cal-page">
       <div className="cal-wrap">
         <div className="cal-title">
           <div>
@@ -289,7 +291,7 @@ export default function PublishingCalendar() {
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 
@@ -418,7 +420,7 @@ function DayCard({
         )}
       </div>
 
-      {events.map((event) => (
+      {events.slice(0, DETAILED_EVENTS).map((event) => (
         <div key={event.slug} className="cal-dd">
           <span style={{ fontSize: 15, fontWeight: 600 }}>{event.title}</span>
           <span style={{ fontSize: 13, color: "var(--mut)" }}>
@@ -487,6 +489,15 @@ function DayCard({
           )}
         </div>
       ))}
+      {events.length > DETAILED_EVENTS && (
+        <ul className="cal-also" aria-label="Also on this day">
+          {events.slice(DETAILED_EVENTS).map((event) => (
+            <li key={event.slug}>
+              <Link href={`/admin/edit/${event.slug}`}>{event.title}</Link>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="k-lab">Drag a card onto a day to schedule it; drafts in flight</div>
       <div className="cal-drafts">

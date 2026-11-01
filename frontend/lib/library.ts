@@ -27,6 +27,13 @@ export const COLLECTIONS: Record<Collection, CollectionDefinition> = {
 
 export const COLLECTION_ORDER: Collection[] = ["everything", "posts", "wiki", "pages"];
 
+export const CALENDAR_HREF = "/admin/calendar";
+
+/** Whether `path` is a Library collection or the Calendar: board pages that bring their own frame. */
+export function isLibraryRoute(path: string): boolean {
+  return path === CALENDAR_HREF || COLLECTION_ORDER.some((id) => COLLECTIONS[id].href === path);
+}
+
 export type LibraryRow = AdminItem & { views: number; views30d: number };
 
 /** Attaches view counts; a document with no recorded views has zero. */

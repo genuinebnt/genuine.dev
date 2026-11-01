@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { docWiki } from "../../../lib/metadata";
 import {
   COLLECTIONS,
@@ -66,11 +67,36 @@ export default function LibraryRail({
   collection: Collection;
   now: Date;
 }) {
+  const router = useRouter();
   const total = Math.max(1, rows.length);
+  // Jumps straight to a document's editor: the datalist offers titles, Enter opens the match.
+  const openMatch = (query: string) => {
+    const wanted = query.trim().toLowerCase();
+    if (!wanted) return;
+    const match =
+      rows.find((r) => r.title.toLowerCase() === wanted || r.slug === wanted) ??
+      rows.find((r) => r.title.toLowerCase().includes(wanted) || r.slug.includes(wanted));
+    if (match) router.push(`/admin/edit/${match.slug}`);
+  };
   return (
     <aside className="k-ly-lp k-rail" aria-label="Collections">
       <div className="k-rail-head">
         <div className="k-rail-h">Collections</div>
+        <input
+          className="k-rail-in"
+          type="search"
+          placeholder="Find a document…"
+          aria-label="Find a document"
+          list="lb-find"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") openMatch(e.currentTarget.value);
+          }}
+        />
+        <datalist id="lb-find">
+          {rows.map((r) => (
+            <option key={r.slug} value={r.title} />
+          ))}
+        </datalist>
       </div>
       <div className="k-rail-list">
         <div className="k-rail-gh">

@@ -3,6 +3,9 @@
 // The Library and Calendar boards (docs/redesign Library, Calendar). Shared frame,
 // table, rail and controls come from `_kit.scss`; this holds what only these two use.
 
+// No shell gutter and no footer (see AppChrome).
+.board-main { flex: 1 0 auto; }
+
 // ── lifecycle pills: one colour per state ───────────────────────────────────
 .st-draft { --c: var(--warn); }
 .st-sched { --c: var(--vio); }
@@ -46,6 +49,11 @@
   min-height: 420px; align-content: start; transition: border-color 0.15s;
   &.over { border-color: var(--c); }
 }
+.lb-more-cards {
+  height: 34px; border: 1px dashed var(--line); border-radius: 10px; background: none; cursor: pointer;
+  font: 500 11px var(--mono); color: var(--mut);
+  &:hover { color: var(--fg); border-color: var(--c); }
+}
 .lb-colh {
   display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px;
   font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c);
@@ -76,10 +84,18 @@
   .k-tr.drop { box-shadow: inset 0 3px 0 var(--acc); }
 }
 @media (max-width: 1100px) { .lb-cols { grid-template-columns: minmax(0, 1fr); } .lb-col { min-height: 0; } }
-// The table keeps title and status on a phone; the rest is in the subtitle.
-@media (max-width: 760px) {
-  .lb-tbl .k-tr { grid-template-columns: 24px minmax(0, 1fr) 28px !important; padding: 8px 14px; }
-  .lb-tbl .k-tr > :nth-child(2), .lb-tbl .k-tr > :nth-child(n + 4):not(:last-child) { display: none; }
+// Columns follow the table's own width, not the viewport: the board is drawn with an
+// 840 px centre column, and between the rail and the aside it is often narrower.
+.lb-tbl { container: lb-tbl / inline-size; }
+.lb-tr { grid-template-columns: 24px 94px minmax(0, 1fr) 112px 92px 80px 28px; }
+@container lb-tbl (max-width: 720px) {
+  .lb-tr { grid-template-columns: 24px 94px minmax(0, 1fr) 92px 80px 28px; }
+  .lb-tr > .lb-topic { display: none; }
+}
+// On a phone the table keeps the title and its subtitle.
+@container lb-tbl (max-width: 480px) {
+  .lb-tbl .lb-tr { grid-template-columns: 24px minmax(0, 1fr) 28px; padding: 8px 14px; }
+  .lb-tr > :nth-child(2), .lb-tr > :nth-child(n + 4):not(:last-child) { display: none; }
 }
 
 // ── Calendar (folio .c-*) ───────────────────────────────────────────────────
@@ -185,6 +201,10 @@
   display: flex; flex-direction: column; gap: 6px;
   .big { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; }
   .chip { align-self: flex-start; font: 700 11px var(--mono); letter-spacing: 0.12em; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--mut); }
+}
+.cal-also {
+  margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; font-size: 13px;
+  a { color: var(--mut); text-decoration: none; &:hover { color: var(--fg); } }
 }
 .cal-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 .cal-when { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: 500 12px var(--mono); }

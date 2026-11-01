@@ -138,7 +138,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     });
   }
 
-  if (items === null) return <main className="k-ly-page" aria-busy="true" />;
+  if (items === null) return <div className="k-ly-page" aria-busy="true" />;
   if (items.length === 0) return <LibraryFirstRun />;
 
   const tiles = libraryTiles(items, now);
@@ -149,7 +149,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const def = COLLECTIONS[collection];
 
   return (
-    <main className="k-ly-page">
+    <div className="k-ly-page">
       <div className="k-ly-head">
         <div className="k-ly-ttl">
           <div className="k-ly-crumb">
@@ -294,7 +294,15 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           )}
 
           {view === "board" ? (
-            <LibraryKanban rows={visible} now={now} onMove={(slug, next, at) => void changeLifecycle([slug], next, at)} />
+            <LibraryKanban
+              rows={visible}
+              now={now}
+              onMove={(slug, next, at) => void changeLifecycle([slug], next, at)}
+              onShowList={(next) => {
+                setStatus(next);
+                setView("list");
+              }}
+            />
           ) : collection === "wiki" ? (
             <WikiChapters rows={visible} onError={setError} onSaved={load} />
           ) : (
@@ -324,7 +332,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
 
         <LibraryAside rows={items} now={now} />
       </div>
-    </main>
+    </div>
   );
 }
 
