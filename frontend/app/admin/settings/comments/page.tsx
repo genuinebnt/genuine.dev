@@ -38,12 +38,12 @@ export default function CommentsSettingsPage() {
 
   return (
     <SettingsFrame section="comments">
-      <section className="ly-pn st-pn">
+      <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Comments</span>
           <SaveState dirty={false} saving={saving} error={error} onSave={() => undefined} />
         </h5>
-        <div className="st-row">
+        <div className="set-row">
           <div>
             <b>Readers can comment</b>
             <small>A comment box under every post. New comments wait for you in the comment queue.</small>
@@ -55,7 +55,7 @@ export default function CommentsSettingsPage() {
           <Link href="/admin/comments">Open the comment queue</Link>
         </span>
       </section>
-      <section className="ly-pn st-pn">
+      <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Analytics</span>
         </h5>

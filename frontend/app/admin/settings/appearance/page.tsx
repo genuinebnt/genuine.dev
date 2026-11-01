@@ -70,7 +70,7 @@ function AppearancePanel() {
   const defaults = THEME_FAMILIES.filter((f) => look.theme.reader_families.includes(f.key));
 
   return (
-    <section className="ly-pn st-pn">
+    <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Appearance</span>
         {(dirty || saving || error) && <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />}
@@ -178,7 +178,7 @@ function LayoutPanel() {
   }
 
   return (
-    <section className="ly-pn st-pn">
+    <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Layout · page widths</span>
         {dirty || saving || error ? (
@@ -199,7 +199,7 @@ function LayoutPanel() {
           const percent = ((value - range.min) / (max - range.min)) * 100;
           const shown = full && layout.index_pages === null ? "full" : `${value} px`;
           return (
-            <div key={key} className="st-width">
+            <div key={key} className="set-width">
               <span>{label}</span>
               <span className="k-rng" style={{ "--v": `${percent}%` } as CSSProperties}>
                 <i />

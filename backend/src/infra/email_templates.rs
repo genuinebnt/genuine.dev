@@ -200,7 +200,10 @@ pub fn confirm(site: &Site, email: &str, token: &str, scheme: Scheme) -> Rendere
         "The link expires in 24 hours. If this wasn't you, ignore this email and nothing happens.",
     ));
     body.push_str(&rule(palette));
-    body.push_str(&footer(palette, "No tracking pixels."));
+    body.push_str(&footer(
+        palette,
+        "About two emails a month. No tracking pixels.",
+    ));
 
     let text = format!(
         "One click and you're subscribed.\n\nSomeone, hopefully you, asked to get new posts from {} at {email}.\n\nConfirm subscription: {url}\n\nThe link expires in 24 hours. If this wasn't you, ignore this email and nothing happens.\n",
@@ -406,14 +409,14 @@ fn rule(palette: &Palette) -> String {
 /// `html` is already escaped: it carries the footer's links.
 fn footer(palette: &Palette, html: &str) -> String {
     format!(
-        r#"<p class="dim" style="margin:12px 0 0;font-size:12px;color:{dim}">{html}</p>"#,
+        r#"<p class="dim" style="margin:12px 0 0;font:12px/1.6 ui-monospace,Menlo,monospace;color:{dim}">{html}</p>"#,
         dim = palette.dim
     )
 }
 
 fn footer_link(palette: &Palette, href: &str, label: &str) -> String {
     format!(
-        r#"<a href="{href}" style="color:{dim}">{label}</a>"#,
+        r#"<a href="{href}" style="color:{dim};text-decoration:none">{label}</a>"#,
         href = escape(href),
         dim = palette.dim,
         label = escape(label)

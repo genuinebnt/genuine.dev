@@ -82,3 +82,19 @@ export async function unsubscribeFromNewsletter(token: string): Promise<Unsubscr
     return "failed";
   }
 }
+
+export type TopicsResult = "done" | "unknown" | "failed";
+
+/** Narrows a subscription to one topic's posts, or back to every post with `"all"`. Never throws. */
+export async function setNewsletterTopics(token: string, topic: string): Promise<TopicsResult> {
+  try {
+    const res = await fetch(
+      `${API}/api/newsletter/topics/${encodeURIComponent(token)}/${encodeURIComponent(topic)}`,
+      { method: "POST" },
+    );
+    if (res.ok) return "done";
+    return res.status === 404 || res.status === 400 ? "unknown" : "failed";
+  } catch {
+    return "failed";
+  }
+}

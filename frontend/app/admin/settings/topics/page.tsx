@@ -81,7 +81,7 @@ export default function TopicSettingsPage() {
 
   return (
     <SettingsFrame section="topics">
-      <section className="ly-pn st-pn">
+      <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Topic colours</span>
           {dirty || saving || error ? (
@@ -96,7 +96,7 @@ export default function TopicSettingsPage() {
             const passes = worst.ratio >= TOPIC_CONTRAST_MIN;
             const suggestion = passes ? null : suggestPassing(color, backgrounds);
             return (
-              <div key={key} className="st-colour" style={{ "--c": color } as CSSProperties}>
+              <div key={key} className="set-colour" style={{ "--c": color } as CSSProperties}>
                 <label title={`Change the ${key} colour`}>
                   <input type="color" value={color} aria-label={`${key} colour`} onChange={(e) => setColor(key, e.target.value)} />
                 </label>
@@ -138,7 +138,7 @@ export default function TopicSettingsPage() {
         </div>
         <div className="k-fld">
           <label htmlFor="topic-new">Add a topic</label>
-          <div className="st-add">
+          <div className="set-add">
             <input
               id="topic-new"
               className={`k-inp mono${addError ? " err" : ""}`}

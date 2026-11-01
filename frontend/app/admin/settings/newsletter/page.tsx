@@ -54,7 +54,7 @@ export default function NewsletterSettingsPage() {
   }
 
   return (
-    <div className="ly-page st-page">
+    <div className="ly-page set-page">
       <div className="ly-head">
         <div className="ly-ttl">
           <div className="ly-crumb">
@@ -89,7 +89,7 @@ export default function NewsletterSettingsPage() {
       {error ? (
         <p className="k-help err">{error}</p>
       ) : (
-        <div className="st-em">
+        <div className="set-em">
           <MailClient scheme="lt" sender={sender} preview={preview} />
           <MailClient scheme="dk" sender={sender} preview={preview} />
         </div>
@@ -103,9 +103,9 @@ function MailClient({ scheme, sender, preview }: { scheme: "lt" | "dk"; sender: 
   const html = preview ? (scheme === "lt" ? preview.light : preview.dark) : "";
 
   return (
-    <section className={`st-client ${scheme}`} aria-label={scheme === "lt" ? "Light mail client" : "Dark mail client"}>
-      <div className="st-inbox">
-        <span className="st-av" aria-hidden="true">
+    <section className={`set-client ${scheme}`} aria-label={scheme === "lt" ? "Light mail client" : "Dark mail client"}>
+      <div className="set-inbox">
+        <span className="set-av" aria-hidden="true">
           <span>
             <i style={{ background: "#d99a5b" }} />
             <i style={{ background: "#a58be0" }} />

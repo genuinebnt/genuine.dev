@@ -62,7 +62,7 @@ export default function SiteSettingsPage() {
 
   return (
     <SettingsFrame section="site">
-      <section className="ly-pn st-pn">
+      <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Site</span>
           {head}
@@ -104,13 +104,13 @@ export default function SiteSettingsPage() {
         <div className="k-fld">
           <span className="k-fld-l">Social card</span>
           <div style={{ display: "grid", gridTemplateColumns: "200px 1fr", gap: 12, alignItems: "center" }}>
-            <div className="st-card">{cardTitle}</div>
+            <div className="set-card">{cardTitle}</div>
             <span className="k-help">Generated per post from the title and topic colour.</span>
           </div>
         </div>
       </section>
 
-      <section className="ly-pn st-pn">
+      <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Logo and links</span>
           {head}
@@ -231,7 +231,7 @@ function PassphrasePanel() {
   }
 
   return (
-    <section className="ly-pn st-pn">
+    <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Passphrase</span>
       </h5>

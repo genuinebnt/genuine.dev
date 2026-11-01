@@ -56,7 +56,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 - Set the deploy secrets and the `production` environment (`docs/DEPLOY.md` §12): `DEPLOY_SSH_KEY`,
   `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`. Until then the deploy job fails on every push to `master`. Images
   and tests still run.
-- In production, choose the *genuine* theme family in Admin → Settings → Theme.
+- In production, choose the *genuine* theme family in Admin → Settings → Appearance.
 - Check the first GitHub-hosted CI run: the gha cache, the retag and the SSH step have not run for real.
 
 **Known gaps.** Project nodes in the Graph link to `/projects/<slug>`, which 404s until the Projects page
@@ -82,6 +82,13 @@ until the Writing page is rebuilt.
   and so on) can be done directly, without data-migration ceremony.
 
 ## Done
+
+- **Settings and Email (2026-11-01):** one Settings page with a rail, 1:1 with `Settings`/`SettingsMore`
+  (deviations in IMPLEMENTATION.md §4), and the newsletter emails from `Email`. Migrations 0024
+  (`ai_calls`) and 0026 (`subscribers.topics`). Per-page theme overrides, custom themes, theme
+  import/export and the site accent picker are removed at the owner's request; page widths are site
+  settings now. ADR-049, ADR-050. Still to build from this chunk: `AuthorTools` (review links, content
+  health, writing goals, social card, import), with migration 0025 for review links.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,
   `index.html` (open it in a browser) and IMPLEMENTATION.md.

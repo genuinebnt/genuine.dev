@@ -80,7 +80,7 @@ export default function NavigationSettingsPage() {
 
   return (
     <SettingsFrame section="navigation">
-      <section className="ly-pn st-pn">
+      <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Navigation</span>
           {dirty || saving || error ? (
@@ -92,7 +92,7 @@ export default function NavigationSettingsPage() {
           )}
         </h5>
         <div>
-          <div className="st-lab" style={{ marginBottom: 8 }}>
+          <div className="set-lab" style={{ marginBottom: 8 }}>
             Areas · drag to reorder
           </div>
           {draft.areas.map((row, index) => {
@@ -100,7 +100,7 @@ export default function NavigationSettingsPage() {
             return (
               <div
                 key={row.area}
-                className={`st-area${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}`}
+                className={`set-area${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}`}
                 style={{ "--c": area.color } as CSSProperties}
                 draggable
                 onDragStart={() => setDragged(index)}
@@ -140,7 +140,7 @@ export default function NavigationSettingsPage() {
           })}
         </div>
         <div>
-          <div className="st-lab" style={{ margin: "6px 0 8px" }}>
+          <div className="set-lab" style={{ margin: "6px 0 8px" }}>
             Header widgets
           </div>
           <div className="k-chips" role="group" aria-label="Header widgets">

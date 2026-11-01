@@ -75,7 +75,8 @@ Full runbook: [DEPLOY.md](DEPLOY.md).
 4. **DNS:** Cloudflare A record at the VPS (proxied). Caddy provisions TLS.
 5. **Backups:** `scripts/backup.sh` writes `backups/` (newest 14 kept). Every deploy runs it first; add
    a nightly cron and an offsite copy.
-6. **Real email:** set `SMTP_*` in `.env` (else emails are logged).
+6. **Real email:** set `SMTP_*` and `MAIL_FROM` in `.env` (else emails are logged). Settings →
+   Newsletter previews every email and sends a test to the `MAIL_FROM` address.
 7. **Observability (optional):** the backend always exposes `/metrics`
    (Prometheus format) and can export traces over OTLP/gRPC. Neither is
    scraped or collected unless you also run the opt-in stack:

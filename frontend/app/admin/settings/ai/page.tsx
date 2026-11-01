@@ -160,7 +160,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
   );
 
   return (
-    <section className="ly-pn st-pn">
+    <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Model</span>
         {dirty || saving || error ? (
@@ -279,7 +279,7 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
       : `Reindexed · ${run?.total ?? 0} pages${run?.failed ? `, ${run.failed} failed` : ""}`;
 
   return (
-    <section className="ly-pn st-pn">
+    <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Embeddings</span>
         {dirty || saving || error ? (
@@ -368,7 +368,7 @@ function FeaturesPanel({ features, onChange }: { features: AiFeaturesView; onCha
   const anyOn = features.features.some((f) => f.on);
 
   return (
-    <section className="ly-pn st-pn">
+    <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Where AI shows up</span>
         {error ? (
@@ -386,7 +386,7 @@ function FeaturesPanel({ features, onChange }: { features: AiFeaturesView; onCha
         {features.features.map(({ feature, on }) => {
           const copy = FEATURE_COPY[feature];
           return (
-            <div key={feature} className="st-row">
+            <div key={feature} className="set-row">
               <div>
                 <b>{copy.title}</b>
                 <small>{copy.detail}</small>
@@ -419,7 +419,7 @@ function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChang
   }
 
   return (
-    <section className="ly-pn st-pn">
+    <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Budget and privacy</span>
         {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
@@ -494,7 +494,7 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
         <h5 className="ly-pnh">
           <span>Recent calls</span>
         </h5>
-        <div className="st-log">
+        <div className="set-log">
           {(usage?.recent ?? []).map((call) => (
             <div key={`${call.at}-${call.label}`}>
               <span>{new Date(call.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}</span>

@@ -97,9 +97,9 @@ wrong; fix it).
 | `Calendar` | `/admin/calendar` | `scheduleDateTime.ts`, `PublishModal.tsx` | Month grid (anneal's calendar), drag to reschedule. |
 | `Editor`, `EditorParts` | `/admin/edit/[slug]`, `/admin/new` | `EditorForm.tsx`, `components/editor/*` (TipTap) | One WYSIWYG canvas instead of the split view (below); activity bar, collapsible panels, block NodeViews per `DOCUMENT-GRAMMAR.md`, AI surfaces. Keep TipTap. |
 | `Analytics` | `/admin/settings/analytics` → `/admin/analytics` | `/admin/analytics*` APIs | Readers + Server (anneal's widgets); replace the `AnalyticsDashboard.tsx` grid per the widget layout rule below. |
-| `Settings`, `SettingsMore` | `/admin/settings/*` | existing settings pages | Restyle into one rail page; AI feature switches + budget. |
+| `Settings`, `SettingsMore` | `/admin/settings/*` | existing settings pages | ✅ Built: one rail page (Site, Appearance, Navigation, Topics, AI, Newsletter, Analytics and comments); AI feature switches, budget and usage log. |
 | `Notifications` | panel from the header | `notifications` table, `/admin/notifications/ws` | Restyle; more kinds (§5.8). |
-| `Email` | (templates) | `lettre` mailer | New HTML templates (§5.9). |
+| `Email` | `/admin/settings/newsletter` | `lettre` mailer | ✅ Built: HTML + text emails, light/dark, one-click unsubscribe, per-topic subscriptions, preview and test send. |
 | `ReaderPlus`, `AuthorTools`, `Extras` | various | | New features; build after the core (§7, phase 5). |
 
 ---
@@ -332,6 +332,30 @@ Decisions:
   passage" is a URL text fragment, so it lands on the passage where the browser supports it.
 - **Discover, phones:** the rail, tiles and right panel are hidden; Surprise me is left off, as on the
   phone board.
+- **Settings, AI features:** four switches, one per AI feature that exists (rewrite and friends,
+  continue writing, Ask, matches by meaning). The board's other seven (summaries, alt text, links, weekly
+  brief, ask your analytics, translate, chat on every post) have no implementation, and a switch for
+  nothing would be a stub. They join the list when built. "Allow on scheduled posts" is dropped for the
+  same reason: nothing calls AI while publishing.
+- **Settings, AI:** the model is a text field (the board draws a dropdown): providers add models faster
+  than a fixed list would track. The embeddings panel gains its own key field, since Voyage and OpenAI
+  embeddings need one. The stored-key note says "Stored on the server", not "encrypted": keys are not
+  encrypted at rest. Ask is signed-in only today, so its tag says so instead of "public".
+- **Settings, Topic colours:** moved from the AI section (where the board draws it) to Topics. The check
+  is WCAG 3:1 (large text and UI) against every theme readers can pick, dark and light, because one fixed
+  colour cannot reach 4.5:1 on both. A failing colour offers the nearest passing shade of the same hue.
+  Description, cover and start-here posts arrive with the topic record (another thread's migration).
+- **Settings, Profile and SEO:** the canonical domain is read-only, because it is set at deploy time
+  (`NEXT_PUBLIC_SITE_URL`); the logo, favicon, social links and passphrase panels stay, since the boards
+  have nowhere else for them.
+- **Settings, Layout:** the board's "Layout · page widths" panel is part of Appearance; it replaces the
+  old per-browser width settings for every reader.
+- **Settings, Analytics and comments:** the boards draw it only as a rail row. Its panel holds the comments
+  switch and how analytics are kept (first party, masked addresses, 90 days); there is no GitHub
+  Discussions integration to configure.
+- **Email:** the light client's button text is white, not near-black (the board's pair is under 4:1).
+  The Digest tab is not built: there is no digest send. Each email is shown in a light and a dark client;
+  "Send test to me" goes to the `MAIL_FROM` address.
 
 ## 5. Backend work
 

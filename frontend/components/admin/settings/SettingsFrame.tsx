@@ -98,7 +98,7 @@ export default function SettingsFrame({
     .filter((g) => g.rows.length > 0);
 
   return (
-    <div className="ly-page st-page">
+    <div className="ly-page set-page">
       <div className="ly-head">
         <div className="ly-ttl">
           <div className="ly-crumb" style={{ "--c": current.color } as CSSProperties}>

@@ -6,6 +6,31 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Settings and the newsletter emails
+
+- **Settings is one page with a rail** (`components/admin/settings/*`, `styles/_settings.scss`), 1:1 with
+  the Settings and SettingsMore boards: Profile and SEO, Appearance, Navigation, Topics, AI, Newsletter,
+  Analytics and comments. The old settings index, Theme and Layout pages, `FontSettingsPanel`,
+  `UiPillToggle` and their styles are deleted; `/admin/settings/theme` and `/layout` redirect.
+- **Theme model simplified (owner's call):** per-page overrides, custom themes, theme import/export and
+  the site accent picker are gone, front and back. The site keeps a default family, the families readers
+  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-049.
+- **Page widths are site settings** (`site_layout`, `GET /api/layout`, `PUT /api/admin/layout`): reading
+  column, index pages, both rails and which rails a post shows, set before first paint for every reader
+  instead of in the owner's own browser.
+- **AI controls:** each feature can be switched off; spend has a monthly cap; every call is logged with
+  tokens and cost (migration 0024 `ai_calls`); a connection test; reindex runs in the background with
+  progress, pause and "changed only". Over the cap or switched off, AI answers 403 and search drops its
+  meaning tier.
+- **Topic colours** are checked against every theme readers can pick (WCAG 3:1, `lib/contrast.ts`), with
+  a passing shade suggested.
+- **The navbar clock** shows the visitor's own time zone; the owner-only time-zone setting is removed.
+- **Newsletter emails** follow the Email board: designed HTML with a plain-text part, light with a dark
+  override, the post's topic, reading time, series part and other recent posts, captured at publish.
+  `List-Unsubscribe` + one-click POST (RFC 8058). "<Topic> posts only" narrows a subscription (migration
+  0026 `subscribers.topics`, `/newsletter/topics/[token]/[topic]`). Settings → Newsletter previews each
+  email in a light and a dark client and sends a test. ADR-050.
+
 ## 2026-11-01 — Redesign: the Post page
 
 - **`/writing/[slug]` is the Post board, 1:1** (`components/post/*`, `styles/_post.scss`): three columns that
