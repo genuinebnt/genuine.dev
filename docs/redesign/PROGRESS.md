@@ -38,10 +38,10 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
   background and readers see old output until it finishes.
 
 **Pending, in order** (the owner's rule: *easier, larger pages whose data already exists first*):
-1. **Errors / States / Empty** (boards `Errors`, `States`, `Empty`). Includes "did you mean" on 404, which
+1. ✅ **Errors / States / Empty** (built; see CHANGELOG 2026-11-01 and ADR-046). Was: includes "did you mean" on 404, which
    can use `pg_trgm` (already enabled). Gives the shared empty/skeleton/error components.
 2. ✅ **Library** (`/admin`) and **Calendar** (`/admin/calendar`), with the lifecycle state machine
-   (migration 0019, ADR-046), per-document views and best publishing slots. Still to fold in when their
+   (migration 0019, ADR-048), per-document views and best publishing slots. Still to fold in when their
    data lands: the **Series** collection (on the 0018 series record, replacing `/admin/series`, with
    editing for `series.outcomes` from 0023), the **Read to end** column (read depth, 0021) and the
    **Newsletter** aside panel (`GET /api/admin/analytics/readers`).
@@ -65,6 +65,8 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 **Known gaps.** Project nodes in the Graph link to `/projects/<slug>`, which 404s until the Projects page
 restores the route. Typed text in the old `WritingIndex` filter and the new palette are separate code paths
 until the Writing page is rebuilt.
+
+**Graph:** done, checked against the real backend. Interaction is a reducer (`lib/graphInteraction.ts`), layout is `lib/graphLayout.ts` with a perf budget, and the empty cell is built. Not ported: anneal's PNG export (no control on the board). `/graph?node=<slug>` works but nothing links to it yet.
 
 ## Standing rules from the owner
 
@@ -146,7 +148,7 @@ Still to do, in order:
   first; the deep data changes wait until a page needs them.**
   - Done: **Graph** ✅, **Login** ✅ (passphrase-only sign-in, server-side lock policy, `/api/status`;
     ADR-044), **Search (⌘K)** ✅ (four tiers fused; ADR-045).
-  - Done: **Library** ✅ and **Calendar** ✅ (lifecycle state machine, ADR-046).
+  - Done: **Library** ✅ and **Calendar** ✅ (lifecycle state machine, ADR-048).
   - Next: **Errors / States / Empty**, **Analytics** (only the latency widget
     needs §5.5), then **Discover**.
   - Parked: the series record (step 2 below). A working draft of its migration and domain type is in

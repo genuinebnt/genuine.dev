@@ -32,6 +32,67 @@ code changes both go here so the history is complete.
   document goes live (`SavedDocument::went_live`).
 - **Removed:** `lib/adminDocs.ts`, `AdminGridCard.tsx`, `AdminFilterPanel.tsx`, `WikiTreeEditor.tsx`, the
   old admin grid/filter styles and the unused `admin` view-mode preference.
+## 2026-11-01 — Graph: empty state, layout module and perf budget
+
+- **Empty cell** (`GraphEmpty`): fewer than three pages shows the board's two-dot preview and the shared `.k-empty` card, with live page/link counts. Replaces the one-line "Nothing published yet."
+- **Failed route trace** says so ("Couldn't trace a route. Try again.") instead of showing nothing.
+- **`lib/graphLayout.ts`**: seeding and the simulation step moved out of the canvas into pure, tested functions. Behaviour unchanged (checked on the real backend).
+- **Perf budget** (`graphLayout.perf.test.ts`): measured 0.016 ms/step at 50 pages, 0.17 ms at 200, 3.5 ms at 1000 (a frame is 16 ms). Plain JS is well inside it, so no WASM path: crossing the boundary every frame would cost more than it saves at these sizes.
+- **A failed `/api/graph` is an error, not an empty graph.** `getGraph()` returns null on failure; the Graph page shows "The graph didn't load" with Try again (`GraphUnavailable`). Discover reads `graph?.nodes ?? []`; the post sidebar card stays empty.
+- Verified against the real backend (rustc updated to 1.99.1), including a traced route and the `?from=&to=` link.
+
+## 2026-11-01 — Redesign: 403, 410 and 429
+
+- **403 Forbidden** (Errors board): a draft's address now answers 403 instead of 404, and `getDoc` renders
+  `app/forbidden.tsx` through Next's `forbidden()` (`experimental.authInterrupts`).
+- **410 Gone**: `metadata.retired = { on, note?, see? }` retires a page. The API answers 410, and `proxy.ts`
+  serves `/gone` with that status, because a page component can't set one. `GET /api/retired` lists them.
+  `domain::Retirement` is tested (valid date, bad date ignored, off-site pointer dropped).
+- **429 Slow down**: `RateLimiter::check` replaces `allow` and returns the wait; every rate-limited endpoint
+  answers 429 with `Retry-After`. Subscribing while limited lands on `/slow-down?retry=N`, a live countdown.
+- `ApiError::into_response` is a single match (it had an early-return block plus a second match with
+  unreachable arms).
+- Fixed: the root `loading.tsx` from the previous entry made missing pages answer 200; removed.
+
+## 2026-11-01 — Redesign: Errors, States and Empty
+
+- **Error pages are the Errors board, 1:1.** One frame (`components/status/StatusFrame`, `_status.scss`):
+  eyebrow, headline, buttons and the big code on the right. Built: **404** with "did you mean", **500**
+  (with the failing request when the error carries one, and a `ref`), **503** (shown when the API is
+  unreachable), **401** (replaces the silent redirect when `/admin` is opened signed out) and **offline**.
+  The old `e404-*` styles and markup are deleted.
+- **"Did you mean" on 404.** `GET /api/suggest?path=` ranks published documents by `pg_trgm` similarity of
+  the mistyped address's last segment to their titles and slugs (`domain::search::guess_from_path` is the
+  tested parsing). Replaces the hard-coded suggestion list the old 404 showed.
+- **Offline lists what is on the device.** It reads the service worker's page cache and names each post by
+  its cached `<title>`, instead of two fixed links.
+- **Newsletter screens** (States board): "Check your inbox" after subscribing (`/newsletter/check`),
+  "You're subscribed" with the latest post, "You're off the list", and "That link has expired" with a form
+  to send a fresh one. See ADR-046: the pages are Next routes, the backend's HTML `message_page` is gone,
+  confirm and unsubscribe are JSON `POST`s, links last 24 hours (migration 0020), and unsubscribing deletes the
+  address. The footer form now goes to the check-your-inbox page instead of printing a line under itself.
+- **Search, nothing found** uses the Empty board's copy ("Nothing on that yet", "✦ Ask instead").
+- `loadFooterSummary` moved from the footer into `lib/footer.ts`, since the confirm page needs the latest post too.
+
+## 2026-11-01 — Redesign: the reading pages' shared kit
+
+- **`styles/_reading-kit.scss`, ported 1:1 from `folio.css`:** the page frame (`ly-*`: head, tiles, rings,
+  three-column layout, panels, list cards, stepped path), the left rail (`rail-*`, moved here from
+  `_footer.scss`, plus the book card's chapter list), heroes (`hero-pn`, `h-hero`, `k-lede`), section
+  headings, grids, chips, status pills, the filter bar, pagination, filter rows, tables (`k-tbl`/`k-tr`),
+  post cards (`k-pc`) with the five animated topic covers (`cov-*`), and post prev/next (`k-pnav`).
+  Writing, Home, Post, Topic, Series, Wiki and Projects are built on it in parallel, so it lands first.
+  Naming rule (in the file's header): board prefixes that can't collide keep the board name; the boards'
+  short generic names take `k-`.
+
+## 2026-11-01 — Graph: behaviour brought up to anneal's graph
+
+- **Interaction state machine** (`lib/graphInteraction.ts`, tested): mode, selection and route picking are one reducer instead of five `useState`s. The traced route is derived from its two ends, and a newer pick supersedes a slower answer.
+- **Pick a route on the canvas** (anneal's Path mode): "Pick on the graph" and "Path from here" wait for clicks; a click on empty canvas or Esc abandons the pick.
+- **Esc** clears the selection and any pick; `/graph?node=<slug>` opens on that page (a shareable link, like `?from=&to=`).
+- **Zoom-aware labels:** pages with fewer than two links get a label once zoomed in, as in anneal.
+- **Layout loop:** the slug→body map is built once per layout, not every frame.
+- Checked in dark, light and 390 px against the board. Not exported: anneal's PNG export has no control on the board.
 
 ## 2026-11-01 — Redesign: Search (⌘K)
 

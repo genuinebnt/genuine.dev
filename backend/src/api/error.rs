@@ -14,7 +14,14 @@ pub enum ApiError {
     NotFound,
     Unauthorized,
     BadRequest(String),
-    TooManyRequests,
+    /// The client hit a limit; `retry_after` is when it can try again.
+    TooManyRequests {
+        retry_after: std::time::Duration,
+    },
+    /// The page exists but isn't public: a draft or an unreleased post.
+    Forbidden,
+    /// The page was retired on purpose; says when, and where to go instead.
+    Gone(GoneNotice),
     /// A wrong passphrase; the form shows how many tries remain.
     LoginRefused {
         attempts_left: u32,
@@ -35,47 +42,52 @@ pub enum ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
-        // The sign-in refusals carry what the form needs to show, not just a message.
+        // Refusals the client acts on carry more than a message: what the form shows,
+        // or when to come back.
         match self {
-            ApiError::LoginRefused { attempts_left } => {
-                return (
-                    StatusCode::UNAUTHORIZED,
-                    Json(json!({ "error": "wrong passphrase", "attempts_left": attempts_left })),
-                )
-                    .into_response();
+            ApiError::LoginRefused { attempts_left } => (
+                StatusCode::UNAUTHORIZED,
+                Json(json!({ "error": "wrong passphrase", "attempts_left": attempts_left })),
+            )
+                .into_response(),
+            ApiError::LoginLocked { retry_after } => too_many_requests("locked", retry_after),
+            ApiError::TooManyRequests { retry_after } => {
+                too_many_requests("too many requests — slow down", retry_after)
             }
-            ApiError::LoginLocked { retry_after } => {
-                let seconds = retry_after.as_secs().max(1);
-                return (
-                    StatusCode::TOO_MANY_REQUESTS,
-                    [(axum::http::header::RETRY_AFTER, seconds.to_string())],
-                    Json(json!({ "error": "locked", "retry_after_secs": seconds })),
-                )
-                    .into_response();
-            }
-            _ => {}
+            ApiError::Gone(notice) => (StatusCode::GONE, Json(notice)).into_response(),
+            ApiError::NotFound => message(StatusCode::NOT_FOUND, "not found"),
+            ApiError::Unauthorized => message(StatusCode::UNAUTHORIZED, "unauthorized"),
+            ApiError::Forbidden => message(StatusCode::FORBIDDEN, "forbidden"),
+            ApiError::BadRequest(m) => message(StatusCode::BAD_REQUEST, &m),
+            ApiError::AiProvider(m) => message(StatusCode::BAD_GATEWAY, &m),
+            ApiError::AiRateLimited(m) => message(StatusCode::TOO_MANY_REQUESTS, &m),
+            ApiError::Internal => message(StatusCode::INTERNAL_SERVER_ERROR, "internal error"),
         }
-        let (status, message) = match self {
-            ApiError::NotFound => (StatusCode::NOT_FOUND, "not found".to_owned()),
-            ApiError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_owned()),
-            ApiError::BadRequest(m) => (StatusCode::BAD_REQUEST, m),
-            ApiError::TooManyRequests => (
-                StatusCode::TOO_MANY_REQUESTS,
-                "too many requests — slow down".to_owned(),
-            ),
-            ApiError::AiProvider(m) => (StatusCode::BAD_GATEWAY, m),
-            ApiError::AiRateLimited(m) => (StatusCode::TOO_MANY_REQUESTS, m),
-            ApiError::LoginRefused { .. } => {
-                (StatusCode::UNAUTHORIZED, "wrong passphrase".to_owned())
-            }
-            ApiError::LoginLocked { .. } => (StatusCode::TOO_MANY_REQUESTS, "locked".to_owned()),
-            ApiError::Internal => (
-                StatusCode::INTERNAL_SERVER_ERROR,
-                "internal error".to_owned(),
-            ),
-        };
-        (status, Json(json!({ "error": message }))).into_response()
     }
+}
+
+fn message(status: StatusCode, text: &str) -> Response {
+    (status, Json(json!({ "error": text }))).into_response()
+}
+
+/// A 429 that says when to come back, in the header and in the body.
+fn too_many_requests(message: &str, retry_after: std::time::Duration) -> Response {
+    let seconds = retry_after.as_secs().max(1);
+    (
+        StatusCode::TOO_MANY_REQUESTS,
+        [(axum::http::header::RETRY_AFTER, seconds.to_string())],
+        Json(json!({ "error": message, "retry_after_secs": seconds })),
+    )
+        .into_response()
+}
+
+/// What a retired page's 410 tells the reader.
+#[derive(Debug, serde::Serialize)]
+pub struct GoneNotice {
+    pub title: String,
+    pub retired_on: String,
+    pub note: Option<String>,
+    pub see: Option<crate::domain::RetirementLink>,
 }
 
 /// A domain validation failure reaching the web edge directly (not wrapped in
