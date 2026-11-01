@@ -358,8 +358,29 @@ Decisions:
 - **Post, standfirst:** the board's lede paragraph is the post's summary.
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
   Contents button then opens the outline as a sheet.
-- **Discover, "Others asked":** not shown. It needs the questions people ask to be stored, which is a new
-  table; it waits for the owner's go-ahead on that migration.
+- **Themes, Appearance popover:** the board's nine-card grid shows the families the owner lets readers pick
+  (Settings → Appearance), so Default and Ayu appear beside the board's seven and any the owner turned off
+  don't. The board's "Paper" is the `marginal` family. Mode is System, Dark or Light: System follows the OS
+  live, and picking a family keeps the mode. The board has no time-of-day mode, so that code is gone.
+- **Themes, Motion:** both switches are the reader's own and are kept in this browser. "Animated accent
+  words" starts at the owner's setting. "Reduce motion" does what the OS setting does, for readers whose OS
+  isn't set.
+- **Zen, page colour:** Night and Day are the reader's own theme family in that mode, not the board's fixed
+  dark and light; Paper is the board's paper palette laid over the light variant. The override lives only
+  while a reading page is open in zen, so it never follows the reader to another page. Until the reader
+  picks one, the Page control shows the mode they are already in.
+- **Zen, state:** zen stays the stored reading preference it already was (`focusMode`), so `Z`, the pill
+  and the editor share it. Its effects are keyed on the zen bar (`:has(.zen-bar)`), so the stored switch
+  changes nothing on pages without a reader. Esc closes an open panel first, then leaves zen.
+- **Zen, panel:** the board's zen panel drops Font and Lines and adds Page, Focus paragraph and Hide
+  images, so the panel swaps those rows while zen is on. Focus paragraph is on by default; the focused
+  paragraph is the one crossing a line 42% down the viewport.
+- **Zen, column:** centred with room for side notes beside it, as on the board. Outside zen the column
+  keeps the Post board's place.
+- **Discover, "Others asked":** built (migration 0033, ADR-061). It lists questions whose nearest page is
+  this search's, so a page shows what was asked about it. A question appears once it was asked on two
+  visitor-days, so one reader's one-off question is never published. The dot is accent for a question
+  asked this week and dim for older ones; the board doesn't say what its two colours mean.
 - **Discover, map:** blobs are the topics' patches (centre and spread of each topic's pages). The board's
   Topics / Clusters toggle is left out: the topics are the only grouping the data has, and a clustering
   layer would name groups nobody wrote. The control bar keeps "Hide read" and shows the page count and model.
@@ -417,8 +438,19 @@ Decisions:
 
 - **Author tools, where it lives:** `/admin/tools`, a Library header tab ("Author tools") drawn on the
   Calendar's frame (crumb, title, Library link). The board is the cards alone.
-- **Author tools, built in stages:** review links and writing goals first; content health, the social card
-  and import follow in their own changes.
+- **Author tools, built in stages:** review links and writing goals first, then content health, then the
+  social card; import follows in its own change.
+- **Author tools, document picker:** one "Working on" picker above the cards serves review links and the
+  social card (the board shows each card already on a draft).
+- **Author tools, social card:** a Quote field appears for the Quote layout (offered from the post's first
+  blockquote), Diagram uses the post's cover and is disabled without one, and a Save button stores the card.
+  "fits X / fits LinkedIn" check the shared title's length against where each cuts it (about 70 and 119
+  characters); the image itself is always 1200×630, which both accept. The card is always drawn dark.
+  Pages and wiki pages get no card.
+- **Author tools, content health:** rows appear only for problems found (with a line saying so when there
+  are none) and each opens its list. Several orphans share one row ("N posts have no links in"); one orphan
+  is named as on the board. "✦ suggest" lists posts that share a tag with the orphan rather than asking
+  the AI. Under the rows, when links were last checked.
 - **Author tools, review links:** a Draft picker above the link (the board shows one draft's link with no
   way to choose). Copy sits beside Revoke, and "Make link" replaces both when no link is open. The Expires
   and Readers-can choices make the next link; an open link keeps its own, and "new link with the settings
@@ -432,7 +464,7 @@ Decisions:
   goal. Drafted weeks are weeks a post was saved while still a draft; "next slot" is the Calendar's top
   best slot moved to its next date, and is hidden until there are enough reads to suggest one.
 
-- **Editor, built differently (ADR-060).** ⌘B toggles the left panel as the board draws it, not bold
+- **Editor, built differently (ADR-064).** ⌘B toggles the left panel as the board draws it, not bold
   (bold stays on the format strip and ⌘B inside text marks). Preview (⌘P) is the in-editor WASM render,
   not the public route. The Document tab also carries tags, cover, glyph, wiki book and parent, CTF and
   SEO fields, which the board leaves out but documents need. The Markdown view edits the body only; the
@@ -533,4 +565,4 @@ Removed outright, not migrated:
 ## 9. Open decisions
 
 Listed in [`README.md`](README.md#open-questions-before-building): `/writing` rename, which new features ship,
-read-depth beacon, public AI features, and whether "Others asked" is public.
+read-depth beacon and public AI features. "Others asked" is public (decided 2026-11-01).

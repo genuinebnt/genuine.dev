@@ -13,9 +13,9 @@ use time::{Duration, OffsetDateTime};
 use crate::api::admin::spawn_publish_notification;
 use crate::api::auth::AuthUser;
 use crate::api::{ApiError, parse_slug_or_404};
-use crate::app::document_use_cases::ChangeLifecycle;
+use crate::app::document_use_cases::{ChangeLifecycle, SetSocialCard};
 use crate::app::ports::{AnalyticsRepository, ContentRepository, ViewFilter};
-use crate::domain::{Status, best_slots, public_path};
+use crate::domain::{SocialCard, Status, best_slots, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
 
@@ -138,4 +138,19 @@ pub async fn best_publishing_slots(
             })
             .collect(),
     ))
+}
+
+/// The Author tools Social card: sets a post's share-image layout and wording.
+pub async fn set_social_card(
+    _user: AuthUser,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+    Json(card): Json<SocialCard>,
+) -> Result<Json<SocialCard>, ApiError> {
+    let slug = parse_slug_or_404(&slug)?;
+    SetSocialCard::new(content_repo.as_ref())
+        .execute(&slug, card, OffsetDateTime::now_utc())
+        .await?
+        .map(Json)
+        .ok_or(ApiError::NotFound)
 }

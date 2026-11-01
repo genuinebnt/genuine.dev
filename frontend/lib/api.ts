@@ -380,6 +380,16 @@ export type Discovery = {
   question: string | null;
   results: DiscoverResult[];
   internals: DiscoverInternals;
+  /** Questions readers asked near this search, most asked first; only ones asked more than once. */
+  others_asked: AskedQuestion[];
+};
+
+export type AskedQuestion = {
+  question: string;
+  /** Distinct visitor-days that asked it. */
+  askers: number;
+  /** Asked in the last week. */
+  recent: boolean;
 };
 
 export type DiscoverQuery = {
@@ -462,3 +472,17 @@ export type SiteStatus = {
 
 export const getSiteStatus = () => get<SiteStatus>("/api/status");
 
+
+/**
+ * Counts a question toward Discover's "Others asked". Sent from the browser so
+ * the server can tell readers apart, and best-effort: a failure never reaches
+ * the reader.
+ */
+export function recordAskedQuestion(question: string, nearest: string) {
+  fetch(`${API}/api/discover/questions`, {
+    method: "POST",
+    body: JSON.stringify({ question, nearest }),
+    headers: { "Content-Type": "application/json" },
+    cache: "no-store",
+  }).catch(() => {});
+}

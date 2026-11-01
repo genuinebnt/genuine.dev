@@ -55,11 +55,6 @@ html[data-font-family="serif"] {
 }
 html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
 
-html.focus-mode .hdr,
-html.focus-mode .ft2,
-html.focus-mode .hdr:hover,
-html.focus-mode .ft2:hover { opacity: 1; pointer-events: auto; }
-
 .prose h2.has-anchor, .prose h3.has-anchor, .prose h4.has-anchor {
   position: relative;
   display: block;

@@ -11,6 +11,7 @@ mod error;
 mod fonts;
 mod goals;
 mod graph;
+mod health;
 mod history;
 mod login_policy;
 mod navigation;
@@ -24,6 +25,7 @@ pub mod search;
 mod series;
 pub mod site_layout;
 mod slug;
+mod social;
 mod theme;
 mod topic;
 mod wiki;
@@ -51,6 +53,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
+pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use login_policy::{LOCK_DURATION, LoginAttempts, LoginGate, MAX_FAILURES};
 pub use navigation::{
@@ -68,6 +71,7 @@ pub use series::{
 };
 pub use site_layout::{PostRails, SiteLayout};
 pub use slug::Slug;
+pub use social::{SocialCard, SocialLayout};
 pub use theme::{FAMILY_KEYS, SiteTheme};
 pub use topic::{Topic, TopicCover, validate_topics};
 pub use wiki::{Book, shelve};

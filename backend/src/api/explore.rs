@@ -6,16 +6,22 @@
 //! paths in `domain::reading`, and discover's search and its own honesty checks
 //! in `infra::discover`.
 
+use std::sync::Arc;
+use std::time::Duration;
+
 use axum::Json;
 use axum::extract::{Path, Query, State};
+use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::domain::{self, CorpusGraph};
+use crate::infra::analytics::visitor_hash;
 use crate::infra::connect;
 use crate::infra::discover::{self, Discovery};
 use crate::infra::graph;
+use crate::infra::ratelimit::{RateLimiter, client_ip};
 
 #[derive(Serialize)]
 pub struct GraphNodeOut {
@@ -311,6 +317,48 @@ pub async fn get_discover(
         .await?
         .ok_or(ApiError::NotFound)?;
     Ok(Json(discovery))
+}
+
+#[derive(Deserialize)]
+pub struct AskedBody {
+    question: String,
+    /// The top result the reader was shown.
+    nearest: String,
+}
+
+/// Counts a question toward "Others asked". The browser sends it once a
+/// question's results are on screen, rather than the search recording it,
+/// because the search is a GET that the frontend server makes (it sees no
+/// visitor) and that a reload repeats.
+pub async fn post_discover_question(
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Json(body): Json<AskedBody>,
+) -> Result<StatusCode, ApiError> {
+    let ip = client_ip(&headers);
+    limiter
+        .check(&format!("asked:{ip}"), 20, Duration::from_secs(60))
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
+    let question: String = body
+        .question
+        .trim()
+        .chars()
+        .take(MAX_QUESTION_CHARS)
+        .collect();
+    let nearest = crate::api::parse_slug_or_404(&body.nearest)?;
+    let user_agent = headers
+        .get("user-agent")
+        .and_then(|value| value.to_str().ok())
+        .unwrap_or_default();
+    discover::record_question(
+        &pool,
+        &question,
+        nearest.as_str(),
+        &visitor_hash(&ip, user_agent),
+    )
+    .await?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 /// `GET /api/discover/map` — every embedded page placed by meaning; 404 when

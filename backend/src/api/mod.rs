@@ -9,6 +9,7 @@ mod error;
 mod explore;
 mod feeds;
 mod grammar;
+mod health;
 mod library;
 mod navigation;
 mod newsletter;
@@ -79,6 +80,7 @@ fn api_routes() -> Router<AppState> {
         .route("/connect", get(explore::get_connection))
         .route("/discover", get(explore::get_discover))
         .route("/discover/map", get(explore::get_discover_map))
+        .route("/discover/questions", post(explore::post_discover_question))
         .route("/discover/surprise", get(explore::get_discover_surprise))
         .route("/analytics/collect", post(analytics::collect))
         .route("/csp-report", post(feeds::csp_report))
@@ -183,6 +185,8 @@ fn api_routes() -> Router<AppState> {
             get(writing::get_goal).put(writing::put_goal),
         )
         .route("/admin/writing/stats", get(writing::stats))
+        .route("/admin/health", get(health::report))
+        .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .route("/review/{token}", get(reviews::open_review))
         .route("/review/{token}/comments", post(reviews::leave_comment))
         .route("/admin/comments", get(admin::list_comments))

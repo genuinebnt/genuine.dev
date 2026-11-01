@@ -23,7 +23,7 @@ use serde::Serialize;
 use serde_json::Value as JsonValue;
 use sqlx::{PgPool, Row};
 
-use crate::domain::search::any_word_tsquery;
+use crate::domain::search::{any_word_tsquery, question_key};
 use crate::domain::{
     EmbeddingSettings, Kind, metadata_tags, metadata_topic, project_to_plane, public_path,
 };
@@ -146,6 +146,98 @@ pub struct Discovery {
     pub question: Option<String>,
     pub results: Vec<DiscoverResult>,
     pub internals: DiscoverInternals,
+    /// Questions readers asked whose nearest page is this search's: the
+    /// source, or a question's top result.
+    pub others_asked: Vec<AskedQuestion>,
+}
+
+/// A question readers typed into Discover, for "Others asked".
+#[derive(Serialize)]
+pub struct AskedQuestion {
+    /// The latest wording of it.
+    pub question: String,
+    /// Distinct visitor-days that asked it.
+    pub askers: i64,
+    /// Asked within the last [`RECENT_DAYS`].
+    pub recent: bool,
+}
+
+/// A question one visitor typed once is theirs, not the site's, so it isn't
+/// listed until a second visitor (or the same one on another day) asks it.
+const MIN_ASKERS: i64 = 2;
+const OTHERS_ASKED_SHOWN: i64 = 3;
+const RECENT_DAYS: i32 = 7;
+
+/// Records that a visitor asked `question` and `nearest_slug` came out on top.
+/// Counted once per visitor per day; a slug that isn't a published page is
+/// ignored, so the list can't be pointed at pages that don't exist.
+pub async fn record_question(
+    pool: &PgPool,
+    question: &str,
+    nearest_slug: &str,
+    visitor_hash: &str,
+) -> Result<(), AppError> {
+    let Some(key) = question_key(question) else {
+        return Ok(());
+    };
+    sqlx::query(
+        "insert into discover_question_asks (question_key, question, nearest_slug, visitor_hash) \
+         select $1, $2, $3, $4 \
+         where exists (select 1 from documents where slug = $3 and status = 'published') \
+         on conflict do nothing",
+    )
+    .bind(&key)
+    .bind(question)
+    .bind(nearest_slug)
+    .bind(visitor_hash)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// The most-asked questions whose nearest page is `slug`, leaving out the one
+/// being asked now. A side panel, so a failure is logged and shows nothing
+/// rather than failing the search.
+async fn others_asked_near(
+    pool: &PgPool,
+    slug: &str,
+    excluding_key: Option<&str>,
+) -> Vec<AskedQuestion> {
+    let rows = sqlx::query(
+        "select question, askers, recent from ( \
+             select question_key, \
+                    (array_agg(question order by asked_at desc))[1] as question, \
+                    count(*) as askers, \
+                    max(asked_at) > now() - make_interval(days => $3) as recent \
+             from discover_question_asks \
+             where nearest_slug = $1 and question_key is distinct from $2 \
+             group by question_key \
+         ) asked \
+         where askers >= $4 \
+         order by askers desc, question \
+         limit $5",
+    )
+    .bind(slug)
+    .bind(excluding_key)
+    .bind(RECENT_DAYS)
+    .bind(MIN_ASKERS)
+    .bind(OTHERS_ASKED_SHOWN)
+    .fetch_all(pool)
+    .await;
+    match rows {
+        Ok(rows) => rows
+            .iter()
+            .map(|row| AskedQuestion {
+                question: row.get("question"),
+                askers: row.get("askers"),
+                recent: row.get("recent"),
+            })
+            .collect(),
+        Err(err) => {
+            tracing::warn!(error = %err, slug, "loading others-asked failed");
+            Vec::new()
+        }
+    }
 }
 
 /// What a search produced, before it's paired with where it started.
@@ -266,6 +358,7 @@ async fn from_page(
         question: None,
         results: outcome.results,
         internals: outcome.internals,
+        others_asked: others_asked_near(pool, &source.slug, None).await,
     }))
 }
 
@@ -304,11 +397,18 @@ async fn from_question(
             .await?
         }
     };
+    let others_asked = match outcome.results.first() {
+        Some(nearest) => {
+            others_asked_near(pool, &nearest.slug, question_key(question).as_deref()).await
+        }
+        None => Vec::new(),
+    };
     Ok(Discovery {
         source: None,
         question: Some(question.to_owned()),
         results: outcome.results,
         internals: outcome.internals,
+        others_asked,
     })
 }
 

@@ -1,3 +1,4 @@
+import { MOTION_PREFS_KEY, applyMotion, readMotionPrefs } from "./motion";
 import { saveSiteTheme } from "./siteTheme";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
 import { DEFAULT_SITE_LAYOUT, layoutProperties, type SiteLayout } from "./siteLayout";
@@ -20,8 +21,8 @@ export function isLightTheme(): boolean {
   return getComputedStyle(document.documentElement).colorScheme === "light";
 }
 
-/** Light/dark selection, independent of which theme family is chosen. */
-export type ThemeMode = "auto" | "dark" | "light";
+/** Light/dark selection, independent of which theme family is chosen. `system` follows the OS. */
+export type ThemeMode = "system" | "dark" | "light";
 
 /**
  * A theme family with a dark and/or light variant (VS Code style: pick the family, a
@@ -31,20 +32,22 @@ export type ThemeMode = "auto" | "dark" | "light";
 export interface ThemeFamily {
   key: string;
   name: string;
+  /** One word for its character, under the name in the picker (Themes board). */
+  mood: string;
   dark?: ThemeKey;
   light?: ThemeKey;
 }
 
 export const THEME_FAMILIES: ThemeFamily[] = [
-  { key: "genuine", name: "genuine.dev", dark: "genuine", light: "genuine-light" },
-  { key: "default", name: "Default", dark: "dark", light: "light" },
-  { key: "nord", name: "Nord", dark: "nord", light: "nord-light" },
-  { key: "gruvbox", name: "Gruvbox", dark: "gruvbox", light: "gruvbox-light" },
-  { key: "rose", name: "Rosé Pine", dark: "rose", light: "rose-light" },
-  { key: "catppuccin", name: "Catppuccin", dark: "catppuccin", light: "catppuccin-light" },
-  { key: "one", name: "One Dark", dark: "one", light: "one-light" },
-  { key: "ayu", name: "Ayu", dark: "ayu", light: "ayu-light" },
-  { key: "marginal", name: "Paper", dark: "marginal", light: "marginal-light" },
+  { key: "genuine", name: "genuine.dev", mood: "default", dark: "genuine", light: "genuine-light" },
+  { key: "default", name: "Default", mood: "plain", dark: "dark", light: "light" },
+  { key: "nord", name: "Nord", mood: "cool", dark: "nord", light: "nord-light" },
+  { key: "gruvbox", name: "Gruvbox", mood: "warm", dark: "gruvbox", light: "gruvbox-light" },
+  { key: "rose", name: "Rosé Pine", mood: "soft", dark: "rose", light: "rose-light" },
+  { key: "catppuccin", name: "Catppuccin", mood: "pastel", dark: "catppuccin", light: "catppuccin-light" },
+  { key: "one", name: "One Dark", mood: "classic", dark: "one", light: "one-light" },
+  { key: "ayu", name: "Ayu", mood: "bright", dark: "ayu", light: "ayu-light" },
+  { key: "marginal", name: "Paper", mood: "print", dark: "marginal", light: "marginal-light" },
 ];
 
 /** The family that owns a variant key, for reverse lookup. */
@@ -85,25 +88,13 @@ export function pickableFamilies(site: SiteTheme = siteTheme()): ThemeFamily[] {
 }
 
 export const STORAGE = {
-  // Per-session visitor override — set by the navbar theme picker
-  // (sessionStorage; survives reloads within the tab, gone on a new session).
-  sessionTheme: "themeSession",
+  // A reader's picks for this tab (sessionStorage: survive reloads, gone with the
+  // session). Family and mode are kept apart so "Nord, following my system" is
+  // expressible: no mode stored means the system decides.
+  sessionFamily: "themeFamilySession",
+  sessionMode: "themeModeSession",
   sessionAccent: "accentSession",
-  // Set when the navbar's appearance toggle is in "follow time of day" mode —
-  // `sessionTheme` alone can't distinguish "the visitor picked dark" from "it's
-  // currently dark because it's night", and the toggle needs to know which one
-  // it's in to keep recomputing (or not) as the clock moves.
-  sessionThemeAuto: "themeAutoSession",
 } as const;
-
-/** Simple day/night split for the navbar's "auto" appearance mode — light during
- *  the hours a screen is usually read in daylight, dark otherwise. Not a sunrise/
- *  sunset calculation (would need geolocation); a fixed local-hour split is the
- *  same trade-off the OS-level "auto" already makes for `prefers-color-scheme`,
- *  just keyed on the clock instead of the system setting. */
-export function resolveTimeOfDay(hour: number = new Date().getHours()): "light" | "dark" {
-  return hour >= 7 && hour < 19 ? "light" : "dark";
-}
 
 /** Resolve `wanted` (light/dark) against the *current* theme family, so a mode
  *  switch preserves the active family (Nord, Gruvbox, ...) instead of reverting
@@ -113,17 +104,6 @@ export function resolveVariantForMode(wanted: "light" | "dark"): ThemeKey {
   const family =
     THEME_FAMILIES.find((f) => f.key === familyOfVariant(currentVariant)) ?? THEME_FAMILIES[0];
   return resolveFamily(family.key, wanted === "light");
-}
-
-/** Turn on "follow time of day" for this session and apply it immediately. */
-export function setSessionThemeAutoByTime() {
-  sessionStorage.setItem(STORAGE.sessionThemeAuto, "1");
-  setSessionTheme(resolveVariantForMode(resolveTimeOfDay()));
-}
-
-export function isSessionThemeAutoByTime(): boolean {
-  if (typeof window === "undefined") return false;
-  return sessionStorage.getItem(STORAGE.sessionThemeAuto) === "1";
 }
 
 /** Site default published by the boot script, so client code reads what SSR rendered. */
@@ -140,33 +120,48 @@ function systemPrefersLight(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(prefers-color-scheme: light)").matches;
 }
 
+function isFamilyKey(value: string | null): value is string {
+  return THEME_FAMILIES.some((f) => f.key === value);
+}
+
 /**
- * The theming precedence, as a pure function so it can be tested in one place: a
- * reader's header pick for this session wins over the owner's default family, which
- * resolves to its light or dark variant by the reader's system. The inline boot script
+ * The theming precedence, as a pure function so it can be tested in one place: the
+ * reader's family for this session, else the owner's default; in the reader's mode
+ * for this session, else their system's. The inline boot script
  * (`__applyRouteTheme`) MUST mirror this, or the theme flashes on hydration.
  */
 export function resolveTheme(input: {
   site: SiteTheme;
-  sessionTheme: string | null;
+  sessionFamily: string | null;
+  sessionMode: string | null;
   sessionAccent: string | null;
   systemPrefersLight: boolean;
 }): { theme: ThemeKey; accent: string | null } {
-  const theme =
-    input.sessionTheme && isThemeKey(input.sessionTheme)
-      ? input.sessionTheme
-      : resolveFamily(input.site.theme, input.systemPrefersLight);
-  return { theme, accent: input.sessionAccent || null };
+  const family = isFamilyKey(input.sessionFamily) ? input.sessionFamily : input.site.theme;
+  const light =
+    input.sessionMode === "light" || input.sessionMode === "dark"
+      ? input.sessionMode === "light"
+      : input.systemPrefersLight;
+  return { theme: resolveFamily(family, light), accent: input.sessionAccent || null };
 }
 
 /** The theme and accent this page renders with right now. */
 export function currentTheme(): { theme: ThemeKey; accent: string | null } {
+  const session = (key: string) => (typeof window !== "undefined" ? sessionStorage.getItem(key) : null);
   return resolveTheme({
     site: siteTheme(),
-    sessionTheme: typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionTheme) : null,
-    sessionAccent: typeof window !== "undefined" ? sessionStorage.getItem(STORAGE.sessionAccent) : null,
+    sessionFamily: session(STORAGE.sessionFamily),
+    sessionMode: session(STORAGE.sessionMode),
+    sessionAccent: session(STORAGE.sessionAccent),
     systemPrefersLight: systemPrefersLight(),
   });
+}
+
+/** The reader's mode for this session; `system` until they pick one. */
+export function sessionMode(): ThemeMode {
+  if (typeof window === "undefined") return "system";
+  const mode = sessionStorage.getItem(STORAGE.sessionMode);
+  return mode === "dark" || mode === "light" ? mode : "system";
 }
 
 declare global {
@@ -235,37 +230,33 @@ export function clearPostTopic() {
 export async function persistSiteTheme(next: SiteTheme): Promise<void> {
   await saveSiteTheme(next);
   window.__siteTheme = next;
-  sessionStorage.removeItem(STORAGE.sessionTheme);
-  sessionStorage.removeItem(STORAGE.sessionAccent);
-  sessionStorage.removeItem(STORAGE.sessionThemeAuto);
-  applyAccentWords(next.accent_words);
+  for (const key of Object.values(STORAGE)) sessionStorage.removeItem(key);
+  applyMotion(readMotionPrefs(), next.accent_words);
   applyTheme();
 }
 
-/** Animated accent words on or off, as the owner set them. */
-export function applyAccentWords(on: boolean) {
-  if (on) delete document.documentElement.dataset.accentWords;
-  else document.documentElement.dataset.accentWords = "off";
+/** Header picker: this reader's family for the session, in whatever mode they're in. */
+export function setSessionFamily(familyKey: string) {
+  sessionStorage.setItem(STORAGE.sessionFamily, familyKey);
+  applyTheme();
 }
 
-/** Header picker: this reader's theme for the session. */
-export function setSessionTheme(theme: string) {
-  sessionStorage.setItem(STORAGE.sessionTheme, theme);
+/** Header picker and `T`: this reader's mode for the session; `system` follows the OS again. */
+export function setSessionMode(mode: ThemeMode) {
+  if (mode === "system") sessionStorage.removeItem(STORAGE.sessionMode);
+  else sessionStorage.setItem(STORAGE.sessionMode, mode);
   applyTheme();
+}
+
+/** The site's accent-words default, for the reader's own Motion switch. */
+export function siteAccentWords(): boolean {
+  return siteTheme().accent_words;
 }
 
 /** Header picker: this reader's accent for the session; empty means the theme's own. */
 export function setSessionAccent(accent: string) {
   if (accent) sessionStorage.setItem(STORAGE.sessionAccent, accent);
   else sessionStorage.removeItem(STORAGE.sessionAccent);
-  applyTheme();
-}
-
-/** Drop the reader's picks and fall back to the owner's default. */
-export function clearSessionTheme() {
-  sessionStorage.removeItem(STORAGE.sessionTheme);
-  sessionStorage.removeItem(STORAGE.sessionAccent);
-  sessionStorage.removeItem(STORAGE.sessionThemeAuto);
   applyTheme();
 }
 
@@ -305,21 +296,25 @@ window.__siteTheme=__site;
 function __setTheme(t){document.documentElement.setAttribute('data-theme',t);}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
 function __applyRouteTheme(){
-  // Mirrors resolveTheme: the reader's session pick, else the owner's family in the
-  // reader's system light or dark. Keep the two in lockstep.
+  // Mirrors resolveTheme: the reader's family else the owner's, in the reader's mode
+  // else their system's. Keep the two in lockstep.
   var d=document.documentElement;
-  var sessionTheme=sessionStorage.getItem('${STORAGE.sessionTheme}');
+  var sessionFamily=sessionStorage.getItem('${STORAGE.sessionFamily}');
+  var sessionMode=sessionStorage.getItem('${STORAGE.sessionMode}');
   var sessionAccent=sessionStorage.getItem('${STORAGE.sessionAccent}');
-  var f=__fam[__site.theme]||__fam.genuine;
-  var light=matchMedia('(prefers-color-scheme: light)').matches;
-  __setTheme(sessionTheme||(light?(f.l||f.d):(f.d||f.l)));
+  var f=__fam[sessionFamily]||__fam[__site.theme]||__fam.genuine;
+  var light=sessionMode==='light'||sessionMode==='dark'?sessionMode==='light':matchMedia('(prefers-color-scheme: light)').matches;
+  __setTheme(light?(f.l||f.d):(f.d||f.l));
   if(sessionAccent&&__presets.indexOf(sessionAccent)>=0)d.setAttribute('data-accent',sessionAccent);else d.removeAttribute('data-accent');
 }
 window.__setTheme=__setTheme;window.__applyRouteTheme=__applyRouteTheme;
 try{__applyRouteTheme();}catch(e){}
-try{if(!__site.accent_words)document.documentElement.dataset.accentWords='off';}catch(e){}
+// A reader following their system sees it change live.
+try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){try{if(!document.documentElement.dataset.zenPage)__applyRouteTheme();}catch(e){}});}catch(e){}
+// Motion: the reader's own switches, else the owner's accent-words default (mirrors applyMotion).
+try{var __mp=JSON.parse(localStorage.getItem('${MOTION_PREFS_KEY}')||'{}');var __aw=typeof __mp.accentWords==='boolean'?__mp.accentWords:__site.accent_words;if(!__aw)document.documentElement.dataset.accentWords='off';if(__mp.reduceMotion===true)document.documentElement.dataset.motion='reduce';}catch(e){}
 // Reading width/focus before first paint, so articles don't flash a wider column.
-try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'standard';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';__rd.dataset.notes=__rp.notes||'side';if(__rp.ligatures===false)__rd.classList.add('nolig');if(__rp.focusMode)__rd.classList.add('focus-mode');}catch(e){}
+try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'standard';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';__rd.dataset.notes=__rp.notes||'side';if(__rp.ligatures===false)__rd.classList.add('nolig');if(__rp.focusMode)__rd.classList.add('focus-mode');if(__rp.focusParagraph!==false)__rd.classList.add('focus-para');if(__rp.hideImages)__rd.classList.add('hide-images');}catch(e){}
 // Owner-chosen fonts and page widths, before first paint. Inline styles on html win
 // over the stylesheet's defaults for the same custom properties.
 try{

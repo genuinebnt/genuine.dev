@@ -86,3 +86,33 @@
   .rv-jump { display: inline-flex; position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; }
   .rv-form { scroll-margin-top: 80px; }
 }
+
+// Content health: the board's diagnostic rows, each opening the list behind it.
+.at-health { display: grid; gap: 8px; }
+.at-health-row { display: grid; gap: 6px; }
+.at-suggest { color: var(--vio) !important; }
+.at-health-list {
+  margin: 0 0 4px; padding: 0 0 0 18px; list-style: none; display: grid; gap: 8px;
+  max-height: 280px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  li { display: grid; gap: 2px; font-size: 12.5px; color: var(--mut); min-width: 0; }
+  li > a, li > span { overflow-wrap: anywhere; }
+  a { color: var(--fg); text-decoration: none; &:hover { color: var(--acc); } }
+  li > a { font-weight: 600; }
+  span a { color: var(--mut); text-decoration: underline dotted; text-underline-offset: 3px; }
+  .mono { font: 500 12px var(--mono); }
+}
+
+// Social card: the preview (the share image drawn at 1200×630, scaled to fit) beside its controls.
+.at-sc { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.at-sc-form { display: grid; gap: 10px; align-content: start; }
+.at-sc-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.at-sc-quote { height: auto; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+.at-og {
+  position: relative; aspect-ratio: 1200 / 630; overflow: hidden; border-radius: 12px; border: 1px solid var(--line);
+}
+.at-og-in { position: absolute; top: 0; left: 0; transform-origin: 0 0; font-synthesis: none; }
+@media (max-width: 1200px) {
+  .at-sc { grid-template-columns: minmax(0, 1fr); }
+}
+.at-pick { max-width: 560px; }
+.at-sc .k-seg button:disabled { opacity: 0.45; cursor: not-allowed; }

@@ -1,0 +1,67 @@
+import { describe, expect, it } from "vitest";
+import { cardModel, shareFits, socialImagePath, socialSettings, splitLastWord } from "./socialCard";
+
+const base = {
+  title: "Writing a lock-free queue.",
+  topicLabel: "Rust",
+  topicColor: "#e7804f",
+  readingMin: 18,
+  siteUrl: "https://blog.genuinebasil.dev",
+  coverUrl: null as string | null,
+};
+
+describe("socialSettings", () => {
+  it("reads the stored card and falls back to the Title layout", () => {
+    expect(socialSettings({ social: { layout: "quote", quote: " A line. " } })).toEqual({
+      layout: "quote",
+      title: undefined,
+      quote: "A line.",
+    });
+    expect(socialSettings({ social: { layout: "poster" } }).layout).toBe("title");
+    expect(socialSettings(undefined).layout).toBe("title");
+  });
+});
+
+describe("cardModel", () => {
+  it("draws the title layout with the topic, minutes and host", () => {
+    const model = cardModel({ ...base, settings: { layout: "title" } });
+    expect(model).toMatchObject({ layout: "title", eyebrow: "Rust · 18 min", domain: "blog.genuinebasil.dev" });
+  });
+
+  it("falls back to the title layout when a diagram has no cover or a quote no line", () => {
+    expect(cardModel({ ...base, settings: { layout: "diagram" } }).layout).toBe("title");
+    expect(cardModel({ ...base, settings: { layout: "quote" } }).layout).toBe("title");
+    const withCover = cardModel({ ...base, coverUrl: "/uploads/a.png", settings: { layout: "diagram" } });
+    expect(withCover.image).toBe("https://blog.genuinebasil.dev/uploads/a.png");
+  });
+
+  it("uses the override title and an accent for a colour it can't draw", () => {
+    const model = cardModel({ ...base, topicColor: "var(--t-rust)", settings: { layout: "title", title: "Short" } });
+    expect(model.title).toBe("Short");
+    expect(model.color).toBe("#e79e6b");
+  });
+});
+
+describe("splitLastWord", () => {
+  it("separates the word the board colours", () => {
+    expect(splitLastWord("Writing a lock-free queue.")).toEqual(["Writing a lock-free ", "queue."]);
+    expect(splitLastWord("Raft")).toEqual(["", "Raft"]);
+  });
+});
+
+describe("shareFits", () => {
+  it("checks the title against where X and LinkedIn cut it", () => {
+    expect(shareFits("Writing a lock-free queue.")).toEqual({ x: true, linkedin: true });
+    expect(shareFits("x".repeat(90))).toEqual({ x: false, linkedin: true });
+  });
+});
+
+describe("socialImagePath", () => {
+  it("changes when anything the card draws changes, and only then", () => {
+    const doc = { title: "Raft", reading_min: 9, cover_image: null, metadata: { topic: "dist" } };
+    const same = socialImagePath("raft", { ...doc, metadata: { topic: "dist", unrelated: 1 } });
+    expect(socialImagePath("raft", doc)).toBe(same);
+    const relaid = socialImagePath("raft", { ...doc, metadata: { topic: "dist", social: { layout: "quote" } } });
+    expect(relaid).not.toBe(same);
+  });
+});

@@ -14,6 +14,7 @@ use genuine_dev::app::ports::{
     CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository,
 };
 use genuine_dev::domain::{Document, EdgeKind, Kind, Lifecycle, SeriesPlacement, Slug, Status};
+use genuine_dev::infra::discover;
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
 use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::graph::load_graph;
@@ -1511,4 +1512,108 @@ async fn words_published_counts_whitespace_separated_words_of_recent_posts_only(
     let since = time::OffsetDateTime::now_utc() - time::Duration::days(30);
     let record = PgWritingRecord::new(pool);
     assert_eq!(record.words_published(since).await.unwrap(), 5);
+}
+
+#[tokio::test]
+async fn an_orphan_is_a_published_post_only_drafts_or_itself_link_to() {
+    use genuine_dev::infra::health::PgContentHealth;
+
+    let pool = fresh_database().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let links = PgDocumentIndexRepository::new(pool.clone());
+    let linked = doc("linked", Kind::Post, Status::Published, "Linked", "");
+    let lonely = doc("lonely", Kind::Post, Status::Published, "Lonely", "");
+    let draft = doc("draft", Kind::Post, Status::Draft, "Draft", "");
+    for d in [&linked, &lonely, &draft] {
+        content_repo.create(d).await.unwrap();
+    }
+    let link_to = |slug: &str| WikiLinkRef {
+        target_slug: slug.to_owned(),
+        label: slug.to_owned(),
+        resolved: true,
+    };
+    links
+        .replace_outgoing(lonely.id, &[link_to("linked"), link_to("lonely")])
+        .await
+        .unwrap();
+    links
+        .replace_outgoing(draft.id, &[link_to("lonely")])
+        .await
+        .unwrap();
+
+    let orphans = PgContentHealth::new(pool).orphans().await.unwrap();
+    let slugs: Vec<&str> = orphans.iter().map(|o| o.slug.as_str()).collect();
+    assert_eq!(slugs, ["lonely"]);
+}
+
+async fn others_asked_on(pool: &PgPool, page: &str) -> Vec<(String, i64)> {
+    let discovery = discover::discover(pool, discover::Origin::Page(Some(page)), 5)
+        .await
+        .unwrap()
+        .expect("the page is published");
+    discovery
+        .others_asked
+        .into_iter()
+        .map(|asked| (asked.question, asked.askers))
+        .collect()
+}
+
+#[tokio::test]
+async fn others_asked_shows_a_question_only_once_two_visitors_asked_it() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    repo.create(&doc(
+        "raft",
+        Kind::Post,
+        Status::Published,
+        "Raft",
+        "Consensus.",
+    ))
+    .await
+    .unwrap();
+
+    discover::record_question(&pool, "How does Raft elect a leader?", "raft", "visitor-a")
+        .await
+        .unwrap();
+    discover::record_question(&pool, "how does raft elect a leader", "raft", "visitor-a")
+        .await
+        .unwrap();
+    assert!(
+        others_asked_on(&pool, "raft").await.is_empty(),
+        "one visitor asking twice in a day is one ask, and one ask isn't shown"
+    );
+
+    discover::record_question(&pool, "How does Raft elect a leader??", "raft", "visitor-b")
+        .await
+        .unwrap();
+    assert_eq!(
+        others_asked_on(&pool, "raft").await,
+        vec![("How does Raft elect a leader??".to_owned(), 2)]
+    );
+}
+
+#[tokio::test]
+async fn record_question_ignores_pages_that_are_not_published() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    repo.create(&doc(
+        "secret",
+        Kind::Post,
+        Status::Draft,
+        "Secret",
+        "Draft.",
+    ))
+    .await
+    .unwrap();
+
+    for (slug, visitor) in [("secret", "a"), ("secret", "b"), ("missing", "a")] {
+        discover::record_question(&pool, "what is this", slug, visitor)
+            .await
+            .unwrap();
+    }
+    let recorded: i64 = sqlx::query_scalar("select count(*) from discover_question_asks")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(recorded, 0);
 }

@@ -1,3 +1,4 @@
+import { CARD_QUOTE_MAX, type SocialSettings } from "../socialCard";
 import { authed } from "./client";
 
 // ── Review links (/api/admin/docs/{slug}/review-links, /api/admin/review-links/…) ──
@@ -123,4 +124,119 @@ export function nextSlotLabel(slot: WritingStats["next_slot"], today: Date): str
   const todayKey = today.toISOString().slice(0, 10);
   if (slot.date === todayKey) return "next slot today";
   return `next slot ${WEEKDAY.format(new Date(`${slot.date}T00:00:00Z`))}`;
+}
+
+// ── Content health (/api/admin/health) ───────────────────────────────────────
+
+export type DocRef = { slug: string; title: string };
+
+export interface HealthReport {
+  broken_links: { url: string; status: number; docs: DocRef[] }[];
+  outdated_crates: { name: string; pinned: string[]; latest: string; docs: DocRef[] }[];
+  orphans: (DocRef & { link_from: DocRef[] })[];
+  stale: (DocRef & { updated_at: string; views_30d: number })[];
+  links_checked_at: string | null;
+}
+
+export const contentHealth = async (): Promise<HealthReport> => (await authed("/api/admin/health")).json();
+
+export type HealthTone = "e" | "w" | "i";
+
+/** One row of the card, as the board words it; `key` names the list it opens. */
+export interface HealthRow {
+  key: string;
+  tone: HealthTone;
+  title: string;
+  detail: string;
+  action: "fix" | "review" | "suggest" | "list";
+}
+
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+
+/** Titles joined the board's way, "Consistent hashing · Raft · EXPLAIN", capped at three. */
+export function titleList(docs: DocRef[], cap = 3): string {
+  const shown = docs.slice(0, cap).map((d) => d.title);
+  return docs.length > cap ? `${shown.join(" · ")} · +${docs.length - cap}` : shown.join(" · ");
+}
+
+/** The card's rows, worst first: broken links, then each outdated crate, orphans, old posts still read. */
+export function healthRows(report: HealthReport): HealthRow[] {
+  const rows: HealthRow[] = [];
+  const broken = report.broken_links;
+  if (broken.length > 0) {
+    const docs = uniqueDocs(broken.flatMap((b) => b.docs));
+    rows.push({
+      key: "links",
+      tone: "e",
+      title: `${plural(broken.length, "external link")} ${broken.length === 1 ? "returns" : "return"} ${statusWord(broken)}`,
+      detail: titleList(docs),
+      action: "fix",
+    });
+  }
+  for (const krate of report.outdated_crates) {
+    rows.push({
+      key: `crate:${krate.name}`,
+      tone: "w",
+      title: `${krate.name} ${krate.pinned.join(", ")} in ${plural(krate.docs.length, "post")}; latest is ${releaseLine(krate.latest)}`,
+      detail: "code blocks pin an old version",
+      action: "review",
+    });
+  }
+  if (report.orphans.length === 1) {
+    rows.push({
+      key: "orphans",
+      tone: "w",
+      title: `"${report.orphans[0].title}" has no links in`,
+      detail: "an orphan on the graph",
+      action: "suggest",
+    });
+  } else if (report.orphans.length > 1) {
+    rows.push({
+      key: "orphans",
+      tone: "w",
+      title: `${report.orphans.length} posts have no links in`,
+      detail: "orphans on the graph",
+      action: "suggest",
+    });
+  }
+  if (report.stale.length > 0) {
+    const views = report.stale.reduce((sum, s) => sum + s.views_30d, 0);
+    rows.push({
+      key: "stale",
+      tone: "i",
+      title: `${plural(report.stale.length, "post")} untouched for 18 months`,
+      detail: `still read: ${compactCount(views)} ${views === 1 ? "view" : "views"} last month`,
+      action: "list",
+    });
+  }
+  return rows;
+}
+
+function uniqueDocs(docs: DocRef[]): DocRef[] {
+  return [...new Map(docs.map((d) => [d.slug, d])).values()];
+}
+
+/** "404" when every broken link says so, else "404 or 410". */
+function statusWord(broken: HealthReport["broken_links"]): string {
+  const statuses = [...new Set(broken.map((b) => b.status))].sort();
+  return statuses.join(" or ");
+}
+
+/** "1.47.1" → "1.47"; "0.12.4" → "0.12". */
+export function releaseLine(version: string): string {
+  return version.split(".").slice(0, 2).join(".");
+}
+
+// ── Social card (PUT /api/admin/docs/{slug}/social) ──────────────────────────
+
+export const saveSocialCard = async (slug: string, card: SocialSettings): Promise<SocialSettings> =>
+  (await authed(`/api/admin/docs/${slug}/social`, { method: "PUT", body: JSON.stringify(card) })).json();
+
+/** The first blockquote line of a post's Markdown, offered as the Quote layout's line. */
+export function firstQuote(markdown: string): string | null {
+  const line = markdown
+    .split("\n")
+    .map((l) => l.trim())
+    .find((l) => l.startsWith(">") && l.replace(/^>+\s*/, "").length > 0);
+  return line ? line.replace(/^>+\s*/, "").slice(0, CARD_QUOTE_MAX) : null;
 }

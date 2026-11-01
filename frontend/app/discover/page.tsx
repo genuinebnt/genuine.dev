@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getDiscoverMap, getDiscovery, getGraph, getReadingPath, getSurprise } from "../../lib/api";
 import { DISCOVER_MODES, K_CHOICES, discoverHref, parseDiscoverParams } from "../../lib/discover";
 import DiscoverRail from "../../components/discover/DiscoverRail";
+import { CountQuestion } from "../../components/discover/CountQuestion";
 import { DiscoverFacts } from "../../components/discover/DiscoverFacts";
 import { MeaningMap } from "../../components/discover/MeaningMap";
 import { Passages } from "../../components/discover/Passages";
@@ -161,7 +162,10 @@ export default async function DiscoverPage({
                 <SurpriseView surprise={surprise} anotherHref={discoverHref(state, { turn: state.turn + 1 })} />
               )}
             </div>
-            <DiscoverFacts discovery={discovery} />
+            <DiscoverFacts discovery={discovery} state={state} />
+            {discovery.question && discovery.results[0] && (
+              <CountQuestion question={discovery.question} nearest={discovery.results[0].slug} />
+            )}
           </div>
         )}
       </div>

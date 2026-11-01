@@ -12,7 +12,7 @@ code changes both go here so the history is complete.
   an activity bar with Outline, Files, Search and History panels, the WYSIWYG canvas (meta chips, cover,
   title, dek, hover gutter with + and drag), a Markdown view with a round-trip check, and a right panel
   with Block, Document, Checks and ✦ AI tabs. One session hook (`useEditorSession.ts`) owns the editor,
-  fields, layout and save state; the parts only read it (ADR-060).
+  fields, layout and save state; the parts only read it (ADR-064).
 - **Menus and dialogs from EditorParts**: the `/` block menu, `[[` wikilinks and the link popover; the
   Publish dialog (checklist, now or schedule with the best slot, stubs for missing links), Compare with a
   revision, Media (upload with progress, library, alt text), the shortcut sheet and the toasts.
@@ -33,6 +33,74 @@ code changes both go here so the history is complete.
   `markdown-it-container` and five TipTap extension packages, and the dead editor, media and theme-builder
   styles.
 
+## 2026-11-02 — Continuous deployment is live
+
+- **Every green commit on `master` now deploys itself to production** (blog.genuinebasil.dev), the way anneal
+  does: the workflow tests, builds sha-tagged images, retags them `latest`, and runs `deploy/deploy.sh` on the
+  VM over SSH through a forced-command key.
+- The one-time setup is done: a dedicated `genuine-dev-ci` key restricted to `deploy/ssh-deploy.sh` (its own
+  line in `~deploy/.ssh/authorized_keys`, next to anneal's), the `DEPLOY_SSH_KEY`, `DEPLOY_HOST` and
+  `DEPLOY_KNOWN_HOSTS` repository secrets, and the VM's checkout brought up to `master` so the script exists.
+- First deploy verified: backend and frontend healthy on the commit's images, migrations 15 → 33 applied,
+  `/healthz`, `/`, `/api/status` (reports the build) and `/admin/login` answer 200. `deploy.sh` took a
+  backup before each deploy (`~/genuine.dev/backups`). Migration `0027_remove_projects` removed the old
+  `about` page; the backup keeps it.
+
+## 2026-11-01 — Redesign: Themes (Appearance popover)
+
+- **The header's Appearance popover is the Themes board:** Mode (System, Dark, Light), theme cards with a
+  preview of each family's page, text and accent, the accent swatches, and Motion. `⌘⇧L` opens it.
+- **A reader's family and mode are stored apart** (`themeFamilySession`, `themeModeSession`), so "Nord,
+  following my system" is possible: System clears the mode, picking a family keeps it. `resolveTheme` and
+  the boot script take both. The page follows the OS live while the mode is System (ADR-063).
+- **Motion switches** (`lib/motion.ts`): Animated accent words (defaults to the owner's setting) and Reduce
+  motion (`html[data-motion="reduce"]` stops animations and transitions site-wide). Both are applied before
+  first paint.
+- Removed: `setSessionTheme`, `clearSessionTheme`, the time-of-day mode (`resolveTimeOfDay`,
+  `setSessionThemeAutoByTime`) and the old four-column family grid.
+
+## 2026-11-01 — Redesign: Zen
+
+- **Zen reading** (Zen board), on the Post page's reading pill: the floating bar (title, how far in, minutes
+  left, Esc), the progress line along the bottom, and the header and footer faded until hovered.
+- The Aa panel in zen swaps Font and Lines for **Page** (Night, Paper, Day), **Focus paragraph** (every
+  paragraph but the one being read is dimmed) and **Hide images**. New reading prefs: `zenPage`,
+  `focusParagraph`, `hideImages`, applied before first paint by the boot script.
+- Zen centres the column with room for side notes. Esc closes an open panel first, then leaves zen.
+- `lib/zen.ts`: progress, minutes left and the focused paragraph as pure, tested functions.
+- Removed the dead `html.focus-mode .hdr { opacity: 1 }` rules in `_reader.scss`.
+
+## 2026-11-01 — Redesign: Author tools, social card
+
+- **Share images** for posts (`app/social/[slug]`, `components/social/SocialCardArt.tsx`, `lib/socialCard.ts`):
+  1200×630 PNG in Title, Diagram (title beside the cover) or Quote layout, with an optional title override.
+  The post page's `og:image`/`twitter:image` use it unless the post has its own SEO image; the URL carries a
+  hash of what the card draws, so it is cached for good. ADR-062.
+- **Social card on Author tools** (`components/admin/tools/SocialCardPanel.tsx`): the same drawing scaled as
+  a preview, layout, title override, quote (offered from the post's first blockquote), and whether the title
+  reads whole on X and LinkedIn. Saved through `PUT /api/admin/docs/{slug}/social` (`domain::SocialCard`).
+- Author tools' document picker moved above the cards ("Working on"), shared by review links and the card.
+- Fonts for the image: Inter (Regular, Display ExtraBold) and JetBrains Mono Medium in `frontend/assets/og`,
+  with their OFL licences.
+## 2026-11-01 — Discover: "Others asked"
+
+- **"Others asked"** in Discover's right panel (Discover board): the questions other readers asked whose top
+  result is this page (or this question's top result), most asked first. Approved by the owner; migration
+  0033 adds one table, `discover_question_asks`, and touches nothing else (ADR-061).
+- Counted per visitor per day with the daily hash analytics already uses, and shown only once asked on two
+  visitor-days, so a single reader's question is never published.
+- The browser reports a question with `POST /api/discover/questions` after its results show; the search
+  stays a GET with no side effects.
+
+## 2026-11-01 — Redesign: Author tools, content health
+
+- **Content health card** on Author tools (`components/admin/tools/ContentHealthCard.tsx`,
+  `GET /api/admin/health`): external links that return 404/410, crates pinned behind their latest release
+  line in published `Cargo.toml` blocks, posts nothing links to (with tag-mates to link from), and posts
+  untouched for 18 months that are still read. Each row opens its list with links into the editor.
+- **Background checker** (`infra::health`): a minute after start and every six hours, rechecks external
+  links older than a week and crate versions older than a day; answers cached in migration 0032
+  (`link_checks`, `crate_versions`). Manifest parsing and version comparison in `domain::health`. ADR-060.
 ## 2026-11-01 — Editor codec in Rust (WASM)
 
 - **The renderer is a crate of its own** (`backend/crates/render`), linked by the API and compiled to WASM

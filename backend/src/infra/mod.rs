@@ -15,6 +15,7 @@ pub mod email_templates;
 pub mod embeddings_repo;
 pub mod grammar;
 pub mod graph;
+pub mod health;
 pub mod links;
 pub mod login_guard;
 pub mod mailer;
