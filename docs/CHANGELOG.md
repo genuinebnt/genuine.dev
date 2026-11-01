@@ -19,6 +19,19 @@ code changes both go here so the history is complete.
   backup before each deploy (`~/genuine.dev/backups`). Migration `0027_remove_projects` removed the old
   `about` page; the backup keeps it.
 
+## 2026-11-01 — Redesign: Themes (Appearance popover)
+
+- **The header's Appearance popover is the Themes board:** Mode (System, Dark, Light), theme cards with a
+  preview of each family's page, text and accent, the accent swatches, and Motion. `⌘⇧L` opens it.
+- **A reader's family and mode are stored apart** (`themeFamilySession`, `themeModeSession`), so "Nord,
+  following my system" is possible: System clears the mode, picking a family keeps it. `resolveTheme` and
+  the boot script take both. The page follows the OS live while the mode is System (ADR-063).
+- **Motion switches** (`lib/motion.ts`): Animated accent words (defaults to the owner's setting) and Reduce
+  motion (`html[data-motion="reduce"]` stops animations and transitions site-wide). Both are applied before
+  first paint.
+- Removed: `setSessionTheme`, `clearSessionTheme`, the time-of-day mode (`resolveTimeOfDay`,
+  `setSessionThemeAutoByTime`) and the old four-column family grid.
+
 ## 2026-11-01 — Redesign: Zen
 
 - **Zen reading** (Zen board), on the Post page's reading pill: the floating bar (title, how far in, minutes

@@ -29,7 +29,7 @@ import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
 import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
-import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
+import { isLightTheme, setSessionMode } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
 import NavbarCountdown from "../navbar/NavbarCountdown";
 import Notifications from "./Notifications";
@@ -221,7 +221,7 @@ export default function Header({ initials }: { initials: string }) {
         ]
       : [];
 
-  const toggleMode = () => setSessionTheme(resolveVariantForMode(isLightTheme() ? "dark" : "light"));
+  const toggleMode = () => setSessionMode(isLightTheme() ? "dark" : "light");
   const modeTitle = light ? "Light mode: switch to dark" : "Dark mode: switch to light";
   const edit = signedIn ? editHref(pathname) : null;
   const widgets = navigation.widgets;

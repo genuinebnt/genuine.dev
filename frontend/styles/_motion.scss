@@ -21,3 +21,16 @@ html[data-accent-words="off"] .rgb { animation: none; }
 @media (prefers-reduced-motion: reduce) {
   .rgb { animation: none; }
 }
+
+// The reader's own "Reduce motion" switch (Appearance popover): the same as the OS
+// setting, for every animation and transition on the site, view transitions included.
+html[data-motion="reduce"] {
+  scroll-behavior: auto;
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  &::view-transition-group(*), &::view-transition-old(*), &::view-transition-new(*) { animation: none !important; }
+  .rgb { animation: none !important; }
+}

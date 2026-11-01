@@ -131,16 +131,18 @@ html.focus-mode .hd-prog { opacity: 0; }
 // ── theme and accent picker ─────────────────────────────────────────────────
 .thp-wrap { position: relative; }
 .thp-pop {
-  position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: 340px; padding: 14px;
-  display: grid; gap: 12px; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 16px;
-  background: color-mix(in oklab, var(--panel) 82%, transparent);
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: min(420px, calc(100vw - 24px)); padding: 16px;
+  display: grid; gap: 14px; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 16px;
+  background: color-mix(in oklab, var(--panel) 94%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);
   backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 30px 70px -24px var(--shadow);
   animation: hd-pop-in 0.22s var(--ease) both; transform-origin: top right;
 }
-.thp-head { display: flex; justify-content: space-between; align-items: center; b { font-size: 14px; } }
-.thp-cap { font: 400 11px var(--mono); color: var(--dim); }
+.thp-head {
+  display: flex; justify-content: space-between; align-items: center; b { font-size: 15px; }
+  kbd { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
+}
 .thp-seg {
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px; width: 100%;
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
@@ -154,18 +156,24 @@ html.focus-mode .hd-prog { opacity: 0; }
     }
   }
 }
-.thp-fam {
-  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px;
-  button {
-    display: grid; gap: 5px; justify-items: center; padding: 6px 4px; border-radius: 10px;
-    border: 1px solid transparent; font: 600 10.5px var(--sans); color: var(--mut);
-    &:hover { background: var(--raise); color: var(--fg); }
-    &.on { border-color: var(--acc); background: var(--acc-bg); color: var(--fg); }
+.thp-fld { display: grid; gap: 8px; justify-items: start; > .thp-seg, > .thp-g { justify-self: stretch; } }
+.thp-g { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.thc {
+  display: grid; gap: 7px; padding: 7px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); text-align: left;
+  transition: border-color 0.2s, transform 0.2s var(--ease), box-shadow 0.25s;
+  &:hover { transform: translateY(-2px); border-color: var(--line); }
+  &.on { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg); }
+  // A thumbnail of the theme: its page, two lines of its text and its accent.
+  .sw2 {
+    position: relative; height: 46px; border-radius: 7px; overflow: hidden; background: var(--tb);
+    border: 1px solid color-mix(in oklab, var(--tf) 12%, transparent);
+    &::before { content: ""; position: absolute; left: 7px; top: 8px; width: 58%; height: 5px; border-radius: 3px; background: var(--tf); opacity: 0.85; }
+    &::after { content: ""; position: absolute; left: 7px; top: 18px; width: 40%; height: 4px; border-radius: 2px; background: var(--tf); opacity: 0.35; box-shadow: 0 8px 0 var(--tf); }
+    i { position: absolute; right: 7px; bottom: 7px; width: 14px; height: 14px; border-radius: 50%; background: var(--ta); }
   }
-  i {
-    width: 100%; height: 26px; border-radius: 7px; background: linear-gradient(135deg, var(--tb) 55%, var(--ta) 0);
-    border: 1px solid color-mix(in oklab, var(--fg) 14%, transparent);
-  }
+  b { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; min-width: 0; font: 600 11.5px var(--sans); color: var(--fg); white-space: nowrap; }
+  b > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  small { flex: none; font: 500 10px var(--mono); color: var(--dim); }
 }
 .thp-acs {
   display: flex; gap: 8px;
