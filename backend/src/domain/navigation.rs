@@ -137,6 +137,15 @@ pub struct SeriesSlugs {
     pub slugs: Vec<String>,
 }
 
+/// How many of `posts` went live in the `window` before `now` (future-dated ones excluded).
+pub fn published_within(posts: &[Document], now: OffsetDateTime, window: Duration) -> usize {
+    let since = now - window;
+    posts
+        .iter()
+        .filter(|d| d.published_at.is_some_and(|at| at > since && at <= now))
+        .count()
+}
+
 impl NavSummary {
     /// `posts` and `wiki` are published documents of those kinds; `now` anchors "this week".
     pub fn build(posts: &[Document], wiki: &[Document], now: OffsetDateTime) -> Self {
@@ -153,7 +162,6 @@ impl NavSummary {
             }
         }
 
-        let week_ago = now - Duration::days(7);
         Self {
             writing: newest_first.iter().map(|d| d.slug.clone()).collect(),
             series: series
@@ -167,10 +175,7 @@ impl NavSummary {
                 })
                 .collect(),
             wiki: wiki.iter().map(|d| d.slug.clone()).collect(),
-            new_this_week: posts
-                .iter()
-                .filter(|d| d.published_at.is_some_and(|at| at > week_ago && at <= now))
-                .count(),
+            new_this_week: published_within(posts, now, Duration::days(7)),
         }
     }
 }

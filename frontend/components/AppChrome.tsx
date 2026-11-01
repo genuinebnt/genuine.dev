@@ -1,7 +1,6 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import Footer from "./Footer";
 import { usePageLayout } from "../lib/usePageLayout";
 import { widthForPath } from "../lib/pageLayout";
 
@@ -23,7 +22,7 @@ import { widthForPath } from "../lib/pageLayout";
  * `.projects-shell` layout, which the footer doesn't fit under.
  * Admin content list (`/admin`) uses padded shell without footer; settings keep panel shell.
  */
-export default function AppChrome({ children }: { children: React.ReactNode }) {
+export default function AppChrome({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
   const path = usePathname();
   const width = widthForPath(usePageLayout(), path);
 
@@ -91,7 +90,7 @@ export default function AppChrome({ children }: { children: React.ReactNode }) {
       <main id="main" className={`shell page page-w-${width}`}>
         <div key={path} className="route-fade">{children}</div>
       </main>
-      <Footer />
+      {footer}
     </>
   );
 }

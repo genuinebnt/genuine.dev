@@ -14,6 +14,13 @@ fn default_true() -> bool {
     true
 }
 
+fn default_tagline() -> String {
+    "I build systems and write about how they break.".to_owned()
+}
+
+/// Longest tagline the footer headline is designed for.
+const MAX_TAGLINE_CHARS: usize = 140;
+
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SiteProfile {
     /// Shown in the nav brand, the hero typewriter animation, and page
@@ -21,6 +28,9 @@ pub struct SiteProfile {
     /// this settings blob exists to replace.
     #[serde(default = "default_brand")]
     pub brand: String,
+    /// One sentence about the site; the footer headline. Its last word gets the RGB treatment.
+    #[serde(default = "default_tagline")]
+    pub tagline: String,
     #[serde(default)]
     pub logo_url: Option<String>,
     #[serde(default)]
@@ -47,6 +57,7 @@ impl Default for SiteProfile {
     fn default() -> Self {
         Self {
             brand: default_brand(),
+            tagline: default_tagline(),
             logo_url: None,
             favicon_url: None,
             github_url: None,
@@ -77,6 +88,11 @@ impl SiteProfile {
                 "brand must be 1-64 characters".to_owned(),
             ));
         }
+        if self.tagline.trim().chars().count() > MAX_TAGLINE_CHARS {
+            return Err(DomainError::Validation(format!(
+                "tagline must be at most {MAX_TAGLINE_CHARS} characters"
+            )));
+        }
         for (label, url) in [
             ("logo_url", &self.logo_url),
             ("favicon_url", &self.favicon_url),
@@ -101,6 +117,15 @@ mod tests {
     #[test]
     fn default_is_valid() {
         assert!(SiteProfile::default().validate().is_ok());
+    }
+
+    #[test]
+    fn rejects_a_tagline_longer_than_the_footer_headline_holds() {
+        let p = SiteProfile {
+            tagline: "x".repeat(MAX_TAGLINE_CHARS + 1),
+            ..Default::default()
+        };
+        assert!(p.validate().is_err());
     }
 
     #[test]

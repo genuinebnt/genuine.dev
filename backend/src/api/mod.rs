@@ -60,6 +60,7 @@ fn api_routes() -> Router<AppState> {
         .route("/pages/{slug}", get(content::get_doc))
         .route("/wiki", get(content::list_wiki))
         .route("/nav", get(content::nav_summary))
+        .route("/footer", get(content::footer_summary))
         .route("/navigation", get(navigation::get))
         .route("/wiki/{slug}", get(content::get_doc))
         .route("/search", get(content::search))

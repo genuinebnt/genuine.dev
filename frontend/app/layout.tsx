@@ -3,6 +3,7 @@ import type { Metadata, Viewport } from "next";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import Header from "../components/header/Header";
 import AppChrome from "../components/AppChrome";
+import Footer from "../components/footer/Footer";
 import CommandPalette from "../components/CommandPalette";
 import ThemeRoute from "../components/ThemeRoute";
 import ThemeBootScript from "../components/ThemeBootScript";
@@ -114,7 +115,7 @@ export default async function RootLayout({
         <ThemeRoute />
         <SiteEnhancements />
         <Header initials={initialsOf(profile.brand)} />
-        <AppChrome>{children}</AppChrome>
+        <AppChrome footer={<Footer profile={profile} topicColors={topicColors} />}>{children}</AppChrome>
         <CommandPalette />
         <KeyboardShortcuts />
         <Analytics />

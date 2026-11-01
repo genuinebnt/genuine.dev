@@ -6,6 +6,29 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign phase 1c: footer v2
+
+- **New footer, 1:1 with the Footer board** (`components/footer/`). It is rendered on the server and
+  handed to `AppChrome` as a slot.
+  - The site tagline, with its last word lit (RGB wave).
+  - The newsletter field: `#subscribe`, the header CTA's target, logic in `lib/newsletter.ts`.
+  - Reader count and publishing cadence ("about two a month").
+  - Feeds and the latest post as a rail card.
+  - Four link columns: Read, Explore (⌘K and `?` open overlays), the family's sites, and Elsewhere
+    (profile socials, Sign in).
+  - A live API status, the stack, the build commit, © and back to top.
+- **Backend:**
+  - `GET /api/footer` (subscribers, posts in the last 90 days, the latest post).
+  - `SiteProfile.tagline`, validated at 140 characters and editable in Settings → Site.
+  - `SubscriberRepository::count_confirmed`.
+  - `domain::published_within` is shared by the header's "new this week" and the footer's cadence.
+- **The build commit** reaches the footer through the image: the `BUILD_SHA` build-arg from CI.
+- **Removed:**
+  - The old `Footer`, `Subscribe` and their styles.
+  - A dead second `PgSubscriberRepository` in `infra/repo.rs` (nothing used it).
+- **The rail card** (`.rail-row`) and the motion partial (`.rgb`) now exist for the reading pages to
+  reuse.
+
 ## 2026-11-01 — Redesign phase 1b, step 2: the two-tier header and shortcuts
 
 - **New header (`components/header/`) on every page, 1:1 with the Header board.** It replaces `Nav.tsx`.

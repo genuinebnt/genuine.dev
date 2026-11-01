@@ -114,6 +114,18 @@ export default function SiteSettingsPage() {
             Shown in the nav, the hero typewriter animation, and page titles/social previews.
           </span>
         </div>
+        <div className="settings-field">
+          <label htmlFor="tagline">Tagline</label>
+          <input
+            id="tagline"
+            className="mf-input"
+            value={profile.tagline}
+            onChange={(e) => set("tagline", e.target.value)}
+            placeholder="I build systems and write about how they break."
+            maxLength={140}
+          />
+          <span className="ts-toggle-sub">The footer headline; its last word is lit.</span>
+        </div>
       </div>
 
       <div className="ts-sec-h">logo &amp; favicon</div>

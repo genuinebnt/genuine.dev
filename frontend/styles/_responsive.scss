@@ -16,13 +16,6 @@
   h1 { font-size: 24px; }
   main.shell { padding: 0 var(--gutter); }
   main.page { padding-block: 32px 44px; }
-  .footer-inner { padding-left: var(--gutter); padding-right: var(--gutter); }
-  .footer-news { flex-direction: column; align-items: stretch; }
-  // `.subscribe` sets `flex: 1 1 240px` for the desktop row. Once `.footer-news`
-  // becomes a column that basis lands on the *vertical* axis, giving the field and
-  // button a 240px-tall flex-basis. Size it by content instead.
-  .subscribe { flex: 0 0 auto; max-width: none; width: 100%; }
-  .footer-meta { flex-direction: column; align-items: flex-start; }
 
   .page-header { flex-direction: column; align-items: flex-start; }
   .ph-title { font-size: 20px; }

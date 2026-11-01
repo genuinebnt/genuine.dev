@@ -77,6 +77,14 @@ impl SubscriberRepository for PgSubscriberRepository {
         Ok(res.rows_affected() > 0)
     }
 
+    async fn count_confirmed(&self) -> Result<i64, AppError> {
+        Ok(
+            sqlx::query_scalar("select count(*) from subscribers where status = 'confirmed'")
+                .fetch_one(&self.pool)
+                .await?,
+        )
+    }
+
     async fn list_confirmed(&self) -> Result<Vec<Subscriber>, AppError> {
         let rows = sqlx::query_as::<_, (String, String)>(
             "select email, token from subscribers where status = 'confirmed'",

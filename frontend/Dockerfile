@@ -18,9 +18,12 @@ RUN npm run build
 # ---- runtime (Next.js standalone) ----
 FROM node:24-slim AS runtime
 WORKDIR /app
+# The commit this image was built from, shown in the footer (CI passes it).
+ARG BUILD_SHA=""
 # Docker sets HOSTNAME to the container id, and the standalone server binds to
 # HOSTNAME, so without this it isn't reachable on loopback (the healthcheck).
-ENV NODE_ENV=production \
+ENV BUILD_SHA=$BUILD_SHA \
+    NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0
 COPY --from=builder /app/.next/standalone ./

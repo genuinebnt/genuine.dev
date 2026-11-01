@@ -299,7 +299,7 @@ order with visibility and labels, plus optional header widgets; `domain::Navigat
 `custom_themes` (owner-defined
 palettes), `topic_colors` (per-topic accent overrides/additions), `site_fonts`
 (UI/coding font choice, ligatures, use-coding-font-for-UI — read before first
-paint by the boot script, same as `site_theme`), `site_profile` (brand text,
+paint by the boot script, same as `site_theme`), `site_profile` (brand text, the footer tagline,
 logo/favicon URLs, toggleable social links, the comments feature flag), and
 `ai_settings` (provider/model/API-key/base-url for `AiProvider` — admin-only
 both directions, unlike the others, since nothing here is needed to render a

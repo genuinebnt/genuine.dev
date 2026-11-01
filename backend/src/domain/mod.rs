@@ -29,7 +29,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, build_graph,
 };
 pub use navigation::{
-    Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs,
+    Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,
 };
 pub use profile::SiteProfile;
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};

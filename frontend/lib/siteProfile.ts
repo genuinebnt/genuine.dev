@@ -6,6 +6,8 @@ import { authed } from "./admin/client";
  *  camelCase mapping layer. */
 export interface SiteProfile {
   brand: string;
+  /** One sentence about the site; the footer headline. */
+  tagline: string;
   logo_url: string | null;
   favicon_url: string | null;
   github_url: string | null;
@@ -19,6 +21,7 @@ export interface SiteProfile {
 
 export const DEFAULT_SITE_PROFILE: SiteProfile = {
   brand: "genuine.dev",
+  tagline: "I build systems and write about how they break.",
   logo_url: null,
   favicon_url: null,
   github_url: null,

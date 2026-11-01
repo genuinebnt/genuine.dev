@@ -13,6 +13,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
+use crate::app::ports::SubscriberRepository as _;
 use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
 use crate::domain::{Document, Kind};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
@@ -20,6 +21,7 @@ use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
     self, PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
 };
+use crate::infra::subscribers::PgSubscriberRepository;
 
 fn comment_repo(pool: &PgPool) -> PgCommentRepository {
     PgCommentRepository::new(pool.clone())
@@ -150,6 +152,34 @@ pub async fn list_projects(
 ) -> Result<Json<Vec<PostItem>>, ApiError> {
     let docs = content_repo.list_published_by_kind("project").await?;
     Ok(Json(docs.into_iter().map(item).collect()))
+}
+
+/// What the footer shows: confirmed readers, recent publishing pace, and the newest post.
+#[derive(Serialize)]
+pub struct FooterSummary {
+    subscribers: i64,
+    posts_last_90_days: usize,
+    latest: Option<PostItem>,
+}
+
+pub async fn footer_summary(
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<FooterSummary>, ApiError> {
+    let posts = content_repo.list_published_posts().await?;
+    let now = time::OffsetDateTime::now_utc();
+    let posts_last_90_days = crate::domain::published_within(&posts, now, time::Duration::days(90));
+    let latest = posts
+        .into_iter()
+        .filter(|d| d.published_at.is_some_and(|at| at <= now))
+        .max_by_key(|d| d.published_at)
+        .map(item);
+    let subscribers = PgSubscriberRepository::new(pool).count_confirmed().await?;
+    Ok(Json(FooterSummary {
+        subscribers,
+        posts_last_90_days,
+        latest,
+    }))
 }
 
 /// Published slugs per header area, for the reader-progress rings (`domain::navigation`).

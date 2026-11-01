@@ -77,8 +77,10 @@ Still to do, in order:
   unchanged, verified by screenshot.
 - **1b step 2** ✅ The header, navigation settings and shortcuts (see CHANGELOG). Verified in a production
   build: dark, light, 390 px, signed in and out, admin.
-- **1c: next.** Footer v2 (`Footer.dc.html`), plus the rest of the motion and glass the boards use
-  (`_motion.scss` exists with the RGB words). Then phase 2, the reading pages (IMPLEMENTATION.md §7).
+- **1c** ✅ Footer v2 (see CHANGELOG). The motion partial holds the RGB words; more motion and glass are
+  ported with the components that use them.
+- **Phase 2: next.** The reading pages: Home, Writing, Post (incl. side notes and the pill), Topic,
+  Series, Wiki, errors (IMPLEMENTATION.md §4 and §7). Port each board 1:1 and check it side by side.
 
 ## Git state
 

@@ -375,6 +375,7 @@ pub trait SubscriberRepository {
     async fn confirm(&self, token: &str) -> Result<bool, AppError>;
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError>;
     async fn list_confirmed(&self) -> Result<Vec<Subscriber>, AppError>;
+    async fn count_confirmed(&self) -> Result<i64, AppError>;
 }
 
 // ── Media library ─────────────────────────────────────────────────────────────────

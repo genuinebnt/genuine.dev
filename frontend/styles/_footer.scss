@@ -1,0 +1,114 @@
+@use "tokens" as *;
+
+// Site footer (docs/redesign Footer board, folio.css "ft2"): tagline with a lit last
+// word, newsletter, the latest post, four link columns, and a status line.
+
+.ft2 {
+  position: relative; margin-top: 96px; border-top: 1px solid var(--line2); background: var(--panel);
+  font-family: var(--sans); color: var(--fg);
+  &::before {
+    content: ""; position: absolute; left: 0; right: 0; top: -1px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--acc), var(--vio), var(--fnc), var(--grn), transparent) 0 0 / 300% 100%;
+    animation: rgb-wave 12s linear infinite;
+  }
+}
+:where(.ft2) a { color: inherit; text-decoration: none; }
+
+.ft2-top {
+  max-width: 1360px; margin: 0 auto; padding: 44px 24px 32px;
+  display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: start;
+}
+.ft2-brand {
+  display: grid; gap: 16px;
+  h3 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; max-width: 520px; }
+}
+.ft2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.ft2-nl {
+  display: flex; gap: 8px; max-width: 460px; padding: 5px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--bg); transition: border-color 0.2s, box-shadow 0.2s;
+  &:focus-within { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg); }
+  input:not(.hp-field) { flex: 1; min-width: 0; border: 0; background: none; outline: none; padding: 0 10px; font: 400 14px var(--sans); color: var(--fg); }
+}
+.ft2-btn {
+  position: relative; overflow: hidden; height: 36px; padding: 0 14px; display: inline-flex; align-items: center;
+  border-radius: 4px; border: 1px solid var(--grn); background: var(--grn); color: var(--on-acc);
+  font: 700 13px var(--sans); white-space: nowrap; cursor: pointer;
+  transition: transform 0.2s var(--ease), box-shadow 0.25s;
+  &:hover { transform: translateY(-1px); box-shadow: 0 10px 26px -12px var(--grn); }
+  &:active { transform: scale(0.98); }
+  &[disabled] { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+}
+.ft2-msg { margin: 8px 0 0; font: 500 12px var(--mono); color: var(--mut); }
+.ft2-feeds {
+  display: flex; flex-wrap: wrap; gap: 6px 14px; font: 500 11.5px var(--mono); color: var(--dim);
+  a:hover { color: var(--fg); }
+}
+.ft2-latest { display: grid; gap: 10px; .rail-row { margin: 0; } }
+.ft2-lab { font: 600 10.5px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+
+.ft2-cols {
+  max-width: 1360px; margin: 0 auto; padding: 28px 24px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 24px; border-top: 1px solid var(--line2);
+  h6 { margin: 0 0 12px; font: 600 10.5px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--dim); }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 9px; font-size: 13.5px; color: var(--mut); }
+  a, .ft2-link {
+    display: inline-flex; align-items: center; gap: 8px; transition: color 0.15s, transform 0.2s var(--ease);
+    &:hover { color: var(--fg); transform: translateX(2px); }
+  }
+  .ft2-link { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
+  kbd {
+    font: 500 10px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px;
+    background: var(--inset); color: var(--dim);
+  }
+}
+
+.ft2-bot {
+  border-top: 1px solid var(--line2); background: var(--bg);
+  > div {
+    max-width: 1360px; margin: 0 auto; padding: 14px 24px; display: flex; flex-wrap: wrap; align-items: center;
+    gap: 10px 22px; font: 500 11.5px var(--mono); color: var(--dim);
+  }
+  .ok { display: inline-flex; align-items: center; gap: 8px; color: var(--mut); &.down { color: var(--bad); } }
+  .sp { flex: 1; }
+}
+.ft2-up {
+  height: 30px; display: inline-flex; align-items: center; gap: 6px; padding: 0 10px; border: 1px solid var(--line2);
+  border-radius: 8px; color: var(--mut); transition: color 0.15s, border-color 0.15s, transform 0.2s var(--ease);
+  &:hover { color: var(--fg); border-color: var(--line); transform: translateY(-2px); }
+}
+
+// The rail card (folio.css "rail-row"): a post as title, time, bar, summary and tags.
+// The footer is its first user; the Writing and Discover rails reuse it.
+.rail-row {
+  display: block; width: 100%; margin-bottom: 10px; padding: 14px 15px; border: 1px solid var(--line2); border-radius: 8px;
+  background: var(--panel); text-align: left; text-decoration: none; color: inherit;
+  transition: transform 0.25s var(--ease), border-color 0.2s, background 0.2s, box-shadow 0.25s;
+  animation: rail-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms);
+  &:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
+  &.on { border-color: color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-bg); .rail-t { color: var(--acc); } }
+}
+.rail-top { display: flex; align-items: baseline; gap: 10px; }
+.rail-t { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; line-height: 1.35; color: var(--fg); }
+.rail-m { flex: none; font: 500 11.5px var(--mono); color: var(--dim); }
+.rail-bar {
+  display: block; height: 3px; border-radius: 2px; background: var(--raise); margin: 10px 0 11px; overflow: hidden;
+  u { display: block; height: 100%; width: var(--w, 100%); border-radius: 2px; background: var(--c, var(--acc)); }
+}
+.rail-why {
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-size: 12px; line-height: 1.55; color: var(--dim); min-height: calc(12px * 1.55 * 2);
+}
+.rail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.rail-tp { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; color: var(--c); background: color-mix(in oklab, var(--c) 16%, transparent); }
+.rail-k { font: 500 11px var(--mono); color: var(--dim); }
+@keyframes rail-rise { from { opacity: 0; transform: translateY(14px); } }
+
+@media (max-width: 900px) {
+  .ft2 { margin-top: 64px; }
+  .ft2-top { grid-template-columns: minmax(0, 1fr); }
+  .ft2-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ft2::before, .rail-row { animation: none; }
+}
