@@ -1,0 +1,17 @@
+/** What an error caught by the error boundary says about the API, so the page can tell "broke" from "unreachable". */
+export type ApiFailure =
+  | { kind: "unreachable" }
+  | { kind: "status"; request: string; status: number }
+  | { kind: "unknown" };
+
+// `lib/api.ts` throws `GET /api/posts → 500`; a down backend surfaces as fetch's TypeError.
+const STATUS_MESSAGE = /^(GET|POST|PUT|PATCH|DELETE) (\S+) → (\d{3})\b/;
+
+export function describeFailure(error: Error): ApiFailure {
+  const match = STATUS_MESSAGE.exec(error.message);
+  if (match) return { kind: "status", request: `${match[1]} ${match[2]}`, status: Number(match[3]) };
+  const cause = (error as { cause?: unknown }).cause;
+  const refused = typeof cause === "object" && cause !== null && "code" in cause && ["ECONNREFUSED", "ENOTFOUND", "UND_ERR_CONNECT_TIMEOUT"].includes(String(cause.code));
+  if (error instanceof TypeError && (error.message === "fetch failed" || refused)) return { kind: "unreachable" };
+  return { kind: "unknown" };
+}
