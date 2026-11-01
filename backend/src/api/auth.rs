@@ -1,7 +1,6 @@
 //! JWT auth: login issues a token; `AuthUser` extractor guards admin routes.
 
 use std::sync::{Arc, LazyLock};
-use std::time::Duration as StdDuration;
 
 use axum::Json;
 use axum::extract::{FromRequestParts, State};
@@ -13,7 +12,9 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
-use crate::infra::ratelimit::{RateLimiter, client_ip};
+use crate::domain::LoginGate;
+use crate::infra::login_guard::LoginGuard;
+use crate::infra::ratelimit::client_ip;
 
 #[derive(Serialize, Deserialize)]
 struct Claims {
@@ -78,8 +79,7 @@ impl<S: Send + Sync> FromRequestParts<S> for AuthUser {
 
 #[derive(Deserialize)]
 pub struct LoginReq {
-    pub username: String,
-    pub password: String,
+    pub passphrase: String,
 }
 
 #[derive(Serialize)]
@@ -87,42 +87,37 @@ pub struct TokenResp {
     pub token: String,
 }
 
-#[tracing::instrument(skip_all, fields(username = %body.username))]
 pub async fn login(
     State(pool): State<PgPool>,
-    State(limiter): State<Arc<RateLimiter>>,
+    State(guard): State<Arc<LoginGuard>>,
     headers: HeaderMap,
     Json(body): Json<LoginReq>,
 ) -> Result<Json<TokenResp>, ApiError> {
-    // The one endpoint guarding the single admin credential — every other
-    // public write route already sits behind this same limiter.
-    if !limiter.allow(
-        &format!("login:{}", client_ip(&headers)),
-        5,
-        StdDuration::from_secs(60),
-    ) {
-        return Err(ApiError::TooManyRequests);
+    let client = client_ip(&headers);
+    if let LoginGate::Locked { retry_after } = guard.gate(&client) {
+        return Err(ApiError::LoginLocked { retry_after });
     }
-    // Verified against on an unknown username so a login attempt takes the same
-    // time either way, closing a timing side-channel that could enumerate usernames.
+    // Verified even with no account, so a missing owner and a wrong passphrase take the
+    // same time and can't be told apart.
     static DUMMY_HASH: LazyLock<String> = LazyLock::new(|| {
         crate::infra::auth::hash_password("not-a-real-password")
             .expect("hashing a fixed literal cannot fail")
     });
-
-    let creds = crate::infra::auth::find_credentials(&pool, &body.username).await?;
-    let id = match creds {
-        Some((id, hash)) => {
-            if !crate::infra::auth::verify_password(&body.password, &hash) {
-                return Err(ApiError::Unauthorized);
-            }
-            id
-        }
+    let owner = crate::infra::auth::find_owner_credentials(&pool).await?;
+    let verified = match &owner {
+        Some((_, hash)) => crate::infra::auth::verify_password(&body.passphrase, hash),
         None => {
-            let _ = crate::infra::auth::verify_password(&body.password, &DUMMY_HASH);
-            return Err(ApiError::Unauthorized);
+            let _ = crate::infra::auth::verify_password(&body.passphrase, &DUMMY_HASH);
+            false
         }
     };
+    let Some((id, _)) = owner.filter(|_| verified) else {
+        return Err(match guard.fail(&client) {
+            LoginGate::Open { attempts_left } => ApiError::LoginRefused { attempts_left },
+            LoginGate::Locked { retry_after } => ApiError::LoginLocked { retry_after },
+        });
+    };
+    guard.succeed(&client);
     let token = encode_jwt(id).map_err(|_| ApiError::Internal)?;
     Ok(Json(TokenResp { token }))
 }

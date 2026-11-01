@@ -29,3 +29,4 @@ export {
 export type { RenderDiagnostic } from "./admin/client";
 
 export { clearToken, getToken, login, logout, setToken } from "./auth/session";
+export type { LoginResult } from "./auth/session";

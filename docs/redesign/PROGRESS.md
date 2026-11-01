@@ -81,9 +81,11 @@ Still to do, in order:
   ported with the components that use them.
 - **Order changed by the owner (2026-11-01): build the biggest pages whose data already exists
   first; the deep data changes wait until a page needs them.**
-  - Done: **Graph** ✅.
-  - Next: **Analytics** (existing admin endpoints; only the latency widget needs §5.5), **Library**
-    (`/admin`), **Login**, **Errors / States / Empty**, **Search (⌘K)**, then **Discover**.
+  - Done: **Graph** ✅, **Login** ✅ (passphrase-only sign-in, server-side lock policy, `/api/status`;
+    ADR-044).
+  - Next: **Search (⌘K)**, **Errors / States / Empty**, then **Library** (`/admin`; needs a per-document
+    views endpoint and the document lifecycle state machine), **Analytics** (only the latency widget
+    needs §5.5), then **Discover**.
   - Parked: the series record (step 2 below). A working draft of its migration and domain type is in
     the session scratchpad. Rebuild it from the step list below if that is gone.
   - Known gap: project nodes link to `/projects/<slug>`, which has no route yet (the Projects board

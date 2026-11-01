@@ -6,6 +6,31 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: the Login page
+
+- **`/admin/login` is the Login board, 1:1.** The site's live state is on the left and the passphrase form
+  on the right. There is no header or footer: `AppChrome` now takes the header as a slot and leaves it
+  out on sign-in.
+  - **Left:** a logo mark, "The writing desk", and a headline with today's readers. A terminal card
+    shows `/api/status`: db latency, the build, readers and subscribers. Stat tiles show readers today
+    against a week ago, subscribers (+ this week) and the deployed build.
+  - **Right:** the brand types itself out. The passphrase field has show/hide and a real Caps Lock
+    warning. A wrong passphrase shakes the field and says how many tries are left. Five dots count the
+    attempts. A lock shows a callout with the time the form reopens, and lifts by itself.
+- **Passphrase-only sign-in.** The site has one account, so the form asks for one secret, not a
+  username as well. `POST /api/auth/login` takes `{passphrase}` and checks it against the owner's hash.
+  A missing owner still verifies a dummy hash, so both cases take the same time.
+- **The lock policy is a domain state machine** (`domain::login_policy`). Five wrong passphrases in a
+  row lock the form for 15 minutes; a failure older than that is forgotten; a success clears the count.
+  `infra::login_guard` keeps one record per client in memory. The API answers 401 with
+  `attempts_left`, or 429 with `retry_after_secs` and a `Retry-After` header. This replaces the generic
+  per-minute rate limit on login. The form shows what the server says instead of counting on its own.
+- **`GET /api/status`:** public, non-sensitive figures for the sign-in page: db latency, readers today
+  and a week ago, subscribers. It also reports the build: images now carry `BUILD_SHA` (CI passes the
+  commit) and the endpoint reports its first seven characters.
+- Removed: `TypewriterBrand.tsx`, the old `login-card`/`lc-*` styles and `auth-fullbleed`. Added
+  `lib/auth/session.test.ts` (each sign-in outcome).
+
 ## 2026-11-01 — Redesign: the Graph workspace
 
 - **`/graph` is the Graph board, 1:1.** A full-bleed canvas with two glass side panels floating over it.

@@ -13,6 +13,7 @@ pub mod embeddings_repo;
 pub mod grammar;
 pub mod graph;
 pub mod links;
+pub mod login_guard;
 pub mod mailer;
 pub mod notifications;
 pub mod outbox;
@@ -24,6 +25,7 @@ pub mod search_snippet;
 pub mod seed;
 #[cfg(debug_assertions)]
 pub mod seed_analytics;
+pub mod site_status;
 pub mod storage;
 pub mod subscribers;
 pub mod system_metrics;

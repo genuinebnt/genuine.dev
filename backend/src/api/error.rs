@@ -15,6 +15,14 @@ pub enum ApiError {
     Unauthorized,
     BadRequest(String),
     TooManyRequests,
+    /// A wrong passphrase; the form shows how many tries remain.
+    LoginRefused {
+        attempts_left: u32,
+    },
+    /// Too many wrong passphrases; the form says when it opens again.
+    LoginLocked {
+        retry_after: std::time::Duration,
+    },
     /// An upstream `AiProvider` call failed. Distinct from `Internal` so the
     /// admin UI can show "the AI provider failed" rather than a generic error.
     AiProvider(String),
@@ -27,6 +35,26 @@ pub enum ApiError {
 
 impl IntoResponse for ApiError {
     fn into_response(self) -> Response {
+        // The sign-in refusals carry what the form needs to show, not just a message.
+        match self {
+            ApiError::LoginRefused { attempts_left } => {
+                return (
+                    StatusCode::UNAUTHORIZED,
+                    Json(json!({ "error": "wrong passphrase", "attempts_left": attempts_left })),
+                )
+                    .into_response();
+            }
+            ApiError::LoginLocked { retry_after } => {
+                let seconds = retry_after.as_secs().max(1);
+                return (
+                    StatusCode::TOO_MANY_REQUESTS,
+                    [(axum::http::header::RETRY_AFTER, seconds.to_string())],
+                    Json(json!({ "error": "locked", "retry_after_secs": seconds })),
+                )
+                    .into_response();
+            }
+            _ => {}
+        }
         let (status, message) = match self {
             ApiError::NotFound => (StatusCode::NOT_FOUND, "not found".to_owned()),
             ApiError::Unauthorized => (StatusCode::UNAUTHORIZED, "unauthorized".to_owned()),
@@ -37,6 +65,10 @@ impl IntoResponse for ApiError {
             ),
             ApiError::AiProvider(m) => (StatusCode::BAD_GATEWAY, m),
             ApiError::AiRateLimited(m) => (StatusCode::TOO_MANY_REQUESTS, m),
+            ApiError::LoginRefused { .. } => {
+                (StatusCode::UNAUTHORIZED, "wrong passphrase".to_owned())
+            }
+            ApiError::LoginLocked { .. } => (StatusCode::TOO_MANY_REQUESTS, "locked".to_owned()),
             ApiError::Internal => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 "internal error".to_owned(),

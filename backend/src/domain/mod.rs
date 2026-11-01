@@ -8,6 +8,7 @@ mod embedding_settings;
 mod error;
 mod fonts;
 mod graph;
+mod login_policy;
 mod navigation;
 mod profile;
 mod reading;
@@ -31,6 +32,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
+pub use login_policy::{LOCK_DURATION, LoginAttempts, LoginGate, MAX_FAILURES};
 pub use navigation::{
     Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,
 };

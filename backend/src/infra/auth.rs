@@ -25,14 +25,12 @@ pub fn verify_password(password: &str, hash: &str) -> bool {
 }
 
 /// Returns `(id, password_hash)` for a username, if it exists.
-pub async fn find_credentials(
-    pool: &PgPool,
-    username: &str,
-) -> Result<Option<(Uuid, String)>, AppError> {
+/// The owner's id and passphrase hash. The site has exactly one account (seeded from
+/// `ADMIN_USERNAME`/`ADMIN_PASSWORD`), so sign-in asks only for the passphrase.
+pub async fn find_owner_credentials(pool: &PgPool) -> Result<Option<(Uuid, String)>, AppError> {
     let row = sqlx::query_as::<_, (Uuid, String)>(
-        "select id, password_hash from users where username = $1",
+        "select id, password_hash from users order by username limit 1",
     )
-    .bind(username)
     .fetch_optional(pool)
     .await?;
     Ok(row)

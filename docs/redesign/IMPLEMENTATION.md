@@ -275,6 +275,12 @@ Decisions:
 - **Shortcut sheet:** lists only shortcuts that work. "Reading a post" (J/K, ⌘B, H, L, C, diagram
   stepping) arrives with the post page in phase 2. Editor shortcuts live in the editor (phase 4).
 
+- **Login, left panel:** shows only public figures from `/api/status`: readers, subscribers, db latency
+  and the build. The board shows draft counts, the next scheduled post and its title. Those are
+  unpublished work and would be visible to anyone who opens the sign-in page, so they stay behind sign-in.
+- **Login, preview chips:** the board's "Preview a state" row is a board tool, not part of the page.
+- **Login, phones:** the left panel is hidden below 900 px; the form is the page.
+
 ## 5. Backend work
 
 1. **Series record.** Table `series (id, slug, name, description, status)`, `documents.series_id` +

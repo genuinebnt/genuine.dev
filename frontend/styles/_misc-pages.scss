@@ -110,35 +110,6 @@
 .notiq-panel { display: none; padding-top: 20px; }
 .notiq-panel.active { display: block; }
 
-// ── login card ────────────────────────────────────────────────────────────────
-.auth-fullbleed { min-height: calc(100dvh - var(--nav-h)); display: flex; }
-.login-shell { flex: 1; display: flex; align-items: center; justify-content: center; background: var(--bg); padding: 40px 20px; }
-.login-card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; width: 100%; max-width: 360px; overflow: hidden; }
-.lc-head { padding: 22px 24px 18px; border-bottom: 1px solid var(--line2); }
-.lc-logo { font-family: var(--mono); font-size: 13px; font-weight: 500; margin-bottom: 10px; }
-.lc-logo .brand-dot { color: var(--acc); }
-.lc-title { font-size: 16px; font-weight: 500; margin-bottom: 3px; }
-.lc-sub { font-size: 12px; color: var(--mut); }
-.lc-body { padding: 20px 24px; }
-.lc-field { margin-bottom: 14px; }
-.lc-label { font-family: var(--mono); font-size: 10px; color: var(--mut); margin-bottom: 5px; display: block; }
-.lc-input { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 11px; font-family: var(--mono); font-size: 12px; color: var(--fg); outline: none; }
-.lc-input:focus { border-color: var(--acc-border); }
-.lc-pass-wrap { position: relative; }
-.lc-pass-wrap .lc-input { padding-right: 52px; }
-.lc-show { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); font-family: var(--mono); font-size: 10px; color: var(--dim); cursor: pointer; }
-.lc-show:hover { color: var(--mut); }
-.lc-hint { display: flex; align-items: center; gap: 5px; margin-bottom: 16px; font-family: var(--mono); font-size: 10px; color: var(--dim); }
-.lc-hint-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--grn); flex-shrink: 0; }
-.lc-submit { width: 100%; background: var(--acc); border: 1px solid var(--acc); border-radius: var(--radius); padding: 9px; font-family: var(--mono); font-size: 12px; font-weight: 500; color: #04130f; cursor: pointer; }
-.lc-submit:hover { opacity: .9; }
-.lc-submit:disabled { opacity: .55; cursor: default; }
-.lc-error { font-family: var(--mono); font-size: 11px; color: var(--bad, #ef4444); margin-bottom: 10px; }
-.lc-footer { padding: 12px 24px; border-top: 1px solid var(--line2); display: flex; align-items: center; justify-content: space-between; }
-.lc-back { font-family: var(--mono); font-size: 10px; color: var(--dim); cursor: pointer; text-decoration: none; }
-.lc-back:hover { color: var(--acc); }
-.lc-attempts { font-family: var(--mono); font-size: 10px; color: var(--dim); }
-
 // ── 404 page ──────────────────────────────────────────────────────────────────
 .e404-shell { display: flex; align-items: center; justify-content: center; min-height: 500px; padding-block: 60px; }
 .e404-inner { max-width: 520px; width: 100%; }
@@ -272,26 +243,3 @@
   color: var(--mut);
   margin-top: 12px;
 }
-
-// The typing brand on the login card (TypewriterBrand).
-.typewriter-brand {
-  display: inline-flex;
-  align-items: baseline;
-  white-space: nowrap;
-}
-.brand-cursor {
-  color: var(--acc);
-  font-weight: 500;
-  margin-left: 1px;
-  flex-shrink: 0;
-}
-.brand-cursor.is-typing { animation: brand-cursor-blink 0.85s step-start infinite; }
-.brand-cursor.is-blinking { animation: brand-cursor-blink 0.85s step-start infinite; opacity: 1; transition: opacity 0.35s ease; }
-@keyframes brand-cursor-blink {
-  0%, 49% { opacity: 1; }
-  50%, 100% { opacity: 0; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .brand-cursor { display: none; }
-}
-.typewriter-brand .brand-dot { color: var(--acc); }

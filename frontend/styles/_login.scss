@@ -1,0 +1,110 @@
+@use "tokens" as *;
+
+// Sign-in (docs/redesign Login board): the live site on the left, the form on the right.
+.lgn {
+  display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); min-height: 100dvh;
+  font-family: var(--sans); color: var(--fg); background: var(--bg);
+}
+.lg-art {
+  position: relative; overflow: hidden; border-right: 1px solid var(--line2); background: var(--panel); padding: 40px 48px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  &::before {
+    content: ""; position: absolute; inset: 0;
+    background-image: linear-gradient(color-mix(in oklab, var(--line2) 70%, transparent) 1px, transparent 1px),
+      linear-gradient(90deg, color-mix(in oklab, var(--line2) 70%, transparent) 1px, transparent 1px);
+    background-size: 56px 56px;
+    -webkit-mask-image: radial-gradient(70% 60% at 50% 45%, #000, transparent 75%);
+    mask-image: radial-gradient(70% 60% at 50% 45%, #000, transparent 75%);
+  }
+  > * { position: relative; }
+  a { color: inherit; text-decoration: none; }
+}
+.lg-orb { position: absolute !important; border-radius: 50%; filter: blur(60px); opacity: 0.5; pointer-events: none; }
+.lg-story { display: grid; gap: 22px; max-width: 560px; }
+.lg-eyebrow {
+  display: flex; align-items: center; gap: 14px; font: 500 12px var(--mono); letter-spacing: 0.22em; color: var(--dim); text-transform: uppercase;
+}
+.lg-lede { margin: 0; font-size: 52px; line-height: 1; font-weight: 800; letter-spacing: -0.04em; }
+.lg-rv { animation: lg-rise 0.7s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.lg-term {
+  border: 1px solid var(--line); border-radius: 12px; background: var(--bg); box-shadow: 0 40px 80px -40px var(--shadow); overflow: hidden;
+  .bar { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 12px; border-bottom: 1px solid var(--line2); background: var(--panel); }
+  .bar i { width: 9px; height: 9px; border-radius: 50%; background: var(--line); }
+  .bar span { margin-left: auto; margin-right: auto; font: 500 11px var(--mono); color: var(--dim); }
+  pre { margin: 0; padding: 16px 18px; font: 400 12.5px/1.8 var(--mono-code, var(--mono)); color: var(--mut); white-space: pre-wrap; }
+  .ok { color: var(--grn); }
+  .p { color: var(--acc); }
+  .d { color: var(--dim); }
+}
+.lg-stat {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px;
+  div { padding: 12px 14px; border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--bg) 70%, transparent); }
+  em { display: block; font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  b { display: block; margin-top: 4px; font: 700 17px var(--mono); }
+  small { font-size: 11.5px; color: var(--mut); }
+}
+
+.lg-form { display: grid; place-items: center; padding: 40px; }
+.lg-card {
+  width: min(420px, 100%); display: grid; gap: 22px;
+  h1 { margin: 0; font-size: 36px; line-height: 1.05; font-weight: 800; letter-spacing: -0.035em; }
+}
+.lg-head { display: grid; gap: 14px; p { margin: 0; font-size: 15px; color: var(--mut); } }
+.lg-type { font: 600 15px var(--mono); color: var(--fg); min-height: 1.2em; }
+.lg-caret { display: inline-block; width: 2px; height: 1.15em; vertical-align: -3px; background: var(--acc); margin-left: 1px; animation: lg-blink 1.1s steps(1) infinite; }
+.lg-pw { position: relative; display: flex; align-items: center; }
+.lg-inp {
+  width: 100%; height: 52px; padding: 0 70px 0 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg);
+  font: 500 16px var(--mono); letter-spacing: 0.06em; color: var(--fg); outline: 0; transition: border-color 0.15s, box-shadow 0.2s;
+  &:hover { border-color: var(--dim); }
+  &:focus { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg); }
+  &.err { border-color: var(--bad); box-shadow: 0 0 0 4px var(--bad-bg); }
+  &::placeholder { color: var(--dim); }
+  &:disabled { opacity: 0.55; }
+}
+.lg-show {
+  position: absolute; right: 8px; height: 36px; padding: 0 12px; border: 0; border-radius: 7px; background: none;
+  font: 600 11.5px var(--mono); color: var(--dim); cursor: pointer;
+  &:hover { background: var(--raise); color: var(--fg); }
+}
+.lg-help { display: block; font-size: 12px; &.err { color: var(--bad); } &.warn { color: var(--warn); } }
+.lg-note { display: flex; align-items: center; gap: 10px; font-size: 12.5px; color: var(--dim); }
+.lg-note-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); }
+.lg-sub {
+  width: 100%; height: 52px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid var(--grn);
+  border-radius: 10px; background: var(--grn); color: var(--on-acc); font: 700 15px var(--sans); cursor: pointer;
+  transition: transform 0.2s var(--ease), box-shadow 0.25s;
+  &:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 10px 26px -12px var(--grn); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+.lg-spin { width: 14px; height: 14px; border-radius: 50%; border: 2px solid color-mix(in oklab, currentColor 30%, transparent); border-top-color: currentColor; animation: lg-spin 0.8s linear infinite; }
+.lg-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 14px; border-top: 1px solid var(--line2);
+  a { text-decoration: none; font-size: 12px; }
+  a, .k-cap { white-space: nowrap; }
+}
+.lg-tries { display: flex; align-items: center; gap: 10px; }
+.lg-dots { display: flex; gap: 6px; i { width: 22px; height: 4px; border-radius: 2px; background: var(--line2); &.u { background: var(--bad); } } }
+.lg-shake { animation: lg-shake 0.4s var(--ease); }
+.lg-locked {
+  padding: 12px 16px 13px; border: 1px solid color-mix(in oklab, var(--bad) 70%, transparent); border-left-width: 3px; border-radius: 8px;
+  background: color-mix(in oklab, var(--bad) 9%, transparent);
+  p { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
+}
+.lg-locked-t { margin-bottom: 5px; font: 500 11px var(--mono); color: var(--bad); }
+
+@keyframes lg-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes lg-blink { 50% { opacity: 0; } }
+@keyframes lg-spin { to { transform: rotate(360deg); } }
+@keyframes lg-shake { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
+
+@media (max-width: 900px) {
+  .lgn { grid-template-columns: minmax(0, 1fr); }
+  // On a phone the form is what matters; the live site is a nicety.
+  .lg-art { display: none; }
+  .lg-form { padding: 32px 16px; }
+  .lg-dots i { width: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-rv, .lg-caret, .lg-shake { animation: none; }
+}

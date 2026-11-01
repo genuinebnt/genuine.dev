@@ -23,13 +23,35 @@ export function logout() {
   clearToken();
 }
 
-export async function login(username: string, password: string): Promise<void> {
-  const res = await fetch(`${API}/api/auth/login`, {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ username, password }),
-  });
-  if (!res.ok) throw new Error("invalid credentials");
-  const { token } = (await res.json()) as { token: string };
-  setToken(token);
+/** What a sign-in attempt came to; the form shows each case differently. */
+export type LoginResult =
+  | { kind: "signed-in" }
+  | { kind: "wrong"; attemptsLeft: number }
+  | { kind: "locked"; retryAfterSecs: number }
+  | { kind: "unreachable" };
+
+/** Signs in with the owner's passphrase. The server counts wrong attempts and locks the form. */
+export async function login(passphrase: string): Promise<LoginResult> {
+  let res: Response;
+  try {
+    res = await fetch(`${API}/api/auth/login`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ passphrase }),
+    });
+  } catch {
+    return { kind: "unreachable" };
+  }
+  const body = (await res.json().catch(() => ({}))) as {
+    token?: string;
+    attempts_left?: number;
+    retry_after_secs?: number;
+  };
+  if (res.ok && body.token) {
+    setToken(body.token);
+    return { kind: "signed-in" };
+  }
+  if (res.status === 429) return { kind: "locked", retryAfterSecs: body.retry_after_secs ?? 900 };
+  if (res.status === 401) return { kind: "wrong", attemptsLeft: body.attempts_left ?? 0 };
+  return { kind: "unreachable" };
 }

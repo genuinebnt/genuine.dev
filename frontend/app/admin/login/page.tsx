@@ -1,94 +1,242 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { TypewriterBrand } from "../../../components/TypewriterBrand";
+import { useRouter } from "next/navigation";
+import { useEffect, useState, type CSSProperties } from "react";
+import { getSiteStatus, type SiteStatus } from "../../../lib/api";
 import { login } from "../../../lib/auth";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 
 const MAX_ATTEMPTS = 5;
+const TYPE_MS = 90;
 
+type FormState =
+  | { kind: "idle" }
+  | { kind: "checking" }
+  | { kind: "wrong"; attemptsLeft: number }
+  | { kind: "locked"; until: Date }
+  | { kind: "unreachable" };
+
+function changeVersusWeekAgo(today: number, weekAgo: number): string | null {
+  if (weekAgo === 0) return null;
+  const pct = Math.round(((today - weekAgo) / weekAgo) * 100);
+  return `${pct >= 0 ? "▲" : "▼"} ${Math.abs(pct)}% vs a week ago`;
+}
+
+/** Sign-in (docs/redesign Login board): the live site on the left, the passphrase on the right. */
 export default function Login() {
   const router = useRouter();
+  const [brand, setBrand] = useState("genuine.dev");
+  const [typed, setTyped] = useState("");
+  const [status, setStatus] = useState<SiteStatus | null>(null);
   const [passphrase, setPassphrase] = useState("");
-  const [showPass, setShowPass] = useState(false);
-  const [err, setErr] = useState<string | null>(null);
-  const [attempts, setAttempts] = useState(0);
-  const [loading, setLoading] = useState(false);
-  const [brand, setBrand] = useState<string | undefined>(undefined);
+  const [show, setShow] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
+  const [state, setState] = useState<FormState>({ kind: "idle" });
+  const [shakeKey, setShakeKey] = useState(0);
 
-  // No pre-paint requirement here (unlike the boot script) — the typewriter
-  // animation starts from an empty string anyway, so a brand that resolves a
-  // beat after mount is invisible to the user.
   useEffect(() => {
     void fetchSiteProfile().then((p) => setBrand(p.brand));
+    getSiteStatus().then(setStatus, () => undefined);
   }, []);
 
-  const locked = attempts >= MAX_ATTEMPTS;
+  // The brand types itself out once.
+  useEffect(() => {
+    let i = 0;
+    const id = window.setInterval(() => {
+      i += 1;
+      setTyped(brand.slice(0, i));
+      if (i >= brand.length) window.clearInterval(id);
+    }, TYPE_MS);
+    return () => window.clearInterval(id);
+  }, [brand]);
+
+  // A lock lifts by itself; the form opens again when it does.
+  useEffect(() => {
+    if (state.kind !== "locked") return;
+    const id = window.setTimeout(() => setState({ kind: "idle" }), Math.max(0, state.until.getTime() - Date.now()));
+    return () => window.clearTimeout(id);
+  }, [state]);
+
+  const locked = state.kind === "locked";
+  const checking = state.kind === "checking";
+  const used = state.kind === "wrong" ? MAX_ATTEMPTS - state.attemptsLeft : locked ? MAX_ATTEMPTS : 0;
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (locked || loading) return;
-    setLoading(true);
-    setErr(null);
-    try {
-      await login("admin", passphrase);
-      // Keep the button in its loading state through the redirect (no flash back).
-      router.replace("/admin");
-    } catch {
-      const next = attempts + 1;
-      setAttempts(next);
-      setErr(next >= MAX_ATTEMPTS ? "Too many attempts." : "Wrong passphrase.");
-      setLoading(false);
+    if (locked || checking || !passphrase) return;
+    setState({ kind: "checking" });
+    const result = await login(passphrase);
+    switch (result.kind) {
+      case "signed-in":
+        // Stay in the checking state through the redirect, so the button doesn't flash back.
+        router.replace("/admin");
+        return;
+      case "wrong":
+        setState({ kind: "wrong", attemptsLeft: result.attemptsLeft });
+        setShakeKey((k) => k + 1);
+        return;
+      case "locked":
+        setState({ kind: "locked", until: new Date(Date.now() + result.retryAfterSecs * 1000) });
+        return;
+      case "unreachable":
+        setState({ kind: "unreachable" });
     }
   }
 
-  return (
-    <div className="login-shell">
-      <div className="login-card">
-        <div className="lc-head">
-          <div className="lc-logo">
-            <TypewriterBrand brand={brand} />
-          </div>
-          <div className="lc-title">Admin access</div>
-          <div className="lc-sub">This area is not for you — unless it is.</div>
-        </div>
+  const readersChange = status ? changeVersusWeekAgo(status.readers_today, status.readers_week_ago) : null;
 
-        <form className="lc-body" onSubmit={onSubmit}>
-          <div className="lc-field">
-            <label className="lc-label">passphrase</label>
-            <div className="lc-pass-wrap">
-              <input
-                className="lc-input"
-                type={showPass ? "text" : "password"}
-                placeholder="enter passphrase…"
-                value={passphrase}
-                onChange={(e) => setPassphrase(e.target.value)}
-                disabled={locked || loading}
-                autoFocus
-                autoComplete="current-password"
-              />
-              <span className="lc-show" onClick={() => setShowPass((s) => !s)}>
-                {showPass ? "hide" : "show"}
+  return (
+    <div className="lgn">
+      <section className="lg-art" aria-label="The site right now">
+        <span className="lg-orb" style={{ width: 380, height: 380, left: -80, top: 120, background: "var(--acc-bg)" }} />
+        <span className="lg-orb" style={{ width: 320, height: 320, right: -60, bottom: 80, background: "var(--vio-bg)" }} />
+        <Link className="hd-logo" href="/" aria-label={`${brand} home`}>
+          <span className="hd-mk" aria-hidden="true">
+            <span style={{ background: "var(--acc)" }} />
+            <span style={{ background: "var(--vio)" }} />
+            <span style={{ background: "var(--grn)" }} />
+            <span style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} />
+          </span>
+        </Link>
+        <div className="lg-story">
+          <div className="lg-eyebrow lg-rv" style={{ "--c": "var(--grn)" } as CSSProperties}>
+            <span className="hd-dot ping" style={{ "--c": "var(--grn)" } as CSSProperties} />
+            The writing desk
+          </div>
+          <h2 className="lg-rv lg-lede" style={{ "--i": 1 } as CSSProperties}>
+            {status ? `${status.readers_today.toLocaleString()} ${status.readers_today === 1 ? "reader" : "readers"} so far today.` : "The site is up."}{" "}
+            Back to the <em className="rgb">desk.</em>
+          </h2>
+          <div className="lg-term lg-rv" style={{ "--i": 2 } as CSSProperties}>
+            <div className="bar">
+              <i />
+              <i />
+              <i />
+              <span>{brand}</span>
+            </div>
+            <pre>
+              <span className="d">$</span> curl -s /api/status{"\n"}
+              {status ? (
+                <>
+                  <span className="ok">ok</span> db {status.db_ms.toFixed(1)} ms · build {status.build ?? "dev"}
+                </>
+              ) : (
+                <span className="d">…</span>
+              )}
+              {"\n"}
+              <span className="d">$</span> readers --today{"\n"}
+              <span className="p">{status ? status.readers_today.toLocaleString() : "…"}</span>
+              {readersChange ? `  ${readersChange}` : ""}
+              {"\n"}
+              <span className="d">$</span> subscribers{"\n"}
+              <span className="p">{status ? status.subscribers.toLocaleString() : "…"}</span>
+              {status ? `  +${status.subscribers_this_week} this week` : ""}
+              {"\n"}
+              <span className="d">$</span> <span className="lg-caret" />
+            </pre>
+          </div>
+          <div className="lg-stat lg-rv" style={{ "--i": 3 } as CSSProperties}>
+            <div>
+              <em>Readers today</em>
+              <b>{status ? status.readers_today.toLocaleString() : "—"}</b>
+              <small>{readersChange ?? "no comparison yet"}</small>
+            </div>
+            <div>
+              <em>Subscribers</em>
+              <b>{status ? status.subscribers.toLocaleString() : "—"}</b>
+              <small>{status ? `+${status.subscribers_this_week} this week` : ""}</small>
+            </div>
+            <div>
+              <em>Deployed</em>
+              <b>{status?.build ?? "dev"}</b>
+              <small>{status?.build ? "current build" : "local build"}</small>
+            </div>
+          </div>
+        </div>
+        <div />
+      </section>
+
+      <section className="lg-form">
+        <form className="lg-card" onSubmit={onSubmit}>
+          <div className="lg-head">
+            <div className="lg-type" aria-label={brand}>
+              {typed}
+              <span className="lg-caret" />
+            </div>
+            <h1>
+              Admin <em className="rgb">access.</em>
+            </h1>
+            <p>This area is not for you — unless it is.</p>
+          </div>
+          <div key={shakeKey} className={state.kind === "wrong" ? "lg-shake" : ""}>
+            <div className="k-fld">
+              <label htmlFor="passphrase">Passphrase</label>
+              <div className="lg-pw">
+                <input
+                  id="passphrase"
+                  className={`lg-inp${state.kind === "wrong" ? " err" : ""}`}
+                  type={show ? "text" : "password"}
+                  value={passphrase}
+                  onChange={(e) => setPassphrase(e.target.value)}
+                  onKeyUp={(e) => setCapsLock(e.getModifierState("CapsLock"))}
+                  placeholder="enter passphrase…"
+                  autoComplete="current-password"
+                  autoFocus
+                  disabled={locked}
+                  aria-invalid={state.kind === "wrong"}
+                />
+                <button className="lg-show" type="button" onClick={() => setShow((v) => !v)} aria-pressed={show}>
+                  {show ? "hide" : "show"}
+                </button>
+              </div>
+              {capsLock && <span className="lg-help warn">⇪ Caps Lock is on</span>}
+              {state.kind === "wrong" && (
+                <span className="lg-help err" role="alert">
+                  Wrong passphrase. {state.attemptsLeft} left before a 15-minute lock.
+                </span>
+              )}
+              {state.kind === "unreachable" && (
+                <span className="lg-help err" role="alert">
+                  Couldn&rsquo;t reach the server. Try again.
+                </span>
+              )}
+            </div>
+          </div>
+          <div className="lg-note">
+            <span className="lg-note-dot" />
+            This session stays on this device only
+          </div>
+          <button className="lg-sub" type="submit" disabled={locked || checking}>
+            {checking && <span className="lg-spin" />}
+            {locked ? "Locked" : checking ? "Checking…" : "Enter →"}
+          </button>
+          <div className="lg-foot">
+            <Link href="/" className="k-cap">
+              ← back to site
+            </Link>
+            <div className="lg-tries">
+              <div className="lg-dots" aria-hidden="true">
+                {Array.from({ length: MAX_ATTEMPTS }, (_, n) => (
+                  <i key={n} className={n < used ? "u" : ""} />
+                ))}
+              </div>
+              <span className="k-cap">
+                {used} / {MAX_ATTEMPTS} attempts
               </span>
             </div>
           </div>
-          <div className="lc-hint">
-            <div className="lc-hint-dot" />
-            <span>this session stays on this device only</span>
-          </div>
-          {err && <div className="lc-error">{err}</div>}
-          <button className="lc-submit" type="submit" disabled={locked || loading || !passphrase}>
-            {loading ? "Checking…" : "Enter →"}
-          </button>
+          {locked && (
+            <div className="lg-locked" role="alert">
+              <div className="lg-locked-t">Locked for 15 minutes</div>
+              <p>
+                Five wrong passphrases from this network. The form opens again at{" "}
+                {state.until.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}.
+              </p>
+            </div>
+          )}
         </form>
-
-        <div className="lc-footer">
-          <Link className="lc-back" href="/">← back to site</Link>
-          <span className="lc-attempts">{attempts} / {MAX_ATTEMPTS} attempts</span>
-        </div>
-      </div>
+      </section>
     </div>
   );
 }

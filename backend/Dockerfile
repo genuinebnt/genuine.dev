@@ -27,7 +27,10 @@ WORKDIR /app
 COPY --from=builder /app/target/release/genuine-dev /app/genuine-dev
 COPY --from=builder /app/target/release/seed /app/seed
 COPY --from=builder /app/target/release/healthcheck /app/healthcheck
-ENV BIND_ADDR=0.0.0.0:3001 \
+# The commit this image was built from, reported by /api/status (CI passes it).
+ARG BUILD_SHA=""
+ENV BUILD_SHA=$BUILD_SHA \
+    BIND_ADDR=0.0.0.0:3001 \
     RUST_LOG=info \
     UPLOAD_DIR=/app/uploads
 EXPOSE 3001

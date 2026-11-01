@@ -10,6 +10,7 @@ use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
     SharedSiteSettingsRepo,
 };
+use crate::infra::login_guard::LoginGuard;
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
@@ -20,6 +21,7 @@ pub struct AppState {
     pub pool: PgPool,
     pub notifications: NotificationHub,
     pub rate_limiter: Arc<RateLimiter>,
+    pub login_guard: Arc<LoginGuard>,
     pub request_log: RequestLogWriter,
     pub content_repo: SharedContentRepo,
     pub site_settings: SharedSiteSettingsRepo,
@@ -39,11 +41,18 @@ impl AppState {
             pool,
             notifications: NotificationHub::new(),
             rate_limiter: Arc::new(RateLimiter::new()),
+            login_guard: Arc::new(LoginGuard::new()),
             request_log,
             content_repo,
             site_settings,
             system_metrics: SystemMetrics::spawn(),
         }
+    }
+}
+
+impl FromRef<AppState> for Arc<LoginGuard> {
+    fn from_ref(state: &AppState) -> Arc<LoginGuard> {
+        state.login_guard.clone()
     }
 }
 

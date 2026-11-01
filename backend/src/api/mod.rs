@@ -14,6 +14,7 @@ mod newsletter;
 mod notifications;
 mod profile;
 mod state;
+mod status;
 mod theme;
 
 pub use error::{ApiError, parse_slug_or_404};
@@ -45,6 +46,7 @@ fn api_routes() -> Router<AppState> {
         .route("/topic-colors", get(theme::get_topic_colors))
         .route("/fonts", get(theme::get_fonts))
         .route("/profile", get(profile::get))
+        .route("/status", get(status::get))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
         .route(

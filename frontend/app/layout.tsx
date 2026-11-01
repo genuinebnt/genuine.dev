@@ -115,8 +115,12 @@ export default async function RootLayout({
       <body>
         <ThemeRoute />
         <SiteEnhancements />
-        <Header initials={initialsOf(profile.brand)} />
-        <AppChrome footer={<Footer profile={profile} topicColors={topicColors} />}>{children}</AppChrome>
+        <AppChrome
+          header={<Header initials={initialsOf(profile.brand)} />}
+          footer={<Footer profile={profile} topicColors={topicColors} />}
+        >
+          {children}
+        </AppChrome>
         <CommandPalette />
         <KeyboardShortcuts />
         <Analytics />

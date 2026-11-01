@@ -4,6 +4,28 @@ import { usePathname } from "next/navigation";
 import { usePageLayout } from "../lib/usePageLayout";
 import { widthForPath } from "../lib/pageLayout";
 
+const SIGN_IN_PATH = "/admin/login";
+
+/** The header and per-route page shell; sign-in is its own full screen (the Login board), with neither. */
+export default function AppChrome({
+  children,
+  header,
+  footer,
+}: {
+  children: React.ReactNode;
+  header: React.ReactNode;
+  footer: React.ReactNode;
+}) {
+  const path = usePathname();
+  if (path === SIGN_IN_PATH) return <main id="main">{children}</main>;
+  return (
+    <>
+      {header}
+      <PageChrome footer={footer}>{children}</PageChrome>
+    </>
+  );
+}
+
 /**
  * Chooses page chrome by route.
  *
@@ -15,14 +37,18 @@ import { widthForPath } from "../lib/pageLayout";
  * The admin editor is the one surface with no width setting: its file tree,
  * document and inspector are a single three-column instrument.
  *
- * Auth pages centre their card with a full-height flex container, also no footer.
- *
  * Home, portfolio case studies, series detail, and 404 use padded shell + footer.
  * `/series` (the index) is a panel page, same as `/projects` — both use the same
  * `.projects-shell` layout, which the footer doesn't fit under.
  * Admin content list (`/admin`) uses padded shell without footer; settings keep panel shell.
  */
-export default function AppChrome({ children, footer }: { children: React.ReactNode; footer: React.ReactNode }) {
+function PageChrome({
+  children,
+  footer,
+}: {
+  children: React.ReactNode;
+  footer: React.ReactNode;
+}) {
   const path = usePathname();
   const width = widthForPath(usePageLayout(), path);
 
@@ -47,8 +73,6 @@ export default function AppChrome({ children, footer }: { children: React.ReactN
     // Discover is a three-pane page: its columns only align to each other if
     // the shell gives them one fixed height to divide up.
     path === "/discover";
-
-  const isAuth = path === "/admin/login";
 
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
@@ -80,10 +104,6 @@ export default function AppChrome({ children, footer }: { children: React.ReactN
         <div key={path} className="route-fade">{children}</div>
       </main>
     );
-  }
-
-  if (isAuth) {
-    return <main id="main" className="auth-fullbleed">{children}</main>;
   }
 
   return (

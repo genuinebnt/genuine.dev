@@ -85,7 +85,7 @@ jobs:
       matrix:
         include:
           - name: backend
-            build-args: ""
+            build-args: BUILD_SHA=${{ github.sha }}
           - name: frontend
             # NEXT_PUBLIC_* are inlined at build time; the Dockerfile refuses to build without it.
             # BUILD_SHA is the commit the footer shows.
