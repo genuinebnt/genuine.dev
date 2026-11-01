@@ -4,6 +4,7 @@
 
 pub mod directive;
 pub mod editor;
+mod highlight;
 mod html;
 mod types;
 

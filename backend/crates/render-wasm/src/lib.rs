@@ -1,8 +1,9 @@
 //! The renderer as a WebAssembly module for the admin editor.
 //!
-//! The ABI is deliberately small and needs no generated glue: the host copies a UTF-8 request
-//! into memory from [`alloc`], calls an operation with its pointer and length, and reads the
-//! UTF-8 JSON reply from [`output_ptr`] / [`output_len`]. `frontend/lib/editor/renderWasm.ts`
+//! The ABI is deliberately small and needs no generated glue: the host reserves memory with
+//! [`alloc`], encodes a UTF-8 request into it, calls an operation with the block's pointer, the
+//! request's length and the block's capacity, and reads the UTF-8 reply from [`output_ptr`] /
+//! [`output_len`]. `frontend/lib/editor/renderWasm.ts`
 //! is the only caller.
 //!
 //! Requests are plain strings where the input is one string (Markdown, an editor document),
@@ -13,7 +14,7 @@
 use std::cell::RefCell;
 use std::collections::HashMap;
 
-use render::editor::{EditorNode, parse_markdown, to_markdown};
+use render::editor::{from_wire, parse_markdown, to_markdown};
 use render::{Diagnostic, LinkTarget, LinkTargets, MarkdownRenderer, Renderer, WikiLinkRef};
 use serde::{Deserialize, Serialize};
 
@@ -43,12 +44,6 @@ struct TargetIn {
     title: String,
 }
 
-#[derive(Deserialize)]
-struct HighlightIn {
-    code: String,
-    language: String,
-}
-
 #[derive(Serialize)]
 struct RenderOut<'a> {
     html: &'a str,
@@ -74,11 +69,13 @@ impl<'a> From<&'a WikiLinkRef> for LinkOut<'a> {
     }
 }
 
-/// Reserve `len` bytes for a request. The host writes into them and passes them to one
-/// operation, which takes ownership and frees them.
+/// Reserve `capacity` bytes for a request. The host writes into them and passes them to one
+/// operation, which takes ownership and frees them. The host can't know a request's UTF-8
+/// length without encoding it twice, so it reserves the most it could be and says how much it
+/// wrote; the block is left uninitialised rather than zeroed for the same reason.
 #[unsafe(no_mangle)]
-pub extern "C" fn alloc(len: usize) -> *mut u8 {
-    Box::into_raw(vec![0u8; len].into_boxed_slice()).cast()
+pub extern "C" fn alloc(capacity: usize) -> *mut u8 {
+    Box::into_raw(Box::<[u8]>::new_uninit_slice(capacity)).cast()
 }
 
 #[unsafe(no_mangle)]
@@ -94,34 +91,38 @@ pub extern "C" fn output_len() -> usize {
 /// Markdown → the editor document, as ProseMirror JSON.
 ///
 /// # Safety
-/// `pointer` must come from [`alloc`] with `len` initialised bytes; it is freed here.
+/// `pointer` must come from [`alloc`] with `capacity`, its first `len` bytes written; it is
+/// freed here.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn parse(pointer: *mut u8, len: usize) {
-    let markdown = unsafe { take_input(pointer, len) };
+pub unsafe extern "C" fn parse(pointer: *mut u8, len: usize, capacity: usize) {
+    let markdown = unsafe { take_input(pointer, len, capacity) };
     write_json(&parse_markdown(&markdown));
 }
 
-/// ProseMirror JSON → Markdown. Replies with the Markdown itself, or an empty reply when the
-/// JSON isn't an editor document (the editor only ever sends what `parse` gave it).
+/// The editor's document, in the stream `frontend/lib/editor/wire.ts` writes → Markdown.
+/// Replies with the Markdown itself, or an empty reply when the stream is malformed, which
+/// the host treats as a failed save rather than an empty document.
 ///
 /// # Safety
 /// As for [`parse`].
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn serialize(pointer: *mut u8, len: usize) {
-    let json = unsafe { take_input(pointer, len) };
-    let markdown = serde_json::from_str::<EditorNode>(&json)
+pub unsafe extern "C" fn serialize(pointer: *mut u8, len: usize, capacity: usize) {
+    let stream = unsafe { take_input(pointer, len, capacity) };
+    let markdown = from_wire(&stream)
         .map(|doc| to_markdown(&doc))
         .unwrap_or_default();
     write_bytes(markdown.into_bytes());
 }
 
-/// Markdown → the HTML the site would show, plus diagnostics and wikilinks.
+/// Markdown → the HTML the site would show, plus diagnostics and wikilinks. Code comes back
+/// escaped but not highlighted: the editor highlights it itself (see the render crate's
+/// `highlight` module).
 ///
 /// # Safety
 /// As for [`parse`].
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn render(pointer: *mut u8, len: usize) {
-    let markdown = unsafe { take_input(pointer, len) };
+pub unsafe extern "C" fn render(pointer: *mut u8, len: usize, capacity: usize) {
+    let markdown = unsafe { take_input(pointer, len, capacity) };
     let rendered = RENDERER
         .with(|renderer| TARGETS.with_borrow(|targets| renderer.render(&markdown, targets)));
     write_json(&RenderOut {
@@ -132,29 +133,13 @@ pub unsafe extern "C" fn render(pointer: *mut u8, len: usize) {
     });
 }
 
-/// `{code, language}` → one string of classed spans per line, exactly as the site highlights.
-///
-/// # Safety
-/// As for [`parse`].
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn highlight(pointer: *mut u8, len: usize) {
-    let json = unsafe { take_input(pointer, len) };
-    let lines = match serde_json::from_str::<HighlightIn>(&json) {
-        Ok(request) => {
-            RENDERER.with(|renderer| renderer.highlight_lines(&request.code, &request.language))
-        }
-        Err(_) => Vec::new(),
-    };
-    write_json(&lines);
-}
-
 /// `[{slug, href, title}]`: the documents wikilinks resolve to until the next call.
 ///
 /// # Safety
 /// As for [`parse`].
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn set_link_targets(pointer: *mut u8, len: usize) {
-    let json = unsafe { take_input(pointer, len) };
+pub unsafe extern "C" fn set_link_targets(pointer: *mut u8, len: usize, capacity: usize) {
+    let json = unsafe { take_input(pointer, len, capacity) };
     let targets: Vec<TargetIn> = serde_json::from_str(&json).unwrap_or_default();
     TARGETS.with_borrow_mut(|index| {
         index.0 = targets
@@ -166,11 +151,10 @@ pub unsafe extern "C" fn set_link_targets(pointer: *mut u8, len: usize) {
 }
 
 /// # Safety
-/// `pointer` must come from [`alloc`] with `len` initialised bytes.
-unsafe fn take_input(pointer: *mut u8, len: usize) -> String {
-    let bytes: Box<[u8]> =
-        unsafe { Box::from_raw(std::ptr::slice_from_raw_parts_mut(pointer, len)) };
-    let bytes = bytes.into_vec();
+/// `pointer` must come from [`alloc`] with `capacity`, its first `len` bytes written.
+unsafe fn take_input(pointer: *mut u8, len: usize, capacity: usize) -> String {
+    // A boxed slice of `capacity` bytes has the layout a `Vec<u8>` of that capacity expects.
+    let bytes = unsafe { Vec::from_raw_parts(pointer, len, capacity) };
     // The host encodes with `TextEncoder`, so this is always valid UTF-8; a lossy decode keeps a
     // corrupt request from trapping the module.
     String::from_utf8(bytes)

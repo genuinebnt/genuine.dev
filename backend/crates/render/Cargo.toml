@@ -8,18 +8,16 @@ description = "Markdown + directive renderer, shared by the API (native) and the
 name = "render"
 
 [features]
-default = ["onig"]
-# Oniguruma loads six grammars fancy-regex can't (PowerShell, Sass, LiveScript, JavaScript (Babel),
-# ARM Assembly, Salt): the site highlights them, the editor's WASM build shows them plain.
-onig = ["syntect/regex-onig", "two-face/syntect-onig"]
+default = ["highlight"]
+# Code highlighting with syntect. The editor's WASM build leaves it out: the editor highlights
+# with lowlight, which is faster there (`src/highlight.rs`).
+highlight = ["dep:syntect", "dep:two-face"]
 
 [dependencies]
 # No CLI, syntect adapter or shortcodes: the renderer highlights code itself.
 comrak = { version = "0.59", default-features = false }
-# fancy-regex is always there because the WASM build can't link oniguruma (C). `onig` swaps it in
-# natively: with both enabled, syntect and two-face both pick onig.
-syntect = { version = "5.3", default-features = false, features = ["parsing", "html", "regex-fancy"] }
-two-face = { version = "0.5.2", default-features = false, features = ["syntect-fancy"] }
+syntect = { version = "5.3", default-features = false, features = ["parsing", "html", "regex-onig"], optional = true }
+two-face = { version = "0.5.2", default-features = false, features = ["syntect-onig"], optional = true }
 ansi-to-html = "0.2.4"
 strip-ansi-escapes = "0.2.1"
 serde = { version = "1", features = ["derive"] }

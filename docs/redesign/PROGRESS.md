@@ -105,7 +105,7 @@ instead of a container list. Newsletter open rates would need open tracking, whi
   (migration 0031, public `/r/{token}`, comments ring the bell) and writing goals (`writing_goal`
   setting, stats derived from the record). ADR-058.
 - **Author tools, part 2 (2026-11-01):** content health with a background link and crate checker
-  (migration 0032). ADR-059. Still to build: social card, import.
+  (migration 0032). ADR-060. Still to build: social card, import.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,
   `index.html` (open it in a browser) and IMPLEMENTATION.md.
