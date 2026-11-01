@@ -6,10 +6,11 @@
 
 use serde::Serialize;
 use sqlx::PgPool;
+use time::OffsetDateTime;
 use tokio::sync::broadcast;
 use uuid::Uuid;
 
-use crate::app::ports::{NotificationRepository, NotificationRow};
+use crate::app::ports::{NotificationRepository, NotificationRow, OwnerQueue};
 use crate::error::AppError;
 
 const HUB_CAPACITY: usize = 64;
@@ -35,8 +36,10 @@ pub struct NotificationPayload {
     pub body: String,
     pub href: Option<String>,
     pub document_slug: Option<String>,
-    pub read_at: Option<String>,
-    pub created_at: String,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub read_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339")]
+    pub created_at: OffsetDateTime,
 }
 
 /// In-process fan-out for admin notification updates.
@@ -74,8 +77,8 @@ fn row_to_payload(row: &NotificationRow) -> NotificationPayload {
         body: row.body.clone(),
         href: row.href.clone(),
         document_slug: row.document_slug.clone(),
-        read_at: row.read_at.map(|t| t.to_string()),
-        created_at: row.created_at.to_string(),
+        read_at: row.read_at,
+        created_at: row.created_at,
     }
 }
 
@@ -90,6 +93,19 @@ impl PgNotificationRepository {
 }
 
 impl NotificationRepository for PgNotificationRepository {
+    async fn owner_queue(&self) -> Result<OwnerQueue, AppError> {
+        let queue = sqlx::query_as::<_, OwnerQueue>(
+            "select \
+                (select count(*) from documents \
+                 where status = 'scheduled')::int8 as scheduled, \
+                (select count(*) from comments \
+                 where created_at >= now() - interval '7 days')::int8 as comments_this_week",
+        )
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(queue)
+    }
+
     async fn insert(
         &self,
         kind: &str,

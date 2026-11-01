@@ -181,7 +181,7 @@ export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
-export type AiFeature = "rewrite" | "continue" | "ask" | "passages";
+export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics";
 
 export interface AiFeaturesView {
   features: { feature: AiFeature; on: boolean }[];
@@ -345,7 +345,7 @@ export async function uploadImage(file: File): Promise<string> {
 export type { AdminNotification } from "./types";
 
 export const adminListNotifications = async (): Promise<AdminNotificationList> =>
-  (await authed("/api/admin/notifications")).json();
+  (await authed("/api/admin/notifications?limit=40")).json();
 
 export async function adminMarkNotificationsRead(ids: string[]): Promise<void> {
   await authed("/api/admin/notifications/read", {

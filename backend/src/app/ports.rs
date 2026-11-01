@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use render::{CodeBlock, WikiLinkRef};
 
-use crate::domain::{Document, HourlyViews, Slug};
+use crate::domain::{Bucket, DepthCounts, Document, HourlyViews, ReadDepth, ServerRange, Slug};
 use crate::error::AppError;
 
 /// One outgoing email: a plain-text body always, an HTML one when there's a design for it.
@@ -308,8 +308,18 @@ pub struct NotificationRow {
     pub created_at: OffsetDateTime,
 }
 
+/// What else waits on the owner, for the notifications panel's summary.
+#[derive(Debug, Clone, Copy, sqlx::FromRow)]
+pub struct OwnerQueue {
+    /// Documents in the scheduled state.
+    pub scheduled: i64,
+    /// Reader comments in the last seven days.
+    pub comments_this_week: i64,
+}
+
 #[allow(async_fn_in_trait)]
 pub trait NotificationRepository {
+    async fn owner_queue(&self) -> Result<OwnerQueue, AppError>;
     #[allow(clippy::too_many_arguments)]
     async fn insert(
         &self,
@@ -476,150 +486,213 @@ pub trait AiChatRepository {
     ) -> Result<MessageRow, AppError>;
 }
 
-// ── Analytics (admin dashboard read side — request-capture middleware and the
-// prune job stay free functions in `infra::analytics`, out of this port's scope) ──
+// ── Analytics (the Analytics board's read side; request capture and pruning stay
+// free functions in `infra::analytics`, out of this port's scope) ──
 
-/// Aggregate request metrics over a window (infra stat cards).
-#[derive(sqlx::FromRow)]
-pub struct RequestMetrics {
-    pub count: i64,
-    pub error_count: i64,
-    pub server_error_count: i64,
-    pub p50_ms: f64,
-    pub p90_ms: f64,
-    pub p95_ms: f64,
-    pub p99_ms: f64,
-    pub avg_latency: f64,
+/// A page view as it opens: who came from where, before anything is known about
+/// how long they stay. `view_id` is the browser's id for the view, so the closing
+/// report can find this row.
+pub struct OpenedView<'a> {
+    pub view_id: Uuid,
+    pub path: &'a str,
+    pub referrer_class: &'a str,
+    pub referrer_host: Option<&'a str>,
+    pub device: &'a str,
+    pub visitor_hash: &'a str,
+    pub country: Option<&'a str>,
 }
 
-/// Per-bucket request counts by status class (+ avg latency) for the stacked chart
-/// and the card sparklines.
+/// Which page views a Readers query counts: a window, and optionally only the
+/// pages of one topic.
+pub struct ViewFilter<'a> {
+    pub start: OffsetDateTime,
+    pub end: OffsetDateTime,
+    /// `None` counts every path; `Some` only these (a topic's pages).
+    pub paths: Option<&'a [String]>,
+}
+
+/// Visitors, views and how far they read, over a filter.
+pub struct ReaderTotals {
+    pub visitors: i64,
+    pub views: i64,
+    pub depth: DepthCounts,
+}
+
+/// One step of the visitors chart, with the page most viewed in it.
 #[derive(sqlx::FromRow)]
-pub struct StatusBucket {
+pub struct VisitorStep {
     pub bucket: OffsetDateTime,
-    pub s2: i64,
-    pub s3: i64,
-    pub s4: i64,
-    pub s5: i64,
-    pub avg_latency: f64,
+    pub visitors: i64,
+    pub views: i64,
+    pub measured: i64,
+    pub reached_end: i64,
+    pub top_path: Option<String>,
 }
 
-/// Content pages with views + average read time, most-viewed first.
-#[derive(sqlx::FromRow)]
+/// A page's views and how far they read, most viewed first.
 pub struct ContentStat {
     pub path: String,
     pub views: i64,
-    pub avg_read_ms: f64,
+    pub depth: DepthCounts,
 }
 
-/// Recent request log rows for the Logs tab (newest first), within the window.
+/// Pages open right now and how many readers each has.
+#[derive(sqlx::FromRow)]
+pub struct OpenPage {
+    pub path: String,
+    pub readers: i64,
+    pub country: Option<String>,
+}
+
+/// Subscribers, and the last new-post email.
+pub struct NewsletterStats {
+    pub confirmed: i64,
+    pub pending: i64,
+    pub confirmed_since: i64,
+    /// Running confirmed totals per day over the window, oldest first.
+    pub confirmed_by_day: Vec<i64>,
+    pub last_issue: Option<NewsletterIssue>,
+}
+
+/// One new-post email, sent to every confirmed subscriber.
+#[derive(sqlx::FromRow)]
+pub struct NewsletterIssue {
+    pub title: String,
+    pub queued_at: OffsetDateTime,
+    pub recipients: i64,
+    pub delivered: i64,
+}
+
+/// One step of the Server view's request charts.
+#[derive(sqlx::FromRow)]
+pub struct RequestStep {
+    /// 0-based position from the start of the range.
+    pub step: i64,
+    pub requests: i64,
+    pub errors: i64,
+    pub p50_ms: f64,
+    pub p95_ms: f64,
+    pub p99_ms: f64,
+}
+
+/// Request count, errors and mean latency over a window.
+#[derive(sqlx::FromRow)]
+pub struct RequestTotals {
+    pub requests: i64,
+    pub errors: i64,
+    pub avg_ms: f64,
+}
+
+/// A route's tail latency.
+#[derive(sqlx::FromRow)]
+pub struct RouteLatency {
+    pub method: String,
+    pub path: String,
+    pub p95_ms: f64,
+    pub p99_ms: f64,
+    pub calls: i64,
+}
+
+/// A recent request, newest first.
 #[derive(sqlx::FromRow)]
 pub struct LogRow {
-    pub occurred_at: OffsetDateTime,
     pub method: String,
     pub path: String,
     pub status: i16,
     pub latency_ms: i32,
-    pub ip_masked: Option<String>,
+}
+
+/// The database's size and its largest tables' row counts.
+#[derive(sqlx::FromRow)]
+pub struct DatabaseStats {
+    pub size_bytes: i64,
+    pub documents: i64,
+    pub chunks: i64,
+    pub page_views: i64,
 }
 
 #[allow(async_fn_in_trait)]
 pub trait AnalyticsRepository {
-    /// Record a first-party page view (from the frontend beacon). No IP is stored;
-    /// `visitor_hash` is a non-identifying daily bucket for new-vs-returning.
-    /// `country` is the ISO 3166-1 alpha-2 code Cloudflare resolves at the edge
-    /// (`CF-IPCountry`) — no separate geolocation lookup needed.
-    #[allow(clippy::too_many_arguments)]
-    async fn insert_page_view(
+    /// Records a view as it opens. A repeated `view_id` is ignored.
+    async fn open_view(&self, view: &OpenedView<'_>) -> Result<(), AppError>;
+    /// Records how long a view lasted and how far it was read. Unknown ids are ignored.
+    async fn close_view(
         &self,
-        path: &str,
-        referrer_class: &str,
-        referrer_host: Option<&str>,
-        device: &str,
-        visitor_hash: &str,
+        view_id: Uuid,
         read_ms: Option<i32>,
-        country: Option<&str>,
+        depth: Option<ReadDepth>,
     ) -> Result<(), AppError>;
-    async fn request_metrics(
+
+    /// Whether any page view was ever recorded: the board's empty state is for a
+    /// site nobody has visited yet, not for a quiet day.
+    async fn has_views(&self) -> Result<bool, AppError>;
+    async fn reader_totals(&self, filter: &ViewFilter<'_>) -> Result<ReaderTotals, AppError>;
+    async fn visitors_by_step(
         &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<RequestMetrics, AppError>;
-    /// `trunc` is a `date_trunc` unit: `hour` or `day`.
-    async fn status_timeseries(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-        trunc: &str,
-    ) -> Result<Vec<StatusBucket>, AppError>;
-    async fn top_paths(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-        limit: i64,
-    ) -> Result<Vec<(String, i64)>, AppError>;
-    async fn traffic_sources(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError>;
-    async fn device_breakdown(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError>;
-    async fn top_countries(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError>;
-    async fn top_referrers(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError>;
-    /// Request counts by HTTP method (server-side `request_logs`).
-    async fn method_breakdown(
-        &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
-    ) -> Result<Vec<(String, i64)>, AppError>;
+        filter: &ViewFilter<'_>,
+        bucket: Bucket,
+    ) -> Result<Vec<VisitorStep>, AppError>;
     async fn top_content(
         &self,
-        start: OffsetDateTime,
-        end: OffsetDateTime,
+        filter: &ViewFilter<'_>,
         limit: i64,
     ) -> Result<Vec<ContentStat>, AppError>;
-    /// Path → view count over a window (used to compute per-path trend vs a prior window).
-    async fn path_view_counts(
+    /// Views of each path in `paths` across `segments` equal slices of the window.
+    async fn views_by_segment(
+        &self,
+        filter: &ViewFilter<'_>,
+        paths: &[String],
+        segments: i32,
+    ) -> Result<Vec<(String, i32, i64)>, AppError>;
+    /// Views per referrer host, or per class when there is no host.
+    async fn referrers(
+        &self,
+        filter: &ViewFilter<'_>,
+        limit: i64,
+    ) -> Result<Vec<(String, bool, i64)>, AppError>;
+    /// Views per ISO weekday and hour in the IANA time zone `zone`: the Readers
+    /// heatmap and the Calendar's best publishing slots.
+    async fn reading_hours(
+        &self,
+        filter: &ViewFilter<'_>,
+        zone: &str,
+    ) -> Result<Vec<HourlyViews>, AppError>;
+    /// Every path's views over a window, unfiltered (topic counts, Library views).
+    async fn views_by_path(
         &self,
         start: OffsetDateTime,
         end: OffsetDateTime,
     ) -> Result<Vec<(String, i64)>, AppError>;
-    /// Views per (ISO weekday, UTC hour) over the window, for the Calendar's best slots.
-    async fn views_by_weekday_hour(
+    /// Views opened since `since` that have not closed yet.
+    async fn open_pages(&self, since: OffsetDateTime) -> Result<Vec<OpenPage>, AppError>;
+    async fn newsletter_stats(
         &self,
         start: OffsetDateTime,
         end: OffsetDateTime,
-    ) -> Result<Vec<HourlyViews>, AppError>;
-    /// (new, returning) visitor counts: returning = seen more than once in the window.
-    async fn new_vs_returning(
+    ) -> Result<NewsletterStats, AppError>;
+    /// (likes, comments) over a window.
+    async fn engagement(
         &self,
         start: OffsetDateTime,
         end: OffsetDateTime,
     ) -> Result<(i64, i64), AppError>;
-    /// Visits per (day-of-week, hour) for the traffic heatmap. `dow` is 0=Sunday.
-    async fn traffic_heatmap(
+
+    async fn request_steps(
+        &self,
+        range: ServerRange,
+        end: OffsetDateTime,
+    ) -> Result<Vec<RequestStep>, AppError>;
+    async fn request_totals(
         &self,
         start: OffsetDateTime,
         end: OffsetDateTime,
-    ) -> Result<Vec<(i32, i32, i64)>, AppError>;
-    async fn recent_logs(
+    ) -> Result<RequestTotals, AppError>;
+    async fn slowest_routes(
         &self,
         start: OffsetDateTime,
         end: OffsetDateTime,
         limit: i64,
-    ) -> Result<Vec<LogRow>, AppError>;
-    /// Cheap liveness probe for the status strip.
-    async fn ping(&self) -> bool;
+    ) -> Result<Vec<RouteLatency>, AppError>;
+    async fn recent_requests(&self, limit: i64) -> Result<Vec<LogRow>, AppError>;
+    async fn database_stats(&self) -> Result<DatabaseStats, AppError>;
 }

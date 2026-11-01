@@ -197,7 +197,7 @@
 // The owner's "Index pages" width (`lib/siteLayout.ts`). `margin-inline: auto` rather
 // than a padded wrapper, so the shells inside keep owning their own gutters.
 .panel-fullbleed > .panel-stage { max-width: var(--page-w-index); margin-inline: auto; }
-.panel-stage > :is(.wri-shell, .post-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .ts-admin-shell, .admin-shell, .graph-page) {
+.panel-stage > :is(.wri-shell, .post-shell, .now-shell, .uses-shell, .projects-shell, .article-solo, .admin-shell, .graph-page) {
   flex: 1 1 auto;
   min-height: 0;
 }

@@ -83,7 +83,7 @@ export function paletteCommands({ signedIn, pathname, run, navigate }: CommandCo
     if (editHref(pathname)) {
       commands.push({ id: "edit", label: "Edit this page", keys: "E", run: () => run({ kind: "edit-page" }) });
     }
-    commands.push(go("go-library", "Go to Library", "/admin", "G L"), go("go-analytics", "Go to Analytics", "/admin/settings/analytics", "G A"));
+    commands.push(go("go-library", "Go to Library", "/admin", "G L"), go("go-analytics", "Go to Analytics", "/admin/analytics", "G A"));
     if (isEditor(pathname)) {
       for (const ai of EDITOR_AI) {
         commands.push({

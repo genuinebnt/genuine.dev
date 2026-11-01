@@ -33,6 +33,13 @@ export const FEATURE_COPY: Record<
     readersSee: true,
     usageLabel: "Meaning search",
   },
+  analytics: {
+    title: "Ask your analytics",
+    detail: "Plain-language questions over the readers data.",
+    where: "analytics",
+    readersSee: false,
+    usageLabel: "Ask your analytics",
+  },
 };
 
 /** Dollars as the Usage panel shows them: cents under a dollar, two decimals above. */

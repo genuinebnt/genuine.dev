@@ -1,0 +1,564 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import {
+  READER_RANGES,
+  WEEKDAY_LABELS,
+  askAnalytics,
+  changeText,
+  compactNumber,
+  fetchReaders,
+  heatLevel,
+  pointsText,
+  slotText,
+  topicLabel,
+  zoneAbbreviation,
+  type ReaderRange,
+  type Readers,
+  type ReadersQuery,
+} from "../../../lib/admin/analytics";
+import { topicColor } from "../../../lib/topic";
+import { SITE_URL } from "../../../lib/site";
+import { getPosts } from "../../../lib/api";
+import { postPath } from "../../../lib/cmsPages";
+import AnalyticsHead from "./AnalyticsHead";
+import { Kpi, RowSpark, VisitorsChart } from "./charts";
+
+/** Reading now is the live part of the view; the rest barely moves in a minute. */
+const REFRESH_MS = 30_000;
+const fnc = { "--c": "var(--fnc)" } as CSSProperties;
+
+function useReaders(range: ReaderRange, compare: boolean, topic: string | null) {
+  const [data, setData] = useState<Readers | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let live = true;
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const load = () =>
+      fetchReaders({ range, compare, topic, tz })
+        .then((next) => {
+          if (!live) return;
+          setData(next);
+          setFailed(false);
+        })
+        .catch(() => live && setFailed(true));
+    void load();
+    const timer = window.setInterval(load, REFRESH_MS);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [range, compare, topic]);
+  return { data, failed };
+}
+
+function dayLabel(iso: string, bucket: Readers["bucket"]): string {
+  const at = new Date(iso);
+  return bucket === "hour"
+    ? at.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })
+    : at.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+/** The Readers view of the Analytics board. */
+export default function AnalyticsReaders() {
+  const [range, setRange] = useState<ReaderRange>("30d");
+  const [compare, setCompare] = useState(true);
+  const [topic, setTopic] = useState<string | null>(null);
+  const { data, failed } = useReaders(range, compare, topic);
+
+  return (
+    <div className="k-ly-page">
+      <AnalyticsHead view="readers" />
+      {failed && !data && <p className="ax-empty">Couldn&apos;t load the figures. Retrying every 30 seconds.</p>}
+      {data && !data.has_views && <BeforeTraffic data={data} />}
+      {data?.has_views && (
+        <div className="k-ly-lay">
+          <aside className="k-ly-lp">
+            <section className="k-pn">
+              <h5 className="k-pnh">
+                <span>Range</span>
+              </h5>
+              <div className="k-seg mono ax-seg">
+                {READER_RANGES.map((r) => (
+                  <button key={r} type="button" className={r === range ? "on" : ""} style={fnc} onClick={() => setRange(r)}>
+                    {r}
+                  </button>
+                ))}
+              </div>
+              <button type="button" className="k-switch" role="switch" aria-checked={compare} onClick={() => setCompare((c) => !c)}>
+                <span className="k-track" />
+                Compare with previous
+              </button>
+            </section>
+            <section className="k-pn">
+              <h5 className="k-pnh">
+                <span>Topic</span>
+              </h5>
+              <div style={{ display: "grid", gap: 1 }}>
+                <button
+                  className={`k-frow${topic === null ? " on" : ""}`}
+                  type="button"
+                  style={{ "--c": "var(--fg)" } as CSSProperties}
+                  onClick={() => setTopic(null)}
+                >
+                  <span>
+                    <i className="k-dot" />
+                    All topics
+                  </span>
+                  <span>{compactNumber(data.all_views)}</span>
+                </button>
+                {data.topics.map((t) => (
+                  <button
+                    key={t.key}
+                    className={`k-frow${topic === t.key ? " on" : ""}`}
+                    type="button"
+                    style={{ "--c": topicColor(t.key) } as CSSProperties}
+                    onClick={() => setTopic(t.key)}
+                  >
+                    <span>
+                      <i className="k-dot" />
+                      {topicLabel(t.key)}
+                    </span>
+                    <span>{compactNumber(t.views)}</span>
+                  </button>
+                ))}
+              </div>
+            </section>
+            <AskAnalytics query={{ range, compare, topic, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }} />
+          </aside>
+
+          <div className="k-ly-cp">
+            <ReaderKpis data={data} />
+            <section className="k-pn">
+              <h5 className="k-pnh">
+                <span>Visitors per {data.bucket === "hour" ? "hour" : "day"}</span>
+                <span className="ax-leg">
+                  <i style={{ background: "var(--acc)" }} />
+                  this period
+                  {data.compare && (
+                    <>
+                      <i style={{ background: "var(--dim)" }} />
+                      previous
+                    </>
+                  )}
+                </span>
+              </h5>
+              <VisitorsChart
+                points={data.visitors.map((v) => ({
+                  label: dayLabel(v.at, data.bucket),
+                  value: v.visitors,
+                  previous: v.previous,
+                  note: v.top_title,
+                }))}
+              />
+              <Axis labels={axisLabels(data)} />
+            </section>
+            <TopContent data={data} />
+            <div className="ax-grid">
+              <Referrers data={data} />
+              <DepthFunnel depth={data.depth} />
+            </div>
+            <ReadingHours hours={data.hours} />
+          </div>
+
+          <aside className="k-ly-rp">
+            <ReadingNow data={data} />
+            <Newsletter newsletter={data.newsletter} />
+            <section className="k-pn">
+              <h5 className="k-pnh">
+                <span>Likes and comments</span>
+              </h5>
+              <div className="k-kv ax-kv">
+                <div>
+                  <span>Likes · {data.range}</span>
+                  <b>{data.engagement.likes.toLocaleString()}</b>
+                </div>
+                <div>
+                  <span>Comments · {data.range}</span>
+                  <b>{data.engagement.comments.toLocaleString()}</b>
+                </div>
+              </div>
+            </section>
+          </aside>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function axisLabels(data: Readers): string[] {
+  const points = data.visitors;
+  if (points.length === 0) return [];
+  const middle = points[Math.floor(points.length / 2)];
+  return [points[0], middle, points[points.length - 1]].map((p) => dayLabel(p.at, data.bucket));
+}
+
+function Axis({ labels }: { labels: string[] }) {
+  return (
+    <div className="ax-ax">
+      {labels.map((label, i) => (
+        <span key={i}>{label}</span>
+      ))}
+    </div>
+  );
+}
+
+function ReaderKpis({ data }: { data: Readers }) {
+  const { visitors, views, read_to_end, subscribers, subscribers_this_week } = data.kpis;
+  const share = (v: number | null) => (v === null ? "–" : `${v}%`);
+  return (
+    <div className="ax-kpis">
+      <Kpi
+        label="Visitors"
+        value={compactNumber(visitors.value)}
+        spark={visitors.spark}
+        color="var(--acc)"
+        note={changeText(visitors.value, visitors.previous) ?? `in ${data.range}`}
+      />
+      <Kpi
+        label="Page views"
+        value={compactNumber(views.value)}
+        spark={views.spark}
+        color="var(--fnc)"
+        note={changeText(views.value, views.previous)?.replace(" vs previous", "") ?? `in ${data.range}`}
+      />
+      <Kpi
+        label="Read to end"
+        value={share(read_to_end.value)}
+        spark={read_to_end.spark}
+        color="var(--grn)"
+        note={read_to_end.value === null ? "needs a few reads" : (pointsText(read_to_end.value, read_to_end.previous) ?? "of measured views")}
+      />
+      <Kpi
+        label="Subscribers"
+        value={subscribers.value.toLocaleString()}
+        spark={subscribers.spark}
+        color="var(--vio)"
+        note={`+${subscribers_this_week} in ${data.range}`}
+      />
+    </div>
+  );
+}
+
+const TOP_COLUMNS = { "--cols": "minmax(0,1.6fr) 80px minmax(0,1fr) 90px" } as CSSProperties;
+
+function TopContent({ data }: { data: Readers }) {
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>Top content</span>
+        <span className="ax-note">views · read to end · {data.range}</span>
+      </h5>
+      {data.top_content.length === 0 ? (
+        <p className="ax-empty">No views in this range.</p>
+      ) : (
+        <div className="ax-tbl" role="table" aria-label="Top content">
+          <div className="ax-tr th" role="row" style={TOP_COLUMNS}>
+            <span>Page</span>
+            <span>Views</span>
+            <span>Read to end</span>
+            <span>Trend</span>
+          </div>
+          {data.top_content.map((row) => {
+            const color = row.topic ? topicColor(row.topic) : "var(--dim)";
+            return (
+              <Link key={row.path} className="ax-tr" role="row" href={row.path} style={TOP_COLUMNS}>
+                <b>
+                  <span className="k-tp" style={{ "--c": color } as CSSProperties} />
+                  {row.title}
+                </b>
+                <span className="ax-mono">{row.views.toLocaleString()}</span>
+                <span className="ax-bar">
+                  <i style={{ width: `${row.read_to_end ?? 0}%`, background: color }} />
+                  <small>{row.read_to_end === null ? "–" : `${row.read_to_end}%`}</small>
+                </span>
+                <RowSpark values={row.trend} color={color} />
+              </Link>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Referrers({ data }: { data: Readers }) {
+  const top = data.referrers[0]?.views ?? 0;
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>Where readers come from</span>
+        <span className="ax-note">{data.range}</span>
+      </h5>
+      {data.referrers.length === 0 ? (
+        <p className="ax-empty">No views in this range.</p>
+      ) : (
+        <div className="k-kv ax-kv">
+          {data.referrers.map((r) => (
+            <div key={r.label}>
+              <span className="ax-bar" style={{ flex: 1, minWidth: 0 }}>
+                <i
+                  style={{
+                    width: `${Math.round((r.views / top) * 100)}%`,
+                    background: "color-mix(in oklab, var(--acc) 55%, transparent)",
+                  }}
+                />
+                <small style={{ color: "var(--fg)" }}>{r.label}</small>
+              </span>
+              <b>{r.views.toLocaleString()}</b>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function DepthFunnel({ depth }: { depth: Readers["depth"] }) {
+  const rows: [string, number | null, string][] = [
+    ["Past the intro", depth.past_intro, "var(--fnc)"],
+    ["Halfway", depth.halfway, "var(--fnc)"],
+    ["Three quarters", depth.three_quarters, "var(--fnc)"],
+    ["The end", depth.end, "var(--grn)"],
+  ];
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>How far people read</span>
+        <span className="ax-note">{depth.measured.toLocaleString()} measured</span>
+      </h5>
+      {depth.measured === 0 ? (
+        <p className="ax-empty">Read depth is measured from the next visit on.</p>
+      ) : (
+        <div className="an-funnel">
+          <div>
+            <span>Opened</span>
+            <u style={{ "--w": "100%", "--c": "var(--fnc)" } as CSSProperties} />
+            <b>{depth.opened.toLocaleString()}</b>
+          </div>
+          {rows.map(([label, share, color]) => (
+            <div key={label}>
+              <span>{label}</span>
+              <u style={{ "--w": `${share ?? 0}%`, "--c": color } as CSSProperties} />
+              <b>{share ?? 0}%</b>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function ReadingHours({ hours }: { hours: Readers["hours"] }) {
+  const busiest = useMemo(() => Math.max(0, ...hours.grid.flat()), [hours.grid]);
+  const zone = useMemo(() => {
+    const name = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    return zoneAbbreviation(name, new Date());
+  }, []);
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>When people read</span>
+        <span className="ax-note">
+          {zone}
+          {hours.best && ` · best slot ${slotText(hours.best)}`}
+        </span>
+      </h5>
+      <div className="an-heat-rows">
+        {hours.grid.map((row, day) => (
+          <div key={day} className="an-heat">
+            <span>{WEEKDAY_LABELS[day]}</span>
+            {row.map((views, hour) => (
+              <i
+                key={hour}
+                style={{ "--o": heatLevel(views, busiest) } as CSSProperties}
+                title={`${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${views} views`}
+              />
+            ))}
+          </div>
+        ))}
+        <div className="an-heat">
+          <span />
+          {["00", "06", "12", "18"].map((h) => (
+            <span key={h} style={{ gridColumn: "span 6" }}>
+              {h}
+            </span>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ReadingNow({ data }: { data: Readers }) {
+  const total = data.reading_now.reduce((sum, page) => sum + page.readers, 0);
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>Reading now · {total}</span>
+        <span className="ax-live">
+          <i />
+          live
+        </span>
+      </h5>
+      {data.reading_now.length === 0 ? (
+        <p className="ax-empty">Nobody is reading right now.</p>
+      ) : (
+        <div className="ax-log">
+          {data.reading_now.map((page) => (
+            <div key={page.path}>
+              <em style={{ color: page.topic ? topicColor(page.topic) : "var(--dim)" }}>{page.readers}</em>
+              <span>{page.title}</span>
+              <small>{page.country ?? ""}</small>
+            </div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function Newsletter({ newsletter }: { newsletter: Readers["newsletter"] }) {
+  const issue = newsletter.last_issue;
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>Newsletter</span>
+        <span className="ax-note">{newsletter.confirmed.toLocaleString()} readers</span>
+      </h5>
+      <div className="k-kv ax-kv">
+        {issue ? (
+          <>
+            <div>
+              <span>
+                Last issue · {new Date(issue.queued_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}
+              </span>
+              <b>{issue.recipients.toLocaleString()} emailed</b>
+            </div>
+            <div>
+              <span>Delivered</span>
+              <b>
+                {issue.delivered.toLocaleString()} of {issue.recipients.toLocaleString()}
+              </b>
+            </div>
+          </>
+        ) : (
+          <div>
+            <span>Last issue</span>
+            <b>none sent yet</b>
+          </div>
+        )}
+        <div>
+          <span>Waiting to confirm</span>
+          <b>{newsletter.pending.toLocaleString()}</b>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const SAMPLE_QUESTION = "Which posts do readers finish but never share?";
+
+/** A question about these figures, answered by the AI from the same data. */
+function AskAnalytics({ query }: { query: ReadersQuery }) {
+  const [question, setQuestion] = useState("");
+  const [answer, setAnswer] = useState<string | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function ask() {
+    setAsking(true);
+    setError(null);
+    try {
+      setAnswer(await askAnalytics(question.trim() || SAMPLE_QUESTION, query));
+    } catch {
+      setError("The AI couldn't answer. Check the provider in Settings → AI.");
+    } finally {
+      setAsking(false);
+    }
+  }
+
+  return (
+    <section className="k-ai-card">
+      <div className="h">
+        <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+          <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
+        </svg>
+        Ask your analytics
+      </div>
+      <textarea
+        className="ax-ask"
+        aria-label="Question about your analytics"
+        placeholder={`"${SAMPLE_QUESTION}"`}
+        value={question}
+        maxLength={500}
+        onChange={(e) => setQuestion(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && !e.shiftKey) {
+            e.preventDefault();
+            void ask();
+          }
+        }}
+      />
+      {asking && (
+        <span className="k-typing" aria-label="Thinking">
+          <i />
+          <i />
+          <i />
+        </span>
+      )}
+      {answer && !asking && <p className="ax-answer">{answer}</p>}
+      {error && <p className="ax-empty">{error}</p>}
+      <div className="k-ai-acts">
+        <button className="go" type="button" onClick={() => void ask()} disabled={asking}>
+          Ask
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** The Empty board's analytics cell: a site nobody has visited yet. */
+function BeforeTraffic({ data }: { data: Readers }) {
+  const [copied, setCopied] = useState(false);
+  async function copyLatestPost() {
+    const [latest] = await getPosts();
+    const url = latest ? `${SITE_URL}${postPath(latest.slug)}` : `${SITE_URL}/writing`;
+    await navigator.clipboard.writeText(url);
+    setCopied(true);
+  }
+  return (
+    <div className="k-ly-cp">
+      <div className="ax-kpis" style={{ gridTemplateColumns: "repeat(3, minmax(0, 1fr))" }}>
+        <div className="ax-kpi">
+          <em>Visitors</em>
+          <strong>0</strong>
+          <small>waiting for the first reader</small>
+        </div>
+        <div className="ax-kpi">
+          <em>Read to end</em>
+          <strong>–</strong>
+          <small>needs a few reads</small>
+        </div>
+        <div className="ax-kpi">
+          <em>Subscribers</em>
+          <strong>{data.newsletter.confirmed}</strong>
+          <small>form is live</small>
+        </div>
+      </div>
+      <div className="k-empty" style={{ padding: 30 }}>
+        <span className="ic">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <path d="M2.5 13.5h11M4.5 11V7M8 11V3.5M11.5 11V8.5" />
+          </svg>
+        </span>
+        <h4>Charts appear after the first visits</h4>
+        <p>Readers are counted without cookies. Share your first post to get going.</p>
+        <button className="k-btn xs" type="button" onClick={() => void copyLatestPost()}>
+          {copied ? "Link copied" : "Copy post link"}
+        </button>
+      </div>
+    </div>
+  );
+}

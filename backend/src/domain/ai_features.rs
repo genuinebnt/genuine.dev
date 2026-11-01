@@ -24,14 +24,17 @@ pub enum AiFeature {
     Ask,
     /// Matching by meaning in search and Discover (embedding queries).
     Passages,
+    /// Plain-language questions over the Analytics readers data.
+    Analytics,
 }
 
 impl AiFeature {
-    pub const ALL: [AiFeature; 4] = [
+    pub const ALL: [AiFeature; 5] = [
         AiFeature::Rewrite,
         AiFeature::Continue,
         AiFeature::Ask,
         AiFeature::Passages,
+        AiFeature::Analytics,
     ];
 
     /// The stable name stored in `ai_calls.feature`.
@@ -41,6 +44,7 @@ impl AiFeature {
             AiFeature::Continue => "continue",
             AiFeature::Ask => "ask",
             AiFeature::Passages => "passages",
+            AiFeature::Analytics => "analytics",
         }
     }
 }

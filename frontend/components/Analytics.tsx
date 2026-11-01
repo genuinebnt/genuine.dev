@@ -1,38 +1,48 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { usePathname } from "next/navigation";
-import { sendPageView } from "../lib/analytics";
+import { closePageView, openPageView } from "../lib/analytics";
+import { pageProgress } from "../lib/scrollProgress";
 
 /**
- * First-party page-view beacon. Times each view and flushes it (with read time)
- * when the page is hidden or the route changes — once per view. Admin pages are
- * excluded (that traffic is just the owner).
+ * First-party page-view beacon. Reports each view when it opens (so the owner can
+ * see who is reading now) and once when it closes: on hide, unload or the next
+ * route, with the read time and the deepest point reached. Admin pages are left
+ * out; that traffic is only the owner.
  */
 export default function Analytics() {
   const pathname = usePathname();
-  const startRef = useRef(0);
 
   useEffect(() => {
     if (pathname.startsWith("/admin")) return;
 
-    startRef.current = Date.now();
-    let sent = false;
-    const flush = () => {
-      if (sent) return;
-      sent = true;
-      sendPageView({ path: pathname, readMs: Date.now() - startRef.current });
+    const startedAt = Date.now();
+    const viewId = openPageView(pathname);
+    let deepest = 0;
+    let closed = false;
+    const track = () => {
+      deepest = Math.max(deepest, pageProgress());
+    };
+    const close = () => {
+      if (closed) return;
+      closed = true;
+      track();
+      closePageView(viewId, Date.now() - startedAt, deepest);
     };
     const onVisibility = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState === "hidden") close();
     };
 
+    // Capture, because an article can scroll inside its own panel rather than the window.
+    document.addEventListener("scroll", track, { capture: true, passive: true });
     document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("pagehide", flush);
+    window.addEventListener("pagehide", close);
     return () => {
-      flush(); // route change: close out this view before the next begins
+      close();
+      document.removeEventListener("scroll", track, { capture: true });
       document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pagehide", close);
     };
   }, [pathname]);
 

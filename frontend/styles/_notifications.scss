@@ -1,0 +1,131 @@
+@use "tokens" as *;
+
+// The Notifications board (docs/redesign/Notifications.dc.html): anneal's `nt-*`
+// panel, opened from the header's bell. A glass surface like every floating panel.
+
+.nt { position: relative; display: inline-flex; align-items: center; }
+.nt-pop {
+  position: fixed; z-index: 120; top: calc(var(--nav-h) + 8px); right: 16px;
+  width: min(420px, calc(100vw - 32px)); max-height: min(820px, calc(100dvh - var(--nav-h) - 24px));
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  display: flex; flex-direction: column; gap: 8px; padding: 16px; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent);
+  border-radius: 16px; background: color-mix(in oklab, var(--panel) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 28px 70px -22px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 4%, transparent);
+  transform-origin: top right; animation: nt-in 0.28s var(--ease) both;
+  font-family: var(--sans); color: var(--fg); text-align: left;
+  &::-webkit-scrollbar { display: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  a { color: inherit; text-decoration: none; }
+}
+.nt-head {
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  b { font: 700 17px var(--sans); letter-spacing: -0.01em; }
+  time { font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+}
+.nt-pop .nt-close {
+  margin-left: auto; flex: none; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; color: var(--dim);
+  transition: background 0.15s, color 0.15s, transform 0.2s var(--ease);
+  svg { width: 11px; height: 11px; }
+  &:hover { background: var(--raise); color: var(--fg); transform: rotate(90deg); }
+}
+.nt-sum {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px;
+  > div {
+    position: relative; overflow: hidden; border: 1px solid var(--line2); border-radius: 12px; background: var(--inset);
+    padding: 11px 6px 10px; display: flex; flex-direction: column; align-items: center; gap: 3px; min-width: 0;
+    transition: border-color 0.2s, transform 0.2s var(--ease);
+    &:hover { border-color: var(--line); transform: translateY(-1px); }
+  }
+  b { font: 600 20px var(--mono); color: var(--fg); line-height: 1.1; letter-spacing: -0.02em; }
+  span { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+}
+.nt-bar {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in oklab, var(--acc) 14%, transparent);
+  u { display: block; height: 100%; width: var(--p); background: var(--acc); border-radius: 0 3px 3px 0; transform-origin: left; animation: nt-grow 0.9s var(--ease) 0.4s both; }
+}
+.nt-lab { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font: 600 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+.nt-pop .nt-clear {
+  font: 600 11px var(--mono); color: var(--dim); letter-spacing: 0.06em; text-transform: uppercase; transition: color 0.15s;
+  &:hover:not(:disabled) { color: var(--acc); }
+  &:disabled { opacity: 0.4; cursor: default; }
+}
+.nt-empty {
+  margin: 0; display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 12px; color: var(--mut);
+  span { display: flex; flex-direction: column; gap: 1px; }
+  b { font-size: 13px; color: var(--fg); }
+  small { font-size: 12px; color: var(--dim); }
+}
+.nt-ok {
+  flex: none; width: 28px; height: 28px; color: var(--grn);
+  circle { stroke-dasharray: 63; stroke-dashoffset: 63; animation: nt-draw 0.6s var(--ease) 0.12s forwards; }
+  path { stroke-dasharray: 20; stroke-dashoffset: 20; animation: nt-draw 0.4s var(--ease) 0.5s forwards; }
+}
+.nt-item {
+  --t: var(--acc); display: grid; grid-template-rows: 1fr;
+  transition: grid-template-rows 0.24s var(--ease), opacity 0.2s, transform 0.24s var(--ease), margin 0.24s var(--ease);
+  &.due { --t: var(--vio); }
+  &.warn { --t: var(--warn); }
+  &.out { grid-template-rows: 0fr; opacity: 0; transform: translateX(30px); margin-bottom: -8px; }
+}
+.nt-in {
+  position: relative; min-height: 0; overflow: hidden; display: flex; align-items: stretch; border: 1px solid var(--line2);
+  border-radius: 12px; background: var(--inset); transition: border-color 0.2s, transform 0.2s var(--ease), box-shadow 0.2s, background 0.2s;
+  a, .nt-act { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; padding: 12px 44px 12px 14px; color: var(--fg); text-align: left; }
+}
+.nt-item:hover .nt-in, .nt-item:focus-within .nt-in {
+  border-color: color-mix(in oklab, var(--t) 45%, var(--line)); transform: translateY(-1px); box-shadow: 0 10px 24px -16px var(--shadow);
+}
+.nt-tx {
+  flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.4; color: var(--fg);
+  small { font-size: 12px; color: var(--dim); }
+}
+.nt-ico2 {
+  flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center;
+  background: color-mix(in oklab, var(--t) 14%, transparent); color: var(--t); transition: transform 0.25s var(--ease);
+}
+.nt-item:hover .nt-ico2 { transform: scale(1.08) rotate(-4deg); }
+.nt-go { flex: none; width: 7px; height: 11px; color: var(--dim); transition: transform 0.2s var(--ease), color 0.2s; }
+.nt-item:hover .nt-go { transform: translateX(3px); color: var(--t); }
+.nt-pop .nt-x {
+  position: absolute; top: 6px; right: 6px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center; color: var(--dim);
+  opacity: 0; transform: scale(0.85); transition: opacity 0.15s, transform 0.2s var(--ease), background 0.15s, color 0.15s;
+  svg { width: 10px; height: 10px; }
+  &:hover { background: var(--raise); color: var(--bad); }
+}
+.nt-item:hover .nt-x, .nt-item:focus-within .nt-x, .nt-pop .nt-x:focus-visible { opacity: 1; transform: none; }
+@media (hover: none) { .nt-pop .nt-x { opacity: 0.8; transform: none; } }
+.nt-links {
+  display: flex; gap: 8px; flex-wrap: wrap;
+  a {
+    font: 500 12px var(--mono); color: var(--mut); border: 1px solid var(--line2); border-radius: 999px; padding: 6px 13px;
+    transition: color 0.15s, border-color 0.15s, background 0.15s, transform 0.2s var(--ease);
+    &:hover { color: var(--acc); border-color: var(--acc); background: var(--acc-bg); transform: translateY(-1px); }
+  }
+}
+.nt-line {
+  list-style: none; margin: 0; padding: 0; position: relative; display: flex; flex-direction: column;
+  &::before { content: ""; position: absolute; left: 10px; top: 12px; bottom: 12px; width: 1px; background: var(--line2); }
+}
+.nt-note {
+  position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 7px 4px 7px 0; border-radius: 10px; transition: background 0.15s;
+  &:hover { background: color-mix(in oklab, var(--fg) 4%, transparent); }
+  .nt-tx { font-size: 13px; color: var(--fg); }
+  time { flex: none; font: 500 11px var(--mono); color: var(--dim); padding-top: 2px; }
+  &.ok .nt-ico { background: var(--grn-bg); color: var(--grn); }
+  &.er .nt-ico { background: var(--warn-bg); color: var(--warn); }
+}
+.nt-ico {
+  position: relative; flex: none; font-style: normal; width: 21px; height: 21px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 11px; font-weight: 700; background: var(--raise); color: var(--mut); box-shadow: 0 0 0 3px var(--panel);
+}
+.nt-pop > *:not(.nt-head) { animation: nt-rise 0.4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 70ms); }
+.nt-sum > div, .nt-item { animation: nt-rise 0.4s var(--ease) backwards; animation-delay: calc(var(--i, 0) * 45ms + 80ms); }
+@keyframes nt-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
+@keyframes nt-rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes nt-grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes nt-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .nt-pop, .nt-pop > *, .nt-sum > div, .nt-item, .nt-bar u, .nt-ok circle, .nt-ok path { animation: none !important; }
+  .nt-ok circle, .nt-ok path { stroke-dashoffset: 0; }
+}

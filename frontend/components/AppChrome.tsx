@@ -56,8 +56,13 @@ function PageChrome({
 
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.
-  const isSettings = path.startsWith("/admin/settings") && path !== "/admin/settings/analytics";
+  const isSettings = path.startsWith("/admin/settings");
   const isWidthCappedFramePage = path === "/discover" || isSettings;
+
+  // Analytics is the board's own page frame, edge to edge with no footer.
+  if (path.startsWith("/admin/analytics")) {
+    return <main id="main">{children}</main>;
+  }
 
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {

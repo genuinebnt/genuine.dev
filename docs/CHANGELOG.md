@@ -14,11 +14,11 @@ code changes both go here so the history is complete.
   `UiPillToggle` and their styles are deleted; `/admin/settings/theme` and `/layout` redirect.
 - **Theme model simplified (owner's call):** per-page overrides, custom themes, theme import/export and
   the site accent picker are gone, front and back. The site keeps a default family, the families readers
-  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-054.
+  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-055.
 - **Page widths are site settings** (`site_layout`, `GET /api/layout`, `PUT /api/admin/layout`): reading
   column, index pages, both rails and which rails a post shows, set before first paint for every reader
   instead of in the owner's own browser.
-- **AI controls:** each feature can be switched off; spend has a monthly cap; every call is logged with
+- **AI controls:** each feature (now including Ask your analytics) can be switched off; spend has a monthly cap; every call is logged with
   tokens and cost (migration 0024 `ai_calls`); a connection test; reindex runs in the background with
   progress, pause and "changed only". Over the cap or switched off, AI answers 403 and search drops its
   meaning tier.
@@ -29,8 +29,37 @@ code changes both go here so the history is complete.
   override, the post's topic, reading time, series part and other recent posts, captured at publish.
   `List-Unsubscribe` + one-click POST (RFC 8058). "<Topic> posts only" narrows a subscription (migration
   0026 `subscribers.topics`, `/newsletter/topics/[token]/[topic]`; series followers are unaffected). Settings → Newsletter previews each
-  email in a light and a dark client and sends a test. ADR-055.
+  email in a light and a dark client and sends a test. ADR-056.
 
+
+## 2026-11-01 — Redesign: Analytics and Notifications
+
+- **Analytics is two pages from the board, 1:1.** `/admin/analytics` (Readers) and `/admin/analytics/server`
+  (Server) replace the old Settings → Analytics grid; the old URL redirects. Widgets are fixed where the
+  board puts them. `AnalyticsDashboard.tsx`, `react-grid-layout` and its saved layouts are deleted.
+- **Readers:** range and compare-with-previous, topic filter, KPIs with sparklines, visitors per bucket with
+  the previous period dashed and a tooltip naming the top page, top content with read-to-end and trend,
+  referrers, how far people read, when people read (a weekday × hour heatmap in the owner's time zone with
+  the best slot), reading now, newsletter and likes/comments. "Ask your analytics" answers from the same
+  payload through the configured AI provider (`POST /api/admin/analytics/ask`). Before the first view the
+  page shows the Empty board's cell.
+- **Read depth.** Migration 0021 adds `page_views.view_id` and `depth`. The beacon reports a view when it
+  opens and again when it closes with the time read and the furthest quarter reached, which gives the depth
+  funnel and "reading now".
+- **Server:** host CPU, memory, swap, load and disk from the `sysinfo` collector, now kept as a day of
+  per-minute samples; requests per minute, response time p50/p95/p99 with the slowest routes, database size
+  and connections, a live request log, the running build, health chips, and the API's own process
+  (CPU, memory, threads, open files) in place of the board's container list, since the Docker socket stays
+  unmounted.
+- **Analytics SQL behind a port.** `AnalyticsRepository` (`infra::analytics_repo`) replaces the analytics
+  queries in `infra::repo`; ranges, buckets, depth and the best-slot rule live in `domain::analytics`.
+  The endpoints are now `/api/admin/analytics/{readers,server,ask}`; `/logs`, `/health` and `/system` are gone.
+  The Library's views and the Calendar's best slots read through the same port (`views_by_path`,
+  `reading_hours` in UTC), so the old analytics section of `infra::repo` is gone entirely.
+- **Notifications panel from the board.** A glass panel under the bell: new / scheduled / comments this week,
+  "Needs you" (grouped repeats, dismiss to read, retry for a failed re-embed), an Earlier timeline, and
+  links to Calendar, Analytics and Settings. `NavbarNotifications.tsx` and its styles are deleted.
+  Notification timestamps are now RFC 3339 (they were Rust's display format, which browsers can't parse).
 ## 2026-11-01 — Redesign: the Series page
 
 - **`/series` and `/series/[slug]` are one page, 1:1 with the Series board.** The rail lists every series (In progress / Complete, a filter, this reader's progress through each); beside it the hero (where the reader is, minutes left, Start/Continue, Follow), the parts with per-part progress and the dashed planned ones, and the outcome cards. The bare `/series` opens on the first series still being written. Reading logic is pure and tested (`lib/seriesView.ts`).
