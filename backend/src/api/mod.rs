@@ -9,6 +9,7 @@ mod error;
 mod explore;
 mod feeds;
 mod grammar;
+mod health;
 mod library;
 mod navigation;
 mod newsletter;
@@ -183,6 +184,7 @@ fn api_routes() -> Router<AppState> {
             get(writing::get_goal).put(writing::put_goal),
         )
         .route("/admin/writing/stats", get(writing::stats))
+        .route("/admin/health", get(health::report))
         .route("/review/{token}", get(reviews::open_review))
         .route("/review/{token}/comments", post(reviews::leave_comment))
         .route("/admin/comments", get(admin::list_comments))

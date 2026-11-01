@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { adminList } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
 import { getToken } from "../../../lib/auth";
+import ContentHealthCard from "./ContentHealthCard";
 import ReviewLinksCard from "./ReviewLinksCard";
 import WritingGoalsCard from "./WritingGoalsCard";
 
@@ -61,6 +62,7 @@ export default function AuthorTools() {
 
         <div className="at">
           <ReviewLinksCard docs={docs} slug={slug} onPick={pick} />
+          <ContentHealthCard />
           <WritingGoalsCard />
         </div>
       </div>

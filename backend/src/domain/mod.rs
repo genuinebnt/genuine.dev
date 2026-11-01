@@ -11,6 +11,7 @@ mod error;
 mod fonts;
 mod goals;
 mod graph;
+mod health;
 mod history;
 mod login_policy;
 mod navigation;
@@ -51,6 +52,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
+pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use login_policy::{LOCK_DURATION, LoginAttempts, LoginGate, MAX_FAILURES};
 pub use navigation::{
