@@ -66,12 +66,13 @@ flowchart LR
     end
     subgraph outbound [outbound adapters]
         repo[ContentRepository → sqlx]
-        render[Renderer → directive parser + comrak + syntect]
+        render[Renderer → crates/render: directive parser + comrak + syntect]
         auth[auth → argon2 + JWT]
         mailer[Mailer → email provider]
         storage[StorageBackend → local disk]
     end
     spa -->|/api| web
+    spa -. admin editor loads .-> wasm[crates/render-wasm: same crate, no syntect]
     web --> app
     app --> domain
     app -. ports .-> repo
@@ -93,6 +94,13 @@ calls it same-origin via Caddy.
 `ContentRepository`, `Renderer`, `AuthProvider`, `Mailer`, `StorageBackend`
 (local disk → object storage later) (+ post-MVP: `SearchBackend`, `ThemeProvider`).
 `domain` must not import `infra`.
+
+**The renderer is its own crate** (`backend/crates/render`, no IO), linked natively by the API and
+compiled to WASM by `crates/render-wasm` for the admin editor. Syntax highlighting is its `highlight`
+feature (syntect + two-face); the WASM build turns it off. `render::editor` is the editor's codec:
+Markdown → ProseMirror JSON (comrak + the directive parser), and the editor's document → Markdown
+through a direct CommonMark writer. The editor sends its document as a compact control-character
+stream (`lib/editor/wire.ts` ↔ `render::editor::from_wire`), not JSON.
 
 ---
 
@@ -368,6 +376,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 052 | 2026-11-01 | **The admin editor's Markdown codec runs in Rust, as WASM: a direct writer, a compact save stream, no syntect in the module** | ✅ | One parser for the site and the editor (IMPLEMENTATION.md §rendering). The first build used comrak's formatter and serde JSON from `getJSON()`, and saving was slower than tiptap-markdown. A direct writer (CommonMark flanking rules, comrak's `~` look-through, marks Markdown can't express dropped rather than written as stray delimiters; property-tested) plus a control-character stream written straight from the ProseMirror tree make save 1.3–7× and open about 5× faster than the JS path at every measured length (`frontend/bench/editorCodec.mjs`). The ABI is raw `alloc` + `(ptr, len, capacity)` exports, not `wasm-bindgen`: four functions don't need the glue. **Deviation from IMPLEMENTATION.md:** the editor keeps lowlight for code blocks; syntect in WASM was about 20× slower per keystroke, so the module ships without it (2.9 MB → 686 KB). |
 | 051 | 2026-11-01 | **The document lifecycle is a domain state machine with its own columns; the Library and Calendar change it through one endpoint** | ✅ | Scheduling used to hide in `metadata.scheduled_for` beside a two-valued `status`, so "scheduled" was a convention the scheduler, the editor and the admin list each re-derived. `domain::Lifecycle::{Draft, Scheduled { at }, Published { at }}` makes it one value with tested transitions (`transition`, `publish_if_due`, `went_live_from`), and migration 0019 stores it as `status` + `scheduled_at` + `published_at` with check constraints, so a row can't be scheduled without a time or published without a date. The scheduler's update is guarded by `scheduled_at = $2`, so a post rescheduled while the tick runs is not published at the old time. `PUT /api/admin/docs/{slug}/lifecycle` (`app::ChangeLifecycle`) lets the Library's bulk bar, kanban drops and the Calendar's drags change state without sending the whole document back; it returns whether the document went live, which is now the only trigger for the newsletter (a re-save of a published post used to send it again). Per-document views come from `page_views` by public path (`domain::public_path`), so no new table. Best publishing slots are computed in the domain (`publishing::best_slots`) from a UTC weekday/hour histogram and shown in the browser's local time; below 200 views there is no signal and the endpoint returns none. |
 | 050 | 2026-11-01 | **Series and topics are records, not metadata or a settings blob** (migration 0018) | ✅ | The redesign's Series and Topic pages need things a post's `metadata.series {name, part}` and the `site_settings.topic_colors` overrides couldn't hold: a series description, status and planned parts, and a series with no published parts yet; a topic label, description and cover motif. `series` is a table; `documents.series_id`/`series_part` place a part, with `unique (series_id, series_part) deferrable` and renumbering on every write so parts stay gapless (saving at part *n* inserts there). `PUT /admin/series/{slug}/parts` sets a whole series' membership in one write, which replaced the old name-keyed reorder and the two-call cross-series move. `topics` replaces the hardcoded seven colours that lived in three hand-synced copies (`TOPIC_COLORS`, `$topics`, `.t-*`): the layout now emits `--t-<key>` variables and `[data-topic]` scopes from the record, so server and client components colour topics identically on first paint. Supersedes the `series`-in-metadata half of ADR-014. |
 | 049 | 2026-11-01 | **CI refuses unannotated destructive migrations** | ✅ | The pipeline is anneal's (ADR-041); this adds anneal's migration guard. Postgres is the only source of truth and the backend migrates on start, so a destructive migration reaches production with no further prompt. `scripts/check-migrations.py` diffs `backend/migrations` against the PR base or the previous master commit: edits, renames and deletions of applied migrations fail (sqlx checksums them), and a new migration with DROP TABLE/COLUMN, TRUNCATE, DELETE FROM, ALTER COLUMN TYPE or an UPDATE without WHERE fails unless it carries `-- allow-data-loss: <why>`. A comment, not a separate allowlist, keeps the reason next to the SQL it excuses. A regex over the SQL can be fooled, which is fine: it is an early warning, and every deploy still takes a backup first. |

@@ -1,6 +1,6 @@
 /**
  * The editor's document schema: one TipTap node or mark per `EditorNode` / `Mark` in
- * `backend/crates/render/src/editor.rs`, with the same names and attributes. Markdown is
+ * `backend/crates/render/src/editor/`, with the same names and attributes. Markdown is
  * converted to and from this schema by the WASM renderer only (`renderWasm.ts`), so the
  * attributes here are exactly the ones the Rust codec reads and writes.
  *

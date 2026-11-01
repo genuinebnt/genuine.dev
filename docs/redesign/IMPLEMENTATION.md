@@ -169,6 +169,8 @@ Decisions:
    no IO. The API links it natively; the admin editor loads it as WASM (`wasm-bindgen`, loaded lazily on
    `/admin/edit*` only). Delete the frontend parsers listed above, and the editor's lowlight: code blocks
    take syntect's classed spans from the WASM build, so the editor and the site highlight identically.
+   *Built differently (ADR-052): syntect in WASM measured about 20× slower than lowlight per keystroke,
+   so the editor keeps lowlight and the module ships without syntect; the raw ABI replaces wasm-bindgen.*
    Wikilink targets come in as data (`LinkTargets`, fetched once per editor session), exactly as the
    API passes them today.
 2. **WASM only where it's faster.** Measured with comrak 0.54 + syntect 5.3 (pure-Rust `fancy-regex`),
