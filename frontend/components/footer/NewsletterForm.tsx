@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { checkInboxPath, subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
+import { checkInboxPath, slowDownPath, subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
 
 /** The footer's subscribe field (`#subscribe`, the header CTA's target). */
 export function NewsletterForm() {
@@ -18,6 +18,7 @@ export function NewsletterForm() {
     const result = await subscribeToNewsletter(email, String(data.get("website") ?? ""));
     setSending(false);
     if (result.kind === "check_email") router.push(checkInboxPath(email));
+    else if (result.kind === "rate_limited") router.push(slowDownPath(result.retryAfter));
     else setProblem(subscribeProblem(result));
   }
 
