@@ -191,7 +191,7 @@ fn compose(site: &Site, event_type: &str, payload: &Value) -> Result<Email, AppE
                 subject: rendered.subject,
                 text: rendered.text,
                 html: Some(rendered.html),
-                unsubscribe_url: Some(email_templates::unsubscribe_url(site, &token)),
+                unsubscribe_url: Some(email_templates::one_click_unsubscribe_url(site, &token)),
             })
         }
         // An unknown type is a bug, not a transient failure — retrying it six

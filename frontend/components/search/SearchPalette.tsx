@@ -437,11 +437,11 @@ export default function SearchPalette() {
               {query && items.length === 0 && (
                 <li role="presentation">
                   <div className="k-empty sp-none">
-                    <h4>Nothing for &ldquo;{query}&rdquo;</h4>
-                    <p>{signedIn ? "Try fewer words, or ask instead." : "Try fewer or different words."}</p>
+                    <h4>Nothing on that yet</h4>
+                    <p>{signedIn ? "Try a broader word, or ask: the answer cites the closest paragraphs it can find." : "Try a broader word."}</p>
                     {signedIn && (
-                      <button type="button" className="k-btn xs" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
-                        ✦ Ask
+                      <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
+                        ✦ Ask instead
                       </button>
                     )}
                   </div>

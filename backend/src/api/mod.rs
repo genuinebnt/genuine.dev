@@ -32,15 +32,6 @@ pub fn router() -> Router<AppState> {
         .route("/feed.xml", get(feeds::feed))
         .route("/feed.json", get(feeds::feed_json))
         .route("/sitemap.xml", get(feeds::sitemap))
-        .route("/newsletter/confirm/{token}", get(newsletter::confirm))
-        .route(
-            "/newsletter/unsubscribe/{token}",
-            get(newsletter::unsubscribe).post(newsletter::unsubscribe_one_click),
-        )
-        .route(
-            "/newsletter/topics/{token}/{topic}",
-            get(newsletter::topics),
-        )
         .nest("/api", api_routes())
 }
 
@@ -66,16 +57,20 @@ fn api_routes() -> Router<AppState> {
         .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
         .route("/wiki", get(content::list_wiki))
+        .route("/retired", get(content::list_retired))
         .route("/nav", get(content::nav_summary))
         .route("/footer", get(content::footer_summary))
         .route("/navigation", get(navigation::get))
         .route("/wiki/{slug}", get(content::get_doc))
         .route("/search", get(search::search))
         .route("/search/index", get(search::index))
+        .route("/suggest", get(search::suggest))
         .route("/graph", get(explore::get_graph))
         .route("/paths/{slug}", get(explore::get_reading_path))
         .route("/connect", get(explore::get_connection))
         .route("/discover", get(explore::get_discover))
+        .route("/discover/map", get(explore::get_discover_map))
+        .route("/discover/surprise", get(explore::get_discover_surprise))
         .route("/analytics/collect", post(analytics::collect))
         .route("/csp-report", post(feeds::csp_report))
         .route("/auth/login", post(auth::login))
@@ -164,4 +159,13 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
+        .route("/newsletter/confirm/{token}", post(newsletter::confirm))
+        .route(
+            "/newsletter/unsubscribe/{token}",
+            post(newsletter::unsubscribe),
+        )
+        .route(
+            "/newsletter/topics/{token}/{topic}",
+            post(newsletter::set_topics),
+        )
 }

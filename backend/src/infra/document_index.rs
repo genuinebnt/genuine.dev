@@ -3,7 +3,9 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::app::ports::{CodeBlock, DocumentIndexRepository, WikiLinkRef};
+use render::{CodeBlock, WikiLinkRef};
+
+use crate::app::ports::DocumentIndexRepository;
 use crate::error::AppError;
 
 pub struct PgDocumentIndexRepository {

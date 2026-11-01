@@ -336,7 +336,7 @@ window.__setTheme=__setTheme;window.__applyRouteTheme=__applyRouteTheme;
 try{__applyRouteTheme();}catch(e){}
 try{if(!__site.accent_words)document.documentElement.dataset.accentWords='off';}catch(e){}
 // Reading width/focus before first paint, so articles don't flash a wider column.
-try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'default';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';if(__rp.focusMode)__rd.classList.add('focus-mode');}catch(e){}
+try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'standard';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';__rd.dataset.notes=__rp.notes||'side';if(__rp.ligatures===false)__rd.classList.add('nolig');if(__rp.focusMode)__rd.classList.add('focus-mode');}catch(e){}
 // Owner-chosen fonts and page widths, before first paint. Inline styles on html win
 // over the stylesheet's defaults for the same custom properties.
 try{

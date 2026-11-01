@@ -14,7 +14,7 @@ use sqlx::PgPool;
 use std::sync::Arc;
 
 use crate::api::error::ApiError;
-use crate::domain::search::prefix_tsquery;
+use crate::domain::search::{guess_from_path, prefix_tsquery};
 use crate::domain::{Kind, public_path};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::search;
@@ -23,6 +23,8 @@ use crate::infra::search;
 const MEANING_PER_MINUTE: usize = 30;
 /// Shorter than this, a query embeds to noise.
 const MEANING_MIN_CHARS: usize = 3;
+/// How many "did you mean" links a 404 shows.
+const SUGGESTIONS: i64 = 3;
 
 #[derive(Deserialize)]
 pub struct SearchQ {
@@ -83,11 +85,13 @@ pub async fn search(
 ) -> Result<Json<SearchOut>, ApiError> {
     let typed = query.q.trim();
     let wants_meaning = typed.chars().count() >= MEANING_MIN_CHARS
-        && limiter.allow(
-            &format!("search-meaning:{}", client_ip(&headers)),
-            MEANING_PER_MINUTE,
-            Duration::from_secs(60),
-        );
+        && limiter
+            .check(
+                &format!("search-meaning:{}", client_ip(&headers)),
+                MEANING_PER_MINUTE,
+                Duration::from_secs(60),
+            )
+            .is_ok();
     let text = async {
         match prefix_tsquery(typed) {
             Some(tsquery) => search::full_text(&pool, &tsquery).await,
@@ -260,4 +264,40 @@ pub async fn index(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Res
         body,
     )
         .into_response())
+}
+
+#[derive(Deserialize)]
+pub struct SuggestQ {
+    path: String,
+}
+
+#[derive(Serialize)]
+pub struct Suggestion {
+    title: String,
+    href: String,
+    /// Shown beside the title: "98% match".
+    match_percent: u8,
+}
+
+/// "Did you mean" for the 404 page: published documents resembling the address.
+pub async fn suggest(
+    State(pool): State<PgPool>,
+    Query(query): Query<SuggestQ>,
+) -> Result<Json<Vec<Suggestion>>, ApiError> {
+    let Some(guess) = guess_from_path(&query.path) else {
+        return Ok(Json(Vec::new()));
+    };
+    let suggestions = search::similar_to(&pool, &guess, SUGGESTIONS)
+        .await?
+        .into_iter()
+        .filter_map(|hit| {
+            let kind = Kind::parse(&hit.kind)?;
+            Some(Suggestion {
+                href: public_path(kind, &hit.slug, &hit.metadata)?,
+                title: hit.title,
+                match_percent: (hit.score * 100.0).round() as u8,
+            })
+        })
+        .collect();
+    Ok(Json(suggestions))
 }

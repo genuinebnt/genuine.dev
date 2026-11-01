@@ -1,19 +1,84 @@
 import { API } from "./api";
 
+export type SubscribeResult =
+  | { kind: "check_email" }
+  | { kind: "already_subscribed" }
+  | { kind: "invalid" }
+  /** Too many tries from this network; `retryAfter` is seconds. */
+  | { kind: "rate_limited"; retryAfter: number }
+  | { kind: "failed" };
+
 /**
- * Starts a double opt-in subscription. Resolves to the message to show the reader;
- * never throws. `website` is the honeypot field: real readers leave it empty.
+ * Starts a double opt-in subscription (or sends a pending address a fresh link). Never throws.
+ * `website` is the honeypot field: real readers leave it empty.
  */
-export async function subscribeToNewsletter(email: string, website: string): Promise<string> {
+export async function subscribeToNewsletter(email: string, website: string): Promise<SubscribeResult> {
   try {
     const res = await fetch(`${API}/api/newsletter/subscribe`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, website }),
     });
-    const body = (await res.json().catch(() => ({}))) as { message?: string };
-    return res.ok ? (body.message ?? "Check your email to confirm.") : "Enter a valid email.";
+    if (res.status === 429) return { kind: "rate_limited", retryAfter: await retryAfterOf(res) };
+    if (!res.ok) return { kind: "invalid" };
+    const body = (await res.json()) as { status: "check_email" | "already_subscribed" };
+    return { kind: body.status };
   } catch {
-    return "Something went wrong. Try again in a moment.";
+    return { kind: "failed" };
+  }
+}
+
+/** Seconds until a refused request may be retried: the API says so in the body and in `Retry-After`. */
+async function retryAfterOf(res: Response): Promise<number> {
+  const body = (await res.json().catch(() => ({}))) as { retry_after_secs?: number };
+  return body.retry_after_secs ?? (Number(res.headers.get("retry-after")) || 60);
+}
+
+/** The words shown under a form for a result that didn't lead to the "check your inbox" page. */
+export function subscribeProblem(result: SubscribeResult): string | null {
+  switch (result.kind) {
+    case "already_subscribed":
+      return "You're already subscribed.";
+    case "invalid":
+      return "Enter a valid email.";
+    case "failed":
+      return "Something went wrong. Try again in a moment.";
+    case "check_email":
+    case "rate_limited":
+      return null;
+  }
+}
+
+/** The page a rate-limited request lands on, counting down to when it can be tried again. */
+export const slowDownPath = (retryAfter: number) => `/slow-down?retry=${retryAfter}`;
+
+/** The page a successful subscribe lands on. */
+export const checkInboxPath = (email: string) => `/newsletter/check?email=${encodeURIComponent(email)}`;
+
+export type ConfirmResult =
+  | { status: "confirmed" }
+  | { status: "expired"; email: string }
+  | { status: "unknown" }
+  | { status: "failed" };
+
+/** Follows a confirmation link. Called when the page opens, never from a server render, so a mail scanner that only fetches HTML confirms nothing. */
+export async function confirmSubscription(token: string): Promise<ConfirmResult> {
+  try {
+    const res = await fetch(`${API}/api/newsletter/confirm/${encodeURIComponent(token)}`, { method: "POST" });
+    return res.ok ? ((await res.json()) as ConfirmResult) : { status: "failed" };
+  } catch {
+    return { status: "failed" };
+  }
+}
+
+export type UnsubscribeResult = "removed" | "unknown" | "failed";
+
+export async function unsubscribeFromNewsletter(token: string): Promise<UnsubscribeResult> {
+  try {
+    const res = await fetch(`${API}/api/newsletter/unsubscribe/${encodeURIComponent(token)}`, { method: "POST" });
+    if (res.ok) return "removed";
+    return res.status === 404 ? "unknown" : "failed";
+  } catch {
+    return "failed";
   }
 }

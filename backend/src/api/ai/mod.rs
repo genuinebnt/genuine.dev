@@ -49,11 +49,9 @@ fn check_ai_rate_limit(
     max: usize,
     window: Duration,
 ) -> Result<(), ApiError> {
-    if limiter.allow(&format!("ai:{bucket}:{}", client_ip(headers)), max, window) {
-        Ok(())
-    } else {
-        Err(ApiError::TooManyRequests)
-    }
+    limiter
+        .check(&format!("ai:{bucket}:{}", client_ip(headers)), max, window)
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })
 }
 
 /// A whole document (edit-whole-document `suggest`, or a doc-context payload

@@ -4,97 +4,10 @@ use serde_json::Value as JsonValue;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
+use render::{CodeBlock, WikiLinkRef};
+
 use crate::domain::{Document, Slug, WikiRow};
 use crate::error::AppError;
-
-/// Something the renderer understood well enough to render, but not the way the
-/// author probably meant. Directives have no error path of their own: a malformed
-/// block still produces HTML, so without these the author gets no signal at all.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize)]
-pub struct Diagnostic {
-    /// 1-based line in the source markdown.
-    pub line: usize,
-    pub message: String,
-}
-
-/// One fenced code block as the author wrote it, kept so readers can search code.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct CodeBlock {
-    /// The fence's language token (`rust`, `sql`); empty when the fence named none.
-    pub language: String,
-    /// The fence's `filename=`, when the author named the file.
-    pub filename: Option<String>,
-    pub code: String,
-}
-
-/// One `[[wikilink]]` found while rendering, in source order.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct WikiLinkRef {
-    /// The slug inside the brackets — `[[ownership|how it works]]` → `ownership`.
-    pub target_slug: String,
-    /// The text the reader sees; the slug itself when no `|label` was given.
-    pub label: String,
-    /// Whether `target_slug` resolved to a real document at render time. An
-    /// unresolved link is still recorded: linking forward to a page you
-    /// haven't written yet is normal, and the graph shows it as a stub.
-    pub resolved: bool,
-}
-
-/// Output of rendering markdown.
-pub struct Rendered {
-    pub html: String,
-    pub reading_min: i32,
-    /// Empty when the document is clean. Never fatal — always rendered anyway.
-    pub diagnostics: Vec<Diagnostic>,
-    /// Outgoing `[[wikilinks]]`, deduplicated by target — what the caller
-    /// persists into `document_links`.
-    pub links: Vec<WikiLinkRef>,
-    /// The words a reader sees, without code blocks or diagrams: what full-text search indexes.
-    pub search_text: String,
-    /// Fenced code blocks in source order: what code search indexes.
-    pub code_blocks: Vec<CodeBlock>,
-}
-
-/// Where a `[[wikilink]]` points once its slug has been looked up.
-pub struct LinkTarget {
-    pub href: String,
-    pub title: String,
-}
-
-/// Resolves a `[[wikilink]]`'s slug to the page it should link to.
-///
-/// A port rather than a repository call inside the renderer for two reasons:
-/// the renderer is pure and synchronous (no `async`, no `sqlx`), and the
-/// caller already knows the whole set of candidate targets — seeding renders
-/// a corpus it is about to insert, and a save renders against the documents
-/// that exist now. Both build the lookup once and hand it over, instead of
-/// one query per link.
-///
-/// `Send + Sync` because a `&dyn LinkTargets` is held across the awaits in
-/// `SaveDocument::execute`, which axum requires to be a `Send` future.
-pub trait LinkTargets: Send + Sync {
-    fn resolve(&self, slug: &str) -> Option<LinkTarget>;
-}
-
-/// Resolves nothing — every `[[wikilink]]` renders as an unresolved stub.
-///
-/// The honest choice for the admin's live preview: the preview re-renders on
-/// every keystroke and has no corpus loaded, so pretending a link resolves
-/// would be a guess. The real render on save has the index and gets it right.
-pub struct NoLinkTargets;
-
-impl LinkTargets for NoLinkTargets {
-    fn resolve(&self, _slug: &str) -> Option<LinkTarget> {
-        None
-    }
-}
-
-/// Renders markdown to HTML. The registry of rich blocks/directives grows here.
-pub trait Renderer: Send + Sync {
-    /// `targets` resolves `[[wikilink]]` slugs to hrefs; pass
-    /// [`NoLinkTargets`] where no corpus is available.
-    fn render(&self, markdown: &str, targets: &dyn LinkTargets) -> Rendered;
-}
 
 /// One outgoing email: a plain-text body always, an HTML one when there's a design for it.
 pub struct Email {
@@ -251,6 +164,8 @@ pub struct Backlink {
     pub slug: String,
     pub title: String,
     pub href: String,
+    /// What the referrer is, so a "linked here" list can mark wiki pages apart from posts.
+    pub kind: crate::domain::Kind,
 }
 
 // ── What a render found: links and code ────────────────────────────────────────
@@ -415,13 +330,26 @@ pub struct Subscriber {
     pub token: String,
 }
 
+/// What following a confirmation link did.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ConfirmOutcome {
+    /// Confirmed now, or already confirmed (opening the link twice is harmless).
+    Confirmed,
+    /// The link is past its 24 hours; the address is returned so a fresh one can be offered.
+    Expired {
+        email: String,
+    },
+    Unknown,
+}
+
 #[allow(async_fn_in_trait)]
 pub trait SubscriberRepository {
-    /// Records a pending subscriber (or returns the existing one). Returns the
-    /// confirm token and whether they're already confirmed.
+    /// Records a pending subscriber, or issues a fresh link to one still pending
+    /// (that is the resend path). Returns the confirm token and whether they're
+    /// already confirmed.
     async fn subscribe(&self, email: &str) -> Result<(String, bool), AppError>;
-    /// Confirms a pending subscription. Returns true if a row was updated.
-    async fn confirm(&self, token: &str) -> Result<bool, AppError>;
+    async fn confirm(&self, token: &str) -> Result<ConfirmOutcome, AppError>;
+    /// Deletes the subscriber. Returns true if one existed.
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError>;
     /// Confirmed subscribers who get posts on `topic`: everyone who hasn't narrowed
     /// to other topics. A post with no topic goes to every confirmed subscriber.

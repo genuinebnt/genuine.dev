@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import type { CorpusGraph, GraphEdgeKind, GraphNode } from "../../lib/api";
+import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, stepLayout, type Body } from "../../lib/graphLayout";
 import type { NodeShape } from "../../lib/graphView";
 
 /** What the canvas should show; the workspace owns it, the canvas only draws it. */
@@ -33,36 +34,10 @@ export type GraphCanvasHandle = {
   reheat: () => void;
 };
 
-type Body = GraphNode & { x: number; y: number; vx: number; vy: number; s: number };
-
-const SPRING_STIFFNESS = 0.02;
-const CENTERING = 0.0016;
-const DAMPING = 0.86;
-const ALPHA_MIN = 0.004;
-const ALPHA_DECAY = 0.988;
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 3;
 /** Below this many pixels of movement a press is a click, not a drag. */
 const CLICK_SLOP = 4;
-
-/**
- * Spring length and repulsion from the room the stage has: deriving spacing from area per
- * node spreads the graph on a wide screen instead of only adding margins. Clamped at both
- * ends: below the floor labels collide, above the ceiling a small corpus flies apart.
- */
-function forcesFor(width: number, height: number, nodeCount: number) {
-  const spacing = Math.min(150, Math.max(52, Math.sqrt((width * height) / Math.max(nodeCount, 1)) * 0.55));
-  return { springLength: spacing, repulsion: spacing * spacing * 0.18 };
-}
-
-/** Deterministic, so the same corpus lays out the same way on every load. */
-function seededRandom(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state * 1103515245 + 12345) & 0x7fffffff;
-    return state / 0x7fffffff;
-  };
-}
 
 /**
  * Shortens a headline from the middle: a series numbers its parts at the end, so tail
@@ -118,6 +93,8 @@ export const GraphCanvas = forwardRef<
   // Everything a frame touches lives in refs: a React render per frame would be sixty
   // reconciliations a second to move pixels the canvas draws anyway.
   const bodiesRef = useRef<Body[]>([]);
+  // Built once per layout: the simulation resolves every edge each frame.
+  const bodyBySlugRef = useRef(new Map<string, Body>());
   const alphaRef = useRef(1);
   const frameRef = useRef(0);
   const viewRef = useRef({ k: 1, x: 0, y: 0 });
@@ -155,55 +132,10 @@ export const GraphCanvas = forwardRef<
 
   const tick = useCallback(() => {
     const { w, h } = size();
-    const bodies = bodiesRef.current;
-    const alpha = alphaRef.current;
-    const { springLength, repulsion } = forcesFor(w, h, bodies.length);
-    // Pairwise repulsion is O(n²): honest at a personal corpus' size, and the place a
-    // Barnes–Hut quadtree would go if it ever isn't.
-    for (let i = 0; i < bodies.length; i += 1) {
-      for (let j = i + 1; j < bodies.length; j += 1) {
-        const a = bodies[i];
-        const b = bodies[j];
-        const dx = a.x - b.x;
-        const dy = a.y - b.y;
-        const d2 = dx * dx + dy * dy || 0.01;
-        const d = Math.sqrt(d2);
-        const f = repulsion / d2;
-        a.vx += (dx / d) * f;
-        a.vy += (dy / d) * f;
-        b.vx -= (dx / d) * f;
-        b.vy -= (dy / d) * f;
-      }
-    }
-    const at = new Map(bodies.map((b) => [b.slug, b]));
-    for (const edge of graph.edges) {
-      const from = at.get(edge.from);
-      const to = at.get(edge.to);
-      if (!from || !to) continue;
-      const dx = to.x - from.x;
-      const dy = to.y - from.y;
-      const d = Math.hypot(dx, dy) || 0.01;
-      const f = (d - springLength) * SPRING_STIFFNESS;
-      from.vx += (dx / d) * f;
-      from.vy += (dy / d) * f;
-      to.vx -= (dx / d) * f;
-      to.vy -= (dy / d) * f;
-    }
-    const dragged = pressRef.current?.body;
-    for (const body of bodies) {
-      body.vx -= body.x * CENTERING;
-      body.vy -= body.y * CENTERING;
-      if (body === dragged) {
-        body.vx = 0;
-        body.vy = 0;
-        continue;
-      }
-      body.vx *= DAMPING;
-      body.vy *= DAMPING;
-      body.x += body.vx * alpha;
-      body.y += body.vy * alpha;
-    }
-    alphaRef.current = alpha * ALPHA_DECAY;
+    alphaRef.current = stepLayout(bodiesRef.current, graph.edges, bodyBySlugRef.current, forcesFor(w, h, bodiesRef.current.length), {
+      alpha: alphaRef.current,
+      pinned: pressRef.current?.body ?? null,
+    });
   }, [graph.edges]);
 
   const drawMinimap = useCallback(
@@ -406,7 +338,7 @@ export const GraphCanvas = forwardRef<
       for (const body of order) {
         const always = body.slug === p.selected || body === hoveredRef.current;
         const dim = p.path ? !p.path.nodes.has(body.slug) : !isLit(body.slug);
-        if (!always && (dim || (!p.labelsAll && body.degree < 2))) continue;
+        if (!always && (dim || (!p.labelsAll && body.degree < 2 && v.k < 1.4))) continue;
         const selected = body.slug === p.selected;
         const big = body.rank >= bigCutoff;
         ctx.font = `${selected ? 700 : big ? 600 : 500} ${fontSize}px Inter, system-ui, sans-serif`;
@@ -441,7 +373,7 @@ export const GraphCanvas = forwardRef<
   const loop = useCallback(
     (now: number) => {
       const p = paintRef.current;
-      const simulating = alphaRef.current > ALPHA_MIN || pressRef.current?.body;
+      const simulating = alphaRef.current > LAYOUT_ALPHA_MIN || pressRef.current?.body;
       if (simulating) tick();
       draw(now);
       if (simulating || p.path || p.halos.size > 0) {
@@ -527,26 +459,12 @@ export const GraphCanvas = forwardRef<
   // Seed positions on a ring by topic, so the layout starts as clusters rather than a
   // blob that has to push itself apart; settle, then fit once.
   useEffect(() => {
-    const random = seededRandom(20260808);
-    const topics = [...new Set(graph.nodes.map((n) => n.topic || "untagged"))];
     const { w, h } = size();
-    bodiesRef.current = graph.nodes.map((node) => {
-      const index = topics.indexOf(node.topic || "untagged");
-      const angle = (index / Math.max(1, topics.length)) * Math.PI * 2 + (random() - 0.5) * 0.9;
-      const radius = (0.18 + random() * 0.22) * Math.min(w, h * 1.6);
-      return {
-        ...node,
-        x: Math.cos(angle) * radius,
-        y: Math.sin(angle) * radius,
-        vx: 0,
-        vy: 0,
-        // Area tracks rank: twice the rank should look twice as big, not four times.
-        s: 10 + Math.sqrt(node.rank / peakRank) * 12,
-      };
-    });
+    bodiesRef.current = seedBodies(graph.nodes, w, h, peakRank);
+    bodyBySlugRef.current = new Map(bodiesRef.current.map((b) => [b.slug, b]));
     alphaRef.current = 1;
     // Settle off-screen first, so the reader sees a laid-out graph that then fits the view.
-    for (let i = 0; i < 260 && alphaRef.current > ALPHA_MIN; i += 1) tick();
+    for (let i = 0; i < 260 && alphaRef.current > LAYOUT_ALPHA_MIN; i += 1) tick();
     fit();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph.nodes, peakRank, tick]);

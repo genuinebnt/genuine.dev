@@ -15,17 +15,16 @@ use crate::app::content_ordering::{
 };
 use crate::app::document_use_cases::{DuplicateDocument, SaveDocument, SaveDocumentInput};
 use crate::app::ports::{
-    CommentRepository, ContentRepository, Diagnostic, MediaRepository, Renderer,
-    RevisionRepository, StorageBackend,
+    CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
 };
 use crate::domain::Document;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
 use crate::infra::notifications::{NotificationHub, insert_notification};
-use crate::infra::render::MarkdownRenderer;
 use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::LocalDiskStorage;
+use render::{Diagnostic, MarkdownRenderer, Renderer};
 
 #[derive(Serialize)]
 pub struct AdminItem {

@@ -8,13 +8,15 @@ use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
-use crate::app::ports::{ContentRepository, DocumentIndexRepository, NoLinkTargets, Renderer};
+use render::{NoLinkTargets, Renderer};
+
+use crate::app::ports::{ContentRepository, DocumentIndexRepository};
 use crate::domain::{Document, Kind, Slug, Status};
 use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
-use crate::infra::render::MarkdownRenderer;
 use crate::infra::repo::PgContentRepository;
+use render::MarkdownRenderer;
 
 pub async fn seed_if_empty(pool: &PgPool) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
@@ -876,7 +878,6 @@ async fn resolve_seed_links(pool: &PgPool) -> Result<(), AppError> {
             continue;
         }
         doc.body_html = rendered.html;
-        doc.search_text = rendered.search_text;
         repo.upsert(&doc).await?;
         link_repo.replace_outgoing(doc.id, &rendered.links).await?;
     }
@@ -915,7 +916,6 @@ async fn insert(
         summary: summary.map(str::to_owned),
         body_markdown: markdown.to_owned(),
         body_html: rendered.html,
-        search_text: rendered.search_text,
         reading_min: rendered.reading_min,
         status: Status::Published,
         cover_image: existing.as_ref().and_then(|d| d.cover_image.clone()),
@@ -5262,6 +5262,86 @@ mod tests {
         DIST_PARTITIONING_MD,
         DIST_REPLICATION_MD,
     ];
+
+    /// The editor reads and writes Markdown through `render::editor`. Whatever it rewrites
+    /// (list markers, escaping, wikilink spelling) must not change what readers see.
+    #[test]
+    fn editor_round_trip_renders_every_seed_document_identically() {
+        let renderer = MarkdownRenderer::new();
+        let corpus = [
+            LOCKFREE_PART1_MD,
+            LOCKFREE_PART2_MD,
+            SSRF_MD,
+            SKIP_LOCKED_MD,
+            CONSISTENT_HASH_MD,
+            EXPLAIN_MD,
+            IDOR_MD,
+            TOKIO_SCHED_MD,
+            RAFT_MD,
+            PIN_MD,
+            BPF_MD,
+            SWIM_MD,
+            CHECKOUT_MD,
+            MEMORY_ORDER_MD,
+            POOLING_MD,
+            PARSER_LEXER_MD,
+            PARSER_RD_MD,
+            PARSER_AST_MD,
+            PARSER_PRATT_MD,
+            PARSER_RECOVERY_MD,
+            PARSER_AMBIGUITY_MD,
+            PARSER_RESILIENT_MD,
+            PARSER_TESTING_MD,
+            TERMINAL_BLOCKS_MD,
+            LRU_ARENA_MD,
+            NOTIQ_MD,
+            DB_LABS_MD,
+            FOLIO_MD,
+            HOME_MD,
+            USES_MD,
+            NOW_MD,
+            ABOUT_MD,
+            RUST_PREP_OWNERSHIP_MD,
+            DIST_CAP_MD,
+            RUST_PREP_INTRO_MD,
+            RUST_PREP_TRAITS_MD,
+            RUST_PREP_CONCURRENCY_MD,
+            RUST_PREP_QUESTIONS_MD,
+            PENTEST_INTRO_MD,
+            PENTEST_RECON_MD,
+            PENTEST_VULN_CLASSES_MD,
+            PENTEST_PRIVESC_MD,
+            PENTEST_REPORTING_MD,
+            DIST_INTRO_MD,
+            DIST_CONSENSUS_MD,
+            DIST_PARTITIONING_MD,
+            DIST_REPLICATION_MD,
+        ];
+        for md in corpus {
+            let written = render::editor::to_markdown(&render::editor::parse_markdown(md));
+            // The editor joins soft-wrapped lines; a newline and a space render alike in HTML.
+            let collapse = |html: String| html.split_whitespace().collect::<Vec<_>>().join(" ");
+            let before = collapse(renderer.render(md, &NoLinkTargets).html);
+            let after = collapse(renderer.render(&written, &NoLinkTargets).html);
+            if before != after {
+                let at = before
+                    .bytes()
+                    .zip(after.bytes())
+                    .take_while(|(a, b)| a == b)
+                    .count();
+                let from = at.saturating_sub(200);
+                panic!(
+                    "round trip changed the page:\nBEFORE …{}\nAFTER  …{}",
+                    &before[before.floor_char_boundary(from)
+                        ..before.floor_char_boundary((at + 200).min(before.len()))],
+                    &after[after.floor_char_boundary(from)
+                        ..after.floor_char_boundary((at + 200).min(after.len()))]
+                );
+            }
+            let again = render::editor::to_markdown(&render::editor::parse_markdown(&written));
+            assert_eq!(written, again, "a second round trip changed the Markdown");
+        }
+    }
 
     // Guards against exactly the bug that shipped once already: a wrong colon
     // count (`::::` instead of `:::`) on a directive fence doesn't error, it

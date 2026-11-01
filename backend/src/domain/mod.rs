@@ -12,7 +12,9 @@ mod graph;
 mod login_policy;
 mod navigation;
 mod profile;
+mod projection;
 mod reading;
+mod retirement;
 pub mod search;
 mod series;
 pub mod site_layout;
@@ -41,7 +43,9 @@ pub use navigation::{
     Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,
 };
 pub use profile::SiteProfile;
+pub use projection::project_to_plane;
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
+pub use retirement::{Retirement, RetirementLink};
 pub use series::SeriesPlacement;
 pub use site_layout::{PostRails, SiteLayout};
 pub use slug::Slug;

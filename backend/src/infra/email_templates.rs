@@ -186,7 +186,7 @@ pub fn confirm(site: &Site, email: &str, token: &str, scheme: Scheme) -> Rendere
     let palette = Palette::for_scheme(scheme);
     let url = format!("{}/newsletter/confirm/{token}", site.base_url);
     let subject = "Confirm your subscription".to_owned();
-    let preheader = "One click, then you're in.".to_owned();
+    let preheader = "One click, then you're in. The link expires in 24 hours.".to_owned();
 
     let mut body = heading(palette, "One click and you're subscribed.");
     body.push_str(&paragraph(&format!(
@@ -197,13 +197,13 @@ pub fn confirm(site: &Site, email: &str, token: &str, scheme: Scheme) -> Rendere
     body.push_str(&button(palette, &url, "Confirm subscription"));
     body.push_str(&dim_paragraph(
         palette,
-        "If this wasn't you, ignore this email and nothing happens.",
+        "The link expires in 24 hours. If this wasn't you, ignore this email and nothing happens.",
     ));
     body.push_str(&rule(palette));
     body.push_str(&footer(palette, "No tracking pixels."));
 
     let text = format!(
-        "One click and you're subscribed.\n\nSomeone, hopefully you, asked to get new posts from {} at {email}.\n\nConfirm subscription: {url}\n\nIf this wasn't you, ignore this email and nothing happens.\n",
+        "One click and you're subscribed.\n\nSomeone, hopefully you, asked to get new posts from {} at {email}.\n\nConfirm subscription: {url}\n\nThe link expires in 24 hours. If this wasn't you, ignore this email and nothing happens.\n",
         site.name
     );
     RenderedEmail {
@@ -214,8 +214,15 @@ pub fn confirm(site: &Site, email: &str, token: &str, scheme: Scheme) -> Rendere
     }
 }
 
+/// The page a reader lands on from the email's unsubscribe link.
 pub fn unsubscribe_url(site: &Site, token: &str) -> String {
     format!("{}/newsletter/unsubscribe/{token}", site.base_url)
+}
+
+/// What a mail client POSTs to from its own unsubscribe button (RFC 8058): the API
+/// itself, since there's no page in between to click.
+pub fn one_click_unsubscribe_url(site: &Site, token: &str) -> String {
+    format!("{}/api/newsletter/unsubscribe/{token}", site.base_url)
 }
 
 fn topic_only_url(site: &Site, token: &str, topic: &str) -> String {

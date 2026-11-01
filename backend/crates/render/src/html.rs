@@ -29,8 +29,8 @@ use syntect::html::{ClassStyle, line_tokens_to_classed_spans};
 use syntect::parsing::{ParseState, ScopeStack, SyntaxSet};
 use syntect::util::LinesWithEndings;
 
-use crate::app::ports::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
-use crate::infra::directive::{self, Args, Block, Node};
+use crate::directive::{self, Args, Block, Node};
+use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
@@ -103,7 +103,6 @@ impl Renderer for MarkdownRenderer {
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
 
         Rendered {
-            search_text: crate::infra::search_text::reader_text(&html),
             html,
             reading_min: reading_time(markdown),
             diagnostics,
@@ -518,8 +517,22 @@ fn render_callout(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     };
     let body_html = markdown_to_html(block.body.trim(), &Options::default());
     format!(
-        r#"<div class="callout callout-{variant}"><div class="ctitle">{title}</div>{body_html}</div>"#,
+        r#"<div class="callout callout-{variant}"><div class="ctitle">{icon}{title}</div>{body_html}</div>"#,
+        icon = callout_icon(variant),
         title = escape_html(&title),
+    )
+}
+
+/// The small glyph before a callout's title, one per variant (the Post board's set).
+fn callout_icon(variant: &str) -> String {
+    let paths = match variant {
+        "info" | "note" => r#"<circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5v.01"/>"#,
+        "tip" => r#"<path d="M6 13.5h4M8 2a4 4 0 0 0-2.5 7.1V11h5V9.1A4 4 0 0 0 8 2z"/>"#,
+        "success" => r#"<circle cx="8" cy="8" r="6"/><path d="m5.5 8.2 1.8 1.8 3.4-3.6"/>"#,
+        _ => r#"<path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3M8 11.5v.01"/>"#,
+    };
+    format!(
+        r#"<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">{paths}</svg>"#
     )
 }
 
@@ -578,9 +591,11 @@ fn render_diagram(body: &str) -> String {
 }
 
 /// `:::diagram-sequence` — an ordered run of `:::step "caption"` SVGs a reader
-/// pages through. No inline JS handlers; prev/next + arrow-key paging are wired
-/// client-side by index, same approach as `render_tabs`. `:::diagram-sequence wide`
-/// lifts the default reading-width cap for a diagram that needs more room.
+/// steps through, drawn as the player block: a stage, a line saying what the
+/// current step shows, Back / Next / Play / Restart, and a tick per step. No
+/// inline JS handlers; `DocInteractive` wires the controls by class, same
+/// approach as `render_tabs`. `:::diagram-sequence wide` lifts the reading-width cap
+/// for a diagram that needs more room.
 fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     block.diagnose_unexpected_children(&["step"], diagnostics);
     let steps: Vec<&Block> = block.children_named("step").collect();
@@ -592,40 +607,43 @@ fn render_diagram_sequence(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> 
         return String::new();
     }
     let wide = if block.arg.trim() == "wide" {
-        " diagram-seq-wide"
+        " pl-wide"
     } else {
         ""
     };
+    let count = steps.len();
 
-    let mut rendered = String::new();
+    let mut stage = String::new();
+    let mut ticks = String::new();
+    let mut first_caption = String::new();
     for (i, step) in steps.iter().enumerate() {
         let args = Args::parse(&step.arg, step.line, diagnostics);
-        let caption = args.text(0);
-        let active = if i == 0 { " active" } else { "" };
-        let caption_html = if caption.is_empty() {
-            String::new()
-        } else {
-            format!(
-                r#"<div class="diagram-seq-caption">{}</div>"#,
-                escape_html(caption)
-            )
-        };
-        rendered.push_str(&format!(
-            r#"<div class="diagram-seq-step{active}" data-index="{i}">{}{caption_html}</div>"#,
+        let caption = escape_html(args.text(0));
+        let (step_class, tick_class) = if i == 0 { (" on", " now") } else { ("", "") };
+        if i == 0 {
+            first_caption.clone_from(&caption);
+        }
+        stage.push_str(&format!(
+            r#"<div class="pl-step{step_class}" data-index="{i}" data-say="{caption}">{}</div>"#,
             compact_svg(&step.body),
+        ));
+        ticks.push_str(&format!(
+            r#"<button type="button" class="pl-tick{tick_class}" data-index="{i}" aria-label="Step {n}"></button>"#,
+            n = i + 1,
         ));
     }
 
     format!(
-        r#"<div class="diagram-seq-wrap{wide}" data-count="{count}" tabindex="0">
-<div class="diagram-seq-steps">{rendered}</div>
-<div class="diagram-seq-nav">
-<button type="button" class="diagram-seq-prev" disabled aria-label="Previous step">‹</button>
-<span class="diagram-seq-counter">1 / {count}</span>
-<button type="button" class="diagram-seq-next" aria-label="Next step">›</button>
-</div>
-</div>"#,
-        count = steps.len(),
+        r#"<figure class="pl{wide}" data-count="{count}" tabindex="0" aria-label="Diagram, {count} steps">
+<div class="pl-h"><span class="lab">diagram · {count} steps</span></div>
+<div class="pl-body solo"><div class="pl-stage">{stage}</div></div>
+<div class="pl-say" aria-live="polite"><b>STEP 1</b><span>{first_caption}</span></div>
+<div class="pl-ctl"><button type="button" class="pl-back" disabled>{back}Back</button><button type="button" class="pl-next"{next_disabled}>Next{next}</button><button type="button" class="pl-play">Play</button><button type="button" class="pl-restart">Restart</button><span class="n">step 1 of {count}</span></div>
+<div class="pl-ticks" role="group" aria-label="Steps">{ticks}<span class="pl-keys"><kbd>←</kbd> <kbd>→</kbd> step · <kbd>Space</kbd> play</span></div>
+</figure>"#,
+        back = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M7.5 2.5 4 6l3.5 3.5"/></svg>"#,
+        next = r#"<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4.5 2.5 8 6 4.5 9.5"/></svg>"#,
+        next_disabled = if count == 1 { " disabled" } else { "" },
     )
 }
 
@@ -1276,7 +1294,9 @@ impl MarkdownRenderer {
 
         while let Some((index, line)) = lines.next() {
             let source_line = index + 1;
-            let Some(info) = line.trim_start().strip_prefix("```") else {
+            let Some(info) =
+                directive::is_code_fence(line).then(|| line.trim_start().trim_start_matches('`'))
+            else {
                 out.push_str(line);
                 out.push('\n');
                 source_line_of_output_line.push(source_line);
@@ -1285,7 +1305,7 @@ impl MarkdownRenderer {
 
             let mut body: Vec<&str> = Vec::new();
             for (_, l) in lines.by_ref() {
-                if l.trim_start().starts_with("```") {
+                if directive::is_code_fence(l) {
                     break;
                 }
                 body.push(l);
@@ -1307,55 +1327,26 @@ impl MarkdownRenderer {
         (out, source_line_of_output_line, code_blocks)
     }
 
-    fn render_code_block(&self, fence: CodeFence, code: &str) -> String {
-        let CodeFence {
-            language,
-            filename,
-            highlight,
-            wrap,
-            line_numbers,
-        } = fence;
-
-        if language.eq_ignore_ascii_case("ansi") || language.eq_ignore_ascii_case("terminal") {
-            return render_ansi_block(code, filename, highlight, wrap, line_numbers);
-        }
-
+    /// Highlight `code` as `language` (a fence token), one string of classed spans per line.
+    /// Each line's HTML is well-formed on its own, so the site and the editor can wrap lines
+    /// however they need.
+    pub fn highlight_lines(&self, code: &str, language: &str) -> Vec<String> {
         let syntax = self
             .syntax_set
-            .find_syntax_by_token(&language)
+            .find_syntax_by_token(language)
             .unwrap_or_else(|| self.syntax_set.find_syntax_plain_text());
-        // Classed spans (not a fixed syntect `Theme`'s literal RGB) so code blocks pick up
-        // colors from the active site theme's CSS vars instead of always rendering the
-        // same syntax colors regardless of light/dark or which theme is selected.
         let mut parse_state = ParseState::new(syntax);
         let mut scope_stack = ScopeStack::new();
         // `line_tokens_to_classed_spans` is designed for one continuous HTML string across
         // all lines — a scope spanning several source lines (e.g. a `{ }` block) opens a
-        // `<span>` on one line's output and only closes it on a later line's. We instead wrap
-        // every line in its own `.code-txt`, which must be independently well-formed, so we
-        // track the exact opening-tag text still open at each line boundary (carry_open) and
-        // replay it: reopen at the start of the next line, close out at the end of this one.
+        // `<span>` on one line's output and only closes it on a later line's. Each line here
+        // must be independently well-formed, so we track the exact opening-tag text still
+        // open at each line boundary (carry_open) and replay it: reopen at the start of the
+        // next line, close out at the end of this one.
         let mut carry_open: Vec<String> = Vec::new();
-
-        let code = code.trim_end_matches('\n');
-        let line_count = code.lines().count().max(1);
-        let ln_width = line_count.to_string().len().max(2);
-
-        let mut pre = String::new();
-        for (i, raw_line) in LinesWithEndings::from(code).enumerate() {
-            let line_no = i + 1;
-            let hl = if highlight.contains(&line_no) {
-                " hl"
-            } else {
-                ""
-            };
-            let mut line_html = format!(
-                r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">"#
-            );
-            for tag in &carry_open {
-                line_html.push_str(tag);
-            }
-
+        let mut lines = Vec::new();
+        for raw_line in LinesWithEndings::from(code) {
+            let mut line_html: String = carry_open.concat();
             let ops = parse_state
                 .parse_line(raw_line, &self.syntax_set)
                 .unwrap_or_default();
@@ -1365,8 +1356,7 @@ impl MarkdownRenderer {
             if classed.trim().is_empty() && carry_open.is_empty() {
                 line_html.push_str("<span>&nbsp;</span>");
             } else {
-                // `carry_open` mirrors exactly what's open at any scanning point, whether it
-                // was opened on this line or replayed from a previous one: every `<span
+                // `carry_open` mirrors exactly what's open at any scanning point: every `<span
                 // class="...">` pushes, every `</span>` pops. Scanning for these substrings is
                 // reliable because syntect HTML-escapes real `<`/`>` in the source, so a
                 // literal `<span`/`</span>` in the string can only be a tag it emitted.
@@ -1383,35 +1373,59 @@ impl MarkdownRenderer {
                         }
                     }
                 }
-                let classed_no_nl = classed.replace(['\n', '\r'], "");
-                line_html.push_str(&classed_no_nl);
+                line_html.push_str(&classed.replace(['\n', '\r'], ""));
                 line_html.push_str(&"</span>".repeat(carry_open.len()));
             }
+            lines.push(line_html);
+        }
+        lines
+    }
 
-            line_html.push_str("</span></span>");
-            pre.push_str(&line_html);
+    fn render_code_block(&self, fence: CodeFence, code: &str) -> String {
+        let CodeFence {
+            language,
+            filename,
+            highlight,
+            wrap,
+            line_numbers,
+        } = fence;
+
+        if language.eq_ignore_ascii_case("ansi") || language.eq_ignore_ascii_case("terminal") {
+            return render_ansi_block(code, filename, highlight, wrap, line_numbers);
+        }
+
+        let code = code.trim_end_matches('\n');
+        let line_count = code.lines().count().max(1);
+        let ln_width = line_count.to_string().len().max(2);
+
+        let mut pre = String::new();
+        for (i, classed) in self
+            .highlight_lines(code, &language)
+            .into_iter()
+            .enumerate()
+        {
+            let line_no = i + 1;
+            let hl = if highlight.contains(&line_no) {
+                " hl"
+            } else {
+                ""
+            };
+            pre.push_str(&format!(
+                r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">{classed}</span></span>"#
+            ));
         }
         let pre = pre.trim_end_matches('\n');
 
-        let label = filename.unwrap_or(language);
-        // Presentation flags carried by the fence attrs (`wrap`, `linenos`) become
-        // classes the frontend CSS reacts to: `.wrap` soft-wraps long lines, `.nolines`
-        // hides the gutter.
-        let mut classes = String::from("code");
-        if wrap {
-            classes.push_str(" wrap");
-        }
-        if !line_numbers {
-            classes.push_str(" nolines");
-        }
-        // Raw source lives in `data-copy` so the copy button never grabs line numbers.
-        // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
-        format!(
-            r#"<div class="{classes}"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
-            classes = classes,
-            label = escape_html(&label),
-            copy = encode_attr_value(code),
-            ln_width = ln_width,
+        code_block_shell(
+            CodeShell {
+                filename: filename.as_deref(),
+                language: &language,
+                wrap,
+                line_numbers,
+                ln_width,
+            },
+            code,
+            pre,
         )
     }
 }
@@ -1471,23 +1485,62 @@ fn render_ansi_block(
         ));
     }
 
-    let label = filename.unwrap_or_else(|| "terminal".to_owned());
-    let mut classes = String::from("code");
-    if wrap {
-        classes.push_str(" wrap");
-    }
-    if !line_numbers {
-        classes.push_str(" nolines");
-    }
     // Copy button grabs the plain text a reader would actually want to paste
     // (into a search, an issue, a shell) — not raw ANSI escape bytes.
     let plain = strip_ansi_escapes::strip_str(code);
+    code_block_shell(
+        CodeShell {
+            filename: filename.as_deref(),
+            language: "terminal",
+            wrap,
+            line_numbers,
+            ln_width,
+        },
+        &plain,
+        &pre,
+    )
+}
+
+/// How a code block's frame is drawn, from its fence attributes.
+struct CodeShell<'a> {
+    filename: Option<&'a str>,
+    language: &'a str,
+    wrap: bool,
+    line_numbers: bool,
+    ln_width: usize,
+}
+
+/// The frame every code block shares: a header with the file name (when the fence
+/// names one), the language and a copy button, then the lines.
+///
+/// Presentation flags carried by the fence attrs (`wrap`, `linenos`) become classes the
+/// frontend CSS reacts to: `.wrap` soft-wraps long lines, `.nolines` hides the gutter.
+fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String {
+    let mut classes = String::from("code");
+    if shell.wrap {
+        classes.push_str(" wrap");
+    }
+    if !shell.line_numbers {
+        classes.push_str(" nolines");
+    }
+    let file = shell
+        .filename
+        .map(|name| format!(r#"<span class="cfile">{}</span>"#, escape_html(name)))
+        .unwrap_or_default();
+    let language = if shell.language.is_empty() {
+        String::new()
+    } else {
+        format!(
+            r#"<span class="clang">{}</span>"#,
+            escape_html(shell.language)
+        )
+    };
+    // Raw source lives in `data-copy` so the copy button never grabs line numbers.
+    // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
     format!(
-        r#"<div class="{classes}"><div class="chead"><span class="cfile">{label}</span><button class="ccopy" data-copy="{copy}">copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
-        classes = classes,
-        label = escape_html(&label),
-        copy = encode_attr_value(&plain),
-        ln_width = ln_width,
+        r#"<div class="{classes}"><div class="chead">{file}{language}<span class="csp"></span><button type="button" class="ccopy" data-copy="{copy}">Copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+        copy = encode_attr_value(copy_text),
+        ln_width = shell.ln_width,
     )
 }
 
@@ -1612,7 +1665,7 @@ fn reading_time(markdown: &str) -> i32 {
 #[cfg(test)]
 mod wikilink_tests {
     use super::*;
-    use crate::app::ports::{LinkTarget, NoLinkTargets};
+    use crate::types::{LinkTarget, NoLinkTargets};
 
     /// Knows one page, so every test can exercise both the resolved and the
     /// unresolved branch without a second fixture.
@@ -1729,7 +1782,7 @@ mod wikilink_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::NoLinkTargets;
+    use crate::types::NoLinkTargets;
 
     #[test]
     fn highlights_fenced_code() {
@@ -2173,53 +2226,61 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
-    fn diagram_sequence_renders_steps_with_first_active() {
+    fn diagram_sequence_renders_a_player_on_its_first_step() {
         let md = ":::diagram-sequence\n:::step \"Client connects\"\n<svg><circle/></svg>\n:::\n:::step \"Server responds\"\n<svg><rect/></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains(r#"<figure class="pl" data-count="2""#));
         assert!(
             out.html
-                .contains(r#"class="diagram-seq-wrap" data-count="2""#)
+                .contains(r#"class="pl-step on" data-index="0" data-say="Client connects""#)
         );
         assert!(
             out.html
-                .contains(r#"class="diagram-seq-step active" data-index="0""#)
-        );
-        assert!(
-            out.html
-                .contains(r#"class="diagram-seq-step" data-index="1""#)
+                .contains(r#"class="pl-step" data-index="1" data-say="Server responds""#)
         );
         assert!(out.html.contains("<circle/>"));
         assert!(out.html.contains("<rect/>"));
         assert!(
             out.html
-                .contains(r#"class="diagram-seq-caption">Client connects</div>"#)
+                .contains("<b>STEP 1</b><span>Client connects</span>")
         );
-        assert!(out.html.contains("1 / 2"));
-        assert!(out.html.contains(r#"class="diagram-seq-prev" disabled"#));
+        assert!(out.html.contains("step 1 of 2"));
+        assert!(out.html.contains(r#"class="pl-back" disabled"#));
+        assert!(out.html.contains(r#"class="pl-tick now" data-index="0""#));
+        assert_eq!(out.html.matches(r#"aria-label="Step "#).count(), 2);
     }
 
     #[test]
-    fn diagram_sequence_step_without_a_caption_omits_the_caption_div() {
+    fn diagram_sequence_with_one_step_disables_next() {
         let md = ":::diagram-sequence\n:::step\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(!out.html.contains("diagram-seq-caption"));
+        assert!(out.html.contains(r#"class="pl-next" disabled"#));
+    }
+
+    #[test]
+    fn diagram_sequence_escapes_captions_in_the_say_attribute() {
+        let md = ":::diagram-sequence\n:::step \"heads <up> & tails\"\n<svg></svg>\n:::\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(
+            out.html
+                .contains(r#"data-say="heads &lt;up&gt; &amp; tails""#),
+            "{}",
+            out.html
+        );
     }
 
     #[test]
     fn diagram_sequence_wide_arg_adds_the_wide_class() {
         let md = ":::diagram-sequence wide\n:::step\n<svg></svg>\n:::\n:::";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(
-            out.html
-                .contains(r#"class="diagram-seq-wrap diagram-seq-wide""#)
-        );
+        assert!(out.html.contains(r#"class="pl pl-wide""#));
     }
 }
 
 #[cfg(test)]
 mod diagnostic_tests {
     use super::*;
-    use crate::app::ports::NoLinkTargets;
+    use crate::types::NoLinkTargets;
 
     fn diagnose(markdown: &str) -> Vec<Diagnostic> {
         MarkdownRenderer::new()
@@ -2415,7 +2476,7 @@ mod diagnostic_tests {
 #[cfg(test)]
 mod portfolio_directive_tests {
     use super::*;
-    use crate::app::ports::NoLinkTargets;
+    use crate::types::NoLinkTargets;
 
     fn html(md: &str) -> String {
         MarkdownRenderer::new().render(md, &NoLinkTargets).html
@@ -2541,7 +2602,7 @@ mod hero_title_tests {
 #[cfg(test)]
 mod accordion_open_tests {
     use super::MarkdownRenderer;
-    use crate::app::ports::{NoLinkTargets, Renderer};
+    use crate::types::{NoLinkTargets, Renderer};
 
     #[test]
     fn a_phase_is_closed_by_default() {
@@ -2594,7 +2655,7 @@ mod accordion_open_tests {
 #[cfg(test)]
 mod portfolio_extra_tests {
     use super::MarkdownRenderer;
-    use crate::app::ports::{NoLinkTargets, Renderer};
+    use crate::types::{NoLinkTargets, Renderer};
 
     fn html(md: &str) -> String {
         MarkdownRenderer::new().render(md, &NoLinkTargets).html

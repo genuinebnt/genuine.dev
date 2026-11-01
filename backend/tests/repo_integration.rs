@@ -11,7 +11,7 @@
 use std::sync::OnceLock;
 
 use genuine_dev::app::ports::{
-    CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository, WikiLinkRef,
+    CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository,
 };
 use genuine_dev::domain::{Document, EdgeKind, Kind, Slug, Status};
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
@@ -20,6 +20,7 @@ use genuine_dev::infra::graph::load_graph;
 use genuine_dev::infra::repo::{
     PgCommentRepository, PgContentRepository, PgReactionRepository, get_backlinks,
 };
+use render::WikiLinkRef;
 use sqlx::{Connection, PgConnection, PgPool};
 use testcontainers::core::wait::LogWaitStrategy;
 use testcontainers::core::{IntoContainerPort, WaitFor};
@@ -141,7 +142,6 @@ fn doc(slug: &str, kind: Kind, status: Status, title: &str, summary: &str) -> Do
         summary: Some(summary.to_owned()),
         body_markdown: String::new(),
         body_html: String::new(),
-        search_text: String::new(),
         reading_min: 1,
         status,
         cover_image: None,
@@ -633,7 +633,7 @@ async fn subscribe_writes_the_row_and_its_email_in_one_transaction() {
 
 #[tokio::test]
 async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
-    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::app::ports::{ConfirmOutcome, SubscriberRepository};
     use genuine_dev::infra::subscribers::PgSubscriberRepository;
 
     let pool = fresh_database().await;
@@ -643,7 +643,10 @@ async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
         .subscribe("reader@example.com")
         .await
         .expect("subscribe");
-    assert!(repo.confirm(&token).await.expect("confirm"));
+    assert_eq!(
+        repo.confirm(&token).await.expect("confirm"),
+        ConfirmOutcome::Confirmed
+    );
 
     // Clear the first confirmation so only a second one could show up.
     sqlx::query("delete from outbox")
@@ -841,7 +844,7 @@ async fn full_text_matches_a_word_prefix_in_the_body_and_quotes_it() {
         "Job runners",
         "Workers.",
     );
-    post.search_text = "Postgres can serve as a queue with SKIP LOCKED.".to_owned();
+    post.body_html = "<p>Postgres can serve as a queue with SKIP LOCKED.</p>".to_owned();
     repo.create(&post).await.unwrap();
     let mut draft = doc(
         "draft-queues",
@@ -850,7 +853,7 @@ async fn full_text_matches_a_word_prefix_in_the_body_and_quotes_it() {
         "Queue draft",
         "Unfinished.",
     );
-    draft.search_text = "A queue that isn't published.".to_owned();
+    draft.body_html = "<p>A queue that isn't published.</p>".to_owned();
     repo.create(&draft).await.unwrap();
 
     let query = genuine_dev::domain::search::prefix_tsquery("que").unwrap();
@@ -869,7 +872,7 @@ async fn full_text_ranks_a_title_match_first_and_says_so() {
     let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool.clone());
     let mut in_body = doc("body", Kind::Post, Status::Published, "Notes", "Misc.");
-    in_body.search_text = "Something about raft elections.".to_owned();
+    in_body.body_html = "<p>Something about raft elections.</p>".to_owned();
     repo.create(&in_body).await.unwrap();
     repo.create(&doc(
         "title",
@@ -908,7 +911,7 @@ async fn code_search_finds_the_matching_line_in_published_code_only() {
     let draft = doc("wip", Kind::Post, Status::Draft, "WIP", "Not yet.");
     repo.create(&published).await.unwrap();
     repo.create(&draft).await.unwrap();
-    let block = |code: &str| genuine_dev::app::ports::CodeBlock {
+    let block = |code: &str| render::CodeBlock {
         language: "rust".to_owned(),
         filename: Some("src/queue.rs".to_owned()),
         code: code.to_owned(),
@@ -938,6 +941,71 @@ async fn code_search_finds_the_matching_line_in_published_code_only() {
 }
 
 #[tokio::test]
+async fn confirmation_link_expires_and_a_second_subscribe_issues_a_fresh_one() {
+    use genuine_dev::app::ports::{ConfirmOutcome, SubscriberRepository};
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+
+    let (stale_token, _) = repo
+        .subscribe("reader@example.com")
+        .await
+        .expect("subscribe");
+    sqlx::query("update subscribers set token_expires_at = now() - interval '1 minute'")
+        .execute(&pool)
+        .await
+        .expect("age the link");
+    assert_eq!(
+        repo.confirm(&stale_token).await.expect("confirm"),
+        ConfirmOutcome::Expired {
+            email: "reader@example.com".to_owned()
+        }
+    );
+
+    let (fresh_token, already) = repo
+        .subscribe("reader@example.com")
+        .await
+        .expect("resubscribe");
+    assert!(!already);
+    assert_ne!(fresh_token, stale_token, "resending issues a new token");
+    assert_eq!(
+        repo.confirm(&stale_token).await.expect("confirm stale"),
+        ConfirmOutcome::Unknown,
+        "the old link stops working once a new one is sent"
+    );
+    assert_eq!(
+        repo.confirm(&fresh_token).await.expect("confirm fresh"),
+        ConfirmOutcome::Confirmed
+    );
+}
+
+#[tokio::test]
+async fn unsubscribing_deletes_the_address() {
+    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+
+    let (token, _) = repo
+        .subscribe("reader@example.com")
+        .await
+        .expect("subscribe");
+    assert!(repo.unsubscribe(&token).await.expect("unsubscribe"));
+    assert!(
+        !repo.unsubscribe(&token).await.expect("unsubscribe again"),
+        "the link is single use"
+    );
+
+    let remaining: i64 = sqlx::query_scalar("select count(*) from subscribers")
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+    assert_eq!(remaining, 0);
+}
+
+#[tokio::test]
 async fn a_subscriber_narrowed_to_one_topic_only_gets_that_topic_and_untopiced_posts() {
     use genuine_dev::app::ports::SubscriberRepository;
     use genuine_dev::infra::subscribers::PgSubscriberRepository;
@@ -946,7 +1014,10 @@ async fn a_subscriber_narrowed_to_one_topic_only_gets_that_topic_and_untopiced_p
     let repo = PgSubscriberRepository::new(pool.clone());
     for email in ["all@example.com", "rust@example.com"] {
         let (token, _) = repo.subscribe(email).await.expect("subscribe");
-        assert!(repo.confirm(&token).await.expect("confirm"));
+        assert_eq!(
+            repo.confirm(&token).await.expect("confirm"),
+            genuine_dev::app::ports::ConfirmOutcome::Confirmed
+        );
         if email.starts_with("rust") {
             assert!(repo.set_topics(&token, Some("rust")).await.expect("narrow"));
         }

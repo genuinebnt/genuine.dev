@@ -1,399 +1,253 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { getToken } from "../lib/auth";
-import { readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
-import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
+import type { Heading } from "../lib/api";
 import { OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
+import { FONT_SCALES, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
+import { useRails } from "./post/PostFrame";
+import { useReadingPrefs } from "./post/useReadingPrefs";
+import { WIDTH_LABELS } from "./post/WidthSeg";
 
-const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string; glyph: string }[] = [
-  { id: "narrow", label: "Narrow", glyph: "N" },
-  { id: "standard", label: "Standard", glyph: "S" },
-  { id: "wide", label: "Wide", glyph: "W" },
+const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face?: string }[] = [
+  { id: "sans", label: "Sans" },
+  { id: "serif", label: "Serif", face: "Georgia, serif" },
+  { id: "mono", label: "Mono", face: "var(--mono)" },
 ];
-
-const FONT_FAMILIES: { id: ReadingPrefs["fontFamily"]; label: string; preview: string }[] = [
-  { id: "sans", label: "Sans", preview: "var(--sans)" },
-  { id: "serif", label: "Serif", preview: "Georgia, 'Iowan Old Style', serif" },
-  // The site's own default mono font — not the code-block-specific Nerd Font
-  // icon stack (`--mono-code`'s fallback chain), so this reads as "the site's
-  // own look," matching everywhere else `--mono` is used (nav, dates, labels).
-  { id: "mono", label: "Site default", preview: "var(--mono)" },
-];
-
-const FONT_SCALES: { id: ReadingPrefs["fontScale"]; label: string }[] = [
-  { id: "small", label: "S" },
-  { id: "default", label: "M" },
-  { id: "large", label: "L" },
-  { id: "xlarge", label: "XL" },
-];
-
-const LINE_SPACINGS: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
+const LINES: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
   { id: "compact", label: "Tight" },
   { id: "default", label: "Normal" },
-  { id: "relaxed", label: "Relaxed" },
+  { id: "relaxed", label: "Airy" },
+];
+const NOTES: { id: ReadingPrefs["notes"]; label: string }[] = [
+  { id: "side", label: "Side" },
+  { id: "hover", label: "Hover" },
+  { id: "end", label: "End" },
 ];
 
-function SlidersIcon() {
+function Seg<T extends string>({
+  options,
+  value,
+  onPick,
+  label,
+}: {
+  options: { id: T; label: string; face?: string }[];
+  value: T;
+  onPick: (id: T) => void;
+  label: string;
+}) {
   return (
-    <svg className="rd-fab-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3" />
-      <path d="M1 14h6M9 8h6M17 16h6" />
-    </svg>
-  );
-}
-function FocusIcon() {
-  return (
-    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M3 7V4a1 1 0 0 1 1-1h3M17 3h3a1 1 0 0 1 1 1v3M21 17v3a1 1 0 0 1-1 1h-3M7 21H4a1 1 0 0 1-1-1v-3" />
-    </svg>
-  );
-}
-function TypeIcon() {
-  return (
-    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M4 7V4h16v3" />
-      <path d="M9 20h6" />
-      <path d="M12 4v16" />
-    </svg>
-  );
-}
-function LinkIcon() {
-  return (
-    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.5 1.5" />
-      <path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.5-1.5" />
-    </svg>
-  );
-}
-function PrinterIcon() {
-  return (
-    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M6 9V3h12v6" />
-      <rect x="4" y="9" width="16" height="8" rx="1" />
-      <path d="M6 14h12v7H6z" />
-    </svg>
-  );
-}
-function EditIcon() {
-  return (
-    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M12 20h9" />
-      <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
-    </svg>
-  );
-}
-function ListIcon() {
-  return (
-    <svg className="rd-icon" viewBox="0 0 24 24" aria-hidden="true">
-      <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-    </svg>
+    <span className="k-seg" role="group" aria-label={label}>
+      {options.map((o) => (
+        <button
+          key={o.id}
+          type="button"
+          className={value === o.id ? "on" : ""}
+          aria-pressed={value === o.id}
+          style={o.face ? { fontFamily: o.face } : undefined}
+          onClick={() => onPick(o.id)}
+        >
+          {o.label}
+        </button>
+      ))}
+    </span>
   );
 }
 
-type TocItem = { id: string; text: string; sub: boolean };
+function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
+  const scale = FONT_SCALES.indexOf(prefs.fontScale);
+  return (
+    <div className="rdl-panel" role="group" aria-label="Reading settings">
+      <div className="k-lab">Reading</div>
+      <label className="rdl-row">
+        <span className="k-lab">Size</span>
+        <input
+          className="rdl-rng"
+          type="range"
+          min={0}
+          max={FONT_SCALES.length - 1}
+          step={1}
+          value={scale}
+          style={{ "--v": `${(scale / (FONT_SCALES.length - 1)) * 100}%` } as React.CSSProperties}
+          onChange={(e) => writeReadingPrefs({ fontScale: FONT_SCALES[Number(e.target.value)] })}
+        />
+      </label>
+      <div className="rdl-row">
+        <span className="k-lab">Width</span>
+        <Seg
+          label="Width"
+          options={WIDTH_LABELS.map((w) => ({ id: w.id, label: w.short }))}
+          value={prefs.proseWidth}
+          onPick={(proseWidth) => writeReadingPrefs({ proseWidth })}
+        />
+      </div>
+      <div className="rdl-row">
+        <span className="k-lab">Font</span>
+        <Seg label="Font" options={FONTS} value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
+      </div>
+      <div className="rdl-row">
+        <span className="k-lab">Lines</span>
+        <Seg label="Lines" options={LINES} value={prefs.lineSpacing} onPick={(lineSpacing) => writeReadingPrefs({ lineSpacing })} />
+      </div>
+      <div className="rdl-row">
+        <span className="k-lab">Notes</span>
+        <Seg label="Notes" options={NOTES} value={prefs.notes} onPick={(notes) => writeReadingPrefs({ notes })} />
+      </div>
+      <button
+        type="button"
+        className="k-switch rdl-lig"
+        role="switch"
+        aria-checked={prefs.ligatures}
+        onClick={() => writeReadingPrefs({ ligatures: !prefs.ligatures })}
+      >
+        <span className="k-track" />
+        Ligatures
+        <span className="k-cap">-&gt; →</span>
+      </button>
+    </div>
+  );
+}
 
-/** Read the article's headings straight from the rendered DOM (comrak puts the id on
- *  an inner anchor, so prefer that over the heading's own id). */
-function readToc(): TocItem[] {
-  const root = document.getElementById("reading-target");
-  if (!root) return [];
-  return Array.from(root.querySelectorAll<HTMLElement>(".prose h2, .prose h3"))
-    .map((h) => {
-      const id = h.querySelector("a[id]")?.id ?? h.id;
-      const text = h.textContent?.replace(/#$/, "").trim() ?? "";
-      return { id, text, sub: h.tagName === "H3" };
-    })
-    .filter((item) => item.id && item.text);
+function Outline({ headings, onClose }: { headings: Heading[]; onClose: () => void }) {
+  return (
+    <>
+      <div className="rdl-scrim" onClick={onClose} aria-hidden />
+      <div className="rdl-sheet" role="dialog" aria-modal="true" aria-label="Contents">
+        <header>
+          <span className="k-lab">On this page</span>
+          <button type="button" className="k-btn ghost xs" onClick={onClose}>
+            Close
+          </button>
+        </header>
+        <nav className="toc">
+          {headings.map((h) => (
+            <a key={h.id} href={`#${h.id}`} className={h.level === 3 ? "l3" : undefined} onClick={onClose}>
+              {h.text}
+            </a>
+          ))}
+        </nav>
+      </div>
+    </>
+  );
 }
 
 /**
- * Floating reader controls on article pages: a speed-dial that opens a vertical
- * bar of circular buttons — reading width, focus mode, and an inline Edit for
- * admins. Mirrors `writeReadingPrefs` (shared with ⌘K + admin settings).
+ * The reading pill (Post board): a button that opens a column of reading tools —
+ * contents, copy link, print, zen — and the Aa
+ * reading settings. It docks beside the side rail while that rail is open.
  */
-export function ReadingTools({ slug }: { slug: string }) {
-  const [open, setOpen] = useState(false);
-  const [authed, setAuthed] = useState(false);
-  const [prefs, setPrefs] = useState<ReadingPrefs | null>(null);
-  const [tocOpen, setTocOpen] = useState(false);
-  const [toc, setToc] = useState<TocItem[]>([]);
-  const [typographyOpen, setTypographyOpen] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
+export function ReadingTools({ headings }: { headings: Heading[] }) {
+  const prefs = useReadingPrefs();
+  const { right } = useRails();
+  const [open, setOpen] = useState(true);
+  const [settings, setSettings] = useState(false);
+  const [outline, setOutline] = useState(false);
+  const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
 
-  function copyLink() {
-    void navigator.clipboard.writeText(window.location.href);
-    setCopiedLink(true);
-    window.setTimeout(() => setCopiedLink(false), 1600);
-  }
-
-  // The side rail is hidden below the panel breakpoint, so this sheet is the only
-  // way to reach the outline on a phone. Read headings when it's opened, after
-  // DocInteractive has already added the anchors.
-  function openToc() {
-    setToc(readToc());
-    setTocOpen(true);
-    setOpen(false);
-  }
-
-  function jumpTo(id: string) {
-    setTocOpen(false);
-    const target = document.getElementById(id);
-    if (!target) return;
-    const root = findScrollRoot(target);
-    scrollToHashTarget(root, target);
-  }
-
+  // On a phone the open column would sit over the prose, so it starts folded.
   useEffect(() => {
-    if (!tocOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setTocOpen(false);
-    document.body.classList.add("nav-sheet-open");
-    window.addEventListener("keydown", onKey);
-    return () => {
-      document.body.classList.remove("nav-sheet-open");
-      window.removeEventListener("keydown", onKey);
-    };
-  }, [tocOpen]);
-
-  useEffect(() => {
-    setAuthed(!!getToken());
-    setPrefs(readReadingPrefs());
-    const sync = () => setPrefs(readReadingPrefs());
-    window.addEventListener("reading-prefs-updated", sync);
-    // The header's "Aa" control opens the typography panel of this pill.
-    const openTypography = () => {
-      setOpen(true);
-      setTypographyOpen(true);
-    };
-    window.addEventListener(OPEN_READING_SETTINGS_EVENT, openTypography);
-    return () => {
-      window.removeEventListener("reading-prefs-updated", sync);
-      window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openTypography);
-    };
+    if (window.matchMedia("(max-width: 900px)").matches) setOpen(false);
   }, []);
 
   useEffect(() => {
-    if (!open) return;
-    const onPointer = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setTypographyOpen(false);
-      }
+    const openSettings = () => {
+      setOpen(true);
+      setSettings(true);
     };
+    window.addEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
+    return () => window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
+  }, []);
+
+  useEffect(() => {
+    if (!settings && !outline) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (typographyOpen) setTypographyOpen(false);
-      else setOpen(false);
+      setSettings(false);
+      setOutline(false);
     };
-    document.addEventListener("mousedown", onPointer);
+    const onPointer = (e: MouseEvent) => {
+      if (settings && wrapRef.current && !wrapRef.current.contains(e.target as Node)) setSettings(false);
+    };
     document.addEventListener("keydown", onKey);
+    document.addEventListener("mousedown", onPointer);
     return () => {
-      document.removeEventListener("mousedown", onPointer);
       document.removeEventListener("keydown", onKey);
+      document.removeEventListener("mousedown", onPointer);
     };
-  }, [open, typographyOpen]);
+  }, [settings, outline]);
 
-  if (!prefs) return null;
+  async function copyLink() {
+    await navigator.clipboard.writeText(window.location.href.split("#")[0]);
+    setCopied(true);
+    window.setTimeout(() => setCopied(false), 1600);
+  }
 
   return (
     <>
-      <div
-        className={`toc-scrim${tocOpen ? " is-open" : ""}`}
-        onClick={() => setTocOpen(false)}
-        aria-hidden
-      />
-      <div
-        className={`toc-sheet${tocOpen ? " is-open" : ""}`}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Table of contents"
-      >
-        <div className="toc-sheet-head">
-          <span>On this page</span>
-          <button type="button" className="toc-sheet-close" onClick={() => setTocOpen(false)} aria-label="Close">
-            ✕
-          </button>
-        </div>
-        <nav className="toc-sheet-list">
-          {toc.length === 0 ? (
-            <p className="toc-sheet-empty">No sections in this article.</p>
-          ) : (
-            toc.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                className={`toc-sheet-link${item.sub ? " sub" : ""}`}
-                onClick={() => jumpTo(item.id)}
-              >
-                {item.text}
+      {outline && <Outline headings={headings} onClose={() => setOutline(false)} />}
+      <div className={`rdl${right ? " docked" : ""}`} ref={wrapRef}>
+        {open && (
+          <div className="rdl-bar">
+            {headings.length > 0 && (
+              <button className="rdl-b" type="button" aria-label="Contents" onClick={() => setOutline(true)}>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                  <path d="M3 4h10M3 8h7M3 12h9" />
+                </svg>
+                <span className="tl">Contents</span>
               </button>
-            ))
-          )}
-        </nav>
-      </div>
-
-      <div className={`reading-dial-wrap${open ? " is-open" : ""}`} ref={wrapRef}>
-      <div className="reading-dial" role="menu" aria-hidden={!open}>
-        <button
-          type="button"
-          className="rd-btn rd-toc"
-          role="menuitem"
-          title="Contents"
-          tabIndex={open ? 0 : -1}
-          onClick={openToc}
-        >
-          <ListIcon />
-        </button>
-        {authed && (
-          <Link
-            href={`/admin/edit/${slug}`}
-            className="rd-btn"
-            role="menuitem"
-            title="Edit"
-            tabIndex={open ? 0 : -1}
-          >
-            <EditIcon />
-          </Link>
+            )}
+            <button className={`rdl-b${copied ? " on" : ""}`} type="button" aria-label="Copy link" onClick={copyLink}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
+              </svg>
+              <span className="tl">{copied ? "Copied" : "Copy link"}</span>
+            </button>
+            <button className="rdl-b" type="button" aria-label="Print" onClick={() => window.print()}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" aria-hidden="true">
+                <path d="M4.5 6V2.5h7V6M4.5 11.5h-2v-5h11v5h-2M4.5 9.5h7v4h-7z" />
+              </svg>
+              <span className="tl">Print</span>
+            </button>
+            <button
+              className={`rdl-b${prefs.focusMode ? " on" : ""}`}
+              type="button"
+              aria-label="Zen mode"
+              aria-pressed={prefs.focusMode}
+              onClick={() => writeReadingPrefs({ focusMode: !prefs.focusMode })}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                <circle cx="8" cy="8" r="5.5" />
+                <path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0" />
+              </svg>
+              <span className="tl">Zen · Z</span>
+            </button>
+            <span className="rdl-sep" />
+            <button
+              className={`rdl-b${settings ? " on" : ""}`}
+              type="button"
+              aria-label="Reading settings"
+              aria-expanded={settings}
+              onClick={() => setSettings((s) => !s)}
+            >
+              Aa<span className="tl">Reading settings</span>
+            </button>
+          </div>
         )}
-        <span className="rd-sep" aria-hidden />
+        {open && settings && <ReadingSettings prefs={prefs} />}
         <button
+          className={`rdl-fab${open ? " open" : ""}`}
           type="button"
-          className={`rd-btn${copiedLink ? " active" : ""}`}
-          role="menuitem"
-          title={copiedLink ? "Copied!" : "Copy link"}
-          tabIndex={open ? 0 : -1}
-          onClick={copyLink}
+          aria-label="Reading tools"
+          aria-expanded={open}
+          onClick={() => {
+            setOpen((o) => !o);
+            setSettings(false);
+          }}
         >
-          <LinkIcon />
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
+            <path d="M3 5h10M3 8h10M3 11h6" />
+          </svg>
         </button>
-        <button
-          type="button"
-          className="rd-btn"
-          role="menuitem"
-          title="Print"
-          tabIndex={open ? 0 : -1}
-          onClick={() => window.print()}
-        >
-          <PrinterIcon />
-        </button>
-        <span className="rd-sep" aria-hidden />
-        <button
-          type="button"
-          className={`rd-btn${typographyOpen ? " active" : ""}`}
-          aria-expanded={typographyOpen}
-          aria-haspopup="true"
-          title="Reading settings"
-          tabIndex={open ? 0 : -1}
-          onClick={() => setTypographyOpen((v) => !v)}
-        >
-          <TypeIcon />
-        </button>
-      </div>
-
-      {typographyOpen && (
-        <div className="rd-typography-panel" role="menu" aria-label="Reading settings">
-          <div className="rd-typ-row rd-typ-row--width">
-            <span className="rd-typ-label">Width</span>
-            <div className="rd-typ-opts">
-              {WIDTHS.map((w) => (
-                <button
-                  key={w.id}
-                  type="button"
-                  className={`rd-typ-opt${prefs.proseWidth === w.id ? " active" : ""}`}
-                  role="menuitemradio"
-                  aria-checked={prefs.proseWidth === w.id}
-                  title={`${w.label} width — has no visible effect below ~720px wide, since narrow and wide both collapse to full width there`}
-                  onClick={() => writeReadingPrefs({ proseWidth: w.id })}
-                >
-                  {w.glyph}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="rd-typ-row">
-            <span className="rd-typ-label">Font</span>
-            <div className="rd-typ-opts">
-              {FONT_FAMILIES.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={`rd-typ-opt${prefs.fontFamily === f.id ? " active" : ""}`}
-                  role="menuitemradio"
-                  aria-checked={prefs.fontFamily === f.id}
-                  title={f.label}
-                  style={{ fontFamily: f.preview }}
-                  onClick={() => writeReadingPrefs({ fontFamily: f.id })}
-                >
-                  Aa
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="rd-typ-row">
-            <span className="rd-typ-label">Size</span>
-            <div className="rd-typ-opts">
-              {FONT_SCALES.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`rd-typ-opt${prefs.fontScale === s.id ? " active" : ""}`}
-                  role="menuitemradio"
-                  aria-checked={prefs.fontScale === s.id}
-                  title={`${s.label} text`}
-                  onClick={() => writeReadingPrefs({ fontScale: s.id })}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="rd-typ-row">
-            <span className="rd-typ-label">Spacing</span>
-            <div className="rd-typ-opts">
-              {LINE_SPACINGS.map((s) => (
-                <button
-                  key={s.id}
-                  type="button"
-                  className={`rd-typ-opt rd-typ-opt--wide${prefs.lineSpacing === s.id ? " active" : ""}`}
-                  role="menuitemradio"
-                  aria-checked={prefs.lineSpacing === s.id}
-                  title={`${s.label} line spacing`}
-                  onClick={() => writeReadingPrefs({ lineSpacing: s.id })}
-                >
-                  {s.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="button"
-            className={`rd-typ-focus${prefs.focusMode ? " active" : ""}`}
-            role="menuitemcheckbox"
-            aria-checked={prefs.focusMode}
-            onClick={() => writeReadingPrefs({ focusMode: !prefs.focusMode })}
-          >
-            <FocusIcon />
-            Focus mode
-          </button>
-        </div>
-      )}
-
-      <button
-        type="button"
-        className={`reading-fab${open ? " open" : ""}`}
-        aria-label="Reading options"
-        aria-expanded={open}
-        onClick={() => setOpen((o) => !o)}
-      >
-        <SlidersIcon />
-      </button>
       </div>
     </>
   );

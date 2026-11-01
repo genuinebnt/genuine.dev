@@ -139,8 +139,10 @@ main.shell { width: 100%; max-width: var(--page-w-index); margin-inline: auto; p
 // a bare `.page` selector here silently loses padding-block to it regardless
 // of source order, zeroing out the page's vertical rhythm.
 main.page { padding-block: 40px 48px; flex: 1 0 auto; }
-// A page drawn on the boards' frame (`.ly-page`): full width up to the owner's index
-// width, with the frame's own padding instead of the shell's gutters.
-main.frame { width: 100%; max-width: var(--page-w-index); margin-inline: auto; flex: 1 0 auto; }
+// A post draws its own frame, width and padding (AppChrome).
+main.ly-main { flex: 1 0 auto; width: 100%; min-width: 0; }
+// Pages on the redesign's page frame: `.ly-page` brings the gutters, this only the
+// owner's "Index pages" width (`lib/siteLayout.ts`).
+main.frame-main { width: 100%; max-width: var(--page-w-index); margin-inline: auto; flex: 1 0 auto; }
 
 

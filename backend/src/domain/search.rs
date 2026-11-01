@@ -21,6 +21,38 @@ pub fn prefix_tsquery(typed: &str) -> Option<String> {
     (!terms.is_empty()).then(|| terms.join(" & "))
 }
 
+/// What a mistyped address was probably after: its last segment, lowercased, with
+/// separators as spaces so it compares with titles and slugs alike. `None` when
+/// the path has no segment to go on (`/`).
+pub fn guess_from_path(path: &str) -> Option<String> {
+    let segment = path
+        .split(['?', '#'])
+        .next()?
+        .rsplit('/')
+        .find(|part| !part.is_empty())?;
+    let guess = segment
+        .trim_end_matches(".html")
+        .replace(['-', '_', '+'], " ")
+        .to_lowercase();
+    let guess = guess.trim();
+    (guess.chars().count() >= 3).then(|| guess.to_owned())
+}
+
+/// A Postgres `to_tsquery` string that matches pages containing *any* typed
+/// word, for questions rather than lookups: "why does a queue need a retry loop"
+/// should rank pages about retries and queues, not demand every word. Stopwords
+/// are dropped by Postgres itself, so "why" and "a" cost nothing. Same character
+/// rule as [`prefix_tsquery`], so the syntax is always ours.
+pub fn any_word_tsquery(typed: &str) -> Option<String> {
+    let terms: Vec<String> = typed
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .take(MAX_TERMS * 2)
+        .map(str::to_lowercase)
+        .collect();
+    (!terms.is_empty()).then(|| terms.join(" | "))
+}
+
 /// A `LIKE` pattern that finds `typed` anywhere, its `%`, `_` and `\` taken literally.
 pub fn contains_pattern(typed: &str) -> String {
     let mut pattern = String::with_capacity(typed.len() + 2);
@@ -48,6 +80,20 @@ pub fn first_matching_line<'a>(code: &'a str, needle: &str) -> Option<(usize, &'
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn guesses_from_the_last_path_segment() {
+        assert_eq!(
+            guess_from_path("/writing/Lockfree-Queue?utm=1").as_deref(),
+            Some("lockfree queue")
+        );
+    }
+
+    #[test]
+    fn has_no_guess_for_the_root_or_a_stub() {
+        assert_eq!(guess_from_path("/"), None);
+        assert_eq!(guess_from_path("/a"), None);
+    }
     use proptest::prelude::*;
 
     #[test]
@@ -56,6 +102,15 @@ mod tests {
             prefix_tsquery("Lock free que").as_deref(),
             Some("lock:* & free:* & que:*")
         );
+    }
+
+    #[test]
+    fn a_question_matches_any_of_its_words() {
+        assert_eq!(
+            any_word_tsquery("Why retry-loops?").as_deref(),
+            Some("why | retry | loops")
+        );
+        assert_eq!(any_word_tsquery(" ?! "), None);
     }
 
     #[test]

@@ -1,168 +1,179 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { getDiscovery, getGraph, getReadingPath } from "../../lib/api";
-import { DiscoverInternalsPanel } from "../../components/DiscoverInternals";
-import DiscoverSourcePicker from "../../components/DiscoverSourcePicker";
-import { ReadingPathList, ReadingPathMethod } from "../../components/ReadingPathList";
-import { PageHeader } from "../../components/ui/PageHeader";
-import { topicColor } from "../../lib/topic";
+import { notFound } from "next/navigation";
+import { getDiscoverMap, getDiscovery, getGraph, getReadingPath, getSurprise } from "../../lib/api";
+import { DISCOVER_MODES, K_CHOICES, discoverHref, parseDiscoverParams } from "../../lib/discover";
+import DiscoverRail from "../../components/discover/DiscoverRail";
+import { DiscoverFacts } from "../../components/discover/DiscoverFacts";
+import { MeaningMap } from "../../components/discover/MeaningMap";
+import { Passages } from "../../components/discover/Passages";
+import { QuestionBox } from "../../components/discover/QuestionBox";
+import { HideReadToggle, ReadFilterProvider } from "../../components/discover/ReadFilter";
+import { ReadingPathView } from "../../components/discover/ReadingPathView";
+import { SurpriseView } from "../../components/discover/SurpriseView";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Discover",
-  description: "Related pages by meaning rather than by tag — and the numbers behind the search.",
+  description: "Find writing by meaning: ask a question or start from a page, and see the passages that answer it.",
 };
 
-/** Offered `k` values. Each one re-runs the real query, so recall actually moves. */
-const K_CHOICES = [3, 5, 8, 12];
+const fnc = { "--c": "var(--fnc)" } as React.CSSProperties;
 
 export default async function DiscoverPage({
   searchParams,
 }: {
-  searchParams: Promise<{ from?: string; k?: string; mode?: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const params = await searchParams;
-  const k = K_CHOICES.includes(Number(params.k)) ? Number(params.k) : 5;
-  // Two questions over the same corpus: "what else is about this" (neighbours)
-  // and "what should I read before this" (path). Same picker, same shell.
-  const mode = params.mode === "path" ? "path" : "neighbours";
-  // No `from`: the backend picks, because it's the side that knows which
-  // documents are embedded — landing on one that isn't would show the
-  // fallback signal to a visitor who never asked for it.
-  // The graph endpoint already returns every published page with its title,
-  // kind, and topic — exactly the picker's list, without a second shape to
-  // maintain.
-  const [graph, discovery] = await Promise.all([getGraph(), getDiscovery(params.from, k)]);
-  const from = discovery?.source.slug;
-  const path = mode === "path" && from ? await getReadingPath(from, k + 1) : null;
+  const state = parseDiscoverParams(await searchParams);
+  const [graph, discovery] = await Promise.all([
+    getGraph(),
+    getDiscovery({ from: state.from, question: state.question, k: state.k, scope: state.scope }),
+  ]);
+  if (!discovery && state.from) notFound();
+
+  // Path and surprise start from a page; after a question, from its best match.
+  const anchor = discovery?.source?.slug ?? discovery?.results[0]?.slug;
+  const [path, map, surprise] = await Promise.all([
+    state.mode === "path" && anchor ? getReadingPath(anchor, state.k + 1) : null,
+    state.mode === "map" ? getDiscoverMap(state.scope) : null,
+    state.mode === "surprise" && anchor ? getSurprise(anchor, state.turn) : null,
+  ]);
+  const internals = discovery?.internals;
 
   return (
-    <div className="disc-page">
-      <PageHeader eyebrow="Discover" title="Pages about the same thing" />
-
-      {!discovery ? (
-        <p className="muted">Nothing published yet — Discover needs a corpus to search.</p>
-      ) : (
-        <div className="disc-split">
-          <DiscoverSourcePicker
-            pages={graph.nodes}
-            current={discovery.source.slug}
-            k={k}
-            mode={mode}
-          />
-
-          <div className="disc-results">
-            <div className="disc-source">
-              <span className="eyebrow">Starting from</span>
-              <h2 className="disc-source-title">
-                <Link href={discovery.source.href}>{discovery.source.title}</Link>
-              </h2>
-              {discovery.source.summary && (
-                <p className="disc-source-summary">{discovery.source.summary}</p>
+    <ReadFilterProvider>
+      <div className="ly-page dsc">
+        <div className="ly-head">
+          <div className="ly-ttl">
+            <div className="ly-crumb" style={fnc}>
+              <span>Explore</span>
+              <i>/</i>
+              <span>Discover</span>
+            </div>
+            <h1 className="ly-h1">
+              Find by <em className="rgb">meaning.</em>
+            </h1>
+          </div>
+          {internals && (
+            <div className="ly-tiles">
+              {internals.signal === "embeddings" ? (
+                <>
+                  <div className="ly-tl">
+                    <em>Passages</em>
+                    <strong>{internals.chunks_indexed.toLocaleString("en")}</strong>
+                    <small>{internals.documents_indexed} pages</small>
+                  </div>
+                  <div className="ly-tl hot" style={fnc}>
+                    <em>Recall @ {internals.k}</em>
+                    <strong>{internals.recall_at_k.toFixed(2)}</strong>
+                  </div>
+                  <div className="ly-tl">
+                    <em>Query</em>
+                    <strong>
+                      {(internals.approximate_micros / 1000).toFixed(1)}
+                      <span> ms</span>
+                    </strong>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="ly-tl">
+                    <em>Pages</em>
+                    <strong>{internals.documents_scanned}</strong>
+                  </div>
+                  <div className="ly-tl hot" style={fnc}>
+                    <em>Signal</em>
+                    <strong>{internals.signal === "tags" ? "tags" : "words"}</strong>
+                  </div>
+                </>
               )}
             </div>
-
-            <div className="disc-controls disc-modes" role="group" aria-label="What to show">
-              <Link
-                href={`/discover?from=${from}&k=${k}`}
-                className={`disc-mode${mode === "neighbours" ? " is-active" : ""}`}
-                scroll={false}
-              >
-                Neighbours
-              </Link>
-              <Link
-                href={`/discover?from=${from}&k=${k}&mode=path`}
-                className={`disc-mode${mode === "path" ? " is-active" : ""}`}
-                scroll={false}
-              >
-                Reading path
-              </Link>
-            </div>
-
-            {/* Only in neighbours mode: `k` is the recall dial for the vector
-                search. A reading path's length is bounded by how many pages
-                actually link to the target — usually one or two — so the control
-                would sit there implying a lever that does not move. */}
-            {mode === "neighbours" && (
-            <div className="disc-controls">
-              <span className="disc-controls-label">Show</span>
-              {K_CHOICES.map((choice) => (
-                <Link
-                  key={choice}
-                  href={`/discover?from=${from}&k=${choice}`}
-                  className={`disc-k${choice === k ? " is-active" : ""}`}
-                  scroll={false}
-                >
-                  {choice}
-                </Link>
-              ))}
-              <span className="disc-controls-note">
-                asking for more re-runs the search — watch recall move
-              </span>
-            </div>
-            )}
-
-            {mode === "path" ? (
-              <ReadingPathList path={path} />
-            ) : discovery.results.length === 0 ? (
-              <p className="muted">No neighbours found for this page yet.</p>
-            ) : (
-              <ol className="disc-list">
-                {discovery.results.map((result) => {
-                  const accent = topicColor(result.topic || undefined);
-                  return (
-                    <li key={result.slug} className="disc-card">
-                      <Link href={result.href} className="disc-card-link">
-                        <div className="disc-card-top">
-                          <span className="disc-card-title">{result.title}</span>
-                          <span className="disc-mono">
-                            {result.distance === null
-                              ? `${result.shared_tags.length} shared`
-                              : result.distance.toFixed(3)}
-                          </span>
-                        </div>
-                        <span className="disc-card-bar">
-                          <span
-                            className="disc-card-fill"
-                            style={{ width: `${result.score}%`, background: accent }}
-                          />
-                        </span>
-                        {result.summary && <p className="disc-card-why">{result.summary}</p>}
-                        <span className="disc-card-tags">
-                          {result.topic && (
-                            <span
-                              className="disc-card-tag"
-                              style={{
-                                color: accent,
-                                background: `color-mix(in srgb, ${accent} 16%, transparent)`,
-                              }}
-                            >
-                              {result.topic}
-                            </span>
-                          )}
-                          {result.shared_tags.map((tag) => (
-                            <span key={tag} className="disc-card-shared">
-                              #{tag}
-                            </span>
-                          ))}
-                        </span>
-                      </Link>
-                    </li>
-                  );
-                })}
-              </ol>
-            )}
-
-          </div>
-
-          {mode === "path" ? (
-            <ReadingPathMethod path={path} />
-          ) : (
-            <DiscoverInternalsPanel internals={discovery.internals} />
           )}
         </div>
-      )}
-    </div>
+
+        <QuestionBox state={state} />
+        <div className="k-kbar dsc-bar">
+          <div className="k-seg" role="group" aria-label="View">
+            {DISCOVER_MODES.map(({ mode, label, short, phone }) => (
+              <Link
+                key={mode}
+                href={discoverHref(state, { mode })}
+                scroll={false}
+                className={`${mode === state.mode ? "on" : ""}${phone ? "" : " dsc-wide-only"}`}
+                aria-current={mode === state.mode ? "true" : undefined}
+                aria-label={label}
+                style={fnc}
+              >
+                <span className="dsc-wide-only">{label}</span>
+                <span className="dsc-phone-only" aria-hidden="true">
+                  {short}
+                </span>
+              </Link>
+            ))}
+          </div>
+          <span className="dsc-spacer" />
+          <span className="k-lab">k</span>
+          <div className="k-seg mono" role="group" aria-label="How many results">
+            {K_CHOICES.map((k) => (
+              <Link
+                key={k}
+                href={discoverHref(state, { k })}
+                scroll={false}
+                className={k === state.k ? "on" : undefined}
+                aria-current={k === state.k ? "true" : undefined}
+                style={fnc}
+              >
+                {k}
+              </Link>
+            ))}
+          </div>
+          <span className="dsc-vr" />
+          <Link
+            href={discoverHref(state, { scope: state.scope === "all" ? "writing" : "all" })}
+            scroll={false}
+            className={`k-chip sm${state.scope === "writing" ? " on" : ""}`}
+            aria-pressed={state.scope === "writing"}
+            style={{ "--c": "var(--fg)" } as React.CSSProperties}
+          >
+            Posts + wiki
+          </Link>
+          <HideReadToggle className="k-chip sm" label="Exclude read" />
+        </div>
+
+        {!discovery ? (
+          <div className="k-empty dsc-none">
+            <h4>Nothing published yet</h4>
+            <p>Discover searches the published writing, and there isn&apos;t any.</p>
+          </div>
+        ) : (
+          <div className="ly-lay dsc-lay">
+            <DiscoverRail pages={graph?.nodes ?? null} current={discovery.source?.slug} state={state} />
+            <div className="ly-cp">
+              {state.mode === "passages" && (
+                <Passages
+                  results={discovery.results}
+                  fromPage={discovery.source !== null}
+                  semantic={discovery.internals.signal === "embeddings"}
+                />
+              )}
+              {state.mode === "path" && <ReadingPathView path={path} />}
+              {state.mode === "map" && (
+                <MeaningMap
+                  map={map}
+                  source={discovery.source?.slug}
+                  neighbours={discovery.results.map((result) => result.slug)}
+                />
+              )}
+              {state.mode === "surprise" && (
+                <SurpriseView surprise={surprise} anotherHref={discoverHref(state, { turn: state.turn + 1 })} />
+              )}
+            </div>
+            <DiscoverFacts discovery={discovery} />
+          </div>
+        )}
+      </div>
+    </ReadFilterProvider>
   );
 }

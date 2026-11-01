@@ -9,22 +9,58 @@ export type ReadingPrefs = {
   fontScale: "small" | "default" | "large" | "xlarge";
   fontFamily: "sans" | "serif" | "mono";
   lineSpacing: "compact" | "default" | "relaxed";
+  /** Where footnotes show: in the margin beside their reference, on hover, or listed at the end. */
+  notes: "side" | "hover" | "end";
+  /** Prose ligatures (`->` as an arrow and the like); code keeps its own font's. */
+  ligatures: boolean;
   focusMode: boolean;
 };
 
-const DEFAULT_READING_PREFS: ReadingPrefs = {
-  proseWidth: "wide",
+export const PROSE_WIDTHS = ["narrow", "standard", "wide"] as const;
+export const FONT_SCALES = ["small", "default", "large", "xlarge"] as const;
+export const FONT_FAMILIES = ["sans", "serif", "mono"] as const;
+export const LINE_SPACINGS = ["compact", "default", "relaxed"] as const;
+export const NOTE_PLACEMENTS = ["side", "hover", "end"] as const;
+
+export const DEFAULT_READING_PREFS: ReadingPrefs = {
+  proseWidth: "standard",
   fontScale: "default",
   fontFamily: "sans",
   lineSpacing: "default",
+  notes: "side",
+  ligatures: true,
   focusMode: false,
 };
+
+function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
+  return options.includes(value as T) ? (value as T) : fallback;
+}
+
+/** Stored prefs from an older build, or edited by hand, fall back field by field to the defaults. */
+export function parseReadingPrefs(raw: string | null): ReadingPrefs {
+  let stored: Record<string, unknown> = {};
+  try {
+    const parsed: unknown = raw ? JSON.parse(raw) : {};
+    if (parsed && typeof parsed === "object") stored = parsed as Record<string, unknown>;
+  } catch {
+    // An unreadable value is the same as none.
+  }
+  const d = DEFAULT_READING_PREFS;
+  return {
+    proseWidth: oneOf(PROSE_WIDTHS, stored.proseWidth, d.proseWidth),
+    fontScale: oneOf(FONT_SCALES, stored.fontScale, d.fontScale),
+    fontFamily: oneOf(FONT_FAMILIES, stored.fontFamily, d.fontFamily),
+    lineSpacing: oneOf(LINE_SPACINGS, stored.lineSpacing, d.lineSpacing),
+    notes: oneOf(NOTE_PLACEMENTS, stored.notes, d.notes),
+    ligatures: typeof stored.ligatures === "boolean" ? stored.ligatures : d.ligatures,
+    focusMode: typeof stored.focusMode === "boolean" ? stored.focusMode : d.focusMode,
+  };
+}
 
 export function readReadingPrefs(): ReadingPrefs {
   if (typeof window === "undefined") return DEFAULT_READING_PREFS;
   try {
-    const raw = localStorage.getItem(READING_PREFS_KEY);
-    return raw ? { ...DEFAULT_READING_PREFS, ...(JSON.parse(raw) as Partial<ReadingPrefs>) } : DEFAULT_READING_PREFS;
+    return parseReadingPrefs(localStorage.getItem(READING_PREFS_KEY));
   } catch {
     return DEFAULT_READING_PREFS;
   }
@@ -32,7 +68,11 @@ export function readReadingPrefs(): ReadingPrefs {
 
 export function writeReadingPrefs(prefs: Partial<ReadingPrefs>) {
   const next = { ...readReadingPrefs(), ...prefs };
-  localStorage.setItem(READING_PREFS_KEY, JSON.stringify(next));
+  try {
+    localStorage.setItem(READING_PREFS_KEY, JSON.stringify(next));
+  } catch {
+    // Private windows can refuse storage; the change still applies to this page.
+  }
   applyReadingPrefs(next);
   window.dispatchEvent(new Event("reading-prefs-updated"));
 }
@@ -62,6 +102,8 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.dataset.fontScale = prefs.fontScale;
   root.dataset.fontFamily = prefs.fontFamily;
   root.dataset.lineSpacing = prefs.lineSpacing;
+  root.dataset.notes = prefs.notes;
+  root.classList.toggle("nolig", !prefs.ligatures);
   root.classList.toggle("focus-mode", prefs.focusMode);
 }
 

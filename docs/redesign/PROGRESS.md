@@ -38,7 +38,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
   background and readers see old output until it finishes.
 
 **Pending, in order** (the owner's rule: *easier, larger pages whose data already exists first*):
-1. **Errors / States / Empty** (boards `Errors`, `States`, `Empty`). Includes "did you mean" on 404, which
+1. ✅ **Errors / States / Empty** (built; see CHANGELOG 2026-11-01 and ADR-046). Was: includes "did you mean" on 404, which
    can use `pg_trgm` (already enabled). Gives the shared empty/skeleton/error components.
 2. **Library** (`/admin`, board `Library`). Needs a per-document views endpoint and the document lifecycle
    state machine `Draft → Scheduled(at) → Published` in the domain (IMPLEMENTATION §4 item 6).
@@ -62,6 +62,8 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 **Known gaps.** Project nodes in the Graph link to `/projects/<slug>`, which 404s until the Projects page
 restores the route. Typed text in the old `WritingIndex` filter and the new palette are separate code paths
 until the Writing page is rebuilt.
+
+**Graph:** done, checked against the real backend. Interaction is a reducer (`lib/graphInteraction.ts`), layout is `lib/graphLayout.ts` with a perf budget, and the empty cell is built. Not ported: anneal's PNG export (no control on the board). `/graph?node=<slug>` works but nothing links to it yet.
 
 ## Standing rules from the owner
 
@@ -170,7 +172,8 @@ Still to do, in order:
   4. **Reader state in the browser:** `lib/readHistory.ts` keeps per-post progress (for "started" and
      continue-reading), plus saved posts (`lib/savedPosts.ts`).
   5. **`GET /api/popular?days=30&limit=3`**, from `page_views` (titles and ranks only).
-  6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post, Topic, Series, Wiki, Projects,
+  6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post ✅ (see CHANGELOG and the Post
+     deviations in IMPLEMENTATION.md), Topic, Series, Wiki, Projects,
      errors and states. The shared components come with the first page that uses them: the `ly-*`
      frame, rail, kbar, chips, seg, tables, `pc` cards with `cov-*` covers, timeline, pagination.
 

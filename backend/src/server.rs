@@ -7,7 +7,7 @@ use axum::http::{HeaderValue, Request, header};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
-use tower_http::services::ServeDir;
+use tower_http::services::{ServeDir, ServeFile};
 use tower_http::set_header::SetResponseHeaderLayer;
 use tower_http::trace::TraceLayer;
 use tracing::field::Empty;
@@ -73,8 +73,18 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
     let request_id_header = axum::http::HeaderName::from_static(REQUEST_ID_HEADER);
     let (prometheus_layer, metric_handle) = axum_prometheus::PrometheusMetricLayer::pair();
 
+    // The editor loads this once per session. `no-cache` revalidates with If-Modified-Since, so a
+    // deploy reaches the editor on its next load and an unchanged build costs a 304.
+    let render_wasm = ServiceBuilder::new()
+        .layer(SetResponseHeaderLayer::overriding(
+            header::CACHE_CONTROL,
+            HeaderValue::from_static("no-cache"),
+        ))
+        .service(ServeFile::new(crate::config::render_wasm_path()).precompressed_gzip());
+
     crate::api::router()
         .nest_service("/uploads", uploads)
+        .route_service("/api/editor/render.wasm", render_wasm)
         // Production's Caddyfile already sets these at the TLS-terminating edge
         // (HSTS there too, which only makes sense over HTTPS — that's Caddy's
         // job, not this backend's). Setting them here too is defense in depth

@@ -15,7 +15,7 @@
 //! :::uses-section #f0703c Languages   → word("#f0703c"), word("Languages")
 //! ```
 
-use crate::app::ports::Diagnostic;
+use crate::types::Diagnostic;
 
 /// One argument: a bare word, or a `"quoted string"` that may contain spaces.
 #[derive(Debug, Clone, PartialEq, Eq)]

@@ -1,4 +1,5 @@
-//! Newsletter: JSON subscribe + HTML confirm/unsubscribe (clicked from emails).
+//! Newsletter: JSON subscribe, confirm and unsubscribe. The pages emails link to
+//! are frontend routes that call these.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -6,14 +7,13 @@ use std::time::Duration;
 use axum::Json;
 use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
-use axum::response::Html;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{Email, Mailer, SubscriberRepository};
+use crate::app::ports::{ConfirmOutcome, Email, Mailer, SubscriberRepository};
 use crate::infra::email_templates::{self, RenderedEmail, Scheme};
 use crate::infra::mailer::{AppMailer, test_recipient};
 use crate::infra::newsletter;
@@ -28,24 +28,32 @@ pub struct SubscribeReq {
     website: String,
 }
 
+/// Where a subscribe request left the address.
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum SubscribeOut {
+    /// A confirmation link was queued (again, if the address was already pending).
+    CheckEmail,
+    AlreadySubscribed,
+}
+
 pub async fn subscribe(
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(body): Json<SubscribeReq>,
-) -> Result<Json<Value>, ApiError> {
-    let confirm_msg = json!({ "message": "Check your email to confirm." });
+) -> Result<Json<SubscribeOut>, ApiError> {
     // Honeypot filled → silently drop (don't reveal the trap to the bot).
     if !body.website.trim().is_empty() {
-        return Ok(Json(confirm_msg));
+        return Ok(Json(SubscribeOut::CheckEmail));
     }
-    if !limiter.allow(
-        &format!("subscribe:{}", client_ip(&headers)),
-        5,
-        Duration::from_secs(60),
-    ) {
-        return Err(ApiError::TooManyRequests);
-    }
+    limiter
+        .check(
+            &format!("subscribe:{}", client_ip(&headers)),
+            5,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     let email = body.email.trim().to_lowercase();
     if !email.contains('@') || email.len() < 3 {
         return Err(ApiError::BadRequest("enter a valid email".to_owned()));
@@ -55,90 +63,84 @@ pub async fn subscribe(
     // request path any more, so a slow or refused mail server no longer blocks
     // this response or strands the subscriber.
     let (_token, already) = PgSubscriberRepository::new(pool).subscribe(&email).await?;
-    if already {
-        return Ok(Json(json!({ "message": "You're already subscribed." })));
-    }
-    Ok(Json(confirm_msg))
+    Ok(Json(if already {
+        SubscribeOut::AlreadySubscribed
+    } else {
+        SubscribeOut::CheckEmail
+    }))
 }
 
-fn message_page(msg: &str) -> Html<String> {
-    Html(format!(
-        "<!doctype html><meta charset=utf-8><body style=\"background:#0d0f12;color:#e2e6ee;\
-         font-family:monospace;padding:60px;text-align:center\"><p>{msg}</p>\
-         <a style=\"color:#00d4a4\" href=\"/\">← home</a></body>"
+/// What a confirmation link led to, for the page that asked.
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum ConfirmOut {
+    Confirmed,
+    /// Carries the address so the page can offer to send a fresh link.
+    Expired {
+        email: String,
+    },
+    Unknown,
+}
+
+/// Called by the frontend page the confirmation email links to, on the reader's
+/// click rather than on load, so a mail scanner opening the link confirms nothing.
+pub async fn confirm(
+    State(pool): State<PgPool>,
+    Path(token): Path<String>,
+) -> Result<Json<ConfirmOut>, ApiError> {
+    Ok(Json(
+        match PgSubscriberRepository::new(pool).confirm(&token).await? {
+            ConfirmOutcome::Confirmed => ConfirmOut::Confirmed,
+            ConfirmOutcome::Expired { email } => ConfirmOut::Expired { email },
+            ConfirmOutcome::Unknown => ConfirmOut::Unknown,
+        },
     ))
 }
 
-pub async fn confirm(State(pool): State<PgPool>, Path(token): Path<String>) -> Html<String> {
-    let ok = PgSubscriberRepository::new(pool)
-        .confirm(&token)
-        .await
-        .unwrap_or(false);
-    message_page(if ok {
-        "Subscription confirmed — thanks!"
-    } else {
-        "Invalid or expired link."
-    })
-}
-
-pub async fn unsubscribe(State(pool): State<PgPool>, Path(token): Path<String>) -> Html<String> {
-    let ok = PgSubscriberRepository::new(pool)
-        .unsubscribe(&token)
-        .await
-        .unwrap_or(false);
-    message_page(if ok {
-        "You've been unsubscribed."
-    } else {
-        "Invalid link."
-    })
-}
-
-/// RFC 8058 one-click unsubscribe: the POST a mail client sends from its own
-/// unsubscribe button, using the `List-Unsubscribe` header's URL.
-pub async fn unsubscribe_one_click(
+pub async fn unsubscribe(
     State(pool): State<PgPool>,
     Path(token): Path<String>,
-) -> StatusCode {
-    match PgSubscriberRepository::new(pool).unsubscribe(&token).await {
-        Ok(_) => StatusCode::OK,
-        Err(err) => {
-            tracing::warn!("one-click unsubscribe failed: {err}");
-            StatusCode::INTERNAL_SERVER_ERROR
-        }
+) -> Result<StatusCode, ApiError> {
+    if PgSubscriberRepository::new(pool)
+        .unsubscribe(&token)
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
     }
 }
 
-/// The "<Topic> posts only" link: narrows a subscription to one topic, or back to
-/// everything with `all`.
-pub async fn topics(
+/// The "<Topic> posts only" choice: narrows a subscription to one topic, or back to
+/// every post with `all`. Called by the page the email links to, on the reader's
+/// click, for the same mail-scanner reason as `confirm`.
+pub async fn set_topics(
     State(pool): State<PgPool>,
     Path((token, topic)): Path<(String, String)>,
-) -> Html<String> {
+) -> Result<StatusCode, ApiError> {
     let valid = !topic.is_empty()
         && topic.len() <= 40
         && topic
             .bytes()
             .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b == b'-');
     if !valid {
-        return message_page("Invalid link.");
+        return Err(ApiError::BadRequest("unknown topic".to_owned()));
     }
     let only = (topic != "all").then_some(topic.as_str());
-    let ok = PgSubscriberRepository::new(pool)
+    if PgSubscriberRepository::new(pool)
         .set_topics(&token, only)
-        .await
-        .unwrap_or(false);
-    if !ok {
-        return message_page("Invalid link.");
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
     }
-    match only {
-        Some(topic) => Html(format!(
-            "<!doctype html><meta charset=utf-8><body style=\"background:#0d0f12;color:#e2e6ee;\
-             font-family:monospace;padding:60px;text-align:center\"><p>You'll only get {label} posts now.</p>\
-             <a style=\"color:#00d4a4\" href=\"/newsletter/topics/{token}/all\">Get every post again</a></body>",
-            label = email_templates::topic_label(topic),
-        )),
-        None => message_page("You'll get every post again."),
-    }
+}
+
+/// Confirmed subscribers, for the Settings rail and the Newsletter section.
+pub async fn stats(_user: AuthUser, State(pool): State<PgPool>) -> Result<Json<Value>, ApiError> {
+    let confirmed = PgSubscriberRepository::new(pool).count_confirmed().await?;
+    Ok(Json(json!({ "confirmed": confirmed })))
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq)]
@@ -236,10 +238,4 @@ pub async fn send_test(
     };
     AppMailer::from_env().send(&email).await?;
     Ok(Json(json!({ "sent_to": to })))
-}
-
-/// Confirmed subscribers, for the Settings rail and the Newsletter section.
-pub async fn stats(_user: AuthUser, State(pool): State<PgPool>) -> Result<Json<Value>, ApiError> {
-    let confirmed = PgSubscriberRepository::new(pool).count_confirmed().await?;
-    Ok(Json(json!({ "confirmed": confirmed })))
 }

@@ -196,3 +196,40 @@ pub async fn index(pool: &PgPool) -> Result<(Vec<IndexEntry>, i64), AppError> {
     .await?;
     Ok((entries, code_blocks))
 }
+
+/// A published document whose title or address resembles a mistyped one.
+#[derive(sqlx::FromRow)]
+pub struct SimilarHit {
+    pub slug: String,
+    pub kind: String,
+    pub title: String,
+    pub metadata: JsonValue,
+    /// Trigram similarity, 0 to 1.
+    pub score: f32,
+}
+
+/// Published documents closest to `guess` by trigram similarity of title or slug
+/// (`pg_trgm`, enabled by migration 0017), best first.
+pub async fn similar_to(
+    pool: &PgPool,
+    guess: &str,
+    limit: i64,
+) -> Result<Vec<SimilarHit>, AppError> {
+    Ok(sqlx::query_as::<_, SimilarHit>(
+        "select slug, kind, title, metadata, \
+                greatest(similarity(lower(title), $1), similarity(replace(slug, '-', ' '), $1)) as score \
+         from documents \
+         where status = 'published' \
+           and greatest(similarity(lower(title), $1), similarity(replace(slug, '-', ' '), $1)) >= $2 \
+         order by score desc, published_at desc \
+         limit $3",
+    )
+    .bind(guess)
+    .bind(SIMILAR_MIN_SCORE)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?)
+}
+
+/// Below this, a "did you mean" is noise.
+const SIMILAR_MIN_SCORE: f32 = 0.25;
