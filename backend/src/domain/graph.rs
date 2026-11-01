@@ -483,6 +483,7 @@ mod tests {
                 slug: "db".to_owned(),
                 name: "db".to_owned(),
                 part,
+                label: None,
             }),
             ..post(slug, serde_json::json!({}))
         }

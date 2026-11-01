@@ -1065,6 +1065,7 @@ fn part_of(slug: &str, series: &str, part: i32) -> Document {
             slug: Slug::from_title(series).unwrap().as_str().to_owned(),
             name: series.to_owned(),
             part,
+            label: Some(format!("{slug} label")),
         }),
         ..doc(slug, Kind::Post, Status::Published, slug, "Body.")
     }
@@ -1104,7 +1105,8 @@ async fn saving_a_part_creates_its_series_and_inserts_at_its_position() {
         Some(SeriesPlacement {
             slug: "lock-free".to_owned(),
             name: "Lock free".to_owned(),
-            part: 2
+            part: 2,
+            label: Some("a label".to_owned()),
         })
     );
 }

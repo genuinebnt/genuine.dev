@@ -1,7 +1,7 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// ── home page — feat-card grid ───────────────────────────────────────────────
+// ── feat-card grid (Writing, Series, Wiki and admin grid views) ─────────────────
 // `auto-fit`, not a fixed column count: `auto-fit` collapses a track to zero
 // width whenever it holds *no* item anywhere in the grid, which is exactly
 // what a short result set needs (e.g. 3 items on a screen that fits 4 columns
@@ -99,3 +99,147 @@
 .fc-parts-preview b { color: var(--mut); font-weight: 500; }
 .fc-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; flex-wrap: wrap; }
 
+// ── Home (board Main) ───────────────────────────────────────────────────────
+.hm-page { padding-bottom: 64px; }
+.hm-intro {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 44px;
+  > div:first-child { min-width: 0; max-width: 760px; }
+  .k-h1 { margin-top: 16px; }
+  .k-lead { margin-top: 18px; font-size: 17px; }
+}
+.hm-sec { padding-top: 64px; }
+.hm-sec + .hm-sec, .hm-sec.wide { padding-top: 80px; }
+
+// Featured: the owner's pinned lead story and the next three.
+.hm-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; padding-top: 28px; }
+.ft-lead {
+  position: relative; display: grid; grid-template-rows: auto 1fr auto; gap: 18px; min-height: 540px; padding: 32px;
+  border: 1px solid var(--line2); border-radius: 16px; color: inherit; text-decoration: none; overflow: hidden;
+  background: radial-gradient(120% 90% at 100% 0%, color-mix(in oklab, var(--c) 16%, transparent), transparent 60%), var(--panel);
+  &::before {
+    content: ""; position: absolute; inset: 0; pointer-events: none; background-size: 56px 56px;
+    background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+    -webkit-mask-image: radial-gradient(80% 70% at 85% 10%, #000, transparent 70%);
+    mask-image: radial-gradient(80% 70% at 85% 10%, #000, transparent 70%);
+  }
+  > * { position: relative; }
+  h2 { margin: 0; font-size: clamp(34px, 3.6vw, 52px); line-height: 1.02; font-weight: 800; letter-spacing: -0.04em; text-wrap: balance; }
+  .dek { margin: 16px 0 0; max-width: 560px; font-size: 17px; line-height: 1.6; color: var(--mut); }
+}
+.ft-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.ft-acts { display: flex; align-items: center; gap: 14px; margin-top: 22px; flex-wrap: wrap; > a { z-index: 1; } }
+// The title's link covers the whole card; the action buttons sit above it.
+.ft-go { color: inherit; text-decoration: none; &::after { content: ""; position: absolute; inset: 0; } &:focus-visible { outline: none; } }
+.ft-lead:focus-within { outline: 2px solid var(--acc); outline-offset: 3px; }
+// The lead's art (the board's diagram): the topic's animated motif, then the post's code glyph, one chip per line.
+.ft-art { display: grid; grid-template-columns: minmax(0, 420px); gap: 14px; place-content: center; justify-items: center; min-height: 200px; }
+.ft-dia { position: relative; display: block; width: 420px; max-width: 100%; height: 96px; }
+.ft-chip {
+  height: 26px; padding: 0 10px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 3px;
+  font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
+  &.v { border-color: var(--vio); background: var(--vio-bg); color: var(--vio); }
+  &.g { border-color: var(--grn); background: var(--grn-bg); color: var(--grn); }
+  &.b { border-color: var(--bad); background: var(--bad-bg); color: var(--bad); }
+}
+.ft-side { display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.ft-mini {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 112px; gap: 16px; align-items: center; padding: 18px 20px;
+  border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); color: inherit; text-decoration: none; overflow: hidden;
+  > div { display: grid; gap: 8px; min-width: 0; }
+  h3 { margin: 0; font-size: 17px; line-height: 1.3; font-weight: 700; letter-spacing: -0.015em; text-wrap: balance; }
+  p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--mut); }
+  .thumb {
+    height: 84px; border-radius: 10px; border: 1px solid var(--line2); background: var(--inset); display: grid; place-items: center;
+    code { padding: 6px; max-width: 100%; text-align: center; white-space: pre-line; overflow-wrap: anywhere; font: 500 10.5px/1.5 var(--mono-code); color: var(--c); }
+  }
+}
+.ft-top { display: flex; gap: 10px; align-items: center; }
+.ft-num { font: 700 11px var(--mono); letter-spacing: 0.14em; color: var(--c); }
+
+// Continue reading.
+.hm-cont {
+  .k-tbar { flex-wrap: wrap; }
+  .ly-it { flex: 1 1 240px; }
+}
+
+// Latest: filter bar and the grid / list of posts.
+.hm-latest {
+  .k-kbar .k-chips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; &::-webkit-scrollbar { display: none; } }
+  .k-selbtn { min-width: 130px; height: 38px; }
+}
+.hm-count { margin: 12px 4px 14px; }
+.hm-more { display: flex; justify-content: center; margin-top: 22px; }
+.hm-tr { grid-template-columns: 22px 80px minmax(0, 1fr) 150px 70px 34px; }
+.hm-save { display: grid; place-items: center; color: var(--dim); &.on { color: var(--acc); svg { fill: currentColor; } } }
+
+// Topics: one card per topic with its top posts.
+.hm-topics { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.tp-card {
+  display: grid; gap: 12px; align-content: start; padding: 18px; border: 1px solid var(--line2); border-radius: 16px; background: var(--panel);
+  &:focus-within { outline: 2px solid var(--acc); outline-offset: 3px; }
+  h4 {
+    margin: 0; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; font-size: 16px; font-weight: 700;
+    > a { font: 700 14px var(--sans); text-decoration: none; }
+    > span { font: 500 11px var(--mono); color: var(--dim); }
+    &::after { content: ""; flex-basis: 100%; height: 3px; margin-top: 12px; border-radius: 2px; background: linear-gradient(90deg, var(--c) 38%, var(--raise) 0); }
+  }
+  ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  li a {
+    display: flex; justify-content: space-between; gap: 10px; padding: 6px 8px; margin: 0 -8px; border-radius: 7px; font-size: 13px;
+    color: var(--mut); text-decoration: none;
+    &:hover { background: var(--raise); color: var(--fg); }
+  }
+  li small { font: 500 10.5px var(--mono); color: var(--dim); flex: none; }
+}
+
+// The year at a glance.
+.hm-year {
+  display: grid; grid-template-columns: 170px minmax(0, 1fr) 150px; gap: 20px;
+  b { display: block; font: 700 22px var(--mono); margin-top: 4px; }
+  .k-ax { margin-top: 6px; }
+  > .k-cap { text-align: right; align-self: center; }
+}
+
+.hm-marq { margin-top: 80px; }
+
+// No posts yet (board Empty, "Home · no posts yet").
+.hm-empty {
+  display: grid; gap: 14px; align-content: start; max-width: 760px; padding-top: 64px;
+  .h-hero { font-size: 38px; }
+  .k-lede { font-size: 15px; }
+  .ft2-nl-wrap { max-width: 460px; }
+}
+.hm-ghosts {
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; opacity: 0.5;
+  span { height: 110px; border: 1.5px dashed var(--line); border-radius: 12px; }
+}
+
+@media (max-width: 1100px) {
+  .hm-hero { grid-template-columns: minmax(0, 1fr); }
+  .ft-lead { min-height: 0; }
+  .hm-topics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 900px) {
+  .hm-year { grid-template-columns: minmax(0, 1fr); > .k-cap { text-align: left; } }
+  .hm-tr { grid-template-columns: 22px minmax(0, 1fr) 70px; > :nth-child(2), > :nth-child(4), > :nth-child(6) { display: none; } }
+}
+// Phones follow the Mobile board: the headline, a compact lead story, topic chips and posts as rail rows.
+@media (max-width: 640px) {
+  .hm-intro { padding-top: 20px; .k-eyebrow, .k-lead, .ly-tiles { display: none; } .k-h1 { margin-top: 0; font-size: 30px; line-height: 1.05; } }
+  .hm-hero { padding-top: 12px; }
+  .ft-side, .ft-art, .ft-lead .dek, .ft-acts, .ft-meta .k-pill.c, .ft-meta .k-cap { display: none; }
+  .ft-lead { padding: 18px; gap: 10px; h2 { font-size: 24px; } }
+  .ft-lead .ft-mcap { display: block; }
+  .hm-topics { grid-template-columns: minmax(0, 1fr); }
+  .hm-latest {
+    .k-kbar { padding: 0; border: 0; background: none; .srch, .k-vr, .k-selbtn, .k-vw { display: none; } }
+    .k-pc {
+      grid-template-rows: none; gap: 0; padding: 14px 15px; border-radius: 8px;
+      .cv, .ft { display: none; }
+      h3 { padding: 0; font-size: 14.5px; font-weight: 500; }
+      p { order: 2; padding: 0; margin-top: 11px; font-size: 12px; color: var(--dim); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+      &::after { content: ""; order: 1; display: block; height: 3px; margin-top: 10px; border-radius: 2px; background: var(--c); }
+    }
+  }
+}
+.ft-mcap { display: none; }

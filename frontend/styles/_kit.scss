@@ -167,7 +167,17 @@
   // The board's full-size `.btn`, for a page's main call to action.
   &.lg { height: 54px; padding: 0 26px; font-size: 16px; gap: 12px; }
   &.xs { height: 32px; padding: 0 10px; font-size: 12px; gap: 6px; }
-  &.go { background: var(--grn); border-color: var(--grn); color: var(--on-acc); font-weight: 700; &:hover { box-shadow: 0 10px 26px -12px var(--grn); } }
+  &.go {
+    position: relative; overflow: hidden; background: var(--grn); border-color: var(--grn); color: var(--on-acc); font-weight: 700;
+    &:hover { box-shadow: 0 10px 26px -12px var(--grn); }
+    // A light sweep across the primary action on hover.
+    &::after {
+      content: ""; position: absolute; top: 0; bottom: 0; width: 46px; left: -70px; pointer-events: none; transform: skewX(-18deg);
+      background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--bg) 45%, transparent), transparent);
+    }
+    &:hover::after { animation: k-shine 0.8s var(--ease); }
+  }
+  .kb { font: 500 11px var(--mono); opacity: 0.7; }
   &.fg { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; &:hover { border-color: var(--fg); } }
   &.ghost { border-color: transparent; color: var(--mut); &:hover { background: var(--raise); color: var(--fg); } }
   &:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
@@ -454,8 +464,9 @@
 }
 @keyframes k-dot { 0%, 80%, 100% { opacity: 0.25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
 @keyframes k-shim { 50% { opacity: 0.35; } }
+@keyframes k-shine { to { left: 115%; } }
 @media (prefers-reduced-motion: reduce) {
-  .k-typing i, .k-shim, .k-toast { animation: none; }
+  .k-typing i, .k-shim, .k-toast, .k-btn.go::after { animation: none; }
 }
 
 // ── page frame: a head (crumb, title, tiles) over left / centre / right columns ──

@@ -37,10 +37,14 @@ export type MetaTabProps = {
   setTags: (v: string) => void;
   topic: string;
   setTopic: (v: string) => void;
+  glyph: string;
+  setGlyph: (v: string) => void;
   seriesName: string;
   setSeriesName: (v: string) => void;
   seriesPart: string;
   setSeriesPart: (v: string) => void;
+  seriesLabel: string;
+  setSeriesLabel: (v: string) => void;
   wikiBook: string;
   setWikiBook: (v: string) => void;
   wikiParent: string;
@@ -96,10 +100,14 @@ export default function EditorMetaTab({
   setTags,
   topic,
   setTopic,
+  glyph,
+  setGlyph,
   seriesName,
   setSeriesName,
   seriesPart,
   setSeriesPart,
+  seriesLabel,
+  setSeriesLabel,
   wikiBook,
   setWikiBook,
   wikiParent,
@@ -265,6 +273,20 @@ export default function EditorMetaTab({
         </div>
       </div>
 
+      {kind === "post" && (
+        <div className="sb-section">
+          <div className="sb-h">code glyph</div>
+          <textarea
+            className="mf-input mf-glyph"
+            rows={3}
+            placeholder={"compare_exchange(head, A → B)\nABA: tag += 1"}
+            value={glyph}
+            onChange={(e) => setGlyph(e.target.value)}
+          />
+          <div className="slug-preview">A few short lines of code drawn on the post&apos;s cover; the first is its caption.</div>
+        </div>
+      )}
+
       <div className="sb-section">
         <div className="sb-h">tags</div>
         <input
@@ -310,6 +332,16 @@ export default function EditorMetaTab({
             style={{ width: "52px" }}
           />
         </div>
+        {seriesName.trim() && (
+          <input
+            className="mf-input"
+            placeholder="Part label, e.g. reclaim"
+            aria-label="Part label"
+            value={seriesLabel}
+            onChange={(e) => setSeriesLabel(e.target.value)}
+            style={{ marginTop: "6px" }}
+          />
+        )}
         {seriesName.trim() && (
           <div className="slug-preview">
             {matchedSeries

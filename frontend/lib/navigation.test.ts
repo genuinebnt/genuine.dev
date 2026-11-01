@@ -82,6 +82,10 @@ describe("tabs", () => {
     expect(activeTab(tabsFor("home", null), "/writing")).toBeUndefined();
   });
 
+  it("makes the first in-page tab current on the page its anchors live on", () => {
+    expect(activeTab(tabsFor("home", null), "/")?.label).toBe("Featured");
+  });
+
   it("shows counts only once the summary has loaded", () => {
     expect(tabsFor("writing", null)[0].count).toBeUndefined();
     expect(tabsFor("writing", summary)[0].count).toBe(4);

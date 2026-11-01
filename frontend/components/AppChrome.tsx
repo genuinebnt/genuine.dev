@@ -34,8 +34,8 @@ export default function AppChrome({
  * which the boot script sets as `--page-w-index`; the graph, the editor and the
  * Library boards are canvases and always fill the window.
  *
- * Frame pages (posts, wiki, series) draw the redesign's page frame edge to edge.
- * Home and 404 use padded shell + footer. `/writing` is a panel page. Comments use
+ * Frame pages (Home, posts, wiki, series, topics) draw the redesign's page frame edge
+ * to edge. 404 uses padded shell + footer. `/writing` is a panel page. Comments use
  * the padded shell without a footer; Settings is a frame page without one.
  */
 function PageChrome({
@@ -77,6 +77,7 @@ function PageChrome({
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
   const isFullWidthFramePage =
+    path === "/" ||
     path.startsWith("/writing/") ||
     path.startsWith("/wiki") ||
     path === "/series" ||

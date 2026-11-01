@@ -11,9 +11,9 @@ function series(overrides: Partial<SeriesRecord> = {}): SeriesRecord {
     planned_parts: [],
     outcomes: [],
     parts: [
-      { slug: "queue", title: "A lock-free queue", summary: null, part: 1, reading_min: 18, status: "published", date: "2026-10-29", topic: "rust" },
-      { slug: "reclaim", title: "Hazard pointers vs epochs", summary: null, part: 2, reading_min: 16, status: "published", date: "2026-10-30", topic: "rust" },
-      { slug: "ordering", title: "Memory ordering in practice", summary: null, part: 3, reading_min: 14, status: "published", date: "2026-10-31", topic: "rust" },
+      { slug: "queue", title: "A lock-free queue", summary: null, part: 1, label: null, reading_min: 18, status: "published", date: "2026-10-29", topic: "rust" },
+      { slug: "reclaim", title: "Hazard pointers vs epochs", summary: null, part: 2, label: null, reading_min: 16, status: "published", date: "2026-10-30", topic: "rust" },
+      { slug: "ordering", title: "Memory ordering in practice", summary: null, part: 3, label: null, reading_min: 14, status: "published", date: "2026-10-31", topic: "rust" },
     ],
     ...overrides,
   };

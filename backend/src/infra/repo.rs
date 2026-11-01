@@ -15,7 +15,7 @@ use crate::infra::search_text::reader_text;
 // query using this reads `from documents` without an alias.
 macro_rules! select_cols {
     () => { "id, slug, kind, title, summary, body_markdown, body_html, reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at, \
-             series_part, \
+             series_part, series_label, \
              (select s.slug from series s where s.id = documents.series_id) as series_slug, \
              (select s.name from series s where s.id = documents.series_id) as series_name" }
 }
@@ -37,6 +37,7 @@ struct DocumentRow {
     scheduled_at: Option<OffsetDateTime>,
     updated_at: OffsetDateTime,
     series_part: Option<i32>,
+    series_label: Option<String>,
     series_slug: Option<String>,
     series_name: Option<String>,
 }
@@ -73,7 +74,12 @@ impl From<DocumentRow> for Document {
             lifecycle,
             cover_image: r.cover_image,
             series: match (r.series_slug, r.series_name, r.series_part) {
-                (Some(slug), Some(name), Some(part)) => Some(SeriesPlacement { slug, name, part }),
+                (Some(slug), Some(name), Some(part)) => Some(SeriesPlacement {
+                    slug,
+                    name,
+                    part,
+                    label: r.series_label,
+                }),
                 _ => None,
             },
             metadata: r.metadata,
@@ -98,10 +104,13 @@ async fn place_in_series(
             .await?;
     let current = match placement {
         None => {
-            sqlx::query("update documents set series_id = null, series_part = null where id = $1")
-                .bind(document_id)
-                .execute(&mut *tx)
-                .await?;
+            sqlx::query(
+                "update documents set series_id = null, series_part = null, series_label = null \
+                 where id = $1",
+            )
+            .bind(document_id)
+            .execute(&mut *tx)
+            .await?;
             None
         }
         Some(placement) => {
@@ -114,12 +123,14 @@ async fn place_in_series(
             .await?;
             let series_id: Uuid = sqlx::query_scalar(
                 "update documents \
-                 set series_id = (select id from series where slug = $2), series_part = $3 \
+                 set series_id = (select id from series where slug = $2), series_part = $3, \
+                     series_label = $4 \
                  where id = $1 returning series_id",
             )
             .bind(document_id)
             .bind(&placement.slug)
             .bind(placement.part.max(1))
+            .bind(&placement.label)
             .fetch_one(&mut *tx)
             .await?;
             renumber_series(&mut *tx, series_id, Some(document_id)).await?;
@@ -532,7 +543,7 @@ pub async fn set_series_parts(
     .fetch_all(&mut *tx)
     .await?;
     sqlx::query(
-        "update documents set series_id = null, series_part = null \
+        "update documents set series_id = null, series_part = null, series_label = null \
          where series_id = $1 and slug <> all($2)",
     )
     .bind(series_id)
@@ -558,6 +569,22 @@ pub async fn set_series_parts(
         renumber_series(&mut tx, other, None).await?;
     }
     tx.commit().await?;
+    Ok(())
+}
+
+/// Labels series parts by slug (`(slug, label)` pairs). A post not in a series is
+/// skipped, since a label only names a place in one.
+pub async fn label_series_parts(pool: &PgPool, labels: &[(&str, &str)]) -> Result<(), AppError> {
+    let (slugs, labels): (Vec<&str>, Vec<&str>) = labels.iter().copied().unzip();
+    sqlx::query(
+        "update documents d set series_label = t.label \
+         from unnest($1::text[], $2::text[]) as t(slug, label) \
+         where d.slug = t.slug and d.series_id is not null",
+    )
+    .bind(&slugs)
+    .bind(&labels)
+    .execute(pool)
+    .await?;
     Ok(())
 }
 

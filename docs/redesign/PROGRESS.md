@@ -100,7 +100,7 @@ instead of a container list. Newsletter open rates would need open tracking, whi
   (deviations in IMPLEMENTATION.md §4), and the newsletter emails from `Email`. Migrations 0024
   (`ai_calls`) and 0026 (`subscribers.topics`). Per-page theme overrides, custom themes, theme
   import/export and the site accent picker are removed at the owner's request; page widths are site
-  settings now. ADR-055, ADR-056. Still to build from this chunk: `AuthorTools` (review links, content
+  settings now. ADR-056, ADR-057. Still to build from this chunk: `AuthorTools` (review links, content
   health, writing goals, social card, import), with migration 0025 for review links.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,

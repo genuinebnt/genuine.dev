@@ -217,6 +217,7 @@ mod tests {
                 slug: "db".to_owned(),
                 name: "db".to_owned(),
                 part,
+                label: None,
             }),
             metadata: serde_json::json!({}),
             updated_at: now(),
