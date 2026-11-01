@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Heading } from "../lib/api";
-import { OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
+import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
+import { sectionStates } from "../lib/postOutline";
 import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
+import { useCurrentSection } from "../lib/useReadingPosition";
 import { useRails } from "./post/PostFrame";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { WIDTH_LABELS } from "./post/WidthSeg";
@@ -146,24 +148,68 @@ function leaveZen() {
   writeReadingPrefs({ focusMode: false });
 }
 
-function Outline({ headings, onClose }: { headings: Heading[]; onClose: () => void }) {
+const DEFAULT_SCALE = FONT_SCALES.indexOf("default");
+
+function stepFontScale(delta: -1 | 1, from: number) {
+  const next = Math.min(FONT_SCALES.length - 1, Math.max(0, from + delta));
+  writeReadingPrefs({ fontScale: FONT_SCALES[next] });
+}
+
+/**
+ * The contents sheet (Mobile board): the outline with the sections read and the one the
+ * reader is in, then text size and zen. It stands in for the contents rail where that
+ * rail doesn't fit. The grab bar closes it, as do the scrim and Esc.
+ */
+function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; prefs: ReadingPrefs; onClose: () => void }) {
+  const states = sectionStates(headings.length, useCurrentSection(headings));
+  const scale = FONT_SCALES.indexOf(prefs.fontScale);
+  const sizes = [
+    { label: "A−", on: scale < DEFAULT_SCALE, pick: () => stepFontScale(-1, scale), name: "Smaller text" },
+    { label: "A", on: scale === DEFAULT_SCALE, pick: () => writeReadingPrefs({ fontScale: "default" }), name: "Default text size" },
+    { label: "A+", on: scale > DEFAULT_SCALE, pick: () => stepFontScale(1, scale), name: "Larger text" },
+  ];
   return (
     <>
       <div className="rdl-scrim" onClick={onClose} aria-hidden />
       <div className="rdl-sheet" role="dialog" aria-modal="true" aria-label="Contents">
+        <button type="button" className="grab" aria-label="Close contents" onClick={onClose} />
         <header>
-          <span className="k-lab">On this page</span>
-          <button type="button" className="k-btn ghost xs" onClick={onClose}>
-            Close
-          </button>
+          <b>Contents</b>
+          <span className="cap">
+            {headings.length} {headings.length === 1 ? "section" : "sections"}
+          </span>
         </header>
         <nav className="toc">
-          {headings.map((h) => (
-            <a key={h.id} href={`#${h.id}`} className={h.level === 3 ? "l3" : undefined} onClick={onClose}>
+          {headings.map((h, i) => (
+            <a
+              key={h.id}
+              href={`#${h.id}`}
+              className={[h.level === 3 && "l3", states[i] !== "ahead" && states[i]].filter(Boolean).join(" ") || undefined}
+              aria-current={states[i] === "on" ? "location" : undefined}
+              onClick={onClose}
+            >
               {h.text}
             </a>
           ))}
         </nav>
+        <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and zen">
+          {sizes.map((size) => (
+            <button key={size.label} type="button" className={size.on ? "on" : ""} aria-label={size.name} onClick={size.pick}>
+              {size.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={prefs.focusMode ? "on" : ""}
+            aria-pressed={prefs.focusMode}
+            onClick={() => {
+              writeReadingPrefs({ focusMode: !prefs.focusMode });
+              onClose();
+            }}
+          >
+            Zen
+          </button>
+        </div>
       </div>
     </>
   );
@@ -206,6 +252,13 @@ export function ReadingTools({
     return () => window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
   }, []);
 
+  useEffect(() => {
+    if (headings.length === 0) return;
+    const openContents = () => setOutline(true);
+    window.addEventListener(OPEN_CONTENTS_EVENT, openContents);
+    return () => window.removeEventListener(OPEN_CONTENTS_EVENT, openContents);
+  }, [headings.length]);
+
   // Esc closes what's open first, then leaves zen.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -239,7 +292,7 @@ export function ReadingTools({
   return (
     <>
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
-      {outline && <Outline headings={headings} onClose={() => setOutline(false)} />}
+      {outline && <ContentsSheet headings={headings} prefs={prefs} onClose={() => setOutline(false)} />}
       <div className={`rdl${right ? " docked" : ""}`} ref={wrapRef}>
         {open && (
           <div className="rdl-bar">

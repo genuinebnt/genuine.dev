@@ -1,38 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { applyTheme, resolveVariantForMode } from "../../lib/theme";
 import type { ReadingPrefs } from "../../lib/siteExtras";
-import { minutesLeft, paragraphAt, readProgress } from "../../lib/zen";
+import { minutesLeft } from "../../lib/postOutline";
+import { useScrollProgress } from "../../lib/useReadingPosition";
+import { paragraphAt } from "../../lib/zen";
 
 const PARAGRAPHS = ".px-lede, .px-body > p, .prose > p";
 const CURRENT = "zcur";
-
-/** Scroll progress, sampled once a frame. */
-function useReadProgress(active: boolean): number {
-  const [progress, setProgress] = useState(0);
-  useEffect(() => {
-    if (!active) return;
-    let frame = 0;
-    const sample = () => {
-      frame = 0;
-      const el = document.documentElement;
-      setProgress(readProgress(el.scrollTop, el.scrollHeight, el.clientHeight));
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(sample);
-    };
-    sample();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    return () => {
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [active]);
-  return progress;
-}
 
 /** Marks the paragraph being read, so CSS can dim the rest. */
 function useFocusedParagraph(active: boolean) {
@@ -105,7 +81,7 @@ export function ZenMode({
   onExit: () => void;
 }) {
   const active = prefs.focusMode;
-  const progress = useReadProgress(active);
+  const progress = useScrollProgress();
   useFocusedParagraph(active && prefs.focusParagraph);
   useZenPage(active, prefs.zenPage);
   if (!active) return null;

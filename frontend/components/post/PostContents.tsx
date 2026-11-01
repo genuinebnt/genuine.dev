@@ -1,18 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import type { Heading } from "../../lib/api";
-import { currentSection, minutesLeft, sectionStates, stepSection } from "../../lib/postOutline";
-import { pageProgress } from "../../lib/scrollProgress";
+import { minutesLeft, sectionStates, stepSection } from "../../lib/postOutline";
 import { isTyping } from "../../lib/shortcuts";
-
-/** How far below the header a heading counts as reached. */
-const READING_LINE_OFFSET = 40;
-
-function readingLine(): number {
-  const nav = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--nav-h")) || 0;
-  return nav + READING_LINE_OFFSET;
-}
+import { useCurrentSection, useScrollProgress } from "../../lib/useReadingPosition";
 
 function sectionUrl(id: string): string {
   return `${window.location.origin}${window.location.pathname}#${id}`;
@@ -33,29 +25,8 @@ export function PostContents({
   /** The bar with the percentage and minutes left; the Wiki board shows the outline alone. */
   progress?: boolean;
 }) {
-  const [progress, setProgress] = useState(0);
-  const [current, setCurrent] = useState(-1);
-
-  useEffect(() => {
-    let frame = 0;
-    const measure = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        setProgress(pageProgress());
-        const tops = headings.map((h) => document.getElementById(h.id)?.getBoundingClientRect().top ?? Infinity);
-        setCurrent(currentSection(tops, readingLine()));
-      });
-    };
-    measure();
-    window.addEventListener("scroll", measure, { passive: true });
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("scroll", measure);
-      window.removeEventListener("resize", measure);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [headings]);
+  const progress = useScrollProgress();
+  const current = useCurrentSection(headings);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
