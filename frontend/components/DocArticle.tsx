@@ -70,7 +70,7 @@ export default function DocArticle({
         </article>
         <DocInteractive />
         </div>
-        <ReadingTools headings={doc.headings} />
+        <ReadingTools headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
       </>
     );
   }
@@ -257,7 +257,7 @@ export default function DocArticle({
       </div>
 
       <DocInteractive />
-      <ReadingTools headings={doc.headings} />
+      <ReadingTools headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
     </>
   );
 }

@@ -13,7 +13,14 @@ export type ReadingPrefs = {
   notes: "side" | "hover" | "end";
   /** Prose ligatures (`->` as an arrow and the like); code keeps its own font's. */
   ligatures: boolean;
+  /** Zen: the reading page with everything but the words faded out. */
   focusMode: boolean;
+  /** Zen's page colour. `site` keeps the theme the reader already has. */
+  zenPage: "site" | "night" | "paper" | "day";
+  /** Zen dims every paragraph but the one being read. */
+  focusParagraph: boolean;
+  /** Zen leaves images and figures out. */
+  hideImages: boolean;
 };
 
 export const PROSE_WIDTHS = ["narrow", "standard", "wide"] as const;
@@ -21,6 +28,7 @@ export const FONT_SCALES = ["small", "default", "large", "xlarge"] as const;
 export const FONT_FAMILIES = ["sans", "serif", "mono"] as const;
 export const LINE_SPACINGS = ["compact", "default", "relaxed"] as const;
 export const NOTE_PLACEMENTS = ["side", "hover", "end"] as const;
+export const ZEN_PAGES = ["site", "night", "paper", "day"] as const;
 
 export const DEFAULT_READING_PREFS: ReadingPrefs = {
   proseWidth: "standard",
@@ -30,6 +38,9 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   notes: "side",
   ligatures: true,
   focusMode: false,
+  zenPage: "site",
+  focusParagraph: true,
+  hideImages: false,
 };
 
 function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
@@ -54,6 +65,9 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
     notes: oneOf(NOTE_PLACEMENTS, stored.notes, d.notes),
     ligatures: typeof stored.ligatures === "boolean" ? stored.ligatures : d.ligatures,
     focusMode: typeof stored.focusMode === "boolean" ? stored.focusMode : d.focusMode,
+    zenPage: oneOf(ZEN_PAGES, stored.zenPage, d.zenPage),
+    focusParagraph: typeof stored.focusParagraph === "boolean" ? stored.focusParagraph : d.focusParagraph,
+    hideImages: typeof stored.hideImages === "boolean" ? stored.hideImages : d.hideImages,
   };
 }
 
@@ -105,6 +119,8 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.dataset.notes = prefs.notes;
   root.classList.toggle("nolig", !prefs.ligatures);
   root.classList.toggle("focus-mode", prefs.focusMode);
+  root.classList.toggle("focus-para", prefs.focusParagraph);
+  root.classList.toggle("hide-images", prefs.hideImages);
 }
 
 export type EditorAutosavePayload = {
