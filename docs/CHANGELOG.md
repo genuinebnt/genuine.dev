@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Backend image: WASM gzip step
+
+- **The backend image compresses the editor WASM with `gzip -c`.** Cargo hard-links the artifact into
+  `deps/`, and `gzip -k` refuses a file with links, so the image build failed after the release compile and
+  master still could not deploy.
+
 ## 2026-11-01 — Redesign: Home
 
 - **Home is the Main board, 1:1** (`components/home/*`, `lib/home.ts`): the intro (eyebrow "Writing since … ·
