@@ -295,6 +295,9 @@ Decisions:
 12. **Search match kind.** `/api/search` returns `match: title | text | meaning` per hit.
 13. **Feeds.** `/topics/{topic}.xml`, `/series/{slug}.xml`, `/til.xml`.
 14. **Social cards.** OG image route per document (title, topic colour), cached.
+15. **Topic record.** The Writing, Topic and Home boards give each topic a label and a description,
+    so `topic_colors (key, color)` becomes `topics (key, label, color, description)`, edited in
+    Settings → Topics.
 
 Each schema change updates `docs/ARCHITECTURE.md`'s ER diagram in the same change (CLAUDE.md).
 

@@ -79,8 +79,29 @@ Still to do, in order:
   build: dark, light, 390 px, signed in and out, admin.
 - **1c** ✅ Footer v2 (see CHANGELOG). The motion partial holds the RGB words; more motion and glass are
   ported with the components that use them.
-- **Phase 2: next.** The reading pages: Home, Writing, Post (incl. side notes and the pill), Topic,
-  Series, Wiki, errors (IMPLEMENTATION.md §4 and §7). Port each board 1:1 and check it side by side.
+- **Phase 2 (in progress): the reading pages.** The boards need data the app doesn't have yet, so the
+  data comes first. Order:
+  1. ✅ `/blog` → `/writing`, with post URLs from `post_path` / `postPath` only.
+  2. **Series record (IMPLEMENTATION.md §5.1), now.**
+     - Migration 0017: `series (id, slug, name, description, status)`, plus `documents.series_id` and
+       `series_part`. Migrate the data out of `metadata.series`, then delete that key.
+     - `Document.series: Option<SeriesPlacement { slug, name, part }>`, filled by `select_cols!`
+       subselects; every query is `from documents` without an alias.
+     - Callers to switch:
+       - Backend: `domain::graph` (series edges), `infra/graph.rs`, `get_series_neighbors`,
+         `set_series_order`, `embeddings_repo::nearest_chunks`, `NavSummary`, `api/content.rs:301`
+         (subtitle), `api/ai/chat.rs`, admin `reorder_series`, `remove_from_series`, and the seed.
+       - Frontend: `lib/series.ts` (grouping), `lib/metadata.ts`, the editor's series field
+         (`formState`, `EditorMetaTab`), the admin series page, and `PostItem` (a new `series` field).
+     - API: `GET /api/series` (list, with parts), and admin CRUD for name, description and status.
+  3. **Topic record:** `topic_colors` becomes `topics (key, label, color, description)`. Settings →
+     Topics edits all four.
+  4. **Reader state in the browser:** `lib/readHistory.ts` keeps per-post progress (for "started" and
+     continue-reading), plus saved posts (`lib/savedPosts.ts`).
+  5. **`GET /api/popular?days=30&limit=3`**, from `page_views` (titles and ranks only).
+  6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post, Topic, Series, Wiki, Projects,
+     errors and states. The shared components come with the first page that uses them: the `ly-*`
+     frame, rail, kbar, chips, seg, tables, `pc` cards with `cov-*` covers, timeline, pagination.
 
 ## Git state
 
