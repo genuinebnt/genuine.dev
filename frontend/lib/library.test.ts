@@ -24,6 +24,7 @@ function item(over: Partial<AdminItem>): AdminItem {
     scheduled_at: null,
     updated_at: NOW.toISOString(),
     reading_min: 5,
+    series: null,
     metadata: {},
     ...over,
   };

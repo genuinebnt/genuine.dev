@@ -37,7 +37,6 @@ export default function WikiPage({
   book,
   index,
   history,
-  topicColors,
 }: {
   doc: PostDetail;
   books: WikiBook[];
@@ -45,7 +44,6 @@ export default function WikiPage({
   /** The page's place in the book's reading order. */
   index: number;
   history: WikiHistoryEntry[];
-  topicColors: Record<string, string>;
 }) {
   const topic = deriveTopic(doc.metadata);
   const { prev, next } = steps(books, book, index);
@@ -56,7 +54,7 @@ export default function WikiPage({
     <div className="ly-page" style={{ "--c": "var(--grn)" } as CSSProperties}>
       <HeaderPlace here={`${book.title} / ${doc.title}`} />
       <div className="ly-lay">
-        <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} topicColors={topicColors} />
+        <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} />
 
         <article className="ly-cp wiki-article">
           <div className="ly-crumb">
@@ -69,7 +67,7 @@ export default function WikiPage({
           <h1 className="h-hero">{doc.title}</h1>
           <div className="wiki-meta">
             {topic && (
-              <span className="k-tp" style={{ "--c": topicColor(topic, topicColors) } as CSSProperties}>
+              <span className="k-tp" style={{ "--c": topicColor(topic) } as CSSProperties}>
                 {topic}
               </span>
             )}

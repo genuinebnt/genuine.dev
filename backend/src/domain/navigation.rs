@@ -12,7 +12,6 @@ use time::{Duration, OffsetDateTime};
 
 use super::document::Document;
 use super::error::DomainError;
-use super::series::SeriesPlacement;
 
 /// Longest label an owner can give an area; the header pill has room for this much.
 const MAX_AREA_LABEL_CHARS: usize = 24;
@@ -139,6 +138,7 @@ pub struct BookSlugs {
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct SeriesSlugs {
+    pub slug: String,
     pub name: String,
     pub slugs: Vec<String>,
 }
@@ -158,11 +158,11 @@ impl NavSummary {
         let mut newest_first: Vec<&Document> = posts.iter().collect();
         newest_first.sort_by_key(|d| std::cmp::Reverse(d.published_at()));
 
-        let mut series: BTreeMap<String, Vec<(i64, &str)>> = BTreeMap::new();
+        let mut series: BTreeMap<(&str, &str), Vec<(i32, &str)>> = BTreeMap::new();
         for post in posts {
-            if let Some(placement) = SeriesPlacement::of(&post.metadata) {
+            if let Some(placement) = &post.series {
                 series
-                    .entry(placement.name)
+                    .entry((placement.name.as_str(), placement.slug.as_str()))
                     .or_default()
                     .push((placement.part, post.slug.as_str()));
             }
@@ -172,10 +172,11 @@ impl NavSummary {
             writing: newest_first.iter().map(|d| d.slug.clone()).collect(),
             series: series
                 .into_iter()
-                .map(|(name, mut parts)| {
+                .map(|((name, slug), mut parts)| {
                     parts.sort();
                     SeriesSlugs {
-                        name,
+                        slug: slug.to_owned(),
+                        name: name.to_owned(),
                         slugs: parts.into_iter().map(|(_, slug)| slug.to_owned()).collect(),
                     }
                 })
@@ -196,10 +197,9 @@ impl NavSummary {
 mod tests {
     use super::*;
     use crate::domain::{Kind, Lifecycle};
-    use serde_json::json;
     use uuid::Uuid;
 
-    fn post(slug: &str, days_ago: i64, metadata: serde_json::Value) -> Document {
+    fn post(slug: &str, days_ago: i64, part_of_db: Option<i32>) -> Document {
         Document {
             id: Uuid::now_v7(),
             slug: slug.to_owned(),
@@ -213,7 +213,12 @@ mod tests {
                 at: now() - Duration::days(days_ago),
             },
             cover_image: None,
-            metadata,
+            series: part_of_db.map(|part| crate::domain::SeriesPlacement {
+                slug: "db".to_owned(),
+                name: "db".to_owned(),
+                part,
+            }),
+            metadata: serde_json::json!({}),
             updated_at: now(),
         }
     }
@@ -225,19 +230,16 @@ mod tests {
     #[test]
     fn groups_series_parts_in_reading_order_regardless_of_publish_order() {
         let posts = [
-            post("db-3", 1, json!({ "series": { "name": "db", "part": 3 } })),
-            post("db-1", 30, json!({ "series": { "name": "db", "part": 1 } })),
-            post(
-                "db-2",
-                9,
-                json!({ "series": { "name": "db", "part": "2" } }),
-            ),
-            post("standalone", 2, json!({})),
+            post("db-3", 1, Some(3)),
+            post("db-1", 30, Some(1)),
+            post("db-2", 9, Some(2)),
+            post("standalone", 2, None),
         ];
         let summary = NavSummary::build(&posts, &[], now());
         assert_eq!(
             summary.series,
             [SeriesSlugs {
+                slug: "db".into(),
                 name: "db".into(),
                 slugs: vec!["db-1".into(), "db-2".into(), "db-3".into()],
             }]
@@ -271,9 +273,9 @@ mod tests {
     #[test]
     fn counts_only_the_last_seven_days_as_new() {
         let posts = [
-            post("today", 0, json!({})),
-            post("six", 6, json!({})),
-            post("eight", 8, json!({})),
+            post("today", 0, None),
+            post("six", 6, None),
+            post("eight", 8, None),
         ];
         assert_eq!(NavSummary::build(&posts, &[], now()).new_this_week, 2);
     }

@@ -290,6 +290,7 @@ mod tests {
                 at: time::OffsetDateTime::UNIX_EPOCH,
             },
             cover_image: None,
+            series: None,
             metadata: serde_json::json!({ "wiki": wiki }),
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
         }

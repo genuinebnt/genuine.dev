@@ -1,4 +1,5 @@
 import type { DocStatus } from "../lifecycle";
+import type { SeriesPlacement } from "../api";
 
 export type DocMetadata = Record<string, unknown>;
 
@@ -32,6 +33,7 @@ export type AdminItem = {
   scheduled_at: string | null;
   updated_at: string;
   reading_min: number;
+  series: SeriesPlacement | null;
   metadata: DocMetadata;
 };
 
@@ -53,6 +55,7 @@ export type EditDoc = {
   scheduled_at: string | null;
   body_markdown: string;
   cover_image: string | null;
+  series: SeriesPlacement | null;
   metadata: DocMetadata;
 };
 
@@ -65,6 +68,8 @@ export type SaveReq = {
   scheduled_at: string | null;
   body: string;
   cover_image: string | null;
+  /** The series is found or created by name; `part` inserts at that position. */
+  series: { name: string; part: number } | null;
   metadata: DocMetadata;
 };
 

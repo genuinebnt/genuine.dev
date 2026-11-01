@@ -12,22 +12,23 @@ function row(overrides: Partial<AdminItem> = {}): AdminItem {
     scheduled_at: null,
     updated_at: "2026-11-01T00:00:00Z",
     reading_min: 1,
+    series: overrides.series ?? null,
     metadata: {},
     ...overrides,
   };
 }
 
 describe("buildSeriesContainers", () => {
-  it("groups posts by series name, sorted ascending by part", () => {
+  it("groups posts by series slug, sorted ascending by part", () => {
     const rows = [
-      row({ slug: "b", title: "B", metadata: { series: { name: "Rust", part: 2 } } }),
-      row({ slug: "a", title: "A", metadata: { series: { name: "Rust", part: 1 } } }),
+      row({ slug: "b", title: "B", series: { slug: "rust", name: "Rust", part: 2 } }),
+      row({ slug: "a", title: "A", series: { slug: "rust", name: "Rust", part: 1 } }),
     ];
     const containers = buildSeriesContainers(rows);
-    expect(containers.get("Rust")?.map((p) => p.slug)).toEqual(["a", "b"]);
+    expect(containers.get("rust")?.map((p) => p.slug)).toEqual(["a", "b"]);
   });
 
-  it("puts posts without a valid series under UNASSIGNED", () => {
+  it("puts posts in no series under UNASSIGNED", () => {
     const rows = [row({ slug: "standalone" })];
     const containers = buildSeriesContainers(rows);
     expect(containers.get(UNASSIGNED)?.map((p) => p.slug)).toEqual(["standalone"]);
@@ -41,7 +42,7 @@ describe("buildSeriesContainers", () => {
   });
 
   it("always includes an UNASSIGNED entry even when empty", () => {
-    const rows = [row({ slug: "a", metadata: { series: { name: "Rust", part: 1 } } })];
+    const rows = [row({ slug: "a", series: { slug: "rust", name: "Rust", part: 1 } })];
     const containers = buildSeriesContainers(rows);
     expect(containers.get(UNASSIGNED)).toEqual([]);
   });

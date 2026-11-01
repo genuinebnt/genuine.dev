@@ -21,6 +21,7 @@ function row(over: Partial<AdminItem>): AdminItem {
     scheduled_at: null,
     updated_at: new Date(2026, 9, 1).toISOString(),
     reading_min: 5,
+    series: null,
     metadata: {},
     ...over,
   };

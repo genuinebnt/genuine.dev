@@ -12,12 +12,10 @@ export default function WikiRail({
   books,
   currentBook,
   currentPage,
-  topicColors,
 }: {
   books: WikiBook[];
   currentBook: string;
   currentPage: string;
-  topicColors: Record<string, string>;
 }) {
   const read = useReadSlugs();
   const [query, setQuery] = useState("");
@@ -49,7 +47,7 @@ export default function WikiRail({
             const total = book.pages.length;
             const done = readCount(book, read);
             const style = {
-              "--c": topicColor(deriveTopic(book.metadata), topicColors),
+              "--c": topicColor(deriveTopic(book.metadata)),
               "--w": `${total ? Math.round((done / total) * 100) : 0}%`,
             } as CSSProperties;
             const topic = deriveTopic(book.metadata);

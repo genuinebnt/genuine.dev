@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
-import type { Series } from "../lib/series";
+import { seriesTopic, type SeriesRecord } from "../lib/series";
 import { totalReadingMin } from "../lib/series";
 import { topicColor } from "../lib/topic";
 import { readViewMode, writeViewMode, type ViewMode } from "../lib/viewMode";
@@ -15,7 +15,7 @@ import { SeriesGridCard } from "./SeriesGridCard";
 import { docBreadcrumb } from "../lib/breadcrumb";
 
 interface Props {
-  series: Series[];
+  series: SeriesRecord[];
 }
 
 /** Series index rendered in the shared flush-list table style used by /projects. */
@@ -39,7 +39,7 @@ export default function SeriesList({ series }: Props) {
   const query = q.trim().toLowerCase();
   const shown = query
     ? series.filter((s) =>
-        [s.name, s.topic ?? "", ...s.parts.map((part) => part.title)]
+        [s.name, seriesTopic(s), ...s.parts.map((part) => part.title)]
           .join(" ")
           .toLowerCase()
           .includes(query),
@@ -89,7 +89,7 @@ export default function SeriesList({ series }: Props) {
               <ListTableHead variant="series" />
               <tbody>
                 {shown.map((s) => {
-                  const color = topicColor(s.topic);
+                  const color = topicColor(seriesTopic(s));
                   const href = `/series/${s.slug}`;
                   return (
                     <tr
@@ -111,16 +111,16 @@ export default function SeriesList({ series }: Props) {
                         <ContentRowBars status="muted" topicColor={color} />
                         <div className="pt-cell-inner">
                           <div className="pt-title">{s.name}</div>
-                          <div className="pt-slug">{docBreadcrumb("series", s.slug, s.topic)}</div>
+                          <div className="pt-slug">{docBreadcrumb("series", s.slug, seriesTopic(s))}</div>
                           {s.parts[0]?.summary && (
                             <div className="pt-summary">{s.parts[0].summary}</div>
                           )}
                         </div>
                       </td>
                       <td className="col-meta">
-                        {s.topic ? (
+                        {seriesTopic(s) ? (
                           <span className="admin-topic" style={{ color }}>
-                            {s.topic}
+                            {seriesTopic(s)}
                           </span>
                         ) : (
                           <span className="admin-topic empty">—</span>

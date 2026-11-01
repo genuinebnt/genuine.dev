@@ -156,8 +156,8 @@ export function paletteVars(theme: CustomTheme): string {
   const light = isLightTheme(theme) ? 40 : 68;
   const mix = (a: string, b: string, pct: number) => `color-mix(in srgb, ${a}, ${b} ${pct}%)`;
   const alpha = (c: string, pct: number) => `color-mix(in srgb, ${c} ${pct}%, transparent)`;
-  // Reads `--acc-base`, not `--acc` — a per-topic page overrides `--acc` (see the
-  // `$topics` map in globals.scss) to borrow one of these very hues, which would create a
+  // Reads `--acc-base`, not `--acc` — a per-topic page overrides `--acc` (see
+  // `topicsCss` in lib/topic.ts) to borrow one of these very hues, which would create a
   // circular custom-property dependency if the hues were derived from `--acc` itself
   // (every derived color would then silently go invalid — this is exactly the bug that
   // first broke callouts/asides on topic pages for the built-in invented themes).

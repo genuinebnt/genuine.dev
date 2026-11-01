@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { Series } from "../lib/series";
+import { seriesTopic, type SeriesRecord } from "../lib/series";
 import { readViewMode, writeViewMode, type ViewMode } from "../lib/viewMode";
 import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
@@ -11,7 +11,7 @@ import { SeriesPartGridCard } from "./SeriesPartGridCard";
 import { postPath } from "../lib/cmsPages";
 
 interface Props {
-  series: Series;
+  series: SeriesRecord;
   color: string;
 }
 

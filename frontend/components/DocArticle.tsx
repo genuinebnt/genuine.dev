@@ -6,7 +6,7 @@ import { ReadingTools } from "./ReadingTools";
 import { PostTopicAccent } from "./PostTopicAccent";
 import Link from "next/link";
 import { deriveTopic, topicColor } from "../lib/topic";
-import { postCtf, postSeries, postTags } from "../lib/metadata";
+import { postCtf, postTags } from "../lib/metadata";
 import { CtfBanner } from "./CtfBanner";
 import { postPath } from "../lib/cmsPages";
 
@@ -29,14 +29,10 @@ function nestTOC(flat: Heading[]): TocNode[] {
 export default function DocArticle({
   doc,
   meta = true,
-  topicColors,
   commentsEnabled = true,
 }: {
   doc: PostDetail;
   meta?: boolean;
-  /** Owner topic-color overrides. Pass explicitly from a server component (no `window`
-   *  during SSR); omit from a client component and this reads `window.__topicColors`. */
-  topicColors?: Record<string, string>;
   /** Site settings → comments toggle. Pass explicitly from a server component. */
   commentsEnabled?: boolean;
 }) {
@@ -44,9 +40,9 @@ export default function DocArticle({
   const hasToc = meta && toc.length > 0;
 
   const topic = deriveTopic(doc.metadata);
-  const topicClr = topicColor(topic, topicColors);
+  const topicClr = topicColor(topic);
   const tags = postTags(doc.metadata);
-  const series = postSeries(doc.metadata);
+  const series = doc.series;
   const ctf = postCtf(doc.metadata);
   const eyebrow = [topic, ...tags.filter((t) => t !== topic)].filter(Boolean).join(" · ");
 

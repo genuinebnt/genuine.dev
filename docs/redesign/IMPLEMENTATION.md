@@ -200,7 +200,7 @@ Decisions:
      isn't on the roadmap.
    - Revisit only if code blocks get "go to definition" or similar.
 5. **State machines, not stringly-typed state:**
-   - ✅ **Document lifecycle** (done: `domain::Lifecycle`, migration 0019, ADR-050). Was: `Status` was `Draft | Published`, and scheduling hid in
+   - ✅ **Document lifecycle** (done: `domain::Lifecycle`, migration 0019, ADR-051). Was: `Status` was `Draft | Published`, and scheduling hid in
      `metadata.scheduled_for`. Make it a domain type with explicit, tested transitions:
      `Draft → Scheduled(at) → Published`, `Scheduled → Draft`, `Published → Draft` (unpublish).
      Store `scheduled_for` as a column. The scheduler calls the transition; it doesn't run raw SQL

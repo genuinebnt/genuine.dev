@@ -22,19 +22,17 @@ import { DEFAULT_FONT_SETTINGS, type FontSettings } from "../lib/fonts";
 export default function ThemeBootScript({
   siteTheme,
   customSlugs = [],
-  topicColors = {},
   fonts = DEFAULT_FONT_SETTINGS,
 }: {
   siteTheme: SiteTheme;
   customSlugs?: string[];
-  topicColors?: Record<string, string>;
   fonts?: FontSettings;
 }) {
   useServerInsertedHTML(() => (
     <script
       id="theme-boot"
       dangerouslySetInnerHTML={{
-        __html: themeBootScript(siteTheme, customSlugs, topicColors, fonts),
+        __html: themeBootScript(siteTheme, customSlugs, fonts),
       }}
     />
   ));

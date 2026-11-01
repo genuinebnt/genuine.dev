@@ -7,12 +7,17 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::{Backlink, ContentRepository, DueScheduledPost};
-use crate::domain::{Document, HourlyViews, Kind, Lifecycle, Slug, Status};
+use crate::domain::{Document, HourlyViews, Kind, Lifecycle, SeriesPlacement, Slug, Status};
 use crate::error::AppError;
 use crate::infra::search_text::reader_text;
 
+// Columns are unqualified and the series subselects name `documents`, so every
+// query using this reads `from documents` without an alias.
 macro_rules! select_cols {
-    () => { "id, slug, kind, title, summary, body_markdown, body_html, reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at" }
+    () => { "id, slug, kind, title, summary, body_markdown, body_html, reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at, \
+             series_part, \
+             (select s.slug from series s where s.id = documents.series_id) as series_slug, \
+             (select s.name from series s where s.id = documents.series_id) as series_name" }
 }
 
 #[derive(sqlx::FromRow)]
@@ -31,6 +36,9 @@ struct DocumentRow {
     published_at: Option<OffsetDateTime>,
     scheduled_at: Option<OffsetDateTime>,
     updated_at: OffsetDateTime,
+    series_part: Option<i32>,
+    series_slug: Option<String>,
+    series_name: Option<String>,
 }
 
 impl From<DocumentRow> for Document {
@@ -64,10 +72,88 @@ impl From<DocumentRow> for Document {
             reading_min: r.reading_min,
             lifecycle,
             cover_image: r.cover_image,
+            series: match (r.series_slug, r.series_name, r.series_part) {
+                (Some(slug), Some(name), Some(part)) => Some(SeriesPlacement { slug, name, part }),
+                _ => None,
+            },
             metadata: r.metadata,
             updated_at: r.updated_at,
         }
     }
+}
+
+/// Puts a document at `placement` (or takes it out of any series), creating the
+/// series on first use. The document is inserted *at* its part: parts from
+/// there on move down one, and both the series it joins and the one it leaves
+/// are renumbered 1..n, so parts never collide or leave gaps.
+async fn place_in_series(
+    tx: &mut sqlx::PgConnection,
+    document_id: Uuid,
+    placement: Option<&SeriesPlacement>,
+) -> Result<(), AppError> {
+    let previous: Option<Uuid> =
+        sqlx::query_scalar("select series_id from documents where id = $1")
+            .bind(document_id)
+            .fetch_one(&mut *tx)
+            .await?;
+    let current = match placement {
+        None => {
+            sqlx::query("update documents set series_id = null, series_part = null where id = $1")
+                .bind(document_id)
+                .execute(&mut *tx)
+                .await?;
+            None
+        }
+        Some(placement) => {
+            sqlx::query(
+                "insert into series (slug, name) values ($1, $2) on conflict (slug) do nothing",
+            )
+            .bind(&placement.slug)
+            .bind(&placement.name)
+            .execute(&mut *tx)
+            .await?;
+            let series_id: Uuid = sqlx::query_scalar(
+                "update documents \
+                 set series_id = (select id from series where slug = $2), series_part = $3 \
+                 where id = $1 returning series_id",
+            )
+            .bind(document_id)
+            .bind(&placement.slug)
+            .bind(placement.part.max(1))
+            .fetch_one(&mut *tx)
+            .await?;
+            renumber_series(&mut *tx, series_id, Some(document_id)).await?;
+            Some(series_id)
+        }
+    };
+    if let Some(previous) = previous.filter(|p| Some(*p) != current) {
+        renumber_series(&mut *tx, previous, None).await?;
+    }
+    Ok(())
+}
+
+/// Renumbers a series' parts 1..n in their current order. `first_on_tie` wins a
+/// shared number, which is how a newly placed part pushes the old one down.
+async fn renumber_series(
+    tx: &mut sqlx::PgConnection,
+    series_id: Uuid,
+    first_on_tie: Option<Uuid>,
+) -> Result<(), AppError> {
+    sqlx::query(
+        "update documents d set series_part = ranked.part \
+         from ( \
+           select id, row_number() over ( \
+             order by series_part, id is distinct from $2, slug \
+           )::int as part \
+           from documents where series_id = $1 \
+         ) ranked \
+         where d.id = ranked.id and d.series_part <> ranked.part",
+    )
+    .bind(series_id)
+    .bind(first_on_tie)
+    .execute(&mut *tx)
+    .await?;
+    Ok(())
 }
 
 pub struct PgContentRepository {
@@ -82,6 +168,7 @@ impl PgContentRepository {
 
 impl ContentRepository for PgContentRepository {
     async fn create(&self, doc: &Document) -> Result<(), AppError> {
+        let mut tx = self.pool.begin().await?;
         sqlx::query(
             "insert into documents \
              (id, slug, kind, title, summary, body_markdown, body_html, search_text, \
@@ -103,13 +190,18 @@ impl ContentRepository for PgContentRepository {
         .bind(&doc.metadata)
         .bind(doc.published_at())
         .bind(doc.lifecycle.scheduled_at())
-        .execute(&self.pool)
+        .execute(&mut *tx)
         .await?;
+        place_in_series(&mut tx, doc.id, doc.series.as_ref()).await?;
+        tx.commit().await?;
         Ok(())
     }
 
     async fn upsert(&self, doc: &Document) -> Result<(), AppError> {
-        sqlx::query(
+        let mut tx = self.pool.begin().await?;
+        // `returning id`: on a slug conflict the row keeps its own id, which is
+        // the one the series placement has to update.
+        let id: Uuid = sqlx::query_scalar(
             "insert into documents \
              (id, slug, kind, title, summary, body_markdown, body_html, search_text, \
               reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at) \
@@ -121,7 +213,8 @@ impl ContentRepository for PgContentRepository {
                reading_min = excluded.reading_min, status = excluded.status, \
                cover_image = excluded.cover_image, metadata = excluded.metadata, \
                published_at = excluded.published_at, scheduled_at = excluded.scheduled_at, \
-               updated_at = now()",
+               updated_at = now() \
+             returning id",
         )
         .bind(doc.id)
         .bind(&doc.slug)
@@ -138,8 +231,10 @@ impl ContentRepository for PgContentRepository {
         .bind(&doc.metadata)
         .bind(doc.published_at())
         .bind(doc.lifecycle.scheduled_at())
-        .execute(&self.pool)
+        .fetch_one(&mut *tx)
         .await?;
+        place_in_series(&mut tx, id, doc.series.as_ref()).await?;
+        tx.commit().await?;
         Ok(())
     }
 
@@ -387,7 +482,7 @@ pub async fn get_backlinks(pool: &PgPool, slug: &str) -> Result<Vec<Backlink>, A
         .collect())
 }
 
-/// Previous/next posts in the same series (by metadata.series.name + part).
+/// Previous/next published parts in the document's series.
 pub async fn get_series_neighbors(
     pool: &PgPool,
     slug: &str,
@@ -395,51 +490,75 @@ pub async fn get_series_neighbors(
     let prev = sqlx::query_as::<_, AdjacentPost>(
         "select d.slug, d.title from documents d \
          join documents cur on cur.slug = $1 \
-         where d.status = 'published' and d.kind = 'post' \
-           and d.metadata->'series'->>'name' = cur.metadata->'series'->>'name' \
-           and (d.metadata->'series'->>'part')::int < (cur.metadata->'series'->>'part')::int \
-         order by (d.metadata->'series'->>'part')::int desc limit 1",
+         where d.status = 'published' and d.series_id = cur.series_id \
+           and d.series_part < cur.series_part \
+         order by d.series_part desc limit 1",
     )
     .bind(slug)
     .fetch_optional(pool)
     .await?;
-
     let next = sqlx::query_as::<_, AdjacentPost>(
         "select d.slug, d.title from documents d \
          join documents cur on cur.slug = $1 \
-         where d.status = 'published' and d.kind = 'post' \
-           and d.metadata->'series'->>'name' = cur.metadata->'series'->>'name' \
-           and (d.metadata->'series'->>'part')::int > (cur.metadata->'series'->>'part')::int \
-         order by (d.metadata->'series'->>'part')::int asc limit 1",
+         where d.status = 'published' and d.series_id = cur.series_id \
+           and d.series_part > cur.series_part \
+         order by d.series_part asc limit 1",
     )
     .bind(slug)
     .fetch_optional(pool)
     .await?;
-
     Ok((prev, next))
 }
 
-/// Atomically (re)assigns `series.name` = `name` and `series.part` = 1-based
-/// position for every slug in `ordered_slugs`, in the given order. Callers
-/// must pass the *complete* target-series membership after the move — slugs
-/// omitted keep whatever series metadata they already had. One statement
-/// (`unnest ... with ordinality` supplies `part` from array position) covers
-/// reorder, insert-at-position, and cross-series moves alike.
-pub async fn set_series_order(
+/// Makes `ordered_slugs` the series' parts 1..n in one transaction: listed posts
+/// leave whatever series they were in (which is then renumbered), and current
+/// parts that aren't listed leave this series.
+pub async fn set_series_parts(
     pool: &PgPool,
-    name: &str,
+    series: &Slug,
     ordered_slugs: &[String],
 ) -> Result<(), AppError> {
-    sqlx::query(
-        "update documents d \
-         set metadata = jsonb_set(d.metadata, '{series}', jsonb_build_object('name', $1::text, 'part', t.part)) \
-         from unnest($2::text[]) with ordinality as t(slug, part) \
-         where d.slug = t.slug",
+    let mut tx = pool.begin().await?;
+    let series_id: Uuid = sqlx::query_scalar("select id from series where slug = $1")
+        .bind(series.as_str())
+        .fetch_optional(&mut *tx)
+        .await?
+        .ok_or_else(|| AppError::Validation(format!("no series {series}")))?;
+    let left_behind: Vec<Uuid> = sqlx::query_scalar(
+        "select distinct series_id from documents \
+         where slug = any($1) and series_id is not null and series_id <> $2",
     )
-    .bind(name)
     .bind(ordered_slugs)
-    .execute(pool)
+    .bind(series_id)
+    .fetch_all(&mut *tx)
     .await?;
+    sqlx::query(
+        "update documents set series_id = null, series_part = null \
+         where series_id = $1 and slug <> all($2)",
+    )
+    .bind(series_id)
+    .bind(ordered_slugs)
+    .execute(&mut *tx)
+    .await?;
+    let placed = sqlx::query(
+        "update documents d set series_id = $1, series_part = t.part::int \
+         from unnest($2::text[]) with ordinality as t(slug, part) \
+         where d.slug = t.slug and d.kind = 'post'",
+    )
+    .bind(series_id)
+    .bind(ordered_slugs)
+    .execute(&mut *tx)
+    .await?
+    .rows_affected();
+    if placed != ordered_slugs.len() as u64 {
+        return Err(AppError::Validation(
+            "every part must be an existing post".to_owned(),
+        ));
+    }
+    for other in left_behind {
+        renumber_series(&mut tx, other, None).await?;
+    }
+    tx.commit().await?;
     Ok(())
 }
 
@@ -452,7 +571,7 @@ pub struct BookNode {
 }
 
 /// Atomically (re)assigns `wiki.book`/`wiki.parent`/`wiki.order` for every
-/// node in `nodes`, in one statement. Like `set_series_order`, callers pass
+/// node in `nodes`, in one statement. Like `set_series_parts`, callers pass
 /// the complete target placement for every chapter touched by a move (a
 /// reorder, an indent/outdent, or a cross-book move) — chapters omitted keep
 /// whatever wiki metadata they already had. `parent` is nullable per-row
@@ -554,7 +673,7 @@ impl crate::app::ports::DocumentAdjacencyRepository for PgDocumentAdjacencyRepos
     }
 }
 
-/// `ContentOrderingRepository` over `set_series_order`/`set_book_order` above —
+/// `ContentOrderingRepository` over `set_series_parts`/`set_book_order` above —
 /// thin delegation, same reasoning as `PgDocumentAdjacencyRepository`.
 pub struct PgContentOrderingRepository {
     pool: PgPool,
@@ -567,8 +686,12 @@ impl PgContentOrderingRepository {
 }
 
 impl crate::app::ports::ContentOrderingRepository for PgContentOrderingRepository {
-    async fn set_series_order(&self, name: &str, ordered_slugs: &[String]) -> Result<(), AppError> {
-        set_series_order(&self.pool, name, ordered_slugs).await
+    async fn set_series_parts(
+        &self,
+        series: &Slug,
+        ordered_slugs: &[String],
+    ) -> Result<(), AppError> {
+        set_series_parts(&self.pool, series, ordered_slugs).await
     }
 
     async fn set_book_order(

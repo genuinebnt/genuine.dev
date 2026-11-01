@@ -5,7 +5,7 @@
  * and the save payload. `isEditorDirty` compares every editable field (including metadata)
  * so the status-bar unsaved indicator stays accurate.
  */
-import type { DocMetadata, EditDoc } from "../admin/types";
+import type { DocMetadata, EditDoc, SaveReq } from "../admin/types";
 import { docWiki, postCtf } from "../metadata";
 import { localInputFromIso, type DocStatus } from "../lifecycle";
 
@@ -18,6 +18,7 @@ export const BLANK_DOC: EditDoc = {
   scheduled_at: null,
   body_markdown: "",
   cover_image: null,
+  series: null,
   metadata: {},
 };
 
@@ -61,7 +62,6 @@ type SeoMeta = { description?: string; image?: string; canonical?: string; noind
 
 export function fieldsFromDoc(doc: EditDoc): EditorFields {
   const md = doc.metadata ?? {};
-  const series = (md.series ?? null) as { name: string; part: number } | null;
   const seo = (md.seo ?? {}) as SeoMeta;
   const ctf = postCtf(md as Record<string, unknown>);
   return {
@@ -77,8 +77,8 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     tags: csv(md.tags),
     tech: csv(md.tech),
     topic: (md.topic as string | undefined) ?? "",
-    seriesName: series?.name ?? "",
-    seriesPart: String(series?.part ?? 1),
+    seriesName: doc.series?.name ?? "",
+    seriesPart: String(doc.series?.part ?? 1),
     wikiBook: docWiki(md as Record<string, unknown>)?.book ?? "",
     wikiParent: docWiki(md as Record<string, unknown>)?.parent ?? "",
     ctfEvent: ctf?.event ?? "",
@@ -94,11 +94,19 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
   };
 }
 
+/** The save request's series: found or created by name, `null` to leave any series. */
+export function seriesFromFields(
+  fields: Pick<EditorFields, "seriesName" | "seriesPart">,
+): SaveReq["series"] {
+  const name = fields.seriesName.trim();
+  return name ? { name, part: Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1) } : null;
+}
+
 export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "featured" | "topic" | "seriesName" | "seriesPart" | "wikiBook" | "wikiParent"
+    | "featured" | "topic" | "wikiBook" | "wikiParent"
     | "tags" | "tech" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
@@ -108,9 +116,6 @@ export function buildDocMetadata(
   next.featured = fields.featured;
   if (fields.topic) next.topic = fields.topic;
   else delete next.topic;
-  if (fields.seriesName.trim()) {
-    next.series = { name: fields.seriesName.trim(), part: Number(fields.seriesPart) || 1 };
-  } else delete next.series;
 
   // The admin wiki-tree page (indent/outdent/reorder buttons) owns `order`
   // going forward; this only sets an initial placement when a chapter is

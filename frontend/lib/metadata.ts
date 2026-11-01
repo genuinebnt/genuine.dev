@@ -32,16 +32,6 @@ export function postTags(metadata?: Record<string, unknown>): string[] {
   return (metadata?.tags as string[] | undefined) ?? [];
 }
 
-export function postSeries(
-  metadata?: Record<string, unknown>,
-): { name: string; part: number } | undefined {
-  const series = metadata?.series;
-  if (!series || typeof series !== "object") return undefined;
-  const { name, part } = series as { name?: unknown; part?: unknown };
-  if (typeof name !== "string" || typeof part !== "number") return undefined;
-  return { name, part };
-}
-
 /** A wiki chapter's tree placement — `book`/`parent` are slugs, `parent: null` marks a book root. */
 export function docWiki(
   metadata?: Record<string, unknown>,

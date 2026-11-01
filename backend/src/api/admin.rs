@@ -10,10 +10,11 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::content_ordering::{
-    ReorderBook, ReorderBookInput, ReorderSeries, ReorderSeriesInput,
+use crate::api::series::SeriesPlacementOut;
+use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
+use crate::app::document_use_cases::{
+    DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
 };
-use crate::app::document_use_cases::{DuplicateDocument, SaveDocument, SaveDocumentInput};
 use crate::app::ports::{
     CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
 };
@@ -41,6 +42,7 @@ pub struct AdminItem {
     #[serde(with = "time::serde::rfc3339")]
     updated_at: OffsetDateTime,
     reading_min: i32,
+    series: Option<SeriesPlacementOut>,
     metadata: serde_json::Value,
 }
 
@@ -55,7 +57,14 @@ pub struct EditDoc {
     scheduled_at: Option<OffsetDateTime>,
     body_markdown: String,
     cover_image: Option<String>,
+    series: Option<SeriesPlacementOut>,
     metadata: serde_json::Value,
+}
+
+#[derive(Deserialize)]
+pub struct SeriesIn {
+    name: String,
+    part: i32,
 }
 
 #[derive(Deserialize)]
@@ -71,6 +80,8 @@ pub struct SaveReq {
     body: String,
     #[serde(default)]
     cover_image: Option<String>,
+    #[serde(default)]
+    series: Option<SeriesIn>,
     #[serde(default)]
     metadata: serde_json::Value,
 }
@@ -91,6 +102,7 @@ pub async fn list(
                 kind: d.kind.as_str().to_owned(),
                 updated_at: d.updated_at,
                 reading_min: d.reading_min,
+                series: d.series.map(SeriesPlacementOut::from),
                 metadata: d.metadata,
             })
             .collect(),
@@ -114,6 +126,7 @@ pub async fn get(
             scheduled_at: d.lifecycle.scheduled_at(),
             body_markdown: d.body_markdown,
             cover_image: d.cover_image,
+            series: d.series.map(SeriesPlacementOut::from),
             metadata: d.metadata,
         })
     })
@@ -180,6 +193,10 @@ pub async fn save(
                 scheduled_at: req.scheduled_at,
                 body_markdown: req.body,
                 cover_image: req.cover_image,
+                series: req.series.map(|series| SeriesInput {
+                    name: series.name,
+                    part: series.part,
+                }),
                 metadata: req.metadata,
             },
             &targets,
@@ -346,31 +363,6 @@ fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
             }
         }
     });
-}
-
-#[derive(Deserialize)]
-pub struct SeriesReorderReq {
-    name: String,
-    /// Complete, ordered slug list for this series after the move.
-    slugs: Vec<String>,
-}
-
-/// Bulk-sets series membership + part order for a name in one atomic
-/// statement. Used for in-series reorder and for inserting a post into a
-/// series at a position (the moved slug is included in `slugs` at its index).
-pub async fn reorder_series(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-    Json(req): Json<SeriesReorderReq>,
-) -> Result<StatusCode, ApiError> {
-    let ordering = repo::PgContentOrderingRepository::new(pool);
-    ReorderSeries::new(&ordering)
-        .execute(ReorderSeriesInput {
-            name: req.name,
-            slugs: req.slugs,
-        })
-        .await?;
-    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Deserialize)]

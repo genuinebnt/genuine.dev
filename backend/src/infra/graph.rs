@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 
-use crate::domain::{CorpusGraph, GraphNodeSource, Kind, build_graph};
+use crate::domain::{CorpusGraph, GraphNodeSource, Kind, SeriesPlacement, build_graph};
 use crate::error::AppError;
 
 /// Kinds that appear in the graph. Pages (`/about`, `/uses`, `/now`) are
@@ -27,12 +27,17 @@ struct GraphRow {
     metadata: JsonValue,
     published_at: Option<OffsetDateTime>,
     reading_min: i32,
+    series_slug: Option<String>,
+    series_name: Option<String>,
+    series_part: Option<i32>,
 }
 
 pub async fn load_graph(pool: &PgPool) -> Result<CorpusGraph, AppError> {
     let rows: Vec<GraphRow> = sqlx::query_as(
-        "select slug, kind, title, summary, metadata, published_at, reading_min from documents \
-         where status = 'published' and kind = any($1)",
+        "select d.slug, d.kind, d.title, d.summary, d.metadata, d.published_at, d.reading_min, \
+           s.slug as series_slug, s.name as series_name, d.series_part \
+         from documents d left join series s on s.id = d.series_id \
+         where d.status = 'published' and d.kind = any($1)",
     )
     .bind(GRAPH_KINDS)
     .fetch_all(pool)
@@ -47,6 +52,12 @@ pub async fn load_graph(pool: &PgPool) -> Result<CorpusGraph, AppError> {
                 title: row.title,
                 summary: row.summary,
                 metadata: row.metadata,
+                series: match (row.series_slug, row.series_name, row.series_part) {
+                    (Some(slug), Some(name), Some(part)) => {
+                        Some(SeriesPlacement { slug, name, part })
+                    }
+                    _ => None,
+                },
                 published_at: row.published_at.and_then(|at| at.format(&Rfc3339).ok()),
                 reading_min: row.reading_min,
             })

@@ -10,10 +10,9 @@ import ThemeBootScript from "../components/ThemeBootScript";
 import {
   fetchSiteTheme,
   fetchCustomThemes,
-  fetchTopicColors,
   fetchFontSettings,
-  topicColorMap,
 } from "../lib/siteTheme";
+import { fetchTopics, topicsCss } from "../lib/topic";
 import { fetchSiteProfile } from "../lib/siteProfile";
 import { customThemesCss } from "../lib/customTheme";
 import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
@@ -82,14 +81,13 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, customThemes, topicColorList, fonts, profile] = await Promise.all([
+  const [siteTheme, customThemes, topics, fonts, profile] = await Promise.all([
     fetchSiteTheme(),
     fetchCustomThemes(),
-    fetchTopicColors(),
+    fetchTopics(),
     fetchFontSettings(),
     fetchSiteProfile(),
   ]);
-  const topicColors = topicColorMap(topicColorList);
   // Only the two fonts actually in play ever load on the public site — the
   // admin settings page loads the full catalog separately, for live preview.
   const fontsQuery = googleFontsQuery([findUiFont(fonts.ui_font), findCodeFont(fonts.code_font)]);
@@ -99,7 +97,6 @@ export default async function RootLayout({
         <ThemeBootScript
           siteTheme={siteTheme}
           customSlugs={customThemes.map((c) => c.slug)}
-          topicColors={topicColors}
           fonts={fonts}
         />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -108,6 +105,8 @@ export default async function RootLayout({
         )}
         {/* Custom-theme variables, in the head so a custom theme applies before paint —
             just like a built-in `[data-theme]` rule, but generated from DB palettes. */}
+        {/* Topic colours as `--t-<key>`, so server-rendered markup is coloured on first paint. */}
+        <style dangerouslySetInnerHTML={{ __html: topicsCss(topics) }} />
         {customThemes.length > 0 && (
           <style dangerouslySetInnerHTML={{ __html: customThemesCss(customThemes) }} />
         )}
@@ -117,7 +116,7 @@ export default async function RootLayout({
         <SiteEnhancements />
         <AppChrome
           header={<Header initials={initialsOf(profile.brand)} />}
-          footer={<Footer profile={profile} topicColors={topicColors} />}
+          footer={<Footer profile={profile} />}
         >
           {children}
         </AppChrome>

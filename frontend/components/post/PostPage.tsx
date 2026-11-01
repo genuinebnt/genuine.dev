@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { Backlink, PostDetail, PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
-import { postCtf, postSeries, postTags } from "../../lib/metadata";
-import { groupSeries, seriesSlug, type Series } from "../../lib/series";
+import { postCtf, postTags } from "../../lib/metadata";
+import type { SeriesRecord } from "../../lib/series";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { CtfBanner } from "../CtfBanner";
 import { PostTopicAccent } from "../PostTopicAccent";
@@ -24,12 +24,6 @@ function formatDate(iso: string | null): string | null {
 }
 
 const KIND_COLORS: Record<string, string> = { wiki: "var(--grn)", post: "var(--acc)", project: "var(--fnc)" };
-
-function findSeries(posts: PostItem[], doc: PostDetail): Series | undefined {
-  const placement = postSeries(doc.metadata);
-  if (!placement) return undefined;
-  return groupSeries(posts).find((s) => s.slug === seriesSlug(placement.name));
-}
 
 function MetaRail({ doc, topic, topicClr, tags }: { doc: PostDetail; topic: string; topicClr: string; tags: string[] }) {
   const published = formatDate(doc.date);
@@ -91,7 +85,7 @@ function LinkedHere({ backlinks }: { backlinks: Backlink[] }) {
   );
 }
 
-function Related({ slug, related, topicColors }: { slug: string; related: PostItem[]; topicColors?: Record<string, string> }) {
+function Related({ slug, related }: { slug: string; related: PostItem[] }) {
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">
@@ -100,7 +94,7 @@ function Related({ slug, related, topicColors }: { slug: string; related: PostIt
       </h5>
       <div className="ly-cards">
         {related.map((post) => {
-          const color = topicColor(deriveTopic(post.metadata), topicColors);
+          const color = topicColor(deriveTopic(post.metadata));
           return (
             <Link key={post.slug} className="ly-it" href={postPath(post.slug)} style={{ "--c": color } as React.CSSProperties}>
               <div className="ly-itt">
@@ -123,7 +117,7 @@ function Related({ slug, related, topicColors }: { slug: string; related: PostIt
 }
 
 /** Where to go after the last line: the series overview and the next part, or the neighbouring posts. */
-function NextUp({ doc, series }: { doc: PostDetail; series?: Series }) {
+function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null }) {
   if (series) {
     const next = doc.series_next;
     return (
@@ -166,20 +160,20 @@ function NextUp({ doc, series }: { doc: PostDetail; series?: Series }) {
 export function PostPage({
   doc,
   posts,
-  topicColors,
+  series,
   commentsEnabled,
 }: {
   doc: PostDetail;
-  /** Every published post, for the series path and the related cards' details. */
+  /** Every published post, for the related cards' details. */
   posts: PostItem[];
-  topicColors?: Record<string, string>;
+  /** The series this post is a part of, published parts only. */
+  series: SeriesRecord | null;
   commentsEnabled: boolean;
 }) {
   const topic = deriveTopic(doc.metadata);
-  const topicClr = topicColor(topic, topicColors);
+  const topicClr = topicColor(topic);
   const tags = postTags(doc.metadata);
   const ctf = postCtf(doc.metadata);
-  const series = findSeries(posts, doc);
   const position = series ? series.parts.findIndex((p) => p.slug === doc.slug) + 1 : 0;
   const bySlug = new Map(posts.map((p) => [p.slug, p]));
   const related = (doc.related ?? []).flatMap((r) => bySlug.get(r.slug) ?? []);
@@ -190,7 +184,7 @@ export function PostPage({
     <>
       {series && <SeriesPanel series={series} currentSlug={doc.slug} />}
       {backlinks.length > 0 && <LinkedHere backlinks={backlinks} />}
-      {related.length > 0 && <Related slug={doc.slug} related={related} topicColors={topicColors} />}
+      {related.length > 0 && <Related slug={doc.slug} related={related} />}
     </>
   );
 
