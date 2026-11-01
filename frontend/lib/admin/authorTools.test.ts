@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compactCount, currentLink, goalHeading, nextSlotLabel, type ReviewLink } from "./authorTools";
+import { compactCount, currentLink, goalHeading, healthRows, nextSlotLabel, titleList, type ReviewLink } from "./authorTools";
 
 const link = (token: string, state: ReviewLink["state"]): ReviewLink => ({
   token,
@@ -41,5 +41,46 @@ describe("nextSlotLabel", () => {
     expect(nextSlotLabel({ date: "2026-11-10", hour: 9 }, wednesday)).toBe("next slot Tue");
     expect(nextSlotLabel({ date: "2026-11-04", hour: 9 }, wednesday)).toBe("next slot today");
     expect(nextSlotLabel(null, wednesday)).toBeNull();
+  });
+});
+
+describe("healthRows", () => {
+  const doc = (slug: string, title: string) => ({ slug, title });
+  const empty = { broken_links: [], outdated_crates: [], orphans: [], stale: [], links_checked_at: null };
+
+  it("words each problem the board's way, worst first", () => {
+    const rows = healthRows({
+      broken_links: [
+        { url: "https://a.dev/x", status: 404, docs: [doc("ch", "Consistent hashing"), doc("raft", "Raft")] },
+        { url: "https://b.dev/y", status: 404, docs: [doc("raft", "Raft"), doc("explain", "EXPLAIN")] },
+        { url: "https://c.dev/z", status: 404, docs: [doc("ch", "Consistent hashing")] },
+      ],
+      outdated_crates: [{ name: "tokio", pinned: ["1.38"], latest: "1.47.1", docs: [doc("a", "A"), doc("b", "B")] }],
+      orphans: [{ ...doc("logic", "Logic bugs in checkout"), link_from: [] }],
+      stale: [
+        { ...doc("old", "Old"), updated_at: "2024-01-01T00:00:00Z", views_30d: 900 },
+        { ...doc("older", "Older"), updated_at: "2023-01-01T00:00:00Z", views_30d: 300 },
+      ],
+      links_checked_at: null,
+    });
+    expect(rows.map((r) => [r.tone, r.title, r.detail])).toEqual([
+      ["e", "3 external links return 404", "Consistent hashing · Raft · EXPLAIN"],
+      ["w", "tokio 1.38 in 2 posts; latest is 1.47", "code blocks pin an old version"],
+      ["w", '"Logic bugs in checkout" has no links in', "an orphan on the graph"],
+      ["i", "2 posts untouched for 18 months", "still read: 1.2k views last month"],
+    ]);
+  });
+
+  it("has no rows when nothing is wrong, and counts several orphans in one row", () => {
+    expect(healthRows(empty)).toEqual([]);
+    const orphans = [doc("a", "A"), doc("b", "B")].map((d) => ({ ...d, link_from: [] }));
+    expect(healthRows({ ...empty, orphans })[0].title).toBe("2 posts have no links in");
+  });
+});
+
+describe("titleList", () => {
+  it("caps at three and counts the rest", () => {
+    const docs = ["A", "B", "C", "D"].map((t) => ({ slug: t, title: t }));
+    expect(titleList(docs)).toBe("A · B · C · +1");
   });
 });

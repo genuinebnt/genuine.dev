@@ -1,0 +1,202 @@
+//! The AuthorTools content-health card: broken links, outdated crate pins, orphans and
+//! old posts still read, built from the published corpus and the checker's cache.
+
+use std::collections::{BTreeMap, HashMap};
+
+use axum::Json;
+use axum::extract::State;
+use serde::Serialize;
+use sqlx::PgPool;
+use time::{Duration, OffsetDateTime};
+
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::app::ports::{AnalyticsRepository, DocumentAdjacencyRepository};
+use crate::domain::{Kind, LinkHealth, is_outdated, public_path};
+use crate::infra::analytics_repo::PgAnalyticsRepository;
+use crate::infra::health::{
+    PageRef, PgContentHealth, external_links, link_index, own_host, pinned_in,
+};
+use crate::infra::repo::PgDocumentAdjacencyRepository;
+
+#[derive(Serialize)]
+pub struct HealthReport {
+    broken_links: Vec<BrokenLink>,
+    outdated_crates: Vec<OutdatedCrate>,
+    orphans: Vec<Orphan>,
+    stale: Vec<StalePost>,
+    /// When the newest link check ran; absent before the first.
+    #[serde(with = "time::serde::rfc3339::option")]
+    links_checked_at: Option<OffsetDateTime>,
+}
+
+#[derive(Serialize)]
+pub struct DocRef {
+    slug: String,
+    title: String,
+}
+
+impl From<PageRef> for DocRef {
+    fn from(page: PageRef) -> Self {
+        Self {
+            slug: page.slug,
+            title: page.title,
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct BrokenLink {
+    url: String,
+    status: i32,
+    docs: Vec<DocRef>,
+}
+
+#[derive(Serialize)]
+pub struct OutdatedCrate {
+    name: String,
+    /// Each distinct requirement written, oldest first.
+    pinned: Vec<String>,
+    latest: String,
+    docs: Vec<DocRef>,
+}
+
+#[derive(Serialize)]
+pub struct Orphan {
+    slug: String,
+    title: String,
+    /// Posts sharing a tag with it: the likeliest places to link from.
+    link_from: Vec<DocRef>,
+}
+
+#[derive(Serialize)]
+pub struct StalePost {
+    slug: String,
+    title: String,
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
+    views_30d: i64,
+}
+
+/// "Untouched for 18 months" on the board.
+const STALE_AFTER: Duration = Duration::days(548);
+const SUGGESTIONS_PER_ORPHAN: i64 = 3;
+
+pub async fn report(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<HealthReport>, ApiError> {
+    let health = PgContentHealth::new(pool.clone());
+    let analytics = PgAnalyticsRepository::new(pool.clone());
+    let now = OffsetDateTime::now_utc();
+    let (pages, blocks, checks, versions, orphans, views) = tokio::try_join!(
+        health.published_pages(),
+        health.published_code_blocks(),
+        health.link_checks(),
+        health.crate_versions(),
+        health.orphans(),
+        analytics.views_by_path(now - Duration::days(30), now),
+    )?;
+    let links_checked_at = checks.iter().map(|c| c.checked_at).max();
+
+    let checks = link_index(checks);
+    let host = own_host();
+    let mut broken: BTreeMap<String, BrokenLink> = BTreeMap::new();
+    for page in &pages {
+        for url in external_links(&page.body_html, host.as_deref()) {
+            let Some(check) = checks.get(&url) else {
+                continue;
+            };
+            let status = check.status.and_then(|s| u16::try_from(s).ok());
+            if LinkHealth::from_status(status) != LinkHealth::Broken {
+                continue;
+            }
+            broken
+                .entry(url.clone())
+                .or_insert_with(|| BrokenLink {
+                    url,
+                    status: check.status.unwrap_or_default(),
+                    docs: Vec::new(),
+                })
+                .docs
+                .push(doc_ref(&page.slug, &page.title));
+        }
+    }
+
+    let latest: HashMap<String, String> =
+        versions.into_iter().map(|v| (v.name, v.latest)).collect();
+    let mut outdated: BTreeMap<String, OutdatedCrate> = BTreeMap::new();
+    for (block, pinned) in pinned_in(&blocks) {
+        let Some(newest) = latest.get(&pinned.name) else {
+            continue;
+        };
+        if !is_outdated(&pinned.version, newest) {
+            continue;
+        }
+        let entry = outdated
+            .entry(pinned.name.clone())
+            .or_insert_with(|| OutdatedCrate {
+                name: pinned.name.clone(),
+                pinned: Vec::new(),
+                latest: newest.clone(),
+                docs: Vec::new(),
+            });
+        if !entry.pinned.contains(&pinned.version) {
+            entry.pinned.push(pinned.version);
+        }
+        if !entry.docs.iter().any(|d| d.slug == block.slug) {
+            entry.docs.push(doc_ref(&block.slug, &block.title));
+        }
+    }
+    for entry in outdated.values_mut() {
+        entry.pinned.sort();
+    }
+
+    let adjacency = PgDocumentAdjacencyRepository::new(pool);
+    let mut orphan_out = Vec::with_capacity(orphans.len());
+    for orphan in orphans {
+        let link_from = adjacency
+            .related_posts(&orphan.slug, SUGGESTIONS_PER_ORPHAN)
+            .await?
+            .into_iter()
+            .map(|d| doc_ref(&d.slug, &d.title))
+            .collect();
+        orphan_out.push(Orphan {
+            slug: orphan.slug,
+            title: orphan.title,
+            link_from,
+        });
+    }
+
+    let views: HashMap<String, i64> = views.into_iter().collect();
+    let stale = pages
+        .into_iter()
+        .filter(|page| page.updated_at < now - STALE_AFTER)
+        .filter_map(|page| {
+            let kind = Kind::parse(&page.kind)?;
+            let path = public_path(kind, &page.slug, &page.metadata)?;
+            let views_30d = views.get(&path).copied().unwrap_or(0);
+            (views_30d > 0).then_some(StalePost {
+                slug: page.slug,
+                title: page.title,
+                updated_at: page.updated_at,
+                views_30d,
+            })
+        })
+        .collect();
+
+    Ok(Json(HealthReport {
+        broken_links: broken.into_values().collect(),
+        outdated_crates: outdated.into_values().collect(),
+        orphans: orphan_out,
+        stale,
+        links_checked_at,
+    }))
+}
+
+fn doc_ref(slug: &str, title: &str) -> DocRef {
+    DocRef {
+        slug: slug.to_owned(),
+        title: title.to_owned(),
+    }
+}

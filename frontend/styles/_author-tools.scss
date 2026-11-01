@@ -86,3 +86,18 @@
   .rv-jump { display: inline-flex; position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; }
   .rv-form { scroll-margin-top: 80px; }
 }
+
+// Content health: the board's diagnostic rows, each opening the list behind it.
+.at-health { display: grid; gap: 8px; }
+.at-health-row { display: grid; gap: 6px; }
+.at-suggest { color: var(--vio) !important; }
+.at-health-list {
+  margin: 0 0 4px; padding: 0 0 0 18px; list-style: none; display: grid; gap: 8px;
+  max-height: 280px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  li { display: grid; gap: 2px; font-size: 12.5px; color: var(--mut); min-width: 0; }
+  li > a, li > span { overflow-wrap: anywhere; }
+  a { color: var(--fg); text-decoration: none; &:hover { color: var(--acc); } }
+  li > a { font-weight: 600; }
+  span a { color: var(--mut); text-decoration: underline dotted; text-underline-offset: 3px; }
+  .mono { font: 500 12px var(--mono); }
+}

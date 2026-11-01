@@ -1512,3 +1512,35 @@ async fn words_published_counts_whitespace_separated_words_of_recent_posts_only(
     let record = PgWritingRecord::new(pool);
     assert_eq!(record.words_published(since).await.unwrap(), 5);
 }
+
+#[tokio::test]
+async fn an_orphan_is_a_published_post_only_drafts_or_itself_link_to() {
+    use genuine_dev::infra::health::PgContentHealth;
+
+    let pool = fresh_database().await;
+    let content_repo = PgContentRepository::new(pool.clone());
+    let links = PgDocumentIndexRepository::new(pool.clone());
+    let linked = doc("linked", Kind::Post, Status::Published, "Linked", "");
+    let lonely = doc("lonely", Kind::Post, Status::Published, "Lonely", "");
+    let draft = doc("draft", Kind::Post, Status::Draft, "Draft", "");
+    for d in [&linked, &lonely, &draft] {
+        content_repo.create(d).await.unwrap();
+    }
+    let link_to = |slug: &str| WikiLinkRef {
+        target_slug: slug.to_owned(),
+        label: slug.to_owned(),
+        resolved: true,
+    };
+    links
+        .replace_outgoing(lonely.id, &[link_to("linked"), link_to("lonely")])
+        .await
+        .unwrap();
+    links
+        .replace_outgoing(draft.id, &[link_to("lonely")])
+        .await
+        .unwrap();
+
+    let orphans = PgContentHealth::new(pool).orphans().await.unwrap();
+    let slugs: Vec<&str> = orphans.iter().map(|o| o.slug.as_str()).collect();
+    assert_eq!(slugs, ["lonely"]);
+}

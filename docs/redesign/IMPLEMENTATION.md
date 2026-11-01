@@ -417,8 +417,12 @@ Decisions:
 
 - **Author tools, where it lives:** `/admin/tools`, a Library header tab ("Author tools") drawn on the
   Calendar's frame (crumb, title, Library link). The board is the cards alone.
-- **Author tools, built in stages:** review links and writing goals first; content health, the social card
-  and import follow in their own changes.
+- **Author tools, built in stages:** review links and writing goals first, then content health; the social
+  card and import follow in their own changes.
+- **Author tools, content health:** rows appear only for problems found (with a line saying so when there
+  are none) and each opens its list. Several orphans share one row ("N posts have no links in"); one orphan
+  is named as on the board. "✦ suggest" lists posts that share a tag with the orphan rather than asking
+  the AI. Under the rows, when links were last checked.
 - **Author tools, review links:** a Draft picker above the link (the board shows one draft's link with no
   way to choose). Copy sits beside Revoke, and "Make link" replaces both when no link is open. The Expires
   and Readers-can choices make the next link; an open link keeps its own, and "new link with the settings

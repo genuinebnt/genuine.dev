@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Author tools, content health
+
+- **Content health card** on Author tools (`components/admin/tools/ContentHealthCard.tsx`,
+  `GET /api/admin/health`): external links that return 404/410, crates pinned behind their latest release
+  line in published `Cargo.toml` blocks, posts nothing links to (with tag-mates to link from), and posts
+  untouched for 18 months that are still read. Each row opens its list with links into the editor.
+- **Background checker** (`infra::health`): a minute after start and every six hours, rechecks external
+  links older than a week and crate versions older than a day; answers cached in migration 0032
+  (`link_checks`, `crate_versions`). Manifest parsing and version comparison in `domain::health`. ADR-060.
 ## 2026-11-01 — Editor codec in Rust (WASM)
 
 - **The renderer is a crate of its own** (`backend/crates/render`), linked by the API and compiled to WASM
