@@ -203,14 +203,15 @@ export function areaColor(area: HeaderArea): string {
 export function readableSlug(pathname: string): string | null {
   const blog = /^\/writing\/([^/]+)$/.exec(pathname);
   if (blog) return blog[1];
-  const wikiPage = /^\/wiki\/[^/]+\/([^/]+)$/.exec(pathname);
+  // A book's own URL is its root page; every other page sits under it.
+  const wikiPage = /^\/wiki\/(?:[^/]+\/)?([^/]+)$/.exec(pathname);
   return wikiPage ? wikiPage[1] : null;
 }
 
-/** The editor route for the document on this route, if any. A wiki book's own page is a
- *  document too; a series page is not (it is keyed by series name). */
+/** The editor route for the document on this route, if any. A series page is not a
+ *  document (it is keyed by series name). */
 export function editHref(pathname: string): string | null {
-  const slug = readableSlug(pathname) ?? /^\/wiki\/([^/]+)$/.exec(pathname)?.[1] ?? null;
+  const slug = readableSlug(pathname);
   return slug ? `/admin/edit/${slug}` : null;
 }
 

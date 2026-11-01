@@ -92,6 +92,7 @@ describe("document routes", () => {
   it("knows which routes are a single readable document", () => {
     expect(readableSlug("/writing/a")).toBe("a");
     expect(readableSlug("/wiki/book/page")).toBe("page");
+    expect(readableSlug("/wiki/book")).toBe("book");
     expect(readableSlug("/writing")).toBeNull();
   });
 

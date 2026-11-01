@@ -25,7 +25,7 @@ import {
   type NavSummary,
   type NavigationSettings,
 } from "../../lib/navigation";
-import { READ_HISTORY_EVENT, markRead, readSlugs } from "../../lib/readHistory";
+import { markRead, useReadSlugs } from "../../lib/readHistory";
 import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
 import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
@@ -134,16 +134,12 @@ export default function Header({ initials }: { initials: string }) {
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [summary, setSummary] = useState<NavSummary | null>(null);
-  const [read, setRead] = useState<Set<string>>(() => new Set());
+  const read = useReadSlugs();
   const [adminCounts, setAdminCounts] = useState<{ drafts: number; scheduled: number } | null>(null);
 
   useEffect(() => {
     getNavigation().then((value) => setNavigation(parseNavigation(value)), () => undefined);
     getNavSummary().then(setSummary, () => undefined);
-    const syncRead = () => setRead(readSlugs());
-    syncRead();
-    window.addEventListener(READ_HISTORY_EVENT, syncRead);
-    return () => window.removeEventListener(READ_HISTORY_EVENT, syncRead);
   }, []);
 
   useEffect(() => {

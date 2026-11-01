@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { getWiki } from "../../lib/api";
-import { buildWikiBooks } from "../../lib/wiki";
-import WikiBookList from "../../components/WikiBookList";
+import { getWikiBooks } from "../../lib/api";
+import { fetchTopicColors, topicColorMap } from "../../lib/siteTheme";
+import WikiShelf from "../../components/wiki/WikiShelf";
 
 export const dynamic = "force-dynamic";
 
@@ -11,8 +11,6 @@ export const metadata: Metadata = {
 };
 
 export default async function WikiIndex() {
-  const chapters = await getWiki();
-  const books = buildWikiBooks(chapters);
-
-  return <WikiBookList books={books} />;
+  const [books, topicColors] = await Promise.all([getWikiBooks(), fetchTopicColors()]);
+  return <WikiShelf books={books} topicColors={topicColorMap(topicColors)} />;
 }

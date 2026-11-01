@@ -17,7 +17,7 @@ use crate::app::ports::SubscriberRepository as _;
 use crate::app::ports::{
     AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository, RevisionRepository,
 };
-use crate::domain::{Change, Document, Kind, Status, Version, page_history};
+use crate::domain::{Book, Change, Document, Kind, Status, Version, page_history, shelve};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
@@ -76,7 +76,6 @@ pub struct BacklinkItem {
     slug: String,
     title: String,
     href: String,
-    kind: &'static str,
 }
 
 impl From<crate::app::ports::Backlink> for BacklinkItem {
@@ -85,7 +84,6 @@ impl From<crate::app::ports::Backlink> for BacklinkItem {
             slug: b.slug,
             title: b.title,
             href: b.href,
-            kind: b.kind.as_str(),
         }
     }
 }
@@ -111,8 +109,6 @@ pub struct PostDetail {
     backlinks: Vec<BacklinkItem>,
     series_prev: Option<PostNavItem>,
     series_next: Option<PostNavItem>,
-    wiki_prev: Option<PostNavItem>,
-    wiki_next: Option<PostNavItem>,
 }
 
 fn item(d: Document) -> PostItem {
@@ -151,8 +147,6 @@ impl From<DocumentDetail> for PostDetail {
             backlinks: d.backlinks.into_iter().map(BacklinkItem::from).collect(),
             series_prev: d.series_prev.map(PostNavItem::from),
             series_next: d.series_next.map(PostNavItem::from),
-            wiki_prev: d.wiki_prev.map(PostNavItem::from),
-            wiki_next: d.wiki_next.map(PostNavItem::from),
         }
     }
 }
@@ -212,11 +206,49 @@ pub async fn nav_summary(
     )))
 }
 
+/// A wiki book with its pages in reading order. The title, summary and
+/// metadata are the root page's, which is the book's title page.
+#[derive(Serialize)]
+pub struct WikiBookItem {
+    slug: String,
+    title: String,
+    summary: Option<String>,
+    metadata: JsonValue,
+    /// The day any of its pages last changed.
+    updated: Option<String>,
+    pages: Vec<PostItem>,
+}
+
+impl From<Book<'_>> for WikiBookItem {
+    fn from(book: Book<'_>) -> Self {
+        let root = book.root();
+        WikiBookItem {
+            title: book.title().to_owned(),
+            summary: root.and_then(|r| r.summary.clone()),
+            metadata: root.map_or_else(
+                || JsonValue::Object(Default::default()),
+                |r| r.metadata.clone(),
+            ),
+            updated: book
+                .pages
+                .iter()
+                .map(|p| p.updated_at)
+                .max()
+                .map(|at| at.date().to_string()),
+            pages: book.pages.into_iter().cloned().map(item).collect(),
+            slug: book.slug,
+        }
+    }
+}
+
+/// Every published wiki page, shelved into books.
 pub async fn list_wiki(
     State(content_repo): State<SharedContentRepo>,
-) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo.list_published_by_kind("wiki").await?;
-    Ok(Json(docs.into_iter().map(item).collect()))
+) -> Result<Json<Vec<WikiBookItem>>, ApiError> {
+    let pages = content_repo.list_published_by_kind("wiki").await?;
+    Ok(Json(
+        shelve(&pages).into_iter().map(WikiBookItem::from).collect(),
+    ))
 }
 
 /// One entry in a wiki page's public history.

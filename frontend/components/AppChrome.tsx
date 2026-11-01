@@ -62,13 +62,6 @@ function PageChrome({
   const isPanelPage =
     path === "/writing" ||
     path === "/series" ||
-    // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
-    // which is the same two-column shape as a blog post — they were the one
-    // set of rail pages still being served the footer shell.
-    // The `/wiki` index belongs here too: it uses the same `.projects-shell` as
-    // /projects and /series, so in the padded shell it took the page gutter *and*
-    // the list gutter and sat visibly further in than its siblings.
-    path.startsWith("/wiki") ||
     // Discover is a three-pane page: its columns only align to each other if
     // the shell gives them one fixed height to divide up.
     path === "/discover";
@@ -78,9 +71,9 @@ function PageChrome({
     return <main id="main" className="graph-main">{children}</main>;
   }
 
-  // Pages drawn on the redesign's page frame: full width under the header, the page renders its own frame.
+  // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
-  const isFramePage = path.startsWith("/writing/");
+  const isFramePage = path.startsWith("/writing/") || path.startsWith("/wiki");
   if (isFramePage) {
     const hasFooter = path === "/" || path.startsWith("/writing/");
     return (

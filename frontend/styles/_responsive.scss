@@ -114,34 +114,7 @@
   .projects-shell { --list-gutter: var(--gutter); }
   .post-col { overflow: visible; min-height: calc(100dvh - var(--nav-h)); }
   .post-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
-  // Unlike the per-doc TOC, the wiki book tree is the only way to reach a
-  // chapter that isn't immediately next/previous, so it can't be hidden outright.
-  .toc-col:not(:has(.wiki-tree)) { display: none; }
-  .toc-col:has(.wiki-tree) {
-    position: static;
-    max-height: none;
-    border-right: none;
-    border-bottom: 1px solid var(--line2);
-    padding-bottom: 14px;
-    margin-bottom: 14px;
-  }
-  .wiki-tree-toggle-summary {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    cursor: pointer;
-    font-family: var(--mono);
-    font-size: var(--panel-rail-eyebrow);
-    color: var(--acc);
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    padding-bottom: 8px;
-  }
-  .wiki-tree-nav {
-    max-height: 45vh;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
+  .toc-col { display: none; }
   .article-col { overflow: visible; }
   .now-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
   .now-toc { display: none; }
