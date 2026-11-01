@@ -27,13 +27,21 @@ use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisio
 use crate::infra::storage::LocalDiskStorage;
 use render::{Diagnostic, MarkdownRenderer, Renderer};
 
+/// One Library row. Times are RFC 3339 so the browser can show them in the
+/// owner's own time zone.
 #[derive(Serialize)]
 pub struct AdminItem {
     slug: String,
     title: String,
     kind: String,
     status: String,
-    published_at: Option<String>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    published_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    scheduled_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
+    reading_min: i32,
     series: Option<SeriesPlacementOut>,
     metadata: serde_json::Value,
 }
@@ -45,6 +53,8 @@ pub struct EditDoc {
     title: String,
     summary: Option<String>,
     status: String,
+    #[serde(with = "time::serde::rfc3339::option")]
+    scheduled_at: Option<OffsetDateTime>,
     body_markdown: String,
     cover_image: Option<String>,
     series: Option<SeriesPlacementOut>,
@@ -64,6 +74,9 @@ pub struct SaveReq {
     title: String,
     summary: String,
     status: String,
+    /// Required when `status` is `scheduled`.
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    scheduled_at: Option<OffsetDateTime>,
     body: String,
     #[serde(default)]
     cover_image: Option<String>,
@@ -81,11 +94,14 @@ pub async fn list(
     Ok(Json(
         docs.into_iter()
             .map(|d| AdminItem {
+                status: d.status().as_str().to_owned(),
+                published_at: d.published_at(),
+                scheduled_at: d.lifecycle.scheduled_at(),
                 slug: d.slug,
                 title: d.title,
                 kind: d.kind.as_str().to_owned(),
-                status: d.status.as_str().to_owned(),
-                published_at: d.published_at.map(|t| t.date().to_string()),
+                updated_at: d.updated_at,
+                reading_min: d.reading_min,
                 series: d.series.map(SeriesPlacementOut::from),
                 metadata: d.metadata,
             })
@@ -106,7 +122,8 @@ pub async fn get(
             kind: d.kind.as_str().to_owned(),
             title: d.title,
             summary: d.summary,
-            status: d.status.as_str().to_owned(),
+            status: d.lifecycle.status().as_str().to_owned(),
+            scheduled_at: d.lifecycle.scheduled_at(),
             body_markdown: d.body_markdown,
             cover_image: d.cover_image,
             series: d.series.map(SeriesPlacementOut::from),
@@ -165,7 +182,7 @@ pub async fn save(
     let revision_repo = PgRevisionRepository::new(pool.clone());
     let link_repo = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(&pool).await?;
-    let doc = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
+    let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
         .execute(
             SaveDocumentInput {
                 slug: req.slug,
@@ -173,6 +190,7 @@ pub async fn save(
                 title: req.title,
                 summary: req.summary,
                 status: req.status,
+                scheduled_at: req.scheduled_at,
                 body_markdown: req.body,
                 cover_image: req.cover_image,
                 series: req.series.map(|series| SeriesInput {
@@ -185,12 +203,14 @@ pub async fn save(
         )
         .await?;
 
-    spawn_reembed(&pool, &hub, &doc);
+    spawn_reembed(&pool, &hub, &saved.doc);
 
-    if matches!(doc.status, crate::domain::Status::Published) {
-        spawn_publish_notification(&pool, &doc.title, &doc.slug);
+    if saved.went_live {
+        spawn_publish_notification(&pool, &saved.doc.title, &saved.doc.slug);
     }
-    Ok(Json(SaveOut { slug: doc.slug }))
+    Ok(Json(SaveOut {
+        slug: saved.doc.slug,
+    }))
 }
 
 /// Fire-and-forget, same reasoning as `spawn_reembed`: `notify_new_post` sends
@@ -198,7 +218,7 @@ pub async fn save(
 /// time — awaiting it inline would hold the save response hostage for
 /// however long that takes (seconds, for a mailing list of any real size),
 /// or hang it entirely on a slow/unreachable mail server.
-fn spawn_publish_notification(pool: &PgPool, title: &str, slug: &str) {
+pub(crate) fn spawn_publish_notification(pool: &PgPool, title: &str, slug: &str) {
     let pool = pool.clone();
     let title = title.to_owned();
     let slug = slug.to_owned();

@@ -8,6 +8,12 @@ function row(overrides: Partial<AdminItem> = {}): AdminItem {
     title: overrides.title ?? "Hello World",
     kind: overrides.kind ?? "post",
     status: overrides.status ?? "draft",
+    published_at: null,
+    scheduled_at: null,
+    updated_at: "2026-11-01T00:00:00Z",
+    reading_min: 1,
+    series: overrides.series ?? null,
+    metadata: {},
     ...overrides,
   };
 }

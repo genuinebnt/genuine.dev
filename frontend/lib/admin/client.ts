@@ -1,11 +1,14 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
+import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
 import type {
   AdminComment,
   AdminItem,
   AdminNotificationList,
+  DocumentViews,
   EditDoc,
+  PublishingSlot,
   RevisionDetail,
   RevisionItem,
   SaveReq,
@@ -18,10 +21,27 @@ import type {
  *  check the message are unaffected. */
 export class ApiRequestError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** The server's own `{ "error": … }` sentence, when it sent one: safe to show the owner. */
+  reason: string | null;
+  constructor(message: string, status: number, reason: string | null = null) {
     super(message);
     this.name = "ApiRequestError";
     this.status = status;
+    this.reason = reason;
+  }
+}
+
+/** What to tell the owner when a request failed. */
+export function failureReason(err: unknown, fallback: string): string {
+  return err instanceof ApiRequestError && err.reason ? err.reason : fallback;
+}
+
+function errorField(body: string): string | null {
+  try {
+    const parsed = JSON.parse(body) as { error?: unknown };
+    return typeof parsed.error === "string" ? parsed.error : null;
+  } catch {
+    return null;
   }
 }
 
@@ -60,7 +80,7 @@ export async function authed(path: string, opts: RequestInit = {}): Promise<Resp
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status);
+    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status, errorField(detail));
   }
   return res;
 }
@@ -201,34 +221,21 @@ export const adminRevisions = async (slug: string): Promise<RevisionItem[]> =>
 export const adminRevision = async (slug: string, id: string): Promise<RevisionDetail> =>
   (await authed(`/api/admin/docs/${slug}/revisions/${id}`)).json();
 
-/** The save request that writes `doc` back unchanged, for the list actions that
- *  patch one field without opening the editor. */
-function resaveRequest(doc: EditDoc): SaveReq {
-  return {
-    slug: doc.slug,
-    kind: doc.kind,
-    title: doc.title,
-    summary: doc.summary ?? "",
-    status: doc.status,
-    body: doc.body_markdown,
-    cover_image: doc.cover_image,
-    series: doc.series && { name: doc.series.name, part: doc.series.part },
-    metadata: doc.metadata ?? {},
-  };
-}
+/** Publish, schedule, reschedule or move back to draft without touching the content.
+ *  `scheduledAt` (RFC 3339) is required for `scheduled`; the backend checks the move. */
+export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledAt: string | null = null) =>
+  authed(`/api/admin/docs/${slug}/lifecycle`, {
+    method: "PUT",
+    body: JSON.stringify({ status, scheduled_at: scheduledAt }),
+  });
 
-export async function adminSetStatus(slug: string, status: string): Promise<void> {
-  const doc = await adminGet(slug);
-  const metadata = { ...(doc.metadata ?? {}) };
-  if (status === "draft") delete metadata.scheduled_for;
-  await adminSave({ ...resaveRequest(doc), status, metadata });
-}
+/** Views per document (all time and 30 days) plus the site's last two 30-day totals. */
+export const adminDocumentViews = async (): Promise<DocumentViews> =>
+  (await authed("/api/admin/docs/views")).json();
 
-/** Toggle a project's "Featured on homepage" flag from the content list. */
-export async function adminSetFeatured(slug: string, featured: boolean): Promise<void> {
-  const doc = await adminGet(slug);
-  await adminSave({ ...resaveRequest(doc), metadata: { ...(doc.metadata ?? {}), featured } });
-}
+/** The two busiest reading hours of the last 90 days (UTC), empty without enough traffic. */
+export const adminPublishingSlots = async (): Promise<PublishingSlot[]> =>
+  (await authed("/api/admin/calendar/slots")).json();
 
 /** Every series, draft parts included. */
 export const adminListSeries = async (): Promise<SeriesRecord[]> =>

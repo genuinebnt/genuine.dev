@@ -6,6 +6,32 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Library and Calendar
+
+- **Library is `/admin`, 1:1 with the Library board.** One page for every kind: summary tiles, a rail of
+  collections (Everything, Posts, Wiki, Pages), a toolbar with search, status chips, sort and a
+  List / Board switch, and an "Up next" aside. List is a paged table (title, status, views, updated) with
+  row menus and a bulk bar (publish, schedule, unpublish); Board is a Draft / Scheduled / Published kanban
+  you drag cards across. `/admin/posts`, `/admin/pages` and `/admin/wiki` open the same
+  page on that collection. The Wiki collection shows books and their chapters, reordered by drag or
+  Alt+↑/↓. With no documents yet, the page shows the Empty board's first-run checklist.
+- **Calendar is `/admin/calendar`, 1:1 with the Calendar board.** Month, week and list views of what was
+  published and what is scheduled; drag a scheduled post to another day to move it (same time of day),
+  or drag a draft from the tray onto a day to schedule it at that day's best hour. A day card offers Open,
+  Reschedule and Publish now. Summary tiles show this month, scheduled, drafts and the publishing streak;
+  "Best slots" lists the weekday and hour readers arrive most, in local time.
+- **The document lifecycle is a domain type.** `Lifecycle::{Draft, Scheduled { at }, Published { at }}`
+  with tested transitions (scheduling needs a future time; a published document can't be scheduled, only
+  unpublished first; republishing keeps the first publish date). Migration 0019 adds
+  `documents.scheduled_at`, moves `metadata.scheduled_for` into it as status `scheduled`, and adds check
+  constraints so status and dates can't disagree. The scheduler goes through `publish_if_due`.
+- **New endpoints.** `PUT /api/admin/docs/{slug}/lifecycle` (publish, schedule, unpublish without a full
+  save), `GET /api/admin/docs/views` (views per document, from `page_views` by public path) and
+  `GET /api/admin/calendar/slots` (busiest weekday/hour slots once there are 200 views).
+- **Fixed: every save of a published post re-sent the newsletter.** Notification now goes out only when a
+  document goes live (`SavedDocument::went_live`).
+- **Removed:** `lib/adminDocs.ts`, `AdminGridCard.tsx`, `AdminFilterPanel.tsx`, `WikiTreeEditor.tsx`, the
+  old admin grid/filter styles and the unused `admin` view-mode preference.
 ## 2026-11-01 — Reading data: series and topics records, most read, reader state
 
 - **Series record** (migration 0018): `series` table (slug, name, description, status, planned parts) and `documents.series_id`/`series_part`, migrated from `metadata.series`. Parts stay unique and gapless; saving a post at part *n* inserts it there. Public `GET /api/series`, `/api/series/{slug}` (published parts only); admin CRUD under `/api/admin/series` and `PUT /api/admin/series/{slug}/parts` (whole membership in one write). Every document DTO carries `series: {slug, name, part} | null`; the save request takes `series: {name, part} | null`.

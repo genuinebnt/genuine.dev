@@ -200,7 +200,7 @@ Decisions:
      isn't on the roadmap.
    - Revisit only if code blocks get "go to definition" or similar.
 5. **State machines, not stringly-typed state:**
-   - **Document lifecycle:** today `Status` is `Draft | Published`, and scheduling hides in
+   - ✅ **Document lifecycle** (done: `domain::Lifecycle`, migration 0019, ADR-051). Was: `Status` was `Draft | Published`, and scheduling hid in
      `metadata.scheduled_for`. Make it a domain type with explicit, tested transitions:
      `Draft → Scheduled(at) → Published`, `Scheduled → Draft`, `Published → Draft` (unpublish).
      Store `scheduled_for` as a column. The scheduler calls the transition; it doesn't run raw SQL
@@ -293,6 +293,22 @@ Decisions:
   screen's width.
 - **Search, meaning:** appears only when an embedding provider is configured. Not exercised locally, where none is.
 
+- **Library, AI brief and plan card:** omitted. They need the AI writing features (phase 5); the aside keeps
+  Up next.
+- **Library, board columns:** Draft, Scheduled and Published, one per lifecycle state.
+- **Library, bulk actions:** publish, schedule and unpublish. Tagging and moving between collections stay in
+  the editor, where the fields live.
+- **Library, rail:** Everything, Posts, Wiki and Pages. There is no Projects collection (the owner dropped
+  the Projects page). Media is not in the rail until there is a media library. Series joins when the series record
+  lands. Discussions and Site health are left out: comments move to GitHub, and health is Analytics → Server.
+- **Library, Read to end and Newsletter:** pending the analytics read-depth data (migration 0021) and the
+  readers endpoint; the column and the panel are added then rather than shown empty.
+- **Library, page size:** ten rows a page.
+- **Library, first run:** the checklist leaves out the Discussions and Newsletter steps for the same reasons.
+- **Library and Calendar, phones:** the rail and the aside stack above and below the table; the month grid
+  keeps its seven columns but drops event titles below 640 px (the List view has them).
+- **Calendar, drafts:** drafts have no due date, so they sit in a tray you drag from, not on days. There is no
+  monthly goal; the tiles show this month, scheduled, drafts and the streak.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.

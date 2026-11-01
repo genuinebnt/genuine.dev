@@ -56,13 +56,8 @@
 .sc-val { font-family: var(--mono); font-size: 20px; font-weight: 500; color: var(--fg); }
 .sc-val.acc { color: var(--acc); } .sc-val.blue { color: var(--fnc); } .sc-val.warn { color: var(--warn); }
 .sc-lab { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 2px; }
-.status-badge { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 100px; display: inline-block; }
-.status-badge.published { background: rgba(52,211,153,0.07); color: var(--grn); border: 1px solid rgba(52,211,153,0.2); }
-.status-badge.draft { background: var(--raise); color: var(--mut); border: 1px solid var(--line); }
-.status-badge.scheduled { background: rgba(96,165,250,0.08); color: var(--fnc); border: 1px solid rgba(96,165,250,0.2); }
 .admin-topic { font-family: var(--mono); font-size: 11px; }
 .admin-topic.empty { color: var(--dim); }
-.admin-kind { font-family: var(--mono); font-size: 11px; color: var(--mut); text-transform: lowercase; }
 .kind-badge {
   font-family: var(--mono);
   font-size: 9px;
@@ -84,7 +79,6 @@
 .ra { font-family: var(--mono); font-size: 10px; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--line2); background: var(--raise); color: var(--mut); cursor: pointer; white-space: nowrap; text-decoration: none; appearance: none; line-height: inherit; display: inline-flex; align-items: center; }
 .ra:hover { color: var(--fg); border-color: var(--line); }
 .ra.del:hover { color: #ef5350; border-color: rgba(239,68,68,0.25); }
-.ra.ra-featured-on { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
 .admin-filter-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .admin-shell {
   display: grid;
@@ -158,9 +152,6 @@
 .post-table tr:last-child td { border-bottom: none; }
 .post-table tr:hover td { background: var(--raise); }
 // Admin content rows navigate to the editor on click (interactive cells stopPropagation).
-.admin-content-row { cursor: pointer; }
-.admin-content-row:hover .pt-title { color: var(--acc); }
-.admin-content-row:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
 .pt-title { font-size: 13px; font-weight: 500; color: var(--fg); margin-bottom: 3px; }
 .pt-slug { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: -1px; margin-bottom: 4px; }
 .pt-tags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px; }
