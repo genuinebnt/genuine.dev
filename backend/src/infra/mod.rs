@@ -23,7 +23,6 @@ pub mod ratelimit;
 pub mod repo;
 pub mod rerender;
 pub mod scheduler;
-#[cfg(debug_assertions)]
 pub mod search;
 pub mod search_text;
 pub mod seed;
