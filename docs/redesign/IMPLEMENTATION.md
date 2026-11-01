@@ -417,8 +417,15 @@ Decisions:
 
 - **Author tools, where it lives:** `/admin/tools`, a Library header tab ("Author tools") drawn on the
   Calendar's frame (crumb, title, Library link). The board is the cards alone.
-- **Author tools, built in stages:** review links and writing goals first, then content health; the social
-  card and import follow in their own changes.
+- **Author tools, built in stages:** review links and writing goals first, then content health, then the
+  social card; import follows in its own change.
+- **Author tools, document picker:** one "Working on" picker above the cards serves review links and the
+  social card (the board shows each card already on a draft).
+- **Author tools, social card:** a Quote field appears for the Quote layout (offered from the post's first
+  blockquote), Diagram uses the post's cover and is disabled without one, and a Save button stores the card.
+  "fits X / fits LinkedIn" check the shared title's length against where each cuts it (about 70 and 119
+  characters); the image itself is always 1200×630, which both accept. The card is always drawn dark.
+  Pages and wiki pages get no card.
 - **Author tools, content health:** rows appear only for problems found (with a line saying so when there
   are none) and each opens its list. Several orphans share one row ("N posts have no links in"); one orphan
   is named as on the board. "✦ suggest" lists posts that share a tag with the orphan rather than asking

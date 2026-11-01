@@ -6,6 +6,7 @@ import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { PostPage } from "../../../components/post/PostPage";
 import { SITE_URL } from "../../../lib/site";
 import { postPath } from "../../../lib/cmsPages";
+import { CARD_HEIGHT, CARD_WIDTH, socialImagePath, socialSettings } from "../../../lib/socialCard";
 
 export const dynamic = "force-dynamic";
 
@@ -26,7 +27,9 @@ export async function generateMetadata({
     noindex?: boolean;
   };
   const description = seo.description || doc.summary || `${doc.reading_min} min read on genuine.dev`;
-  const image = seo.image || doc.cover_image || undefined;
+  // The owner's own SEO image wins; otherwise the generated social card.
+  const image = seo.image || `${SITE_URL}${socialImagePath(slug, doc)}`;
+  const shareTitle = socialSettings(md).title ?? doc.title;
   const url = `${SITE_URL}${postPath(slug)}`;
 
   return {
@@ -35,17 +38,17 @@ export async function generateMetadata({
     ...(seo.noindex ? { robots: { index: false, follow: false } } : {}),
     alternates: { canonical: seo.canonical || url },
     openGraph: {
-      title: doc.title,
+      title: shareTitle,
       description,
       type: "article",
       url,
-      ...(image ? { images: [{ url: image }] } : {}),
+      images: [seo.image ? { url: image } : { url: image, width: CARD_WIDTH, height: CARD_HEIGHT }],
     },
     twitter: {
-      card: image ? "summary_large_image" : "summary",
-      title: doc.title,
+      card: "summary_large_image",
+      title: shareTitle,
       description,
-      ...(image ? { images: [image] } : {}),
+      images: [image],
     },
   };
 }

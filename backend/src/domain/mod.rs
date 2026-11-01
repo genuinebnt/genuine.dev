@@ -25,6 +25,7 @@ pub mod search;
 mod series;
 pub mod site_layout;
 mod slug;
+mod social;
 mod theme;
 mod topic;
 mod wiki;
@@ -70,6 +71,7 @@ pub use series::{
 };
 pub use site_layout::{PostRails, SiteLayout};
 pub use slug::Slug;
+pub use social::{SocialCard, SocialLayout};
 pub use theme::{FAMILY_KEYS, SiteTheme};
 pub use topic::{Topic, TopicCover, validate_topics};
 pub use wiki::{Book, shelve};

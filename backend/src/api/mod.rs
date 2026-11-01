@@ -185,6 +185,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/writing/stats", get(writing::stats))
         .route("/admin/health", get(health::report))
+        .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .route("/review/{token}", get(reviews::open_review))
         .route("/review/{token}/comments", post(reviews::leave_comment))
         .route("/admin/comments", get(admin::list_comments))
