@@ -108,7 +108,7 @@ function internalLinks(lines: string[]): { href: string; lineNum: number }[] {
 }
 
 function slugFromInternalHref(href: string): string | null {
-  const blog = href.match(/^\/blog\/([^/?#]+)/);
+  const blog = href.match(/^\/writing\/([^/?#]+)/);
   if (blog) return blog[1];
   const proj = href.match(/^\/projects\/([^/?#]+)/);
   if (proj) return proj[1];

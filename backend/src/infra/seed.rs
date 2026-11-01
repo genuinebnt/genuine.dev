@@ -974,10 +974,10 @@ Tagging needs spare bits in the pointer (alignment) or a double-width CAS. On
   if others keep succeeding.
 - ABA is silent — the code compiles and *mostly* works in tests.
 - Reach for `crossbeam-epoch` before rolling your own — which is exactly what
-  [the next post](/blog/reclaiming-memory-hazard-pointers-vs-epochs) is about.
+  [the next post](/writing/reclaiming-memory-hazard-pointers-vs-epochs) is about.
 "#;
 
-const LOCKFREE_PART2_MD: &str = r#"The queue from [part one](/blog/writing-a-lock-free-queue-from-scratch) works —
+const LOCKFREE_PART2_MD: &str = r#"The queue from [part one](/writing/writing-a-lock-free-queue-from-scratch) works —
 until you try to `free` a popped node. Who guarantees no other thread still holds
 a pointer to it? That's the **memory reclamation** problem, and it has two classic
 answers.
@@ -1165,7 +1165,7 @@ Hashing doesn't fix popularity — it only spreads *average* load.
 :::
 
 When you're building membership + routing, pair consistent hashing with a gossip layer
-(see [SWIM gossip](/blog/swim-gossip-membership-basics)) so the ring view converges
+(see [SWIM gossip](/writing/swim-gossip-membership-basics)) so the ring view converges
 without a single coordinator.
 "#;
 
@@ -1197,7 +1197,7 @@ sequential pass. Small tables almost always seq scan.
 1 **Nested Loop** with huge row estimates on the inner side — missing index or stale stats.
 2 **Sort** on millions of rows — consider an index that matches `ORDER BY`.
 3 **Buffers: read=… written=…** dominated by `read` — you're IO-bound, not CPU-bound.
-4 **Planning time** spikes — check for prepared-statement churn or pooler mode mismatches (see [pooling pitfalls](/blog/postgres-connection-pooling-pitfalls)).
+4 **Planning time** spikes — check for prepared-statement churn or pooler mode mismatches (see [pooling pitfalls](/writing/postgres-connection-pooling-pitfalls)).
 :::
 
 ## Fix order
@@ -1254,7 +1254,7 @@ Defense in depth — but never skip server-side checks.
 :::
 :::
 
-For a network-layer cousin of "trust the wrong boundary," see [SSRF walkthrough](/blog/ssrf-to-internal-dashboards).
+For a network-layer cousin of "trust the wrong boundary," see [SSRF walkthrough](/writing/ssrf-to-internal-dashboards).
 "#;
 
 const TOKIO_SCHED_MD: &str = r#"Tokio feels like magic until one task runs a 200ms CPU loop on a worker thread and
@@ -1297,7 +1297,7 @@ not for saturating cores — that's what threads are for.
 - Watch p99 latency when load mixes fast handlers with heavy ones — starvation shows up
   as tail latency, not average CPU.
 
-Pinning and self-referential futures interact with this model too — see [Pin in practice](/blog/rust-pin-and-self-referential-structs).
+Pinning and self-referential futures interact with this model too — see [Pin in practice](/writing/rust-pin-and-self-referential-structs).
 "#;
 
 const RAFT_MD: &str = r#"Raft exists because Paxos is correct and unreadable. Leader election is the piece
@@ -1341,7 +1341,7 @@ business rules.
 
 etcd, TiKV, and countless homework implementations. [NotiQ](/projects/notiq) uses
 Postgres advisory locks for scheduler leadership — a different tool, same *"one
-decider"* shape. For membership before consensus, see [SWIM gossip](/blog/swim-gossip-membership-basics).
+decider"* shape. For membership before consensus, see [SWIM gossip](/writing/swim-gossip-membership-basics).
 "#;
 
 const PIN_MD: &str = r#"`Pin` is the type that makes people bounce off async Rust. It's not ceremony for
@@ -1386,7 +1386,7 @@ Don't Pin everything "just in case."
 :::
 :::
 
-For the concurrency story that makes all this matter, start with [lock-free part one](/blog/writing-a-lock-free-queue-from-scratch).
+For the concurrency story that makes all this matter, start with [lock-free part one](/writing/writing-a-lock-free-queue-from-scratch).
 "#;
 
 const BPF_MD: &str = r#"eBPF started as "run tiny programs in the kernel safely." For observability, **kprobes**
@@ -1425,7 +1425,7 @@ Start with off-the-shelf tools (`bpftrace`, `bcc`) before writing C. Custom prob
 shine when you have a specific kernel boundary and a SLO to defend — not for hello world.
 :::
 
-Pair latency tracing with [reading EXPLAIN](/blog/reading-postgres-explain-analyze) on
+Pair latency tracing with [reading EXPLAIN](/writing/reading-postgres-explain-analyze) on
 the database side — most "mystery slowness" is two hops, not one.
 "#;
 
@@ -1459,8 +1459,8 @@ Your routing layer (consistent hash ring, load balancer) must tolerate brief dis
 4 Log *why* a node was marked (direct vs indirect timeout) — postmortems need it.
 :::
 
-For where membership meets data placement, read [consistent hashing](/blog/consistent-hashing-virtual-nodes).
-For consensus *after* you know who's alive, [Raft election](/blog/raft-leader-election-walkthrough).
+For where membership meets data placement, read [consistent hashing](/writing/consistent-hashing-virtual-nodes).
+For consensus *after* you know who's alive, [Raft election](/writing/raft-leader-election-walkthrough).
 "#;
 
 const CHECKOUT_MD: &str = r#"Logic bugs pay bounties when authorization holds but **business rules don't**. Checkout
@@ -1492,7 +1492,7 @@ Capture the checkout API with two accounts. Replay with:
 
 :::callout ⚠ "Why this isn't IDOR"
 IDOR is "access someone else's object." Logic bugs are "access your own cart with
-rules the developer forgot." Both pay; the hunt looks different. See [IDOR patterns](/blog/idor-via-predictable-ids) for the other side.
+rules the developer forgot." Both pay; the hunt looks different. See [IDOR patterns](/writing/idor-via-predictable-ids) for the other side.
 :::
 
 ## Fix posture
@@ -1504,8 +1504,8 @@ tests on invariants: total ≥ 0, discounts ≤ subtotal, inventory non-negative
 const MEMORY_ORDER_MD: &str = r#"The Rust memory model docs are precise and cold. On a hot path you need a smaller
 question: *what synchronization does this atomic actually guarantee?*
 
-This is part three of the [lock-free series](/blog/writing-a-lock-free-queue-from-scratch) —
-after [ABA/tagging](/blog/writing-a-lock-free-queue-from-scratch) and [reclamation](/blog/reclaiming-memory-hazard-pointers-vs-epochs).
+This is part three of the [lock-free series](/writing/writing-a-lock-free-queue-from-scratch) —
+after [ABA/tagging](/writing/writing-a-lock-free-queue-from-scratch) and [reclamation](/writing/reclaiming-memory-hazard-pointers-vs-epochs).
 The marker traits underneath all of it are covered in
 [[concurrency-send-sync-and-async|Send, Sync, and async]].
 
@@ -1575,7 +1575,7 @@ ORMs that prepare statements implicitly + PgBouncer transaction pooling = `prepa
 1 Intermittent `42P05` / missing prepared statement — pool mode mismatch.
 2 `SET search_path` or timezone "randomly" wrong — session state leaked across clients.
 3 Idle-in-transaction timeouts — long requests hold pool slots; everything else queues.
-4 Planner surprises after deploy — new query shapes without updated stats (see [EXPLAIN](/blog/reading-postgres-explain-analyze)).
+4 Planner surprises after deploy — new query shapes without updated stats (see [EXPLAIN](/writing/reading-postgres-explain-analyze)).
 :::
 
 ## Practical defaults
@@ -1584,7 +1584,7 @@ ORMs that prepare statements implicitly + PgBouncer transaction pooling = `prepa
 - Use PgBouncer `pool_mode = session` for ORMs; transaction mode for stateless micro-handlers only.
 - Size pools from **Postgres `max_connections`**, not "one pool entry per thread."
 
-[SKIP LOCKED workers](/blog/what-skip-locked-actually-does) still need sane pool sizing —
+[SKIP LOCKED workers](/writing/what-skip-locked-actually-does) still need sane pool sizing —
 a fast dequeue loop with 500 idle connections helps nobody.
 "#;
 
@@ -1595,7 +1595,7 @@ const PARSER_LEXER_MD: &str = r#"A parser is only as good as the tokens it is fe
 the atoms the parser actually reasons about. Get the token shape right and the rest
 of the front-end falls into place; get it wrong and every later stage pays interest.
 
-This is part one of [Crafting a parser in Rust](/blog/crafting-a-parser-recursive-descent).
+This is part one of [Crafting a parser in Rust](/writing/crafting-a-parser-recursive-descent).
 
 ## What a token is
 
@@ -1644,7 +1644,7 @@ unmaintainable spaghetti. One `match ident { ... }` keeps it honest.
 Parsers need to *look* without *consuming*. The cheapest design is a lexer that can
 peek one token ahead, caching it. Most languages parse with a single token of
 lookahead — keep that as the default and only reach for more when a real ambiguity
-forces it (we hit one in [part six](/blog/crafting-a-parser-ambiguity)).
+forces it (we hit one in [part six](/writing/crafting-a-parser-ambiguity)).
 
 :::aside 🦀 "Ferris' hot tip"
 Emit an explicit `Eof` token instead of returning `Option<Token>`. The parser becomes
@@ -1656,7 +1656,7 @@ handling.
 
 A lexer that panics on a stray `@` is useless in an editor. Emit an `Unknown` token
 with its span and keep going — the parser turns it into a diagnostic later. This
-never-stop-scanning rule is what makes [error recovery](/blog/crafting-a-parser-error-recovery)
+never-stop-scanning rule is what makes [error recovery](/writing/crafting-a-parser-error-recovery)
 possible at all.
 
 ## Takeaways
@@ -1666,10 +1666,10 @@ possible at all.
 - One token of lookahead is the default; an explicit `Eof` simplifies everything.
 - The lexer never panics — bad characters become tokens, not crashes.
 
-Next: [grammars and recursive descent](/blog/crafting-a-parser-recursive-descent).
+Next: [grammars and recursive descent](/writing/crafting-a-parser-recursive-descent).
 "#;
 
-const PARSER_RD_MD: &str = r#"With a [token stream](/blog/crafting-a-parser-lexer) in hand, we can talk about
+const PARSER_RD_MD: &str = r#"With a [token stream](/writing/crafting-a-parser-lexer) in hand, we can talk about
 *grammar*. A parser's job is to decide whether a sequence of tokens fits the
 language's rules — and to build a tree while it does.
 
@@ -1718,7 +1718,7 @@ graph TD
 A rule like `expr = expr "+" term` translates directly into a function that calls
 itself with no progress — instant stack overflow. Recursive descent cannot handle
 left recursion. Rewrite it as iteration, `term ("+" term)*`, which is exactly what
-[Pratt parsing](/blog/crafting-a-parser-pratt) formalizes.
+[Pratt parsing](/writing/crafting-a-parser-pratt) formalizes.
 :::
 
 ## Predictive parsing
@@ -1750,7 +1750,7 @@ pub struct Parser<'src> {
 ```
 
 Holding the lexer (not a pre-collected `Vec<Token>`) keeps parsing streaming and lets
-us build the IDE-friendly variant in [part seven](/blog/crafting-a-parser-resilient-incremental).
+us build the IDE-friendly variant in [part seven](/writing/crafting-a-parser-resilient-incremental).
 
 ## Takeaways
 
@@ -1758,12 +1758,12 @@ us build the IDE-friendly variant in [part seven](/blog/crafting-a-parser-resili
 - Kill left recursion by rewriting to loops.
 - LL(1) + predictive dispatch gives linear-time, readable parsing.
 
-Next: [designing the AST](/blog/crafting-a-parser-ast).
+Next: [designing the AST](/writing/crafting-a-parser-ast).
 "#;
 
 const PARSER_AST_MD: &str = r#"Recursive descent tells us *when* to build a node. This post is about *what* the node
 is. A well-shaped abstract syntax tree (AST) makes every later pass —
-[precedence](/blog/crafting-a-parser-pratt), resolution, type-checking — pleasant or
+[precedence](/writing/crafting-a-parser-pratt), resolution, type-checking — pleasant or
 painful.
 
 ## Enums all the way down
@@ -1793,7 +1793,7 @@ a diagnostic you can't print and a go-to-definition you can't serve.
 :::callout ℹ "Concrete vs abstract"
 A *parse tree* records every token, paren, and semicolon. An *AST* keeps only what later
 passes need. Most compilers build the AST directly; IDE-grade tools keep a lossless tree
-and derive the AST — more on that in [part seven](/blog/crafting-a-parser-resilient-incremental).
+and derive the AST — more on that in [part seven](/writing/crafting-a-parser-resilient-incremental).
 :::
 
 ## Don't bake semantics into syntax
@@ -1832,7 +1832,7 @@ Best when many passes revisit the same nodes.
 - Spans and a `NodeId` on every node; semantics live in side tables.
 - Choose owned tree vs arena by how many passes touch it.
 
-Next: [Pratt parsing and precedence](/blog/crafting-a-parser-pratt).
+Next: [Pratt parsing and precedence](/writing/crafting-a-parser-pratt).
 "#;
 
 const PARSER_PRATT_MD: &str = r#"Expressions are where naive recursive descent gets ugly. `1 + 2 * 3` must parse as
@@ -1840,7 +1840,7 @@ const PARSER_PRATT_MD: &str = r#"Expressions are where naive recursive descent g
 precedence by *accident of nesting*. **Pratt parsing** (a.k.a. precedence climbing)
 replaces that whole forest with one loop and a table.
 
-This is part four of [Crafting a parser in Rust](/blog/crafting-a-parser-lexer).
+This is part four of [Crafting a parser in Rust](/writing/crafting-a-parser-lexer).
 
 ## Binding power
 
@@ -1919,7 +1919,7 @@ When you add a new operator later, you touch exactly one function.
 - Associativity is the asymmetry between left and right binding power.
 - Prefix, infix, and postfix all ride the same loop.
 
-Next: [error recovery and diagnostics](/blog/crafting-a-parser-error-recovery).
+Next: [error recovery and diagnostics](/writing/crafting-a-parser-error-recovery).
 "#;
 
 const PARSER_RECOVERY_MD: &str = r#"A parser that gives up on the first syntax error is fine for a homework interpreter and
@@ -1986,7 +1986,7 @@ have successfully consumed a token. One typo should yield one message, not ten.
 - Panic-mode + structural sync points keep the rest of the file parseable.
 - Spend effort on the message — expected/found with a real span.
 
-Next: [ambiguity, lookahead, and the lexer hack](/blog/crafting-a-parser-ambiguity).
+Next: [ambiguity, lookahead, and the lexer hack](/writing/crafting-a-parser-ambiguity).
 "#;
 
 const PARSER_AMBIGUITY_MD: &str = r#"Real grammars have corners where one token of lookahead isn't enough — or where the
@@ -2053,7 +2053,7 @@ ambiguity. The turbofish exists precisely so the parser never has to guess.
 - The less-than problem is real; syntax or bounded lookahead beats type-directed parsing.
 - Allow backtracking only locally, behind explicit checkpoints.
 
-Next: [resilient, incremental parsing](/blog/crafting-a-parser-resilient-incremental).
+Next: [resilient, incremental parsing](/writing/crafting-a-parser-resilient-incremental).
 "#;
 
 const PARSER_RESILIENT_MD: &str = r#"A batch compiler parses a file once and moves on. An editor parses *the same file* on
@@ -2115,14 +2115,14 @@ lossless and incremental only when you are building tooling, not a compiler.
 - Make errors the normal path: missing and extra tokens live inside nodes.
 - Incremental reparse touches only the edited subtree.
 
-Next: [testing, snapshots, and fuzzing](/blog/crafting-a-parser-testing-fuzzing).
+Next: [testing, snapshots, and fuzzing](/writing/crafting-a-parser-testing-fuzzing).
 "#;
 
 const PARSER_TESTING_MD: &str = r#"A parser is a function from bytes to trees, which makes it one of the most *testable*
 things you'll ever write — and one of the easiest to crash with input you didn't imagine.
 This finale is about proving the parser works and that it never panics.
 
-This wraps [Crafting a parser in Rust](/blog/crafting-a-parser-lexer).
+This wraps [Crafting a parser in Rust](/writing/crafting-a-parser-lexer).
 
 ## Snapshot tests
 
@@ -2157,7 +2157,7 @@ Proves the printer and parser agree.
 
 ## Fuzzing for panics
 
-The contract from [part one](/blog/crafting-a-parser-lexer) was "never panic on bad
+The contract from [part one](/writing/crafting-a-parser-lexer) was "never panic on bad
 input." Prove it: throw random bytes at the parser and assert it always returns,
 diagnostics and all.
 
@@ -2183,13 +2183,13 @@ starts from real, structurally-valid programs.
 ## The series, one line each
 
 :::timeline
-1 The [lexer](/blog/crafting-a-parser-lexer) turns characters into spanned tokens.
-2 [Recursive descent](/blog/crafting-a-parser-recursive-descent) maps grammar rules to functions.
-3 The [AST](/blog/crafting-a-parser-ast) stays purely syntactic, with spans and ids.
-4 [Pratt parsing](/blog/crafting-a-parser-pratt) handles precedence with one loop.
-5 [Error recovery](/blog/crafting-a-parser-error-recovery) keeps parsing past mistakes.
-6 [Ambiguity](/blog/crafting-a-parser-ambiguity) is resolved by rules and bounded lookahead.
-7 [Resilient parsing](/blog/crafting-a-parser-resilient-incremental) survives every keystroke.
+1 The [lexer](/writing/crafting-a-parser-lexer) turns characters into spanned tokens.
+2 [Recursive descent](/writing/crafting-a-parser-recursive-descent) maps grammar rules to functions.
+3 The [AST](/writing/crafting-a-parser-ast) stays purely syntactic, with spans and ids.
+4 [Pratt parsing](/writing/crafting-a-parser-pratt) handles precedence with one loop.
+5 [Error recovery](/writing/crafting-a-parser-error-recovery) keeps parsing past mistakes.
+6 [Ambiguity](/writing/crafting-a-parser-ambiguity) is resolved by rules and bounded lookahead.
+7 [Resilient parsing](/writing/crafting-a-parser-resilient-incremental) survives every keystroke.
 :::
 
 ## Takeaways

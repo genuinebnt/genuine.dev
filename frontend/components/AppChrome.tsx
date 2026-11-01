@@ -34,8 +34,8 @@ export default function AppChrome({ children, footer }: { children: React.ReactN
 
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
-    path === "/blog" ||
-    path.startsWith("/blog/") ||
+    path === "/writing" ||
+    path.startsWith("/writing/") ||
     path === "/series" ||
     // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
     // which is the same two-column shape as a blog post — they were the one

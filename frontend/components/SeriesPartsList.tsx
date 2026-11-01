@@ -8,13 +8,14 @@ import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
 import { ViewToggle } from "./ui/ViewToggle";
 import { SeriesPartGridCard } from "./SeriesPartGridCard";
+import { postPath } from "../lib/cmsPages";
 
 interface Props {
   series: Series;
   color: string;
 }
 
-/** Parts of one series, rendered with the same grid/list toggle as /blog,
+/** Parts of one series, rendered with the same grid/list toggle as /writing,
  *  /projects, and /series — instead of the plain `<ol>` this page used to have. */
 export default function SeriesPartsList({ series, color }: Props) {
   const router = useRouter();
@@ -61,7 +62,7 @@ export default function SeriesPartsList({ series, color }: Props) {
               <ListTableHead variant="series-parts" />
               <tbody>
                 {series.parts.map((part) => {
-                  const href = `/blog/${part.slug}`;
+                  const href = postPath(part.slug);
                   return (
                     <tr
                       key={part.slug}

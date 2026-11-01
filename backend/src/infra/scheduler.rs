@@ -3,7 +3,7 @@
 use sqlx::PgPool;
 
 use crate::app::ports::{ContentRepository, DueScheduledPost};
-use crate::domain::Kind;
+use crate::domain::{Kind, public_path_in_book};
 use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::notifications::{NotificationHub, insert_notification};
@@ -74,7 +74,10 @@ async fn publish_one(
     // public listing/detail cache for up to its TTL after publishing.
     content_repo.invalidate_all().await;
 
-    let href = public_href(&draft.kind, &draft.slug, draft.wiki_book.as_deref());
+    // A kind this build doesn't know still gets a link the owner can follow.
+    let href = Kind::parse(&draft.kind)
+        .and_then(|kind| public_path_in_book(kind, &draft.slug, draft.wiki_book.as_deref()))
+        .unwrap_or_else(|| format!("/admin/edit/{}", draft.slug));
     let notification_repo =
         crate::infra::notifications::PgNotificationRepository::new(pool.clone());
     insert_notification(
@@ -95,40 +98,4 @@ async fn publish_one(
 
     tracing::info!(slug = %draft.slug, "scheduled document published");
     Ok(())
-}
-
-fn public_href(kind: &str, slug: &str, wiki_book: Option<&str>) -> String {
-    match Kind::parse(kind) {
-        Some(Kind::Post) => format!("/blog/{slug}"),
-        Some(Kind::Project) => format!("/projects/{slug}"),
-        Some(Kind::Page) => match slug {
-            "about" => "/about".to_owned(),
-            "now" => "/now".to_owned(),
-            "uses" => "/uses".to_owned(),
-            _ => format!("/{slug}"),
-        },
-        Some(Kind::Wiki) => format!("/wiki/{}/{slug}", wiki_book.unwrap_or(slug)),
-        None => format!("/admin/edit/{slug}"),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::public_href;
-
-    #[test]
-    fn public_href_by_kind() {
-        assert_eq!(public_href("post", "hello", None), "/blog/hello");
-        assert_eq!(public_href("project", "notiq", None), "/projects/notiq");
-        assert_eq!(public_href("page", "about", None), "/about");
-        assert_eq!(public_href("page", "now", None), "/now");
-    }
-
-    #[test]
-    fn public_href_wiki_uses_book_slug() {
-        assert_eq!(
-            public_href("wiki", "sqli-basics", Some("hacktricks-notes")),
-            "/wiki/hacktricks-notes/sqli-basics"
-        );
-    }
 }

@@ -28,8 +28,8 @@ export const PAGE_SURFACES = {
   home: { label: "Landing", description: "The front page", match: (p: string) => p === "/" },
   blog: {
     label: "Articles",
-    description: "/blog index and posts",
-    match: (p: string) => p === "/blog" || p.startsWith("/blog/"),
+    description: "/writing index and posts",
+    match: (p: string) => p === "/writing" || p.startsWith("/writing/"),
   },
   series: {
     label: "Series",

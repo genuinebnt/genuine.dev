@@ -4,6 +4,8 @@ import { getDoc } from "../../../lib/api";
 import { fetchTopicColors, topicColorMap } from "../../../lib/siteTheme";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import DocArticle from "../../../components/DocArticle";
+import { SITE_URL } from "../../../lib/site";
+import { postPath } from "../../../lib/cmsPages";
 
 export const dynamic = "force-dynamic";
 
@@ -25,7 +27,7 @@ export async function generateMetadata({
   };
   const description = seo.description || doc.summary || `${doc.reading_min} min read on genuine.dev`;
   const image = seo.image || doc.cover_image || undefined;
-  const url = `https://genuine.dev/blog/${slug}`;
+  const url = `${SITE_URL}${postPath(slug)}`;
 
   return {
     title: doc.title,

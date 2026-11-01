@@ -261,7 +261,7 @@ export default function EditorMetaTab({
           ))}
         </div>
         <div className="slug-preview">
-          New topics get an auto accent and appear as a filter on /blog automatically.
+          New topics get an auto accent and appear as a filter on /writing automatically.
         </div>
       </div>
 

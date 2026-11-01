@@ -1,4 +1,4 @@
-/** List/grid view preference for the /blog, /series, and /projects indexes.
+/** List/grid view preference for the /writing, /series, and /projects indexes.
  *  Persisted per section (a reader might want grid for projects but list for
  *  a long article index) — same localStorage/read-merge-write/dispatch-event
  *  pattern as `siteExtras.ts`'s other client-only preferences. */

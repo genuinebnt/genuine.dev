@@ -15,6 +15,7 @@ import {
 } from "../lib/admin/client";
 import { adminSave } from "../lib/auth";
 import { aiErrorMessage } from "../lib/editor/aiErrorMessage";
+import { postPath } from "../lib/cmsPages";
 
 type View = "list" | "chat";
 
@@ -281,7 +282,7 @@ export function CommandPaletteAiChat({
                 <div className="cmdk-ai-msg-sources">
                   Sourced from:{" "}
                   {m.sources.map((s, si) => (
-                    <a key={s.slug} href={`/blog/${s.slug}`} target="_blank" rel="noreferrer">
+                    <a key={s.slug} href={postPath(s.slug)} target="_blank" rel="noreferrer">
                       {s.title}
                       {si < (m.sources?.length ?? 0) - 1 ? ", " : ""}
                     </a>

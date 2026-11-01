@@ -9,6 +9,7 @@ import { deriveTopic, topicColor } from "../lib/topic";
 import { readRecentDocs, writeReadingPrefs, readReadingPrefs, type RecentDoc } from "../lib/siteExtras";
 import { isLightTheme, resolveVariantForMode, setSessionTheme, THEME_FAMILIES } from "../lib/theme";
 import { CommandPaletteAiChat } from "./CommandPaletteAiChat";
+import { postPath } from "../lib/cmsPages";
 
 type Action = { kind: "action"; id: string; label: string; icon: string };
 type TagHit = { kind: "tag"; tag: string; count: number };
@@ -349,7 +350,7 @@ export default function CommandPalette() {
     }
     setOpen(false);
     if (item.kind === "post") {
-      router.push(`/blog/${item.data.slug}`);
+      router.push(postPath(item.data.slug));
       return;
     }
     if (item.kind === "recent") {
@@ -357,7 +358,7 @@ export default function CommandPalette() {
       return;
     }
     if (item.kind === "tag") {
-      router.push(`/blog?tag=${encodeURIComponent(item.tag)}`);
+      router.push(`/writing?tag=${encodeURIComponent(item.tag)}`);
       return;
     }
     if (item.id === "theme") {
@@ -403,7 +404,7 @@ export default function CommandPalette() {
       return;
     }
     if (item.id === "blog") {
-      router.push("/blog");
+      router.push("/writing");
       return;
     }
     if (item.id === "now") {
@@ -423,11 +424,11 @@ export default function CommandPalette() {
       return;
     }
     if (item.id === "filter-rust") {
-      router.push("/blog?topic=rust");
+      router.push("/writing?topic=rust");
       return;
     }
     if (item.id === "filter-infosec") {
-      router.push("/blog?topic=infosec");
+      router.push("/writing?topic=infosec");
     }
   }
 

@@ -87,13 +87,30 @@ pub struct Document {
 /// the server while the admin builds "view live" links in the browser. Change
 /// one, change the other.
 pub fn public_path(kind: Kind, slug: &str, metadata: &JsonValue) -> Option<String> {
+    let wiki_book = metadata
+        .get("wiki")
+        .and_then(|w| w.get("book"))
+        .and_then(JsonValue::as_str);
+    public_path_in_book(kind, slug, wiki_book)
+}
+
+/// The writing index; every post lives under it.
+pub const WRITING_PATH: &str = "/writing";
+
+/// Where a post is served. Feeds, emails and analytics use this, never a literal.
+pub fn post_path(slug: &str) -> String {
+    format!("{WRITING_PATH}/{slug}")
+}
+
+/// [`public_path`] for callers that already know the wiki book (e.g. a scheduled publish).
+pub fn public_path_in_book(kind: Kind, slug: &str, wiki_book: Option<&str>) -> Option<String> {
     match kind {
-        Kind::Post => Some(format!("/blog/{slug}")),
+        Kind::Post => Some(post_path(slug)),
         Kind::Project => Some(format!("/projects/{slug}")),
         Kind::Page if slug == "home" => Some("/".to_owned()),
         Kind::Page => Some(format!("/{slug}")),
         Kind::Wiki => {
-            let book = metadata.get("wiki")?.get("book")?.as_str()?;
+            let book = wiki_book?;
             if slug == book {
                 Some(format!("/wiki/{book}"))
             } else {
@@ -117,6 +134,14 @@ mod tests {
         assert_eq!(
             public_path(Kind::Wiki, "ownership", &metadata).as_deref(),
             Some("/wiki/rust/ownership")
+        );
+    }
+
+    #[test]
+    fn a_post_lives_under_the_writing_index() {
+        assert_eq!(
+            public_path(Kind::Post, "lock-free-queue", &serde_json::json!({})).as_deref(),
+            Some("/writing/lock-free-queue")
         );
     }
 

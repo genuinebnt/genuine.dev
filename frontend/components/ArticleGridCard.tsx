@@ -8,6 +8,7 @@ import { deriveTopic, topicColor } from "../lib/topic";
 import { docBreadcrumb } from "../lib/breadcrumb";
 import { postSeries } from "../lib/metadata";
 import { seriesSlug } from "../lib/series";
+import { postPath } from "../lib/cmsPages";
 
 /** Tags rendered inline per card; the rest collapse into a "+N" chip — same
  *  limit `ArticleTable` uses for its row so grid/list don't disagree. */
@@ -44,7 +45,7 @@ export function ArticleGridCard({ post, seriesTotal }: { post: PostItem; seriesT
   const color = topicColor(topic);
   const tags = (metadata?.tags as string[] | undefined) ?? [];
   const series = postSeries(metadata);
-  const href = `/blog/${post.slug}`;
+  const href = postPath(post.slug);
 
   return (
     <div

@@ -26,6 +26,7 @@ import { FilterChipRow } from "./ui/FilterChipRow";
 import { WideSearch } from "./ui/WideSearch";
 import { ViewToggle } from "./ui/ViewToggle";
 import { ArticleGridCard } from "./ArticleGridCard";
+import { postPath } from "../lib/cmsPages";
 
 function formatListDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -222,7 +223,7 @@ export default function WritingIndex({ initialPosts }: Props) {
     if (clamped <= 1) params.delete("page");
     else params.set("page", String(clamped));
     const qs = params.toString();
-    router.replace(qs ? `/blog?${qs}` : "/blog", { scroll: false });
+    router.replace(qs ? `/writing?${qs}` : "/writing", { scroll: false });
   }
 
   useEffect(() => {
@@ -233,7 +234,7 @@ export default function WritingIndex({ initialPosts }: Props) {
     const params = new URLSearchParams(window.location.search);
     params.delete("page");
     const qs = params.toString();
-    router.replace(qs ? `/blog?${qs}` : "/blog", { scroll: false });
+    router.replace(qs ? `/writing?${qs}` : "/writing", { scroll: false });
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTopic, activeTag, sort, q]);
 
@@ -380,11 +381,11 @@ export default function WritingIndex({ initialPosts }: Props) {
                           key={p.slug}
                           className="public-table-row"
                           style={{ "--item-acc": color } as CSSProperties}
-                          onClick={() => router.push(`/blog/${p.slug}`)}
+                          onClick={() => router.push(postPath(p.slug))}
                           onKeyDown={(e) => {
                             if (e.key === "Enter" || e.key === " ") {
                               e.preventDefault();
-                              router.push(`/blog/${p.slug}`);
+                              router.push(postPath(p.slug));
                             }
                           }}
                           tabIndex={0}
@@ -400,7 +401,7 @@ export default function WritingIndex({ initialPosts }: Props) {
                             <div className="pt-cell-inner">
                               <div className="pt-title-row">
                                 <Link
-                                        href={`/blog/${p.slug}`}
+                                        href={postPath(p.slug)}
                                         className="pt-title pt-title-link"
                                         onClick={(e) => e.stopPropagation()}
                                 >

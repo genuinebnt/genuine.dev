@@ -8,7 +8,7 @@ const SUGGESTIONS = [
     color: "#f0703c",
     title: "Writing a lock-free queue from scratch",
     sub: "rust · performance · 12 min",
-    href: "/blog/lock-free-queue",
+    href: "/writing/lock-free-queue",
     url: "writing/lock-free-queue",
   },
   {
@@ -22,7 +22,7 @@ const SUGGESTIONS = [
     color: "var(--fnc)",
     title: "Blind SSRF: building your own OOB server",
     sub: "infosec · bug-bounty · 9 min",
-    href: "/blog/blind-ssrf",
+    href: "/writing/blind-ssrf",
     url: "writing/blind-ssrf",
   },
 ];

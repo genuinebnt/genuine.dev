@@ -47,14 +47,14 @@ describe("parseOutlineBlocks", () => {
 describe("buildEditorDiagnostics", () => {
   it("warns on broken internal blog links", () => {
     const diags = buildEditorDiagnostics(
-      diagInput({ body: "See [missing](/blog/missing-slug).\n" }),
+      diagInput({ body: "See [missing](/writing/missing-slug).\n" }),
     );
     expect(diags.some((d) => d.type === "warn" && d.msg.startsWith("broken link"))).toBe(true);
   });
 
   it("passes when internal slug exists", () => {
     const diags = buildEditorDiagnostics(
-      diagInput({ body: "See [ok](/blog/existing-post).\n" }),
+      diagInput({ body: "See [ok](/writing/existing-post).\n" }),
     );
     expect(diags.some((d) => d.msg === "all internal links resolve")).toBe(true);
   });

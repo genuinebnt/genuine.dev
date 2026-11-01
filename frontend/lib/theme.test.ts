@@ -128,8 +128,8 @@ function runBootScript(
 describe("matchPageKey", () => {
   it("maps known top-level pages to their override key", () => {
     expect(matchPageKey("/")).toBe("home");
-    expect(matchPageKey("/blog")).toBe("writing");
-    expect(matchPageKey("/blog/some-post")).toBe("posts");
+    expect(matchPageKey("/writing")).toBe("writing");
+    expect(matchPageKey("/writing/some-post")).toBe("posts");
     expect(matchPageKey("/projects")).toBe("projects");
     expect(matchPageKey("/about")).toBe("about");
     expect(matchPageKey("/now")).toBe("about");
@@ -167,7 +167,7 @@ describe("resolveThemeForPath (no window — SSR/node fallback)", () => {
   });
 
   it("applies the posts page's per-topic default", () => {
-    expect(resolveThemeForPath("/blog/some-post")).toEqual({
+    expect(resolveThemeForPath("/writing/some-post")).toEqual({
       theme: "genuine",
       accent: null,
       perTopic: true,
@@ -226,7 +226,7 @@ describe("themeBootScript / resolveTheme parity", () => {
       page_overrides: { posts: { accent: "per-topic" } },
     };
     const expected = resolveTheme(inputs({ site: perTopic, override: perTopic.page_overrides.posts }));
-    const applied = runBootScript(perTopic, "/blog/some-post");
+    const applied = runBootScript(perTopic, "/writing/some-post");
     expect(applied.theme).toBe(expected.theme);
     expect(applied.accent).toBe(expected.accent);
     expect(expected.perTopic).toBe(true);

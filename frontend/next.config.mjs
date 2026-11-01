@@ -14,7 +14,11 @@ const nextConfig = {
   // so it needs its own rewrite too — in prod Caddy already fronts `/api`.
   // Renamed admin routes keep working from bookmarks.
   async redirects() {
-    return [{ source: "/admin/settings/navbar", destination: "/admin/settings/navigation", permanent: true }];
+    return [
+      { source: "/admin/settings/navbar", destination: "/admin/settings/navigation", permanent: true },
+      { source: "/blog", destination: "/writing", permanent: true },
+      { source: "/blog/:slug", destination: "/writing/:slug", permanent: true },
+    ];
   },
   async rewrites() {
     const api = process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001";

@@ -45,7 +45,7 @@ export default async function SeriesDetail({
             <Link href="/series" className="series-back">
               ← all series
             </Link>
-            <Link href="/blog" className="series-back">
+            <Link href="/writing" className="series-back">
               all articles →
             </Link>
           </span>

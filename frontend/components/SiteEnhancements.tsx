@@ -16,7 +16,7 @@ export default function SiteEnhancements() {
   }, []);
 
   useEffect(() => {
-    if (path.startsWith("/blog/") && path !== "/blog") {
+    if (path.startsWith("/writing/") && path !== "/writing") {
       const slug = path.split("/").pop() ?? "";
       const title = document.querySelector(".art-h1, h1")?.textContent?.trim() ?? slug;
       pushRecentDoc({ slug, title, href: path, kind: "post" });

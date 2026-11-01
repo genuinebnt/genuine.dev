@@ -203,7 +203,7 @@ pub trait DocumentAdjacencyRepository {
 
 /// A document that links here. Unlike the other adjacency types this carries
 /// its own `href`: prev/next/related are all posts, so the caller can build
-/// `/blog/<slug>` itself, but *anything* can contain a `[[wikilink]]` — a
+/// `/writing/<slug>` itself, but *anything* can contain a `[[wikilink]]` — a
 /// backlink from a wiki chapter routes to `/wiki/<book>/<slug>`, which only
 /// the document's own kind and metadata can decide.
 pub struct Backlink {

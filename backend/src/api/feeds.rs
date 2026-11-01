@@ -9,6 +9,7 @@ use time::format_description::well_known::{Rfc2822, Rfc3339};
 use crate::app::ports::ContentRepository;
 use crate::config::site_url;
 use crate::domain::Document;
+use crate::domain::{WRITING_PATH, post_path};
 use crate::infra::cache::SharedContentRepo;
 
 pub async fn healthz() -> &'static str {
@@ -90,11 +91,10 @@ pub async fn feed(
                 .map(|d| format!("<pubDate>{d}</pubDate>"))
                 .unwrap_or_default();
             format!(
-                "<item><title>{}</title><link>{base}/blog/{}</link><guid>{base}/blog/{}</guid>\
+                "<item><title>{}</title><link>{base}{path}</link><guid>{base}{path}</guid>\
                  <description>{desc}</description>{date}</item>",
                 xml_escape(&p.title),
-                p.slug,
-                p.slug
+                path = post_path(&p.slug)
             )
         })
         .collect();
@@ -122,7 +122,7 @@ pub async fn feed_json(
     let items: Vec<_> = posts
         .iter()
         .map(|p| {
-            let url = format!("{base}/blog/{}", p.slug);
+            let url = format!("{base}{}", post_path(&p.slug));
             let mut item = json!({ "id": url, "url": url, "title": p.title });
             if let Some(summary) = &p.summary {
                 item["summary"] = json!(summary);
@@ -168,11 +168,14 @@ pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl Into
     // Anything listed here has to actually resolve — a sitemap that advertises
     // a 404 is worse than one that omits the page.
     let mut urls = String::new();
-    for path in ["/", "/blog", "/series", "/tags", "/wiki"] {
+    for path in ["/", WRITING_PATH, "/series", "/tags", "/wiki"] {
         urls.push_str(&format!("<url><loc>{base}{path}</loc></url>"));
     }
     for p in posts {
-        urls.push_str(&format!("<url><loc>{base}/blog/{}</loc></url>", p.slug));
+        urls.push_str(&format!(
+            "<url><loc>{base}{}</loc></url>",
+            post_path(&p.slug)
+        ));
     }
     let body = format!(
         "<?xml version=\"1.0\" encoding=\"UTF-8\"?>\

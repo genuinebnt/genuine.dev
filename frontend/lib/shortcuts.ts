@@ -21,7 +21,7 @@ export const PREFIX_WINDOW_MS = 1200;
 
 const PUBLIC_JUMPS: Record<string, string> = {
   h: "/",
-  w: "/blog",
+  w: "/writing",
   s: "/series",
   k: "/wiki",
   g: "/graph",

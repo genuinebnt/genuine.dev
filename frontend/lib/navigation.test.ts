@@ -23,7 +23,7 @@ const summary: NavSummary = {
 
 describe("areaForPath", () => {
   it("places detail routes under their area", () => {
-    expect(areaForPath("/blog/lock-free-queue")).toBe("writing");
+    expect(areaForPath("/writing/lock-free-queue")).toBe("writing");
     expect(areaForPath("/discover")).toBe("explore");
     expect(areaForPath("/")).toBe("home");
   });
@@ -35,7 +35,7 @@ describe("areaForPath", () => {
   });
 
   it("does not treat a lookalike prefix as the area", () => {
-    expect(areaForPath("/blogroll")).toBe("home");
+    expect(areaForPath("/writingdesk")).toBe("home");
   });
 });
 
@@ -79,7 +79,7 @@ describe("tabs", () => {
   it("marks the longest matching tab, and the home tab only on the home page", () => {
     const tabs = tabsFor("settings", null);
     expect(activeTab(tabs, "/admin/settings/theme")?.label).toBe("Appearance");
-    expect(activeTab(tabsFor("home", null), "/blog")).toBeUndefined();
+    expect(activeTab(tabsFor("home", null), "/writing")).toBeUndefined();
   });
 
   it("shows counts only once the summary has loaded", () => {
@@ -90,9 +90,9 @@ describe("tabs", () => {
 
 describe("document routes", () => {
   it("knows which routes are a single readable document", () => {
-    expect(readableSlug("/blog/a")).toBe("a");
+    expect(readableSlug("/writing/a")).toBe("a");
     expect(readableSlug("/wiki/book/page")).toBe("page");
-    expect(readableSlug("/blog")).toBeNull();
+    expect(readableSlug("/writing")).toBeNull();
   });
 
   it("links a wiki book page to its editor but not a series page", () => {

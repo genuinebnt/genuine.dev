@@ -63,6 +63,7 @@ import {
 } from "./editor/editorTabs";
 import { RichEditor, editorMarkdown } from "./editor/RichEditor";
 import type { DirectiveGrammarIssue } from "./editor/GrammarCheck";
+import { postPath } from "../lib/cmsPages";
 
 /** Names the object literal below as `EditorFields`, so a missing field is a type error. */
 function fieldSnapshot(state: EditorFields): EditorFields {
@@ -840,7 +841,7 @@ export default function EditorForm({ initial = BLANK_DOC }: { initial?: EditDoc 
                 <span className="ph-label">preview</span>
                 <span className="ph-spacer" />
                 {previewLoading && <span className="ph-status">rendering…</span>}
-                <Link className="ph-action" href={slug ? `/blog/${slug}` : "#"} target="_blank">
+                <Link className="ph-action" href={slug ? postPath(slug) : "#"} target="_blank">
                   full page
                 </Link>
               </div>

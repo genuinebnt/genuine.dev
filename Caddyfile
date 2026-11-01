@@ -85,7 +85,7 @@
 	# paths still redirect there rather than 404ing an old link. This is the
 	# blog's actual route list — a blanket redirect sent genuinely unknown
 	# paths to the blog too, where they 404'd on someone else's page.
-	@blogpaths path /blog /blog/* /series /series/* /tags /tags/* /wiki /wiki/* \
+	@blogpaths path /writing /writing/* /blog /blog/* /series /series/* /tags /tags/* /wiki /wiki/* \
 	                /discover /discover/* /graph /posts /posts/* /admin /admin/* \
 	                /newsletter/* /feed.xml /feed.json /sitemap.xml /uploads/* /api/*
 	redir @blogpaths https://blog.{$DOMAIN}{uri} 301

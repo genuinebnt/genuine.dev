@@ -4,6 +4,7 @@ import type { PostDetail, PostItem } from "../lib/api";
 import { projectIsFeatured } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
 import { parseHomeSegments } from "../lib/homePage";
+import { postPath } from "../lib/cmsPages";
 
 function formatDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -24,7 +25,7 @@ function FeaturedArticles({ posts }: { posts: PostItem[] }) {
         return (
           <Link
             key={post.slug}
-            href={`/blog/${post.slug}`}
+            href={postPath(post.slug)}
             className="feat-card"
             style={{ "--item-acc": color } as CSSProperties}
           >

@@ -33,7 +33,7 @@ export const PAGE_OVERRIDE_DEFS: Array<{
   defaultOverride?: PageOverride;
 }> = [
   { key: "home", page: "Home", url: "genuine.dev/" },
-  { key: "writing", page: "Articles", url: "genuine.dev/blog" },
+  { key: "writing", page: "Articles", url: "genuine.dev/writing" },
   {
     key: "projects",
     page: "Projects",
@@ -44,7 +44,7 @@ export const PAGE_OVERRIDE_DEFS: Array<{
   {
     key: "posts",
     page: "Post pages",
-    url: "genuine.dev/blog/*",
+    url: "genuine.dev/writing/*",
     defaultOverride: { accent: "per-topic" },
   },
 ];
@@ -223,8 +223,8 @@ export function isThemeKey(value: string): value is ThemeKey {
 
 export function matchPageKey(pathname: string): PageOverrideKey | null {
   if (pathname === "/") return "home";
-  if (pathname === "/blog") return "writing";
-  if (pathname.startsWith("/blog/")) return "posts";
+  if (pathname === "/writing") return "writing";
+  if (pathname.startsWith("/writing/")) return "posts";
   if (pathname === "/projects") return "projects";
   if (pathname === "/about" || pathname === "/now" || pathname === "/uses") return "about";
   return null;
@@ -581,8 +581,8 @@ var __presets=${JSON.stringify(ACCENT_PRESETS)};
 function __applyAccent(a){var d=document.documentElement;if(a&&__presets.indexOf(a)>=0){__resetAccent();d.setAttribute('data-accent',a);return;}d.removeAttribute('data-accent');if(a)__setAccent(a);else __resetAccent();}
 function __matchPageKey(p){
   if(p==='/'||p==='')return 'home';
-  if(p==='/blog')return 'writing';
-  if(p.indexOf('/blog/')===0)return 'posts';
+  if(p==='/writing')return 'writing';
+  if(p.indexOf('/writing/')===0)return 'posts';
   if(p==='/projects')return 'projects';
   if(p==='/about'||p==='/now'||p==='/uses')return 'about';
   return null;

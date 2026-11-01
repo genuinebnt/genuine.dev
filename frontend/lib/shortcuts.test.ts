@@ -15,7 +15,7 @@ describe("resolveShortcut", () => {
     const first = resolveShortcut(press("g"), null);
     expect(first.action).toBeNull();
     const second = resolveShortcut(press("w", { now: 1_500 }), first.pending);
-    expect(second.action).toEqual({ kind: "go", href: "/blog" });
+    expect(second.action).toEqual({ kind: "go", href: "/writing" });
     expect(second.pending).toBeNull();
   });
 

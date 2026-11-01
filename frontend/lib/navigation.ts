@@ -30,7 +30,7 @@ export type NavSummary = {
 type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
 
 export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
-  writing: { label: "Writing", href: "/blog", color: "var(--acc)", routes: ["/blog", "/tags"] },
+  writing: { label: "Writing", href: "/writing", color: "var(--acc)", routes: ["/writing", "/tags"] },
   series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
   wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
   explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover"] },
@@ -146,7 +146,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null): HeaderTab
       ];
     case "writing":
       return [
-        { label: "All writing", href: "/blog", count: count(summary?.writing.length) },
+        { label: "All writing", href: "/writing", count: count(summary?.writing.length) },
         { label: "Topics", href: "/tags" },
       ];
     case "series":
@@ -201,7 +201,7 @@ export function areaColor(area: HeaderArea): string {
 
 /** The slug of a single readable document on this route, if it is one. */
 export function readableSlug(pathname: string): string | null {
-  const blog = /^\/blog\/([^/]+)$/.exec(pathname);
+  const blog = /^\/writing\/([^/]+)$/.exec(pathname);
   if (blog) return blog[1];
   const wikiPage = /^\/wiki\/[^/]+\/([^/]+)$/.exec(pathname);
   return wikiPage ? wikiPage[1] : null;

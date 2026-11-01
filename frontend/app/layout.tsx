@@ -20,8 +20,9 @@ import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import Analytics from "../components/Analytics";
+import { SITE_URL } from "../lib/site";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://genuine.dev";
+const siteUrl = SITE_URL;
 const description = "Writing on Rust, systems, and security.";
 
 export async function generateMetadata(): Promise<Metadata> {

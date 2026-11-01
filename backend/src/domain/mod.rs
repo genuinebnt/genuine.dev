@@ -21,7 +21,9 @@ pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_
 pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };
-pub use document::{Document, Kind, Status, public_path};
+pub use document::{
+    Document, Kind, Status, WRITING_PATH, post_path, public_path, public_path_in_book,
+};
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
 pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};

@@ -11,6 +11,7 @@ import { docWiki, postCtf, postSeries, postTags } from "../lib/metadata";
 import { CtfBanner } from "./CtfBanner";
 import { WikiSidebar } from "./wiki/WikiSidebar";
 import type { WikiBook } from "../lib/wiki";
+import { postPath } from "../lib/cmsPages";
 
 // comrak puts the id on an inner anchor (`<h2>Heading<a id="slug" href="#slug">​</a></h2>`),
 // not the heading element itself — mirrors ReadingTools.readToc() and pageToc.ts.
@@ -97,7 +98,7 @@ export default function DocArticle({
   // chapters use whole-book DFS order (`wiki_prev`/`wiki_next`) instead of
   // date adjacency, and link back to the book landing page, not a listing.
   const isProject = doc.kind === "project";
-  const listBase = isProject ? "/projects" : "/blog";
+  const listBase = isProject ? "/projects" : "/writing";
   const indexLabel = isProject ? "Back to projects" : "Back to articles";
   const pnPrev = isWiki ? doc.wiki_prev : doc.prev;
   const pnNext = isWiki ? doc.wiki_next : doc.next;
@@ -257,7 +258,7 @@ export default function DocArticle({
               <div className="related-posts-h">Related</div>
               <div className="related-posts-list">
                 {doc.related.map((r) => (
-                  <Link key={r.slug} href={`/blog/${r.slug}`} className="related-post-card">
+                  <Link key={r.slug} href={postPath(r.slug)} className="related-post-card">
                     <span className="related-post-title">{r.title}</span>
                   </Link>
                 ))}

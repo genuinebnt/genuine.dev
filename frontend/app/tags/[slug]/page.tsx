@@ -45,7 +45,7 @@ export default async function TagDetail({
               <Link href="/tags" className="series-back">
                 ← all tags
               </Link>
-              <Link href="/blog" className="series-back">
+              <Link href="/writing" className="series-back">
                 all articles →
               </Link>
             </span>

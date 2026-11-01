@@ -6,6 +6,7 @@ import type { SiteProfile } from "../../lib/siteProfile";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { NewsletterForm } from "./NewsletterForm";
 import { OverlayLink, SystemStatus } from "./FooterLive";
+import { postPath } from "../../lib/cmsPages";
 
 /** The apex site and its sibling projects, all on the owner's domain. */
 const FAMILY = [
@@ -78,7 +79,7 @@ export default async function Footer({
         {latest && (
           <div className="ft2-latest">
             <div className="ft2-lab">Latest</div>
-            <Link className="rail-row" href={`/blog/${latest.slug}`} style={{ "--c": topicColor(topic, topicColors) } as CSSProperties}>
+            <Link className="rail-row" href={postPath(latest.slug)} style={{ "--c": topicColor(topic, topicColors) } as CSSProperties}>
               <span className="rail-top">
                 <span className="rail-t">{latest.title}</span>
                 <span className="rail-m">{latest.reading_min} min</span>
@@ -104,7 +105,7 @@ export default async function Footer({
         <div>
           <h6>Read</h6>
           <ul>
-            <li><Link href="/blog">All writing</Link></li>
+            <li><Link href="/writing">All writing</Link></li>
             <li><Link href="/series">Series</Link></li>
             <li><Link href="/tags">Topics</Link></li>
             <li><Link href="/wiki">Wiki</Link></li>

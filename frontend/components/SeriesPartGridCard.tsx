@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import type { CSSProperties } from "react";
 import type { SeriesPart } from "../lib/series";
+import { postPath } from "../lib/cmsPages";
 
 /** Grid-mode counterpart to the series-detail list row — one card per part. */
 export function SeriesPartGridCard({
@@ -13,7 +14,7 @@ export function SeriesPartGridCard({
   color: string;
 }) {
   const router = useRouter();
-  const href = `/blog/${part.slug}`;
+  const href = postPath(part.slug);
 
   return (
     <div

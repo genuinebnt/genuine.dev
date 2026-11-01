@@ -6,6 +6,23 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign phase 2, step 1: posts move to /writing
+
+- The writing index is `/writing` and posts are `/writing/[slug]`, as the boards have them.
+  `/blog` and `/blog/:slug` redirect permanently (Next), and the apex Caddy forwards `/writing` paths
+  to the blog host too.
+- **One routing source per side:**
+  - Backend: `domain::post_path` / `WRITING_PATH`, and `public_path_in_book` for callers that already
+    know the wiki book. Feeds, the sitemap, the new-post email, analytics titles and seed data use
+    them instead of `/blog/{slug}` literals. The scheduler's private copy of the routing table (with
+    stale `/about`, `/now`, `/uses` cases) is gone.
+  - Frontend: `postPath` / `WRITING_PATH` in `lib/cmsPages.ts` replace 20+ hand-built post URLs.
+- **The post page's canonical URL** was a hardcoded `https://genuine.dev/blog/…`. It now uses
+  `lib/site.ts`'s `SITE_URL`, which also replaces the duplicated, wrong-domain fallbacks in the layout
+  and `robots.ts`.
+- **Dev databases:** run `just seed-refresh` so stored HTML re-renders its wikilinks to `/writing/…`.
+  Old links still work through the redirect.
+
 ## 2026-11-01 — Redesign phase 1c: footer v2
 
 - **New footer, 1:1 with the Footer board** (`components/footer/`). It is rendered on the server and

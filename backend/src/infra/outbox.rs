@@ -163,7 +163,8 @@ async fn deliver(mailer: &impl Mailer, event_type: &str, payload: &Value) -> Res
                     &to,
                     &format!("New post: {title}"),
                     &format!(
-                        "New post: {title}\n{base}/blog/{slug}\n\nUnsubscribe: {base}/newsletter/unsubscribe/{token}"
+                        "New post: {title}\n{base}{}\n\nUnsubscribe: {base}/newsletter/unsubscribe/{token}",
+                        crate::domain::post_path(&slug)
                     ),
                 )
                 .await

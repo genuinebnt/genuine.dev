@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { adminComments, adminDeleteComment, getToken, type AdminComment } from "../../../lib/auth";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import AdminLogout from "../../../components/AdminLogout";
+import { postPath } from "../../../lib/cmsPages";
 
 export default function AdminCommentsPage() {
   const router = useRouter();
@@ -72,7 +73,7 @@ export default function AdminCommentsPage() {
                   <span className="cmt-mod-name">{c.name}</span>
                   <span className="cmt-mod-date">{c.date}</span>
                   <span className="cmt-mod-on">on</span>
-                  <Link className="cmt-mod-post" href={`/blog/${c.post_slug}`} target="_blank">
+                  <Link className="cmt-mod-post" href={postPath(c.post_slug)} target="_blank">
                     {c.post_title}
                   </Link>
                 </div>

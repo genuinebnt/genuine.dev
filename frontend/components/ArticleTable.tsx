@@ -13,6 +13,7 @@ import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
 import { ViewToggle } from "./ui/ViewToggle";
 import { ArticleGridCard } from "./ArticleGridCard";
+import { postPath } from "../lib/cmsPages";
 
 function formatListDate(dateStr: string | null): string {
   if (!dateStr) return "";
@@ -27,13 +28,13 @@ function formatListDate(dateStr: string | null): string {
 const ROW_TAG_LIMIT = 4;
 
 /**
- * Flat article list in the shared flush-table style used by /blog — so tag pages
+ * Flat article list in the shared flush-table style used by /writing — so tag pages
  * and other filtered views read identically to the main articles index.
  */
 export default function ArticleTable({ posts }: { posts: PostItem[] }) {
   const router = useRouter();
   // Shares the "blog" preference key with `WritingIndex` — same table shape,
-  // same content type, so a reader's list/grid choice on /blog carries over.
+  // same content type, so a reader's list/grid choice on /writing carries over.
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
 
   useEffect(() => {
@@ -90,11 +91,11 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
                     key={p.slug}
                     className="public-table-row"
                       style={{ "--item-acc": color } as CSSProperties}
-                    onClick={() => router.push(`/blog/${p.slug}`)}
+                    onClick={() => router.push(postPath(p.slug))}
                     onKeyDown={(e) => {
                       if (e.key === "Enter" || e.key === " ") {
                         e.preventDefault();
-                        router.push(`/blog/${p.slug}`);
+                        router.push(postPath(p.slug));
                       }
                     }}
                     tabIndex={0}
@@ -110,7 +111,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
                       <div className="pt-cell-inner">
                         <div className="pt-title-row">
                           <Link
-                            href={`/blog/${p.slug}`}
+                            href={postPath(p.slug)}
                             className="pt-title pt-title-link"
                             onClick={(e) => e.stopPropagation()}
                           >

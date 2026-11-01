@@ -12,7 +12,7 @@ See [[ownership-borrowing-and-lifetimes|how borrowing works]] for a nicer label.
 ```
 
 The target is a **slug**, and it can be any kind — post, project, page, or wiki
-chapter. The renderer resolves it to the right URL (`/blog/…`, `/projects/…`,
+chapter. The renderer resolves it to the right URL (`/writing/…`, `/projects/…`,
 `/wiki/<book>/…`) so you never write the path yourself; if a chapter moves to a
 different book, its links keep working on the next save.
 

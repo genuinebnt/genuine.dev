@@ -717,7 +717,7 @@ async fn title_map(
 ) -> Result<std::collections::HashMap<String, String>, crate::error::AppError> {
     let mut map = std::collections::HashMap::new();
     for doc in content_repo.list_published_posts().await? {
-        map.insert(format!("/blog/{}", doc.slug), doc.title);
+        map.insert(crate::domain::post_path(&doc.slug), doc.title);
     }
     for doc in content_repo.list_published_by_kind("project").await? {
         map.insert(format!("/projects/{}", doc.slug), doc.title);
@@ -731,7 +731,7 @@ fn title_for(titles: &std::collections::HashMap<String, String>, path: &str) -> 
     }
     match path {
         "/" => "Home".to_owned(),
-        "/blog" => "Articles".to_owned(),
+        crate::domain::WRITING_PATH => "Writing".to_owned(),
         "/projects" => "Projects".to_owned(),
         "/about" => "About".to_owned(),
         "/series" => "Series".to_owned(),
