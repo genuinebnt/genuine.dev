@@ -4,7 +4,7 @@ use serde_json::json;
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::app::ports::{Subscriber, SubscriberRepository};
+use crate::app::ports::{ConfirmOutcome, Subscriber, SubscriberRepository};
 use crate::error::AppError;
 use crate::infra::outbox;
 
@@ -19,14 +19,14 @@ impl PgSubscriberRepository {
 }
 
 impl SubscriberRepository for PgSubscriberRepository {
-    /// Records a pending subscriber (or returns the existing one). Returns the
-    /// confirm token and whether they're already confirmed.
     async fn subscribe(&self, email: &str) -> Result<(String, bool), AppError> {
         let token = Uuid::now_v7().to_string();
         let mut tx = self.pool.begin().await?;
         sqlx::query(
             "insert into subscribers (id, email, status, token) values ($1, $2, 'pending', $3) \
-             on conflict (email) do nothing",
+             on conflict (email) do update \
+             set token = excluded.token, token_expires_at = now() + interval '24 hours' \
+             where subscribers.status = 'pending'",
         )
         .bind(Uuid::now_v7())
         .bind(email)
@@ -57,20 +57,33 @@ impl SubscriberRepository for PgSubscriberRepository {
         Ok((tok, status == "confirmed"))
     }
 
-    /// Confirms a pending subscription. Returns true if a row was updated.
-    async fn confirm(&self, token: &str) -> Result<bool, AppError> {
-        let res = sqlx::query(
-            "update subscribers set status = 'confirmed', confirmed_at = now() \
-             where token = $1 and status = 'pending'",
+    async fn confirm(&self, token: &str) -> Result<ConfirmOutcome, AppError> {
+        let row: Option<(String, String, bool)> = sqlx::query_as(
+            "select email, status, token_expires_at < now() from subscribers where token = $1",
+        )
+        .bind(token)
+        .fetch_optional(&self.pool)
+        .await?;
+        let Some((email, status, expired)) = row else {
+            return Ok(ConfirmOutcome::Unknown);
+        };
+        if status == "confirmed" {
+            return Ok(ConfirmOutcome::Confirmed);
+        }
+        if expired {
+            return Ok(ConfirmOutcome::Expired { email });
+        }
+        sqlx::query(
+            "update subscribers set status = 'confirmed', confirmed_at = now() where token = $1",
         )
         .bind(token)
         .execute(&self.pool)
         .await?;
-        Ok(res.rows_affected() > 0)
+        Ok(ConfirmOutcome::Confirmed)
     }
 
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError> {
-        let res = sqlx::query("update subscribers set status = 'unsubscribed' where token = $1")
+        let res = sqlx::query("delete from subscribers where token = $1")
             .bind(token)
             .execute(&self.pool)
             .await?;

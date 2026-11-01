@@ -6,6 +6,27 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Errors, States and Empty
+
+- **Error pages are the Errors board, 1:1.** One frame (`components/status/StatusFrame`, `_status.scss`):
+  eyebrow, headline, buttons and the big code on the right. Built: **404** with "did you mean", **500**
+  (with the failing request when the error carries one, and a `ref`), **503** (shown when the API is
+  unreachable), **401** (replaces the silent redirect when `/admin` is opened signed out) and **offline**.
+  The old `e404-*` styles and markup are deleted.
+- **"Did you mean" on 404.** `GET /api/suggest?path=` ranks published documents by `pg_trgm` similarity of
+  the mistyped address's last segment to their titles and slugs (`domain::search::guess_from_path` is the
+  tested parsing). Replaces the hard-coded suggestion list the old 404 showed.
+- **Offline lists what is on the device.** It reads the service worker's page cache and names each post by
+  its cached `<title>`, instead of two fixed links.
+- **Newsletter screens** (States board): "Check your inbox" after subscribing (`/newsletter/check`),
+  "You're subscribed" with the latest post, "You're off the list", and "That link has expired" with a form
+  to send a fresh one. See ADR-046: the pages are Next routes, the backend's HTML `message_page` is gone,
+  confirm and unsubscribe are JSON `POST`s, links last 24 hours (migration 0020), and unsubscribing deletes the
+  address. The footer form now goes to the check-your-inbox page instead of printing a line under itself.
+- **Loading** (`app/loading.tsx`): shimmering placeholders, as the board shows.
+- **Search, nothing found** uses the Empty board's copy ("Nothing on that yet", "✦ Ask instead").
+- `loadFooterSummary` moved from the footer into `lib/footer.ts`, since the confirm page needs the latest post too.
+
 ## 2026-11-01 — Redesign: Search (⌘K)
 
 - **⌘K is the Search board, 1:1.** A glass palette over a blurred page: scope chips (All / Posts / Wiki /
