@@ -31,6 +31,19 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Applied migrations are append-only and new ones may not destroy data unannotated (docs/DEPLOY.md).
+      - name: Migration safety
+        working-directory: .
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python3 scripts/check-migrations.py "$BASE"
+          else
+            echo "no base commit to compare with"
+          fi
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy, rustfmt

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Forced command for the CI deploy key in ~deploy/.ssh/authorized_keys (docs/DEPLOY.md):
 #
-#   command="/home/deploy/genuine-folio/deploy/ssh-deploy.sh",restrict ssh-ed25519 AAAA… folio-ci
+#   command="/home/deploy/genuine.dev/deploy/ssh-deploy.sh",restrict ssh-ed25519 AAAA… genuine-dev-ci
 #
 # Whatever the client asks to run, the key can only do this: `deploy <sha>` runs deploy.sh for that commit.
 set -euo pipefail

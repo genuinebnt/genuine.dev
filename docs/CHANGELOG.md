@@ -14,6 +14,18 @@ code changes both go here so the history is complete.
 - **Reader state** (browser only): `lib/readHistory.ts` now keeps per-post progress (`READ_PERCENT = 90`, `continueReading`, `useReadHistory`, `clearReadHistory`), folding in the old finished-only list; `lib/savedPosts.ts` for saved posts.
 - Admin series board writes one call per drop now, so the partial-failure "retry" state is gone. Dev seed creates three series (one complete, two in progress with planned parts).
 
+## 2026-11-01 — Deploy pipeline, the anneal way
+
+- **CI guards migrations** (`scripts/check-migrations.py`, "Migration safety" in the backend job), ported from
+  anneal's progress-safety check: an applied migration can't be edited, renamed or deleted (sqlx would refuse
+  to start), and a new one that can destroy data (DROP TABLE/COLUMN, TRUNCATE, DELETE FROM, ALTER COLUMN TYPE,
+  UPDATE without WHERE) fails unless it says `-- allow-data-loss: <why>`, which shows as a warning on the run.
+- **`docs/DEPLOY.md` describes production as it is**, in anneal's shape: the VM shared with anneal
+  (`46.224.108.227`), the checkout at `~/genuine.dev`, how CI, the forced-command key, the gateway and backups
+  fit together, the destructive migrations already on master (0016, 0017, 0020), and the owner-only one-time
+  setup as exact commands. The runbook had a wrong IP and the `/srv/folio` path, and `ssh-deploy.sh` named
+  `genuine-folio`; the README's migration guide now uses `genuine.dev` too.
+
 ## 2026-11-01 — Redesign: the Wiki and Wiki index pages
 
 - **`/wiki` is the WikiIndex board, 1:1** (`components/wiki/WikiShelf.tsx`, `styles/_wiki.scss`): "The shelf."
