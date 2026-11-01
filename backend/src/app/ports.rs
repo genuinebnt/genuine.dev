@@ -137,6 +137,8 @@ pub struct Backlink {
     pub slug: String,
     pub title: String,
     pub href: String,
+    /// What the referrer is, so a "linked here" list can mark wiki pages apart from posts.
+    pub kind: crate::domain::Kind,
 }
 
 // ── What a render found: links and code ────────────────────────────────────────

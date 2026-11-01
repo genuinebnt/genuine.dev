@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getDoc } from "../../../lib/api";
+import { getDoc, getPosts } from "../../../lib/api";
+import { fetchSeries } from "../../../lib/series";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
-import DocArticle from "../../../components/DocArticle";
+import { PostPage } from "../../../components/post/PostPage";
 import { SITE_URL } from "../../../lib/site";
 import { postPath } from "../../../lib/cmsPages";
 
@@ -55,9 +56,8 @@ export default async function Post({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [doc, profile] = await Promise.all([getDoc("posts", slug), fetchSiteProfile()]);
+  const [doc, posts, profile] = await Promise.all([getDoc("posts", slug), getPosts(), fetchSiteProfile()]);
   if (!doc) notFound();
-  return (
-    <DocArticle doc={doc} commentsEnabled={profile.comments_enabled} />
-  );
+  const series = doc.series ? await fetchSeries(doc.series.slug) : null;
+  return <PostPage doc={doc} posts={posts} series={series} commentsEnabled={profile.comments_enabled} />;
 }
