@@ -184,6 +184,9 @@ provider and run one production deploy.
 scheduled publish, media library, comments UI, reactions, real SMTP newsletter —
 see §2/§9 for the ✅/⬜ detail). What's actually left, roughly in order:
 
+0. **v5 blog pages + family look** — see [BLOG-PAGES-PLAN.md](BLOG-PAGES-PLAN.md):
+   align tokens/type/header with the apex and anneal, then series (2a/2b),
+   archive, newsletter states, topic page, and like + GitHub-Discussions comments.
 1. **Finish Phase 5's identity gaps** — WebAuthn/passkeys (flagship infosec
    feature) and conflict detection for concurrent edits.
 2. **Finish Phase 4's discovery gaps** — dynamic OG images, SSRF-hardened link
@@ -277,7 +280,7 @@ Difficulty: ★ easy · ★★ moderate · ★★★ deep. Items marked **✅** 
 | Newsletter subscribe API | ✅ | |
 | Double opt-in + send on publish | ✅ | Real SMTP `Mailer`; a dedicated provider HTTP API (Resend/SES) is still ⬜ but SMTP already works against those providers' SMTP endpoints |
 | Comments | ✅ | Public UI (`PostComments.tsx`) + admin moderation queue (`/admin/comments`) |
-| **giscus** | — | Not needed — self-hosted comments already shipped |
+| **GitHub-backed comments** | ⬜ | Planned: replaces self-hosted comments with a GitHub Discussion per post — see [BLOG-PAGES-PLAN.md](BLOG-PAGES-PLAN.md) §2g (supersedes the earlier "giscus not needed" call) |
 | Reactions (clap/emoji) | ✅ | `reactions` table, deduped per client-generated reactor id |
 | Webmentions (IndieWeb) | ⬜ | Receive + display under posts |
 | Guestbook | ⬜ | `/guestbook` kind=page or separate table |
