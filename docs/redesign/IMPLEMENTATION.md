@@ -47,7 +47,7 @@ same names, same values.
 | page frame (`.ly-*`), rail (`.rail-*`), cards, chips, tables | `_components.scss`, `_content-lists.scss` | `.rail` is today's `.disc-rail`, generalised. |
 | prose, callout, aside, code, player | `_reader.scss`, `_code-highlight.scss` | Callout/aside keep today's anatomy on the new tokens. Code lines are `display:block` (flex drops indentation). |
 | graph (`.gr-*`), discover | `_explore.scss` | |
-| editor (`.vs`, `.vtab`, `.tstrip`, `.ed-*`, `.ai-*`) | `_admin.scss`, `_editor-inline.scss` | |
+| editor (`.vs`, `.vtab`, `.tstrip`, `.ed-*`, `.ai-*`) | `_editor.scss` (scoped to `.ed-ws`), `_editor-inline.scss` | |
 | analytics (`.ax-*` from anneal, `.an-*`) | new `_analytics.scss` | Drop `react-grid-layout` styles; size classes `.ax-s/.ax-m/.ax-l/.ax-xl` replace free resizing. |
 | calendar (`.c-*` from anneal), notifications (`.nt-*` from anneal) | new `_calendar.scss`, `_notifications.scss` | |
 | motion, glass, covers (`.cov-*`), rgb words | `_motion.scss` (new) | All gated by `prefers-reduced-motion`. |
@@ -144,7 +144,7 @@ typography, callouts, asides, code blocks and side notes, so a separate preview 
   edits. It's one surface at a time and round-trips through the same document model
   (`DOCUMENT-GRAMMAR.md`).
 - **Diagnostics run locally:** the WASM build of the renderer (next section) re-parses on every change
-  and feeds the diagnostics tab (`EditorDiagTab.tsx`): broken directives, missing alt text, dead links.
+  and feeds the Checks tab (`RightPanel.tsx`): broken directives, missing alt text, dead links.
   No server round trip.
 - **Exact check:** "Preview as published" in the publish menu opens the real post route in a new tab
   (draft-token URL, the same mechanism as review links in §5).
@@ -431,6 +431,18 @@ Decisions:
 - **Author tools, writing goals:** a Goal − / + stepper under the strip; the board has no way to set the
   goal. Drafted weeks are weeks a post was saved while still a draft; "next slot" is the Calendar's top
   best slot moved to its next date, and is hidden until there are enough reads to suggest one.
+
+- **Editor, built differently (ADR-060).** ⌘B toggles the left panel as the board draws it, not bold
+  (bold stays on the format strip and ⌘B inside text marks). Preview (⌘P) is the in-editor WASM render,
+  not the public route. The Document tab also carries tags, cover, glyph, wiki book and parent, CTF and
+  SEO fields, which the board leaves out but documents need. The Markdown view edits the body only; the
+  fields stay in the panels. The table has row and column buttons instead of edge handles, and no
+  "Matrix style". Directive blocks edit their source in the Block tab; structured forms per directive
+  follow with the grammar work. Live and scheduled documents save only on ⌘S or Publish, never on autosave.
+- **Editor, left out.** Presence avatars (one author), the GitHub Discussion toggle, the callout's
+  "Starts collapsed" and "Show icon", "Link to block ⌘⇧L", the `@ post` trigger (`[[` covers it) and the
+  subscriber count in the Publish dialog. The Media library deletes the selected asset rather than
+  "Delete N unused". The board's Portfolio insert group went with the projects removal (ADR-052).
 
 ## 5. Backend work
 

@@ -6,6 +6,33 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Editor rebuilt from the Editor and EditorParts boards
+
+- **`/admin/edit/[slug]` and `/admin/new` are 1:1 with the boards**: doc tabs, a doc bar, the format strip,
+  an activity bar with Outline, Files, Search and History panels, the WYSIWYG canvas (meta chips, cover,
+  title, dek, hover gutter with + and drag), a Markdown view with a round-trip check, and a right panel
+  with Block, Document, Checks and ✦ AI tabs. One session hook (`useEditorSession.ts`) owns the editor,
+  fields, layout and save state; the parts only read it (ADR-060).
+- **Menus and dialogs from EditorParts**: the `/` block menu, `[[` wikilinks and the link popover; the
+  Publish dialog (checklist, now or schedule with the best slot, stubs for missing links), Compare with a
+  revision, Media (upload with progress, library, alt text), the shortcut sheet and the toasts.
+- **New documents** start from a series (next part), the bug-bounty template, or notes (AI draft):
+  `lib/editor/newDocument.ts`, tested.
+- **"Email subscribers"** is a per-post switch in the Publish dialog, stored as `metadata.notify` (no
+  migration); the save, Library and scheduler paths skip the newsletter when it is off.
+- **Uploads report progress** (`uploadImage` uses XHR). The CSP allows `'wasm-unsafe-eval'` for the codec.
+- **Benchmark gate**: `bench/editorCodec.mjs` now measures the WASM path against the recorded JS figures
+  (`bench/editorCodec.baseline.json`) and fails when WASM is slower. `API` moved to `lib/apiBase.ts` (re-exported by
+  `lib/api.ts`) so the WASM loader, and the benchmark that bundles it, don't pull in Next.
+- **Phones**: the editor opens with both panels closed below 900px, where they slide over the canvas, and
+  the workspace grid uses named areas so the canvas keeps its column when the activity bar is hidden.
+- **Removed**: `EditorForm.tsx`, 22 old `components/editor/*` parts (RichEditor, Toolbar, SlashMenu,
+  EditorInspector and the tabs, PublishModal, RevisionDiffModal, GrammarCheck and others),
+  `components/admin/MediaLibrary.tsx`, `lib/directives`, `lib/editorDiagnostics`, `lib/editor/blockLocator`,
+  `editorMarkdown.ts`, `useAiRequest.ts`, `isEditorDirty`, the packages `tiptap-markdown`,
+  `markdown-it-container` and five TipTap extension packages, and the dead editor, media and theme-builder
+  styles.
+
 ## 2026-11-01 — Editor codec in Rust (WASM)
 
 - **The renderer is a crate of its own** (`backend/crates/render`), linked by the API and compiled to WASM

@@ -100,27 +100,7 @@
   .projects-shell { height: auto; overflow: visible; }
   .stat-cards { --grid-min: 120px; }
 
-  // The editor stacks on small screens but still fills the viewport below the nav.
-  .editor-fullbleed { height: auto; max-height: none; flex: 1 1 auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
-  .editor-shell { display: flex; flex-direction: column; height: auto; overflow: visible; }
-  .editor-shell .file-tree { display: none; }
-  // The status bar is a single nowrap flex row on desktop; on a phone its pills and
-  // panel toggles ran off the right edge. Let it wrap, and drop the spacer that only
-  // makes sense while everything is on one line.
-  .editor-status-bar { flex-wrap: wrap; gap: 6px 10px; padding: 8px 12px; }
-  .editor-status-bar .esb-spacer { display: none; }
-  .editor-shell .editor-main { min-height: 60dvh; }
-  .editor-shell .editor-content-area.split { flex-direction: column; }
-  .editor-preview-pane { border-left: none; border-top: 1px solid var(--line2); }
-  .ed-sidebar { border-left: none; border-top: 1px solid var(--line2); }
 }
-
-/* ── Editor: inline link + tag/series suggestions ──────────────────────────── */
-.mf-link { background: none; border: none; padding: 0; font: inherit; color: var(--acc); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; }
-.mf-link:hover { opacity: 0.85; }
-.tag-suggest { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.tag-suggest-chip { font-family: var(--mono); font-size: 10px; padding: 3px 7px; border-radius: var(--radius); border: 1px solid var(--line2); background: var(--raise); color: var(--dim); cursor: pointer; }
-.tag-suggest-chip:hover { border-color: var(--acc-border); color: var(--acc); }
 
 /* ── Admin: series management overview ─────────────────────────────────────── */
 .series-mod-list { display: flex; flex-direction: column; gap: 10px; }
@@ -155,5 +135,4 @@
 // Dashed highlight while a drag hovers over this column, including empty ones.
 .series-mod-drop-zone { border-color: var(--acc-border); box-shadow: 0 0 0 1px var(--acc-border) inset; }
 .series-mod-error { display: flex; align-items: center; gap: 10px; font-family: var(--mono); font-size: 11px; color: var(--warn); background: var(--warn-bg); border: 1px solid var(--warn-border); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 10px; }
-
 

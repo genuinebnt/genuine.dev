@@ -1,0 +1,522 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// The admin editor, 1:1 with docs/redesign/Editor.dc.html and EditorParts.dc.html (rules
+// ported from folio.css's "workspace frame", "block editor" and "AI" sections). Scoped to
+// `.ed-ws` because the boards' short names (.pane, .tabs, .tree, .chat) mean other things
+// elsewhere in the app; shared controls come from the kit (`k-` classes).
+//
+// Every scroll region here sits inside `.editor-fullbleed`'s viewport-height shell, so each
+// one carries `overscroll-behavior: contain` and, as a flex child, `min-height: 0` (CLAUDE.md).
+
+.ed-ws {
+  flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--bg); color: var(--fg);
+
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+  kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); background: var(--panel); }
+  .lab { font: 600 10.5px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+  .cap { font: 400 11px var(--mono); color: var(--dim); }
+  .hd-n { font: 600 11px var(--mono); padding: 1px 6px; border-radius: 999px; background: var(--raise); color: var(--mut); }
+  .sp { flex: 1; }
+}
+
+// Loading or failing to load the renderer: one line in the middle of the shell.
+.ed-ws.ed-state { align-items: center; justify-content: center; gap: 8px; b { font-size: 15px; } }
+
+// ── the strip of open documents ─────────────────────────────────────────────
+.ed-ws .vtabs { height: 38px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line2); background: var(--inset); }
+.ed-ws .vtabs .scroll { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain; &::-webkit-scrollbar { display: none; } }
+.ed-ws .vtab {
+  position: relative; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; border-right: 1px solid var(--line2);
+  font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; text-decoration: none; transition: color 0.15s, background 0.15s;
+  &:hover { color: var(--fg); background: color-mix(in oklab, var(--panel) 60%, transparent); }
+  &.on { color: var(--fg); background: var(--bg); box-shadow: inset 0 2px 0 var(--acc); }
+  .k { width: 7px; height: 7px; border-radius: 2px; background: var(--c, var(--dim)); }
+  .x { width: 18px; height: 18px; display: grid; place-items: center; border-radius: 5px; color: var(--dim); font-size: 13px; }
+  .x:hover { background: var(--raise); color: var(--fg); }
+  .dirty { width: 8px; height: 8px; border-radius: 50%; background: var(--fg); margin: 0 5px; }
+  &.add { padding: 0 12px; color: var(--dim); }
+}
+.ed-ws .lay {
+  margin-left: auto; display: flex; align-items: center; gap: 2px; padding: 0 8px; border-left: 1px solid var(--line2);
+  > i { width: 1px; height: 16px; background: var(--line2); margin: 0 4px; }
+  // The seg sits inside `.k-lay`, whose icon buttons are a fixed 30px square.
+  .k-seg { padding: 2px; button { width: auto; height: 26px; display: inline-flex; } }
+}
+
+// ── the document bar ────────────────────────────────────────────────────────
+.ed-ws .subbar {
+  height: 46px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line2);
+  background: var(--panel); overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
+  &::-webkit-scrollbar { display: none; }
+}
+.ed-ws .crumb {
+  display: flex; gap: 8px; font: 500 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); white-space: nowrap; text-transform: uppercase;
+  a { color: inherit; text-decoration: none; &:hover { color: var(--fg); } }
+}
+.ed-ws .wtitle { font-weight: 600; font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.ed-ws .sbr { margin-left: auto; display: flex; align-items: center; gap: 10px; font: 500 12px var(--mono); color: var(--mut); flex: none; }
+.ed-ws .ed-saved {
+  display: inline-flex; align-items: center; gap: 7px; color: var(--c, var(--grn));
+  &::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+}
+.ed-ws .k-btn .kb { font: 600 10px var(--mono); color: var(--dim); }
+
+// ── the formatting strip ────────────────────────────────────────────────────
+.ed-ws .tstrip {
+  flex: none; display: flex; align-items: center; gap: 2px; height: 42px; padding: 0 10px; border-bottom: 1px solid var(--line2); background: var(--panel);
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
+  &::-webkit-scrollbar { display: none; }
+  > button, .ed-menu > button {
+    flex: none; height: 30px; min-width: 30px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 7px;
+    font: 600 12.5px var(--sans); color: var(--mut); white-space: nowrap; transition: background 0.15s, color 0.15s;
+    &:hover:not(:disabled) { background: var(--raise); color: var(--fg); }
+    &.on { background: var(--acc-bg); color: var(--acc); }
+    &.ai { color: var(--vio); &:hover:not(:disabled) { background: var(--vio-bg); } }
+    &:disabled { opacity: 0.4; cursor: not-allowed; }
+  }
+  svg { width: 15px; height: 15px; }
+  > i { width: 1px; height: 18px; background: var(--line2); margin: 0 5px; flex: none; }
+  .mono { font: 600 11.5px var(--mono); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--grn)); }
+}
+// A strip button that opens a popover; the popover is fixed so the strip's scroll can't clip it.
+.ed-ws .ed-menu { position: relative; display: inline-flex; }
+
+// ── the workspace grid ──────────────────────────────────────────────────────
+.ed-ws .vs {
+  flex: 1; min-height: 0; display: grid; grid-template-columns: 44px var(--lw, 272px) minmax(0, 1fr) var(--rw, 330px);
+  // Named columns, not auto-placement: on narrow screens the activity bar is hidden and open
+  // panels are taken out of flow, and auto-placement would then put the canvas in a 0px column.
+  grid-template-areas: "act l c r";
+  transition: grid-template-columns 0.45s var(--ease);
+  > .pane { overflow: hidden; }
+  > .act { grid-area: act; }
+  > .pane.l { grid-area: l; }
+  > .pane.c { grid-area: c; }
+  > .pane.r { grid-area: r; }
+}
+.ed-ws .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); }
+.ed-ws .pane.l { border-right: 1px solid var(--line2); }
+.ed-ws .pane.r { border-left: 1px solid var(--line2); }
+.ed-ws .pane.c { background: var(--bg); position: relative; }
+.ed-ws .vs .pane > .inner {
+  display: flex; flex-direction: column; min-height: 0; height: 100%; width: var(--pw, 272px);
+  transition: opacity 0.3s var(--ease), transform 0.45s var(--ease), filter 0.35s;
+}
+.ed-ws .vs .pane.gone > .inner { opacity: 0; filter: blur(3px); pointer-events: none; }
+.ed-ws .vs .pane.l.gone > .inner { transform: translateX(-24px); }
+.ed-ws .vs .pane.r.gone > .inner { transform: translateX(24px); }
+.ed-ws .vs .pane.gone { border-color: transparent; }
+.ed-ws .tabs {
+  height: 40px; flex: none; display: flex; gap: 18px; padding: 0 18px; border-bottom: 1px solid var(--line2); font-size: 13px;
+  > button { display: inline-flex; align-items: center; gap: 7px; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px; white-space: nowrap; transition: color 0.15s; }
+  > button:hover { color: var(--fg); }
+  > button.on { color: var(--fg); border-color: var(--acc); }
+  > button.ai { color: var(--vio); &.on { border-color: var(--vio); } }
+  .hd-n { font-size: 10px; background: var(--warn-bg); color: var(--warn); }
+}
+.ed-ws .pbody {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px; font-size: 13px; line-height: 1.6; color: var(--mut);
+  scrollbar-width: none; &::-webkit-scrollbar { display: none; }
+}
+
+// ── the activity bar ────────────────────────────────────────────────────────
+.ed-ws .act {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 0; border-right: 1px solid var(--line2); background: var(--panel);
+  button, a {
+    position: relative; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; color: var(--dim);
+    transition: color 0.15s, background 0.15s; text-decoration: none; font-size: 16px;
+  }
+  button:hover, a:hover { color: var(--fg); background: var(--raise); }
+  button.on { color: var(--fg); }
+  button.on::before { content: ""; position: absolute; left: -5px; top: 7px; bottom: 7px; width: 2px; border-radius: 2px; background: var(--acc); }
+  svg { width: 17px; height: 17px; }
+  .sp { flex: 1; }
+  .badge {
+    position: absolute; top: 3px; right: 3px; min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--acc);
+    color: var(--on-acc); font: 700 9px/14px var(--mono); text-align: center;
+  }
+}
+
+// ── left panels ─────────────────────────────────────────────────────────────
+.ed-ws .tree { font: 400 12.5px/1 var(--sans); }
+.ed-ws .tree .it {
+  display: flex; align-items: center; gap: 8px; height: 30px; padding: 0 8px; border-radius: 6px; color: var(--mut); white-space: nowrap;
+  width: 100%; text-align: left; text-decoration: none; transition: background 0.15s; overflow: hidden;
+  &:hover { background: var(--raise); }
+  &.on { background: color-mix(in oklab, var(--acc) 10%, var(--raise)); color: var(--fg); }
+  .b { margin-left: auto; font: 500 10.5px var(--mono); color: var(--dim); flex: none; }
+  .k { width: 22px; flex: none; font: 600 9.5px var(--mono); color: var(--dim); letter-spacing: 0.04em; }
+  .t { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+  mark { background: none; color: var(--acc); font-weight: 700; }
+}
+.ed-ws .tree .ind1 { padding-left: 22px; }
+.ed-ws .tree .dir {
+  color: var(--dim); font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; display: flex;
+  align-items: center; padding: 0 8px; margin-top: 6px;
+}
+.ed-ws .ed-find { display: grid; gap: 8px; .chips { display: flex; gap: 6px; flex-wrap: wrap; } .acts { display: flex; gap: 6px; } }
+.ed-ws .ed-ver {
+  display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 6px; border-radius: 8px;
+  font-size: 12.5px; width: 100%; text-align: left;
+  &:hover { background: var(--raise); }
+  &.on { background: color-mix(in oklab, var(--acc) 9%, transparent); }
+  i { width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--line); justify-self: center; }
+  &.pub i { background: var(--grn); border-color: var(--grn); }
+  &.on i { border-color: var(--acc); background: var(--acc); }
+  b { display: block; color: var(--fg); font-weight: 600; }
+  small { font: 500 10.5px var(--mono); color: var(--dim); }
+}
+.ed-ws .diff, .ed-dialog .diff {
+  padding: 10px 0; border: 1px solid var(--line2); border-radius: 8px; background: var(--inset); font: 400 12px/1.7 var(--mono-code);
+  overflow-x: auto; overscroll-behavior: contain; max-height: 320px; overflow-y: auto;
+  div { padding: 0 12px; white-space: pre; }
+  .a { background: var(--grn-bg); color: var(--fg); box-shadow: inset 3px 0 0 var(--grn); }
+  .d { background: var(--bad-bg); color: var(--mut); box-shadow: inset 3px 0 0 var(--bad); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--bad) 60%, transparent); }
+}
+
+// ── the document ────────────────────────────────────────────────────────────
+.ed-ws .ed-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ed-ws .ed-doc { position: relative; max-width: 780px; margin: 0 auto; padding: 44px 64px 240px 96px; }
+.ed-ws .ed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; .x { margin-left: 2px; color: var(--dim); } }
+.ed-ws .ed-add {
+  height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px dashed var(--line); border-radius: 9px;
+  font: 500 11px var(--mono); color: var(--dim);
+  &:hover { color: var(--fg); border-color: var(--mut); }
+  &.ai { color: var(--vio); border-color: color-mix(in oklab, var(--vio) 45%, transparent); }
+}
+.ed-ws .ed-meta .k-chip .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--c); }
+.ed-ws .ed-meta input.ed-tag { height: 24px; width: 110px; padding: 0 9px; border: 1px dashed var(--line); border-radius: 9px; background: none; font: 500 11px var(--mono); color: var(--fg); outline: 0; }
+.ed-ws .ed-cover { position: relative; margin-bottom: 18px; img { display: block; width: 100%; max-height: 280px; object-fit: cover; border-radius: 10px; border: 1px solid var(--line2); } button { position: absolute; top: 8px; right: 8px; } }
+.ed-ws .ed-title {
+  display: block; width: 100%; font: 800 42px/1.08 var(--sans); letter-spacing: -0.035em; color: var(--fg); outline: 0; text-wrap: balance;
+  border: 0; background: none; resize: none; padding: 0; overflow: hidden;
+  &::placeholder { color: var(--dim); }
+}
+.ed-ws .ed-dek {
+  display: block; width: 100%; margin-top: 14px; font: 400 19px/1.55 var(--sans); color: var(--mut); outline: 0; border: 0; background: none;
+  resize: none; padding: 0; overflow: hidden;
+  &::placeholder { color: var(--dim); }
+}
+
+// The prose: the post's own `.px` styles, so the canvas reads like the published page.
+.ed-ws .ed-px { max-width: none; margin-top: 20px; }
+.ed-ws .ProseMirror {
+  outline: 0; position: relative;
+  > * { position: relative; border-radius: 6px; transition: box-shadow 0.15s, background 0.15s; }
+  > .ed-selb { box-shadow: 0 0 0 2px var(--acc), 0 0 0 6px var(--acc-bg); }
+  > .ed-selb[data-kind]::after {
+    content: attr(data-kind); position: absolute; right: 8px; top: -11px; z-index: 2; display: flex; align-items: center; height: 22px; padding: 0 8px;
+    border-radius: 6px; background: var(--acc); color: var(--on-acc); font: 600 10px/22px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none;
+  }
+  p.is-empty:first-child:last-child::before, p.is-empty.has-focus::before {
+    content: attr(data-placeholder); position: absolute; color: var(--dim); pointer-events: none;
+  }
+  .ProseMirror-selectednode { outline: 0; }
+  .ed-wikilink { color: var(--fg); text-decoration: none; border-bottom: 1px dashed color-mix(in oklab, var(--grn) 60%, transparent);
+    &::before { content: "⟦"; color: var(--grn); margin-right: 1px; font-size: 0.85em; }
+    &::after { content: "⟧"; color: var(--grn); margin-left: 1px; font-size: 0.85em; }
+  }
+  sup[data-footnote] { font: 600 11px var(--mono); color: var(--acc); }
+  code[data-raw-inline] { color: var(--vio); }
+  ul[data-type="taskList"] { list-style: none; padding-left: 4px;
+    li { display: flex; gap: 10px; align-items: baseline; &::marker { content: none; } > label { flex: none; } > div { flex: 1; min-width: 0; } }
+  }
+  table { display: table; width: 100%; table-layout: fixed; overflow: visible; }
+  td, th { position: relative; vertical-align: top; p { margin: 0; } }
+  .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--sel); pointer-events: none; }
+  .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--acc); pointer-events: none; }
+  .tableWrapper { overflow-x: auto; overscroll-behavior: contain; }
+}
+.ed-ws .ProseMirror-dropcursor {
+  height: 3px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg);
+}
+.ed-ws .ed-gut {
+  position: absolute; z-index: 4; display: flex; gap: 2px;
+  button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); }
+  button:hover { background: var(--raise); color: var(--fg); }
+  button[draggable] { cursor: grab; }
+  svg { width: 14px; height: 14px; }
+}
+.ed-ws .grammar-issue { text-decoration: underline wavy var(--warn); text-underline-offset: 4px; text-decoration-skip-ink: none; cursor: pointer; }
+.ed-ws .grammar-issue.grammar-spelling { text-decoration-color: var(--bad); }
+
+// AI on a selection: a diff you accept or discard, and ghost text you take with Tab.
+.ed-ws .ai-del { background: var(--bad-bg); text-decoration: line-through; text-decoration-color: color-mix(in oklab, var(--bad) 70%, transparent); color: var(--mut); border-radius: 2px; }
+.ed-ws .ai-ins { background: var(--grn-bg); color: var(--fg); border-radius: 2px; box-shadow: inset 0 -1.5px 0 var(--grn); }
+.ed-ws .ghosttx {
+  color: color-mix(in oklab, var(--dim) 80%, transparent); font-style: italic; pointer-events: none;
+  kbd { font-style: normal; margin-left: 6px; font-size: 10px; color: var(--vio); border-color: color-mix(in oklab, var(--vio) 40%, transparent); }
+}
+.ed-ws .ed-aicard { position: absolute; z-index: 6; width: min(520px, calc(100% - 32px)); }
+.ed-ws .k-ai-acts button.go, .ed-dialog .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+.ed-ws .k-ai-acts kbd { background: none; border-color: currentColor; color: inherit; }
+
+// NodeViews: the selected block's toolbar, code blocks, directives.
+.ed-ws .nv-bar {
+  position: absolute; right: 0; top: -54px; z-index: 5; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 6px;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--panel); box-shadow: 0 14px 30px -18px var(--shadow);
+  font-size: 13px; line-height: 1;
+  .lab { padding: 0 6px; }
+}
+.ed-ws .tone {
+  width: 22px; height: 22px; border-radius: 6px; display: grid; place-items: center; border: 1px solid transparent;
+  i { width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+  &.on { border-color: var(--c); background: color-mix(in oklab, var(--c) 14%, transparent); }
+}
+.ed-ws .nv-callout .ctitle input {
+  flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: inherit; padding: 0;
+  &::placeholder { color: color-mix(in oklab, var(--c) 55%, transparent); }
+}
+.ed-ws .nv-aside .who input, .ed-ws .nv-aside .avatar input {
+  width: 100%; border: 0; background: none; outline: 0; font: inherit; color: inherit; padding: 0; text-align: inherit;
+}
+.ed-ws .nv-aside .avatar input { text-align: center; }
+.ed-ws .cb {
+  margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--inset); line-height: 1;
+  .cb-h {
+    display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line2); background: var(--panel);
+    font: 500 12px var(--mono); color: var(--dim);
+  }
+  .fn { color: var(--fg); border: 0; background: none; outline: 0; font: inherit; min-width: 40px; width: 14ch; padding: 0; &::placeholder { color: var(--dim); } }
+  .k-selbtn { height: 26px; min-width: 0; padding: 0 8px; font: 500 11px var(--mono); }
+  .k-inp { height: 26px; width: 64px; padding: 0 8px; font: 500 11px var(--mono); }
+  .cb-cp {
+    height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 4px;
+    font: 500 11px var(--mono); color: var(--vio); transition: color 0.15s, border-color 0.15s;
+    &:hover { border-color: var(--line); }
+  }
+  .cb-body { display: flex; }
+  .cb-gutter { flex: none; padding: 14px 0; font: 400 13.5px/1.72 var(--mono-code); user-select: none; }
+  .cb-gutter span { display: block; width: 46px; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; }
+  .cb-gutter span.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); opacity: 1; }
+  pre { flex: 1; min-width: 0; margin: 0; padding: 14px 20px 14px 0; overflow-x: auto; overscroll-behavior: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
+  &.nolines pre { padding-left: 16px; }
+  &.wrap pre code { overflow-wrap: anywhere; }
+  pre code { font: inherit; background: none; padding: 0; }
+  .hljs-comment, .hljs-quote { color: var(--dim); font-style: italic; }
+  .hljs-string, .hljs-regexp { color: var(--grn); }
+  .hljs-number, .hljs-literal, .hljs-symbol { color: var(--warn); }
+  .hljs-keyword, .hljs-meta .hljs-keyword, .hljs-selector-tag { color: var(--vio); }
+  .hljs-title, .hljs-title.function_, .hljs-built_in, .hljs-type, .hljs-title.class_ { color: var(--fnc); }
+  .hljs-variable, .hljs-attr, .hljs-params { color: var(--fnc); }
+  .hljs-punctuation, .hljs-operator { color: var(--mut); }
+  .hljs-deletion { color: var(--bad); }
+  .hljs-addition { color: var(--grn); }
+}
+.ed-ws .nv-dir {
+  position: relative; margin: 22px 0;
+  .nv-render { pointer-events: none; > :first-child { margin-top: 0; } > :last-child { margin-bottom: 0; } }
+  .nv-render.empty { padding: 14px; border: 1px dashed var(--line); border-radius: 10px; color: var(--dim); font: 500 12px var(--mono); }
+  textarea {
+    display: block; width: 100%; min-height: 120px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset);
+    font: 400 13px/1.7 var(--mono-code); color: var(--fg); outline: 0; resize: vertical; overscroll-behavior: contain;
+  }
+}
+.ed-ws .nv-raw pre { margin: 18px 0; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 8px; background: var(--inset); font: 400 12.5px/1.7 var(--mono-code); color: var(--mut); white-space: pre-wrap; }
+.ed-ws .ed-tbl-acts { display: flex; gap: 6px; margin-top: 8px; }
+
+// Popovers: slash menu, insert menu, link, paragraph style, language.
+.ed-pop {
+  position: fixed; z-index: 60; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg);
+  box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
+  max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+  kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
+  .gh { display: block; padding: 8px 10px 4px; font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+}
+.ed-slash { width: 340px; padding: 6px; display: grid; gap: 1px; }
+.ed-slash .q {
+  display: flex; align-items: center; gap: 8px; padding: 6px 10px 8px; border-bottom: 1px solid var(--line2); margin: -2px -2px 4px;
+  font: 500 12px var(--mono); color: var(--dim);
+  b { color: var(--fg); font-weight: 500; }
+  kbd { margin-left: auto; }
+}
+.ed-opt {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px; border-radius: 8px; text-align: left; width: 100%;
+  &:hover, &.on { background: var(--raise); }
+  .ic {
+    width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg);
+    font: 700 11px var(--mono); color: var(--c, var(--mut));
+  }
+  b { display: block; font-size: 13px; font-weight: 600; color: var(--fg); }
+  small { display: block; font-size: 12px; color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  kbd { font-size: 10px; }
+  mark { background: none; color: var(--acc); font-weight: 700; }
+}
+.ed-foot { display: flex; gap: 14px; padding: 8px 10px 4px; margin-top: 4px; border-top: 1px solid var(--line2); font: 500 10.5px var(--mono); color: var(--dim); }
+.ed-pop.ed-list { padding: 4px; min-width: 180px; display: grid; gap: 1px;
+  > button { display: flex; align-items: center; gap: 10px; height: 32px; padding: 0 10px; border-radius: 7px; font: 500 13px var(--sans); text-align: left; color: var(--mut);
+    &:hover, &.on { background: var(--raise); color: var(--fg); }
+    kbd { margin-left: auto; }
+  }
+}
+.ed-pop.ed-list .dot, .ed-ws .k-selbtn .tp::before { width: 8px; height: 8px; border-radius: 50%; background: var(--c); flex: none; }
+.ed-ws .k-selbtn .tp { display: inline-flex; align-items: center; gap: 8px; &::before { content: ""; } }
+.ed-insert { padding: 14px; width: min(980px, calc(100vw - 24px)); }
+.ed-insert .q {
+  display: flex; gap: 8px; align-items: center; padding: 0 4px 12px; border-bottom: 1px solid var(--line2); margin-bottom: 12px; font: 500 12px var(--mono); color: var(--dim);
+  input { flex: 1; min-width: 0; border: 0; background: none; outline: 0; font: inherit; color: var(--fg); }
+}
+.ed-insert .ins { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 14px; }
+.ed-insert .ins .gh { padding: 0; margin-bottom: 6px; }
+.ed-insert .ins button {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border-radius: 8px; font-size: 12.5px; color: var(--mut); text-align: left;
+  &:hover, &.on { background: var(--raise); color: var(--fg); }
+  i {
+    width: 22px; height: 22px; flex: none; display: grid; place-items: center; border-radius: 6px; border: 1px solid var(--line2);
+    font: 700 10px var(--mono); font-style: normal; color: var(--c, var(--mut));
+  }
+}
+.ed-link { padding: 10px; display: grid; gap: 8px; width: 340px; }
+.ed-link .q { padding: 2px 4px; font: 500 12px var(--mono); color: var(--dim); b { color: var(--fg); font-weight: 500; } }
+.ed-pop mark { background: color-mix(in oklab, var(--acc) 26%, transparent); color: inherit; border-radius: 2px; }
+.ed-foot button { margin-left: auto; color: var(--bad); }
+
+// ── the Markdown view ───────────────────────────────────────────────────────
+.ed-ws .mdsrc-wrap { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; background: var(--inset); }
+.ed-ws .mdsrc {
+  position: relative; font: 400 13px/1.75 var(--mono-code); color: var(--fg); padding: 14px 0; min-height: 100%;
+  .ln { display: flex; white-space: pre; min-height: 1.75em; }
+  .ln .g { width: 46px; flex: none; text-align: right; padding-right: 14px; color: var(--dim); opacity: 0.7; user-select: none; }
+  .ln .tx { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .h { color: var(--fn, var(--fnc)); font-weight: 600; }
+  .d { color: var(--vio); }
+  .a { color: var(--mac, var(--warn)); }
+  .q { color: var(--str, var(--grn)); }
+  .c { color: var(--com, var(--dim)); }
+  .ln.cur { background: var(--sel); }
+  textarea {
+    position: absolute; top: 14px; bottom: 14px; left: 46px; right: 0; width: calc(100% - 46px); padding: 0; border: 0; outline: 0; resize: none;
+    background: none; color: transparent; caret-color: var(--acc); font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; overflow: hidden;
+  }
+}
+
+// ── right panel ─────────────────────────────────────────────────────────────
+.ed-ws .ed-ins { display: grid; gap: 16px; }
+.ed-ws .ed-ins-head {
+  display: flex; align-items: center; gap: 10px;
+  > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); font: 700 12px var(--mono); color: var(--c, var(--mut)); }
+  b { color: var(--fg); font-size: 14px; }
+}
+.ed-ws .k-fld .k-switch { margin-top: 2px; }
+.ed-ws .k-fld .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.ed-ws .k-fld textarea.k-inp { height: auto; min-height: 80px; padding: 10px 12px; line-height: 1.5; resize: vertical; overscroll-behavior: contain; }
+.ed-ws .ed-serp { padding: 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+  .u { font: 400 11px var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .t { color: var(--fnc); font-size: 15px; margin-top: 3px; }
+  .s { font-size: 12.5px; color: var(--mut); margin-top: 3px; }
+}
+.ed-ws .ed-fldlab { display: flex; justify-content: space-between; align-items: center;
+  button { color: var(--vio); font: 600 10.5px var(--mono); letter-spacing: 0; text-transform: none; }
+}
+.ed-ws .ed-diag { --c: var(--fnc);
+  &.e { --c: var(--bad); } &.w { --c: var(--warn); } &.i { --c: var(--fnc); }
+  em.ai { color: var(--vio); }
+}
+.ed-ws .chat { display: grid; gap: 10px; font-size: 13px; }
+.ed-ws .k-msg.ai {
+  background: color-mix(in oklab, var(--vio) 8%, var(--bg)); border: 1px solid color-mix(in oklab, var(--vio) 24%, var(--line2)); color: var(--fg);
+  border-bottom-left-radius: 4px; white-space: pre-wrap; font-size: 13px;
+  .k-src { margin-top: 8px; }
+}
+.ed-ws .k-msg.me { font-size: 13px; }
+.ed-ws .ask {
+  display: flex; align-items: flex-end; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg);
+  textarea { flex: 1; min-width: 0; border: 0; outline: 0; background: none; min-height: 36px; max-height: 160px; padding: 8px 6px; font: 400 13px var(--sans); color: var(--fg); resize: none; overscroll-behavior: contain; }
+  .k-btn { height: 32px; padding: 0 12px; background: var(--vio); border-color: var(--vio); color: var(--on-acc); font-weight: 600; }
+}
+
+// ── status bar ──────────────────────────────────────────────────────────────
+.ed-ws .statusb {
+  height: 28px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 14px; border-top: 1px solid var(--line2); background: var(--panel);
+  font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden;
+  b { color: var(--mut); font-weight: 500; }
+  .ok { color: var(--grn); }
+  .warn { color: var(--warn); }
+  .bad { color: var(--bad); }
+  .vio { color: var(--vio); }
+  button { font: inherit; }
+}
+
+// ── toasts and dialogs ──────────────────────────────────────────────────────
+.ed-toasts { position: fixed; right: 18px; bottom: 44px; z-index: 70; display: grid; gap: 10px; justify-items: end; }
+.ed-toasts .k-toast { box-shadow: 0 20px 44px -20px var(--shadow), inset 3px 0 0 var(--c, var(--grn)); .x { color: var(--dim); font-size: 16px; padding: 0 4px; } }
+.ed-scrim { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: color-mix(in oklab, var(--bg) 55%, transparent); backdrop-filter: blur(3px); }
+.ed-dialog {
+  width: min(720px, 100%); max-height: calc(100dvh - 32px); display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 16px;
+  background: var(--panel); color: var(--fg); box-shadow: 0 30px 70px -30px var(--shadow); overflow: hidden;
+  &.narrow { width: min(460px, 100%); }
+  button { font: inherit; }
+  .mh { display: flex; align-items: center; gap: 10px; padding: 16px 18px; border-bottom: 1px solid var(--line2); b { font-size: 16px; } }
+  .mb { padding: 16px 18px; display: grid; gap: 14px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
+  .mf { display: flex; justify-content: flex-end; gap: 8px; padding: 12px 18px; border-top: 1px solid var(--line2); background: var(--inset); }
+  .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .ck {
+    display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--mut);
+    i { width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center; font: 700 10px var(--mono); font-style: normal; color: var(--on-acc); background: var(--c); }
+  }
+  .err { color: var(--bad); font-size: 13px; }
+}
+.ed-dialog .dside {
+  display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--line2); border-radius: 10px; overflow: auto; overscroll-behavior: contain;
+  max-height: 52dvh; font: 400 12px/1.75 var(--mono-code);
+  > div { padding: 10px 0; min-width: 0; }
+  > div + div { border-left: 1px solid var(--line2); }
+  div div { padding: 0 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .d { background: var(--bad-bg); }
+  .a { background: var(--grn-bg); }
+}
+.ed-dialog .kbs {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 20px; font-size: 12.5px; color: var(--mut);
+  div { display: flex; justify-content: space-between; gap: 10px; padding: 5px 0; border-bottom: 1px solid var(--line2); }
+  kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
+}
+.ed-dialog .mlib {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px;
+  button {
+    position: relative; aspect-ratio: 4 / 3; border-radius: 8px; border: 1px solid var(--line2); background: linear-gradient(135deg, var(--raise), var(--inset));
+    overflow: hidden; padding: 0;
+    img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    em { position: absolute; left: 6px; bottom: 5px; right: 6px; font: 500 9.5px var(--mono); font-style: normal; color: var(--fg); text-shadow: 0 1px 2px var(--bg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+    &.on { border-color: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg); }
+  }
+}
+.ed-dialog .ed-up {
+  display: grid; place-items: center; align-content: center; gap: 10px; height: 160px; border: 1.5px dashed var(--line); border-radius: 10px; background: var(--inset);
+  text-align: center; color: var(--dim); font-size: 13px;
+  &.drag { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); }
+  b { color: inherit; }
+}
+.ed-dialog .ed-prog { width: 220px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); } }
+.ed-dialog .k-btn.bad { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
+
+// ── narrow screens: the canvas alone, panels over it ────────────────────────
+@media (max-width: 900px) {
+  .ed-ws .vs { grid-template-columns: 44px 0 minmax(0, 1fr) 0; }
+  .ed-ws .vs > .pane.l:not(.gone), .ed-ws .vs > .pane.r:not(.gone) {
+    // `grid-area: auto` makes the whole grid, not the panel's 0px column, its containing block.
+    position: absolute; grid-area: auto; z-index: 20; top: 0; bottom: 0; box-shadow: 0 20px 50px -20px var(--shadow);
+  }
+  .ed-ws .vs { position: relative; }
+  .ed-ws .vs > .pane.l:not(.gone) { left: 44px; }
+  .ed-ws .vs > .pane.r:not(.gone) { right: 0; }
+  .ed-ws .ed-doc { padding: 28px 18px 200px 18px; }
+  .ed-ws .ed-title { font-size: 32px; }
+  .ed-ws .ed-gut { display: none; }
+  .ed-insert .ins { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ed-dialog .g2 { grid-template-columns: minmax(0, 1fr); }
+  .ed-ws .crumb { display: none; }
+}
+@media (max-width: 560px) {
+  .ed-ws .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
+  .ed-ws .act { display: none; }
+  .ed-ws .vs > .pane.l:not(.gone) { left: 0; }
+  .ed-ws .vs .pane > .inner { width: min(var(--pw, 272px), 100vw); }
+  .ed-dialog .mlib { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-ws .vs, .ed-ws .vs .pane > .inner { transition: none; }
+}

@@ -66,6 +66,15 @@ until the Writing page is rebuilt.
 
 **Graph:** done, checked against the real backend. Interaction is a reducer (`lib/graphInteraction.ts`), layout is `lib/graphLayout.ts` with a perf budget, and the empty cell is built. Not ported: anneal's PNG export (no control on the board). `/graph?node=<slug>` works but nothing links to it yet.
 
+## Editor (2026-11-01)
+
+Built 1:1 from the `Editor` and `EditorParts` boards (ADR-059 codec, ADR-060 workspace); the old split
+editor and its parts are deleted. Deviations are in IMPLEMENTATION.md. The codec benchmark
+(`frontend/bench/editorCodec.mjs`) fails if the WASM path is slower than the recorded JS figures.
+
+**Next:** structured forms for directive blocks in the Block tab (they edit source today), and the
+"@ post" trigger if `[[` turns out not to be enough.
+
 ## Analytics and Notifications (2026-11-01)
 
 Built 1:1 from the `Analytics` and `Notifications` boards and checked in dark, light and 390 px; the

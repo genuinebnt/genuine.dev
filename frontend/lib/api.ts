@@ -1,11 +1,8 @@
 import { forbidden } from "next/navigation";
 
-// Server-side (SSR) reaches the backend directly (in prod: http://backend:3001);
-// client-side uses the public URL (in prod: "" → same-origin via Caddy).
-export const API =
-  typeof window === "undefined"
-    ? (process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001")
-    : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:3001");
+import { API } from "./apiBase";
+
+export { API };
 
 /** A post's place in a series; `part` is 1-based and gapless within the series. */
 /** `label` names the part within its series ("reclaim"); absent, the part is shown by number. */

@@ -1,0 +1,282 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState, type CSSProperties } from "react";
+import { COLLECTIONS } from "../../lib/library";
+import { describeSaveState, hasUnsavedChanges } from "../../lib/editor/saveState";
+import { isZen, type LeftPanel } from "../../lib/editor/layout";
+import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
+import { toFix } from "../../lib/editor/checks";
+import type { EditorSession } from "./useEditorSession";
+
+const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts", wiki: "wiki", page: "pages" };
+
+/** The colour a document's tab and Explorer row carry: its collection's. */
+export function kindColour(kind: string | undefined): string {
+  const collection = kind ? KIND_COLLECTION[kind] : undefined;
+  return collection ? COLLECTIONS[collection].color : "var(--dim)";
+}
+
+/** A document's name in tabs: its slug, under its collection's folder for wiki and pages. */
+export function tabName(slug: string, kind: string | undefined): string {
+  if (slug === NEW_DOCUMENT_TAB) return "untitled";
+  return kind === "wiki" ? `wiki/${slug}` : kind === "page" ? `pages/${slug}` : slug;
+}
+
+const STATUS_COLOUR = { draft: "var(--warn)", scheduled: "var(--vio)", published: "var(--grn)" } as const;
+
+function PanelIcon({ side }: { side: "left" | "right" }) {
+  const fill = side === "left" ? { x: 2.5, line: "M6.5 2.5v11" } : { x: 9.5, line: "M9.5 2.5v11" };
+  return (
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
+      <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+      <rect className="fillp" x={fill.x} y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none" />
+      <path d={fill.line} />
+    </svg>
+  );
+}
+
+/** The strip of open documents, and the view and panel switches at its right. */
+export function DocTabs({ session, onNew, onClose }: { session: EditorSession; onNew: (anchor: HTMLElement) => void; onClose: (tab: string) => void }) {
+  const { openTabs, tab, docs, layout, dispatchLayout, save, fields } = session;
+  const dirty = hasUnsavedChanges(save);
+  return (
+    <div className="vtabs">
+      <div className="scroll">
+        {openTabs.map((open) => {
+          const current = open === tab;
+          const kind = current ? fields.kind : docs.find((doc) => doc.slug === open)?.kind;
+          return (
+            <Link key={open} className={`vtab${current ? " on" : ""}`} href={tabHref(open)} style={{ "--c": kindColour(kind) } as CSSProperties}>
+              <span className="k" />
+              {tabName(current && fields.slug ? fields.slug : open, kind)}
+              {current && dirty ? (
+                <span className="dirty" title="Unsaved changes" />
+              ) : (
+                <span
+                  className="x"
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`Close ${open}`}
+                  onClick={(event) => {
+                    event.preventDefault();
+                    onClose(open);
+                  }}
+                >
+                  ×
+                </span>
+              )}
+            </Link>
+          );
+        })}
+        <button className="vtab add" type="button" aria-label="New document" onClick={(event) => onNew(event.currentTarget)}>
+          +
+        </button>
+      </div>
+      <div className="lay k-lay">
+        <div className="k-seg mono" role="group" aria-label="View">
+          <button type="button" className={layout.view === "visual" ? "on" : ""} onClick={() => dispatchLayout({ type: "setView", view: "visual" })}>
+            Visual
+          </button>
+          <button type="button" className={layout.view === "markdown" ? "on" : ""} onClick={() => dispatchLayout({ type: "setView", view: "markdown" })}>
+            Markdown
+          </button>
+        </div>
+        <i />
+        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} title="Toggle left panel ⌘B" aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
+          <PanelIcon side="left" />
+        </button>
+        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} title="Toggle right panel ⌥⌘B" aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
+          <PanelIcon side="right" />
+        </button>
+        <button type="button" className={isZen(layout) ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleZen" })} title="Zen: hide both panels ⌘." aria-label="Zen">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
+            <circle cx="8" cy="8" r="5.5" />
+            <path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/** Re-renders every few seconds so "Saved 4 s ago" stays true. */
+export function useNow(intervalMs: number): number {
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), intervalMs);
+    return () => window.clearInterval(id);
+  }, [intervalMs]);
+  return now;
+}
+
+/** The document bar: where it lives, its title and status, how it stands, and what to do next. */
+export function DocBar({
+  session,
+  onPublish,
+  onSchedule,
+  onPreview,
+}: {
+  session: EditorSession;
+  onPublish: () => void;
+  onSchedule: () => void;
+  onPreview: () => void;
+}) {
+  const { fields, save, initial, duplicate, unpublish, persist } = session;
+  const now = useNow(4000);
+  const collection = COLLECTIONS[KIND_COLLECTION[fields.kind] ?? "everything"];
+  const status = fields.status;
+  const live = status === "published";
+  const savedColour = save.kind === "failed" ? "var(--bad)" : hasUnsavedChanges(save) ? "var(--warn)" : "var(--grn)";
+  const folder = status === "draft" ? "Drafts" : status === "scheduled" ? "Scheduled" : "Live";
+  return (
+    <div className="subbar">
+      <span className="crumb">
+        <Link href="/admin">Library</Link>
+        <span>/</span>
+        <Link href={collection.href}>{collection.label}</Link>
+        <span>/</span>
+        <span>{folder}</span>
+      </span>
+      <span className="k-vr" />
+      <span className="wtitle">{fields.title || "Untitled"}</span>
+      <span className="k-pill c" style={{ "--c": STATUS_COLOUR[status] } as CSSProperties}>
+        {live ? "LIVE" : status.toUpperCase()}
+      </span>
+      <div className="sbr">
+        <span className="ed-saved" style={{ "--c": savedColour } as CSSProperties} title={save.kind === "failed" ? save.message : undefined}>
+          {save.kind === "failed" ? `Not saved · ${save.message}` : describeSaveState(save, now)}
+        </span>
+        <span className="k-vr" />
+        {initial.slug && (
+          <button className="k-btn xs" type="button" onClick={() => void duplicate()}>
+            Duplicate
+          </button>
+        )}
+        <button className="k-btn xs" type="button" onClick={onPreview} disabled={!initial.slug}>
+          Preview <span className="kb">⌘P</span>
+        </button>
+        {live ? (
+          <>
+            <button className="k-btn xs" type="button" onClick={() => void unpublish()}>
+              Unpublish
+            </button>
+            <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={() => void persist()} disabled={save.kind === "saving"}>
+              Update
+            </button>
+          </>
+        ) : (
+          <>
+            <button className="k-btn xs" type="button" onClick={onSchedule}>
+              {status === "scheduled" ? "Reschedule" : "Schedule"}
+            </button>
+            <button className="k-btn go xs" type="button" style={{ height: 30 }} onClick={onPublish}>
+              Publish…
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
+const ACTIVITIES: { id: LeftPanel; label: string; icon: React.ReactNode }[] = [
+  {
+    id: "files",
+    label: "Files",
+    icon: (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" aria-hidden="true">
+        <path d="M2.5 3.5h4l1.5 1.5h5.5v7.5h-11z" />
+      </svg>
+    ),
+  },
+  {
+    id: "outline",
+    label: "Outline",
+    icon: (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+        <path d="M3 4h10M5.5 8H13M5.5 12H13" />
+      </svg>
+    ),
+  },
+  {
+    id: "find",
+    label: "Find and replace",
+    icon: (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+        <circle cx="7" cy="7" r="4.5" />
+        <path d="M10.5 10.5 14 14" />
+      </svg>
+    ),
+  },
+  {
+    id: "history",
+    label: "History",
+    icon: (
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+        <circle cx="8" cy="8" r="5.5" />
+        <path d="M8 5v3l2 1.5" />
+      </svg>
+    ),
+  },
+];
+
+/** The activity bar: which left panel shows; picking the open one closes it. */
+export function ActivityBar({ session, historyCount }: { session: EditorSession; historyCount: number }) {
+  const { layout, dispatchLayout } = session;
+  return (
+    <nav className="act" aria-label="Panels">
+      {ACTIVITIES.map((activity) => (
+        <button
+          key={activity.id}
+          type="button"
+          className={layout.leftOpen && layout.left === activity.id ? "on" : ""}
+          onClick={() => dispatchLayout({ type: "activity", panel: activity.id })}
+          aria-label={activity.label}
+          title={activity.label}
+        >
+          {activity.icon}
+          {activity.id === "history" && historyCount > 0 && <span className="badge">{historyCount}</span>}
+        </button>
+      ))}
+      <span className="sp" />
+      <Link href="/admin/settings" aria-label="Editor settings" title="Editor settings">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5z" />
+          <circle cx="8" cy="8" r="2.2" />
+        </svg>
+      </Link>
+    </nav>
+  );
+}
+
+/** The status bar: sync, size, checks, where the cursor is, and the two keys worth knowing. */
+export function StatusBar({ session, where, revisions, onShortcuts }: { session: EditorSession; where: string; revisions: number; onShortcuts: () => void }) {
+  const { save, stats, checks, aiModel, dispatchLayout } = session;
+  const problems = toFix(checks);
+  const synced = !hasUnsavedChanges(save) && save.kind !== "saving";
+  return (
+    <div className="statusb">
+      <span className={synced ? "ok" : save.kind === "failed" ? "bad" : "warn"}>
+        ● {synced ? "Synced" : save.kind === "saving" ? "Saving" : "Unsaved"}
+        {revisions > 0 ? ` · v${revisions}` : ""}
+      </span>
+      <b>{stats.words.toLocaleString()} words</b>
+      <span>{stats.readingMinutes} min read</span>
+      {problems > 0 && (
+        <button type="button" className="warn" onClick={() => dispatchLayout({ type: "openRight", tab: "checks" })}>
+          ▲ {problems} check{problems === 1 ? "" : "s"}
+        </button>
+      )}
+      <span>{where}</span>
+      <span className="sp" />
+      <span className={aiModel ? "vio" : undefined}>✦ AI {aiModel ? "on" : "off"}</span>
+      <button type="button" onClick={onShortcuts}>
+        <kbd>⌘/</kbd> shortcuts
+      </button>
+      <button type="button" onClick={() => window.dispatchEvent(new CustomEvent("open-cmdk"))}>
+        <kbd>⌘K</kbd> commands
+      </button>
+    </div>
+  );
+}
