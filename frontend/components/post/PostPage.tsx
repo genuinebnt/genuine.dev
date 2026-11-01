@@ -6,6 +6,7 @@ import { groupSeries, seriesSlug, type Series } from "../../lib/series";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { CtfBanner } from "../CtfBanner";
 import { PostTopicAccent } from "../PostTopicAccent";
+import { HeaderPlace } from "../header/HeaderPlace";
 import { Comments, PostCommentsProvider } from "../PostComments";
 import { ReadingTools } from "../ReadingTools";
 import { LikeCount, LikeProvider } from "./Like";
@@ -195,6 +196,7 @@ export function PostPage({
 
   return (
     <LikeProvider slug={doc.slug}>
+      <HeaderPlace here={doc.title} />
       <PostTopicAccent topic={topic} />
       <PostFrame left={<MetaRail doc={doc} topic={topic} topicClr={topicClr} tags={tags} />} right={rightRail}>
         <article id="reading-target" className="post-main">

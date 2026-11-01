@@ -488,42 +488,6 @@ pub async fn set_book_order(pool: &PgPool, book: &str, nodes: &[BookNode]) -> Re
     Ok(())
 }
 
-#[derive(sqlx::FromRow)]
-pub struct WikiChapterRow {
-    pub slug: String,
-    pub title: String,
-    pub parent: Option<String>,
-    pub order: i32,
-}
-
-/// Every published chapter in `book`, flat — the caller (`domain::wiki`)
-/// nests them into a tree and derives reading order. No recursive SQL: this
-/// dataset is small enough that walking it in Rust is simpler than a
-/// recursive CTE, and the codebase has none of those today.
-pub async fn list_book_flat(pool: &PgPool, book: &str) -> Result<Vec<WikiChapterRow>, AppError> {
-    let rows = sqlx::query_as::<_, WikiChapterRow>(
-        "select slug, title, metadata->'wiki'->>'parent' as parent, \
-                coalesce((metadata->'wiki'->>'order')::int, 0) as \"order\" \
-         from documents \
-         where status = 'published' and kind = 'wiki' and metadata->'wiki'->>'book' = $1",
-    )
-    .bind(book)
-    .fetch_all(pool)
-    .await?;
-    Ok(rows)
-}
-
-impl From<WikiChapterRow> for crate::domain::WikiRow {
-    fn from(row: WikiChapterRow) -> Self {
-        crate::domain::WikiRow {
-            slug: row.slug,
-            title: row.title,
-            parent: row.parent,
-            order: row.order,
-        }
-    }
-}
-
 impl From<AdjacentPost> for crate::app::ports::AdjacentDoc {
     fn from(p: AdjacentPost) -> Self {
         crate::app::ports::AdjacentDoc {
@@ -583,11 +547,6 @@ impl crate::app::ports::DocumentAdjacencyRepository for PgDocumentAdjacencyRepos
     > {
         let (prev, next) = get_series_neighbors(&self.pool, slug).await?;
         Ok((prev.map(Into::into), next.map(Into::into)))
-    }
-
-    async fn wiki_book_pages(&self, book: &str) -> Result<Vec<crate::domain::WikiRow>, AppError> {
-        let rows = list_book_flat(&self.pool, book).await?;
-        Ok(rows.into_iter().map(Into::into).collect())
     }
 
     async fn backlinks(&self, slug: &str) -> Result<Vec<Backlink>, AppError> {
@@ -784,7 +743,7 @@ impl From<RevisionRow> for Revision {
 }
 
 /// Keep at most this many revisions per document; older ones are pruned.
-const REVISION_RETENTION: i64 = 50;
+pub(crate) const REVISION_RETENTION: i64 = 50;
 
 macro_rules! revision_cols {
     () => {

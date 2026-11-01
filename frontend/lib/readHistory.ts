@@ -6,6 +6,8 @@
  * scrolls through 90% of it (see `Header`).
  */
 
+import { useEffect, useState } from "react";
+
 const STORAGE_KEY = "folio-read";
 export const READ_HISTORY_EVENT = "read-history-changed";
 
@@ -29,4 +31,17 @@ export function markRead(slug: string) {
     return;
   }
   window.dispatchEvent(new Event(READ_HISTORY_EVENT));
+}
+
+/** The reader's finished slugs, kept current as they finish more. Empty until mounted,
+ *  so server and first client render agree. */
+export function useReadSlugs(): Set<string> {
+  const [read, setRead] = useState<Set<string>>(() => new Set());
+  useEffect(() => {
+    const sync = () => setRead(readSlugs());
+    sync();
+    window.addEventListener(READ_HISTORY_EVENT, sync);
+    return () => window.removeEventListener(READ_HISTORY_EVENT, sync);
+  }, []);
+  return read;
 }
