@@ -634,7 +634,7 @@ async fn subscribe_writes_the_row_and_its_email_in_one_transaction() {
 
 #[tokio::test]
 async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
-    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::app::ports::{ConfirmOutcome, SubscriberRepository};
     use genuine_dev::infra::subscribers::PgSubscriberRepository;
 
     let pool = fresh_database().await;
@@ -644,7 +644,10 @@ async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
         .subscribe("reader@example.com")
         .await
         .expect("subscribe");
-    assert!(repo.confirm(&token).await.expect("confirm"));
+    assert_eq!(
+        repo.confirm(&token).await.expect("confirm"),
+        ConfirmOutcome::Confirmed
+    );
 
     // Clear the first confirmation so only a second one could show up.
     sqlx::query("delete from outbox")
@@ -936,4 +939,69 @@ async fn code_search_finds_the_matching_line_in_published_code_only() {
         (2, "fn enqueue(&self) {}")
     );
     assert_eq!(hits[0].filename.as_deref(), Some("src/queue.rs"));
+}
+
+#[tokio::test]
+async fn confirmation_link_expires_and_a_second_subscribe_issues_a_fresh_one() {
+    use genuine_dev::app::ports::{ConfirmOutcome, SubscriberRepository};
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+
+    let (stale_token, _) = repo
+        .subscribe("reader@example.com")
+        .await
+        .expect("subscribe");
+    sqlx::query("update subscribers set token_expires_at = now() - interval '1 minute'")
+        .execute(&pool)
+        .await
+        .expect("age the link");
+    assert_eq!(
+        repo.confirm(&stale_token).await.expect("confirm"),
+        ConfirmOutcome::Expired {
+            email: "reader@example.com".to_owned()
+        }
+    );
+
+    let (fresh_token, already) = repo
+        .subscribe("reader@example.com")
+        .await
+        .expect("resubscribe");
+    assert!(!already);
+    assert_ne!(fresh_token, stale_token, "resending issues a new token");
+    assert_eq!(
+        repo.confirm(&stale_token).await.expect("confirm stale"),
+        ConfirmOutcome::Unknown,
+        "the old link stops working once a new one is sent"
+    );
+    assert_eq!(
+        repo.confirm(&fresh_token).await.expect("confirm fresh"),
+        ConfirmOutcome::Confirmed
+    );
+}
+
+#[tokio::test]
+async fn unsubscribing_deletes_the_address() {
+    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+
+    let (token, _) = repo
+        .subscribe("reader@example.com")
+        .await
+        .expect("subscribe");
+    assert!(repo.unsubscribe(&token).await.expect("unsubscribe"));
+    assert!(
+        !repo.unsubscribe(&token).await.expect("unsubscribe again"),
+        "the link is single use"
+    );
+
+    let remaining: i64 = sqlx::query_scalar("select count(*) from subscribers")
+        .fetch_one(&pool)
+        .await
+        .expect("count");
+    assert_eq!(remaining, 0);
 }

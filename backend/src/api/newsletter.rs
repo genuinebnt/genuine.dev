@@ -1,18 +1,17 @@
-//! Newsletter: JSON subscribe + HTML confirm/unsubscribe (clicked from emails).
+//! Newsletter: JSON subscribe, confirm and unsubscribe. The pages emails link to
+//! are frontend routes that call these.
 
 use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::HeaderMap;
-use axum::response::Html;
-use serde::Deserialize;
-use serde_json::{Value, json};
+use axum::http::{HeaderMap, StatusCode};
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
-use crate::app::ports::SubscriberRepository;
+use crate::app::ports::{ConfirmOutcome, SubscriberRepository};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::subscribers::PgSubscriberRepository;
 
@@ -24,24 +23,32 @@ pub struct SubscribeReq {
     website: String,
 }
 
+/// Where a subscribe request left the address.
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum SubscribeOut {
+    /// A confirmation link was queued (again, if the address was already pending).
+    CheckEmail,
+    AlreadySubscribed,
+}
+
 pub async fn subscribe(
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
     headers: HeaderMap,
     Json(body): Json<SubscribeReq>,
-) -> Result<Json<Value>, ApiError> {
-    let confirm_msg = json!({ "message": "Check your email to confirm." });
+) -> Result<Json<SubscribeOut>, ApiError> {
     // Honeypot filled → silently drop (don't reveal the trap to the bot).
     if !body.website.trim().is_empty() {
-        return Ok(Json(confirm_msg));
+        return Ok(Json(SubscribeOut::CheckEmail));
     }
-    if !limiter.allow(
-        &format!("subscribe:{}", client_ip(&headers)),
-        5,
-        Duration::from_secs(60),
-    ) {
-        return Err(ApiError::TooManyRequests);
-    }
+    limiter
+        .check(
+            &format!("subscribe:{}", client_ip(&headers)),
+            5,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     let email = body.email.trim().to_lowercase();
     if !email.contains('@') || email.len() < 3 {
         return Err(ApiError::BadRequest("enter a valid email".to_owned()));
@@ -51,40 +58,50 @@ pub async fn subscribe(
     // request path any more, so a slow or refused mail server no longer blocks
     // this response or strands the subscriber.
     let (_token, already) = PgSubscriberRepository::new(pool).subscribe(&email).await?;
-    if already {
-        return Ok(Json(json!({ "message": "You're already subscribed." })));
-    }
-    Ok(Json(confirm_msg))
+    Ok(Json(if already {
+        SubscribeOut::AlreadySubscribed
+    } else {
+        SubscribeOut::CheckEmail
+    }))
 }
 
-fn message_page(msg: &str) -> Html<String> {
-    Html(format!(
-        "<!doctype html><meta charset=utf-8><body style=\"background:#0d0f12;color:#e2e6ee;\
-         font-family:monospace;padding:60px;text-align:center\"><p>{msg}</p>\
-         <a style=\"color:#00d4a4\" href=\"/\">← home</a></body>"
+/// What a confirmation link led to, for the page that asked.
+#[derive(Serialize)]
+#[serde(tag = "status", rename_all = "snake_case")]
+pub enum ConfirmOut {
+    Confirmed,
+    /// Carries the address so the page can offer to send a fresh link.
+    Expired {
+        email: String,
+    },
+    Unknown,
+}
+
+/// Called by the frontend page the confirmation email links to, on the reader's
+/// click rather than on load, so a mail scanner opening the link confirms nothing.
+pub async fn confirm(
+    State(pool): State<PgPool>,
+    Path(token): Path<String>,
+) -> Result<Json<ConfirmOut>, ApiError> {
+    Ok(Json(
+        match PgSubscriberRepository::new(pool).confirm(&token).await? {
+            ConfirmOutcome::Confirmed => ConfirmOut::Confirmed,
+            ConfirmOutcome::Expired { email } => ConfirmOut::Expired { email },
+            ConfirmOutcome::Unknown => ConfirmOut::Unknown,
+        },
     ))
 }
 
-pub async fn confirm(State(pool): State<PgPool>, Path(token): Path<String>) -> Html<String> {
-    let ok = PgSubscriberRepository::new(pool)
-        .confirm(&token)
-        .await
-        .unwrap_or(false);
-    message_page(if ok {
-        "Subscription confirmed — thanks!"
-    } else {
-        "Invalid or expired link."
-    })
-}
-
-pub async fn unsubscribe(State(pool): State<PgPool>, Path(token): Path<String>) -> Html<String> {
-    let ok = PgSubscriberRepository::new(pool)
+pub async fn unsubscribe(
+    State(pool): State<PgPool>,
+    Path(token): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    if PgSubscriberRepository::new(pool)
         .unsubscribe(&token)
-        .await
-        .unwrap_or(false);
-    message_page(if ok {
-        "You've been unsubscribed."
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
     } else {
-        "Invalid link."
-    })
+        Err(ApiError::NotFound)
+    }
 }

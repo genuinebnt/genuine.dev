@@ -13,6 +13,7 @@ mod login_policy;
 mod navigation;
 mod profile;
 mod reading;
+mod retirement;
 pub mod search;
 mod series;
 mod slug;
@@ -42,6 +43,7 @@ pub use navigation::{
 };
 pub use profile::SiteProfile;
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
+pub use retirement::{Retirement, RetirementLink};
 pub use series::SeriesPlacement;
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};

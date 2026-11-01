@@ -27,7 +27,14 @@
   &.r.off { transform: translateX(24px); }
 }
 .post-rule { height: 1px; background: var(--line2); }
-.post-main { min-width: 0; }
+// Pinned so it keeps the middle track when the rails are display: none on narrow screens.
+.post-main { grid-column: 2; min-width: 0; }
+
+// The owner's default rails, before hydration hands them to the frame's own state.
+html[data-post-rails="none"] .post-frame:not(.ready) { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
+html[data-post-rails="contents-only"] .post-frame:not(.ready) { --rail-r: 0px; }
+html[data-post-rails="none"] .post-frame:not(.ready) .post-rail,
+html[data-post-rails="contents-only"] .post-frame:not(.ready) .post-rail.r { visibility: hidden; }
 
 // Zen hides the rails; the column stays where it is.
 html.focus-mode .post-frame { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
@@ -65,7 +72,7 @@ html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidde
 // ── prose ────────────────────────────────────────────────────────────────────
 // The reader's Aa settings set these on <html>; the column reads them here.
 .px {
-  --px-size: 17px; --px-lh: 1.78; --px-w: 700px;
+  --px-size: 17px; --px-lh: 1.78; --px-w: var(--read-w);
   font-size: var(--px-size); line-height: var(--px-lh); color: var(--mut); max-width: var(--px-w);
   font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
   font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
@@ -91,7 +98,7 @@ html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidde
     &::after { content: "⟧"; color: var(--grn); margin-left: 1px; font-size: 0.85em; }
   }
   .wikilink.is-unresolved { color: var(--dim); border-bottom: 1px dashed var(--line); }
-  :not(pre) > code { font: 500 0.84em var(--code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px; }
+  :not(pre) > code { font: 500 0.84em var(--mono-code); color: var(--fg); background: var(--raise); padding: 2px 6px; border-radius: 4px; }
   ul, ol { padding-left: 22px; margin: 18px 0; }
   li { margin: 6px 0; }
   li::marker { color: var(--dim); }
@@ -103,8 +110,9 @@ html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidde
 }
 .px-lede { margin: 0 0 18px; font-size: 20px; line-height: 1.6; color: var(--fg); text-wrap: pretty; }
 
-html[data-prose-width="narrow"] .px { --px-w: 600px; }
-html[data-prose-width="wide"] .px { --px-w: 860px; }
+// The owner sets the measure (Settings → Appearance); the reader's width steps around it.
+html[data-prose-width="narrow"] .px { --px-w: calc(var(--read-w) - 100px); }
+html[data-prose-width="wide"] .px { --px-w: calc(var(--read-w) + 140px); }
 html[data-font-scale="small"] .px { --px-size: 15.5px; }
 html[data-font-scale="large"] .px { --px-size: 18.5px; }
 html[data-font-scale="xlarge"] .px { --px-size: 20px; }
@@ -132,7 +140,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     &:hover { color: var(--fg); border-color: var(--line); }
     &.is-copied { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
   }
-  pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior: contain; font: 400 13.5px/1.72 var(--code); color: var(--fg); background: none; border: 0; }
+  pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
   // Lines are blocks, not flex rows: a flex row drops whitespace-only text, which eats indentation.
   .code-line { display: block; padding-right: 20px; white-space: pre; }
   .ln { display: inline-block; width: 46px; vertical-align: top; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; user-select: none; }
@@ -181,7 +189,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
   &.callout-success { --c: oklch(0.74 0.14 145); }
   &.callout-danger { --c: var(--bad); }
   &.callout-note { --c: var(--dim); background: var(--panel); border-color: var(--line); }
-  .ctitle { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font: 500 11px var(--mono); color: var(--c); }
+  .ctitle { display: flex; align-items: center; gap: 7px; margin-bottom: 5px; font: 500 11px var(--mono); color: var(--c); svg { width: 13px; height: 13px; flex: none; } }
   p { margin: 0; font-size: 14.5px; line-height: 1.65; color: var(--fg); opacity: 0.9; }
   p + p { margin-top: 8px; }
 }
@@ -207,7 +215,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
 .px .sidenote {
   font-size: 13px; line-height: 1.55; color: var(--dim); text-align: left;
   b { display: block; margin-bottom: 3px; font: 700 10.5px var(--mono); letter-spacing: 0.1em; color: var(--acc); }
-  code { font: 500 11.5px var(--code); background: var(--raise); padding: 1px 4px; border-radius: 3px; color: var(--fg); }
+  code { font: 500 11.5px var(--mono-code); background: var(--raise); padding: 1px 4px; border-radius: 3px; color: var(--fg); }
 }
 html[data-notes="hover"] .px {
   sup.footnote-ref { position: relative; }
@@ -231,7 +239,7 @@ html[data-notes="hover"] .px {
 
 // ── the player (:::diagram-sequence) ─────────────────────────────────────────
 .pl {
-  margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, 700px);
+  margin: 28px 0; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); overflow: hidden; max-width: var(--px-w, var(--read-w));
   &.pl-wide { max-width: none; }
   &:focus-visible { outline: 2px solid var(--c, var(--vio)); outline-offset: 3px; }
 }
@@ -296,7 +304,6 @@ html[data-notes="hover"] .px {
 .post-pnav { margin-top: 14px; }
 .post-comments { margin-top: 48px; .k-sech { margin-bottom: 16px; } }
 .cm-list { padding: 6px 22px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
-.segs { display: grid; gap: 4px; span { height: 4px; background: var(--line2); } span.y { background: var(--grn); } span.c { background: var(--c, var(--acc)); } }
 .cm {
   display: grid; grid-template-columns: 36px minmax(0, 1fr); gap: 14px; padding: 18px 0; border-top: 1px solid var(--line2);
   &:first-child { border-top: 0; }
@@ -403,9 +410,6 @@ html[data-notes="hover"] .px {
   .post-meta .k-lay { display: none; }
   .px .heading-anchor { display: none; }
   .rdl { right: 16px; bottom: 16px; }
-}
-@media (min-width: 901px) {
-  .rdl-toc { display: none; }
 }
 @media print {
   .post-rail, .rdl, .endbar, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }

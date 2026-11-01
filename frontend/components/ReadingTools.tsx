@@ -132,7 +132,7 @@ function Outline({ headings, onClose }: { headings: Heading[]; onClose: () => vo
 
 /**
  * The reading pill (Post board): a button that opens a column of reading tools —
- * contents (where the contents rail doesn't fit), copy link, print, zen — and the Aa
+ * contents, copy link, print, zen — and the Aa
  * reading settings. It docks beside the side rail while that rail is open.
  */
 export function ReadingTools({ headings }: { headings: Heading[] }) {
@@ -143,6 +143,11 @@ export function ReadingTools({ headings }: { headings: Heading[] }) {
   const [outline, setOutline] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+
+  // On a phone the open column would sit over the prose, so it starts folded.
+  useEffect(() => {
+    if (window.matchMedia("(max-width: 900px)").matches) setOpen(false);
+  }, []);
 
   useEffect(() => {
     const openSettings = () => {
@@ -184,7 +189,7 @@ export function ReadingTools({ headings }: { headings: Heading[] }) {
         {open && (
           <div className="rdl-bar">
             {headings.length > 0 && (
-              <button className="rdl-b rdl-toc" type="button" aria-label="Contents" onClick={() => setOutline(true)}>
+              <button className="rdl-b" type="button" aria-label="Contents" onClick={() => setOutline(true)}>
                 <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                   <path d="M3 4h10M3 8h7M3 12h9" />
                 </svg>

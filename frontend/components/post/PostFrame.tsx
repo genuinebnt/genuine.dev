@@ -17,6 +17,16 @@ export const useRails = () => useContext(RailsContext);
 export function PostFrame({ left, right, children }: { left: ReactNode; right: ReactNode; children: ReactNode }) {
   const [openLeft, setOpenLeft] = useState(true);
   const [openRight, setOpenRight] = useState(true);
+  const [ready, setReady] = useState(false);
+
+  // The owner's default (Settings → Appearance) sits on <html> before first paint; CSS
+  // honours it until hydration, then this state takes over so the reader can still toggle.
+  useEffect(() => {
+    const shown = document.documentElement.dataset.postRails;
+    if (shown === "none") setOpenLeft(false);
+    if (shown === "none" || shown === "contents-only") setOpenRight(false);
+    setReady(true);
+  }, []);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -38,7 +48,7 @@ export function PostFrame({ left, right, children }: { left: ReactNode; right: R
 
   return (
     <RailsContext.Provider value={rails}>
-      <div className={`post-frame${openLeft ? "" : " no-l"}${openRight ? "" : " no-r"}`}>
+      <div className={`post-frame${ready ? " ready" : ""}${openLeft ? "" : " no-l"}${openRight ? "" : " no-r"}`}>
         <aside className={`post-rail l k-stag${openLeft ? "" : " off"}`} aria-label="Contents" aria-hidden={!openLeft}>
           {left}
         </aside>

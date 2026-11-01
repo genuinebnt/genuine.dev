@@ -387,13 +387,26 @@ pub struct Subscriber {
     pub token: String,
 }
 
+/// What following a confirmation link did.
+#[derive(Debug, PartialEq, Eq)]
+pub enum ConfirmOutcome {
+    /// Confirmed now, or already confirmed (opening the link twice is harmless).
+    Confirmed,
+    /// The link is past its 24 hours; the address is returned so a fresh one can be offered.
+    Expired {
+        email: String,
+    },
+    Unknown,
+}
+
 #[allow(async_fn_in_trait)]
 pub trait SubscriberRepository {
-    /// Records a pending subscriber (or returns the existing one). Returns the
-    /// confirm token and whether they're already confirmed.
+    /// Records a pending subscriber, or issues a fresh link to one still pending
+    /// (that is the resend path). Returns the confirm token and whether they're
+    /// already confirmed.
     async fn subscribe(&self, email: &str) -> Result<(String, bool), AppError>;
-    /// Confirms a pending subscription. Returns true if a row was updated.
-    async fn confirm(&self, token: &str) -> Result<bool, AppError>;
+    async fn confirm(&self, token: &str) -> Result<ConfirmOutcome, AppError>;
+    /// Deletes the subscriber. Returns true if one existed.
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError>;
     async fn list_confirmed(&self) -> Result<Vec<Subscriber>, AppError>;
     async fn count_confirmed(&self) -> Result<i64, AppError>;

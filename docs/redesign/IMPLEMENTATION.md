@@ -287,13 +287,22 @@ Decisions:
 - **Search, index contents:** the type-ahead matches titles and tags. The plan also listed aliases and
   headings; neither exists as data yet. Aliases come with the document record, and headings need the render
   to report them.
-- **Search, "did you mean" on 404:** not built; it belongs to the Errors board, and `pg_trgm` is already in
-  place from the code index (migration 0017).
+- **Search, "did you mean" on 404:** built with the Errors board (`GET /api/suggest`, `pg_trgm`).
 - **Search, recent:** recent *searches*, as the board shows. The earlier recently-visited-pages list is gone.
 - **Search, phones:** the preview pane and the key hints are hidden below 720 px; the palette fills the
   screen's width.
 - **Search, meaning:** appears only when an embedding provider is configured. Not exercised locally, where none is.
 
+- **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
+  link are not built: the app has no maintenance state to read progress from.
+- **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
+- **Offline:** lists the posts the service worker cached, marked "read" or "saved". The board's per-post
+  percentage needs reader progress (phase 2 step 4), so it returns with that.
+- **Newsletter links act as the page opens**, not on a second click: the board shows only the result. They
+  run in the browser, so a scanner that fetches HTML alone changes nothing.
+- **Empty states:** Search's is built. Each of the others is built by the thread that owns its page, from the Empty board. The first-run checklist (Library, phase 4), the home with no posts
+  (Home), analytics before traffic (Analytics), the graph under three pages (Graph) and a series with no
+  parts (Series) come with those pages. "Suggest it as a topic" has no backend and isn't shown.
 - **Post, comments:** stay on the site's own comments (with the board's look) until the GitHub
   Discussions move (§5.3). So there is no "from GitHub Discussions · synced" line, no reply/upvote row,
   no AUTHOR badge, no "Comment on GitHub" or "Show all" button; the form posts here instead.
@@ -306,6 +315,7 @@ Decisions:
   The speed chip (1×) is left out until there is more than one speed.
 - **Post, series path:** a "planned" part needs the series record's status (§5.1); until then only
   published parts are listed.
+- **Post, measure and rails:** the column's Standard width is the owner's `--read-w` (Settings → Appearance, 720 px by default against the board's 700); Narrow and Wide step 100 px under and 140 px over it. `html[data-post-rails]` sets which rails open first; the reader's toggles still work.
 - **Post, standfirst:** the board's lede paragraph is the post's summary.
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
   Contents button then opens the outline as a sheet.

@@ -12,12 +12,15 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
+use crate::api::error::GoneNotice;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::SubscriberRepository as _;
 use crate::app::ports::{
     AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository, RevisionRepository,
 };
-use crate::domain::{Book, Change, Document, Kind, Status, Version, page_history, shelve};
+use crate::domain::{
+    Book, Change, Document, Kind, Retirement, Status, Version, page_history, public_path, shelve,
+};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
@@ -34,12 +37,32 @@ fn reaction_repo(pool: &PgPool) -> PgReactionRepository {
     PgReactionRepository::new(pool.clone())
 }
 
+/// A published document, or the reason a reader can't have it: 403 when the
+/// address is a draft (so a reader holding the link is told to ask for a preview
+/// link), 404 when nothing lives there.
 async fn published_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
     let slug = crate::api::parse_slug_or_404(slug)?;
-    content_repo
-        .get_published_by_slug(&slug)
-        .await?
-        .ok_or(ApiError::NotFound)
+    if let Some(doc) = content_repo.get_published_by_slug(&slug).await? {
+        return Ok(doc);
+    }
+    match content_repo.get_by_slug(&slug).await? {
+        Some(_) => Err(ApiError::Forbidden),
+        None => Err(ApiError::NotFound),
+    }
+}
+
+/// Like [`published_doc`], and 410 when the owner has retired the page.
+async fn readable_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
+    let doc = published_doc(content_repo, slug).await?;
+    match Retirement::from_metadata(&doc.metadata) {
+        Some(retirement) => Err(ApiError::Gone(GoneNotice {
+            title: doc.title,
+            retired_on: retirement.retired_on,
+            note: retirement.note,
+            see: retirement.see,
+        })),
+        None => Ok(doc),
+    }
 }
 
 #[derive(Serialize)]
@@ -304,8 +327,42 @@ pub async fn get_doc(
     State(content_repo): State<SharedContentRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<PostDetail>, ApiError> {
-    let doc = published_doc(&content_repo, &slug).await?;
+    let doc = readable_doc(&content_repo, &slug).await?;
     Ok(Json(assemble_detail(pool, doc).await?))
+}
+
+/// One retired page, as the frontend's gateway needs it to answer 410 itself.
+#[derive(Serialize)]
+pub struct RetiredPage {
+    path: String,
+    #[serde(flatten)]
+    notice: GoneNotice,
+}
+
+/// Every retired page and its address. Next can only set a response status from its
+/// proxy, so that asks this list (cached for a minute) before routing a request.
+pub async fn list_retired(
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<Vec<RetiredPage>>, ApiError> {
+    let retired = content_repo
+        .list_all()
+        .await?
+        .into_iter()
+        .filter(|doc| doc.status == Status::Published)
+        .filter_map(|doc| {
+            let retirement = Retirement::from_metadata(&doc.metadata)?;
+            Some(RetiredPage {
+                path: public_path(doc.kind, &doc.slug, &doc.metadata)?,
+                notice: GoneNotice {
+                    title: doc.title,
+                    retired_on: retirement.retired_on,
+                    note: retirement.note,
+                    see: retirement.see,
+                },
+            })
+        })
+        .collect();
+    Ok(Json(retired))
 }
 
 /// Rendered detail for a doc of any status — the admin draft preview. Guarded by
@@ -394,13 +451,13 @@ pub async fn create_comment(
             date: time::OffsetDateTime::now_utc().date().to_string(),
         }));
     }
-    if !limiter.allow(
-        &format!("comment:{}", client_ip(&headers)),
-        10,
-        Duration::from_secs(60),
-    ) {
-        return Err(ApiError::TooManyRequests);
-    }
+    limiter
+        .check(
+            &format!("comment:{}", client_ip(&headers)),
+            10,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     // Basic validation — keep it simple, no auth required.
     if body.name.trim().is_empty() || body.body.trim().is_empty() {
         return Err(ApiError::BadRequest("name and body are required".into()));
@@ -478,9 +535,9 @@ pub async fn create_reaction(
         return Err(ApiError::BadRequest("invalid reactor".to_owned()));
     }
     let ip = client_ip(&headers);
-    if !limiter.allow(&format!("react:{ip}"), 60, Duration::from_secs(60)) {
-        return Err(ApiError::TooManyRequests);
-    }
+    limiter
+        .check(&format!("react:{ip}"), 60, Duration::from_secs(60))
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     let reactions = reaction_repo(&pool);
     if reactions
         .toggle(&slug, &req.kind, &req.reactor)
