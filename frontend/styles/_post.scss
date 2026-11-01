@@ -9,7 +9,7 @@
 // ── frame ───────────────────────────────────────────────────────────────────
 // Rails collapse by animating the grid track to 0 while the rail fades and slides out.
 .post-frame {
-  --rail-l: 236px; --rail-r: 268px; --rail-gap: 44px;
+  --rail-l: var(--rail-lw, 236px); --rail-r: var(--rail-rw, 268px); --rail-gap: 44px;
   max-width: 1360px; margin-inline: auto; padding: 28px 24px 64px;
   display: grid; align-items: start;
   grid-template-columns: var(--rail-l) minmax(0, 1fr) var(--rail-r); column-gap: var(--rail-gap);

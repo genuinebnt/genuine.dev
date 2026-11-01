@@ -315,7 +315,7 @@ Decisions:
   The speed chip (1×) is left out until there is more than one speed.
 - **Post, series path:** a "planned" part needs the series record's status (§5.1); until then only
   published parts are listed.
-- **Post, measure and rails:** the column's Standard width is the owner's `--read-w` (Settings → Appearance, 720 px by default against the board's 700); Narrow and Wide step 100 px under and 140 px over it. `html[data-post-rails]` sets which rails open first; the reader's toggles still work.
+- **Post, measure and rails:** the column's Standard width is the owner's `--read-w` (Settings → Appearance, 720 px by default against the board's 700); Narrow and Wide step 100 px under and 140 px over it. the rails are the site-wide `--rail-lw`/`--rail-rw` wide, and `html[data-post-rails]` sets which open first; the reader's toggles still work.
 - **Post, standfirst:** the board's lede paragraph is the post's summary.
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
   Contents button then opens the outline as a sheet.
