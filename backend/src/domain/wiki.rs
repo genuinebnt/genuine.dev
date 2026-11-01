@@ -3,6 +3,12 @@
 //! this module turns the flat rows Postgres returns into a tree and back
 //! into a depth-first reading order, with no I/O.
 
+use std::collections::{BTreeMap, HashMap};
+
+use serde_json::Value as JsonValue;
+
+use super::Document;
+
 /// One chapter as read from the database — a flat row, not yet a tree.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WikiRow {
@@ -86,6 +92,74 @@ pub fn dfs_flatten(tree: &[WikiNode]) -> Vec<&WikiNode> {
         out.extend(dfs_flatten(&node.children));
     }
     out
+}
+
+/// Where a wiki page sits, read from `metadata.wiki = {book, parent, order}`.
+/// `None` for a page with no book, which has no public route.
+fn placement(page: &Document) -> Option<(String, WikiRow)> {
+    let wiki = page.metadata.get("wiki")?;
+    let book = wiki.get("book")?.as_str()?.to_owned();
+    let parent = wiki
+        .get("parent")
+        .and_then(JsonValue::as_str)
+        .map(str::to_owned);
+    let order = wiki
+        .get("order")
+        .and_then(JsonValue::as_i64)
+        .and_then(|n| i32::try_from(n).ok())
+        .unwrap_or(0);
+    let row = WikiRow {
+        slug: page.slug.clone(),
+        title: page.title.clone(),
+        parent,
+        order,
+    };
+    Some((book, row))
+}
+
+/// One book on the shelf: its pages in reading order. The page whose slug is
+/// the book's own is its root, the book's title page.
+pub struct Book<'a> {
+    pub slug: String,
+    pub pages: Vec<&'a Document>,
+}
+
+impl<'a> Book<'a> {
+    pub fn root(&self) -> Option<&'a Document> {
+        self.pages
+            .iter()
+            .copied()
+            .find(|page| page.slug == self.slug)
+    }
+
+    /// The root's title, or the book's slug while it has no root page.
+    pub fn title(&self) -> &str {
+        self.root().map_or(&self.slug, |root| &root.title)
+    }
+}
+
+/// Groups wiki pages into books, each in depth-first reading order, books
+/// sorted by title. Pages without a book are left off the shelf.
+pub fn shelve(pages: &[Document]) -> Vec<Book<'_>> {
+    let mut rows_by_book: BTreeMap<String, Vec<WikiRow>> = BTreeMap::new();
+    for (book, row) in pages.iter().filter_map(placement) {
+        rows_by_book.entry(book).or_default().push(row);
+    }
+    let by_slug: HashMap<&str, &Document> = pages.iter().map(|p| (p.slug.as_str(), p)).collect();
+
+    let mut books: Vec<Book<'_>> = rows_by_book
+        .into_iter()
+        .map(|(slug, rows)| {
+            let tree = build_tree(rows);
+            let pages = dfs_flatten(&tree)
+                .into_iter()
+                .filter_map(|node| by_slug.get(node.slug.as_str()).copied())
+                .collect();
+            Book { slug, pages }
+        })
+        .collect();
+    books.sort_by_cached_key(|book| (book.title().to_lowercase(), book.slug.clone()));
+    books
 }
 
 #[cfg(test)]
@@ -200,5 +274,67 @@ mod tests {
         ]);
         let flat: Vec<&str> = dfs_flatten(&tree).iter().map(|n| n.slug.as_str()).collect();
         assert_eq!(flat, vec!["root", "a", "a1", "b"]);
+    }
+
+    fn page(slug: &str, title: &str, wiki: serde_json::Value) -> Document {
+        Document {
+            id: uuid::Uuid::now_v7(),
+            slug: slug.to_owned(),
+            kind: super::super::Kind::Wiki,
+            title: title.to_owned(),
+            summary: None,
+            body_markdown: String::new(),
+            body_html: String::new(),
+            reading_min: 1,
+            status: super::super::Status::Published,
+            cover_image: None,
+            metadata: serde_json::json!({ "wiki": wiki }),
+            published_at: None,
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
+        }
+    }
+
+    #[test]
+    fn shelves_pages_into_books_in_reading_order_sorted_by_title() {
+        let pages = [
+            page(
+                "locks",
+                "Advisory locks",
+                serde_json::json!({"book": "pg", "parent": "pg", "order": 2}),
+            ),
+            page(
+                "pg",
+                "Postgres notes",
+                serde_json::json!({"book": "pg", "parent": null, "order": 0}),
+            ),
+            page(
+                "explain",
+                "Reading EXPLAIN",
+                serde_json::json!({"book": "pg", "parent": "pg", "order": 1}),
+            ),
+            page(
+                "cap",
+                "CAP",
+                serde_json::json!({"book": "dist", "parent": null, "order": 1}),
+            ),
+        ];
+        let books = shelve(&pages);
+        let shelf: Vec<(&str, Vec<&str>)> = books
+            .iter()
+            .map(|b| (b.title(), b.pages.iter().map(|p| p.slug.as_str()).collect()))
+            .collect();
+        assert_eq!(
+            shelf,
+            [
+                ("dist", vec!["cap"]),
+                ("Postgres notes", vec!["pg", "explain", "locks"]),
+            ]
+        );
+    }
+
+    #[test]
+    fn leaves_pages_without_a_book_off_the_shelf() {
+        let unfiled = page("loose", "Loose", serde_json::json!({}));
+        assert!(shelve(std::slice::from_ref(&unfiled)).is_empty());
     }
 }

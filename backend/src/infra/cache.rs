@@ -340,6 +340,7 @@ mod tests {
             cover_image: None,
             metadata: serde_json::json!({}),
             published_at: None,
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
         }
     }
 

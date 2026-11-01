@@ -37,11 +37,6 @@ export const PAGE_SURFACES = {
     description: "/series index and detail",
     match: (p: string) => p === "/series" || p.startsWith("/series/"),
   },
-  wiki: {
-    label: "Wiki",
-    description: "Books and chapters",
-    match: (p: string) => p.startsWith("/wiki"),
-  },
   graph: { label: "Graph", description: "The corpus canvas", match: (p: string) => p === "/graph" },
   discover: {
     label: "Discover",
@@ -61,7 +56,6 @@ export const SURFACE_ORDER: PageSurfaceId[] = [
   "home",
   "blog",
   "series",
-  "wiki",
   "graph",
   "discover",
   "admin",
@@ -78,7 +72,6 @@ const DEFAULT_WIDTHS: Record<PageSurfaceId, PageWidth> = {
   home: "wide",
   blog: "wide",
   series: "wide",
-  wiki: "wide",
   graph: "full",
   discover: "full",
   admin: "full",

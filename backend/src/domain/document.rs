@@ -74,6 +74,8 @@ pub struct Document {
     /// deeper), featured flag (`{featured:true}`), tech stack, links, etc.
     pub metadata: JsonValue,
     pub published_at: Option<OffsetDateTime>,
+    /// When the document was last saved; what a reader sees as "updated".
+    pub updated_at: OffsetDateTime,
 }
 
 /// The public URL path a document is served at, or `None` when it isn't

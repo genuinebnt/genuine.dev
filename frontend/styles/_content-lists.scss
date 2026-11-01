@@ -122,8 +122,7 @@
 // list mode's table). A tall grid page has nowhere left to overflow *into*:
 // every ancestor up to `<main>` clips it, so past a certain content height
 // the page doesn't scroll at all rather than showing a scrollbar anywhere.
-// `:has()` (already used this way at `.post-shell:has(.wiki-tree)` above)
-// scopes the escape to grid mode specifically — every non-grid panel page
+// `:has()` scopes the escape to grid mode specifically — every non-grid panel page
 // keeps its normal single-viewport, internal-scroll behavior untouched.
 // Mirrors the mobile-breakpoint override further down, which already does
 // this unconditionally for every panel page at that width.
@@ -391,19 +390,6 @@ a.wri-post-row { display: flex; }
 // ── post detail — TOC rail + article fills remaining panel width (mockup) ─────
 .post-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
 .toc-col { border-right: 1px solid color-mix(in srgb, var(--line2) 65%, transparent); background: transparent; padding: var(--panel-rail-pad); overflow-y: auto; min-height: 0; }
-// Public pages (unlike the admin panel shell) have no height-bounded ancestor,
-// so `.post-shell`'s `overflow: hidden` never actually clips anything — the
-// whole page just scrolls as one flow. A per-doc TOC is fine scrolling away
-// with the article, but the wiki book tree is navigation the reader wants to
-// keep reaching — override to a real `position: sticky` sidebar for it only.
-.post-shell:has(.wiki-tree) { overflow: visible; height: auto; }
-.toc-col:has(.wiki-tree) {
-  position: sticky;
-  top: 20px;
-  align-self: start;
-  max-height: calc(100vh - 40px);
-  overflow-y: auto;
-}
 .toc-head { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 14px; }
 .toc-link { display: block; font-size: var(--panel-rail-link); color: var(--mut); padding: 5px 0 5px 10px; border-left: 2px solid var(--line2); margin-bottom: 1px; cursor: pointer; text-decoration: none; transition: color 0.12s, border-color 0.12s; }
 .toc-link:hover { color: var(--fg); border-left-color: var(--line); }
@@ -420,42 +406,6 @@ a.wri-post-row { display: flex; }
 .toc-kv-val { font-family: var(--mono); font-size: var(--panel-rail-label); color: var(--fg); }
 .toc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
 .toc-tag { font-family: var(--mono); font-size: var(--panel-rail-meta); padding: 2px 7px; border-radius: 100px; background: var(--raise); border: 1px solid var(--line2); color: var(--dim); }
-
-// `.wiki-tree` is a native `<details open>`; desktop hides the toggle and
-// relies on `open` always being true (mobile behavior is in `_responsive.scss`).
-.wiki-tree-toggle-summary { display: none; }
-// `.toc-head`'s base type styling, plus real link affordance — this is the way
-// back to the book's landing page from any chapter.
-.wiki-tree-book-link {
-  display: block;
-  text-decoration: none;
-  transition: color var(--dur-1) var(--ease-out);
-}
-.wiki-tree-book-link:hover { color: var(--acc); }
-.wiki-tree-nav { display: flex; flex-direction: column; }
-.wiki-tree-node { display: flex; flex-direction: column; }
-.wiki-tree-row { display: flex; align-items: center; gap: 2px; }
-.wiki-tree-toggle {
-  flex: none; width: 16px; height: 16px; display: flex; align-items: center; justify-content: center;
-  background: none; border: none; color: var(--dim); font-size: 9px; cursor: pointer; padding: 0;
-  transform: rotate(0deg);
-  transition: transform var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out);
-}
-.wiki-tree-toggle.open { transform: rotate(90deg); }
-.wiki-tree-toggle:hover { color: var(--fg); }
-.wiki-tree-toggle-spacer { cursor: default; }
-.wiki-tree-link { display: block; flex: 1; font-size: var(--panel-rail-link); color: var(--mut); padding: 5px 0; text-decoration: none; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color 0.12s; }
-.wiki-tree-link:hover { color: var(--fg); }
-.wiki-tree-link.cur { color: var(--acc); font-weight: 500; }
-// Grid-rows trick animates from/to `auto` height without JS measuring the
-// content — `0fr` collapses it, `1fr` reveals exactly its natural height.
-.wiki-tree-children-wrap {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows var(--dur-2) var(--ease-out);
-}
-.wiki-tree-children-wrap.open { grid-template-rows: 1fr; }
-.wiki-tree-children { min-height: 0; overflow: hidden; display: flex; flex-direction: column; margin-left: 16px; border-left: 1px solid var(--line2); padding-left: 4px; }
 
 .article-col { padding: 24px 28px 40px; min-width: 0; overflow-y: auto; }
 .art-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--acc); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 10px; }

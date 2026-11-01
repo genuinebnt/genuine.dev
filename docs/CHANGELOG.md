@@ -6,6 +6,30 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: the Wiki and Wiki index pages
+
+- **`/wiki` is the WikiIndex board, 1:1** (`components/wiki/WikiShelf.tsx`, `styles/_wiki.scss`): "The shelf."
+  with Books / Pages / You've read tiles, a find-a-page filter (`/` focuses it), and Books / A–Z / Recently
+  changed. Books are the board's cards: topic, title over its rule, numbered pages with ✓ for the ones read,
+  and the read bar with "updated" or "complete". A–Z and Recently changed list every page in the Writing
+  board's table, since the board draws only the Books view. The view is in the URL (`?view=`), so the
+  header's Books / Recently changed / Index A–Z tabs and the page agree.
+- **Wiki pages are the Wiki board** (`components/wiki/WikiPage.tsx`, `WikiRail.tsx`, `WikiHistory.tsx`): the
+  left rail lists every book (pages, read bar, topic, progress), the open book showing its numbered pages;
+  the article is centred with "Book / Page n of m", topic, minutes and "updated … · n edits", the Post
+  page's body and outline components, and prev/next by page that steps into the neighbouring book at either
+  end. The right rail has On this page, Linked from (by kind) and History. A book's own URL is its root page.
+- **API:** `GET /api/wiki` returns books with their pages in reading order (`domain::wiki::shelve`), replacing
+  the frontend's copy of the tree logic; `GET /api/wiki/{slug}/history` labels each published version against
+  the one before it (`domain::history`; no migration, as revisions have no note). List and detail items carry
+  `updated` (`Document.updated_at`). `/api/nav`'s `wiki` lists books with their pages, so the header's Books
+  tab counts books.
+- **Header place:** a page can name its header tab and crumb (`components/header/HeaderPlace.tsx`, the boards'
+  `tab` and `here`); the wiki uses it for its views and for "Book / Page".
+- **Deleted:** `WikiBookList`, `WikiGridCard`, `WikiSidebar` and their styles, DocArticle's wiki branches,
+  the backend's `wiki_prev`/`wiki_next` and `list_book_flat`, the wiki list header and view-mode entries,
+  and the wiki's page-width setting (frame pages are full width).
+
 ## 2026-11-01 — Redesign: the Post page
 
 - **`/writing/[slug]` is the Post board, 1:1** (`components/post/*`, `styles/_post.scss`): three columns that
