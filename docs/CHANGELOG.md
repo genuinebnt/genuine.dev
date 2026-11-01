@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: the Series page
+
+- **`/series` and `/series/[slug]` are one page, 1:1 with the Series board.** The rail lists every series (In progress / Complete, a filter, this reader's progress through each); beside it the hero (where the reader is, minutes left, Start/Continue, Follow), the parts with per-part progress and the dashed planned ones, and the outcome cards. The bare `/series` opens on the first series still being written. Reading logic is pure and tested (`lib/seriesView.ts`).
+- **A series with no parts** renders the Empty board's cell: PLANNED pill, "Parts appear here as they are published.", and "Part 1, in progress · Follow".
+- **Follow a series** (migration 0022, ADR-053): `POST /api/newsletter/follow`, `subscriber_series`, `subscribers.all_posts`; a follower is emailed about that series' new parts only. The follow panel opens under the button and uses the same check-your-inbox and slow-down pages as subscribing.
+- **Outcome cards** (migration 0023, ADR-053): `series.outcomes`, validated by `domain::SeriesOutcome`, returned on `/api/series*`, seeded for the lock-free series as on the board.
+- **Kit:** `k-phase`, `k-segs` (one copy; `.plan` for a planned part), `k-grow`, `k-card` with `.dia/.bx/.ar` in `_reading-kit.scss`; `k-btn.lg` (the board's full-size `.btn`) in `_kit.scss`. `/series` is a frame page in `AppChrome` with no footer, as the board ends.
+- **Removed:** `SeriesList`, `SeriesPartsList`, `SeriesGridCard`, `SeriesPartGridCard`, the `.series-card/.series-part/.series-shell` and `post-table--series*` styles, the `series` list-table and view-mode variants, and the Series page-width setting (the page draws its own frame). The tag pages' leftover `series-page/series-back` classes are renamed `tag-page/tag-back`.
+
 ## 2026-11-01 — Remove projects and the About page
 
 - **The project content kind is gone** (owner decision: projects live on the static site at

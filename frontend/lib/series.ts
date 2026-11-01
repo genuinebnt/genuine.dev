@@ -67,3 +67,8 @@ export function totalReadingMin(series: Pick<SeriesRecord, "parts">): number {
 export function seriesTopic(series: Pick<SeriesRecord, "parts">): string {
   return series.parts[0]?.topic ?? "";
 }
+
+/** The series the bare `/series` opens on: the first one still being written, else the first listed. */
+export function defaultSeries(list: SeriesRecord[]): SeriesRecord | undefined {
+  return list.find((s) => s.status === "in_progress") ?? list[0];
+}

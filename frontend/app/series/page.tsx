@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
-import { fetchSeriesList } from "../../lib/series";
+import { defaultSeries, fetchSeriesList } from "../../lib/series";
 import { fetchTopics } from "../../lib/topic";
-import { defaultSeries } from "../../lib/seriesView";
 import { SeriesPage } from "../../components/series/SeriesPage";
 import { topicLabels } from "../../components/series/topicLabel";
 

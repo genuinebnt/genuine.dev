@@ -248,7 +248,7 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
   span.c { background: var(--acc); }
   span.v { background: var(--vio); }
   // A part that is planned but not written: an outline where the bar will be.
-  span.pl { background: none; border: 1px dashed var(--line); }
+  span.plan { background: none; border: 1px dashed var(--line); }
 }
 .k-grow { transform-origin: left; animation: k-grow 0.9s var(--ease) 0.3s both; }
 @keyframes k-grow { from { transform: scaleX(0); } }
@@ -453,7 +453,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 @keyframes cov-bar { from { transform: scaleY(0.55); } to { transform: scaleY(1); } }
 
 // ── progress segments (board .segs) ─────────────────────────────────────────
-.k-segs { display: grid; gap: 4px; margin-top: 8px; span { height: 4px; background: var(--line2); } span.y { background: var(--grn); } span.c { background: var(--acc); } span.v { background: var(--vio); } }
 
 // ── post prev/next (board .pn) ──────────────────────────────────────────────
 .k-pnav {

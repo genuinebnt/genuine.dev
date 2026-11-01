@@ -86,7 +86,7 @@ function ReadingSegments({ series, reading }: { series: SeriesRecord; reading: S
         />
       ))}
       {series.planned_parts.map((title) => (
-        <span key={title} className="pl" />
+        <span key={title} className="plan" />
       ))}
     </div>
   );
