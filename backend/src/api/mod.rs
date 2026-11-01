@@ -80,6 +80,7 @@ fn api_routes() -> Router<AppState> {
         .route("/connect", get(explore::get_connection))
         .route("/discover", get(explore::get_discover))
         .route("/discover/map", get(explore::get_discover_map))
+        .route("/discover/questions", post(explore::post_discover_question))
         .route("/discover/surprise", get(explore::get_discover_surprise))
         .route("/analytics/collect", post(analytics::collect))
         .route("/csp-report", post(feeds::csp_report))
