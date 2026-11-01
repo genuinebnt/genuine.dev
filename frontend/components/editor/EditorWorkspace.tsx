@@ -17,12 +17,12 @@ import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, PublishDialog, ShortcutSheet, Toasts } from "./Dialogs";
 import { selectedBlock } from "./extensions/blockFocus";
-import { FormatStrip, type AiAction } from "./FormatStrip";
+import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { LeftPanel, useRevisions } from "./LeftPanels";
 import { MarkdownView } from "./MarkdownView";
 import { RightPanel } from "./RightPanel";
 import { useEditorSession, type EditorSession } from "./useEditorSession";
-import { ActivityBar, DocBar, DocTabs, StatusBar } from "./WorkspaceChrome";
+import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceChrome";
 
 const KIND_TAB: Record<string, string> = { post: COLLECTIONS.posts.label, wiki: COLLECTIONS.wiki.label, page: COLLECTIONS.pages.label };
 
@@ -222,6 +222,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     return () => window.removeEventListener("keydown", onKey, true);
   }, [session, persist, dispatchLayout, fields.status, preview]);
 
+  useVisualViewportPin();
   const zen = isZen(layout);
   const where = layout.view === "markdown" ? markdownWhere : blockWhere;
   const visual = layout.view === "visual";
@@ -229,6 +230,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   return (
     <div className={`ed-ws${zen ? " zen" : ""}`}>
       <HeaderPlace tab={KIND_TAB[fields.kind] ?? COLLECTIONS.everything.label} here={fields.title || "Untitled"} />
+      <PhoneBar session={session} onPublish={() => openPublish("now")} />
       <DocTabs session={session} onNew={(anchor) => setOverlay({ kind: "new", anchor })} onClose={closeTab} />
       <DocBar session={session} onPublish={() => openPublish("now")} onSchedule={() => openPublish("schedule")} onPreview={() => setPreview((on) => !on)} />
       <FormatStrip
@@ -254,6 +256,14 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         <RightPanel session={session} onCheckAction={onCheckAction} />
       </div>
       <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />
+      {visual && !preview && (
+        <PhoneToolbar
+          session={session}
+          onInsertMarkdown={insertMarkdown}
+          onInsertMenu={(anchor) => setOverlay({ kind: "insert", anchor })}
+          onContinue={() => void continueWriting(session).catch(session.aiFailed)}
+        />
+      )}
 
       {visual && !preview && <SlashMenu session={session} onImage={(mode) => setOverlay({ kind: "media", mode })} />}
       {visual && !preview && <WikilinkMenu session={session} />}
@@ -268,4 +278,30 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       <Toasts toasts={toasts} onDismiss={dismissToast} />
     </div>
   );
+}
+
+/**
+ * Publishes the visual viewport's top and height as `--ed-vv-top` / `--ed-vv-height` on the
+ * root. A phone's on-screen keyboard shrinks the visual viewport but not `100dvh` (iOS), so the
+ * phone layout sizes the workspace by these to keep its toolbar just above the keyboard.
+ */
+function useVisualViewportPin() {
+  useEffect(() => {
+    const viewport = window.visualViewport;
+    if (!viewport) return;
+    const root = document.documentElement.style;
+    const update = () => {
+      root.setProperty("--ed-vv-top", `${viewport.offsetTop}px`);
+      root.setProperty("--ed-vv-height", `${viewport.height}px`);
+    };
+    update();
+    viewport.addEventListener("resize", update);
+    viewport.addEventListener("scroll", update);
+    return () => {
+      viewport.removeEventListener("resize", update);
+      viewport.removeEventListener("scroll", update);
+      root.removeProperty("--ed-vv-top");
+      root.removeProperty("--ed-vv-height");
+    };
+  }, []);
 }

@@ -110,6 +110,38 @@ export function useNow(intervalMs: number): number {
   return now;
 }
 
+/** The phone's top bar (Mobile board, `.mh`): close, status, whether it's saved, Publish. */
+export function PhoneBar({ session, onPublish }: { session: EditorSession; onPublish: () => void }) {
+  const { fields, save, persist } = session;
+  const status = fields.status;
+  const live = status === "published";
+  const savedColour = save.kind === "failed" ? "var(--bad)" : hasUnsavedChanges(save) ? "var(--warn)" : "var(--grn)";
+  const saved = save.kind === "failed" ? "not saved" : save.kind === "saving" ? "saving" : hasUnsavedChanges(save) ? "unsaved" : "saved";
+  return (
+    <div className="ed-mh">
+      <Link className="hd-ib" href="/admin" aria-label="Close the editor">
+        ×
+      </Link>
+      <span className="k-pill c" style={{ "--c": STATUS_COLOUR[status] } as CSSProperties}>
+        {live ? "LIVE" : status.toUpperCase()}
+      </span>
+      <span className="sp" />
+      <span className="cap" style={{ color: savedColour }} title={save.kind === "failed" ? save.message : undefined}>
+        ● {saved}
+      </span>
+      {live ? (
+        <button className="k-btn go xs" type="button" onClick={() => void persist()} disabled={save.kind === "saving"}>
+          Update
+        </button>
+      ) : (
+        <button className="k-btn go xs" type="button" onClick={onPublish}>
+          Publish
+        </button>
+      )}
+    </div>
+  );
+}
+
 /** The document bar: where it lives, its title and status, how it stands, and what to do next. */
 export function DocBar({
   session,

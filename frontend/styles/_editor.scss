@@ -493,6 +493,29 @@
 .ed-dialog .ed-prog { width: 220px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); } }
 .ed-dialog .k-btn.bad { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
 
+// ── the phone's bars (Mobile board): shown only at phone width, below ───────
+.ed-ws .ed-mh, .ed-ws .ed-mtool { display: none; }
+.ed-ws .ed-mh {
+  flex: none; align-items: center; gap: 10px; height: 52px; padding: 0 14px; border-bottom: 1px solid var(--line2);
+  background: color-mix(in oklab, var(--bg) 90%, transparent);
+  .sp { flex: 1; }
+  .hd-ib { font-size: 18px; text-decoration: none; }
+}
+.ed-ws .ed-mtool {
+  flex: none; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border-top: 1px solid var(--line2); background: var(--panel);
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
+  &::-webkit-scrollbar { display: none; }
+  button {
+    flex: none; height: 34px; min-width: 36px; padding: 0 8px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut);
+    &.on { background: var(--acc-bg); color: var(--acc); }
+    &.mono { font: 600 11px var(--mono); }
+    &.callout { color: var(--warn); }
+    &.ai { color: var(--vio); }
+    &:disabled { opacity: 0.4; }
+    i { font-family: Georgia, serif; }
+  }
+}
+
 // ── narrow screens: the canvas alone, panels over it ────────────────────────
 @media (max-width: 900px) {
   .ed-ws .vs { grid-template-columns: 44px 0 minmax(0, 1fr) 0; }
@@ -511,6 +534,17 @@
   .ed-ws .crumb { display: none; }
 }
 @media (max-width: 560px) {
+  // The phone editor is the Mobile board's: its own top bar and a toolbar above the keyboard,
+  // over the whole screen (site header included), sized to the visual viewport so the keyboard
+  // never covers the toolbar.
+  .editor-fullbleed {
+    position: fixed; z-index: 40; left: 0; right: 0; top: var(--ed-vv-top, 0); background: var(--bg);
+    height: var(--ed-vv-height, 100dvh); max-height: none;
+  }
+  .ed-ws .ed-mh, .ed-ws .ed-mtool { display: flex; }
+  .ed-ws :is(.vtabs, .subbar, .tstrip, .statusb) { display: none; }
+  .ed-ws .ed-doc { padding: 16px 16px 90px; }
+  .ed-ws .ed-title { font-size: 28px; }
   .ed-ws .vs { grid-template-columns: 0 0 minmax(0, 1fr) 0; }
   .ed-ws .act { display: none; }
   .ed-ws .vs > .pane.l:not(.gone) { left: 0; }

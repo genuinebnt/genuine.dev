@@ -24,6 +24,9 @@ code changes both go here so the history is complete.
 - **Benchmark gate**: `bench/editorCodec.mjs` now measures the WASM path against the recorded JS figures
   (`bench/editorCodec.baseline.json`) and fails when WASM is slower. `API` moved to `lib/apiBase.ts` (re-exported by
   `lib/api.ts`) so the WASM loader, and the benchmark that bundles it, don't pull in Next.
+- **Phone editor from the Mobile board**: at phone width the editor takes the whole screen with its own top bar
+  (×, status, saved, Publish) and a formatting toolbar kept above the keyboard by sizing the workspace to the
+  visual viewport; the doc tabs, doc bar, format strip and status bar give way.
 - **Phones**: the editor opens with both panels closed below 900px, where they slide over the canvas, and
   the workspace grid uses named areas so the canvas keeps its column when the activity bar is hidden.
 - **Removed**: `EditorForm.tsx`, 22 old `components/editor/*` parts (RichEditor, Toolbar, SlashMenu,

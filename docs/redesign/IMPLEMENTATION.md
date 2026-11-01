@@ -471,6 +471,9 @@ Decisions:
   fields stay in the panels. The table has row and column buttons instead of edge handles, and no
   "Matrix style". Directive blocks edit their source in the Block tab; structured forms per directive
   follow with the grammar work. Live and scheduled documents save only on ⌘S or Publish, never on autosave.
+- **Editor on a phone (Mobile board, third phone).** Built as drawn: top bar and a toolbar above the keyboard.
+  The board has no way to open the side panels there, so on a phone the editor is for writing; documents are
+  switched from the Library.
 - **Editor, left out.** Presence avatars (one author), the GitHub Discussion toggle, the callout's
   "Starts collapsed" and "Show icon", "Link to block ⌘⇧L", the `@ post` trigger (`[[` covers it) and the
   subscriber count in the Publish dialog. The Media library deletes the selected asset rather than

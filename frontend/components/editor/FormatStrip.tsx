@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
-import { useEditorState } from "@tiptap/react";
+import { useState, type CSSProperties, type MouseEvent } from "react";
+import { useEditorState, type Editor } from "@tiptap/react";
 import { INSERT_ITEMS } from "../../lib/editor/blocks";
 import { Popover } from "./Popover";
 import type { EditorSession } from "./useEditorSession";
@@ -25,6 +25,17 @@ const Chevron = () => (
     <path d="m3 4.5 3 3 3-3" />
   </svg>
 );
+
+/** `[[` with nothing selected (the picker opens); a selection becomes a wikilink to its slug. */
+function toggleWikilink(editor: Editor) {
+  const { from, to, empty } = editor.state.selection;
+  if (empty) {
+    editor.chain().focus().insertContent("[[").run();
+    return;
+  }
+  const target = editor.state.doc.textBetween(from, to).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+  editor.chain().focus().toggleMark("wikilink", { target }).run();
+}
 
 /**
  * The formatting strip: history, block style, marks, lists, the common blocks, media, the full
@@ -91,16 +102,6 @@ export function FormatStrip({
     setStyleMenu(null);
   };
 
-  const wikilink = () => {
-    const { from, to, empty } = editor.state.selection;
-    if (empty) {
-      editor.chain().focus().insertContent("[[").run();
-      return;
-    }
-    const target = editor.state.doc.textBetween(from, to).trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    editor.chain().focus().toggleMark("wikilink", { target }).run();
-  };
-
   const grammarColour = !grammarOn ? "var(--dim)" : grammarIssues ? "var(--warn)" : "var(--grn)";
   const callout = INSERT_ITEMS.find((item) => item.id === "callout");
   const aside = INSERT_ITEMS.find((item) => item.id === "aside");
@@ -150,7 +151,7 @@ export function FormatStrip({
           <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
         </svg>
       </button>
-      <button type="button" className={`mono${state.wikilink ? " on" : ""}`} aria-label="Wikilink" disabled={off} onClick={wikilink}>
+      <button type="button" className={`mono${state.wikilink ? " on" : ""}`} aria-label="Wikilink" disabled={off} onClick={() => toggleWikilink(editor)}>
         [[ ]]
       </button>
       <i />
@@ -216,6 +217,61 @@ export function FormatStrip({
       <button type="button" className="mono" title={grammarOn ? "Grammar check on: click to turn off" : "Grammar check off: click to turn on"} aria-pressed={grammarOn} onClick={toggleGrammar}>
         <span className="dot" style={{ "--c": grammarColour } as CSSProperties} />
         grammar{grammarOn && grammarIssues ? ` · ${grammarIssues}` : ""}
+      </button>
+    </div>
+  );
+}
+
+/**
+ * The phone's formatting toolbar, pinned above the keyboard (Mobile board, `.mtool`): insert,
+ * bold, italic, inline code, wikilink, callout, ✦ continue writing, undo.
+ */
+export function PhoneToolbar({
+  session,
+  onInsertMarkdown,
+  onInsertMenu,
+  onContinue,
+}: {
+  session: EditorSession;
+  onInsertMarkdown: (source: string) => void;
+  onInsertMenu: (anchor: HTMLElement) => void;
+  onContinue: () => void;
+}) {
+  const { editor } = session;
+  const state = useEditorState({
+    editor,
+    selector: ({ editor: e }) =>
+      e ? { bold: e.isActive("bold"), italic: e.isActive("italic"), code: e.isActive("code"), wikilink: e.isActive("wikilink"), canUndo: e.can().undo() } : null,
+  });
+  if (!editor || !state) return null;
+  const callout = INSERT_ITEMS.find((item) => item.id === "callout");
+  // Buttons keep the editor's focus (and so the keyboard) instead of taking it.
+  const keepFocus = (event: MouseEvent) => event.preventDefault();
+  return (
+    <div className="ed-mtool" role="toolbar" aria-label="Formatting" onMouseDown={keepFocus}>
+      <button type="button" aria-label="Insert" onClick={(event) => onInsertMenu(event.currentTarget)}>
+        ＋
+      </button>
+      <button type="button" className={state.bold ? "on" : ""} aria-label="Bold" aria-pressed={state.bold} onClick={() => editor.chain().focus().toggleBold().run()}>
+        <b>B</b>
+      </button>
+      <button type="button" className={state.italic ? "on" : ""} aria-label="Italic" aria-pressed={state.italic} onClick={() => editor.chain().focus().toggleItalic().run()}>
+        <i>I</i>
+      </button>
+      <button type="button" className={`mono${state.code ? " on" : ""}`} aria-label="Inline code" aria-pressed={state.code} onClick={() => editor.chain().focus().toggleCode().run()}>
+        &lt;/&gt;
+      </button>
+      <button type="button" className={`mono${state.wikilink ? " on" : ""}`} aria-label="Wikilink" onClick={() => toggleWikilink(editor)}>
+        [[ ]]
+      </button>
+      <button type="button" className="mono callout" onClick={() => onInsertMarkdown(callout?.insert.kind === "markdown" ? callout.insert.source : "")}>
+        ::callout
+      </button>
+      <button type="button" className="ai" aria-label="Continue writing" onClick={onContinue}>
+        ✦
+      </button>
+      <button type="button" aria-label="Undo" disabled={!state.canUndo} onClick={() => editor.chain().focus().undo().run()}>
+        ↩
       </button>
     </div>
   );
