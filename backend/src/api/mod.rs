@@ -12,11 +12,14 @@ mod grammar;
 mod navigation;
 mod newsletter;
 mod notifications;
+mod popular;
 mod profile;
 mod search;
+pub(crate) mod series;
 mod state;
 mod status;
 mod theme;
+mod topics;
 
 pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
@@ -39,7 +42,7 @@ fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/theme", get(theme::get))
         .route("/custom-themes", get(theme::get_custom))
-        .route("/topic-colors", get(theme::get_topic_colors))
+        .route("/topics", get(topics::list))
         .route("/fonts", get(theme::get_fonts))
         .route("/profile", get(profile::get))
         .route("/status", get(status::get))
@@ -56,6 +59,9 @@ fn api_routes() -> Router<AppState> {
         .route("/projects", get(content::list_projects))
         .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
+        .route("/popular", get(popular::get))
+        .route("/series", get(series::list))
+        .route("/series/{slug}", get(series::get))
         .route("/wiki", get(content::list_wiki))
         .route("/retired", get(content::list_retired))
         .route("/nav", get(content::nav_summary))
@@ -110,7 +116,15 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))
-        .route("/admin/series/reorder", post(admin::reorder_series))
+        .route(
+            "/admin/series",
+            get(series::admin_list).post(series::create),
+        )
+        .route(
+            "/admin/series/{slug}",
+            put(series::update).delete(series::delete),
+        )
+        .route("/admin/series/{slug}/parts", put(series::set_parts))
         .route("/admin/wiki/reorder", post(admin::reorder_book))
         .route("/admin/docs/{slug}/revisions", get(admin::list_revisions))
         .route(
@@ -129,7 +143,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/theme", put(theme::put))
         .route("/admin/custom-themes", put(theme::put_custom))
-        .route("/admin/topic-colors", put(theme::put_topic_colors))
+        .route("/admin/topics", put(topics::replace_all))
         .route("/admin/fonts", put(theme::put_fonts))
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))

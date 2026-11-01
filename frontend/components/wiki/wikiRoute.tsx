@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc, getWikiBooks, getWikiHistory } from "../../lib/api";
-import { fetchTopicColors, topicColorMap } from "../../lib/siteTheme";
 import { locatePage } from "../../lib/wiki";
 import WikiPage from "./WikiPage";
 
@@ -14,12 +13,7 @@ export async function wikiPageMetadata(slug: string): Promise<Metadata> {
 
 /** Renders the wiki page `slug`. Slugs are unique site-wide, so the page decides its own book. */
 export async function renderWikiPage(slug: string) {
-  const [doc, books, history, topicColors] = await Promise.all([
-    getDoc("wiki", slug),
-    getWikiBooks(),
-    getWikiHistory(slug),
-    fetchTopicColors(),
-  ]);
+  const [doc, books, history] = await Promise.all([getDoc("wiki", slug), getWikiBooks(), getWikiHistory(slug)]);
   const place = doc && doc.kind === "wiki" ? locatePage(books, slug) : null;
   if (!doc || !place) notFound();
   return (
@@ -29,7 +23,6 @@ export async function renderWikiPage(slug: string) {
       book={place.book}
       index={place.index}
       history={history}
-      topicColors={topicColorMap(topicColors)}
     />
   );
 }

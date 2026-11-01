@@ -14,8 +14,8 @@ import {
 const summary: NavSummary = {
   writing: ["a", "b", "c", "d"],
   series: [
-    { name: "db", slugs: ["a", "b"] },
-    { name: "net", slugs: ["c"] },
+    { slug: "db", name: "db", slugs: ["a", "b"] },
+    { slug: "net", name: "net", slugs: ["c"] },
   ],
   wiki: [{ book: "w1", pages: ["w1", "w2"] }],
   new_this_week: 1,

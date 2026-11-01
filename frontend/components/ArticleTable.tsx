@@ -5,9 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import type { PostItem } from "../lib/api";
 import { docBreadcrumb } from "../lib/breadcrumb";
-import { deriveTopic, topicColor, topicCssClass } from "../lib/topic";
-import { postSeries } from "../lib/metadata";
-import { seriesSlug } from "../lib/series";
+import { deriveTopic, topicColor } from "../lib/topic";
 import { readViewMode, writeViewMode, type ViewMode } from "../lib/viewMode";
 import ContentRowBars from "./ui/ContentRowBars";
 import ListTableHead from "./ui/ListTableHead";
@@ -82,10 +80,9 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
               {posts.map((p) => {
                 const metadata = p.metadata as Record<string, unknown> | undefined;
                 const topic = deriveTopic(metadata);
-                const cssClass = topicCssClass(topic);
                 const color = topicColor(topic);
                 const tags = (metadata?.tags as string[] | undefined) ?? [];
-                const series = postSeries(metadata);
+                const series = p.series;
                 return (
                   <tr
                     key={p.slug}
@@ -105,8 +102,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
                     <td className="pt-cell pt-cell--bars">
                       <ContentRowBars
                         status="muted"
-                        topicClass={cssClass}
-                        topicColor={cssClass ? undefined : color}
+                        topicColor={color}
                       />
                       <div className="pt-cell-inner">
                         <div className="pt-title-row">
@@ -119,7 +115,7 @@ export default function ArticleTable({ posts }: { posts: PostItem[] }) {
                           </Link>
                           {series && (
                             <Link
-                              href={`/series/${seriesSlug(series.name)}`}
+                              href={`/series/${series.slug}`}
                               className="series-pill"
                               title={series.name}
                               onClick={(e) => e.stopPropagation()}

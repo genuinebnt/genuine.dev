@@ -8,7 +8,7 @@
 import type { AdminItem } from "./admin/types";
 import { docMetadata, postTags } from "./metadata";
 import { projectAccentColor } from "./projects";
-import { deriveTopic, topicColor, topicCssClass } from "./topic";
+import { deriveTopic, topicColor } from "./topic";
 
 export type AdminFilter =
   | "all"
@@ -60,7 +60,6 @@ export function adminRowTopic(row: Pick<AdminItem, "metadata">): string {
 
 /** Left-bar accent — same derivation as the public writing index (topic, else first tag). */
 export function adminRowAccent(row: Pick<AdminItem, "slug" | "kind" | "metadata">): {
-  cssClass?: string;
   color: string;
 } {
   if (row.kind === "project") {
@@ -71,8 +70,7 @@ export function adminRowAccent(row: Pick<AdminItem, "slug" | "kind" | "metadata"
   const topic = deriveTopic(docMetadata(row));
   if (!topic) return { color: "var(--line)" };
 
-  const cssClass = topicCssClass(topic);
-  return { cssClass: cssClass || undefined, color: topicColor(topic) };
+  return { color: topicColor(topic) };
 }
 
 export type AdminRowDate = {

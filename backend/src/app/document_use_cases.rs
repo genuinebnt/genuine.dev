@@ -10,7 +10,7 @@ use render::{LinkTarget, LinkTargets, Renderer};
 use crate::app::ports::{
     ContentRepository, DocumentIndexRepository, RevisionRepository, RevisionSnapshot,
 };
-use crate::domain::{Document, Kind, Slug, Status, public_path};
+use crate::domain::{Document, Kind, SeriesPlacement, Slug, Status, public_path};
 use crate::error::AppError;
 
 /// Fields the web edge collects from the save form. Kept separate from
@@ -25,7 +25,14 @@ pub struct SaveDocumentInput {
     pub status: String,
     pub body_markdown: String,
     pub cover_image: Option<String>,
+    pub series: Option<SeriesInput>,
     pub metadata: serde_json::Value,
+}
+
+/// The series a save puts the document in, as the editor names it.
+pub struct SeriesInput {
+    pub name: String,
+    pub part: i32,
 }
 
 /// Resolves a save request into a persisted `Document`: renders the body,
@@ -86,6 +93,21 @@ where
             other => other,
         };
 
+        let series = input
+            .series
+            .filter(|series| !series.name.trim().is_empty())
+            .map(|series| {
+                let slug = Slug::from_title(&series.name).map_err(|_| {
+                    AppError::Validation("series name needs a letter or digit".to_owned())
+                })?;
+                Ok::<_, AppError>(SeriesPlacement {
+                    slug: slug.as_str().to_owned(),
+                    name: series.name.trim().to_owned(),
+                    part: series.part.max(1),
+                })
+            })
+            .transpose()?;
+
         let targets = TargetsPlusPendingSave {
             base: targets,
             slug: slug.as_str(),
@@ -119,6 +141,7 @@ where
             reading_min: rendered.reading_min,
             status,
             cover_image,
+            series,
             metadata,
             published_at: match status {
                 Status::Published => Some(time::OffsetDateTime::now_utc()),
@@ -283,6 +306,9 @@ where
             reading_min: rendered.reading_min,
             status: Status::Draft,
             cover_image: source.cover_image,
+            // A copy at the source's part would push the original down; the
+            // author places the copy when it's ready.
+            series: None,
             metadata: source.metadata,
             published_at: None,
             updated_at: time::OffsetDateTime::now_utc(),
@@ -500,6 +526,7 @@ mod tests {
             reading_min: 1,
             status,
             cover_image: None,
+            series: None,
             metadata: serde_json::json!({}),
             published_at: None,
             updated_at: time::OffsetDateTime::UNIX_EPOCH,
@@ -515,6 +542,7 @@ mod tests {
             status: "draft".to_owned(),
             body_markdown: "some body".to_owned(),
             cover_image: None,
+            series: None,
             metadata: serde_json::Value::Null,
         }
     }

@@ -20,14 +20,14 @@ import { CSS } from "@dnd-kit/utilities";
 import {
   type AdminItem,
   adminList,
-  adminRemoveFromSeries,
-  adminReorderSeries,
+  adminSetSeriesParts,
   getToken,
 } from "../../../lib/auth";
 import {
   UNASSIGNED,
   buildSeriesContainers,
   moveWithinOrAcross,
+  seriesNames as namesOf,
   type SeriesPart,
 } from "../../../lib/adminSeries";
 import { PageHeader } from "../../../components/ui/PageHeader";
@@ -67,10 +67,11 @@ export default function AdminSeriesPage() {
   const router = useRouter();
   const [rows, setRows] = useState<AdminItem[] | null>(null);
   const [containers, setContainers] = useState<Containers>(new Map());
+  const [names, setNames] = useState<Map<string, string>>(new Map());
   const [activeId, setActiveId] = useState<string | null>(null);
   const [dragStartContainer, setDragStartContainer] = useState<string | null>(null);
   const [containersBeforeDrag, setContainersBeforeDrag] = useState<Containers | null>(null);
-  const [error, setError] = useState<{ message: string; retry?: () => void } | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
 
@@ -83,13 +84,17 @@ export default function AdminSeriesPage() {
       .then((r) => {
         setRows(r);
         setContainers(buildSeriesContainers(r));
+        setNames(namesOf(r));
       })
       .catch(() => router.push("/admin/login"));
   }, [router]);
 
-  const seriesNames = useMemo(
-    () => [...containers.keys()].filter((id) => id !== UNASSIGNED).sort((a, b) => a.localeCompare(b)),
-    [containers],
+  const seriesSlugs = useMemo(
+    () =>
+      [...containers.keys()]
+        .filter((id) => id !== UNASSIGNED)
+        .sort((a, b) => (names.get(a) ?? a).localeCompare(names.get(b) ?? b)),
+    [containers, names],
   );
   const activePart = useMemo(() => {
     if (!activeId) return null;
@@ -147,6 +152,9 @@ export default function AdminSeriesPage() {
     await commit(startContainer, toId, before, after, activeSlug);
   }
 
+  /** One write per drop: setting the destination's parts also takes the post out
+   *  of the series it left, and dropping into Unassigned rewrites the source
+   *  without it. Either way the server renumbers every series touched. */
   async function commit(
     startId: string,
     endId: string,
@@ -154,65 +162,18 @@ export default function AdminSeriesPage() {
     after: Containers,
     movedSlug: string,
   ) {
-    const rollback = () => setContainers(before);
-
-    if (startId === endId) {
-      if (startId === UNASSIGNED) return; // order within Unassigned isn't persisted
-      const slugs = (after.get(startId) ?? []).map((p) => p.slug);
-      if (sameOrder(before.get(startId) ?? [], after.get(startId) ?? [])) return;
-      try {
-        await adminReorderSeries(startId, slugs);
-      } catch {
-        rollback();
-        setError({ message: `Failed to reorder "${startId}" — nothing was changed.` });
-      }
-      return;
-    }
-
-    // Cross-container move: compact the source first (safe/idempotent to retry —
-    // if it fails, nothing has changed server-side yet, so a full rollback is correct).
-    if (startId !== UNASSIGNED) {
-      const remaining = (after.get(startId) ?? []).map((p) => p.slug);
-      if (remaining.length > 0) {
-        try {
-          await adminReorderSeries(startId, remaining);
-        } catch {
-          rollback();
-          setError({ message: `Failed to update "${startId}" — nothing was changed.` });
-          return;
-        }
-      }
-    }
-
-    // Then relocate the moved post itself. If this fails after the source
-    // compaction already succeeded, the post is now an orphan (removed from
-    // the source's ordering, not yet reflected at the destination) — this is
-    // a real partial-failure state, so surface it plainly with a retry
-    // rather than silently refetching over it.
-    const finish = async () => {
-      if (endId === UNASSIGNED) {
-        await adminRemoveFromSeries(movedSlug);
-      } else {
-        const destSlugs = (after.get(endId) ?? []).map((p) => p.slug);
-        await adminReorderSeries(endId, destSlugs);
-      }
-    };
+    const target = endId === UNASSIGNED ? startId : endId;
+    if (target === UNASSIGNED) return; // order within Unassigned isn't persisted
+    if (startId === endId && sameOrder(before.get(target) ?? [], after.get(target) ?? [])) return;
     try {
-      await finish();
+      await adminSetSeriesParts(
+        target,
+        (after.get(target) ?? []).map((p) => p.slug),
+      );
       setError(null);
     } catch {
-      setError({
-        message: `"${movedSlug}" left "${startId}" but failed to join "${endId === UNASSIGNED ? "Unassigned" : endId}" — retry?`,
-        retry: () => {
-          setError(null);
-          finish().catch(() =>
-            setError({
-              message: `Retry failed — "${movedSlug}" still isn't in "${endId === UNASSIGNED ? "Unassigned" : endId}".`,
-              retry: undefined,
-            }),
-          );
-        },
-      });
+      setContainers(before);
+      setError(`Failed to move "${movedSlug}" — nothing was changed.`);
     }
   }
 
@@ -220,7 +181,7 @@ export default function AdminSeriesPage() {
     <div className="admin-page">
       <PageHeader
         eyebrow="Admin"
-        title={`Series${seriesNames.length ? ` · ${seriesNames.length}` : ""}`}
+        title={`Series${seriesSlugs.length ? ` · ${seriesSlugs.length}` : ""}`}
         action={
           <div className="admin-toolbar">
             <Link className="btn ghost" href="/admin">
@@ -233,12 +194,7 @@ export default function AdminSeriesPage() {
 
       {error && (
         <div className="series-mod-error">
-          {error.message}
-          {error.retry && (
-            <button type="button" className="btn-sm" onClick={error.retry}>
-              Retry
-            </button>
-          )}
+          {error}
         </div>
       )}
 
@@ -258,13 +214,18 @@ export default function AdminSeriesPage() {
               title="Unassigned"
               parts={containers.get(UNASSIGNED) ?? []}
             />
-            {seriesNames.length === 0 && (containers.get(UNASSIGNED) ?? []).length === 0 && (
+            {seriesSlugs.length === 0 && (containers.get(UNASSIGNED) ?? []).length === 0 && (
               <p className="muted" style={{ fontFamily: "var(--mono)", fontSize: "12px" }}>
                 No posts yet.
               </p>
             )}
-            {seriesNames.map((name) => (
-              <SeriesColumn key={name} id={name} title={name} parts={containers.get(name) ?? []} />
+            {seriesSlugs.map((slug) => (
+              <SeriesColumn
+                key={slug}
+                id={slug}
+                title={names.get(slug) ?? slug}
+                parts={containers.get(slug) ?? []}
+              />
             ))}
           </div>
           <DragOverlay>

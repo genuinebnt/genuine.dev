@@ -288,6 +288,7 @@ mod tests {
             reading_min: 1,
             status: super::super::Status::Published,
             cover_image: None,
+            series: None,
             metadata: serde_json::json!({ "wiki": wiki }),
             published_at: None,
             updated_at: time::OffsetDateTime::UNIX_EPOCH,

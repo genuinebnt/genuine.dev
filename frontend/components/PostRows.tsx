@@ -8,7 +8,7 @@ export default function PostRows({ posts }: { posts: PostItem[] }) {
     <div className="card-grid">
       {posts.map((p) => (
         <Link key={p.slug} className="pcard" href={postPath(p.slug)}>
-          <span className="ptag">{p.metadata?.series ? 'series' : 'post'}</span>
+          <span className="ptag">{p.series ? 'series' : 'post'}</span>
           <h3>{p.title}</h3>
           <p>{p.summary}</p>
           <div className="pmeta">

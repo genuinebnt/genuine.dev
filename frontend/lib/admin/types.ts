@@ -1,3 +1,5 @@
+import type { SeriesPlacement } from "../api";
+
 export type DocMetadata = Record<string, unknown>;
 
 /** Lightweight revision row for the History list. `created_at` is Unix seconds. */
@@ -20,12 +22,14 @@ export type RevisionDetail = {
   created_at: number;
 };
 
+
 export type AdminItem = {
   slug: string;
   title: string;
   kind: string;
   status: string;
   published_at?: string | null;
+  series?: SeriesPlacement | null;
   metadata?: DocMetadata;
 };
 
@@ -37,6 +41,7 @@ export type EditDoc = {
   status: string;
   body_markdown: string;
   cover_image: string | null;
+  series: SeriesPlacement | null;
   metadata: DocMetadata;
 };
 
@@ -48,6 +53,8 @@ export type SaveReq = {
   status: string;
   body: string;
   cover_image: string | null;
+  /** The series is found or created by name; `part` inserts at that position. */
+  series: { name: string; part: number } | null;
   metadata: DocMetadata;
 };
 

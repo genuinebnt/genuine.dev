@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Reading data: series and topics records, most read, reader state
+
+- **Series record** (migration 0018): `series` table (slug, name, description, status, planned parts) and `documents.series_id`/`series_part`, migrated from `metadata.series`. Parts stay unique and gapless; saving a post at part *n* inserts it there. Public `GET /api/series`, `/api/series/{slug}` (published parts only); admin CRUD under `/api/admin/series` and `PUT /api/admin/series/{slug}/parts` (whole membership in one write). Every document DTO carries `series: {slug, name, part} | null`; the save request takes `series: {name, part} | null`.
+- **Topics record**: `topics` table (key, label, colour, description, cover), seeded with the seven curated topics plus any owner colour overrides, replacing `site_settings.topic_colors`. `GET /api/topics`, `PUT /api/admin/topics`. The layout emits `--t-<key>` variables, so `topicColor()` is a CSS value that's right on first paint; the hardcoded `TOPIC_COLORS`, `$topics` and `.t-*` copies are gone.
+- **`GET /api/popular?days=30&limit=3`**: most-read published posts from page views, `{slug, title, topic, href, rank, share}`.
+- **Reader state** (browser only): `lib/readHistory.ts` now keeps per-post progress (`READ_PERCENT = 90`, `continueReading`, `useReadHistory`, `clearReadHistory`), folding in the old finished-only list; `lib/savedPosts.ts` for saved posts.
+- Admin series board writes one call per drop now, so the partial-failure "retry" state is gone. Dev seed creates three series (one complete, two in progress with planned parts).
+
 ## 2026-11-01 — Deploy pipeline, the anneal way
 
 - **CI guards migrations** (`scripts/check-migrations.py`, "Migration safety" in the backend job), ported from

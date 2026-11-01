@@ -26,7 +26,7 @@ import {
   type NavigationSettings,
 } from "../../lib/navigation";
 import { useHeaderPlace } from "./HeaderPlace";
-import { markRead, useReadSlugs } from "../../lib/readHistory";
+import { recordProgress, useReadSlugs } from "../../lib/readHistory";
 import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
 import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
@@ -37,18 +37,19 @@ import { NavbarProviders } from "../navbar/NavbarProviders";
 import { ThemePicker } from "./ThemePicker";
 
 /** A document counts as read once the reader is this far through it. */
-const READ_THRESHOLD = 90;
 const LATENCY_POLL_MS = 30_000;
 
 function useScrollProgress(pathname: string): number {
-  const [progress, setProgress] = useState(0);
+  // Keyed by the page it was measured on, so a new page reads 0 until it is measured
+  // rather than inheriting (and recording) the last page's progress.
+  const [measured, setMeasured] = useState({ pathname, progress: 0 });
   useEffect(() => {
     let frame = 0;
     const measure = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
-        setProgress(pageProgress());
+        setMeasured({ pathname, progress: pageProgress() });
       });
     };
     measure();
@@ -61,7 +62,7 @@ function useScrollProgress(pathname: string): number {
       if (frame) cancelAnimationFrame(frame);
     };
   }, [pathname]);
-  return progress;
+  return measured.pathname === pathname ? measured.progress : 0;
 }
 
 function useLightMode(): boolean {
@@ -159,10 +160,10 @@ export default function Header({ initials }: { initials: string }) {
     document.querySelector(".hd-areas a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
   }, [area]);
 
-  // Finishing an article marks it read, which fills its area's ring.
+  // How far the reader gets is remembered; finishing marks it read and fills its area's ring.
   const readable = readableSlug(pathname);
   useEffect(() => {
-    if (readable && progress >= READ_THRESHOLD) markRead(readable);
+    if (readable) recordProgress(readable, progress);
   }, [readable, progress]);
 
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);

@@ -185,10 +185,14 @@ pub struct BookNode {
 /// placement, not a delta) with no read counterpart on this port.
 #[allow(async_fn_in_trait)]
 pub trait ContentOrderingRepository {
-    /// Bulk-sets series membership + part order for `name` in one atomic
-    /// statement. `ordered_slugs` is the complete, ordered slug list for the
-    /// series after the move.
-    async fn set_series_order(&self, name: &str, ordered_slugs: &[String]) -> Result<(), AppError>;
+    /// Makes `ordered_slugs` the series' parts 1..n, atomically: listed posts
+    /// leave any other series, current parts not listed leave this one.
+    /// `Validation` for an unknown series or post.
+    async fn set_series_parts(
+        &self,
+        series: &crate::domain::Slug,
+        ordered_slugs: &[String],
+    ) -> Result<(), AppError>;
     /// Atomically (re)assigns book/parent/order for every node in `nodes` —
     /// chapters omitted keep whatever wiki metadata they already had.
     async fn set_book_order(&self, book: &str, nodes: &[BookNode]) -> Result<(), AppError>;

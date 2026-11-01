@@ -200,6 +200,7 @@ export function AskPanel({
       status: "draft",
       body: content,
       cover_image: null,
+      series: null,
       metadata: {},
     })
       .then(({ slug }) => {

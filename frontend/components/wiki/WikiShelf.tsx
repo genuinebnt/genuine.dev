@@ -30,11 +30,8 @@ const VIEWS: { view: ShelfView; label: string; tab: string }[] = [
 /** The wiki index (board `WikiIndex`): every book on the shelf, or every page by title or recency. */
 export default function WikiShelf({
   books,
-  topicColors,
 }: {
   books: WikiBook[];
-  /** Owner topic-color overrides, passed from the server render. */
-  topicColors: Record<string, string>;
 }) {
   const read = useReadSlugs();
   const router = useRouter();
@@ -44,7 +41,7 @@ export default function WikiShelf({
   const shown = filterShelf(books, query);
   const pageCount = books.reduce((sum, book) => sum + book.pages.length, 0);
   const readTotal = books.reduce((sum, book) => sum + readCount(book, read), 0);
-  const colorOf = (book: WikiBook) => topicColor(deriveTopic(book.metadata), topicColors);
+  const colorOf = (book: WikiBook) => topicColor(deriveTopic(book.metadata));
 
   return (
     <div className="ly-page">

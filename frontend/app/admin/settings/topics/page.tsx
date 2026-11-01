@@ -2,46 +2,39 @@
 
 import { useEffect, useState } from "react";
 import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
-import { fetchTopicColors, saveTopicColors, type TopicColor } from "../../../../lib/siteTheme";
-import { TOPIC_COLORS, TOPIC_KEYS } from "../../../../lib/topic";
+import { TOPIC_COVERS, fetchTopics, saveTopics, type Topic, type TopicCover } from "../../../../lib/topic";
 
 function validKey(key: string): boolean {
   return /^[a-z][a-z0-9-]{0,39}$/.test(key);
 }
 
-function validHex(value: string): boolean {
-  return /^#[0-9a-fA-F]{6}$/.test(value);
+function blankTopic(key: string): Topic {
+  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color: "#00d4a4", description: "", cover: "sys" };
 }
 
 export default function TopicSettingsPage() {
-  const [saved, setSaved] = useState<TopicColor[]>([]);
-  const [draft, setDraft] = useState<TopicColor[]>([]);
+  const [saved, setSaved] = useState<Topic[]>([]);
+  const [draft, setDraft] = useState<Topic[]>([]);
   const [newKey, setNewKey] = useState("");
-  const [newColor, setNewColor] = useState("#00d4a4");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    void fetchTopicColors().then((colors) => {
-      setSaved(colors);
-      setDraft(colors);
+    void fetchTopics().then((topics) => {
+      setSaved(topics);
+      setDraft(topics);
     });
   }, []);
 
-  const overrideFor = (key: string) => draft.find((t) => t.key === key)?.color;
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
 
-  function setOverride(key: string, color: string) {
-    setDraft((prev) => {
-      const next = prev.filter((t) => t.key !== key);
-      next.push({ key, color });
-      return next;
-    });
+  function change(key: string, patch: Partial<Topic>) {
+    setDraft((prev) => prev.map((t) => (t.key === key ? { ...t, ...patch } : t)));
     setStatus(null);
   }
 
-  function resetOverride(key: string) {
+  function remove(key: string) {
     setDraft((prev) => prev.filter((t) => t.key !== key));
     setStatus(null);
   }
@@ -53,21 +46,12 @@ export default function TopicSettingsPage() {
       setError("Topic key must be lowercase letters, numbers and hyphens.");
       return;
     }
-    if (TOPIC_KEYS.includes(key as (typeof TOPIC_KEYS)[number]) || draft.some((t) => t.key === key)) {
+    if (draft.some((t) => t.key === key)) {
       setError(`"${key}" already exists.`);
       return;
     }
-    if (!validHex(newColor)) {
-      setError("Color must be a #rrggbb value.");
-      return;
-    }
-    setDraft((prev) => [...prev, { key, color: newColor }]);
+    setDraft((prev) => [...prev, blankTopic(key)]);
     setNewKey("");
-    setStatus(null);
-  }
-
-  function removeCustomTopic(key: string) {
-    setDraft((prev) => prev.filter((t) => t.key !== key));
     setStatus(null);
   }
 
@@ -75,7 +59,7 @@ export default function TopicSettingsPage() {
     setBusy(true);
     setError(null);
     try {
-      await saveTopicColors(draft);
+      await saveTopics(draft);
       setSaved(draft);
       setStatus("Saved.");
     } catch (e) {
@@ -91,102 +75,79 @@ export default function TopicSettingsPage() {
     setStatus(null);
   }
 
-  const customTopics = draft.filter(
-    (t) => !TOPIC_KEYS.includes(t.key as (typeof TOPIC_KEYS)[number]),
-  );
-
   return (
     <AdminSettingsShell active="topics">
       <div className="ts-page-title">Topics</div>
       <div className="ts-page-sub">
-        Each topic gets an accent color used for its badge everywhere (article lists, project
-        rows, filter chips) and — when a post page&rsquo;s accent is set to &ldquo;per-topic&rdquo; (the default) —
-        the whole page&rsquo;s accent while you&rsquo;re reading it. Override a curated default or add a new
-        topic below.
+        A post&rsquo;s topic names its subject. Its colour marks the post everywhere (lists, badges, filter
+        chips) and, when a post page&rsquo;s accent is &ldquo;per-topic&rdquo;, the whole page while you read it.
+        The cover is the animated motif its cards draw. Removing a topic keeps its posts; they fall back to a
+        derived colour.
       </div>
 
-      <div className="ts-sec-h">curated topics</div>
+      <div className="ts-sec-h">topics</div>
       <table className="ts-ov-table">
         <thead>
           <tr>
-            <th>topic</th>
+            <th>key</th>
+            <th>label</th>
             <th>color</th>
+            <th>cover</th>
+            <th>description</th>
             <th>actions</th>
           </tr>
         </thead>
         <tbody>
-          {TOPIC_KEYS.map((key) => {
-            const defaultValue = TOPIC_COLORS[key];
-            const override = overrideFor(key);
-            const swatchColor = override ?? defaultValue;
-            return (
-              <tr key={key}>
-                <td>
-                  <div className="ts-ot-page">{key}</div>
-                </td>
-                <td>
-                  <label className="ts-build-color">
-                    <input
-                      type="color"
-                      value={swatchColor}
-                      onChange={(e) => setOverride(key, e.target.value)}
-                    />
-                    <span className="ts-build-hex">{swatchColor}</span>
-                  </label>
-                </td>
-                <td>
-                  {override ? (
-                    <button type="button" className="ts-btn" onClick={() => resetOverride(key)}>
-                      reset
-                    </button>
-                  ) : (
-                    <span className="ts-theme-pill def">↳ default</span>
-                  )}
-                </td>
-              </tr>
-            );
-          })}
+          {draft.map((t) => (
+            <tr key={t.key}>
+              <td>
+                <div className="ts-ot-page">{t.key}</div>
+              </td>
+              <td>
+                <input
+                  className="mf-input"
+                  value={t.label}
+                  maxLength={40}
+                  onChange={(e) => change(t.key, { label: e.target.value })}
+                />
+              </td>
+              <td>
+                <label className="ts-build-color">
+                  <input type="color" value={t.color} onChange={(e) => change(t.key, { color: e.target.value })} />
+                  <span className="ts-build-hex">{t.color}</span>
+                </label>
+              </td>
+              <td>
+                <select
+                  className="mf-input"
+                  value={t.cover}
+                  onChange={(e) => change(t.key, { cover: e.target.value as TopicCover })}
+                >
+                  {TOPIC_COVERS.map((cover) => (
+                    <option key={cover} value={cover}>
+                      {cover}
+                    </option>
+                  ))}
+                </select>
+              </td>
+              <td>
+                <input
+                  className="mf-input"
+                  value={t.description}
+                  maxLength={280}
+                  placeholder="What this topic covers"
+                  onChange={(e) => change(t.key, { description: e.target.value })}
+                />
+              </td>
+              <td>
+                <button type="button" className="ts-tc-del" aria-label={`Remove ${t.key}`} onClick={() => remove(t.key)}>
+                  ✕
+                </button>
+              </td>
+            </tr>
+          ))}
         </tbody>
       </table>
-
-      {customTopics.length > 0 && (
-        <>
-          <div className="ts-sec-h">custom topics</div>
-          <table className="ts-ov-table">
-            <thead>
-              <tr>
-                <th>topic</th>
-                <th>color</th>
-                <th>actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {customTopics.map((t) => (
-                <tr key={t.key}>
-                  <td>
-                    <div className="ts-ot-page">{t.key}</div>
-                  </td>
-                  <td>
-                    <label className="ts-build-color">
-                      <input
-                        type="color"
-                        value={t.color}
-                        onChange={(e) => setOverride(t.key, e.target.value)}
-                      />
-                      <span className="ts-build-hex">{t.color}</span>
-                    </label>
-                  </td>
-                  <td>
-                    <button type="button" className="ts-tc-del" onClick={() => removeCustomTopic(t.key)}>
-                      ✕
-                    </button>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      )}
 
       <div className="ts-sec-h">add a topic</div>
       <div className="ts-builder">
@@ -199,13 +160,6 @@ export default function TopicSettingsPage() {
               value={newKey}
               onChange={(e) => setNewKey(e.target.value)}
             />
-          </label>
-          <label className="ts-build-field">
-            <span>color</span>
-            <span className="ts-build-color">
-              <input type="color" value={newColor} onChange={(e) => setNewColor(e.target.value)} />
-              <span className="ts-build-hex">{newColor}</span>
-            </span>
           </label>
         </div>
         <div className="ts-build-actions">
