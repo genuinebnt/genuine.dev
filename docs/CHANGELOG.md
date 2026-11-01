@@ -12,6 +12,7 @@ code changes both go here so the history is complete.
 - **Per-topic feed**: `/feed.xml?topic=<key>` (combines with `?tag=`), linked from Follow. Chosen over a separate `/topics/{t}.xml` route so there is one feed handler.
 - Deviations: Start here is the topic's first three posts, oldest first, until the topic record gains an owner-picked list; pagination is hidden in the timeline view (a timeline is the whole archive); the table drops the series, then date and topic columns when the middle column is narrow, since the board's two rails leave about 640px at 1440px wide.
 - Removed `WritingIndex.tsx` and its `wri-shell` / `wri-post-row` styles. `ArticleTable` and `ArticleGridCard` stay while `/tags` uses them.
+
 ## 2026-11-01 — Release build fix
 
 - **`infra::search` is compiled in release builds again.** A stale `#[cfg(debug_assertions)]` left on the
