@@ -28,7 +28,7 @@
   label { position: relative; width: 20px; height: 20px; border-radius: 6px; background: var(--c); cursor: pointer; }
   input[type="color"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
   .cap { font: 500 12px var(--mono); color: var(--dim); }
-  button.k-pill { cursor: pointer; font: inherit; }
+  button.k-pill { cursor: pointer; }
   .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover { color: var(--bad); } }
 }
 // A topic row opens onto the rest of its record.
@@ -39,7 +39,7 @@
   &:hover { color: var(--acc); }
 }
 .set-topic-details {
-  display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 12px; padding: 4px 0 14px 32px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 12px; align-items: start; padding: 4px 0 14px 32px;
   .wide { grid-column: 1 / -1; }
 }
 .set-area { height: auto; padding: 9px 12px; line-height: 1.5; resize: vertical; }
