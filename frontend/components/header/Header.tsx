@@ -33,7 +33,6 @@ import NavbarCountdown from "../navbar/NavbarCountdown";
 import NavbarNotifications from "../navbar/NavbarNotifications";
 import NavbarPomodoro from "../navbar/NavbarPomodoro";
 import { NavbarProviders } from "../navbar/NavbarProviders";
-import { useHeaderHere } from "./HeaderHere";
 import { ThemePicker } from "./ThemePicker";
 
 /** A document counts as read once the reader is this far through it. */
@@ -172,7 +171,6 @@ export default function Header({ initials }: { initials: string }) {
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const tabs = tabsFor(area, summary);
   const current = activeTab(tabs, pathname);
-  const here = useHeaderHere();
 
   const pills = admin
     ? (Object.keys(ADMIN_AREAS) as AdminArea[]).map((id) => ({
@@ -377,7 +375,7 @@ export default function Header({ initials }: { initials: string }) {
           <div className="hd-crumb">
             <span>{areaLabel(area, navigation)}</span>
             <i>/</i>
-            <b>{here ?? current?.label ?? "Overview"}</b>
+            <b>{current?.label ?? "Overview"}</b>
           </div>
           <div className="hd-tabs" style={{ "--c": areaColor(area) } as CSSProperties}>
             {tabs.map((tab) => {

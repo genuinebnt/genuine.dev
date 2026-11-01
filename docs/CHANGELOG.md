@@ -21,8 +21,6 @@ code changes both go here so the history is complete.
   lists each topic page instead of `/tags`.
 - **One rule for a document's topic and tags.** `domain::metadata_topic` / `metadata_tags` replace the three
   copies in the graph, Discover and the feeds.
-- **Header crumb names the page** (the Header board's `here`): a page renders `<HeaderHere label=…/>`
-  (`components/header/HeaderHere.tsx`) and the crumb reads "Writing / Rust". Post, Wiki and Projects use the same.
 - **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. AppChrome gains the
   frame-page branch (`main.ly-main`, no shell), which the other reading pages join.
 

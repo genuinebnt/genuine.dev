@@ -300,6 +300,8 @@ Decisions:
 - **Topic, "Start here":** the topic's three earliest posts, in the order they were written, with the next
   unread one marked. `BLOG-PAGES-PLAN.md` wants up to three admin-picked posts; picking needs a field on the
   topics record and a control in Settings → Topics, so it comes with those.
+- **Topic, header crumb:** reads "Writing / Topics". The board shows the topic's name ("Rust") in the
+  header's crumb too; the header has no way yet for a page to name itself, and the page's own crumb says it.
 - **Topic, `/topics`:** not a page. The board always opens on a topic, so `/topics` sends readers to the
   biggest one, and an old `/tags/{tag}` link (now a redirect to `/topics?tag=`) to the topic with the most
   posts carrying that tag, with the tag selected. Tag selections live in the URL (`?tag=a&tag=b`).

@@ -3,7 +3,6 @@
 import { usePathname } from "next/navigation";
 import { usePageLayout } from "../lib/usePageLayout";
 import { widthForPath } from "../lib/pageLayout";
-import { HeaderHereProvider } from "./header/HeaderHere";
 
 const SIGN_IN_PATH = "/admin/login";
 
@@ -20,10 +19,10 @@ export default function AppChrome({
   const path = usePathname();
   if (path === SIGN_IN_PATH) return <main id="main">{children}</main>;
   return (
-    <HeaderHereProvider>
+    <>
       {header}
       <PageChrome footer={footer}>{children}</PageChrome>
-    </HeaderHereProvider>
+    </>
   );
 }
 
