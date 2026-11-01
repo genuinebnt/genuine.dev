@@ -1,32 +1,145 @@
 /**
- * Which documents this reader has finished, kept in their own browser.
+ * How far this reader has read each document, kept in their own browser.
  *
- * The server never learns it: the header combines this with the published slugs from
- * `/api/nav` to draw per-area progress. A document counts as read once the reader
- * scrolls through 90% of it (see `Header`).
+ * The server never learns it. The header combines it with the published slugs from
+ * `/api/nav` to draw per-area progress; the reading pages use it for "continue
+ * reading" and read marks. A document counts as read at `READ_PERCENT`.
  */
 
-const STORAGE_KEY = "folio-read";
+import { useEffect, useState } from "react";
+
+/** Scrolled through this much of a document, it counts as read. */
+export const READ_PERCENT = 90;
 export const READ_HISTORY_EVENT = "read-history-changed";
 
-export function readSlugs(): Set<string> {
+const STORAGE_KEY = "folio-progress";
+/** The earlier store: finished slugs only. Folded in once as fully read. */
+const LEGACY_READ_KEY = "folio-read";
+
+/** `percent` is the furthest the reader got (0–100); `updatedAt` is epoch ms. */
+export type ReadEntry = { percent: number; updatedAt: number };
+export type ReadHistory = Record<string, ReadEntry>;
+export type StartedDocument = ReadEntry & { slug: string };
+
+function parseHistory(raw: string | null): ReadHistory {
+  const parsed: unknown = JSON.parse(raw ?? "{}");
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+  const history: ReadHistory = {};
+  for (const [slug, entry] of Object.entries(parsed)) {
+    const { percent, updatedAt } = (entry ?? {}) as Partial<ReadEntry>;
+    if (typeof percent === "number" && typeof updatedAt === "number") history[slug] = { percent, updatedAt };
+  }
+  return history;
+}
+
+function parseLegacy(raw: string | null): string[] {
+  const parsed: unknown = JSON.parse(raw ?? "[]");
+  return Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === "string") : [];
+}
+
+/** `history` with the legacy finished slugs added as fully read, keeping newer entries. */
+export function withLegacyReads(history: ReadHistory, legacy: string[]): ReadHistory {
+  const merged = { ...history };
+  for (const slug of legacy) {
+    if (!merged[slug]) merged[slug] = { percent: 100, updatedAt: 0 };
+  }
+  return merged;
+}
+
+/**
+ * `history` after the reader reached `percent` of `slug`, or `null` when nothing
+ * changed. Progress only moves forward, in whole percent, so scrolling back up
+ * neither loses it nor writes storage on every frame.
+ */
+export function withProgress(history: ReadHistory, slug: string, percent: number, now: number): ReadHistory | null {
+  const reached = Math.min(100, Math.max(0, Math.floor(percent)));
+  if (reached <= (history[slug]?.percent ?? 0)) return null;
+  return { ...history, [slug]: { percent: reached, updatedAt: now } };
+}
+
+/** Started but unfinished documents, most recently read first. */
+export function unfinished(history: ReadHistory, limit = Infinity): StartedDocument[] {
+  return Object.entries(history)
+    .filter(([, entry]) => entry.percent > 0 && entry.percent < READ_PERCENT)
+    .map(([slug, entry]) => ({ slug, ...entry }))
+    .sort((a, b) => b.updatedAt - a.updatedAt)
+    .slice(0, limit);
+}
+
+/** Every document this reader has touched. Empty in private mode or on a corrupted value. */
+export function readHistory(): ReadHistory {
   try {
-    const parsed: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
-    return new Set(Array.isArray(parsed) ? parsed.filter((s): s is string => typeof s === "string") : []);
+    const legacy = parseLegacy(localStorage.getItem(LEGACY_READ_KEY));
+    const history = parseHistory(localStorage.getItem(STORAGE_KEY));
+    if (legacy.length === 0) return history;
+    const merged = withLegacyReads(history, legacy);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
+    localStorage.removeItem(LEGACY_READ_KEY);
+    return merged;
   } catch {
-    // Private mode or a corrupted value: progress simply starts from nothing.
-    return new Set();
+    return {};
   }
 }
 
-export function markRead(slug: string) {
-  const slugs = readSlugs();
-  if (slugs.has(slug)) return;
-  slugs.add(slug);
+/** How far the reader got through `slug`, 0 when never opened. */
+export function readProgress(slug: string): number {
+  return readHistory()[slug]?.percent ?? 0;
+}
+
+/** Documents read to `READ_PERCENT` or past it. */
+export function readSlugs(): Set<string> {
+  return new Set(
+    Object.entries(readHistory())
+      .filter(([, entry]) => entry.percent >= READ_PERCENT)
+      .map(([slug]) => slug),
+  );
+}
+
+/** Started but unfinished documents, most recently read first. */
+export function continueReading(limit = 3): StartedDocument[] {
+  return unfinished(readHistory(), limit);
+}
+
+function store(history: ReadHistory) {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...slugs]));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(history));
   } catch {
     return;
   }
   window.dispatchEvent(new Event(READ_HISTORY_EVENT));
+}
+
+export function recordProgress(slug: string, percent: number) {
+  const next = withProgress(readHistory(), slug, percent, Date.now());
+  if (next) store(next);
+}
+
+/** Forget everything this reader has read (the "clear history" control). */
+export function clearReadHistory() {
+  try {
+    localStorage.removeItem(LEGACY_READ_KEY);
+  } catch {
+    return;
+  }
+  store({});
+}
+
+/** The reader's history, kept current as they read in this tab or another. Empty on
+ *  the server and on first render, so markup matches before hydration. */
+export function useReadHistory(): ReadHistory {
+  const [history, setHistory] = useState<ReadHistory>({});
+  useEffect(() => {
+    const sync = () => setHistory(readHistory());
+    const syncOtherTab = (event: StorageEvent) => {
+      if (event.key === STORAGE_KEY || event.key === null) sync();
+    };
+    sync();
+    window.addEventListener(READ_HISTORY_EVENT, sync);
+    window.addEventListener("storage", syncOtherTab);
+    return () => {
+      window.removeEventListener(READ_HISTORY_EVENT, sync);
+      window.removeEventListener("storage", syncOtherTab);
+    };
+  }, []);
+  return history;
 }

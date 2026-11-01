@@ -22,7 +22,7 @@ export type NavigationSettings = { areas: AreaSetting[]; widgets: HeaderWidgets 
 
 export type NavSummary = {
   writing: string[];
-  series: { name: string; slugs: string[] }[];
+  series: { slug: string; name: string; slugs: string[] }[];
   wiki: string[];
   new_this_week: number;
 };
@@ -208,7 +208,7 @@ export function readableSlug(pathname: string): string | null {
 }
 
 /** The editor route for the document on this route, if any. A wiki book's own page is a
- *  document too; a series page is not (it is keyed by series name). */
+ *  document too; a series page is not (a series is its own record, not a document). */
 export function editHref(pathname: string): string | null {
   const slug = readableSlug(pathname) ?? /^\/wiki\/([^/]+)$/.exec(pathname)?.[1] ?? null;
   return slug ? `/admin/edit/${slug}` : null;

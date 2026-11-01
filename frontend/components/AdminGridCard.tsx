@@ -43,8 +43,8 @@ export function AdminGridCard({ row }: { row: AdminItem }) {
       aria-label={`Edit ${row.title}`}
     >
       <div
-        className={`fc-bar${accent.cssClass ? ` ${accent.cssClass}` : ""}`}
-        style={!accent.cssClass ? { background: accent.color } : undefined}
+        className="fc-bar"
+        style={{ background: accent.color }}
       />
       <div className="fc-body">
         <div className="fc-toprow">

@@ -7,7 +7,7 @@ import { ReadingTools } from "./ReadingTools";
 import { PostTopicAccent } from "./PostTopicAccent";
 import Link from "next/link";
 import { deriveTopic, topicColor } from "../lib/topic";
-import { docWiki, postCtf, postSeries, postTags } from "../lib/metadata";
+import { docWiki, postCtf, postTags } from "../lib/metadata";
 import { CtfBanner } from "./CtfBanner";
 import { WikiSidebar } from "./wiki/WikiSidebar";
 import type { WikiBook } from "../lib/wiki";
@@ -53,16 +53,12 @@ function nestTOC(flat: ReturnType<typeof extractTOC>): TocNode[] {
 export default function DocArticle({
   doc,
   meta = true,
-  topicColors,
   wikiBook,
   wikiBookNav,
   commentsEnabled = true,
 }: {
   doc: PostDetail;
   meta?: boolean;
-  /** Owner topic-color overrides. Pass explicitly from a server component (no `window`
-   *  during SSR); omit from a client component and this reads `window.__topicColors`. */
-  topicColors?: Record<string, string>;
   /** The doc's own book tree, for the wiki sidebar. Only relevant when `doc.kind === "wiki"`;
    *  pages that don't have it yet (e.g. the admin preview pane) simply render without a sidebar. */
   wikiBook?: WikiBook;
@@ -87,9 +83,9 @@ export default function DocArticle({
   const hasSidebar = hasToc || hasWikiSidebar || hasMetaSidebar;
 
   const topic = deriveTopic(doc.metadata);
-  const topicClr = topicColor(topic, topicColors);
+  const topicClr = topicColor(topic);
   const tags = postTags(doc.metadata);
-  const series = postSeries(doc.metadata);
+  const series = doc.series;
   const wiki = docWiki(doc.metadata);
   const ctf = postCtf(doc.metadata);
   const eyebrow = [topic, ...tags.filter((t) => t !== topic)].filter(Boolean).join(" · ");

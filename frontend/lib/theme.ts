@@ -327,8 +327,6 @@ declare global {
     __siteTheme?: SiteTheme;
     /** Custom-theme slugs, published by the boot script so the resolver knows them. */
     __customThemeSlugs?: string[];
-    /** Owner topic-accent overrides/additions, keyed by topic. */
-    __topicColors?: Record<string, string>;
   }
 }
 
@@ -381,20 +379,12 @@ export function applyPostTopic(topic: string) {
   const normalized = topic.toLowerCase();
   const root = document.documentElement;
   if (normalized) {
+    // The `[data-topic]` rule the layout generates from the topic record sets the
+    // accent; an inline accent left by an earlier page would outrank it.
     root.setAttribute("data-topic", normalized);
-    // An owner-set custom color (new topic, or an override of a curated one) isn't in the
-    // static `$topics` CSS map — apply it inline instead, same mechanism as an accent
-    // override. Absent a custom color, the static `[data-topic]` rule (if any) still wins.
-    const custom = window.__topicColors?.[normalized];
-    if (custom) {
-      root.style.setProperty("--acc", custom);
-      root.style.setProperty("--acc-bg", accentAlpha(custom, 0.09));
-      root.style.setProperty("--acc-border", accentAlpha(custom, 0.28));
-    } else {
-      root.style.removeProperty("--acc");
-      root.style.removeProperty("--acc-bg");
-      root.style.removeProperty("--acc-border");
-    }
+    root.style.removeProperty("--acc");
+    root.style.removeProperty("--acc-bg");
+    root.style.removeProperty("--acc-border");
   } else {
     root.removeAttribute("data-topic");
   }
@@ -542,7 +532,6 @@ function scriptSafeJson(value: unknown): string {
 export function themeBootScript(
   site: SiteTheme,
   customSlugs: string[] = [],
-  topicColors: Record<string, string> = {},
   fonts: FontSettings = DEFAULT_FONT_SETTINGS,
 ): string {
   // Resolved before the template literal below so the boot script only ever
@@ -569,10 +558,8 @@ var __site=${scriptSafeJson(site)};
 var __defs=${scriptSafeJson(defaults)};
 var __fam=${scriptSafeJson(families)};
 var __custom=${scriptSafeJson(customSlugs)};
-var __topics=${scriptSafeJson(topicColors)};
 window.__siteTheme=__site;
 window.__customThemeSlugs=__custom;
-window.__topicColors=__topics;
 function __a(h,a){var n=parseInt(h.slice(1),16);return 'rgba('+((n>>16)&255)+','+((n>>8)&255)+','+(n&255)+','+a+')'}
 function __setTheme(t){document.documentElement.setAttribute('data-theme',t);}
 function __setAccent(h){var d=document.documentElement;d.style.setProperty('--acc',h);d.style.setProperty('--acc-bg',__a(h,0.08));d.style.setProperty('--acc-border',__a(h,0.25));}

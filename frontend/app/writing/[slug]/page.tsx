@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc } from "../../../lib/api";
-import { fetchTopicColors, topicColorMap } from "../../../lib/siteTheme";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import DocArticle from "../../../components/DocArticle";
 import { SITE_URL } from "../../../lib/site";
@@ -56,13 +55,9 @@ export default async function Post({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [doc, topicColors, profile] = await Promise.all([
-    getDoc("posts", slug),
-    fetchTopicColors(),
-    fetchSiteProfile(),
-  ]);
+  const [doc, profile] = await Promise.all([getDoc("posts", slug), fetchSiteProfile()]);
   if (!doc) notFound();
   return (
-    <DocArticle doc={doc} topicColors={topicColorMap(topicColors)} commentsEnabled={profile.comments_enabled} />
+    <DocArticle doc={doc} commentsEnabled={profile.comments_enabled} />
   );
 }

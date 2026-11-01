@@ -6,6 +6,7 @@ import {
   buildDocMetadataForPublish,
   fieldsFromDoc,
   isEditorDirty,
+  seriesFromFields,
 } from "./formState";
 
 const BASE: EditDoc = {
@@ -16,6 +17,7 @@ const BASE: EditDoc = {
   status: "draft",
   body_markdown: "Body",
   cover_image: null,
+  series: null,
   metadata: {
     topic: "rust",
     tags: ["rust"],
@@ -51,13 +53,19 @@ describe("isEditorDirty", () => {
   });
 });
 
+describe("seriesFromFields", () => {
+  it("leaves any series when the name is blank and clamps the part to at least 1", () => {
+    expect(seriesFromFields({ seriesName: "  ", seriesPart: "3" })).toBeNull();
+    expect(seriesFromFields({ seriesName: " Parsers ", seriesPart: "0" })).toEqual({ name: "Parsers", part: 1 });
+    expect(seriesFromFields({ seriesName: "Parsers", seriesPart: "4.7" })).toEqual({ name: "Parsers", part: 4 });
+  });
+});
+
 describe("buildDocMetadata", () => {
   it("omits empty optional keys instead of storing blanks", () => {
     const md = buildDocMetadata(BASE.metadata, {
       featured: false,
       topic: "",
-      seriesName: "",
-      seriesPart: "1",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -84,8 +92,6 @@ describe("buildDocMetadata", () => {
     const md = buildDocMetadata({}, {
       featured: false,
       topic: "",
-      seriesName: "",
-      seriesPart: "1",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -163,8 +169,6 @@ describe("ctf metadata", () => {
   const blank = {
       featured: false,
       topic: "",
-      seriesName: "",
-      seriesPart: "1",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",

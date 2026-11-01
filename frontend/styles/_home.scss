@@ -1,17 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// ── topic-bar colours — fixed hex (not theme vars), matching lib/topic.ts's
-// TOPIC_COLORS and the $topics map above. A topic's color is its own identity, not
-// something that should shift with the active theme.
-.t-infosec     { background: #00c896; }
-.t-rust        { background: #f0703c; }
-.t-distributed { background: #4a90e8; }
-.t-systems     { background: #9270e0; }
-.t-performance { background: #d957d4; }
-.t-ctf         { background: #ef5350; }
-.t-compilers   { background: #e0a92e; }
-
 // ── home page — feat-card grid ───────────────────────────────────────────────
 // `auto-fit`, not a fixed column count: `auto-fit` collapses a track to zero
 // width whenever it holds *no* item anywhere in the grid, which is exactly

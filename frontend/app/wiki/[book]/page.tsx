@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc, getWiki } from "../../../lib/api";
-import { fetchTopicColors, topicColorMap } from "../../../lib/siteTheme";
 import { adjacentWikiBooks } from "../../../lib/wiki";
 import DocArticle from "../../../components/DocArticle";
 
@@ -32,11 +31,7 @@ export default async function WikiBookLanding({
   params: Promise<{ book: string }>;
 }) {
   const { book } = await params;
-  const [doc, chapters, topicColors] = await Promise.all([
-    getDoc("wiki", book),
-    getWiki(),
-    fetchTopicColors(),
-  ]);
+  const [doc, chapters] = await Promise.all([getDoc("wiki", book), getWiki()]);
   if (!doc || doc.kind !== "wiki") notFound();
 
   const { book: wikiBook, prev, next } = adjacentWikiBooks(chapters, book);
@@ -45,7 +40,6 @@ export default async function WikiBookLanding({
       doc={doc}
       wikiBook={wikiBook}
       wikiBookNav={{ prev, next }}
-      topicColors={topicColorMap(topicColors)}
     />
   );
 }

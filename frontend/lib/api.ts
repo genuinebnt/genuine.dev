@@ -7,12 +7,17 @@ export const API =
     ? (process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001")
     : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:3001");
 
+/** A post's place in a series; `part` is 1-based and gapless within the series. */
+export type SeriesPlacement = { slug: string; name: string; part: number };
+
 export type PostItem = {
   slug: string;
   title: string;
   summary: string | null;
   reading_min: number;
   date: string | null;
+  /** Posts only; other kinds never belong to a series. */
+  series?: SeriesPlacement | null;
   metadata?: Record<string, unknown>;
 };
 
