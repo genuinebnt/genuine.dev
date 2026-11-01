@@ -292,9 +292,6 @@ Decisions:
   screen's width.
 - **Search, meaning:** appears only when an embedding provider is configured. Not exercised locally, where none is.
 
-- **Errors, 403 / 410 / 429:** not built. Nothing in the app produces them yet: 403 belongs to review links
-  (§5.7), 410 to retired projects, and a 429 page to a flow that rate-limits a whole page rather than one
-  action (the forms say so in place). Each arrives with the feature that raises it, on the same `StatusFrame`.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
@@ -302,7 +299,7 @@ Decisions:
   percentage needs reader progress (phase 2 step 4), so it returns with that.
 - **Newsletter links act as the page opens**, not on a second click: the board shows only the result. They
   run in the browser, so a scanner that fetches HTML alone changes nothing.
-- **Empty states:** Search's is built. The first-run checklist (Library, phase 4), the home with no posts
+- **Empty states:** Search's is built. Each of the others is built by the thread that owns its page, from the Empty board. The first-run checklist (Library, phase 4), the home with no posts
   (Home), analytics before traffic (Analytics), the graph under three pages (Graph) and a series with no
   parts (Series) come with those pages. "Suggest it as a topic" has no backend and isn't shown.
 

@@ -7,6 +7,7 @@ import { API, type PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import {
   checkInboxPath,
+  slowDownPath,
   confirmSubscription,
   subscribeProblem,
   subscribeToNewsletter,
@@ -125,6 +126,7 @@ function ExpiredLink({ email }: { email: string }) {
     const result = await subscribeToNewsletter(address, "");
     setSending(false);
     if (result.kind === "check_email") router.push(checkInboxPath(address));
+    else if (result.kind === "rate_limited") router.push(slowDownPath(result.retryAfter));
     else setProblem(subscribeProblem(result));
   }
 

@@ -23,6 +23,7 @@ import {
 import { initialInteraction, interact, routeEnds } from "../../lib/graphInteraction";
 import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
+import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
 
 const MODES: { id: GraphMode; label: string; key: string }[] = [
@@ -292,15 +293,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     else void shellRef.current?.requestFullscreen();
   };
 
-  if (graph.nodes.length === 0) {
-    return (
-      <div className="gfull">
-        <div className="gcanvas">
-          <p className="gempty">Nothing published yet.</p>
-        </div>
-      </div>
-    );
-  }
+  if (graph.nodes.length < MIN_GRAPH_PAGES) return <GraphEmpty graph={graph} />;
 
   const node = selected ? bySlug.get(selected) : undefined;
   const neighbours = selected ? [...(adjacency.get(selected)?.entries() ?? [])] : [];
@@ -392,6 +385,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                 {picking === "from" ? "Click the first page…" : picking === "to" ? "Now click the second page…" : "Pick on the graph"}
               </button>
               {tracing && <span className="k-cap">Tracing…</span>}
+              {ends && !route && !tracing && <span className="k-cap">Couldn&rsquo;t trace a route. Try again.</span>}
               {route && route.hops.length === 0 && !tracing && <span className="k-cap">No route between these two.</span>}
               {route && route.hops.length > 0 && (
                 <ol className="k-path" style={{ "--c": "var(--fnc)" } as CSSProperties}>

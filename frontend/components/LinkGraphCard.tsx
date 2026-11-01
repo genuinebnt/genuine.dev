@@ -43,6 +43,7 @@ export function LinkGraphCard({ slug }: { slug: string | null }) {
 
   useEffect(() => {
     let cancelled = false;
+    // A failed fetch leaves the card empty: it is supplementary to the post.
     void getGraph().then((g) => {
       if (!cancelled) setGraph(g);
     });
