@@ -55,11 +55,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
    Notifications, Email templates, then the phase-5 features.
 
 **Owner actions** (not code):
-- Add the CI deploy key on the VM and set the secrets (`docs/DEPLOY.md` "One-time setup", exact commands):
-  `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`. Until then the deploy job fails on every push to `master`. Images
-  and tests still run.
 - In production, choose the *genuine* theme family in Admin → Settings → Appearance.
-- Check the first GitHub-hosted CI run: the gha cache, the retag and the SSH step have not run for real.
 
 **Known gaps.** Typed text in the old `WritingIndex` filter and the new palette are separate code paths
 until the Writing page is rebuilt.
@@ -132,29 +128,18 @@ instead of a container list. Newsletter open rates would need open tracking, whi
     document, subscriber and outbox; a client trigram index for ⌘K plus weighted FTS, pg_trgm and
     pgvector.
 
-## CI/CD: built, not yet live
+## CI/CD: live
 
-Done (see CHANGELOG 2026-11-01 and `docs/DEPLOY.md` §12):
-- The workflow, deploy scripts, compose healthchecks, image fixes, dependency upgrades and speed-ups.
-- All checks pass locally:
-  - Backend: fmt, clippy, tests (272 + 18), `cargo audit`.
-  - Frontend: lint, vitest, build, `npm audit --audit-level=high`.
-  - actionlint and shellcheck.
-- `docker compose up --wait` reported the backend image healthy against a real Postgres. The frontend
-  image is healthy with no API. It refuses to build without `NEXT_PUBLIC_SITE_URL`.
+Every green commit on `master` deploys to production (CHANGELOG 2026-11-02, `docs/DEPLOY.md`). The deploy key,
+the three secrets and the VM checkout (`~/genuine.dev`, shared box with anneal) are set up; the first deploy
+was verified (healthy containers, migrations applied, endpoints 200, `/api/status` shows the build).
 
-Still to do, in order:
-1. **Owner:** decide what to commit. The branch is `redesign-mockup`, and the CI/CD fix needs to reach
-   `master` to take effect. Suggest a separate branch or PR for CI/CD plus the dependency upgrades,
-   apart from the redesign phase-1a work.
-2. **Owner, once:** the deploy key as a forced command and the three secrets (DEPLOY.md "One-time
-   setup"). The checkout is `~/genuine.dev` on the VM shared with anneal; the server's `.env` no longer
-   needs `BACKEND_IMAGE`/`FRONTEND_IMAGE` (now ignored).
-3. **The first deploy runs the new `deploy.sh`.** The running containers carry no revision label, so
-   that first deploy can't auto-roll back; watch it. The Caddyfile is unchanged, so the gateway isn't
-   recreated.
-4. Not verified end to end: the GitHub-hosted run itself (gha cache, the retag, SSH). Check the first
-   master run.
+Worth knowing:
+- `deploy/deploy.sh` backs up the database before every deploy (`~/genuine.dev/backups`, newest 14 kept) and
+  rolls back by itself only when the release added no migrations. A release that adds migrations and is
+  unhealthy is left for a person; the backup is the way back (DEPLOY.md).
+- To watch a deploy: `gh run watch <id>`, or `ssh deploy@46.224.108.227 'docker ps'`.
+- To deploy by hand: `ssh deploy@46.224.108.227 'cd ~/genuine.dev && deploy/deploy.sh latest'`.
 
 ## Phase 1 status
 
@@ -206,5 +191,4 @@ Still to do, in order:
 ## Git state
 
 Work goes straight to `master` (the owner authorised this). Commit on a temporary branch and fast-forward
-`master` if a checkout is awkward. The first CI run on `master` fails at the deploy step until the one-time
-setup in `docs/DEPLOY.md` "One-time setup" is done (deploy key and secrets).
+`master` if a checkout is awkward. Anything that reaches `master` and passes CI is deployed to production.

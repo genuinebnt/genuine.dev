@@ -102,8 +102,11 @@ are private. CI passes its own token instead.
 
 ## One-time setup: continuous deployment (owner only)
 
-The workflow is in place; the deploy job fails at once until these exist. Run them on your own machine, where you
-can SSH to the VM and are logged in to `gh`.
+**Done on 2026-11-02** for the current VM; keep this as the record and for a replaced VM. Run it on your own
+machine, where you can SSH to the VM and are logged in to `gh`. Until it is done, the deploy job fails at once.
+
+A run that *started* before the secrets existed keeps empty values, and re-running a superseded run is cancelled
+by the next commit's run. If the deploy step shows `SSH_KEY:` empty, the next push to `master` deploys.
 
 1. A dedicated key for CI, and its forced command on the VM:
 

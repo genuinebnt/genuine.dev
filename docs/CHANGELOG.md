@@ -6,6 +6,19 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Continuous deployment is live
+
+- **Every green commit on `master` now deploys itself to production** (blog.genuinebasil.dev), the way anneal
+  does: the workflow tests, builds sha-tagged images, retags them `latest`, and runs `deploy/deploy.sh` on the
+  VM over SSH through a forced-command key.
+- The one-time setup is done: a dedicated `genuine-dev-ci` key restricted to `deploy/ssh-deploy.sh` (its own
+  line in `~deploy/.ssh/authorized_keys`, next to anneal's), the `DEPLOY_SSH_KEY`, `DEPLOY_HOST` and
+  `DEPLOY_KNOWN_HOSTS` repository secrets, and the VM's checkout brought up to `master` so the script exists.
+- First deploy verified: backend and frontend healthy on the commit's images, migrations 15 → 33 applied,
+  `/healthz`, `/`, `/api/status` (reports the build) and `/admin/login` answer 200. `deploy.sh` took a
+  backup before each deploy (`~/genuine.dev/backups`). Migration `0027_remove_projects` removed the old
+  `about` page; the backup keeps it.
+
 ## 2026-11-01 — Redesign: Zen
 
 - **Zen reading** (Zen board), on the Post page's reading pill: the floating bar (title, how far in, minutes
