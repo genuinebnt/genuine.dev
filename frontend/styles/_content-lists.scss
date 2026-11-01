@@ -93,23 +93,6 @@
 // page's actual content height either, so a long page still overflows the
 // panel and scrolls the real page instead of clipping internally.
 .post-col--grid { flex: 1 1 auto; overflow: visible; }
-// `.post-col--grid` alone isn't enough: `.panel-fullbleed` (`height`+`max-height`
-// capped to the viewport slot, `overflow: hidden`) and `.projects-shell`
-// (`height: 100%`, `overflow: hidden`) are ALL fixed-size,
-// clipping ancestors too — a single-viewport "app shell" where every *other*
-// panel page scrolls internally (`.post-list`'s own `overflow-y: auto`,
-// list mode's table). A tall grid page has nowhere left to overflow *into*:
-// every ancestor up to `<main>` clips it, so past a certain content height
-// the page doesn't scroll at all rather than showing a scrollbar anywhere.
-// `:has()` scopes the escape to grid mode specifically — every non-grid panel page
-// keeps its normal single-viewport, internal-scroll behavior untouched.
-// Mirrors the mobile-breakpoint override further down, which already does
-// this unconditionally for every panel page at that width.
-.panel-fullbleed:has(.post-col--grid) {
-  height: auto;
-  max-height: none;
-  overflow: visible;
-}
 .projects-shell:has(.post-col--grid) {
   height: auto;
   min-height: calc(100dvh - var(--nav-h));

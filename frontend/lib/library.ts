@@ -28,10 +28,15 @@ export const COLLECTIONS: Record<Collection, CollectionDefinition> = {
 export const COLLECTION_ORDER: Collection[] = ["everything", "posts", "wiki", "pages"];
 
 export const CALENDAR_HREF = "/admin/calendar";
+export const AUTHOR_TOOLS_HREF = "/admin/tools";
 
-/** Whether `path` is a Library collection or the Calendar: board pages that bring their own frame. */
+/** Whether `path` is a Library collection, the Calendar or Author tools: board pages that bring their own frame. */
 export function isLibraryRoute(path: string): boolean {
-  return path === CALENDAR_HREF || COLLECTION_ORDER.some((id) => COLLECTIONS[id].href === path);
+  return (
+    path === CALENDAR_HREF ||
+    path === AUTHOR_TOOLS_HREF ||
+    COLLECTION_ORDER.some((id) => COLLECTIONS[id].href === path)
+  );
 }
 
 export type LibraryRow = AdminItem & { views: number; views30d: number };

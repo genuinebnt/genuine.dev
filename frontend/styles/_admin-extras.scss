@@ -67,56 +67,6 @@
   border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
 }
 
-// ── Theme builder ───────────────────────────────────────────────────────────────
-.ts-builder { border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px; margin-bottom: 22px; background: var(--panel); }
-.ts-build-row { display: flex; flex-wrap: wrap; gap: 12px 18px; align-items: flex-end; }
-.ts-build-field { display: flex; flex-direction: column; gap: 5px; font-family: var(--mono); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.06em; }
-.ts-build-name { flex: 1 1 140px; }
-.ts-build-color { display: inline-flex; align-items: center; gap: 8px; }
-// The browser-native color swatch (Chrome/Safari especially) paints its own inset
-// padding + border inside the input box, which reads as a mismatched little chip
-// next to this app's other circular swatches (`.ts-acc-sw`). `appearance: none` +
-// zero padding + a matching border-radius on both the input and its own internal
-// `::-webkit-color-swatch` make it read as one flush, deliberate circle instead.
-.ts-build-color input[type="color"] {
-  appearance: none;
-  -webkit-appearance: none;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: none;
-  cursor: pointer;
-  overflow: hidden;
-}
-.ts-build-color input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
-.ts-build-color input[type="color"]::-webkit-color-swatch { border: none; border-radius: 50%; }
-.ts-build-color input[type="color"]::-moz-color-swatch { border: none; border-radius: 50%; }
-.ts-build-hex { font-family: var(--mono); font-size: 11px; color: var(--mut); text-transform: none; }
-// Live-accurate swatch for a topic still following the theme's own var (e.g. --acc,
-// --fnc) — a native color input can't render a CSS var() as its own swatch, so this
-// sits alongside it to show the real current color.
-.ts-tc-live-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line); flex-shrink: 0; }
-.ts-build-preview { display: flex; align-items: center; gap: 8px; margin: 14px 0 12px; padding: 12px 14px; border: 1px solid; border-radius: var(--radius); font-size: 13px; }
-.ts-build-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
-.ts-build-actions { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
-.ts-build-slug { margin-left: auto; }
-.ts-tc-del { margin-left: auto; margin-right: 6px; border: 0; background: none; color: var(--dim); font-size: 10px; cursor: pointer; padding: 2px 4px; }
-.ts-tc-del:hover { color: var(--bad); }
-
-// ── Appearance mode segmented control ───────────────────────────────────────────
-.ts-mode-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
-.ts-sec-inline { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
-.ts-mode-switch { display: inline-flex; padding: 3px; gap: 2px; border: 1px solid var(--line2); border-radius: 100px; background: var(--raise); }
-.ts-mode-btn {
-  font-family: var(--mono); font-size: 10px; text-transform: capitalize; letter-spacing: 0.02em;
-  padding: 4px 14px; border: 0; border-radius: 100px; background: none; color: var(--mut); cursor: pointer;
-  transition: background var(--dur-1) var(--ease-out), color var(--dur-1) var(--ease-out);
-}
-.ts-mode-btn.on { background: var(--acc-bg); color: var(--acc); }
-.ts-mode-btn:not(.on):hover { color: var(--fg); }
-
 // ── Admin content top (mockup: admin panel) ──────────────────────────────────
 // Search gets its own full-width row, the same act it leads with on the public
 // indexes; the section links become navigation chips beneath it rather than

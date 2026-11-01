@@ -1,0 +1,130 @@
+@use "tokens" as *;
+
+// Settings (docs/redesign `Settings`, `SettingsMore`, `Email`): the rows and previews
+// only these pages draw. The frame, rail and panels come from the reading kit; the
+// form controls from the kit.
+
+// A settings panel is the kit's panel with the boards' roomier padding.
+.set-pn { padding: 20px 22px; gap: 14px; }
+.set-pn .k-fld { min-width: 0; }
+.set-pn .k-g2 { gap: 14px; }
+.set-pn .k-switch { white-space: normal; }
+
+// A switch row: what it does, where it shows up, and the switch.
+.set-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center;
+  padding: 14px 0; border-top: 1px solid var(--line2);
+  &:first-child { border-top: 0; }
+  b { display: block; font-size: 14px; font-weight: 600; color: var(--fg); }
+  small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--dim); }
+  .where { display: flex; gap: 6px; margin-top: 6px; }
+}
+
+// A topic colour and how it reads against every theme.
+.set-colour {
+  display: grid; grid-template-columns: 20px minmax(0, 1fr) 110px minmax(90px, auto) auto; gap: 12px; align-items: center;
+  padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13.5px;
+  &:first-child { border-top: 0; }
+  label { position: relative; width: 20px; height: 20px; border-radius: 6px; background: var(--c); cursor: pointer; }
+  input[type="color"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  .cap { font: 500 12px var(--mono); color: var(--dim); }
+  button.k-pill { cursor: pointer; }
+  .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover { color: var(--bad); } }
+}
+// A topic row opens onto the rest of its record.
+.set-topic { border-top: 1px solid var(--line2); &:first-child { border-top: 0; } .set-colour { border-top: 0; } }
+.set-colour .name {
+  background: none; border: 0; padding: 0; text-align: left; font: inherit; color: var(--fg); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  &:hover { color: var(--acc); }
+}
+.set-topic-details {
+  display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 12px; align-items: start; padding: 4px 0 14px 32px;
+  .wide { grid-column: 1 / -1; }
+}
+// A topic's "Start here" posts, in order.
+.set-start {
+  list-style: none; margin: 0 0 8px; padding: 0;
+  li { display: grid; grid-template-columns: 20px minmax(0, 1fr) auto auto auto; gap: 8px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line2); font-size: 13.5px; }
+  li:first-child { border-top: 0; }
+  .n { font: 600 11px var(--mono); color: var(--dim); }
+  .gone { color: var(--dim); }
+  .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover:not(:disabled) { color: var(--fg); } &:disabled { opacity: 0.35; cursor: default; } }
+}
+.set-area { height: auto; padding: 9px 12px; line-height: 1.5; resize: vertical; }
+.set-add { display: grid; grid-template-columns: minmax(0, 1fr) 44px auto; gap: 8px; align-items: center; }
+.set-add input[type="color"] { width: 44px; height: 40px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
+
+// A small caps heading inside a panel (the boards' `.lab`).
+.set-lab { font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+
+// A header area: drag handle, colour, name, switch.
+.set-area {
+  display: grid; grid-template-columns: 18px 12px minmax(0, 1fr) auto; gap: 10px; align-items: center;
+  padding: 9px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); margin-bottom: 6px;
+  transition: border-color 0.15s, opacity 0.15s;
+  .h { color: var(--dim); cursor: grab; user-select: none; background: none; border: 0; padding: 0; font: inherit; }
+  i { width: 12px; height: 12px; border-radius: 3px; background: var(--c); }
+  input { min-width: 0; border: 0; background: none; font: inherit; color: var(--fg); outline: 0; }
+  &.dragging { opacity: 0.5; }
+  &.over { border-color: var(--acc); }
+}
+
+// A page width: name, slider, value.
+.set-width {
+  display: grid; grid-template-columns: 110px minmax(0, 1fr) 70px; gap: 12px; align-items: center;
+  padding: 8px 0; border-top: 1px solid var(--line2); font-size: 13px;
+  &:first-child { border-top: 0; }
+  .num { font: 500 12px var(--mono); color: var(--dim); text-align: right; }
+}
+
+// The share image a post gets, previewed small.
+.set-card {
+  height: 105px; border-radius: 10px; border: 1px solid var(--line2); padding: 12px;
+  background: radial-gradient(90% 120% at 100% 0%, var(--acc-bg), transparent 60%), var(--panel);
+  font: 800 15px/1.1 var(--sans); color: var(--fg);
+}
+
+// Recent AI calls: time, what, cost.
+.set-log {
+  display: grid; font: 400 11px/1 var(--code);
+  div {
+    display: grid; grid-template-columns: 52px minmax(0, 1fr) 46px; gap: 10px; align-items: center;
+    height: 28px; padding: 0 6px; border-radius: 5px; color: var(--mut); white-space: nowrap;
+    &:hover { background: var(--raise); }
+  }
+  span { overflow: hidden; text-overflow: ellipsis; }
+  .cost { color: var(--grn); text-align: right; }
+}
+
+@media (max-width: 720px) {
+  .set-colour { grid-template-columns: 20px minmax(0, 1fr) auto auto; .cap { display: none; } }
+  .set-topic-details { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
+  .set-width { grid-template-columns: 90px minmax(0, 1fr) 56px; }
+}
+
+// Newsletter (docs/redesign `Email`): each email in a light and a dark mail client.
+.set-em { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.set-client {
+  border: 1px solid var(--line2); border-radius: 16px; overflow: hidden; background: var(--cl-bg); color: var(--cl-fg);
+  &.lt { --cl-bg: #eef0f3; --cl-fg: #1d2128; --cl-dim: #5d6470; --cl-line: #dfe3e8; }
+  &.dk { --cl-bg: #16181d; --cl-fg: #e7e9ee; --cl-dim: #9aa1ad; --cl-line: #2a2e36; }
+  iframe { display: block; width: 100%; border: 0; background: var(--cl-bg); }
+}
+.set-inbox {
+  display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center;
+  padding: 12px 16px; border-bottom: 1px solid var(--cl-line); font: 13px/1.45 system-ui, -apple-system, sans-serif;
+  b { display: block; }
+  small { color: var(--cl-dim); }
+  > span:nth-child(2) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  > span:nth-child(2) b { white-space: normal; }
+}
+.set-av {
+  width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; background: #11141a;
+  > span { display: grid; grid-template-columns: repeat(2, 5px); gap: 2px; }
+  i { width: 5px; height: 5px; border-radius: 1px; }
+  i.o { box-shadow: inset 0 0 0 1px #4a5160; }
+}
+@media (max-width: 900px) {
+  .set-em { grid-template-columns: minmax(0, 1fr); }
+}

@@ -37,6 +37,9 @@ pub enum ApiError {
     /// 429 rather than folded into `AiProvider`'s 502, so the client can tell
     /// "wait and retry" apart from "something is actually broken."
     AiRateLimited(String),
+    /// A switched-off feature or a spent monthly cap: the owner's own setting, so a
+    /// 403 that says which, not a provider failure.
+    AiPaused(String),
     Internal,
 }
 
@@ -61,6 +64,7 @@ impl IntoResponse for ApiError {
             ApiError::BadRequest(m) => message(StatusCode::BAD_REQUEST, &m),
             ApiError::AiProvider(m) => message(StatusCode::BAD_GATEWAY, &m),
             ApiError::AiRateLimited(m) => message(StatusCode::TOO_MANY_REQUESTS, &m),
+            ApiError::AiPaused(m) => message(StatusCode::FORBIDDEN, &m),
             ApiError::Internal => message(StatusCode::INTERNAL_SERVER_ERROR, "internal error"),
         }
     }
@@ -125,6 +129,7 @@ impl From<AppError> for ApiError {
                 tracing::info!(error = %message, "AI provider rate-limited a request");
                 ApiError::AiRateLimited(message)
             }
+            AppError::AiPaused(message) => ApiError::AiPaused(message),
             _ => {
                 tracing::error!(error = %err, "internal error");
                 ApiError::Internal

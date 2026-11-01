@@ -10,7 +10,7 @@ code changes both go here so the history is complete.
 
 - **The renderer is a crate of its own** (`backend/crates/render`), linked by the API and compiled to WASM
   (`crates/render-wasm`, served at `/api/editor/render.wasm`) for the admin editor: one parser for the site and
-  the editor (ADR-056).
+  the editor (ADR-059).
 - **A direct Markdown writer** replaces comrak's formatter for the editor's save path. It follows CommonMark's
   flanking rules so text always reads back as written; property tests run 2,000 random marked texts per case.
 - **A compact save stream** (`lib/editor/wire.ts` → `render::editor::from_wire`) replaces JSON from `getJSON()`.
@@ -19,6 +19,47 @@ code changes both go here so the history is complete.
 - **Benchmark** `frontend/bench/editorCodec.mjs` (Chromium): open is about 5× faster than tiptap-markdown,
   save 1.3–7× faster, at 1× to 32× a long post.
 - CI clippy-checks the WASM build and runs the render tests without syntect.
+
+## 2026-11-01 — Redesign: Author tools (review links, writing goals)
+
+- **Author tools** (`/admin/tools`, a Library header tab; `components/admin/tools/*`,
+  `styles/_author-tools.scss`), from the AuthorTools board. This change brings two of its five cards;
+  content health, the social card and import follow.
+- **Draft review links:** a private link to one draft for 1, 7 or 30 days, read-only or open to comments,
+  revocable (migration 0031 `review_links` + `review_comments`, `domain::review`, `infra::reviews`,
+  `api::reviews`). Reviewers open `/r/{token}` with no account, select a passage to quote it and leave a
+  named comment (rate-limited, honeypot); the owner's bell rings and the owner replies or resolves from
+  the card. ADR-058.
+- **Writing goals:** posts-a-month goal (`site_settings.writing_goal`), this month against it, the
+  streak of months that met it, words published in 30 days, the next best slot, and 26 weeks marked
+  published / drafted / missed (`domain::goals`, `infra::writing`, `GET /api/admin/writing/stats`).
+- Avatar initials and colours moved to `lib/avatar.ts`, shared by post comments and review comments.
+
+## 2026-11-01 — Redesign: Settings and the newsletter emails
+
+- **Settings is one page with a rail** (`components/admin/settings/*`, `styles/_settings.scss`), 1:1 with
+  the Settings and SettingsMore boards: Profile and SEO, Appearance, Navigation, Topics, AI, Newsletter,
+  Analytics and comments. The old settings index, Theme and Layout pages, `FontSettingsPanel`,
+  `UiPillToggle` and their styles are deleted; `/admin/settings/theme` and `/layout` redirect.
+- **Theme model simplified (owner's call):** per-page overrides, custom themes, theme import/export and
+  the site accent picker are gone, front and back. The site keeps a default family, the families readers
+  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-056.
+- **Page widths are site settings** (`site_layout`, `GET /api/layout`, `PUT /api/admin/layout`): reading
+  column, index pages, both rails and which rails a post shows, set before first paint for every reader
+  instead of in the owner's own browser.
+- **AI controls:** each feature (now including Ask your analytics) can be switched off; spend has a monthly cap; every call is logged with
+  tokens and cost (migration 0024 `ai_calls`); a connection test; reindex runs in the background with
+  progress, pause and "changed only". Over the cap or switched off, AI answers 403 and search drops its
+  meaning tier.
+- **Settings → Topics edits the topic record** (label, colour, description, cover, up to three start-here posts in order). Each colour is checked
+  against every theme readers can pick (WCAG 3:1, `lib/contrast.ts`), with a passing shade suggested.
+- **The navbar clock** shows the visitor's own time zone; the owner-only time-zone setting is removed.
+- **Newsletter emails** follow the Email board: designed HTML with a plain-text part, light with a dark
+  override, the post's topic, reading time, series part and other recent posts, captured at publish.
+  `List-Unsubscribe` + one-click POST (RFC 8058). "<Topic> posts only" narrows a subscription (migration
+  0026 `subscribers.topics`, `/newsletter/topics/[token]/[topic]`; series followers are unaffected). Settings → Newsletter previews each
+  email in a light and a dark client and sends a test. ADR-057.
+- **Panel page shell removed:** with Writing on the page frame, nothing renders `.panel-fullbleed`/`.panel-stage`, so `AppChrome`'s panel branch and their styles are deleted.
 
 ## 2026-11-01 — Writing page rebuilt from its board
 

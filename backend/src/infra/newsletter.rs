@@ -1,0 +1,166 @@
+//! The newsletter's sending side: what a new-post email says, and queueing it for
+//! the subscribers who get that post's topic. Delivery itself is the outbox's job.
+
+use serde_json::json;
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::app::ports::{SiteSettingsRepository, SubscriberRepository};
+use crate::domain::{SiteProfile, post_path};
+use crate::error::AppError;
+use crate::infra::email_templates::{AlsoNew, NewPostMail, SeriesPart, Site};
+use crate::infra::outbox;
+use crate::infra::repo::PgSiteSettingsRepository;
+use crate::infra::subscribers::PgSubscriberRepository;
+
+/// "Also new" looks back this far for other posts.
+const ALSO_NEW_DAYS: i32 = 30;
+const ALSO_NEW_LIMIT: i64 = 2;
+
+/// A post's topic: its `topic`, else its first tag, the same rule the frontend uses.
+/// A macro so the queries stay static strings.
+macro_rules! topic_sql {
+    () => {
+        "lower(nullif(coalesce(metadata->>'topic', metadata->'tags'->>0), ''))"
+    };
+}
+
+async fn profile(pool: &PgPool) -> Result<SiteProfile, AppError> {
+    let stored = PgSiteSettingsRepository::new(pool.clone())
+        .get(SiteProfile::SETTINGS_KEY)
+        .await?;
+    Ok(stored
+        .and_then(|value| serde_json::from_value(value).ok())
+        .unwrap_or_default())
+}
+
+/// The site the emails come from: the owner's brand at the deployed address.
+pub async fn site(pool: &PgPool) -> Result<Site, AppError> {
+    Ok(Site {
+        name: profile(pool).await?.brand,
+        base_url: crate::config::site_url().trim_end_matches('/').to_owned(),
+    })
+}
+
+type PostRow = (
+    String,
+    Option<String>,
+    i32,
+    Option<String>,
+    Option<String>,
+    Option<String>,
+);
+
+/// The new-post email's content for a published post, or `None` if `slug` isn't one.
+pub async fn post_mail(pool: &PgPool, slug: &str) -> Result<Option<NewPostMail>, AppError> {
+    let row: Option<PostRow> = sqlx::query_as(concat!(
+        "select title, summary, reading_min, ",
+        topic_sql!(),
+        ", metadata->'series'->>'name', metadata->'series'->>'part' \
+         from documents where slug = $1 and kind = 'post' and status = 'published'"
+    ))
+    .bind(slug)
+    .fetch_optional(pool)
+    .await?;
+    let Some((title, summary, reading_min, topic, series_name, series_part)) = row else {
+        return Ok(None);
+    };
+
+    let series = match (series_name, series_part.and_then(|p| p.parse::<i64>().ok())) {
+        (Some(name), Some(part)) => {
+            let of: i64 = sqlx::query_scalar(
+                "select count(*) from documents \
+                 where kind = 'post' and status = 'published' and metadata->'series'->>'name' = $1",
+            )
+            .bind(&name)
+            .fetch_one(pool)
+            .await?;
+            Some(SeriesPart {
+                part,
+                of: of.max(part),
+            })
+        }
+        _ => None,
+    };
+
+    let also_new: Vec<(String, String, Option<String>)> = sqlx::query_as(concat!(
+        "select title, slug, ",
+        topic_sql!(),
+        " from documents \
+         where kind = 'post' and status = 'published' and slug <> $1 \
+           and published_at > now() - make_interval(days => $2) \
+         order by published_at desc limit $3"
+    ))
+    .bind(slug)
+    .bind(ALSO_NEW_DAYS)
+    .bind(ALSO_NEW_LIMIT)
+    .fetch_all(pool)
+    .await?;
+
+    Ok(Some(NewPostMail {
+        title,
+        summary: summary.filter(|s| !s.trim().is_empty()),
+        path: post_path(slug),
+        topic,
+        reading_min,
+        series,
+        comments_on: profile(pool).await?.comments_enabled,
+        also_new: also_new
+            .into_iter()
+            .map(|(title, slug, topic)| AlsoNew {
+                title,
+                path: post_path(&slug),
+                topic,
+            })
+            .collect(),
+    }))
+}
+
+/// The most recently published post, for the Settings preview.
+pub async fn latest_post_slug(pool: &PgPool) -> Result<Option<String>, AppError> {
+    Ok(sqlx::query_scalar(
+        "select slug from documents where kind = 'post' and status = 'published' \
+         order by published_at desc nulls last limit 1",
+    )
+    .fetch_optional(pool)
+    .await?)
+}
+
+/// Queues the new-post email for every confirmed subscriber who gets this post's
+/// topic: one outbox row each, in one transaction, so the worker delivers and
+/// retries each independently. Called after the publish has committed, so a
+/// failure here is logged rather than undoing the publish.
+pub async fn enqueue_new_post(pool: &PgPool, slug: &str) {
+    if let Err(err) = try_enqueue_new_post(pool, slug).await {
+        tracing::error!(slug, "could not queue new-post notifications: {err}");
+    }
+}
+
+async fn try_enqueue_new_post(pool: &PgPool, slug: &str) -> Result<(), AppError> {
+    let Some(post) = post_mail(pool, slug).await? else {
+        return Ok(());
+    };
+    let subscribers = PgSubscriberRepository::new(pool.clone())
+        .recipients_for(slug, post.topic.as_deref())
+        .await?;
+    if subscribers.is_empty() {
+        return Ok(());
+    }
+    let mut tx = pool.begin().await?;
+    for subscriber in &subscribers {
+        outbox::enqueue(
+            &mut tx,
+            Uuid::now_v7(),
+            outbox::NEW_POST,
+            json!({ "to": subscriber.email, "token": subscriber.token, "post": post }),
+        )
+        .await?;
+    }
+    tx.commit().await?;
+    tracing::info!(
+        slug,
+        count = subscribers.len(),
+        "queued new-post notifications"
+    );
+    Ok(())
+}

@@ -5,7 +5,14 @@ import Link from "next/link";
 import { adminGetAiSettings } from "../../../lib/admin/client";
 import { fetchSiteProfile, type SiteProfile } from "../../../lib/siteProfile";
 import { fetchSiteTheme } from "../../../lib/siteTheme";
-import type { SiteTheme } from "../../../lib/theme";
+import { THEME_FAMILIES, type SiteTheme } from "../../../lib/theme";
+
+/** The board's "genuine.dev · copper": the site's family, then how many readers can switch between. */
+function lookOf(theme: SiteTheme): string {
+  const family = THEME_FAMILIES.find((f) => f.key === theme.theme)?.name ?? theme.theme;
+  const choices = theme.reader_families.length;
+  return choices > 1 ? `${family} · ${choices} for readers` : family;
+}
 
 type Step = { title: string; detail: string; href: string; done: boolean; action: "edit" | "start" | "skip" };
 
@@ -35,8 +42,8 @@ export default function LibraryFirstRun() {
     },
     {
       title: "Pick a look",
-      detail: theme ? [theme.theme, theme.accent || "theme accent"].join(" · ") : "…",
-      href: "/admin/settings/theme",
+      detail: theme ? lookOf(theme) : "…",
+      href: "/admin/settings/appearance",
       done: theme !== null,
       action: "edit",
     },

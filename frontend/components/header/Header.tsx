@@ -353,7 +353,7 @@ export default function Header({ initials }: { initials: string }) {
                 <button className="hd-ib" type="button" onClick={toggleMode} title={`${modeTitle} · T`} aria-label={modeTitle}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </button>
-                {widgets.theme && <ThemePicker pathname={pathname} />}
+                {widgets.theme && <ThemePicker />}
                 {signedIn ? (
                   <>
                     <span className="hd-vsep" />

@@ -1013,6 +1013,52 @@ async fn unsubscribing_deletes_the_address() {
     assert_eq!(remaining, 0);
 }
 
+#[tokio::test]
+async fn a_subscriber_narrowed_to_one_topic_only_gets_that_topic_and_untopiced_posts() {
+    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+    for email in ["all@example.com", "rust@example.com"] {
+        let (token, _) = repo.subscribe(email).await.expect("subscribe");
+        assert_eq!(
+            repo.confirm(&token).await.expect("confirm"),
+            genuine_dev::app::ports::ConfirmOutcome::Confirmed
+        );
+        if email.starts_with("rust") {
+            assert!(repo.set_topics(&token, Some("rust")).await.expect("narrow"));
+        }
+    }
+    let emails = |subs: Vec<genuine_dev::app::ports::Subscriber>| {
+        let mut emails: Vec<String> = subs.into_iter().map(|s| s.email).collect();
+        emails.sort();
+        emails
+    };
+
+    let for_rust = emails(
+        repo.recipients_for("a-post", Some("rust"))
+            .await
+            .expect("rust"),
+    );
+    let for_ctf = emails(
+        repo.recipients_for("a-post", Some("ctf"))
+            .await
+            .expect("ctf"),
+    );
+    let for_none = emails(repo.recipients_for("a-post", None).await.expect("none"));
+
+    assert_eq!(for_rust, ["all@example.com", "rust@example.com"]);
+    assert_eq!(for_ctf, ["all@example.com"]);
+    assert_eq!(for_none, ["all@example.com", "rust@example.com"]);
+    assert!(
+        !repo
+            .set_topics("no-such-token", None)
+            .await
+            .expect("unknown")
+    );
+}
+
 fn part_of(slug: &str, series: &str, part: i32) -> Document {
     Document {
         series: Some(SeriesPlacement {
@@ -1180,7 +1226,7 @@ async fn recipient_emails(
 ) -> Vec<String> {
     use genuine_dev::app::ports::SubscriberRepository;
     let mut emails: Vec<_> = repo
-        .recipients_for(post)
+        .recipients_for(post, None)
         .await
         .expect("recipients")
         .into_iter()
@@ -1367,4 +1413,102 @@ async fn series_outcomes_round_trip_through_the_record() {
         .unwrap()
         .unwrap();
     assert_eq!(stored.series.outcomes, [outcome]);
+}
+
+#[tokio::test]
+async fn a_review_link_counts_only_reviewer_comments_and_their_unresolved_ones() {
+    use genuine_dev::domain::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
+    use genuine_dev::infra::reviews::PgReviewLinks;
+
+    let pool = fresh_database().await;
+    let draft = doc(
+        "wait-free",
+        Kind::Post,
+        Status::Draft,
+        "Wait-free",
+        "A draft.",
+    );
+    PgContentRepository::new(pool.clone())
+        .create(&draft)
+        .await
+        .unwrap();
+    let links = PgReviewLinks::new(pool);
+    let now = time::OffsetDateTime::now_utc();
+    let link = links
+        .create(
+            draft.id,
+            ReviewAccess::Comment,
+            ReviewExpiry::SevenDays,
+            now,
+        )
+        .await
+        .unwrap();
+
+    let first = ReviewComment::new("Maya", "the queue", "Why not wait-free?").unwrap();
+    let second = ReviewComment::new("Ravi", "", "Reads well.").unwrap();
+    let reply = ReviewComment::new("Owner", "the queue", "Good point.").unwrap();
+    let first = links.add_comment(link.id, &first, false).await.unwrap();
+    links.add_comment(link.id, &second, false).await.unwrap();
+    links.add_comment(link.id, &reply, true).await.unwrap();
+    assert!(links.set_resolved(first.id, true).await.unwrap());
+
+    let listed = links.list_for_document(draft.id).await.unwrap();
+    assert_eq!(listed.len(), 1);
+    assert_eq!((listed[0].comments, listed[0].unresolved), (2, 1));
+
+    let found = links.find(&link.token).await.unwrap().unwrap();
+    assert_eq!(found.document_slug, "wait-free");
+    assert_eq!(found.link.state(now), ReviewLinkState::Open);
+}
+
+#[tokio::test]
+async fn revoking_a_review_link_closes_it_and_an_unknown_token_is_not_found() {
+    use genuine_dev::domain::{ReviewAccess, ReviewExpiry, ReviewLinkState};
+    use genuine_dev::infra::reviews::PgReviewLinks;
+
+    let pool = fresh_database().await;
+    let draft = doc(
+        "lock-free",
+        Kind::Post,
+        Status::Draft,
+        "Lock-free",
+        "A draft.",
+    );
+    PgContentRepository::new(pool.clone())
+        .create(&draft)
+        .await
+        .unwrap();
+    let links = PgReviewLinks::new(pool);
+    let now = time::OffsetDateTime::now_utc();
+    let link = links
+        .create(draft.id, ReviewAccess::Read, ReviewExpiry::OneDay, now)
+        .await
+        .unwrap();
+
+    assert!(links.revoke(&link.token).await.unwrap());
+    let found = links.find(&link.token).await.unwrap().unwrap();
+    assert_eq!(found.link.state(now), ReviewLinkState::Revoked);
+    assert!(!links.revoke("not-a-token").await.unwrap());
+    assert!(links.find("not-a-token").await.unwrap().is_none());
+}
+
+#[tokio::test]
+async fn words_published_counts_whitespace_separated_words_of_recent_posts_only() {
+    use genuine_dev::infra::writing::PgWritingRecord;
+
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let mut recent = doc("recent", Kind::Post, Status::Published, "Recent", "");
+    recent.body_markdown = "  Atomics are\nhard,  really\thard. ".to_owned();
+    let mut draft = doc("draft", Kind::Post, Status::Draft, "Draft", "");
+    draft.body_markdown = "not counted at all".to_owned();
+    let mut page = doc("about", Kind::Page, Status::Published, "About", "");
+    page.body_markdown = "pages are not posts".to_owned();
+    for d in [&recent, &draft, &page] {
+        repo.create(d).await.unwrap();
+    }
+
+    let since = time::OffsetDateTime::now_utc() - time::Duration::days(30);
+    let record = PgWritingRecord::new(pool);
+    assert_eq!(record.words_published(since).await.unwrap(), 5);
 }

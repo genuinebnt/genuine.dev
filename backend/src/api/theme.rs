@@ -8,13 +8,13 @@ use axum::http::StatusCode;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::SiteSettingsRepository;
-use crate::domain::{CustomTheme, FontSettings, SiteTheme, validate_custom_themes};
+use crate::domain::{FontSettings, SiteLayout, SiteTheme};
 use crate::infra::cache::SharedSiteSettingsRepo;
 
 /// Settings key holding the `SiteTheme` blob.
 const KEY: &str = "site_theme";
-/// Settings key holding the owner-defined custom-theme list.
-const CUSTOM_KEY: &str = "custom_themes";
+/// Settings key holding the `SiteLayout` blob.
+const LAYOUT_KEY: &str = "site_layout";
 /// Settings key holding the `FontSettings` blob.
 const FONTS_KEY: &str = "site_fonts";
 
@@ -45,47 +45,10 @@ pub async fn put(
     State(settings): State<SharedSiteSettingsRepo>,
     Json(theme): Json<SiteTheme>,
 ) -> Result<StatusCode, ApiError> {
-    // A custom theme is a valid choice too, so load the owner's slugs first.
-    let slugs: Vec<String> = load_custom(&settings)
-        .await?
-        .into_iter()
-        .map(|c| c.slug)
-        .collect();
-    theme.validate_with_custom(&slugs)?;
+    theme.validate()?;
     let value = serde_json::to_value(&theme)
         .map_err(|_| ApiError::BadRequest("could not encode theme".to_owned()))?;
     settings.put(KEY, &value).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-/// Owner-defined custom themes. Public: a visitor needs them to render a page whose theme
-/// is a custom one.
-pub async fn get_custom(
-    State(settings): State<SharedSiteSettingsRepo>,
-) -> Result<Json<Vec<CustomTheme>>, ApiError> {
-    Ok(Json(load_custom(&settings).await?))
-}
-
-pub async fn load_custom(settings: &SharedSiteSettingsRepo) -> Result<Vec<CustomTheme>, ApiError> {
-    let Some(value) = settings.get(CUSTOM_KEY).await? else {
-        return Ok(Vec::new());
-    };
-    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
-        tracing::warn!("stored {CUSTOM_KEY} did not match Vec<CustomTheme> shape: {err}");
-        Vec::new()
-    }))
-}
-
-/// Replace the whole custom-theme list.
-pub async fn put_custom(
-    _user: AuthUser,
-    State(settings): State<SharedSiteSettingsRepo>,
-    Json(themes): Json<Vec<CustomTheme>>,
-) -> Result<StatusCode, ApiError> {
-    validate_custom_themes(&themes)?;
-    let value = serde_json::to_value(&themes)
-        .map_err(|_| ApiError::BadRequest("could not encode themes".to_owned()))?;
-    settings.put(CUSTOM_KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
@@ -116,5 +79,35 @@ pub async fn put_fonts(
     let value = serde_json::to_value(&fonts)
         .map_err(|_| ApiError::BadRequest("could not encode font settings".to_owned()))?;
     settings.put(FONTS_KEY, &value).await?;
+    Ok(StatusCode::NO_CONTENT)
+}
+
+/// The page widths every visitor renders with. Public: needed before first paint,
+/// same reasoning as `get`.
+pub async fn get_layout(
+    State(settings): State<SharedSiteSettingsRepo>,
+) -> Result<Json<SiteLayout>, ApiError> {
+    Ok(Json(load_layout(&settings).await?))
+}
+
+pub async fn load_layout(settings: &SharedSiteSettingsRepo) -> Result<SiteLayout, ApiError> {
+    let Some(value) = settings.get(LAYOUT_KEY).await? else {
+        return Ok(SiteLayout::default());
+    };
+    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
+        tracing::warn!("stored {LAYOUT_KEY} did not match SiteLayout shape, using default: {err}");
+        SiteLayout::default()
+    }))
+}
+
+pub async fn put_layout(
+    _user: AuthUser,
+    State(settings): State<SharedSiteSettingsRepo>,
+    Json(layout): Json<SiteLayout>,
+) -> Result<StatusCode, ApiError> {
+    layout.validate()?;
+    let value = serde_json::to_value(&layout)
+        .map_err(|_| ApiError::BadRequest("could not encode layout".to_owned()))?;
+    settings.put(LAYOUT_KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }

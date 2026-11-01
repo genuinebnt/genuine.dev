@@ -1,0 +1,179 @@
+"use client";
+
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
+import {
+  adminGetAiSettings,
+  adminGetEmbeddingSettings,
+  adminNewsletterStats,
+  type AiProviderKind,
+} from "../../../lib/admin/client";
+import { fetchSiteTheme } from "../../../lib/siteTheme";
+import { fetchSiteProfile } from "../../../lib/siteProfile";
+import { fetchTopics } from "../../../lib/topic";
+
+export type SettingsSection = "site" | "appearance" | "navigation" | "topics" | "ai" | "newsletter" | "comments";
+
+type SectionDef = { id: SettingsSection; group: "Site" | "Services"; title: string; why: string; color: string };
+
+/** The rail, in the board's order and copy (docs/redesign `Settings`). */
+const SECTIONS: SectionDef[] = [
+  { id: "site", group: "Site", title: "Profile and SEO", why: "Name, tagline, canonical domain, social card.", color: "var(--fnc)" },
+  { id: "appearance", group: "Site", title: "Appearance", why: "Default theme family, accents readers can pick, fonts.", color: "var(--acc)" },
+  { id: "navigation", group: "Site", title: "Navigation", why: "Areas, tabs and header widgets.", color: "var(--acc)" },
+  { id: "topics", group: "Site", title: "Topics", why: "Colour, description and start-here posts.", color: "var(--grn)" },
+  { id: "ai", group: "Services", title: "AI", why: "Provider, embeddings and where AI shows up.", color: "var(--vio)" },
+  { id: "newsletter", group: "Services", title: "Newsletter", why: "Sender, double opt-in copy, notify on publish.", color: "var(--grn)" },
+  { id: "comments", group: "Services", title: "Analytics and comments", why: "Comments on or off, bot filter, analytics retention.", color: "var(--fnc)" },
+];
+
+const PROVIDER_LABEL: Record<AiProviderKind, string> = {
+  anthropic: "Anthropic",
+  openai: "OpenAI",
+  "openai-compatible": "Compatible",
+};
+
+/** The short status each rail row carries on its right. */
+type RailFacts = {
+  meta: Partial<Record<SettingsSection, string>>;
+  aiTags: [string, string] | null;
+};
+
+async function loadRailFacts(): Promise<RailFacts> {
+  const [theme, topics, profile, ai, embeddings, subscribers] = await Promise.all([
+    fetchSiteTheme(),
+    fetchTopics(),
+    fetchSiteProfile(),
+    adminGetAiSettings().catch(() => null),
+    adminGetEmbeddingSettings().catch(() => null),
+    adminNewsletterStats().catch(() => null),
+  ]);
+  return {
+    meta: {
+      site: "site",
+      appearance: `${theme.reader_families.length} themes`,
+      navigation: "header",
+      topics: String(topics.length),
+      ai: ai?.api_key_masked ? "on" : "off",
+      newsletter: subscribers ? subscribers.confirmed.toLocaleString() : "",
+      comments: profile.comments_enabled ? "on" : "off",
+    },
+    aiTags: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : null,
+  };
+}
+
+export type SettingsTile = { label: string; value: ReactNode; small?: ReactNode; hot?: boolean; color?: string };
+
+/**
+ * The one Settings page (docs/redesign `Settings`): the head, the rail of sections and
+ * the section's own panels. A section page renders its panels as `children` and may add
+ * head tiles and a right-hand `aside`.
+ */
+export default function SettingsFrame({
+  section,
+  tiles = [],
+  aside,
+  children,
+}: {
+  section: SettingsSection;
+  tiles?: SettingsTile[];
+  aside?: ReactNode;
+  children: ReactNode;
+}) {
+  const [facts, setFacts] = useState<RailFacts>({ meta: {}, aiTags: null });
+  const [query, setQuery] = useState("");
+
+  useEffect(() => {
+    void loadRailFacts().then(setFacts);
+  }, []);
+
+  const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
+  const needle = query.trim().toLowerCase();
+  const visible = SECTIONS.filter(
+    (s) => !needle || s.title.toLowerCase().includes(needle) || s.why.toLowerCase().includes(needle),
+  );
+  const groups = (["Site", "Services"] as const)
+    .map((group) => ({ group, rows: visible.filter((s) => s.group === group) }))
+    .filter((g) => g.rows.length > 0);
+
+  return (
+    <div className="ly-page set-page">
+      <div className="ly-head">
+        <div className="ly-ttl">
+          <div className="ly-crumb" style={{ "--c": current.color } as CSSProperties}>
+            <span>Settings</span>
+            <i>/</i>
+            <span>{current.title}</span>
+          </div>
+          <h1 className="ly-h1">Settings</h1>
+        </div>
+        {tiles.length > 0 && (
+          <div className="ly-tiles">
+            {tiles.map((tile) => (
+              <div
+                key={tile.label}
+                className={`ly-tl${tile.hot ? " hot" : ""}`}
+                style={tile.color ? ({ "--c": tile.color } as CSSProperties) : undefined}
+              >
+                <em>{tile.label}</em>
+                <strong>{tile.value}</strong>
+                {tile.small && <small>{tile.small}</small>}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+      <div className={`ly-lay${aside ? "" : " two"}`}>
+        <aside className="ly-lp rail" aria-label="Settings sections">
+          <div className="rail-head">
+            <div className="rail-h">Settings</div>
+            <input
+              className="rail-in"
+              type="search"
+              placeholder="Find a setting…"
+              aria-label="Find a setting"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+            />
+          </div>
+          <div className="rail-list">
+            {groups.map(({ group, rows }) => (
+              <div key={group} className="rail-g">
+                <div className="rail-gh">
+                  <span>{group}</span>
+                  <span>{rows.length}</span>
+                </div>
+                {rows.map((row) => (
+                  <Link
+                    key={row.id}
+                    href={`/admin/settings/${row.id}`}
+                    className={`rail-row${row.id === section ? " on" : ""}`}
+                    style={{ "--c": row.color } as CSSProperties}
+                    aria-current={row.id === section ? "page" : undefined}
+                  >
+                    <span className="rail-top">
+                      <span className="rail-t">{row.title}</span>
+                      <span className="rail-m">{facts.meta[row.id] ?? ""}</span>
+                    </span>
+                    <span className="rail-bar">
+                      <u />
+                    </span>
+                    <span className="rail-why">{row.why}</span>
+                    {row.id === "ai" && facts.aiTags && (
+                      <span className="rail-tags">
+                        <span className="rail-tp">{facts.aiTags[0]}</span>
+                        <span className="rail-k">{facts.aiTags[1]}</span>
+                      </span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            ))}
+          </div>
+        </aside>
+        <div className="ly-cp">{children}</div>
+        {aside && <aside className="ly-rp">{aside}</aside>}
+      </div>
+    </div>
+  );
+}

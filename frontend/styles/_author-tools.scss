@@ -1,0 +1,88 @@
+// Author tools (docs/redesign AuthorTools): a two-column grid of cards under the Library header,
+// and the public review page a review link opens.
+
+.at {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start;
+  > section {
+    display: grid; gap: 14px; align-content: start; min-width: 0; padding: 24px;
+    border: 1px solid var(--line2); border-radius: 16px; background: var(--bg);
+  }
+  > section.w2 { grid-column: span 2; }
+  h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+}
+.at-g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.at-inline {
+  padding: 0; border: 0; background: none; font: inherit; color: var(--acc); cursor: pointer;
+  &:disabled { color: var(--dim); cursor: default; }
+}
+
+// Review comments: the board's `.rv-c` card, with the owner's replies under it.
+.at-thread { display: grid; gap: 10px; }
+.at-rv { display: grid; gap: 6px; &.done { opacity: 0.6; } }
+.at-rv-c {
+  display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 10px; padding: 10px 12px;
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); font-size: 13px; color: var(--mut);
+  .avi {
+    width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center;
+    font: 700 10px var(--mono); color: var(--on-acc); background: var(--c);
+  }
+  b { color: var(--fg); }
+  small { display: block; margin-top: 2px; font: 500 10.5px var(--mono); color: var(--dim); }
+  small button { padding: 0; border: 0; background: none; font: inherit; color: inherit; cursor: pointer; &:hover { color: var(--fg); } }
+}
+.at-reply {
+  margin: 0 0 0 38px; padding: 8px 12px; border-left: 2px solid var(--line2); font-size: 13px; color: var(--mut);
+  b { color: var(--fg); margin-right: 4px; }
+  small { display: block; font: 500 10.5px var(--mono); color: var(--dim); }
+}
+.at-reply-form { margin-left: 38px; display: flex; gap: 8px; align-items: center; }
+
+// Writing goals: three tiles, then the 26-week strip (two rows of 13).
+.at-tiles { margin: 0; }
+.at-lab { margin-bottom: 8px; }
+.at-goal {
+  display: grid; grid-template-columns: repeat(13, minmax(0, 1fr)); gap: 4px;
+  i { aspect-ratio: 1; border-radius: 4px; background: var(--line2); }
+  i.y { background: var(--grn); }
+  i.p { background: var(--vio); }
+  i.n { background: transparent; border: 1.5px dashed var(--line); }
+}
+.at-goal-set { display: flex; align-items: center; gap: 8px; b { font: 700 14px var(--mono); min-width: 2ch; text-align: center; } }
+
+@media (max-width: 960px) {
+  .at { grid-template-columns: minmax(0, 1fr); > section.w2 { grid-column: auto; } }
+}
+@media (max-width: 560px) {
+  .at > section { padding: 18px; }
+  .at-g2 { grid-template-columns: minmax(0, 1fr); }
+}
+
+// The review page: the draft in the reading column, comments beside it.
+.rv-page {
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 40px; align-items: start;
+  max-width: 1180px; margin: 0 auto; padding: 32px 0 64px;
+  &.solo { grid-template-columns: minmax(0, 1fr); max-width: 780px; }
+}
+.rv-main { min-width: 0; }
+.rv-badge { margin-bottom: 14px; }
+.rv-side {
+  position: sticky; top: 84px; display: grid; gap: 14px; max-height: calc(100vh - 100px);
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+}
+.rv-quote {
+  position: relative; margin: 0; padding: 8px 28px 8px 12px; border-left: 2px solid var(--vio);
+  background: color-mix(in oklab, var(--vio) 8%, transparent); font-size: 13px; color: var(--fg);
+  button { position: absolute; top: 4px; right: 6px; border: 0; background: none; color: var(--dim); cursor: pointer; font-size: 15px; }
+}
+.rv-text { height: auto; padding: 10px 12px; resize: vertical; line-height: 1.5; }
+.rv-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+@media (max-width: 960px) {
+  .rv-page { grid-template-columns: minmax(0, 1fr); }
+  .rv-side { position: static; max-height: none; overflow: visible; }
+}
+.rv-jump { display: none; }
+@media (max-width: 960px) {
+  .rv-jump { display: inline-flex; position: fixed; left: 50%; bottom: 20px; translate: -50% 0; z-index: 20; }
+  .rv-form { scroll-margin-top: 80px; }
+}

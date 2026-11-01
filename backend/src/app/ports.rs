@@ -9,10 +9,21 @@ use render::{CodeBlock, WikiLinkRef};
 use crate::domain::{Bucket, DepthCounts, Document, HourlyViews, ReadDepth, ServerRange, Slug};
 use crate::error::AppError;
 
+/// One outgoing email: a plain-text body always, an HTML one when there's a design for it.
+pub struct Email {
+    pub to: String,
+    pub subject: String,
+    pub text: String,
+    pub html: Option<String>,
+    /// One-click unsubscribe (RFC 8058): sent as `List-Unsubscribe` so mail clients
+    /// can offer their own unsubscribe button.
+    pub unsubscribe_url: Option<String>,
+}
+
 /// Sends transactional email. Dev uses a logging impl; prod swaps a provider.
 #[allow(async_fn_in_trait)]
 pub trait Mailer: Send + Sync {
-    async fn send(&self, to: &str, subject: &str, body: &str) -> Result<(), AppError>;
+    async fn send(&self, email: &Email) -> Result<(), AppError>;
 }
 
 /// Stores uploaded binary assets (images). Local disk now; object storage later.
@@ -46,6 +57,22 @@ pub struct AiRequest {
     pub max_tokens: u32,
 }
 
+/// What one finished provider call used, for the usage log and the monthly cap.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AiUsage {
+    pub input_tokens: u64,
+    pub output_tokens: u64,
+    /// `None` when neither the provider nor the model catalog priced the call.
+    pub cost_usd: Option<f64>,
+}
+
+/// Vectors for a batch of texts, in input order, and what computing them used.
+#[derive(Debug, Clone)]
+pub struct Embedded {
+    pub vectors: Vec<Vec<f32>>,
+    pub usage: AiUsage,
+}
+
 /// Turns text into vectors for similarity search (RAG). Independent of
 /// `AiProvider`: Anthropic has no embeddings API, so chat and embeddings are
 /// already separate knobs — this lets the two be configured, and swapped,
@@ -53,7 +80,7 @@ pub struct AiRequest {
 #[allow(async_fn_in_trait)]
 pub trait EmbeddingProvider: Send + Sync {
     /// Batched — embedding every chunk of a document in one call, not N round trips.
-    async fn embed(&self, texts: Vec<String>) -> Result<Vec<Vec<f32>>, AppError>;
+    async fn embed(&self, texts: Vec<String>) -> Result<Embedded, AppError>;
 }
 
 /// Persistence for content. Swappable (read replica / cache) behind this port.
@@ -353,8 +380,16 @@ pub trait SubscriberRepository {
     /// Deletes the subscriber. Returns true if one existed.
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError>;
     /// Who a newly published document is announced to: confirmed subscribers to every
-    /// post, and confirmed followers of the document's series.
-    async fn recipients_for(&self, document_slug: &str) -> Result<Vec<Subscriber>, AppError>;
+    /// post who haven't narrowed to other topics, and confirmed followers of the
+    /// document's series. A post with no topic goes to every subscriber to every post.
+    async fn recipients_for(
+        &self,
+        document_slug: &str,
+        topic: Option<&str>,
+    ) -> Result<Vec<Subscriber>, AppError>;
+    /// Narrows a subscription to one topic, or back to everything with `None`.
+    /// Returns false for an unknown token.
+    async fn set_topics(&self, token: &str, topic: Option<&str>) -> Result<bool, AppError>;
     async fn count_confirmed(&self) -> Result<i64, AppError>;
 }
 

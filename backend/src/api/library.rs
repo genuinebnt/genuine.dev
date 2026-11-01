@@ -47,7 +47,7 @@ pub async fn change_lifecycle(
         .await?
         .ok_or(ApiError::NotFound)?;
     if saved.went_live {
-        spawn_publish_notification(&pool, &saved.doc.title, &saved.doc.slug);
+        spawn_publish_notification(&pool, &saved.doc.slug);
     }
     Ok(StatusCode::NO_CONTENT)
 }

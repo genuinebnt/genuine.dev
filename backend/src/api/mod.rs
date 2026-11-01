@@ -15,12 +15,14 @@ mod newsletter;
 mod notifications;
 mod popular;
 mod profile;
+mod reviews;
 mod search;
 pub(crate) mod series;
 mod state;
 mod status;
 mod theme;
 mod topics;
+mod writing;
 
 pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
@@ -43,9 +45,9 @@ pub fn router() -> Router<AppState> {
 fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/theme", get(theme::get))
-        .route("/custom-themes", get(theme::get_custom))
         .route("/topics", get(topics::list))
         .route("/fonts", get(theme::get_fonts))
+        .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
         .route("/status", get(status::get))
         .route("/posts", get(content::list_posts))
@@ -95,7 +97,14 @@ fn api_routes() -> Router<AppState> {
             get(ai::get_embedding_settings).put(ai::put_embedding_settings),
         )
         .route("/admin/ai/suggest", post(ai::suggest))
-        .route("/admin/ai/reindex", post(ai::reindex))
+        .route("/admin/ai/reindex", get(ai::index_status).post(ai::reindex))
+        .route("/admin/ai/reindex/pause", post(ai::pause_reindex))
+        .route(
+            "/admin/ai/features",
+            get(ai::get_features).put(ai::put_features),
+        )
+        .route("/admin/ai/usage", get(ai::usage))
+        .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route(
             "/admin/ai/conversations",
@@ -148,11 +157,34 @@ fn api_routes() -> Router<AppState> {
             get(admin::media_list).delete(admin::media_delete),
         )
         .route("/admin/theme", put(theme::put))
-        .route("/admin/custom-themes", put(theme::put_custom))
         .route("/admin/topics", put(topics::replace_all))
         .route("/admin/fonts", put(theme::put_fonts))
+        .route("/admin/layout", put(theme::put_layout))
+        .route("/admin/newsletter/stats", get(newsletter::stats))
+        .route("/admin/newsletter/preview", get(newsletter::preview))
+        .route("/admin/newsletter/test", post(newsletter::send_test))
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
+        .route(
+            "/admin/docs/{slug}/review-links",
+            get(reviews::list_links).post(reviews::create_link),
+        )
+        .route("/admin/review-links/{token}", delete(reviews::revoke_link))
+        .route(
+            "/admin/review-links/{token}/comments",
+            get(reviews::link_comments).post(reviews::reply),
+        )
+        .route(
+            "/admin/review-comments/{id}/resolved",
+            put(reviews::set_resolved),
+        )
+        .route(
+            "/admin/writing/goal",
+            get(writing::get_goal).put(writing::put_goal),
+        )
+        .route("/admin/writing/stats", get(writing::stats))
+        .route("/review/{token}", get(reviews::open_review))
+        .route("/review/{token}/comments", post(reviews::leave_comment))
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics/readers", get(analytics::readers))
@@ -174,5 +206,9 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/newsletter/unsubscribe/{token}",
             post(newsletter::unsubscribe),
+        )
+        .route(
+            "/newsletter/topics/{token}/{topic}",
+            post(newsletter::set_topics),
         )
 }

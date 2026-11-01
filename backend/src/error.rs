@@ -27,6 +27,11 @@ pub enum AppError {
     #[error("AI provider error: {0}")]
     Ai(String),
 
+    /// The owner switched this AI feature off, or the month's spend reached the cap.
+    /// Nothing was sent to the provider.
+    #[error("AI paused: {0}")]
+    AiPaused(String),
+
     /// The `AiProvider` itself rate-limited this request (HTTP 429). Kept
     /// distinct from `Ai` so the web edge can pass through a real 429 instead
     /// of a generic failure — the caller's own key is fine, it just needs to

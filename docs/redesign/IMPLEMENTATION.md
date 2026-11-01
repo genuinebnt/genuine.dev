@@ -97,9 +97,9 @@ wrong; fix it).
 | `Calendar` | `/admin/calendar` | `scheduleDateTime.ts`, `PublishModal.tsx` | Month grid (anneal's calendar), drag to reschedule. |
 | `Editor`, `EditorParts` | `/admin/edit/[slug]`, `/admin/new` | `EditorForm.tsx`, `components/editor/*` (TipTap) | One WYSIWYG canvas instead of the split view (below); activity bar, collapsible panels, block NodeViews per `DOCUMENT-GRAMMAR.md`, AI surfaces. Keep TipTap. |
 | `Analytics` | `/admin/settings/analytics` → `/admin/analytics` | `/admin/analytics*` APIs | Readers + Server (anneal's widgets); replace the `AnalyticsDashboard.tsx` grid per the widget layout rule below. |
-| `Settings`, `SettingsMore` | `/admin/settings/*` | existing settings pages | Restyle into one rail page; AI feature switches + budget. |
+| `Settings`, `SettingsMore` | `/admin/settings/*` | existing settings pages | ✅ Built: one rail page (Site, Appearance, Navigation, Topics, AI, Newsletter, Analytics and comments); AI feature switches, budget and usage log. |
 | `Notifications` | panel from the header | `notifications` table, `/admin/notifications/ws` | Restyle; more kinds (§5.8). |
-| `Email` | (templates) | `lettre` mailer | New HTML templates (§5.9). |
+| `Email` | `/admin/settings/newsletter` | `lettre` mailer | ✅ Built: HTML + text emails, light/dark, one-click unsubscribe, per-topic subscriptions, preview and test send. |
 | `ReaderPlus`, `AuthorTools`, `Extras` | various | | New features; build after the core (§7, phase 5). |
 
 ---
@@ -172,7 +172,7 @@ Decisions:
    no IO. The API links it natively; the admin editor loads it as WASM (`wasm-bindgen`, loaded lazily on
    `/admin/edit*` only). Delete the frontend parsers listed above, and the editor's lowlight: code blocks
    take syntect's classed spans from the WASM build, so the editor and the site highlight identically.
-   *Built differently (ADR-056): syntect in WASM measured about 20× slower than lowlight per keystroke,
+   *Built differently (ADR-059): syntect in WASM measured about 20× slower than lowlight per keystroke,
    so the editor keeps lowlight and the module ships without syntect; the raw ABI replaces wasm-bindgen.*
    Wikilink targets come in as data (`LinkTargets`, fetched once per editor session), exactly as the
    API passes them today.
@@ -371,6 +371,31 @@ Decisions:
   passage" is a URL text fragment, so it lands on the passage where the browser supports it.
 - **Discover, phones:** the rail, tiles and right panel are hidden; Surprise me is left off, as on the
   phone board.
+- **Settings, AI features:** five switches, one per AI feature that exists (rewrite and friends,
+  continue writing, Ask, matches by meaning, ask your analytics). The board's other six (summaries, alt
+  text, links, weekly brief, translate, chat on every post) have no implementation, and a switch for
+  nothing would be a stub. They join the list when built. "Allow on scheduled posts" is dropped for the
+  same reason: nothing calls AI while publishing.
+- **Settings, AI:** the model is a text field (the board draws a dropdown): providers add models faster
+  than a fixed list would track. The embeddings panel gains its own key field, since Voyage and OpenAI
+  embeddings need one. The stored-key note says "Stored on the server", not "encrypted": keys are not
+  encrypted at rest. Ask is signed-in only today, so its tag says so instead of "public".
+- **Settings, Topic colours:** moved from the AI section (where the board draws it) to Topics. The check
+  is WCAG 3:1 (large text and UI) against every theme readers can pick, dark and light, because one fixed
+  colour cannot reach 4.5:1 on both. A failing colour offers the nearest passing shade of the same hue.
+  Clicking a topic opens the rest of its record: label, description, cover, and up to three start-here
+  posts picked from the topic's published posts, in reading order.
+- **Settings, Profile and SEO:** the canonical domain is read-only, because it is set at deploy time
+  (`NEXT_PUBLIC_SITE_URL`); the logo, favicon, social links and passphrase panels stay, since the boards
+  have nowhere else for them.
+- **Settings, Layout:** the board's "Layout · page widths" panel is part of Appearance; it replaces the
+  old per-browser width settings for every reader.
+- **Settings, Analytics and comments:** the boards draw it only as a rail row. Its panel holds the comments
+  switch and how analytics are kept (first party, masked addresses, 90 days); there is no GitHub
+  Discussions integration to configure.
+- **Email:** the light client's button text is white, not near-black (the board's pair is under 4:1).
+  The Digest tab is not built: there is no digest send. Each email is shown in a light and a dark client;
+  "Send test to me" goes to the `MAIL_FROM` address.
 - **Analytics, widgets:** fixed where the board draws them, not movable (the board's own note; the
   "Analytics widget layout" plan above is superseded). Header tabs are Readers and Server only.
 - **Analytics, newsletter:** shows emailed, delivered and waiting to confirm. The board's open rate needs
@@ -389,6 +414,23 @@ Decisions:
 - **Notifications, links:** Calendar, Analytics and Settings.
 - **Notifications, panel:** rendered into `body` rather than inside the header, because the header's own
   `backdrop-filter` would limit the panel's blur to the header strip.
+
+- **Author tools, where it lives:** `/admin/tools`, a Library header tab ("Author tools") drawn on the
+  Calendar's frame (crumb, title, Library link). The board is the cards alone.
+- **Author tools, built in stages:** review links and writing goals first; content health, the social card
+  and import follow in their own changes.
+- **Author tools, review links:** a Draft picker above the link (the board shows one draft's link with no
+  way to choose). Copy sits beside Revoke, and "Make link" replaces both when no link is open. The Expires
+  and Readers-can choices make the next link; an open link keeps its own, and "new link with the settings
+  below" makes another. The board's highlighted passage above the comment is the quote inside each
+  comment card, since a comment may quote any passage. Reply opens an inline field; the owner's replies
+  sit under the comment they answer.
+- **Author tools, review page (`/r/{token}`):** not on any board. It is the Post board's reading column
+  (title, topic, minutes, body) with a comment column; selecting a passage quotes it. A closed or unknown
+  link shows the States board's centred card. Never indexed.
+- **Author tools, writing goals:** a Goal − / + stepper under the strip; the board has no way to set the
+  goal. Drafted weeks are weeks a post was saved while still a draft; "next slot" is the Calendar's top
+  best slot moved to its next date, and is hidden until there are enough reads to suggest one.
 
 ## 5. Backend work
 

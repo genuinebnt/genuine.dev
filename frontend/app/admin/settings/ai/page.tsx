@@ -1,300 +1,522 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import AdminSettingsShell from "../../../../components/admin/AdminSettingsShell";
-import { getToken } from "../../../../lib/auth";
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import { SaveState, Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
 import {
+  adminGetAiFeatures,
   adminGetAiSettings,
-  adminPutAiSettings,
+  adminGetAiUsage,
   adminGetEmbeddingSettings,
+  adminIndexStatus,
+  adminPauseReindex,
+  adminPutAiFeatures,
+  adminPutAiSettings,
   adminPutEmbeddingSettings,
-  adminReindexEmbeddings,
+  adminReindex,
+  adminTestAi,
+  type AiFeature,
+  type AiFeaturesView,
   type AiProviderKind,
+  type AiSettingsView,
+  type AiUsageSummary,
   type EmbeddingProviderKind,
+  type EmbeddingSettingsView,
+  type IndexStatus,
 } from "../../../../lib/admin/client";
+import { FEATURE_COPY, formatCost, monthName } from "../../../../lib/admin/aiSettings";
 
-const PROVIDERS: { id: AiProviderKind; label: string }[] = [
-  { id: "anthropic", label: "Anthropic" },
-  { id: "openai", label: "OpenAI" },
-  { id: "openai-compatible", label: "OpenAI-compatible" },
+const PROVIDERS: { value: AiProviderKind; label: string }[] = [
+  { value: "anthropic", label: "Anthropic" },
+  { value: "openai", label: "OpenAI" },
+  { value: "openai-compatible", label: "Compatible" },
 ];
 
-const EMBEDDING_PROVIDERS: { id: EmbeddingProviderKind; label: string }[] = [
-  { id: "voyage", label: "Voyage AI" },
-  { id: "openai", label: "OpenAI" },
+const EMBEDDING_PROVIDERS: { value: EmbeddingProviderKind; label: string }[] = [
+  { value: "voyage", label: "Voyage AI" },
+  { value: "openai", label: "OpenAI" },
 ];
 
-export default function AdminAiSettingsPage() {
-  const router = useRouter();
-  const [loaded, setLoaded] = useState(false);
+const VIOLET = { "--c": "var(--vio)" } as CSSProperties;
+
+export default function AiSettingsPage() {
+  const [features, setFeatures] = useState<AiFeaturesView | null>(null);
+  const [usage, setUsage] = useState<AiUsageSummary | null>(null);
+  const [connected, setConnected] = useState<boolean>(false);
+
+  const refreshUsage = useCallback(() => void adminGetAiUsage().then(setUsage).catch(() => {}), []);
+
+  useEffect(() => {
+    void adminGetAiFeatures().then(setFeatures);
+    refreshUsage();
+  }, [refreshUsage]);
+
+  const onCount = features?.features.filter((f) => f.on).length ?? 0;
+  const total = features?.features.length ?? 0;
+  const cap = (features?.monthly_cap_cents ?? 0) / 100;
+  const spent = usage?.month_spend_usd ?? 0;
+  const aiOn = connected && onCount > 0;
+
+  return (
+    <SettingsFrame
+      section="ai"
+      tiles={[
+        {
+          label: "AI",
+          value: aiOn ? "On" : "Off",
+          small: (
+            <>
+              {aiOn && <span className="ly-dotp" />}
+              {onCount} of {total} features
+            </>
+          ),
+          hot: aiOn,
+          color: "var(--vio)",
+        },
+        { label: "This month", value: formatCost(spent), small: `of ${formatCost(cap)} cap` },
+      ]}
+      aside={<UsageAside usage={usage} cap={cap} />}
+    >
+      <ModelPanel onConnected={setConnected} onCall={refreshUsage} />
+      <EmbeddingsPanel onCall={refreshUsage} />
+      {features && <FeaturesPanel features={features} onChange={setFeatures} />}
+      {features && <BudgetPanel features={features} onChange={setFeatures} />}
+    </SettingsFrame>
+  );
+}
+
+function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => void; onCall: () => void }) {
+  const [saved, setSaved] = useState<AiSettingsView | null>(null);
   const [provider, setProvider] = useState<AiProviderKind>("anthropic");
   const [model, setModel] = useState("");
   const [baseUrl, setBaseUrl] = useState("");
-  const [maskedKey, setMaskedKey] = useState<string | null>(null);
-  const [newKey, setNewKey] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [test, setTest] = useState<{ state: "idle" | "testing" | "ok" | "failed"; ms?: number; detail?: string }>({
+    state: "idle",
+  });
 
-  const [embedProvider, setEmbedProvider] = useState<EmbeddingProviderKind>("voyage");
-  const [embedModel, setEmbedModel] = useState("");
-  const [embedMaskedKey, setEmbedMaskedKey] = useState<string | null>(null);
-  const [embedNewKey, setEmbedNewKey] = useState("");
-  const [embedSaving, setEmbedSaving] = useState(false);
-  const [embedError, setEmbedError] = useState<string | null>(null);
-  const [embedSavedAt, setEmbedSavedAt] = useState<number | null>(null);
-  const [reindexing, setReindexing] = useState(false);
-  const [reindexResult, setReindexResult] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const view = await adminGetAiSettings();
+    setSaved(view);
+    setProvider(view.provider);
+    setModel(view.model);
+    setBaseUrl(view.base_url ?? "");
+    onConnected(Boolean(view.api_key_masked));
+  }, [onConnected]);
 
   useEffect(() => {
-    if (!getToken()) {
-      router.push("/admin/login");
-      return;
-    }
-    adminGetAiSettings()
-      .then((settings) => {
-        setProvider(settings.provider);
-        setModel(settings.model);
-        setBaseUrl(settings.base_url ?? "");
-        setMaskedKey(settings.api_key_masked);
-        setLoaded(true);
-      })
-      .catch(() => setError("Could not load AI settings."));
-    adminGetEmbeddingSettings()
-      .then((settings) => {
-        setEmbedProvider(settings.provider);
-        setEmbedModel(settings.model);
-        setEmbedMaskedKey(settings.api_key_masked);
-      })
-      .catch(() => setEmbedError("Could not load embedding settings."));
-  }, [router]);
+    void load();
+  }, [load]);
 
-  async function save() {
+  const dirty =
+    saved !== null &&
+    (provider !== saved.provider || model !== saved.model || (baseUrl || null) !== (saved.base_url || null));
+
+  async function save(apiKey?: string) {
     setSaving(true);
     setError(null);
     try {
       await adminPutAiSettings({
         provider,
         model,
-        // Omit entirely (not even an empty string) when the field was left
-        // blank — that's "keep the currently stored key", not "clear it".
-        ...(newKey.trim() ? { api_key: newKey.trim() } : {}),
         base_url: provider === "openai-compatible" ? baseUrl : null,
+        ...(apiKey !== undefined ? { api_key: apiKey } : {}),
       });
-      const fresh = await adminGetAiSettings();
-      setMaskedKey(fresh.api_key_masked);
-      setNewKey("");
-      setSavedAt(Date.now());
+      await load();
+      setTest({ state: "idle" });
     } catch {
-      setError("Save failed — check the model/base URL and try again.");
+      setError("check the model");
+      throw new Error("save failed");
     } finally {
       setSaving(false);
     }
   }
 
-  async function saveEmbedding() {
-    setEmbedSaving(true);
-    setEmbedError(null);
+  async function runTest() {
+    setTest({ state: "testing" });
     try {
-      await adminPutEmbeddingSettings({
-        provider: embedProvider,
-        model: embedModel,
-        ...(embedNewKey.trim() ? { api_key: embedNewKey.trim() } : {}),
-      });
-      const fresh = await adminGetEmbeddingSettings();
-      setEmbedMaskedKey(fresh.api_key_masked);
-      setEmbedNewKey("");
-      setEmbedSavedAt(Date.now());
-    } catch {
-      setEmbedError("Save failed — check the model and try again.");
+      const { latency_ms } = await adminTestAi();
+      setTest({ state: "ok", ms: latency_ms });
+    } catch (err) {
+      setTest({ state: "failed", detail: err instanceof Error ? err.message : String(err) });
     } finally {
-      setEmbedSaving(false);
+      onCall();
     }
   }
 
-  async function runReindex() {
-    setReindexing(true);
-    setReindexResult(null);
-    try {
-      const { documents, failed } = await adminReindexEmbeddings();
-      setReindexResult(
-        failed > 0
-          ? `Reindexed ${documents} documents, ${failed} failed (check the embedding provider is configured).`
-          : `Reindexed ${documents} documents.`,
-      );
-    } catch {
-      setReindexResult("Reindex failed to start.");
-    } finally {
-      setReindexing(false);
-    }
-  }
-
-  if (!loaded) {
-    return (
-      <AdminSettingsShell active="ai">
-        <div className="ts-page-title">AI</div>
-        <div className="ts-page-sub">Loading…</div>
-      </AdminSettingsShell>
-    );
-  }
+  const status = !saved?.api_key_masked ? (
+    <span className="k-pill c k-st-draft">no key</span>
+  ) : test.state === "ok" ? (
+    <span className="k-pill c k-st-pub">connected · {test.ms} ms</span>
+  ) : test.state === "failed" ? (
+    <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties} title={test.detail}>
+      failed
+    </span>
+  ) : test.state === "testing" ? (
+    <span className="k-pill">testing…</span>
+  ) : (
+    <span className="k-pill">key stored</span>
+  );
 
   return (
-    <AdminSettingsShell active="ai">
-      <div className="ts-page-title">AI</div>
-      <div className="ts-page-sub">
-        Provider, model, and API key for the editor&apos;s AI features. Admin-only — nothing here is
-        visible to site visitors.
-      </div>
-
-      <div className="ts-sec-h">provider</div>
-      <div className="settings-inline-form">
-        <div className="settings-field">
-          <label>Provider</label>
-          <div className="reading-prefs-row">
-            {PROVIDERS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`ts-btn${provider === p.id ? " ts-edit" : ""}`}
-                onClick={() => setProvider(p.id)}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh">
+        <span>Model</span>
+        {dirty || saving || error ? (
+          <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save().catch(() => {})} />
+        ) : (
+          status
+        )}
+      </h5>
+      <div className="k-g2">
+        <div className="k-fld">
+          <span className="k-fld-l">Provider</span>
+          <Segmented label="Provider" value={provider} options={PROVIDERS} onChange={setProvider} color="var(--vio)" />
         </div>
-
-        <div className="settings-field">
+        <div className="k-fld">
           <label htmlFor="ai-model">Model</label>
-          <input
-            id="ai-model"
-            className="mf-input"
-            value={model}
-            onChange={(e) => setModel(e.target.value)}
-            placeholder="claude-sonnet-5"
-          />
+          <input id="ai-model" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
         </div>
-
         {provider === "openai-compatible" && (
-          <div className="settings-field">
-            <label htmlFor="ai-base-url">Base URL</label>
+          <div className="k-fld" style={{ gridColumn: "1 / -1" }}>
+            <label htmlFor="ai-base">Base URL</label>
             <input
-              id="ai-base-url"
-              className="mf-input"
+              id="ai-base"
+              className="k-inp mono"
               value={baseUrl}
-              onChange={(e) => setBaseUrl(e.target.value)}
               placeholder="https://your-server/v1"
+              onChange={(e) => setBaseUrl(e.target.value)}
             />
           </div>
         )}
-
-        <div className="settings-field">
-          <label htmlFor="ai-key">API key</label>
-          <input
+        {saved && (
+          <SecretField
             id="ai-key"
-            className="mf-input"
-            type="password"
-            value={newKey}
-            onChange={(e) => setNewKey(e.target.value)}
+            label="API key"
+            masked={saved.api_key_masked}
             placeholder="sk-…"
-            autoComplete="off"
-          />
-          {maskedKey && (
-            <span className="settings-hint">Current: {maskedKey} — leave blank to keep</span>
-          )}
-        </div>
-
-        {error && <div className="ts-error">{error}</div>}
-
-        <button type="button" className="ts-btn-lg ts-primary" onClick={save} disabled={saving}>
-          {saving ? "Saving…" : "Save AI settings"}
-        </button>
-        {savedAt && !saving && !error && <span className="ts-saved-note">Saved.</span>}
-      </div>
-
-      <div className="ts-sec-h">embeddings</div>
-      <div className="ts-page-sub">
-        Powers retrieval (RAG) — the AI grounding chat/suggest answers in your actual site
-        content instead of just titles. Anthropic has no embeddings API, so this is configured
-        separately from the chat provider above.
-      </div>
-      <div className="settings-inline-form">
-        <div className="settings-field">
-          <label>Provider</label>
-          <div className="reading-prefs-row">
-            {EMBEDDING_PROVIDERS.map((p) => (
-              <button
-                key={p.id}
-                type="button"
-                className={`ts-btn${embedProvider === p.id ? " ts-edit" : ""}`}
-                onClick={() => setEmbedProvider(p.id)}
-              >
-                {p.label}
+            onSave={(key) => save(key)}
+            extraAction={
+              <button className="k-btn xs" type="button" disabled={test.state === "testing"} onClick={() => void runTest()}>
+                Test
               </button>
-            ))}
-          </div>
-        </div>
-
-        <div className="settings-field">
-          <label htmlFor="embed-model">Model</label>
-          <input
-            id="embed-model"
-            className="mf-input"
-            value={embedModel}
-            onChange={(e) => setEmbedModel(e.target.value)}
-            placeholder="voyage-3.5"
+            }
           />
-        </div>
-
-        <div className="settings-field">
-          <label htmlFor="embed-key">API key</label>
-          <input
-            id="embed-key"
-            className="mf-input"
-            type="password"
-            value={embedNewKey}
-            onChange={(e) => setEmbedNewKey(e.target.value)}
-            placeholder="pa-…"
-            autoComplete="off"
-          />
-          {embedMaskedKey && (
-            <span className="settings-hint">Current: {embedMaskedKey} — leave blank to keep</span>
-          )}
-        </div>
-
-        {embedError && <div className="ts-error">{embedError}</div>}
-
-        <button
-          type="button"
-          className="ts-btn-lg ts-primary"
-          onClick={saveEmbedding}
-          disabled={embedSaving}
-        >
-          {embedSaving ? "Saving…" : "Save embedding settings"}
-        </button>
-        {embedSavedAt && !embedSaving && !embedError && (
-          <span className="ts-saved-note">Saved.</span>
         )}
+      </div>
+    </section>
+  );
+}
 
-        <div className="settings-field settings-field--section">
-          <label>Reindex</label>
-          <div className="ts-page-sub" style={{ marginTop: 0 }}>
-            Re-chunks and re-embeds every document — needed once after configuring a provider for
-            the first time, or after switching providers/models. New saves keep themselves current
-            automatically.
+function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
+  const [saved, setSaved] = useState<EmbeddingSettingsView | null>(null);
+  const [provider, setProvider] = useState<EmbeddingProviderKind>("voyage");
+  const [model, setModel] = useState("");
+  const [status, setStatus] = useState<IndexStatus | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const poll = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const load = useCallback(async () => {
+    const view = await adminGetEmbeddingSettings();
+    setSaved(view);
+    setProvider(view.provider);
+    setModel(view.model);
+  }, []);
+
+  // While a reindex runs, follow it; stop once it's done.
+  const follow = useCallback(async () => {
+    const next = await adminIndexStatus().catch(() => null);
+    if (!next) return;
+    setStatus(next);
+    if (poll.current) clearTimeout(poll.current);
+    if (next.reindex.running) poll.current = setTimeout(() => void follow(), 1500);
+    else onCall();
+  }, [onCall]);
+
+  useEffect(() => {
+    void load();
+    void follow();
+    return () => {
+      if (poll.current) clearTimeout(poll.current);
+    };
+  }, [load, follow]);
+
+  const dirty = saved !== null && (provider !== saved.provider || model !== saved.model);
+
+  async function save(apiKey?: string) {
+    setSaving(true);
+    setError(null);
+    try {
+      await adminPutEmbeddingSettings({ provider, model, ...(apiKey !== undefined ? { api_key: apiKey } : {}) });
+      await load();
+    } catch {
+      setError("check the model");
+      throw new Error("save failed");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function reindex(changedOnly: boolean) {
+    setError(null);
+    try {
+      await adminReindex(changedOnly);
+    } catch {
+      setError("couldn't start");
+    }
+    void follow();
+  }
+
+  const run = status?.reindex;
+  const showRun = run && (run.running || run.total > 0);
+  const percent = run && run.total > 0 ? Math.round((run.done / run.total) * 100) : 0;
+  const runLabel = run?.running
+    ? `${run.pausing ? "Pausing" : "Reindexing"} · ${run.done} of ${run.total} pages`
+    : run && run.done < run.total
+      ? `Paused · ${run.done} of ${run.total} pages`
+      : `Reindexed · ${run?.total ?? 0} pages${run?.failed ? `, ${run.failed} failed` : ""}`;
+
+  return (
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh">
+        <span>Embeddings</span>
+        {dirty || saving || error ? (
+          <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save().catch(() => {})} />
+        ) : (
+          <span style={{ letterSpacing: 0, textTransform: "none", fontWeight: 500 }}>
+            {status ? `${status.pages.toLocaleString()} pages · ${status.passages.toLocaleString()} passages` : ""}
+          </span>
+        )}
+      </h5>
+      <div className="k-g2">
+        <div className="k-fld">
+          <span className="k-fld-l">Provider</span>
+          <Segmented
+            label="Embedding provider"
+            value={provider}
+            options={EMBEDDING_PROVIDERS}
+            onChange={setProvider}
+            color="var(--vio)"
+          />
+        </div>
+        <div className="k-fld">
+          <label htmlFor="embed-model">Model</label>
+          <input id="embed-model" className="k-inp mono" value={model} onChange={(e) => setModel(e.target.value)} />
+        </div>
+        {saved && (
+          <SecretField
+            id="embed-key"
+            label="API key"
+            masked={saved.api_key_masked}
+            placeholder="pa-…"
+            onSave={(key) => save(key)}
+          />
+        )}
+      </div>
+      {showRun && (
+        <div className="k-rdbar" style={VIOLET}>
+          <div className="t">
+            <span>{runLabel}</span>
+            <b>{percent}%</b>
           </div>
+          <i>
+            <u style={{ width: `${percent}%` }} />
+          </i>
+        </div>
+      )}
+      <div style={{ display: "flex", gap: 8 }}>
+        {run?.running ? (
+          <button className="k-btn xs" type="button" disabled={run.pausing} onClick={() => void adminPauseReindex().then(() => follow())}>
+            Pause
+          </button>
+        ) : (
+          <button className="k-btn xs" type="button" onClick={() => void reindex(false)}>
+            Reindex everything
+          </button>
+        )}
+        <button className="k-btn xs" type="button" disabled={run?.running} onClick={() => void reindex(true)}>
+          Reindex changed only
+        </button>
+      </div>
+    </section>
+  );
+}
+
+function useFeatureSaver(onChange: (next: AiFeaturesView) => void) {
+  const [error, setError] = useState<string | null>(null);
+  const save = useCallback(
+    async (next: AiFeaturesView) => {
+      onChange(next);
+      setError(null);
+      try {
+        await adminPutAiFeatures(next);
+      } catch {
+        setError("not saved");
+      }
+    },
+    [onChange],
+  );
+  return { save, error };
+}
+
+function FeaturesPanel({ features, onChange }: { features: AiFeaturesView; onChange: (next: AiFeaturesView) => void }) {
+  const { save, error } = useFeatureSaver(onChange);
+  const set = (feature: AiFeature, on: boolean) =>
+    void save({ ...features, features: features.features.map((f) => (f.feature === feature ? { ...f, on } : f)) });
+  const anyOn = features.features.some((f) => f.on);
+
+  return (
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh">
+        <span>Where AI shows up</span>
+        {error ? (
+          <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>
+        ) : (
           <button
             type="button"
-            className="ts-btn-lg"
-            onClick={runReindex}
-            disabled={reindexing}
+            onClick={() => void save({ ...features, features: features.features.map((f) => ({ ...f, on: !anyOn })) })}
           >
-            {reindexing ? "Reindexing…" : "Reindex all content"}
+            {anyOn ? "all off" : "all on"}
           </button>
-          {reindexResult && <span className="ts-saved-note">{reindexResult}</span>}
+        )}
+      </h5>
+      <div>
+        {features.features.map(({ feature, on }) => {
+          const copy = FEATURE_COPY[feature];
+          return (
+            <div key={feature} className="set-row">
+              <div>
+                <b>{copy.title}</b>
+                <small>{copy.detail}</small>
+                <div className="where">
+                  <span className="k-pill">{copy.where}</span>
+                  {copy.readersSee && (
+                    <span className="k-pill c" style={{ "--c": "var(--warn)" } as CSSProperties}>
+                      readers see this
+                    </span>
+                  )}
+                </div>
+              </div>
+              <Switch on={on} label={copy.title} onChange={(next) => set(feature, next)} />
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+function BudgetPanel({ features, onChange }: { features: AiFeaturesView; onChange: (next: AiFeaturesView) => void }) {
+  const { save, error } = useFeatureSaver(onChange);
+  const [cap, setCap] = useState(String(features.monthly_cap_cents / 100));
+  const capCents = Math.round(Number(cap) * 100);
+  const capValid = cap.trim() !== "" && Number.isFinite(capCents) && capCents >= 0 && capCents <= 100_000;
+
+  function commitCap() {
+    if (capValid && capCents !== features.monthly_cap_cents) void save({ ...features, monthly_cap_cents: capCents });
+  }
+
+  return (
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh">
+        <span>Budget and privacy</span>
+        {error && <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties}>{error}</span>}
+      </h5>
+      <div className="k-g2">
+        <div className="k-fld">
+          <label htmlFor="ai-cap">Monthly cap</label>
+          <div className="k-inpw">
+            <span className="pre">$</span>
+            <input
+              id="ai-cap"
+              className={`k-inp mono${capValid ? "" : " err"}`}
+              style={{ "--pl": "26px" } as CSSProperties}
+              inputMode="decimal"
+              value={cap}
+              onChange={(e) => setCap(e.target.value)}
+              onBlur={commitCap}
+              onKeyDown={(e) => e.key === "Enter" && commitCap()}
+            />
+          </div>
+          <span className={`k-help${capValid ? "" : " err"}`}>
+            {capValid ? "AI pauses at the cap; the site keeps working." : "Enter an amount from $0 to $1,000."}
+          </span>
+        </div>
+        <div className="k-fld">
+          <span className="k-fld-l">Drafts</span>
+          <Switch on={features.selection_only} onChange={(on) => void save({ ...features, selection_only: on })}>
+            Send only the selected block, not the whole draft
+          </Switch>
         </div>
       </div>
-    </AdminSettingsShell>
+    </section>
   );
+}
+
+function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number }) {
+  const spent = usage?.month_spend_usd ?? 0;
+  const percent = cap > 0 ? Math.min(100, Math.round((spent / cap) * 100)) : 100;
+  return (
+    <>
+      <section className="ly-pn">
+        <h5 className="ly-pnh">
+          <span>Usage · {monthName(new Date())}</span>
+        </h5>
+        <div className="k-rdbar" style={VIOLET}>
+          <div className="t">
+            <span>
+              {formatCost(spent)} of {formatCost(cap)}
+            </span>
+            <b>{percent}%</b>
+          </div>
+          <i>
+            <u style={{ width: `${percent}%` }} />
+          </i>
+        </div>
+        <div className="ly-kv" style={{ fontSize: 12.5 }}>
+          {(usage?.by_feature ?? []).map((row) => (
+            <div key={row.feature}>
+              <span>{FEATURE_COPY[row.feature as AiFeature]?.usageLabel ?? usageLabel(row.feature)}</span>
+              <b>{row.calls.toLocaleString()}</b>
+            </div>
+          ))}
+          {usage && usage.by_feature.length === 0 && (
+            <div>
+              <span>No calls yet this month</span>
+              <b>0</b>
+            </div>
+          )}
+        </div>
+      </section>
+      <section className="ly-pn">
+        <h5 className="ly-pnh">
+          <span>Recent calls</span>
+        </h5>
+        <div className="set-log">
+          {(usage?.recent ?? []).map((call) => (
+            <div key={`${call.at}-${call.label}`}>
+              <span>{new Date(call.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}</span>
+              <span title={call.label}>{call.label}</span>
+              <span className="cost">{call.cost_usd === null ? "—" : formatCost(call.cost_usd)}</span>
+            </div>
+          ))}
+          {usage && usage.recent.length === 0 && (
+            <div>
+              <span />
+              <span>None yet</span>
+              <span />
+            </div>
+          )}
+        </div>
+      </section>
+    </>
+  );
+}
+
+function usageLabel(kind: string): string {
+  if (kind === "embeddings") return "Embeddings";
+  if (kind === "test") return "Connection tests";
+  return kind;
 }

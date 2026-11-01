@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { readClockTz } from "../../lib/siteExtras";
 
 /** Fixed locale so Node SSR and browser agree when the clock is live. */
 const CLOCK_LOCALE = "en-GB";
@@ -14,17 +13,10 @@ function useLiveClock(tickMs = 1000) {
   useEffect(() => {
     setMounted(true);
     setNow(new Date());
-    setTz(readClockTz());
+    setTz(Intl.DateTimeFormat().resolvedOptions().timeZone);
     const id = window.setInterval(() => setNow(new Date()), tickMs);
     return () => window.clearInterval(id);
   }, [tickMs]);
-
-  useEffect(() => {
-    if (!mounted) return;
-    const sync = () => setTz(readClockTz());
-    window.addEventListener("clock-tz-updated", sync);
-    return () => window.removeEventListener("clock-tz-updated", sync);
-  }, [mounted]);
 
   return { mounted, now, tz };
 }

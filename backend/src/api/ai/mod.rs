@@ -9,18 +9,20 @@
 //! directive-syntax reference every system prompt teaches the model.
 
 mod analytics;
+mod budget;
 mod chat;
 mod settings;
 mod suggest;
 
 pub use analytics::ask as ask_analytics;
+pub use budget::{get_features, put_features, test_connection, usage};
 pub use chat::{
     add_message, create_conversation, delete_conversation, get_conversation, list_conversations,
     regenerate_last,
 };
 pub use settings::{
-    get_embedding_settings, get_settings, put_embedding_settings, put_settings, reembed_document,
-    reindex,
+    get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
+    put_settings, reembed_document, reindex,
 };
 pub use suggest::suggest;
 

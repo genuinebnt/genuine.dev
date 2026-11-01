@@ -58,7 +58,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 - Add the CI deploy key on the VM and set the secrets (`docs/DEPLOY.md` "One-time setup", exact commands):
   `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`. Until then the deploy job fails on every push to `master`. Images
   and tests still run.
-- In production, choose the *genuine* theme family in Admin → Settings → Theme.
+- In production, choose the *genuine* theme family in Admin → Settings → Appearance.
 - Check the first GitHub-hosted CI run: the gha cache, the retag and the SSH step have not run for real.
 
 **Known gaps.** Typed text in the old `WritingIndex` filter and the new palette are separate code paths
@@ -94,6 +94,16 @@ instead of a container list. Newsletter open rates would need open tracking, whi
   and so on) can be done directly, without data-migration ceremony.
 
 ## Done
+
+- **Settings and Email (2026-11-01):** one Settings page with a rail, 1:1 with `Settings`/`SettingsMore`
+  (deviations in IMPLEMENTATION.md §4), and the newsletter emails from `Email`. Migrations 0024
+  (`ai_calls`) and 0026 (`subscribers.topics`). Per-page theme overrides, custom themes, theme
+  import/export and the site accent picker are removed at the owner's request; page widths are site
+  settings now. ADR-056, ADR-057.
+
+- **Author tools, part 1 (2026-11-01):** `/admin/tools` under the Library with draft review links
+  (migration 0031, public `/r/{token}`, comments ring the bell) and writing goals (`writing_goal`
+  setting, stats derived from the record). ADR-058. Still to build: content health, social card, import.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,
   `index.html` (open it in a browser) and IMPLEMENTATION.md.

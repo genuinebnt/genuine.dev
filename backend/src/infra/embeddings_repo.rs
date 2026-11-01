@@ -149,3 +149,27 @@ pub async fn replace_embeddings(
     tx.commit().await?;
     Ok(())
 }
+
+/// Documents whose stored chunks are missing, from another model, or older than
+/// the document's last edit: what "Reindex changed only" re-embeds.
+pub async fn stale_document_ids(pool: &PgPool, model: &str) -> Result<Vec<Uuid>, AppError> {
+    Ok(sqlx::query_scalar(
+        "select d.id from documents d \
+         where not exists ( \
+             select 1 from document_embeddings e \
+             where e.document_id = d.id and e.model = $1 and e.created_at >= d.updated_at)",
+    )
+    .bind(model)
+    .fetch_all(pool)
+    .await?)
+}
+
+/// How much of the corpus is indexed under `model`: pages with chunks, and chunks.
+pub async fn index_counts(pool: &PgPool, model: &str) -> Result<(i64, i64), AppError> {
+    Ok(sqlx::query_as(
+        "select count(distinct document_id), count(*) from document_embeddings where model = $1",
+    )
+    .bind(model)
+    .fetch_one(pool)
+    .await?)
+}
