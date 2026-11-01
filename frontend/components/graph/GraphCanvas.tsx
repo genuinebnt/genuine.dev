@@ -118,6 +118,8 @@ export const GraphCanvas = forwardRef<
   // Everything a frame touches lives in refs: a React render per frame would be sixty
   // reconciliations a second to move pixels the canvas draws anyway.
   const bodiesRef = useRef<Body[]>([]);
+  // Built once per layout: the simulation resolves every edge each frame.
+  const bodyBySlugRef = useRef(new Map<string, Body>());
   const alphaRef = useRef(1);
   const frameRef = useRef(0);
   const viewRef = useRef({ k: 1, x: 0, y: 0 });
@@ -175,7 +177,7 @@ export const GraphCanvas = forwardRef<
         b.vy -= (dy / d) * f;
       }
     }
-    const at = new Map(bodies.map((b) => [b.slug, b]));
+    const at = bodyBySlugRef.current;
     for (const edge of graph.edges) {
       const from = at.get(edge.from);
       const to = at.get(edge.to);
@@ -406,7 +408,7 @@ export const GraphCanvas = forwardRef<
       for (const body of order) {
         const always = body.slug === p.selected || body === hoveredRef.current;
         const dim = p.path ? !p.path.nodes.has(body.slug) : !isLit(body.slug);
-        if (!always && (dim || (!p.labelsAll && body.degree < 2))) continue;
+        if (!always && (dim || (!p.labelsAll && body.degree < 2 && v.k < 1.4))) continue;
         const selected = body.slug === p.selected;
         const big = body.rank >= bigCutoff;
         ctx.font = `${selected ? 700 : big ? 600 : 500} ${fontSize}px Inter, system-ui, sans-serif`;
@@ -544,6 +546,7 @@ export const GraphCanvas = forwardRef<
         s: 10 + Math.sqrt(node.rank / peakRank) * 12,
       };
     });
+    bodyBySlugRef.current = new Map(bodiesRef.current.map((b) => [b.slug, b]));
     alphaRef.current = 1;
     // Settle off-screen first, so the reader sees a laid-out graph that then fits the view.
     for (let i = 0; i < 260 && alphaRef.current > ALPHA_MIN; i += 1) tick();
