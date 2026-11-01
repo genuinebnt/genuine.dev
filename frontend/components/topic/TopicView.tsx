@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { postPath } from "../../lib/cmsPages";
+import { HeaderHere } from "../header/HeaderHere";
 import { readProgress, useReadHistory } from "../../lib/readHistory";
 import {
   filterRail,
@@ -57,6 +58,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series }: Pr
 
   return (
     <div className="ly-page" style={{ "--c": topic.color } as CSSProperties}>
+      <HeaderHere label={topic.label} />
       <div className="ly-lay">
         <TopicRail rail={rail} current={topic.key} />
 
