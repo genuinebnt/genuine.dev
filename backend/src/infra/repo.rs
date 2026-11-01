@@ -11,7 +11,7 @@ use crate::domain::{Document, Kind, Slug, Status};
 use crate::error::AppError;
 
 macro_rules! select_cols {
-    () => { "id, slug, kind, title, summary, body_markdown, body_html, search_text, reading_min, status, cover_image, metadata, published_at" }
+    () => { "id, slug, kind, title, summary, body_markdown, body_html, search_text, reading_min, status, cover_image, metadata, published_at, updated_at" }
 }
 
 #[derive(sqlx::FromRow)]
@@ -29,6 +29,7 @@ struct DocumentRow {
     cover_image: Option<String>,
     metadata: JsonValue,
     published_at: Option<OffsetDateTime>,
+    updated_at: OffsetDateTime,
 }
 
 impl From<DocumentRow> for Document {
@@ -58,6 +59,7 @@ impl From<DocumentRow> for Document {
             cover_image: r.cover_image,
             metadata: r.metadata,
             published_at: r.published_at,
+            updated_at: r.updated_at,
         }
     }
 }
@@ -775,7 +777,7 @@ impl From<RevisionRow> for Revision {
 }
 
 /// Keep at most this many revisions per document; older ones are pruned.
-const REVISION_RETENTION: i64 = 50;
+pub(crate) const REVISION_RETENTION: i64 = 50;
 
 macro_rules! revision_cols {
     () => {

@@ -202,6 +202,7 @@ mod tests {
             cover_image: None,
             metadata,
             published_at: Some(now() - Duration::days(days_ago)),
+            updated_at: now(),
         }
     }
 

@@ -924,6 +924,7 @@ async fn insert(
             .as_ref()
             .and_then(|d| d.published_at)
             .or_else(|| Some(OffsetDateTime::now_utc() - Duration::days(days_ago))),
+        updated_at: OffsetDateTime::now_utc(),
     };
     if upsert {
         let kind_str = kind.as_str();

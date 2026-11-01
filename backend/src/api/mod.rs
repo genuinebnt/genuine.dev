@@ -66,6 +66,7 @@ fn api_routes() -> Router<AppState> {
         .route("/footer", get(content::footer_summary))
         .route("/navigation", get(navigation::get))
         .route("/wiki/{slug}", get(content::get_doc))
+        .route("/wiki/{slug}/history", get(content::wiki_history))
         .route("/search", get(search::search))
         .route("/search/index", get(search::index))
         .route("/graph", get(explore::get_graph))

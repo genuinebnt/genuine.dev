@@ -14,12 +14,15 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::SubscriberRepository as _;
-use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
-use crate::domain::Document;
+use crate::app::ports::{
+    AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository, RevisionRepository,
+};
+use crate::domain::{Change, Document, Kind, Status, Version, page_history};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
-    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
+    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository,
+    REVISION_RETENTION,
 };
 use crate::infra::subscribers::PgSubscriberRepository;
 
@@ -46,6 +49,8 @@ pub struct PostItem {
     summary: Option<String>,
     reading_min: i32,
     date: Option<String>,
+    /// The day it was last saved, for "updated" labels and recency sorting.
+    updated: String,
     metadata: JsonValue,
 }
 
@@ -96,6 +101,7 @@ pub struct PostDetail {
     /// The `h2`/`h3` outline, for the contents rail.
     headings: Vec<crate::infra::outline::Heading>,
     date: Option<String>,
+    updated: String,
     kind: String,
     cover_image: Option<String>,
     metadata: JsonValue,
@@ -116,6 +122,7 @@ fn item(d: Document) -> PostItem {
         summary: d.summary,
         reading_min: d.reading_min,
         date: d.published_at.map(|t| t.date().to_string()),
+        updated: d.updated_at.date().to_string(),
         metadata: d.metadata,
     }
 }
@@ -134,6 +141,7 @@ impl From<DocumentDetail> for PostDetail {
             word_count,
             headings,
             date: doc.published_at.map(|t| t.date().to_string()),
+            updated: doc.updated_at.date().to_string(),
             kind: doc.kind.as_str().to_owned(),
             cover_image: doc.cover_image,
             metadata: doc.metadata,
@@ -209,6 +217,51 @@ pub async fn list_wiki(
 ) -> Result<Json<Vec<PostItem>>, ApiError> {
     let docs = content_repo.list_published_by_kind("wiki").await?;
     Ok(Json(docs.into_iter().map(item).collect()))
+}
+
+/// One entry in a wiki page's public history.
+#[derive(Serialize)]
+pub struct HistoryItem {
+    date: String,
+    #[serde(flatten)]
+    change: Change,
+}
+
+/// What a published wiki page's readers saw change, newest first. Only
+/// versions saved while published count: drafts before publication were
+/// never public.
+pub async fn wiki_history(
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+) -> Result<Json<Vec<HistoryItem>>, ApiError> {
+    let doc = published_doc(&content_repo, &slug).await?;
+    if doc.kind != Kind::Wiki {
+        return Err(ApiError::NotFound);
+    }
+    let revisions = PgRevisionRepository::new(pool).list(&doc.slug).await?;
+    // The list is capped at the retention limit; a full list may have lost
+    // its oldest versions, including the one that published the page.
+    let starts_at_creation = i64::try_from(revisions.len()).is_ok_and(|n| n < REVISION_RETENTION);
+    let versions: Vec<Version<'_>> = revisions
+        .iter()
+        .rev()
+        .filter(|r| r.status == Status::Published.as_str())
+        .map(|r| Version {
+            saved_at: r.created_at,
+            title: &r.title,
+            body_markdown: &r.body_markdown,
+        })
+        .collect();
+    Ok(Json(
+        page_history(&versions, starts_at_creation)
+            .into_iter()
+            .map(|entry| HistoryItem {
+                date: entry.saved_at.date().to_string(),
+                change: entry.change,
+            })
+            .collect(),
+    ))
 }
 
 /// Detail for any published doc by slug (posts, projects, pages).
