@@ -39,8 +39,8 @@ export default function AppChrome({
  * The admin editor is the one surface with no width setting: its file tree,
  * document and inspector are a single three-column instrument.
  *
- * Frame pages (posts, wiki, series) draw the redesign's page frame edge to edge.
- * Home and 404 use padded shell + footer.
+ * Frame pages (Home, posts, wiki, series) draw the redesign's page frame edge to edge.
+ * 404 uses padded shell + footer.
  * The Library boards (`/admin`, its collections, `/admin/calendar`) run edge to edge without a
  * footer; comments use the padded shell without one; settings keep the panel shell.
  */
@@ -85,6 +85,7 @@ function PageChrome({
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
   const isFramePage =
+    path === "/" ||
     path.startsWith("/writing/") ||
     path.startsWith("/wiki") ||
     path === "/series" ||

@@ -409,7 +409,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cov {
   position: absolute; inset: 0; display: block; overflow: hidden;
   i { position: absolute; display: block; }
-  em { position: absolute; right: 10px; bottom: 8px; font: 500 10.5px var(--code); font-style: normal; color: color-mix(in oklab, var(--c) 80%, var(--fg)); opacity: 0.85; }
+  em { position: absolute; right: 10px; bottom: 8px; font: 500 10.5px var(--mono-code); font-style: normal; color: color-mix(in oklab, var(--c) 80%, var(--fg)); opacity: 0.85; }
 }
 // Rust · lock-free: a linked list whose head is CAS'd forward.
 .cov-rust {
@@ -505,4 +505,69 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 @media (prefers-reduced-motion: reduce) {
   .ly-page *, .rail-row, .k-stag > *, .k-grow, .cov *, .cov::before, .cov::after { animation: none !important; }
   .rail-row:hover, .k-lift:hover { transform: none; }
+}
+
+// ── page intro, view toggle, bars, density strip, marquee (board Main) ──────
+// Shared by the reading pages; the Home page is the first user.
+.k-wrap { max-width: 1180px; margin-inline: auto; padding-inline: 24px; &.lg { max-width: 1360px; } }
+.k-ping { animation: k-ping 2s var(--ease) infinite; box-shadow: 0 0 0 0 color-mix(in oklab, var(--c, var(--grn)) 60%, transparent); }
+.k-h1 {
+  margin: 22px 0 0; font-size: clamp(42px, 6vw, 84px); line-height: 0.98; font-weight: 800; letter-spacing: -0.04em; text-wrap: balance;
+  &.md { font-size: clamp(38px, 4.6vw, 60px); line-height: 1.02; }
+}
+.k-lead {
+  margin: 28px 0 0; max-width: 640px; font-size: 18px; line-height: 1.65; color: var(--mut); text-wrap: pretty;
+  p { margin: 0; }
+  a { color: var(--fg); }
+}
+.k-rv { animation: k-rise 0.7s var(--ease) both; animation-delay: calc(var(--i, 0) * 70ms); }
+.k-vw {
+  display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+  button {
+    width: 32px; height: 30px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none;
+    color: var(--dim); cursor: pointer;
+    &.on { background: var(--raise); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
+  }
+  svg { width: 15px; height: 15px; }
+}
+// `.k-selbtn` wrapping a native select: the board's look, the platform's menu.
+label.k-selbtn {
+  position: relative; cursor: pointer;
+  select { flex: 1; min-width: 0; appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; outline: none; }
+  &:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
+}
+.k-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
+.k-tbar {
+  display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--line2); border-radius: 14px;
+  background: var(--panel); color: inherit; text-decoration: none;
+}
+// One cell per week; `--o` is the share of the busiest week, 0–100.
+.k-dens {
+  display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 3px;
+  i { aspect-ratio: 1; border-radius: 2px; background: color-mix(in oklab, var(--grn) calc(var(--o, 0) * 1%), var(--line2)); }
+}
+.k-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
+.k-marq {
+  height: 58px; border-block: 1px solid var(--line2); overflow: hidden; display: flex; align-items: center; background: var(--inset);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
+  > div {
+    display: flex; align-items: center; width: max-content; animation: k-marq 60s linear infinite;
+    font: 500 13px var(--mono); letter-spacing: 0.06em; color: var(--mut);
+  }
+  &:hover > div { animation-play-state: paused; }
+  span {
+    display: inline-flex; align-items: center; gap: 10px; padding: 0 26px; white-space: nowrap;
+    &::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: var(--c, var(--line)); }
+  }
+}
+@keyframes k-rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes k-ping { 70% { box-shadow: 0 0 0 8px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+// The track holds the items twice, so moving by half its width loops seamlessly.
+@keyframes k-marq { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (max-width: 700px) {
+  .k-wrap { padding-inline: 16px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-ping, .k-rv, .k-marq > div { animation: none; }
 }

@@ -30,12 +30,13 @@ struct GraphRow {
     series_slug: Option<String>,
     series_name: Option<String>,
     series_part: Option<i32>,
+    series_label: Option<String>,
 }
 
 pub async fn load_graph(pool: &PgPool) -> Result<CorpusGraph, AppError> {
     let rows: Vec<GraphRow> = sqlx::query_as(
         "select d.slug, d.kind, d.title, d.summary, d.metadata, d.published_at, d.reading_min, \
-           s.slug as series_slug, s.name as series_name, d.series_part \
+           s.slug as series_slug, s.name as series_name, d.series_part, d.series_label \
          from documents d left join series s on s.id = d.series_id \
          where d.status = 'published' and d.kind = any($1)",
     )
@@ -53,9 +54,12 @@ pub async fn load_graph(pool: &PgPool) -> Result<CorpusGraph, AppError> {
                 summary: row.summary,
                 metadata: row.metadata,
                 series: match (row.series_slug, row.series_name, row.series_part) {
-                    (Some(slug), Some(name), Some(part)) => {
-                        Some(SeriesPlacement { slug, name, part })
-                    }
+                    (Some(slug), Some(name), Some(part)) => Some(SeriesPlacement {
+                        slug,
+                        name,
+                        part,
+                        label: row.series_label,
+                    }),
                     _ => None,
                 },
                 published_at: row.published_at.and_then(|at| at.format(&Rfc3339).ok()),

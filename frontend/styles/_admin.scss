@@ -448,6 +448,7 @@
 .mf-label { font-family: var(--mono); font-size: 10px; color: var(--mut); margin-bottom: 3px; }
 .mf-input { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 9px; font-family: var(--mono); font-size: 11px; color: var(--fg); outline: none; }
 .mf-input:focus { border-color: var(--acc-border); }
+.mf-glyph { font-family: var(--mono-code); line-height: 1.5; resize: vertical; }
 .dt-picker-wrap { position: relative; width: 100%; }
 .dt-picker-trigger {
   display: block;

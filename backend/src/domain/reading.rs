@@ -399,6 +399,7 @@ mod tests {
                 slug: "a-series".to_owned(),
                 name: "A Series".to_owned(),
                 part,
+                label: None,
             }),
             ..page(slug, serde_json::json!({}))
         }
