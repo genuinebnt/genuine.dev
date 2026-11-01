@@ -13,7 +13,7 @@ use std::sync::OnceLock;
 use genuine_dev::app::ports::{
     CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository, WikiLinkRef,
 };
-use genuine_dev::domain::{Document, EdgeKind, Kind, Slug, Status};
+use genuine_dev::domain::{Document, EdgeKind, Kind, Lifecycle, Slug, Status};
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
 use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::graph::load_graph;
@@ -143,13 +143,18 @@ fn doc(slug: &str, kind: Kind, status: Status, title: &str, summary: &str) -> Do
         body_html: String::new(),
         search_text: String::new(),
         reading_min: 1,
-        status,
+        lifecycle: match status {
+            Status::Published => Lifecycle::Published {
+                at: time::OffsetDateTime::now_utc(),
+            },
+            Status::Scheduled => Lifecycle::Scheduled {
+                at: time::OffsetDateTime::now_utc() + time::Duration::days(1),
+            },
+            Status::Draft => Lifecycle::Draft,
+        },
         cover_image: None,
         metadata: serde_json::json!({}),
-        published_at: match status {
-            Status::Published => Some(time::OffsetDateTime::now_utc()),
-            Status::Draft => None,
-        },
+        updated_at: time::OffsetDateTime::now_utc(),
     }
 }
 
@@ -297,37 +302,37 @@ async fn search_published_matches_title_via_full_text_search() {
 }
 
 #[tokio::test]
-async fn upsert_preserves_published_at_across_edits() {
+async fn scheduled_documents_round_trip_and_fall_due_once_their_time_passes() {
     let pool = fresh_database().await;
     let repo = PgContentRepository::new(pool);
+    let now = time::OffsetDateTime::now_utc();
 
-    let mut d = doc(
-        "stable-published-at",
-        Kind::Post,
-        Status::Published,
-        "Original Title",
-        "Body.",
-    );
-    repo.upsert(&d).await.unwrap();
-    let first = repo
-        .get_by_slug(&slug("stable-published-at"))
-        .await
-        .unwrap()
-        .unwrap();
+    let mut overdue = doc("overdue", Kind::Post, Status::Scheduled, "Overdue", "Body.");
+    overdue.lifecycle = Lifecycle::Scheduled {
+        at: now - time::Duration::minutes(5),
+    };
+    let later = doc("later", Kind::Post, Status::Scheduled, "Later", "Body.");
+    repo.upsert(&overdue).await.unwrap();
+    repo.upsert(&later).await.unwrap();
 
-    d.title = "Edited Title".to_owned();
-    repo.upsert(&d).await.unwrap();
-    let second = repo
-        .get_by_slug(&slug("stable-published-at"))
-        .await
-        .unwrap()
-        .unwrap();
-
-    assert_eq!(second.title, "Edited Title");
+    let stored = repo.get_by_slug(&slug("later")).await.unwrap().unwrap();
+    assert_eq!(stored.status(), Status::Scheduled);
     assert_eq!(
-        first.published_at, second.published_at,
-        "re-saving a published post must not bump its original publish time"
+        stored
+            .lifecycle
+            .scheduled_at()
+            .map(|at| at.unix_timestamp()),
+        later.lifecycle.scheduled_at().map(|at| at.unix_timestamp())
     );
+
+    let due: Vec<String> = repo
+        .list_due_scheduled_posts()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|d| d.slug)
+        .collect();
+    assert_eq!(due, vec!["overdue".to_owned()]);
 }
 
 #[tokio::test]

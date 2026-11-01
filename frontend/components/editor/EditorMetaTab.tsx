@@ -1,6 +1,7 @@
 "use client";
 
 import { publicDocPath } from "../../lib/cmsPages";
+import { DOC_STATUSES, parseDocStatus, type DocStatus } from "../../lib/lifecycle";
 import { TOPIC_KEYS, topicColor } from "../../lib/topic";
 import { CTF_DIFFICULTIES } from "../../lib/metadata";
 import UiCheckbox from "../ui/UiCheckbox";
@@ -26,8 +27,8 @@ export type MetaTabProps = {
   setSummary: (v: string) => void;
   kind: string;
   setKind: (v: string) => void;
-  status: string;
-  setStatus: (v: string) => void;
+  status: DocStatus;
+  setStatus: (v: DocStatus) => void;
   scheduleAt: string;
   setScheduleAt: (v: string) => void;
   featured: boolean;
@@ -135,9 +136,6 @@ export default function EditorMetaTab({
   words,
   readMin,
 }: MetaTabProps) {
-  const scheduledHint = scheduleAt.trim()
-    ? "Shows as scheduled in admin until published"
-    : "Leave empty to save as a plain draft";
 
   const matchedSeries = knownSeries.find(
     (s) => s.name.trim().toLowerCase() === seriesName.trim().toLowerCase(),
@@ -205,17 +203,21 @@ export default function EditorMetaTab({
           </div>
           <div className="meta-field" style={{ flex: 1 }}>
             <div className="mf-label">status</div>
-            <select className="mf-input" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="draft">draft</option>
-              <option value="published">published</option>
+            <select className="mf-input" value={status} onChange={(e) => setStatus(parseDocStatus(e.target.value))}>
+              {DOC_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
             </select>
           </div>
         </div>
-        <div className="meta-field">
-          <div className="mf-label">schedule for (optional)</div>
-          <ScheduleDateTimeInput value={scheduleAt} onChange={setScheduleAt} />
-          <div className="slug-preview">{scheduledHint}</div>
-        </div>
+        {status === "scheduled" && (
+          <div className="meta-field">
+            <div className="mf-label">publish at</div>
+            <ScheduleDateTimeInput value={scheduleAt} onChange={setScheduleAt} />
+          </div>
+        )}
       </div>
 
       <div className="sb-section">

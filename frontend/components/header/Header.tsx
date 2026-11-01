@@ -25,6 +25,7 @@ import {
   type NavSummary,
   type NavigationSettings,
 } from "../../lib/navigation";
+import { collectionCounts, type Collection } from "../../lib/library";
 import { READ_HISTORY_EVENT, markRead, readSlugs } from "../../lib/readHistory";
 import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
 import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
@@ -135,7 +136,11 @@ export default function Header({ initials }: { initials: string }) {
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
   const [summary, setSummary] = useState<NavSummary | null>(null);
   const [read, setRead] = useState<Set<string>>(() => new Set());
-  const [adminCounts, setAdminCounts] = useState<{ drafts: number; scheduled: number } | null>(null);
+  const [adminCounts, setAdminCounts] = useState<{
+    drafts: number;
+    scheduled: number;
+    collections: Record<Collection, number>;
+  } | null>(null);
 
   useEffect(() => {
     getNavigation().then((value) => setNavigation(parseNavigation(value)), () => undefined);
@@ -149,10 +154,10 @@ export default function Header({ initials }: { initials: string }) {
   useEffect(() => {
     if (!admin || !signedIn) return;
     adminList().then((items) => {
-      const drafts = items.filter((item) => item.status === "draft");
       setAdminCounts({
-        drafts: drafts.length,
-        scheduled: drafts.filter((item) => typeof item.metadata?.scheduled_for === "string").length,
+        drafts: items.filter((item) => item.status === "draft").length,
+        scheduled: items.filter((item) => item.status === "scheduled").length,
+        collections: collectionCounts(items),
       });
     }, () => undefined);
   }, [admin, signedIn, pathname]);
@@ -169,7 +174,7 @@ export default function Header({ initials }: { initials: string }) {
   }, [readable, progress]);
 
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
-  const tabs = tabsFor(area, summary);
+  const tabs = tabsFor(area, summary, adminCounts?.collections ?? null);
   const current = activeTab(tabs, pathname);
 
   const pills = admin

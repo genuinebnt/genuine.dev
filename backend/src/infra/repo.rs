@@ -7,11 +7,11 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::{Backlink, ContentRepository, DueScheduledPost};
-use crate::domain::{Document, Kind, Slug, Status};
+use crate::domain::{Document, HourlyViews, Kind, Lifecycle, Slug, Status};
 use crate::error::AppError;
 
 macro_rules! select_cols {
-    () => { "id, slug, kind, title, summary, body_markdown, body_html, search_text, reading_min, status, cover_image, metadata, published_at" }
+    () => { "id, slug, kind, title, summary, body_markdown, body_html, search_text, reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at" }
 }
 
 #[derive(sqlx::FromRow)]
@@ -29,6 +29,8 @@ struct DocumentRow {
     cover_image: Option<String>,
     metadata: JsonValue,
     published_at: Option<OffsetDateTime>,
+    scheduled_at: Option<OffsetDateTime>,
+    updated_at: OffsetDateTime,
 }
 
 impl From<DocumentRow> for Document {
@@ -44,6 +46,13 @@ impl From<DocumentRow> for Document {
             tracing::warn!(slug = %r.slug, status = %r.status, "unknown document status, defaulting to draft");
             Status::Draft
         });
+        // The table's check constraints keep the dates paired with the status,
+        // so this only fires if they were dropped.
+        let lifecycle = Lifecycle::from_columns(status, r.published_at, r.scheduled_at)
+            .unwrap_or_else(|err| {
+                tracing::warn!(slug = %r.slug, "inconsistent lifecycle, treating as draft: {err}");
+                Lifecycle::Draft
+            });
         Document {
             id: r.id,
             slug: r.slug,
@@ -54,10 +63,10 @@ impl From<DocumentRow> for Document {
             body_html: r.body_html,
             search_text: r.search_text,
             reading_min: r.reading_min,
-            status,
+            lifecycle,
             cover_image: r.cover_image,
             metadata: r.metadata,
-            published_at: r.published_at,
+            updated_at: r.updated_at,
         }
     }
 }
@@ -77,8 +86,8 @@ impl ContentRepository for PgContentRepository {
         sqlx::query(
             "insert into documents \
              (id, slug, kind, title, summary, body_markdown, body_html, search_text, \
-              reading_min, status, cover_image, metadata, published_at) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+              reading_min, status, cover_image, metadata, published_at, scheduled_at) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)",
         )
         .bind(doc.id)
         .bind(&doc.slug)
@@ -89,10 +98,11 @@ impl ContentRepository for PgContentRepository {
         .bind(&doc.body_html)
         .bind(&doc.search_text)
         .bind(doc.reading_min)
-        .bind(doc.status.as_str())
+        .bind(doc.status().as_str())
         .bind(&doc.cover_image)
         .bind(&doc.metadata)
-        .bind(doc.published_at)
+        .bind(doc.published_at())
+        .bind(doc.lifecycle.scheduled_at())
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -102,18 +112,15 @@ impl ContentRepository for PgContentRepository {
         sqlx::query(
             "insert into documents \
              (id, slug, kind, title, summary, body_markdown, body_html, search_text, \
-              reading_min, status, cover_image, metadata, published_at, updated_at) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, now()) \
+              reading_min, status, cover_image, metadata, published_at, scheduled_at, updated_at) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, now()) \
              on conflict (slug) do update set \
                kind = excluded.kind, title = excluded.title, summary = excluded.summary, \
                body_markdown = excluded.body_markdown, body_html = excluded.body_html, \
                search_text = excluded.search_text, \
                reading_min = excluded.reading_min, status = excluded.status, \
                cover_image = excluded.cover_image, metadata = excluded.metadata, \
-               published_at = case
-                 when excluded.status = 'published' then coalesce(documents.published_at, excluded.published_at, now())
-                 else null
-               end, \
+               published_at = excluded.published_at, scheduled_at = excluded.scheduled_at, \
                updated_at = now()",
         )
         .bind(doc.id)
@@ -125,10 +132,11 @@ impl ContentRepository for PgContentRepository {
         .bind(&doc.body_html)
         .bind(&doc.search_text)
         .bind(doc.reading_min)
-        .bind(doc.status.as_str())
+        .bind(doc.status().as_str())
         .bind(&doc.cover_image)
         .bind(&doc.metadata)
-        .bind(doc.published_at)
+        .bind(doc.published_at())
+        .bind(doc.lifecycle.scheduled_at())
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -246,15 +254,14 @@ impl ContentRepository for PgContentRepository {
         #[derive(sqlx::FromRow)]
         struct DueDraftRow {
             slug: String,
+            scheduled_at: OffsetDateTime,
             kind: String,
             title: String,
             wiki_book: Option<String>,
         }
         let rows = sqlx::query_as::<_, DueDraftRow>(
-            "select slug, kind, title, metadata->'wiki'->>'book' as wiki_book from documents \
-             where status = 'draft' \
-               and metadata ? 'scheduled_for' \
-               and (metadata->>'scheduled_for')::timestamptz <= now()",
+            "select slug, scheduled_at, kind, title, metadata->'wiki'->>'book' as wiki_book \
+             from documents where status = 'scheduled' and scheduled_at <= now()",
         )
         .fetch_all(&self.pool)
         .await?;
@@ -262,6 +269,7 @@ impl ContentRepository for PgContentRepository {
             .into_iter()
             .map(|r| DueScheduledPost {
                 slug: r.slug,
+                scheduled_at: r.scheduled_at,
                 kind: r.kind,
                 title: r.title,
                 wiki_book: r.wiki_book,
@@ -1078,6 +1086,31 @@ impl AnalyticsRepository for PgAnalyticsRepository {
         .fetch_all(&self.pool)
         .await?;
         Ok(rows)
+    }
+
+    async fn views_by_weekday_hour(
+        &self,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<Vec<HourlyViews>, AppError> {
+        let rows = sqlx::query_as::<_, (i32, i32, i64)>(
+            "select extract(isodow from occurred_at at time zone 'UTC')::int4, \
+                    extract(hour from occurred_at at time zone 'UTC')::int4, \
+                    count(*)::int8 \
+             from page_views where occurred_at >= $1 and occurred_at < $2 group by 1, 2",
+        )
+        .bind(start)
+        .bind(end)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows
+            .into_iter()
+            .map(|(weekday, hour, views)| HourlyViews {
+                weekday: weekday as u8,
+                hour: hour as u8,
+                views,
+            })
+            .collect())
     }
 
     async fn new_vs_returning(

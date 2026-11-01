@@ -9,6 +9,7 @@ mod error;
 mod explore;
 mod feeds;
 mod grammar;
+mod library;
 mod navigation;
 mod newsletter;
 mod notifications;
@@ -107,6 +108,12 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/conversations/{id}/regenerate",
             post(ai::regenerate_last),
         )
+        .route("/admin/docs/views", get(library::views))
+        .route(
+            "/admin/docs/{slug}/lifecycle",
+            put(library::change_lifecycle),
+        )
+        .route("/admin/calendar/slots", get(library::best_publishing_slots))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))

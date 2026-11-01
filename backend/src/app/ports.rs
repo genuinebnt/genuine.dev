@@ -4,7 +4,7 @@ use serde_json::Value as JsonValue;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
-use crate::domain::{Document, Slug, WikiRow};
+use crate::domain::{Document, HourlyViews, Slug, WikiRow};
 use crate::error::AppError;
 
 /// Something the renderer understood well enough to render, but not the way the
@@ -148,7 +148,8 @@ pub trait EmbeddingProvider: Send + Sync {
 #[allow(async_fn_in_trait)]
 pub trait ContentRepository {
     async fn create(&self, doc: &Document) -> Result<(), AppError>;
-    /// Insert or update by slug (admin save). Preserves an existing `published_at`.
+    /// Insert or update by slug (admin save). Stores the lifecycle as given:
+    /// `Lifecycle::transition` has already decided its dates.
     async fn upsert(&self, doc: &Document) -> Result<(), AppError>;
     async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
     /// All documents incl. drafts (admin dashboard).
@@ -165,15 +166,16 @@ pub trait ContentRepository {
     async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError>;
     async fn search_published(&self, query: &str) -> Result<Vec<Document>, AppError>;
     async fn count(&self) -> Result<i64, AppError>;
-    /// Drafts whose `metadata.scheduled_for` has passed — the scheduled-publish
+    /// Scheduled documents whose time has passed — the scheduled-publish
     /// worker's due list. One query on `documents`, so it lives on this port
     /// rather than a dedicated one (see the ADR note on over-fragmentation).
     async fn list_due_scheduled_posts(&self) -> Result<Vec<DueScheduledPost>, AppError>;
 }
 
-/// A draft due to be auto-published by the scheduled-publish worker.
+/// A scheduled document due to be auto-published by the scheduled-publish worker.
 pub struct DueScheduledPost {
     pub slug: String,
+    pub scheduled_at: time::OffsetDateTime,
     pub kind: String,
     pub title: String,
     pub wiki_book: Option<String>,
@@ -613,6 +615,12 @@ pub trait AnalyticsRepository {
         start: OffsetDateTime,
         end: OffsetDateTime,
     ) -> Result<Vec<(String, i64)>, AppError>;
+    /// Views per (ISO weekday, UTC hour) over the window, for the Calendar's best slots.
+    async fn views_by_weekday_hour(
+        &self,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<Vec<HourlyViews>, AppError>;
     /// (new, returning) visitor counts: returning = seen more than once in the window.
     async fn new_vs_returning(
         &self,

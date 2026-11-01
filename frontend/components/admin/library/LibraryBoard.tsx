@@ -1,0 +1,384 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import {
+  adminChangeLifecycle,
+  adminDelete,
+  adminDocumentViews,
+  adminDuplicate,
+  adminList,
+  failureReason,
+} from "../../../lib/admin/client";
+import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
+import { getToken } from "../../../lib/auth";
+import type { DocStatus } from "../../../lib/lifecycle";
+import {
+  COLLECTIONS,
+  filterRows,
+  formatCount,
+  inCollection,
+  libraryTiles,
+  slotLabel,
+  sortRows,
+  SORT_LABELS,
+  trendPercent,
+  withViews,
+  type Collection,
+  type SortKey,
+  type StatusFilter,
+} from "../../../lib/library";
+import { clampPage, paginateSlice } from "../../../lib/pagination";
+import LibraryRail from "./LibraryRail";
+import LibraryTable from "./LibraryTable";
+import LibraryKanban from "./LibraryKanban";
+import LibraryAside from "./LibraryAside";
+import LibraryFirstRun from "./LibraryFirstRun";
+import WikiChapters from "./WikiChapters";
+import SchedulePrompt from "./SchedulePrompt";
+
+const PAGE_SIZE = 10;
+
+const STATUS_CHIPS: { value: StatusFilter; label: string; color: string }[] = [
+  { value: "all", label: "All", color: "var(--fg)" },
+  { value: "draft", label: "Draft", color: "var(--warn)" },
+  { value: "scheduled", label: "Scheduled", color: "var(--vio)" },
+  { value: "published", label: "Live", color: "var(--grn)" },
+];
+
+type View = "list" | "board";
+
+/**
+ * The Library (docs/redesign Library): every document in one place, by collection,
+ * as a table or a board by lifecycle state. `/admin` is Everything; each collection
+ * has its own route so the header tabs and the rail link to it.
+ */
+export default function LibraryBoard({ collection }: { collection: Collection }) {
+  const router = useRouter();
+  const [items, setItems] = useState<AdminItem[] | null>(null);
+  const [views, setViews] = useState<DocumentViews | null>(null);
+  const [status, setStatus] = useState<StatusFilter>("all");
+  const [query, setQuery] = useState("");
+  const [sort, setSort] = useState<SortKey>("updated");
+  const [view, setView] = useState<View>("list");
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [page, setPage] = useState(1);
+  const [bulkScheduling, setBulkScheduling] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(() => {
+    adminList().then(setItems, () => router.push("/admin/login"));
+    adminDocumentViews().then(setViews, () => setViews(null));
+  }, [router]);
+
+  useEffect(() => {
+    if (!getToken()) {
+      router.push("/admin/login");
+      return;
+    }
+    load();
+  }, [load, router]);
+
+  useEffect(() => {
+    setPage(1);
+    setSelected(new Set());
+  }, [collection, status, query, sort]);
+
+  const now = new Date();
+  const rows = useMemo(() => withViews(items ?? [], views), [items, views]);
+  const inThis = useMemo(() => inCollection(rows, collection), [rows, collection]);
+  const visible = useMemo(() => sortRows(filterRows(inThis, status, query), sort), [inThis, status, query, sort]);
+  const pageRows = paginateSlice(visible, clampPage(page, visible.length, PAGE_SIZE), PAGE_SIZE);
+  const bookTitles = useMemo(
+    () => new Map(rows.filter((r) => r.kind === "wiki").map((r) => [r.slug, r.title])),
+    [rows],
+  );
+
+  /** Runs a change, reloads, and keeps the server's refusal on screen. */
+  async function act(change: () => Promise<unknown>) {
+    try {
+      await change();
+      setError(null);
+    } catch (e) {
+      setError(failureReason(e, "That didn't work. Try again."));
+    }
+    load();
+  }
+
+  const changeLifecycle = (slugs: string[], next: DocStatus, at: string | null = null) =>
+    act(async () => {
+      for (const slug of slugs) await adminChangeLifecycle(slug, next, at);
+    });
+
+  async function remove(slugs: string[]) {
+    const what = slugs.length === 1 ? `"${slugs[0]}"` : `${slugs.length} documents`;
+    if (!confirm(`Delete ${what}? This cannot be undone.`)) return;
+    await act(async () => {
+      for (const slug of slugs) await adminDelete(slug);
+    });
+    setSelected(new Set());
+  }
+
+  async function duplicate(slug: string) {
+    try {
+      const { slug: copy } = await adminDuplicate(slug);
+      router.push(`/admin/edit/${copy}`);
+    } catch (e) {
+      setError(failureReason(e, "Couldn't duplicate it."));
+    }
+  }
+
+  function toggle(slug: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(slug)) next.delete(slug);
+      else next.add(slug);
+      return next;
+    });
+  }
+
+  if (items === null) return <main className="k-ly-page" aria-busy="true" />;
+  if (items.length === 0) return <LibraryFirstRun />;
+
+  const tiles = libraryTiles(items, now);
+  const trend = views ? trendPercent(views.views_30d, views.views_previous_30d) : null;
+  const selection = [...selected];
+  const first = visible.length === 0 ? 0 : (clampPage(page, visible.length, PAGE_SIZE) - 1) * PAGE_SIZE + 1;
+  const last = Math.min(visible.length, first + PAGE_SIZE - 1);
+  const def = COLLECTIONS[collection];
+
+  return (
+    <main className="k-ly-page">
+      <div className="k-ly-head">
+        <div className="k-ly-ttl">
+          <div className="k-ly-crumb">
+            <span>Admin</span>
+            <i>/</i>
+            <span>{collection === "everything" ? "Library" : def.label}</span>
+          </div>
+          <h1 className="k-ly-h1">
+            The <em className="rgb">library.</em>
+          </h1>
+        </div>
+        <div className="k-ly-tiles">
+          <div className="k-ly-tl">
+            <em>Published</em>
+            <strong>{tiles.published}</strong>
+            <small>+{tiles.publishedThisMonth} this month</small>
+          </div>
+          <div className="k-ly-tl hot" style={{ "--c": "var(--warn)" } as CSSProperties}>
+            <em>Drafts</em>
+            <strong>{tiles.drafts}</strong>
+            <small>{tiles.staleDrafts} stale</small>
+          </div>
+          <div className="k-ly-tl hot" style={{ "--c": "var(--vio)" } as CSSProperties}>
+            <em>Scheduled</em>
+            <strong>{tiles.scheduled}</strong>
+            <small>
+              {tiles.nextScheduledAt ? (
+                <>
+                  <span className="k-ly-dotp" />
+                  next {slotLabel(tiles.nextScheduledAt, now)}
+                </>
+              ) : (
+                "nothing queued"
+              )}
+            </small>
+          </div>
+          <div className="k-ly-tl">
+            <em>Views · 30d</em>
+            <strong>{views ? formatCount(views.views_30d) : "–"}</strong>
+            <small>
+              {trend === null ? (
+                "no earlier month"
+              ) : (
+                <span className={`k-dl ${trend >= 0 ? "up" : "dn"}`}>
+                  {trend >= 0 ? "▲" : "▼"} {Math.abs(trend)}%
+                </span>
+              )}
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <div className="k-ly-lay">
+        <LibraryRail rows={rows} collection={collection} now={now} />
+
+        <div className="k-ly-cp">
+          <div className="k-kbar" style={{ padding: "8px 10px" }}>
+            <label className="k-srch" style={{ minWidth: 200 }}>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.5 10.5 14 14" />
+              </svg>
+              <input
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="Title, slug, topic or tag…"
+                aria-label="Search the library"
+              />
+            </label>
+            <div className="lb-chips">
+              {STATUS_CHIPS.map((chip) => (
+                <button
+                  key={chip.value}
+                  type="button"
+                  className={`k-chip sm${status === chip.value ? " on" : ""}`}
+                  style={{ "--c": chip.color } as CSSProperties}
+                  aria-pressed={status === chip.value}
+                  onClick={() => setStatus(chip.value)}
+                >
+                  {chip.value !== "all" && <span className="lb-dot" />}
+                  {chip.label}
+                </button>
+              ))}
+            </div>
+            <span style={{ flex: 1 }} />
+            <select
+              className="k-select lb-sort"
+              value={sort}
+              onChange={(e) => setSort(e.target.value as SortKey)}
+              aria-label="Sort by"
+            >
+              {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
+                <option key={key} value={key}>
+                  {SORT_LABELS[key]}
+                </option>
+              ))}
+            </select>
+            <div className="k-seg">
+              {(["list", "board"] as View[]).map((v) => (
+                <button key={v} type="button" className={view === v ? "on" : ""} onClick={() => setView(v)}>
+                  {v === "list" ? "List" : "Board"}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {error && <p className="lb-err" role="alert">{error}</p>}
+
+          {selection.length > 0 && view === "list" && (
+            <div className="lb-bulk lb-row">
+              <b>{selection.length} selected</b>
+              <span className="k-vr" />
+              <button className="k-btn xs" type="button" onClick={() => setBulkScheduling(true)}>
+                Schedule
+              </button>
+              <button className="k-btn xs" type="button" onClick={() => void changeLifecycle(selection, "published")}>
+                Publish
+              </button>
+              <button className="k-btn xs" type="button" onClick={() => void changeLifecycle(selection, "draft")}>
+                Move to draft
+              </button>
+              <span style={{ flex: 1 }} />
+              <button className="k-btn xs bad" type="button" onClick={() => void remove(selection)}>
+                Delete
+              </button>
+              <button className="k-btn ghost xs" type="button" onClick={() => setSelected(new Set())}>
+                Clear
+              </button>
+              {bulkScheduling && (
+                <SchedulePrompt
+                  label={`Schedule ${selection.length}`}
+                  initial={null}
+                  onCancel={() => setBulkScheduling(false)}
+                  onSchedule={(at) => {
+                    setBulkScheduling(false);
+                    void changeLifecycle(selection, "scheduled", at);
+                  }}
+                />
+              )}
+            </div>
+          )}
+
+          {view === "board" ? (
+            <LibraryKanban rows={visible} now={now} onMove={(slug, next, at) => void changeLifecycle([slug], next, at)} />
+          ) : collection === "wiki" ? (
+            <WikiChapters rows={visible} onError={setError} onSaved={load} />
+          ) : (
+            <LibraryTable
+              rows={pageRows}
+              now={now}
+              bookTitles={bookTitles}
+              selected={selected}
+              onToggle={toggle}
+              onLifecycle={(slug, next, at) => void changeLifecycle([slug], next, at)}
+              onDelete={(slug) => void remove([slug])}
+              onDuplicate={(slug) => void duplicate(slug)}
+            />
+          )}
+
+          {view === "list" && collection !== "wiki" && (
+            <Pager
+              first={first}
+              last={last}
+              total={visible.length}
+              page={clampPage(page, visible.length, PAGE_SIZE)}
+              pages={Math.max(1, Math.ceil(visible.length / PAGE_SIZE))}
+              onPage={setPage}
+            />
+          )}
+        </div>
+
+        <LibraryAside rows={items} now={now} />
+      </div>
+    </main>
+  );
+}
+
+function Pager({
+  first,
+  last,
+  total,
+  page,
+  pages,
+  onPage,
+}: {
+  first: number;
+  last: number;
+  total: number;
+  page: number;
+  pages: number;
+  onPage: (page: number) => void;
+}) {
+  const shown = pageWindow(page, pages);
+  return (
+    <div className="lb-foot">
+      <span className="k-cap">
+        {total === 0 ? "Nothing matches" : `${first}–${last} of ${total}`}
+      </span>
+      <nav className="k-pg" aria-label="Pages">
+        <button type="button" disabled={page === 1} onClick={() => onPage(page - 1)} aria-label="Previous page">
+          ←
+        </button>
+        {shown.map((n, i) =>
+          n === null ? (
+            <span key={`gap-${i}`}>…</span>
+          ) : (
+            <button key={n} type="button" className={n === page ? "on" : ""} onClick={() => onPage(n)} aria-current={n === page ? "page" : undefined}>
+              {n}
+            </button>
+          ),
+        )}
+        <button type="button" disabled={page === pages} onClick={() => onPage(page + 1)} aria-label="Next page">
+          →
+        </button>
+      </nav>
+    </div>
+  );
+}
+
+/** First, last, and the pages around the current one; `null` is a gap. */
+function pageWindow(page: number, pages: number): (number | null)[] {
+  const keep = new Set([1, pages, page - 1, page, page + 1].filter((n) => n >= 1 && n <= pages));
+  const sorted = [...keep].sort((a, b) => a - b);
+  const out: (number | null)[] = [];
+  sorted.forEach((n, i) => {
+    if (i > 0 && n - sorted[i - 1] > 1) out.push(null);
+    out.push(n);
+  });
+  return out;
+}
+

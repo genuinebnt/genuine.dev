@@ -22,8 +22,6 @@ export {
   adminRevision,
   adminRevisions,
   adminSave,
-  adminSetFeatured,
-  adminSetStatus,
   uploadImage,
 } from "./admin/client";
 export type { RenderDiagnostic } from "./admin/client";

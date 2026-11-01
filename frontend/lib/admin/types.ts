@@ -1,3 +1,5 @@
+import type { DocStatus } from "../lifecycle";
+
 export type DocMetadata = Record<string, unknown>;
 
 /** Lightweight revision row for the History list. `created_at` is Unix seconds. */
@@ -20,21 +22,35 @@ export type RevisionDetail = {
   created_at: number;
 };
 
+/** One Library row; times are RFC 3339. */
 export type AdminItem = {
   slug: string;
   title: string;
   kind: string;
-  status: string;
-  published_at?: string | null;
-  metadata?: DocMetadata;
+  status: DocStatus;
+  published_at: string | null;
+  scheduled_at: string | null;
+  updated_at: string;
+  reading_min: number;
+  metadata: DocMetadata;
 };
+
+export type DocumentViews = {
+  documents: { slug: string; views: number; views_30d: number }[];
+  views_30d: number;
+  views_previous_30d: number;
+};
+
+/** A busy reading hour: ISO weekday (1 = Monday) and hour, both UTC. */
+export type PublishingSlot = { weekday: number; hour: number; lift_percent: number };
 
 export type EditDoc = {
   slug: string;
   kind: string;
   title: string;
   summary: string | null;
-  status: string;
+  status: DocStatus;
+  scheduled_at: string | null;
   body_markdown: string;
   cover_image: string | null;
   metadata: DocMetadata;
@@ -45,7 +61,8 @@ export type SaveReq = {
   kind: string;
   title: string;
   summary: string;
-  status: string;
+  status: DocStatus;
+  scheduled_at: string | null;
   body: string;
   cover_image: string | null;
   metadata: DocMetadata;

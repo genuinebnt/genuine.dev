@@ -11,6 +11,7 @@ mod graph;
 mod login_policy;
 mod navigation;
 mod profile;
+mod publishing;
 mod reading;
 pub mod search;
 mod series;
@@ -24,7 +25,7 @@ pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };
 pub use document::{
-    Document, Kind, Status, WRITING_PATH, post_path, public_path, public_path_in_book,
+    Document, Kind, Lifecycle, Status, WRITING_PATH, post_path, public_path, public_path_in_book,
 };
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
@@ -38,6 +39,7 @@ pub use navigation::{
     Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,
 };
 pub use profile::SiteProfile;
+pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use series::SeriesPlacement;
 pub use slug::Slug;

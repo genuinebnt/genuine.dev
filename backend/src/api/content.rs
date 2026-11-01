@@ -110,7 +110,7 @@ fn item(d: Document) -> PostItem {
         title: d.title,
         summary: d.summary,
         reading_min: d.reading_min,
-        date: d.published_at.map(|t| t.date().to_string()),
+        date: d.lifecycle.published_at().map(|t| t.date().to_string()),
         metadata: d.metadata,
     }
 }
@@ -124,7 +124,7 @@ impl From<DocumentDetail> for PostDetail {
             summary: doc.summary,
             body_html: doc.body_html,
             reading_min: doc.reading_min,
-            date: doc.published_at.map(|t| t.date().to_string()),
+            date: doc.lifecycle.published_at().map(|t| t.date().to_string()),
             kind: doc.kind.as_str().to_owned(),
             cover_image: doc.cover_image,
             metadata: doc.metadata,
@@ -171,8 +171,8 @@ pub async fn footer_summary(
     let posts_last_90_days = crate::domain::published_within(&posts, now, time::Duration::days(90));
     let latest = posts
         .into_iter()
-        .filter(|d| d.published_at.is_some_and(|at| at <= now))
-        .max_by_key(|d| d.published_at)
+        .filter(|d| d.published_at().is_some_and(|at| at <= now))
+        .max_by_key(|d| d.published_at())
         .map(item);
     let subscribers = PgSubscriberRepository::new(pool).count_confirmed().await?;
     Ok(Json(FooterSummary {

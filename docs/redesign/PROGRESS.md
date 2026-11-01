@@ -40,8 +40,11 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 **Pending, in order** (the owner's rule: *easier, larger pages whose data already exists first*):
 1. **Errors / States / Empty** (boards `Errors`, `States`, `Empty`). Includes "did you mean" on 404, which
    can use `pg_trgm` (already enabled). Gives the shared empty/skeleton/error components.
-2. **Library** (`/admin`, board `Library`). Needs a per-document views endpoint and the document lifecycle
-   state machine `Draft → Scheduled(at) → Published` in the domain (IMPLEMENTATION §4 item 6).
+2. ✅ **Library** (`/admin`) and **Calendar** (`/admin/calendar`), with the lifecycle state machine
+   (migration 0019, ADR-046), per-document views and best publishing slots. Still to fold in when their
+   data lands: the **Series** collection (on the 0018 series record, replacing `/admin/series`, with
+   editing for `series.outcomes` from 0023), the **Read to end** column (read depth, 0021) and the
+   **Newsletter** aside panel (`GET /api/admin/analytics/readers`).
 3. **Analytics** (board `Analytics`). Existing admin endpoints cover most of it; the latency widget needs
    §5.5, read depth needs §5.4, plus newsletter stats and "reading now". Widgets are movable, not resizable.
 4. **The series record, then the topic record, reader state, popular** (phase 2 list below), then the
@@ -143,8 +146,8 @@ Still to do, in order:
   first; the deep data changes wait until a page needs them.**
   - Done: **Graph** ✅, **Login** ✅ (passphrase-only sign-in, server-side lock policy, `/api/status`;
     ADR-044), **Search (⌘K)** ✅ (four tiers fused; ADR-045).
-  - Next: **Errors / States / Empty**, then **Library** (`/admin`; needs a per-document
-    views endpoint and the document lifecycle state machine), **Analytics** (only the latency widget
+  - Done: **Library** ✅ and **Calendar** ✅ (lifecycle state machine, ADR-046).
+  - Next: **Errors / States / Empty**, **Analytics** (only the latency widget
     needs §5.5), then **Discover**.
   - Parked: the series record (step 2 below). A working draft of its migration and domain type is in
     the session scratchpad. Rebuild it from the step list below if that is gone.

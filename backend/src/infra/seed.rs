@@ -9,7 +9,7 @@ use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
 use crate::app::ports::{ContentRepository, DocumentIndexRepository, NoLinkTargets, Renderer};
-use crate::domain::{Document, Kind, Slug, Status};
+use crate::domain::{Document, Kind, Lifecycle, Slug};
 use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
@@ -917,13 +917,15 @@ async fn insert(
         body_html: rendered.html,
         search_text: rendered.search_text,
         reading_min: rendered.reading_min,
-        status: Status::Published,
+        lifecycle: Lifecycle::Published {
+            at: existing
+                .as_ref()
+                .and_then(Document::published_at)
+                .unwrap_or_else(|| OffsetDateTime::now_utc() - Duration::days(days_ago)),
+        },
         cover_image: existing.as_ref().and_then(|d| d.cover_image.clone()),
         metadata,
-        published_at: existing
-            .as_ref()
-            .and_then(|d| d.published_at)
-            .or_else(|| Some(OffsetDateTime::now_utc() - Duration::days(days_ago))),
+        updated_at: OffsetDateTime::now_utc(),
     };
     if upsert {
         let kind_str = kind.as_str();

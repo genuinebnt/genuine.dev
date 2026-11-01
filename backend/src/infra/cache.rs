@@ -337,10 +337,10 @@ mod tests {
             body_html: String::new(),
             search_text: String::new(),
             reading_min: 1,
-            status: crate::domain::Status::Published,
+            lifecycle: crate::domain::Lifecycle::Draft,
             cover_image: None,
             metadata: serde_json::json!({}),
-            published_at: None,
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
         }
     }
 

@@ -198,6 +198,7 @@ export function AskPanel({
       title,
       summary: "",
       status: "draft",
+      scheduled_at: null,
       body: content,
       cover_image: null,
       metadata: {},

@@ -5,6 +5,8 @@
  * Mirrors `backend/src/domain/navigation.rs` (settings and the `/api/nav` summary).
  */
 
+import { COLLECTIONS, COLLECTION_ORDER, type Collection } from "./library";
+
 export type PublicArea = "writing" | "series" | "wiki" | "explore";
 export type AdminArea = "library" | "analytics" | "settings";
 export type HeaderArea = PublicArea | AdminArea | "home";
@@ -133,10 +135,14 @@ export type HeaderTab = { label: string; href: string; count?: number };
 
 /**
  * Tier-two tabs per area, from the `Header` board, limited to routes that exist.
- * Board tabs whose page isn't built yet (Saved, Unread, Continue reading, Calendar, …)
+ * Board tabs whose page isn't built yet (Saved, Unread, Continue reading, Media, …)
  * are added by the phase that builds the page (docs/redesign/PROGRESS.md).
  */
-export function tabsFor(area: HeaderArea, summary: NavSummary | null): HeaderTab[] {
+export function tabsFor(
+  area: HeaderArea,
+  summary: NavSummary | null,
+  library: Record<Collection, number> | null = null,
+): HeaderTab[] {
   const count = (n: number | undefined) => (summary ? n : undefined);
   switch (area) {
     case "home":
@@ -160,9 +166,9 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null): HeaderTab
       ];
     case "library":
       return [
-        { label: "Everything", href: "/admin" },
+        ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),
         { label: "Series", href: "/admin/series" },
-        { label: "Wiki", href: "/admin/wiki" },
+        { label: "Calendar", href: "/admin/calendar" },
         { label: "Comments", href: "/admin/comments" },
       ];
     case "analytics":

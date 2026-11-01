@@ -1,14 +1,14 @@
 /**
  * Wiki-book tree logic for the admin editor.
  *
- * Reordering happens via buttons (▲▼ move, ⇤⇥ indent/outdent), not
- * drag-and-drop — the same call `ListEditor` made for `:::diagram-sequence`
- * steps, and one level harder here since a tree move is order *and* depth at
- * once. Kept pure and DOM-free so it's unit-testable, matching the split
- * `adminSeries.ts` already uses for the flat series board.
+ * The Library's Wiki collection reorders chapters by drag (`dropBefore`: the
+ * dragged chapter takes the target's place, at the target's depth) and by
+ * keyboard (Alt+arrows: `moveNode`, `indentNode`, `outdentNode`). Kept pure
+ * and DOM-free so it's unit-testable.
  */
 import type { AdminItem } from "./admin/types";
 import { adminMetadata, docWiki } from "./metadata";
+import type { DocStatus } from "./lifecycle";
 
 export const UNASSIGNED = "__unassigned__";
 
@@ -18,14 +18,14 @@ export const MAX_DEPTH = 1;
 export type WikiTreeNode = {
   slug: string;
   title: string;
-  status: string;
+  status: DocStatus;
   children: WikiTreeNode[];
 };
 
 /** Groups AdminItem[] (kind === "wiki") into {book -> ordered tree}; chapters
  *  with no valid wiki metadata land under UNASSIGNED as a flat list. */
 export function buildWikiTrees(rows: AdminItem[]): Map<string, WikiTreeNode[]> {
-  const byBook = new Map<string, { slug: string; title: string; status: string; parent: string | null; order: number }[]>();
+  const byBook = new Map<string, { slug: string; title: string; status: DocStatus; parent: string | null; order: number }[]>();
   const unassigned: WikiTreeNode[] = [];
 
   for (const row of rows) {
@@ -47,7 +47,7 @@ export function buildWikiTrees(rows: AdminItem[]): Map<string, WikiTreeNode[]> {
   return trees;
 }
 
-type BookRow = { slug: string; title: string; status: string; parent: string | null; order: number };
+type BookRow = { slug: string; title: string; status: DocStatus; parent: string | null; order: number };
 
 function nest(rows: BookRow[], parent: string | null, visited: Set<string>): WikiTreeNode[] {
   const known = new Set(rows.map((r) => r.slug));
@@ -114,6 +114,26 @@ export function moveNode(tree: WikiTreeNode[], slug: string, dir: "up" | "down")
   const target = dir === "up" ? index - 1 : index + 1;
   if (target < 0 || target >= siblings.length) return tree;
   [siblings[index], siblings[target]] = [siblings[target], siblings[index]];
+  return next;
+}
+
+function subtreeHeight(node: WikiTreeNode): number {
+  return node.children.length === 0 ? 0 : 1 + Math.max(...node.children.map(subtreeHeight));
+}
+
+/** Moves `slug` (with its sub-chapters) to just before `target`, as `target`'s
+ *  sibling. No-op onto itself, into its own subtree, or past `MAX_DEPTH`. */
+export function dropBefore(tree: WikiTreeNode[], slug: string, target: string): WikiTreeNode[] {
+  if (slug === target) return tree;
+  const next = cloneTree(tree);
+  const from = findWithParent(next, slug);
+  if (!from) return tree;
+  const node = from.siblings[from.index];
+  if (findWithParent(node.children, target)) return tree;
+  from.siblings.splice(from.index, 1);
+  const to = findWithParent(next, target);
+  if (!to || to.depth + subtreeHeight(node) > MAX_DEPTH) return tree;
+  to.siblings.splice(to.index, 0, node);
   return next;
 }
 

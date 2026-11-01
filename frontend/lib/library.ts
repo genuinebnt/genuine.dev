@@ -1,0 +1,220 @@
+/**
+ * The Library board's model (docs/redesign Library): collections, filters, sorting,
+ * the head tiles, the up-next list and the board columns. Pure, so the page stays a view.
+ */
+import type { AdminItem, DocumentViews } from "./admin/types";
+import type { DocStatus } from "./lifecycle";
+import { docWiki } from "./metadata";
+import { deriveTopic } from "./topic";
+
+export type Collection = "everything" | "posts" | "wiki" | "pages";
+
+type CollectionDefinition = {
+  label: string;
+  href: string;
+  color: string;
+  /** Document kinds in the collection; `null` is every kind. */
+  kinds: readonly string[] | null;
+  why: string;
+};
+
+export const COLLECTIONS: Record<Collection, CollectionDefinition> = {
+  everything: { label: "Everything", href: "/admin", color: "var(--acc)", kinds: null, why: "" },
+  posts: { label: "Posts", href: "/admin/posts", color: "var(--acc)", kinds: ["post"], why: "Articles and series parts." },
+  wiki: { label: "Wiki", href: "/admin/wiki", color: "var(--grn)", kinds: ["wiki"], why: "Reorder chapters by drag." },
+  pages: { label: "Pages", href: "/admin/pages", color: "var(--fnc)", kinds: ["page"], why: "" },
+};
+
+export const COLLECTION_ORDER: Collection[] = ["everything", "posts", "wiki", "pages"];
+
+export type LibraryRow = AdminItem & { views: number; views30d: number };
+
+/** Attaches view counts; a document with no recorded views has zero. */
+export function withViews(items: AdminItem[], views: DocumentViews | null): LibraryRow[] {
+  const bySlug = new Map((views?.documents ?? []).map((v) => [v.slug, v]));
+  return items.map((item) => ({
+    ...item,
+    views: bySlug.get(item.slug)?.views ?? 0,
+    views30d: bySlug.get(item.slug)?.views_30d ?? 0,
+  }));
+}
+
+export function inCollection(rows: LibraryRow[], collection: Collection): LibraryRow[] {
+  const kinds = COLLECTIONS[collection].kinds;
+  return kinds ? rows.filter((r) => kinds.includes(r.kind)) : rows;
+}
+
+export type StatusFilter = "all" | DocStatus;
+
+export function topicOf(row: Pick<AdminItem, "metadata">): string {
+  return deriveTopic(row.metadata);
+}
+
+/** Matches the board's search: title, slug, topic or tag. */
+export function matchesQuery(row: LibraryRow, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (!q) return true;
+  const tags = Array.isArray(row.metadata.tags) ? (row.metadata.tags as unknown[]).map(String) : [];
+  return (
+    row.title.toLowerCase().includes(q) ||
+    row.slug.includes(q) ||
+    topicOf(row).includes(q) ||
+    tags.some((t) => t.toLowerCase().includes(q))
+  );
+}
+
+export function filterRows(rows: LibraryRow[], status: StatusFilter, query: string): LibraryRow[] {
+  return rows.filter((r) => (status === "all" || r.status === status) && matchesQuery(r, query));
+}
+
+export type SortKey = "updated" | "published" | "views" | "title";
+
+export const SORT_LABELS: Record<SortKey, string> = {
+  updated: "Updated",
+  published: "Published",
+  views: "Views",
+  title: "Title",
+};
+
+/** When a row goes or went live: its publish date, else its scheduled time. */
+function liveAt(row: AdminItem): string {
+  return row.published_at ?? row.scheduled_at ?? "";
+}
+
+export function sortRows(rows: LibraryRow[], key: SortKey): LibraryRow[] {
+  const sorted = [...rows];
+  switch (key) {
+    case "updated":
+      return sorted.sort((a, b) => b.updated_at.localeCompare(a.updated_at));
+    case "published":
+      return sorted.sort((a, b) => liveAt(b).localeCompare(liveAt(a)));
+    case "views":
+      return sorted.sort((a, b) => b.views - a.views || a.title.localeCompare(b.title));
+    case "title":
+      return sorted.sort((a, b) => a.title.localeCompare(b.title));
+  }
+}
+
+/** A draft nobody has touched for this long is stale. */
+export const STALE_DRAFT_DAYS = 14;
+const DAY_MS = 86_400_000;
+
+export function isStaleDraft(row: AdminItem, now: Date): boolean {
+  return row.status === "draft" && now.getTime() - Date.parse(row.updated_at) >= STALE_DRAFT_DAYS * DAY_MS;
+}
+
+/** Scheduled rows, soonest first. */
+export function upNext(rows: AdminItem[]): AdminItem[] {
+  return rows
+    .filter((r) => r.status === "scheduled" && r.scheduled_at)
+    .sort((a, b) => (a.scheduled_at ?? "").localeCompare(b.scheduled_at ?? ""));
+}
+
+export type LibraryTiles = {
+  published: number;
+  publishedThisMonth: number;
+  drafts: number;
+  staleDrafts: number;
+  scheduled: number;
+  nextScheduledAt: string | null;
+};
+
+export function libraryTiles(rows: AdminItem[], now: Date): LibraryTiles {
+  const monthStart = new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+  const published = rows.filter((r) => r.status === "published");
+  const queue = upNext(rows);
+  return {
+    published: published.length,
+    publishedThisMonth: published.filter((r) => r.published_at && Date.parse(r.published_at) >= monthStart).length,
+    drafts: rows.filter((r) => r.status === "draft").length,
+    staleDrafts: rows.filter((r) => isStaleDraft(r, now)).length,
+    scheduled: queue.length,
+    nextScheduledAt: queue[0]?.scheduled_at ?? null,
+  };
+}
+
+/** Percent change, or `null` when there's nothing to compare against. */
+export function trendPercent(current: number, previous: number): number | null {
+  if (previous === 0) return null;
+  return Math.round(((current - previous) / previous) * 100);
+}
+
+/** 48.2k, 1,874, 312. */
+export function formatCount(n: number): string {
+  if (n >= 10_000) return `${(n / 1000).toFixed(1).replace(/\.0$/, "")}k`;
+  return n.toLocaleString("en-US");
+}
+
+const WEEKDAY = new Intl.DateTimeFormat("en-GB", { weekday: "short" });
+const DAY_MONTH = new Intl.DateTimeFormat("en-GB", { month: "short", day: "numeric" });
+const pad = (n: number) => String(n).padStart(2, "0");
+
+/** "Tue 09:00" within the coming week, else "Nov 12 · 09:00". */
+export function slotLabel(iso: string, now: Date): string {
+  const at = new Date(iso);
+  const time = `${pad(at.getHours())}:${pad(at.getMinutes())}`;
+  const withinWeek = at.getTime() - now.getTime() < 7 * DAY_MS;
+  return withinWeek ? `${WEEKDAY.format(at)} ${time}` : `${monthDay(at)} · ${time}`;
+}
+
+/** "Nov 12" — month first, as the boards write dates. */
+export function monthDay(at: Date): string {
+  const parts = DAY_MONTH.formatToParts(at);
+  const month = parts.find((p) => p.type === "month")?.value ?? "";
+  const day = parts.find((p) => p.type === "day")?.value ?? "";
+  return `${month} ${day}`;
+}
+
+/** "4 s ago", "2 h ago", "yesterday", "16 d ago" (within a month), else "Oct 26". */
+export function relativeTime(iso: string, now: Date): string {
+  const at = new Date(iso);
+  const seconds = Math.max(0, Math.round((now.getTime() - at.getTime()) / 1000));
+  if (seconds < 60) return `${seconds} s ago`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`;
+  if (seconds < 86_400) return `${Math.floor(seconds / 3600)} h ago`;
+  const days = Math.floor(seconds / 86_400);
+  if (days === 1) return "yesterday";
+  if (days < 30) return `${days} d ago`;
+  return monthDay(at);
+}
+
+/** "in 3d", "in 5h", "today": how far off a scheduled time is. */
+export function countdown(iso: string, now: Date): string {
+  const ms = Date.parse(iso) - now.getTime();
+  if (ms >= DAY_MS) return `in ${Math.floor(ms / DAY_MS)}d`;
+  if (ms >= 3_600_000) return `in ${Math.floor(ms / 3_600_000)}h`;
+  return "soon";
+}
+
+/** The grey line under a title: kind, then where it sits or when it goes out. */
+export function rowSubtitle(row: AdminItem, bookTitles: Map<string, string>, now: Date): string {
+  const parts: string[] = [row.kind];
+  const book = docWiki(row.metadata)?.book;
+  if (row.status === "scheduled" && row.scheduled_at) parts.push(slotLabel(row.scheduled_at, now));
+  else if (row.kind === "wiki" && book && book !== row.slug) parts.push(bookTitles.get(book) ?? book);
+  else parts.push(`${row.reading_min} min`);
+  return parts.join(" · ");
+}
+
+/** Board columns, one per lifecycle state; a card moves between them by drag. */
+export const BOARD_COLUMNS: { status: DocStatus; label: string; color: string }[] = [
+  { status: "draft", label: "Drafting", color: "var(--warn)" },
+  { status: "scheduled", label: "Scheduled", color: "var(--vio)" },
+  { status: "published", label: "Live", color: "var(--grn)" },
+];
+
+export const STATUS_PILL: Record<DocStatus, { label: string; className: string; color: string }> = {
+  draft: { label: "DRAFT", className: "st-draft", color: "var(--warn)" },
+  scheduled: { label: "SCHEDULED", className: "st-sched", color: "var(--vio)" },
+  published: { label: "LIVE", className: "st-pub", color: "var(--grn)" },
+};
+
+/** Counts for the rail and the header tabs. */
+export function collectionCounts(rows: AdminItem[]): Record<Collection, number> {
+  const counts = {} as Record<Collection, number>;
+  for (const collection of COLLECTION_ORDER) {
+    const kinds = COLLECTIONS[collection].kinds;
+    counts[collection] = kinds ? rows.filter((r) => kinds.includes(r.kind)).length : rows.length;
+  }
+  return counts;
+}
