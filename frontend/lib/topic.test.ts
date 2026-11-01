@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { topicColor, topicsCss, type Topic } from "./topic";
 
-const rust: Topic = { key: "rust", label: "Rust", color: "#f0703c", description: "", cover: "rust" };
+const rust: Topic = { key: "rust", label: "Rust", color: "#f0703c", description: "", cover: "rust", start_here: [] };
 
 describe("topicsCss", () => {
   it("defines a variable and an accent scope per topic", () => {

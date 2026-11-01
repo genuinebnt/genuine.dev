@@ -54,7 +54,7 @@ function MetaRail({ doc, topic, topicClr, tags }: { doc: PostDetail; topic: stri
       {tags.length > 0 && (
         <div className="k-chips" style={{ gap: "6px" }}>
           {tags.map((tag) => (
-            <Link key={tag} className="k-chip sm" href={`/tags/${encodeURIComponent(tag)}`}>
+            <Link key={tag} className="k-chip sm" href={`/topics/${topic}?tag=${encodeURIComponent(tag)}`}>
               #{tag}
             </Link>
           ))}

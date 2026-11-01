@@ -8,8 +8,7 @@ import { deriveTopic, topicColor } from "../lib/topic";
 import { docBreadcrumb } from "../lib/breadcrumb";
 import { postPath } from "../lib/cmsPages";
 
-/** Tags rendered inline per card; the rest collapse into a "+N" chip — same
- *  limit `ArticleTable` uses for its row so grid/list don't disagree. */
+/** Tags rendered inline per card; the rest collapse into a "+N" chip. */
 const CARD_TAG_LIMIT = 4;
 
 function formatDate(dateStr: string | null): string {
@@ -30,7 +29,7 @@ function isNew(dateStr: string | null): boolean {
   }
 }
 
-/** Grid-mode counterpart to `ArticleTable`'s row — same `.feat-card` shell the
+/** A post as a grid card — same `.feat-card` shell the
  *  homepage's featured-writing grid already uses, extended with the bits a
  *  list row has that the homepage card doesn't need (new/series badges, a
  *  tag row). A `div` + click handler rather than a real `<Link>` so the

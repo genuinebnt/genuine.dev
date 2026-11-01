@@ -24,7 +24,9 @@ use serde_json::Value as JsonValue;
 use sqlx::{PgPool, Row};
 
 use crate::domain::search::any_word_tsquery;
-use crate::domain::{EmbeddingSettings, Kind, project_to_plane, public_path};
+use crate::domain::{
+    EmbeddingSettings, Kind, metadata_tags, metadata_topic, project_to_plane, public_path,
+};
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
 use crate::infra::connect::{Centroid, cosine_distance, load_centroids};
@@ -163,27 +165,11 @@ struct Candidate {
 
 impl Candidate {
     fn tags(&self) -> Vec<String> {
-        self.metadata
-            .get("tags")
-            .and_then(JsonValue::as_array)
-            .map(|tags| {
-                tags.iter()
-                    .filter_map(JsonValue::as_str)
-                    .map(|tag| tag.trim().to_lowercase())
-                    .filter(|tag| !tag.is_empty())
-                    .collect()
-            })
-            .unwrap_or_default()
+        metadata_tags(&self.metadata)
     }
 
     fn topic(&self) -> String {
-        self.metadata
-            .get("topic")
-            .and_then(JsonValue::as_str)
-            .map(|t| t.trim().to_lowercase())
-            .filter(|t| !t.is_empty())
-            .or_else(|| self.tags().first().cloned())
-            .unwrap_or_default()
+        metadata_topic(&self.metadata)
     }
 
     fn href(&self) -> Option<String> {

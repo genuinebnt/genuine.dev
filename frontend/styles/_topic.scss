@@ -1,0 +1,24 @@
+@use "tokens" as *;
+
+// The Topic page (board `Topic`). Everything shared comes from `_reading-kit.scss`;
+// this holds only what the board sets inline on its own elements.
+
+.topic-strip { margin-top: 22px; background: var(--bg); }
+.topic-strip .topic-read { color: var(--grn); }
+.topic-strip .topic-latest { font-size: 16px; }
+
+.topic-tags { padding: 8px 10px; }
+
+.topic-posts .k-tr { grid-template-columns: 22px 70px minmax(0, 1fr) 150px 64px; }
+.topic-posts .topic-right { text-align: right; }
+.topic-posts .topic-none { margin: 16px; }
+
+.topic-follow { display: flex; gap: 8px; }
+.topic-follow .k-btn { height: 32px; }
+
+// The board is drawn at 1440; at phone width the tags column gives way to the title.
+@media (max-width: 700px) {
+  .topic-posts .k-tr { grid-template-columns: 18px 52px minmax(0, 1fr) 48px; padding: 8px 14px; gap: 0 10px; }
+  .topic-posts .k-tr > :nth-child(4) { display: none; }
+  .topic-strip > div { padding: 16px 18px; }
+}

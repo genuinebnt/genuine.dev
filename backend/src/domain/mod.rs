@@ -33,7 +33,8 @@ pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };
 pub use document::{
-    Document, Kind, Lifecycle, Status, WRITING_PATH, post_path, public_path, public_path_in_book,
+    Document, Kind, Lifecycle, Status, WRITING_PATH, metadata_tags, metadata_topic, post_path,
+    public_path, public_path_in_book, topic_path,
 };
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;

@@ -20,7 +20,7 @@ flowchart TD
     visitor([Visitor]) -->|HTTPS| caddy
     owner([Owner / Admin]) -->|HTTPS| caddy
     caddy[Caddy: TLS + security headers] --> frontend
-    caddy -->|/api · /feed.xml| backend
+    caddy -->|/api · feeds| backend
     frontend[Next.js / React SSR] -->|/api SSR fetch| backend
     backend[Rust axum JSON API] --> pg[(Postgres)]
     backend -->|new-post emails| email[Email provider]
@@ -32,7 +32,8 @@ flowchart TD
 ```
 
 **Split stack (ADR-013).** Single VPS, docker-compose: Caddy terminates TLS and
-routes `/api`, `/feed.xml`, `/sitemap.xml`, `/newsletter/*`, `/healthz` to the
+routes `/api`, `/feed.xml`, `/feed.json`, the per-topic feeds `/topics/{key}.xml|json`,
+`/sitemap.xml`, `/healthz` to the
 **Rust axum JSON API** (`backend/`), everything else to the **Next.js frontend**
 (`frontend/`). Frontend SSR fetches the API server-side (`API_INTERNAL_URL`); the
 browser calls it same-origin via Caddy. JWT auth. Postgres is the source of truth.
@@ -181,6 +182,7 @@ erDiagram
         text color "#rrggbb"
         text description
         text cover "rust | dist | sec | db | sys"
+        text_array start_here "post slugs, at most 3 (0029)"
     }
     document_code_blocks {
         uuid document_id FK

@@ -85,7 +85,12 @@ function PageChrome({
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
   const isFramePage =
-    path.startsWith("/writing/") || path.startsWith("/wiki") || path === "/series" || path.startsWith("/series/");
+    path.startsWith("/writing/") ||
+    path.startsWith("/wiki") ||
+    path === "/series" ||
+    path.startsWith("/series/") ||
+    path === "/topics" ||
+    path.startsWith("/topics/");
   if (isFramePage) {
     const hasFooter = path === "/" || path.startsWith("/writing/");
     return (
