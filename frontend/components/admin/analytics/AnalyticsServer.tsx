@@ -152,7 +152,7 @@ export default function AnalyticsServer() {
                 <Axis range={range} />
               </section>
             </div>
-            <Containers data={data} />
+            <ApiProcess data={data} />
             <div className="ax-grid">
               <RequestBars data={data} range={range} />
               <Database data={data} />
@@ -240,8 +240,8 @@ export default function AnalyticsServer() {
                   <b>/proc every minute</b>
                 </div>
                 <div>
-                  <span>Containers</span>
-                  <b>docker socket</b>
+                  <span>API process</span>
+                  <b>/proc/self</b>
                 </div>
                 <div>
                   <span>Requests</span>
@@ -305,7 +305,6 @@ function Health({ data }: { data: Server }) {
       <div className="ax-ok">
         {chip(true, "API ok")}
         {chip(health.database, health.database ? `DB ok · ${health.connections} conn` : "DB down")}
-        {chip(health.docker, health.docker === null ? "Docker not mounted" : health.docker ? "Docker ok" : "Docker down")}
         {chip(health.mailer ? true : null, health.mailer ? "Mailer ok" : "Mailer log only")}
       </div>
     </section>
@@ -350,56 +349,47 @@ function ServerKpis({ data }: { data: Server }) {
   );
 }
 
-const CONTAINER_COLUMNS = {
-  "--cols": "minmax(120px,1.4fr) 90px minmax(80px,1fr) minmax(90px,1fr) minmax(100px,1fr) minmax(90px,1fr)",
+const PROCESS_COLUMNS = {
+  "--cols": "minmax(120px,1.4fr) minmax(90px,1fr) minmax(100px,1fr) 80px 90px minmax(80px,1fr)",
 } as CSSProperties;
 
-function Containers({ data }: { data: Server }) {
+/** The API's own process: what the app can report about itself from inside its container. */
+function ApiProcess({ data }: { data: Server }) {
+  const process = data.process;
+  if (!process) return null;
+  const memTotal = data.now?.mem_total_bytes ?? 0;
   return (
     <section className="k-pn">
       <h5 className="k-pnh">
-        <span>Containers on the VPS</span>
-        <span className="ax-note">docker</span>
+        <span>The API process</span>
+        <span className="ax-note">/proc/self</span>
       </h5>
-      {data.containers === null ? (
-        <p className="ax-empty">
-          {data.health.docker === null
-            ? "The Docker socket isn't mounted into the API, so containers can't be listed."
-            : "Docker didn't answer."}
-        </p>
-      ) : (
-        <div className="ax-tbl" role="table" aria-label="Containers">
-          <div className="ax-tr th" role="row" style={CONTAINER_COLUMNS}>
-            <span>Container</span>
-            <span>State</span>
-            <span>CPU</span>
-            <span>Memory</span>
-            <span>Network</span>
-            <span>Up</span>
-          </div>
-          {data.containers.map((c) => {
-            const memShare = c.mem_used_bytes && c.mem_limit_bytes ? (c.mem_used_bytes / c.mem_limit_bytes) * 100 : 0;
-            return (
-              <div key={c.name} className="ax-tr" role="row" style={CONTAINER_COLUMNS}>
-                <b>{c.name}</b>
-                <span>
-                  <em className={`ax-st ${c.state}`}>{c.state}</em>
-                </span>
-                <span className="ax-bar">
-                  <i style={{ width: `${Math.min(100, c.cpu_pct ?? 0)}%`, background: "var(--grn)" }} />
-                  <small>{c.cpu_pct === null ? "–" : `${c.cpu_pct.toFixed(1)}%`}</small>
-                </span>
-                <span className="ax-bar">
-                  <i style={{ width: `${Math.min(100, memShare)}%`, background: "var(--vio)" }} />
-                  <small>{c.mem_used_bytes === null ? "–" : formatBytes(c.mem_used_bytes)}</small>
-                </span>
-                <span className="ax-mono">{c.net_bytes === null ? "–" : formatBytes(c.net_bytes)}</span>
-                <span className="ax-mono ax-dim">{c.status.toLowerCase()}</span>
-              </div>
-            );
-          })}
+      <div className="ax-tbl" role="table" aria-label="The API process">
+        <div className="ax-tr th" role="row" style={PROCESS_COLUMNS}>
+          <span>Process</span>
+          <span>CPU · one core</span>
+          <span>Memory</span>
+          <span>Threads</span>
+          <span>Open files</span>
+          <span>Up</span>
         </div>
-      )}
+        <div className="ax-tr" role="row" style={PROCESS_COLUMNS}>
+          <b>genuine-dev</b>
+          <span className="ax-bar">
+            <i style={{ width: `${Math.min(100, process.cpu_pct)}%`, background: "var(--grn)" }} />
+            <small>{process.cpu_pct.toFixed(1)}%</small>
+          </span>
+          <span className="ax-bar">
+            <i style={{ width: `${pct(process.mem_bytes, memTotal)}%`, background: "var(--vio)" }} />
+            <small>{formatBytes(process.mem_bytes)}</small>
+          </span>
+          <span className="ax-mono">{process.threads ?? "–"}</span>
+          <span className="ax-mono">{process.open_files ?? "–"}</span>
+          <span className="ax-mono ax-dim">
+            {data.host ? shortDuration(new Date(data.host.started_at), new Date()) : "–"}
+          </span>
+        </div>
+      </div>
     </section>
   );
 }

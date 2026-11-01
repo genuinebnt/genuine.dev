@@ -79,7 +79,6 @@ export interface Server {
     database: boolean;
     connections: number;
     max_connections: number;
-    docker: boolean | null;
     mailer: boolean;
   };
   now: {
@@ -101,17 +100,7 @@ export interface Server {
   requests: { steps: RequestPoint[]; total: number; errors: number; avg_ms: number; last_day: number };
   routes: { method: string; path: string; p95_ms: number; p99_ms: number; calls: number }[];
   database: { size_bytes: number; documents: number; chunks: number; page_views: number } | null;
-  containers:
-    | {
-        name: string;
-        state: string;
-        status: string;
-        cpu_pct: number | null;
-        mem_used_bytes: number | null;
-        mem_limit_bytes: number | null;
-        net_bytes: number | null;
-      }[]
-    | null;
+  process: { cpu_pct: number; mem_bytes: number; threads: number | null; open_files: number | null } | null;
   log: { status: number; method: string; path: string; latency_ms: number }[];
 }
 

@@ -1,5 +1,5 @@
-//! Host metrics for the Analytics board's Server view: CPU, load, memory, swap and
-//! the root disk, read with `sysinfo`.
+//! Host metrics for the Analytics board's Server view: CPU, load, memory, swap, the
+//! root disk and the API's own process, read with `sysinfo`.
 //!
 //! Self-contained rather than node_exporter/Prometheus (that stack is opt-in, see
 //! ADR-023). The live reading refreshes every few seconds; once a minute it is also
@@ -10,7 +10,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 use std::time::Duration;
 
-use sysinfo::{Disks, System};
+use sysinfo::{Disks, Pid, ProcessesToUpdate, System};
 use time::OffsetDateTime;
 use tokio::sync::RwLock;
 
@@ -43,11 +43,27 @@ pub struct HostSample {
     pub load: Option<[f64; 3]>,
     pub disk_used_bytes: u64,
     pub disk_total_bytes: u64,
+    /// `None` when the process can't be read (the platform hides it).
+    pub process: Option<ProcessSample>,
+}
+
+/// The API's own process: what can be reported about the app without reaching
+/// outside its container.
+#[derive(Clone, Copy)]
+pub struct ProcessSample {
+    /// Share of one core, so a busy multi-threaded process can pass 100.
+    pub cpu_pct: f32,
+    pub mem_bytes: u64,
+    /// Linux only.
+    pub threads: Option<usize>,
+    /// Linux only.
+    pub open_files: Option<usize>,
 }
 
 struct Collector {
     sys: System,
     disks: Disks,
+    pid: Option<Pid>,
 }
 
 impl Collector {
@@ -57,6 +73,7 @@ impl Collector {
         Ok(Self {
             sys,
             disks: Disks::new_with_refreshed_list()?,
+            pid: sysinfo::get_current_pid().ok(),
         })
     }
 
@@ -92,7 +109,21 @@ impl Collector {
             disk_used_bytes: root
                 .map_or(0, |d| d.total_space().saturating_sub(d.available_space())),
             disk_total_bytes: root.map_or(0, |d| d.total_space()),
+            process: self.process(),
         }
+    }
+
+    fn process(&mut self) -> Option<ProcessSample> {
+        let pid = self.pid?;
+        self.sys
+            .refresh_processes(ProcessesToUpdate::Some(&[pid]), true);
+        let process = self.sys.process(pid)?;
+        Some(ProcessSample {
+            cpu_pct: process.cpu_usage(),
+            mem_bytes: process.memory(),
+            threads: process.tasks().map(|tasks| tasks.len()),
+            open_files: process.open_files(),
+        })
     }
 }
 

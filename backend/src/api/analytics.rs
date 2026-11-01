@@ -26,7 +26,6 @@ use crate::domain::{
 use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
-use crate::infra::docker::DockerClient;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::system_metrics::{HostSample, SystemMetrics};
 
@@ -638,9 +637,15 @@ struct HealthOut {
     database: bool,
     connections: u32,
     max_connections: u32,
-    /// `None` when the Docker socket isn't mounted, `Some(false)` when it doesn't answer.
-    docker: Option<bool>,
     mailer: bool,
+}
+
+#[derive(Serialize)]
+struct ProcessOut {
+    cpu_pct: f32,
+    mem_bytes: u64,
+    threads: Option<usize>,
+    open_files: Option<usize>,
 }
 
 #[derive(Serialize)]
@@ -699,17 +704,6 @@ struct DatabaseOut {
 }
 
 #[derive(Serialize)]
-struct ContainerOut {
-    name: String,
-    state: String,
-    status: String,
-    cpu_pct: Option<f64>,
-    mem_used_bytes: Option<u64>,
-    mem_limit_bytes: Option<u64>,
-    net_bytes: Option<u64>,
-}
-
-#[derive(Serialize)]
 struct LogOut {
     status: i16,
     method: String,
@@ -727,16 +721,15 @@ pub struct Server {
     requests: RequestsOut,
     routes: Vec<RouteOut>,
     database: Option<DatabaseOut>,
-    containers: Option<Vec<ContainerOut>>,
+    process: Option<ProcessOut>,
     log: Vec<LogOut>,
 }
 
-/// The Server view: the host, its containers, the database and the API's traffic.
+/// The Server view: the host, the API's process, the database and the API's traffic.
 pub async fn server(
     _user: AuthUser,
     State(pool): State<PgPool>,
     State(metrics): State<SystemMetrics>,
-    State(docker): State<Option<DockerClient>>,
     Query(query): Query<ServerQuery>,
 ) -> Result<Json<Server>, ApiError> {
     let range = query
@@ -747,21 +740,13 @@ pub async fn server(
     let now = OffsetDateTime::now_utc();
     let start = now - range.span();
     let repo = analytics_repo(&pool);
-    let containers = async {
-        match &docker {
-            Some(docker) => docker.containers().await,
-            None => None,
-        }
-    };
-
-    let (steps, totals, last_day, routes, log, database, containers, host, current, history) = tokio::join!(
+    let (steps, totals, last_day, routes, log, database, host, current, history) = tokio::join!(
         repo.request_steps(range, now),
         repo.request_totals(start, now),
         repo.request_totals(now - time::Duration::days(1), now),
         repo.slowest_routes(start, now, 5),
         repo.recent_requests(10),
         repo.database_stats(),
-        containers,
         metrics.host(),
         metrics.current(),
         metrics.history_since(start),
@@ -804,7 +789,6 @@ pub async fn server(
             database: database.is_some(),
             connections: pool.size(),
             max_connections: pool.options().get_max_connections(),
-            docker: docker.as_ref().map(|_| containers.is_some()),
             mailer: std::env::var("SMTP_HOST").is_ok_and(|host| !host.is_empty()),
         },
         now: current.map(|now| NowOut {
@@ -841,20 +825,14 @@ pub async fn server(
             chunks: db.chunks,
             page_views: db.page_views,
         }),
-        containers: containers.map(|containers| {
-            containers
-                .into_iter()
-                .map(|c| ContainerOut {
-                    name: c.name,
-                    state: c.state,
-                    status: c.status,
-                    cpu_pct: c.cpu_pct,
-                    mem_used_bytes: c.mem_used_bytes,
-                    mem_limit_bytes: c.mem_limit_bytes,
-                    net_bytes: c.net_bytes,
-                })
-                .collect()
-        }),
+        process: current
+            .and_then(|now| now.process)
+            .map(|process| ProcessOut {
+                cpu_pct: process.cpu_pct,
+                mem_bytes: process.mem_bytes,
+                threads: process.threads,
+                open_files: process.open_files,
+            }),
         log: log
             .into_iter()
             .map(|row| LogOut {

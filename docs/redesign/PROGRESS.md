@@ -74,11 +74,9 @@ deviations are in IMPLEMENTATION.md. Migration **0021** adds `page_views.view_id
 
 **Not verified** (check when someone has the means):
 - **Ask your analytics** end to end: no AI key was configured locally, so no answer was produced.
-- **Containers:** the Docker socket wasn't mounted locally, so only the "not mounted" state was seen.
 
-**Owner decisions:** whether to mount `/var/run/docker.sock` (read-only) into the API container; it lists
-containers but gives the API root-equivalent access to the host. Newsletter open rates would need open
-tracking, which the site doesn't do.
+**Owner decisions taken:** the Docker socket stays unmounted, so the Server view shows the API's own process
+instead of a container list. Newsletter open rates would need open tracking, which the site doesn't do.
 
 ## Standing rules from the owner
 

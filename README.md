@@ -69,7 +69,6 @@ The root **`.env`** (loaded automatically by the `justfile`) drives local dev:
 | `UPLOAD_DIR` | Where uploaded media is written (default `./uploads`) |
 | `SITE_URL` / `NEXT_PUBLIC_SITE_URL` | Canonical URL for feeds, OG tags, robots/sitemap |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USERNAME` / `SMTP_PASSWORD` / `MAIL_FROM` | Newsletter email — leave blank to log emails instead of sending |
-| `DOCKER_SOCKET` | Docker Engine socket for the Server view's container list (default `/var/run/docker.sock`; mounting it gives the API root-equivalent host access) |
 
 Production uses a **separate host `.env`** next to `docker-compose.prod.yml` (see below).
 

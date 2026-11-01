@@ -356,8 +356,9 @@ Decisions:
 - **Analytics, newsletter:** shows emailed, delivered and waiting to confirm. The board's open rate needs
   open tracking (a pixel), which the site doesn't do; "Left" isn't shown because unsubscribing deletes the
   row (migration 0020), so there is nothing to count.
-- **Analytics, server:** containers appear only when the Docker socket is mounted into the API (an owner
-  decision, see ADR-053); otherwise the panel says it isn't. Slowest routes group by the raw request path,
+- **Analytics, server:** the board's "Containers on the VPS" is "The API process" (CPU, memory, threads,
+  open files, uptime). Listing containers needs the Docker socket inside the API, which is root-equivalent
+  access to the host, and the owner keeps it off. Slowest routes group by the raw request path,
   so `/api/posts/<slug>` rows are per post. "Last backup" isn't shown: backups run outside the app and
   report nothing to it.
 - **Analytics, before traffic:** the Empty board's cell (three zero KPIs, "Copy post link"). "See a full

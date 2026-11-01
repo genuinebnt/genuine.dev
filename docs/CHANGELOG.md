@@ -22,8 +22,9 @@ code changes both go here so the history is complete.
   funnel and "reading now".
 - **Server:** host CPU, memory, swap, load and disk from the `sysinfo` collector, now kept as a day of
   per-minute samples; requests per minute, response time p50/p95/p99 with the slowest routes, database size
-  and connections, a live request log, the running build, health chips, and containers from the Docker
-  Engine API when its socket is mounted (`DOCKER_SOCKET`).
+  and connections, a live request log, the running build, health chips, and the API's own process
+  (CPU, memory, threads, open files) in place of the board's container list, since the Docker socket stays
+  unmounted.
 - **Analytics SQL behind a port.** `AnalyticsRepository` (`infra::analytics_repo`) replaces the analytics
   queries in `infra::repo`; ranges, buckets, depth and the best-slot rule live in `domain::analytics`.
   The endpoints are now `/api/admin/analytics/{readers,server,ask}`; `/logs`, `/health` and `/system` are gone.

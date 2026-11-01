@@ -9,7 +9,6 @@ pub mod cache;
 pub mod connect;
 pub mod db;
 pub mod discover;
-pub mod docker;
 pub mod document_index;
 pub mod embeddings_repo;
 pub mod grammar;
