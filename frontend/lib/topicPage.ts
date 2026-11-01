@@ -134,7 +134,7 @@ export function tagQuery(selected: string[]): string {
  * order, skipping any that are no longer published here. With none picked, the
  * topic's earliest posts, in the order they were written.
  */
-export function startHere(posts: TopicPost[], picked: string[]): TopicPost[] {
+export function startHere<Post extends { slug: string; date: string | null }>(posts: Post[], picked: string[]): Post[] {
   const bySlug = new Map(posts.map((post) => [post.slug, post]));
   const chosen = picked.flatMap((slug) => bySlug.get(slug) ?? []);
   if (chosen.length > 0) return chosen.slice(0, START_HERE_LENGTH);

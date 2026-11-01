@@ -84,8 +84,6 @@
   .phase-header { grid-template-columns: 40px 1fr; }
   .editor-layout { grid-template-columns: 1fr; }
   .editor-side { position: static; }
-  .wri-shell { height: auto; min-height: calc(100dvh - var(--nav-h)); overflow: visible; }
-  .wri-shell,
   .projects-shell { --list-gutter: var(--gutter); }
   .post-col { overflow: visible; min-height: calc(100dvh - var(--nav-h)); }
   .post-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }

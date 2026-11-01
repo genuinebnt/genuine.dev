@@ -32,8 +32,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
   an answer, its sources and "New draft from this" were not exercised.
 - **Meaning tier.** `GET /api/search` returned `meaning: null` locally (no embedding provider). The fusion
   code is unit-tested; the live path is not.
-- **`WritingIndex`'s search box** now reads `(await searchSite(q)).text`. It builds and typechecks, but wasn't
-  clicked through. The Writing page is rebuilt from its board in phase 2, which replaces it.
+- **`WritingIndex`'s search box** is gone: the Writing page was rebuilt from its board and filters in the browser.
 - **The first startup re-render** ran on 47 seed documents locally. On a large corpus it runs in the
   background and readers see old output until it finishes.
 
@@ -185,7 +184,7 @@ Still to do, in order:
   4. **Reader state in the browser:** `lib/readHistory.ts` keeps per-post progress (for "started" and
      continue-reading), plus saved posts (`lib/savedPosts.ts`).
   5. **`GET /api/popular?days=30&limit=3`**, from `page_views` (titles and ranks only).
-  6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post ✅ (see CHANGELOG and the Post
+  6. **Pages, each 1:1 with its board:** Writing ✅ (deviations in IMPLEMENTATION.md), Home (Main), Post ✅ (see CHANGELOG and the Post
      deviations in IMPLEMENTATION.md), Topic, Series ✅ (rail, hero, parts, outcome cards, follow; see CHANGELOG and ADR-053), Wiki ✅ (Wiki and WikiIndex; deviations in IMPLEMENTATION.md),
      errors and states. The shared components come with the first page that uses them: the `ly-*`
      frame, rail, kbar, chips, seg, tables, `pc` cards with `cov-*` covers, timeline, pagination.

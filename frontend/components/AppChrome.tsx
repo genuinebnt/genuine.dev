@@ -60,10 +60,6 @@ function PageChrome({
 
   const isAdminSettings = path.startsWith("/admin/settings");
 
-  // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
-  const isPanelPage =
-    path === "/writing";
-
   // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
   const isWidthCappedFramePage = path === "/discover";
 
@@ -86,7 +82,7 @@ function PageChrome({
   // Only the Main and Post boards end with the footer.
   const isFramePage =
     path === "/" ||
-    path.startsWith("/writing/") ||
+    path.startsWith("/writing") ||
     path.startsWith("/wiki") ||
     path === "/series" ||
     path.startsWith("/series/") ||
@@ -108,7 +104,7 @@ function PageChrome({
     return <main id="main" className="editor-fullbleed">{children}</main>;
   }
 
-  if (isPanelPage || isAdminSettings) {
+  if (isAdminSettings) {
     return (
       <main className={`panel-fullbleed page-w-${width}`}>
         {/* key={path} replays the entrance fade on each route change (opacity only —
