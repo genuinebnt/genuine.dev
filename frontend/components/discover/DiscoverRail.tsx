@@ -9,7 +9,6 @@ import { topicColor } from "../../lib/topic";
 const GROUPS = [
   { kind: "post", label: "Articles", singular: "article" },
   { kind: "wiki", label: "Wiki", singular: "wiki" },
-  { kind: "project", label: "Projects", singular: "project" },
 ];
 
 /**
@@ -35,11 +34,10 @@ export default function DiscoverRail({
     const needle = filter.trim().toLowerCase();
     const matches = (pages ?? []).filter(
       (page) =>
-        (state.scope === "all" || page.kind !== "project") &&
-        (!needle ||
-          page.title.toLowerCase().includes(needle) ||
-          page.slug.includes(needle) ||
-          page.topic.includes(needle)),
+        !needle ||
+        page.title.toLowerCase().includes(needle) ||
+        page.slug.includes(needle) ||
+        page.topic.includes(needle),
     );
     return GROUPS.map((group) => ({
       ...group,
@@ -47,7 +45,7 @@ export default function DiscoverRail({
         .filter((page) => page.kind === group.kind)
         .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "")),
     })).filter((group) => group.pages.length > 0);
-  }, [pages, filter, state.scope]);
+  }, [pages, filter]);
 
   return (
     <aside className="ly-lp rail" aria-label="Choose a page to discover from">

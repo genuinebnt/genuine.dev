@@ -29,7 +29,7 @@ export default async function DiscoverPage({
   const state = parseDiscoverParams(await searchParams);
   const [graph, discovery] = await Promise.all([
     getGraph(),
-    getDiscovery({ from: state.from, question: state.question, k: state.k, scope: state.scope }),
+    getDiscovery({ from: state.from, question: state.question, k: state.k }),
   ]);
   if (!discovery && state.from) notFound();
 
@@ -37,7 +37,7 @@ export default async function DiscoverPage({
   const anchor = discovery?.source?.slug ?? discovery?.results[0]?.slug;
   const [path, map, surprise] = await Promise.all([
     state.mode === "path" && anchor ? getReadingPath(anchor, state.k + 1) : null,
-    state.mode === "map" ? getDiscoverMap(state.scope) : null,
+    state.mode === "map" ? getDiscoverMap() : null,
     state.mode === "surprise" && anchor ? getSurprise(anchor, state.turn) : null,
   ]);
   const internals = discovery?.internals;
@@ -130,15 +130,6 @@ export default async function DiscoverPage({
             ))}
           </div>
           <span className="dsc-vr" />
-          <Link
-            href={discoverHref(state, { scope: state.scope === "all" ? "writing" : "all" })}
-            scroll={false}
-            className={`k-chip sm${state.scope === "writing" ? " on" : ""}`}
-            aria-pressed={state.scope === "writing"}
-            style={{ "--c": "var(--fg)" } as React.CSSProperties}
-          >
-            Posts + wiki
-          </Link>
           <HideReadToggle className="k-chip sm" label="Exclude read" />
         </div>
 

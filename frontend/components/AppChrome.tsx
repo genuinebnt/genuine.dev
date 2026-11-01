@@ -39,9 +39,8 @@ export default function AppChrome({
  * The admin editor is the one surface with no width setting: its file tree,
  * document and inspector are a single three-column instrument.
  *
- * Home, portfolio case studies, series detail, and 404 use padded shell + footer.
- * `/series` (the index) is a panel page, same as `/projects` — both use the same
- * `.projects-shell` layout, which the footer doesn't fit under.
+ * Frame pages (posts, wiki, series) draw the redesign's page frame edge to edge.
+ * Home and 404 use padded shell + footer.
  * The Library boards (`/admin`, its collections, `/admin/calendar`) run edge to edge without a
  * footer; comments use the padded shell without one; settings keep the panel shell.
  */
@@ -61,11 +60,13 @@ function PageChrome({
 
   const isAdminSettings = path.startsWith("/admin/settings");
 
-  // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
-  const isPanelPage = path === "/series";
-
   // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
   const isWidthCappedFramePage = path === "/discover";
+
+  // Analytics is the board's own page frame, edge to edge with no footer.
+  if (path.startsWith("/admin/analytics")) {
+    return <main id="main">{children}</main>;
+  }
 
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
@@ -79,7 +80,13 @@ function PageChrome({
 
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
-  const isFramePage = path.startsWith("/writing") || path.startsWith("/wiki");
+  const isFramePage =
+    path.startsWith("/writing") ||
+    path.startsWith("/wiki") ||
+    path === "/series" ||
+    path.startsWith("/series/") ||
+    path === "/topics" ||
+    path.startsWith("/topics/");
   if (isFramePage) {
     const hasFooter = path === "/" || path.startsWith("/writing/");
     return (
@@ -96,7 +103,7 @@ function PageChrome({
     return <main id="main" className="editor-fullbleed">{children}</main>;
   }
 
-  if (isPanelPage || isAdminSettings) {
+  if (isAdminSettings) {
     return (
       <main className={`panel-fullbleed page-w-${width}`}>
         {/* key={path} replays the entrance fade on each route change (opacity only —

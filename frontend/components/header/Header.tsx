@@ -32,7 +32,7 @@ import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
 import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
 import NavbarCountdown from "../navbar/NavbarCountdown";
-import NavbarNotifications from "../navbar/NavbarNotifications";
+import Notifications from "./Notifications";
 import NavbarPomodoro from "../navbar/NavbarPomodoro";
 import { NavbarProviders } from "../navbar/NavbarProviders";
 import { ThemePicker } from "./ThemePicker";
@@ -319,7 +319,7 @@ export default function Header({ initials }: { initials: string }) {
                 <button className="hd-ib" type="button" onClick={toggleMode} title={`${modeTitle} · T`} aria-label={modeTitle}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </button>
-                {signedIn && <NavbarNotifications />}
+                {signedIn && <Notifications />}
                 <Link className="hd-cta go" href="/admin/new">
                   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
                     <path d="M8 3v10M3 8h10" />

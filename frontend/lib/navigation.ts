@@ -34,7 +34,7 @@ export type NavSummary = {
 type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
 
 export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
-  writing: { label: "Writing", href: "/writing", color: "var(--acc)", routes: ["/writing", "/tags"] },
+  writing: { label: "Writing", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics"] },
   series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
   wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
   explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover"] },
@@ -44,9 +44,9 @@ export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
   library: { label: "Library", href: "/admin", color: "var(--acc)", routes: ["/admin"] },
   analytics: {
     label: "Analytics",
-    href: "/admin/settings/analytics",
+    href: "/admin/analytics",
     color: "var(--fnc)",
-    routes: ["/admin/settings/analytics"],
+    routes: ["/admin/analytics"],
   },
   settings: { label: "Settings", href: "/admin/settings", color: "var(--vio)", routes: ["/admin/settings"] },
 };
@@ -151,12 +151,12 @@ export function tabsFor(
     case "home":
       return [
         { label: "Latest", href: "/", count: count(summary?.writing.length) },
-        { label: "Topics", href: "/tags" },
+        { label: "Topics", href: "/topics" },
       ];
     case "writing":
       return [
         { label: "All writing", href: "/writing", count: count(summary?.writing.length) },
-        { label: "Topics", href: "/tags" },
+        { label: "Topics", href: "/topics" },
       ];
     case "series":
       return [{ label: "All series", href: "/series", count: count(summary?.series.length) }];
@@ -179,7 +179,10 @@ export function tabsFor(
         { label: "Comments", href: "/admin/comments" },
       ];
     case "analytics":
-      return [{ label: "Readers", href: "/admin/settings/analytics" }];
+      return [
+        { label: "Readers", href: "/admin/analytics" },
+        { label: "Server", href: "/admin/analytics/server" },
+      ];
     case "settings":
       return [
         { label: "Site", href: "/admin/settings/site" },

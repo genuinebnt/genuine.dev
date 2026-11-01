@@ -103,7 +103,6 @@ export type PaletteGroup = { key: string; label: string; items: PaletteItem[] };
 const KIND_GROUPS: { kind: string; label: string }[] = [
   { kind: "post", label: "Posts" },
   { kind: "wiki", label: "Wiki" },
-  { kind: "project", label: "Projects" },
   { kind: "page", label: "Pages" },
 ];
 

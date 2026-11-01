@@ -7,7 +7,8 @@
 import type { PostItem } from "./api";
 import { postTags } from "./metadata";
 import { READ_PERCENT, type ReadHistory } from "./readHistory";
-import { deriveTopic } from "./topic";
+import { deriveTopic, type Topic } from "./topic";
+import { startHere } from "./topicPage";
 
 export const READ_STATES = ["all", "unread", "started", "read", "saved"] as const;
 export type ReadState = (typeof READ_STATES)[number];
@@ -229,16 +230,14 @@ export function commonestTag(posts: PostItem[]): string | null {
 export type StartStep = { post: PostItem; state: "done" | "next" | "later" };
 
 /**
- * "Start here": the first three posts of a topic (or of everything) in the order they
- * were written, the first one not yet read marked next.
+ * The "Start here" path with the reader's place in it: the topic's owner-picked posts
+ * (the same choice as the topic page), or with no topic the first posts written. The
+ * first one not yet read is marked next.
  */
-export function startHere(posts: PostItem[], topic: string | null, history: ReadHistory): StartStep[] {
-  const opening = posts
-    .filter((post) => !topic || deriveTopic(post.metadata) === topic)
-    .sort(COMPARE.oldest)
-    .slice(0, 3);
+export function startHerePath(posts: PostItem[], topic: Pick<Topic, "key" | "start_here"> | null, history: ReadHistory): StartStep[] {
+  const inScope = topic ? posts.filter((post) => deriveTopic(post.metadata) === topic.key) : posts;
   let nextMarked = false;
-  return opening.map((post) => {
+  return startHere(inScope, topic?.start_here ?? []).map((post) => {
     if (readPercent(history, post.slug) >= READ_PERCENT) return { post, state: "done" };
     if (nextMarked) return { post, state: "later" };
     nextMarked = true;

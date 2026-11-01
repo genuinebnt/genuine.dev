@@ -10,8 +10,97 @@ code changes both go here so the history is complete.
 
 - **`/writing` is 1:1 with `docs/redesign/Writing.dc.html`**: a left rail (search, topics with read share and their record's description, series with done/total), head tiles (posts, read ring, saved, this year), a filter bar (read state, length, sort, view) and three views: list (year-grouped table), grid (topic covers) and timeline (month bars per year). Right rail: Start here, Most read (`/api/popular`), Follow. Every filter lives in the URL (`?topic=&tag=&q=&state=&length=&sort=&view=&page=`), and L/G/T switch views. Logic is pure in `lib/writing.ts` (tested); the page is `components/writing/WritingPage.tsx`.
 - Follow links to the topic's feed at `/topics/<key>.xml` (from the Topic page work), or `/feed.xml` with no topic.
-- Deviations: Start here is the topic's first three posts, oldest first, until the topic record gains an owner-picked list; pagination is hidden in the timeline view (a timeline is the whole archive); the table drops the series, then date and topic columns when the middle column is narrow, since the board's two rails leave about 640px at 1440px wide.
-- Removed `WritingIndex.tsx` and its `wri-shell` / `wri-post-row` styles. `ArticleTable` and `ArticleGridCard` stay while `/tags` uses them.
+- Start here uses the topic's owner-picked posts (`topics.start_here`, the same choice as the topic page via `lib/topicPage.startHere`), falling back to its first three posts.
+- Deviations: pagination is hidden in the timeline view (a timeline is the whole archive); the table drops the series, then date and topic columns when the middle column is narrow, since the board's two rails leave about 640px at 1440px wide.
+- Removed `WritingIndex.tsx`, `ArticleGridCard.tsx` and their orphaned styles (`wri-shell`, `wri-post-row`, `wpr-*`, `new-badge`, `series-pill`, `pt-tag*`, `fc-path`, `fc-chips`), and the now-unused panel-page branch in `AppChrome`.
+
+## 2026-11-01 — Redesign: Topic page
+
+- **`/topics/{key}` is the Topic board, 1:1.** Rail of every topic (filterable by name, description or tag,
+  with a share-of-posts rule and "N read"), hero with the topic's description and a stat strip, the topic's
+  tags as AND filters over its post table (selection in the URL, `?tag=a&tag=b`), "Start here", the series
+  that touch the topic and its feeds. Built on `_reading-kit.scss`; `lib/topicPage.ts` holds the tested rules.
+- **Tags are filters, not pages.** `/tags` and `/tags/{tag}` are gone and permanently redirect to `/topics`,
+  which lands on the biggest topic, or on the topic with the most posts carrying `?tag=`. The old tag pages,
+  `lib/tags.ts` and the `.tag-cloud`/`.tag-chip` styles are deleted. Header tabs, the footer and post tags link
+  to topics.
+- **Per-topic feeds.** `/topics/{key}.xml` and `/topics/{key}.json` (backend, 404 for a topic with no posts)
+  replace the feeds' `?tag=` filter. Caddy routes them to the backend; Next rewrites them in dev. The sitemap
+  lists each topic page instead of `/tags`.
+- **One rule for a document's topic and tags.** `domain::metadata_topic` / `metadata_tags` replace the three
+  copies in the graph, Discover and the feeds.
+- **"Start here" is the owner's pick.** Migration 0029 adds `topics.start_here` (up to three post slugs, in
+  order; validated in `domain::Topic`), served by `GET /api/topics` and saved by `PUT /api/admin/topics`. The
+  page falls back to the topic's earliest posts until a topic has picks. Settings → Topics edits it.
+- **Header crumb** reads "Writing / Rust" through the shared `HeaderPlace`.
+- `ArticleTable` (only the old tag page used it) is deleted.
+- **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. `/topics` joins AppChrome's frame pages.
+
+
+
+## 2026-11-01 — Redesign: Analytics and Notifications
+
+- **Analytics is two pages from the board, 1:1.** `/admin/analytics` (Readers) and `/admin/analytics/server`
+  (Server) replace the old Settings → Analytics grid; the old URL redirects. Widgets are fixed where the
+  board puts them. `AnalyticsDashboard.tsx`, `react-grid-layout` and its saved layouts are deleted.
+- **Readers:** range and compare-with-previous, topic filter, KPIs with sparklines, visitors per bucket with
+  the previous period dashed and a tooltip naming the top page, top content with read-to-end and trend,
+  referrers, how far people read, when people read (a weekday × hour heatmap in the owner's time zone with
+  the best slot), reading now, newsletter and likes/comments. "Ask your analytics" answers from the same
+  payload through the configured AI provider (`POST /api/admin/analytics/ask`). Before the first view the
+  page shows the Empty board's cell.
+- **Read depth.** Migration 0021 adds `page_views.view_id` and `depth`. The beacon reports a view when it
+  opens and again when it closes with the time read and the furthest quarter reached, which gives the depth
+  funnel and "reading now".
+- **Server:** host CPU, memory, swap, load and disk from the `sysinfo` collector, now kept as a day of
+  per-minute samples; requests per minute, response time p50/p95/p99 with the slowest routes, database size
+  and connections, a live request log, the running build, health chips, and the API's own process
+  (CPU, memory, threads, open files) in place of the board's container list, since the Docker socket stays
+  unmounted.
+- **Analytics SQL behind a port.** `AnalyticsRepository` (`infra::analytics_repo`) replaces the analytics
+  queries in `infra::repo`; ranges, buckets, depth and the best-slot rule live in `domain::analytics`.
+  The endpoints are now `/api/admin/analytics/{readers,server,ask}`; `/logs`, `/health` and `/system` are gone.
+  The Library's views and the Calendar's best slots read through the same port (`views_by_path`,
+  `reading_hours` in UTC), so the old analytics section of `infra::repo` is gone entirely.
+- **Notifications panel from the board.** A glass panel under the bell: new / scheduled / comments this week,
+  "Needs you" (grouped repeats, dismiss to read, retry for a failed re-embed), an Earlier timeline, and
+  links to Calendar, Analytics and Settings. `NavbarNotifications.tsx` and its styles are deleted.
+  Notification timestamps are now RFC 3339 (they were Rust's display format, which browsers can't parse).
+## 2026-11-01 — Redesign: the Series page
+
+- **`/series` and `/series/[slug]` are one page, 1:1 with the Series board.** The rail lists every series (In progress / Complete, a filter, this reader's progress through each); beside it the hero (where the reader is, minutes left, Start/Continue, Follow), the parts with per-part progress and the dashed planned ones, and the outcome cards. The bare `/series` opens on the first series still being written. Reading logic is pure and tested (`lib/seriesView.ts`).
+- **A series with no parts** renders the Empty board's cell: PLANNED pill, "Parts appear here as they are published.", and "Part 1, in progress · Follow".
+- **Follow a series** (migration 0022, ADR-053): `POST /api/newsletter/follow`, `subscriber_series`, `subscribers.all_posts`; a follower is emailed about that series' new parts only. The follow panel opens under the button and uses the same check-your-inbox and slow-down pages as subscribing.
+- **Outcome cards** (migration 0023, ADR-053): `series.outcomes`, validated by `domain::SeriesOutcome`, returned on `/api/series*`, seeded for the lock-free series as on the board.
+- **Kit:** `k-phase`, `k-segs` (one copy; `.plan` for a planned part), `k-grow`, `k-card` with `.dia/.bx/.ar` in `_reading-kit.scss`; `k-btn.lg` (the board's full-size `.btn`) in `_kit.scss`. `/series` is a frame page in `AppChrome` with no footer, as the board ends.
+- **Removed:** `SeriesList`, `SeriesPartsList`, `SeriesGridCard`, `SeriesPartGridCard`, the `.series-card/.series-part/.series-shell` and `post-table--series*` styles, the `series` list-table and view-mode variants, and the Series page-width setting (the page draws its own frame). The tag pages' leftover `series-page/series-back` classes are renamed `tag-page/tag-back`.
+
+## 2026-11-01 — Remove projects and the About page
+
+- **The project content kind is gone** (owner decision: projects live on the static site at
+  genuinebasil.dev). `Kind::Project`, `/api/projects`, project nodes in the graph and Discover, the
+  Projects search group, the admin Projects filter/stat/nav link and "feature" toggle, the editor's
+  `project` kind and tech-stack field, and the three seed case studies (NotiQ, Bedrock, genuine.dev).
+- **The About page is gone:** the seed `about` page, and the `projects` and `about` theme page-override
+  keys (`PAGE_KEYS`, `lib/theme.ts` and the boot script).
+- **Case-study-only directives removed:** `:::hero`, `:::rainbow`, `:::comm-table`,
+  `:::signal-list`/`:::sig`, `:::footer-links`, `:::featured-projects`, `:::portfolio-projects`, with their
+  insert templates, AI prompt reference, grammar entries and styles.
+- **About and project styles deleted:** the `.about-*` page shell, the home "selected projects" rows, `.proj` cards,
+  project table and row variants, and their responsive and focus-mode rules; nothing renders them any more.
+- **Discover loses its scope switch.** The "Posts + wiki" chip, `?scope=all` and the backend `Scope`
+  enum only ever existed to leave projects out; with no projects every scope returned the same pages.
+- **Migration 0027 (irreversible):** deletes every `kind = 'project'` document and the `about` page (with
+  their tags links, comments, revisions, reactions, embeddings, code blocks and outgoing wikilinks by
+  cascade), and strips the `projects`/`about` keys from the stored site theme's page overrides.
+- **Dead frontend code deleted:** `ProjectsShell`, `ProjectCard`, `ProjectGridCard`, `ProjectStatusBadge`,
+  `components/portfolio/*`, `lib/projects.ts`, `lib/projectLinks.ts`, `lib/projectStatus.ts`,
+  `lib/features.ts`, the projects variants of `ListTableHead`/`viewMode`/pagination, and
+  `NEXT_PUBLIC_SHOW_WIP_PROJECTS`.
+- **Fixed: seed content and directive HTML still used the retired colour tokens** (`--surface2`, `--faint`,
+  `--blue`…), so SVG diagrams drew black boxes. Renamed to the board vocabulary in `seed.rs` and
+  `render.rs`; `RENDERER_VERSION` → 2 so stored documents re-render.
+
 
 ## 2026-11-01 — Release build fix
 

@@ -50,7 +50,7 @@ pub const FAMILY_KEYS: [&str; 9] = [
 const MODES: [&str; 3] = ["auto", "dark", "light"];
 
 /// Pages that can override the site theme or accent.
-pub const PAGE_KEYS: [&str; 5] = ["home", "writing", "projects", "about", "posts"];
+pub const PAGE_KEYS: [&str; 3] = ["home", "writing", "posts"];
 
 /// Accent sentinel: derive the accent from the post's topic rather than a fixed colour.
 const PER_TOPIC: &str = "per-topic";
@@ -337,7 +337,7 @@ mod tests {
         assert!(theme.validate().is_ok());
 
         theme.page_overrides.insert(
-            "about".to_owned(),
+            "writing".to_owned(),
             PageOverride {
                 theme: Some("nord-light".to_owned()),
                 accent: None,

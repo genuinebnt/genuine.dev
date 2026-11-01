@@ -19,7 +19,7 @@ import {
   parseWritingQuery,
   readPercent,
   selectPosts,
-  startHere,
+  startHerePath,
   writingHref,
   writingTiles,
   type Length,
@@ -64,13 +64,13 @@ function day(iso: string | null, format = shortDate): string {
 }
 
 /** A post's topic as the page shows it: the record's label and colour, else the key itself. */
-type TopicLookup = (key: string) => { key: string; label: string; color: string; cover: string };
+type TopicLookup = (key: string) => { key: string; label: string; color: string; cover: string; start_here: string[] };
 
 function topicLookup(topics: Topic[]): TopicLookup {
   const byKey = new Map(topics.map((t) => [t.key, t]));
   return (key) => {
     const topic = byKey.get(key);
-    return { key, label: topic?.label ?? key, color: topicColor(key), cover: topic?.cover ?? "sys" };
+    return { key, label: topic?.label ?? key, color: topicColor(key), cover: topic?.cover ?? "sys", start_here: topic?.start_here ?? [] };
   };
 }
 
@@ -614,7 +614,7 @@ function StartHere({
   current: ReturnType<TopicLookup> | null;
   history: ReadHistory;
 }) {
-  const steps = startHere(posts, current?.key ?? null, history);
+  const steps = startHerePath(posts, current, history);
   if (steps.length === 0) return null;
   return (
     <section className="ly-pn">

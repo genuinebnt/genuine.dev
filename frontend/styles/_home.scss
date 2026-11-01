@@ -63,10 +63,6 @@
 // the card's top edge — same identity, one less full-width element per card.
 .fc-dot { width: 6px; height: 6px; border-radius: 50%; flex-shrink: 0; }
 .fc-tag { font-size: 11.5px; font-weight: 600; }
-.fc-path {
-  font-family: var(--mono); font-size: 11px; color: var(--dim);
-  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-}
 // Clamped to a fixed line count so cards with a short title/summary and cards
 // with a long one occupy the same visual space — without this, `flex:1` on
 // `.fc-summary` still equalizes card *height* (grid rows stretch to match),
@@ -86,56 +82,15 @@
   margin-top: auto; padding-top: 10px; border-top: 1px solid var(--line2);
 }
 
-// ── grid-mode index cards (blog/series/projects) — same `.feat-card` shell as
+// ── grid-mode index cards (blog/series) — same `.feat-card` shell as
 // the homepage, extended with the bits a list-mode row already has that the
 // homepage's simpler card doesn't need: a status/new badge alongside the tag,
 // a tag row, and (series only) a first/last-part preview instead of the full
 // part list list-mode shows (see docs/mockups/grid-mode-mockup.html).
 .fc-toprow { display: flex; align-items: center; gap: 8px; }
 .fc-toprow .fc-tag { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.fc-toprow .pc-badge, .fc-toprow .new-badge, .fc-toprow .series-pill { flex-shrink: 0; }
-.fc-chips { margin-top: -2px; }
+.fc-toprow .pc-badge { flex-shrink: 0; }
 .fc-parts-preview { font-family: var(--mono); font-size: 10.5px; color: var(--dim); margin-top: auto; padding-top: 8px; border-top: 1px solid var(--line2); line-height: 1.7; }
 .fc-parts-preview b { color: var(--mut); font-weight: 500; }
 .fc-actions { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; flex-wrap: wrap; }
-
-// ── home page — selected projects rows ───────────────────────────────────────
-// One container with hairline rows, rather than a stack of separate bordered
-// cards — three cards in a column read as three unrelated things; one list with
-// rules in it reads as a list. The per-project accent survives as a 6px dot.
-.home-proj-list {
-  border: 1px solid var(--line2);
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--panel);
-}
-.home-proj-row {
-  display: flex;
-  align-items: flex-start;
-  gap: 14px;
-  padding: 22px;
-  border-bottom: 1px solid var(--line2);
-  cursor: pointer;
-  text-decoration: none;
-  color: inherit;
-  transition: background 0.15s var(--ease-out);
-}
-.home-proj-row:last-child { border-bottom: none; }
-.home-proj-row:hover { background: var(--raise); }
-.home-proj-row:hover .hpr-link { color: var(--item-acc, var(--acc)); }
-.home-proj-row:hover .hpr-name { color: var(--item-acc, var(--acc)); }
-.hpr-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 8px; flex-shrink: 0; }
-.hpr-info { flex: 1; min-width: 0; }
-.hpr-name { font-family: var(--mono); font-size: 15.5px; font-weight: 700; transition: color 0.12s; }
-.hpr-desc { font-size: 13.5px; color: var(--mut); line-height: 1.55; margin-top: 6px; }
-.hpr-stack { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
-.hpr-link {
-  font-size: 12.5px;
-  color: var(--dim);
-  white-space: nowrap;
-  flex-shrink: 0;
-  padding-top: 2px;
-  text-decoration: none;
-  transition: color 0.15s var(--ease-out);
-}
 

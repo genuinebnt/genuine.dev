@@ -103,7 +103,7 @@ export default function ThemeSettingsPage() {
 
   useEffect(() => {
     const site = window.__siteTheme ?? SITE_THEME_FALLBACK;
-    // Built-in defaults (Projects' accent, Posts' per-topic) first, then whatever's
+    // Built-in defaults (Posts' per-topic) first, then whatever's
     // actually persisted for this family — an explicit save (including an explicit
     // reset-to-null) always wins over the code default.
     const overrides: PageDraft = { ...defaultDraft(), ...(site.page_overrides as PageDraft) };
@@ -424,7 +424,7 @@ export default function ThemeSettingsPage() {
                   color: themeObj.muted,
                 }}
               >
-                Projects
+                Series
               </span>
               <span
                 className="ts-pb-pill"
@@ -433,7 +433,7 @@ export default function ThemeSettingsPage() {
                   color: themeObj.muted,
                 }}
               >
-                About
+                Wiki
               </span>
             </div>
             <div className="ts-pb-eyebrow" style={{ color: accent }}>

@@ -6,7 +6,7 @@ import {
   paginate,
   parseWritingQuery,
   selectPosts,
-  startHere,
+  startHerePath,
   writingHref,
   writingTiles,
 } from "./writing";
@@ -82,9 +82,14 @@ describe("writingTiles", () => {
   });
 });
 
-describe("startHere", () => {
+describe("startHerePath", () => {
   it("takes a topic's first posts in writing order and marks the first unread one next", () => {
-    const steps = startHere(posts, "rust", { skip: { percent: 100, updatedAt: 1 } });
+    const steps = startHerePath(posts, { key: "rust", start_here: [] }, { skip: { percent: 100, updatedAt: 1 } });
     expect(steps.map((s) => [s.post.slug, s.state])).toEqual([["skip", "done"], ["queue", "next"]]);
+  });
+
+  it("follows the topic's picked posts when it has them", () => {
+    const steps = startHerePath(posts, { key: "rust", start_here: ["queue"] }, {});
+    expect(steps.map((s) => [s.post.slug, s.state])).toEqual([["queue", "next"]]);
   });
 });

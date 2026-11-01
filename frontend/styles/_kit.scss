@@ -164,6 +164,8 @@
   transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease), box-shadow 0.25s;
   &:hover { border-color: var(--mut); transform: translateY(-1px); }
   &:active { transform: scale(0.98); }
+  // The board's full-size `.btn`, for a page's main call to action.
+  &.lg { height: 54px; padding: 0 26px; font-size: 16px; gap: 12px; }
   &.xs { height: 32px; padding: 0 10px; font-size: 12px; gap: 6px; }
   &.go { background: var(--grn); border-color: var(--grn); color: var(--on-acc); font-weight: 700; &:hover { box-shadow: 0 10px 26px -12px var(--grn); } }
   &.fg { background: var(--fg); border-color: var(--fg); color: var(--bg); font-weight: 600; &:hover { border-color: var(--fg); } }
@@ -455,3 +457,67 @@
 @media (prefers-reduced-motion: reduce) {
   .k-typing i, .k-shim, .k-toast { animation: none; }
 }
+
+// ── page frame: a head (crumb, title, tiles) over left / centre / right columns ──
+.k-ly-page { padding: 18px 20px 96px; }
+.k-ly-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
+.k-ly-ttl { display: grid; gap: 6px; min-width: 0; }
+.k-ly-crumb {
+  font: 600 11px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c, var(--acc));
+  display: flex; gap: 8px; flex-wrap: wrap;
+  i { font-style: normal; color: var(--dim); }
+}
+.k-ly-h1 { margin: 0; font-size: 30px; line-height: 1.12; font-weight: 700; letter-spacing: -0.03em; text-wrap: balance; }
+.k-ly-tiles { margin-left: auto; display: flex; gap: 10px; flex-wrap: wrap; }
+.k-ly-tl {
+  display: grid; gap: 2px; align-content: start; min-width: 128px; padding: 11px 15px; border: 1px solid var(--line2);
+  border-radius: 14px; background: var(--panel); text-align: left;
+  em { font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
+  strong { font: 700 23px/1.1 var(--mono); letter-spacing: -0.02em; color: var(--fg); }
+  strong span { font-size: 14px; color: var(--dim); font-weight: 600; }
+  small { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); }
+}
+.k-ly-lay {
+  display: grid; grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr) clamp(270px, 20vw, 340px);
+  gap: 20px; align-items: start;
+}
+.k-ly-lp, .k-ly-rp {
+  position: sticky; top: calc(var(--nav-h) + 14px); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px;
+  align-content: start; min-width: 0;
+}
+.k-ly-cp { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+.k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > * { animation: k-rise 0.5s var(--ease) backwards; }
+.k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > :nth-child(2) { animation-delay: 70ms; }
+.k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > :nth-child(3) { animation-delay: 140ms; }
+.k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > :nth-child(n + 4) { animation-delay: 200ms; }
+@keyframes k-rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (max-width: 1100px) {
+  .k-ly-lay { grid-template-columns: minmax(0, 1fr); }
+  .k-ly-lp, .k-ly-rp { position: static; }
+}
+@media (max-width: 640px) {
+  .k-ly-page { padding: 14px 16px 72px; }
+  .k-ly-tiles { margin-left: 0; width: 100%; }
+  .k-ly-tl { flex: 1 1 120px; min-width: 0; }
+}
+
+// ── a filter row: a dot, a label and a count ────────────────────────────────
+.k-frow {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px; height: 32px; padding: 0 10px;
+  border: 0; border-radius: 6px; background: none; font: 400 13px var(--sans); color: var(--mut); width: 100%;
+  cursor: pointer; transition: background 0.15s, color 0.15s;
+  &:hover { background: var(--raise); color: var(--fg); }
+  &.on { background: color-mix(in oklab, var(--c, var(--acc)) 14%, transparent); color: var(--c, var(--acc)); }
+  > span:first-child { display: inline-flex; align-items: center; gap: 9px; }
+  > span:last-child { font: 400 11px var(--mono); color: var(--dim); }
+  &.on > span:last-child { color: inherit; }
+  .k-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c, var(--dim)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .k-ly-page :is(.k-ly-tiles, .k-ly-lp, .k-ly-cp, .k-ly-rp) > * { animation: none; }
+}
+.k-empty .ic {
+  width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--raise); color: var(--dim);
+  svg { width: 20px; height: 20px; }
+}
+.k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }

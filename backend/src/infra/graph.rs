@@ -13,10 +13,10 @@ use time::format_description::well_known::Rfc3339;
 use crate::domain::{CorpusGraph, GraphNodeSource, Kind, SeriesPlacement, build_graph};
 use crate::error::AppError;
 
-/// Kinds that appear in the graph. Pages (`/about`, `/uses`, `/now`) are
+/// Kinds that appear in the graph. Pages (`/uses`, `/now`) are
 /// excluded on purpose: they're site furniture with no topic and no place in
 /// a map of what's been written about.
-const GRAPH_KINDS: [&str; 3] = ["post", "project", "wiki"];
+const GRAPH_KINDS: [&str; 2] = ["post", "wiki"];
 
 #[derive(sqlx::FromRow)]
 struct GraphRow {

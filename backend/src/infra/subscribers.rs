@@ -1,10 +1,10 @@
 //! Newsletter subscriber persistence (double opt-in).
 
 use serde_json::json;
-use sqlx::PgPool;
+use sqlx::{PgPool, Postgres, Transaction};
 use uuid::Uuid;
 
-use crate::app::ports::{ConfirmOutcome, Subscriber, SubscriberRepository};
+use crate::app::ports::{ConfirmOutcome, FollowOutcome, Subscriber, SubscriberRepository};
 use crate::error::AppError;
 use crate::infra::outbox;
 
@@ -18,43 +18,93 @@ impl PgSubscriberRepository {
     }
 }
 
+/// A subscriber row as the opt-in flow needs it.
+struct ListEntry {
+    id: Uuid,
+    token: String,
+    confirmed: bool,
+}
+
+/// Puts `email` on the list, or refreshes the link of an address still pending, and
+/// queues the confirmation email for anyone not yet confirmed — including a repeat
+/// request, which is the resend path (the handler's rate limiter is what stops it being
+/// a mail cannon). `all_posts` only ever widens: a follower who later subscribes takes
+/// every post, a subscriber who follows a series keeps taking every post.
+async fn join_list(
+    tx: &mut Transaction<'_, Postgres>,
+    email: &str,
+    all_posts: bool,
+) -> Result<ListEntry, AppError> {
+    sqlx::query(
+        "insert into subscribers (id, email, status, token, all_posts) values ($1, $2, 'pending', $3, $4) \
+         on conflict (email) do update set \
+           all_posts = subscribers.all_posts or excluded.all_posts, \
+           token = case when subscribers.status = 'pending' then excluded.token else subscribers.token end, \
+           token_expires_at = case when subscribers.status = 'pending' \
+             then now() + interval '24 hours' else subscribers.token_expires_at end",
+    )
+    .bind(Uuid::now_v7())
+    .bind(email)
+    .bind(Uuid::now_v7().to_string())
+    .bind(all_posts)
+    .execute(&mut **tx)
+    .await?;
+
+    let (id, token, status): (Uuid, String, String) =
+        sqlx::query_as("select id, token, status from subscribers where email = $1")
+            .bind(email)
+            .fetch_one(&mut **tx)
+            .await?;
+    let confirmed = status == "confirmed";
+    // Enqueued in the same transaction as the row so the two cannot disagree.
+    if !confirmed {
+        outbox::enqueue(
+            tx,
+            id,
+            outbox::CONFIRM,
+            json!({ "to": email, "token": token }),
+        )
+        .await?;
+    }
+    Ok(ListEntry {
+        id,
+        token,
+        confirmed,
+    })
+}
+
 impl SubscriberRepository for PgSubscriberRepository {
     async fn subscribe(&self, email: &str) -> Result<(String, bool), AppError> {
-        let token = Uuid::now_v7().to_string();
         let mut tx = self.pool.begin().await?;
+        let entry = join_list(&mut tx, email, true).await?;
+        tx.commit().await?;
+        Ok((entry.token, entry.confirmed))
+    }
+
+    async fn follow(&self, email: &str, series_slug: &str) -> Result<FollowOutcome, AppError> {
+        let mut tx = self.pool.begin().await?;
+        let series_id: Option<Uuid> = sqlx::query_scalar("select id from series where slug = $1")
+            .bind(series_slug)
+            .fetch_optional(&mut *tx)
+            .await?;
+        let Some(series_id) = series_id else {
+            return Ok(FollowOutcome::UnknownSeries);
+        };
+        let entry = join_list(&mut tx, email, false).await?;
         sqlx::query(
-            "insert into subscribers (id, email, status, token) values ($1, $2, 'pending', $3) \
-             on conflict (email) do update \
-             set token = excluded.token, token_expires_at = now() + interval '24 hours' \
-             where subscribers.status = 'pending'",
+            "insert into subscriber_series (subscriber_id, series_id) values ($1, $2) \
+             on conflict do nothing",
         )
-        .bind(Uuid::now_v7())
-        .bind(email)
-        .bind(&token)
+        .bind(entry.id)
+        .bind(series_id)
         .execute(&mut *tx)
         .await?;
-
-        let (id, tok, status): (Uuid, String, String) =
-            sqlx::query_as("select id, token, status from subscribers where email = $1")
-                .bind(email)
-                .fetch_one(&mut *tx)
-                .await?;
-
-        // Anyone not already confirmed needs the confirmation mail, including a
-        // repeat subscribe — that is the resend path, and the handler's rate
-        // limiter is what stops it being a mail cannon. Enqueued in the same
-        // transaction as the row above so the two cannot disagree.
-        if status != "confirmed" {
-            outbox::enqueue(
-                &mut tx,
-                id,
-                outbox::CONFIRM,
-                json!({ "to": email, "token": tok }),
-            )
-            .await?;
-        }
         tx.commit().await?;
-        Ok((tok, status == "confirmed"))
+        Ok(if entry.confirmed {
+            FollowOutcome::Following
+        } else {
+            FollowOutcome::CheckEmail
+        })
     }
 
     async fn confirm(&self, token: &str) -> Result<ConfirmOutcome, AppError> {
@@ -98,10 +148,15 @@ impl SubscriberRepository for PgSubscriberRepository {
         )
     }
 
-    async fn list_confirmed(&self) -> Result<Vec<Subscriber>, AppError> {
+    async fn recipients_for(&self, document_slug: &str) -> Result<Vec<Subscriber>, AppError> {
         let rows = sqlx::query_as::<_, (String, String)>(
-            "select email, token from subscribers where status = 'confirmed'",
+            "select s.email, s.token from subscribers s \
+             where s.status = 'confirmed' and (s.all_posts or exists ( \
+               select 1 from subscriber_series f \
+               join documents d on d.series_id = f.series_id \
+               where f.subscriber_id = s.id and d.slug = $1))",
         )
+        .bind(document_slug)
         .fetch_all(&self.pool)
         .await?;
         Ok(rows
@@ -111,7 +166,8 @@ impl SubscriberRepository for PgSubscriberRepository {
     }
 }
 
-/// Queues a new-post email for every confirmed subscriber.
+/// Queues a new-post email for everyone it is for: subscribers to every post, and
+/// followers of the post's series.
 ///
 /// This used to send inline, one SMTP round trip per subscriber, logging and
 /// dropping each failure — so a mail server that was down during a publish lost
@@ -124,10 +180,10 @@ pub async fn enqueue_new_post(
     title: &str,
     slug: &str,
 ) {
-    let subs = match repo.list_confirmed().await {
+    let subs = match repo.recipients_for(slug).await {
         Ok(subs) => subs,
         Err(err) => {
-            tracing::error!("could not load confirmed subscribers, notifying nobody: {err}");
+            tracing::error!("could not load the post's recipients, notifying nobody: {err}");
             return;
         }
     };

@@ -181,7 +181,7 @@ $themes: (
   // Ink on an accent fill: the ground colour reads on the accent in both modes.
   --on-acc: var(--bg);
   --shadow: oklch(0 0 0 / 0.5);
-  --panel-rail: minmax(240px, 280px); // sidebar rail — matches about page
+  --panel-rail: minmax(240px, 280px); // sidebar rail
   --panel-rail-pad: 24px 20px;
   --panel-rail-title: 18px;
   --panel-rail-eyebrow: 11px;

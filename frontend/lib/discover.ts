@@ -1,4 +1,4 @@
-import type { DiscoverScope, MapPoint } from "./api";
+import type { MapPoint } from "./api";
 
 /** Discover's four views (the board's segmented control). */
 export type DiscoverMode = "passages" | "path" | "map" | "surprise";
@@ -19,7 +19,6 @@ const DEFAULT_K = 5;
 export type DiscoverState = {
   mode: DiscoverMode;
   k: number;
-  scope: DiscoverScope;
   /** The page searched from. */
   from?: string;
   /** A typed question; when present it, not `from`, drives Passages. */
@@ -40,7 +39,6 @@ export function parseDiscoverParams(params: RawParams): DiscoverState {
   return {
     mode,
     k: K_CHOICES.includes(k) ? k : DEFAULT_K,
-    scope: first(params.scope) === "all" ? "all" : "writing",
     from: first(params.from),
     question: first(params.q),
     turn: Number.isInteger(turn) && turn > 0 ? turn : 0,
@@ -59,7 +57,6 @@ export function discoverHref(state: DiscoverState, changes: Partial<DiscoverStat
   else if (next.from) params.set("from", next.from);
   if (next.mode !== "passages") params.set("mode", next.mode);
   if (next.k !== DEFAULT_K) params.set("k", String(next.k));
-  if (next.scope === "all") params.set("scope", "all");
   if (next.turn > 0) params.set("turn", String(next.turn));
   const query = params.toString();
   return query ? `/discover?${query}` : "/discover";

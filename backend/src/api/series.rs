@@ -10,7 +10,7 @@ use sqlx::PgPool;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::content_ordering::{SetSeriesParts, SetSeriesPartsInput};
-use crate::domain::{Series, SeriesPlacement, SeriesStatus};
+use crate::domain::{Series, SeriesOutcome, SeriesPlacement, SeriesStatus};
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::repo::PgContentOrderingRepository;
 use crate::infra::series::{PartVisibility, PgSeriesRepository, SeriesPart, SeriesWithParts};
@@ -40,6 +40,7 @@ pub struct SeriesOut {
     description: String,
     status: &'static str,
     planned_parts: Vec<String>,
+    outcomes: Vec<SeriesOutcome>,
     parts: Vec<SeriesPartOut>,
 }
 
@@ -78,6 +79,7 @@ impl From<SeriesWithParts> for SeriesOut {
             description: found.series.description,
             status: found.series.status.as_str(),
             planned_parts: found.series.planned_parts,
+            outcomes: found.series.outcomes,
             parts: found.parts.into_iter().map(SeriesPartOut::from).collect(),
         }
     }
@@ -122,6 +124,9 @@ pub struct SeriesIn {
     status: String,
     #[serde(default)]
     planned_parts: Vec<String>,
+    /// Checked as it is read: `SeriesOutcome` only deserialises valid cards.
+    #[serde(default)]
+    outcomes: Vec<SeriesOutcome>,
 }
 
 fn in_progress() -> String {
@@ -138,6 +143,7 @@ impl TryFrom<SeriesIn> for Series {
             &input.description,
             status,
             input.planned_parts,
+            input.outcomes,
         )?)
     }
 }

@@ -23,7 +23,7 @@ function formatDate(iso: string | null): string | null {
   return iso ? longDate.format(new Date(`${iso}T00:00:00Z`)) : null;
 }
 
-const KIND_COLORS: Record<string, string> = { wiki: "var(--grn)", post: "var(--acc)", project: "var(--fnc)" };
+const KIND_COLORS: Record<string, string> = { wiki: "var(--grn)", post: "var(--acc)" };
 
 function MetaRail({ doc, topic, topicClr, tags }: { doc: PostDetail; topic: string; topicClr: string; tags: string[] }) {
   const published = formatDate(doc.date);
@@ -54,7 +54,7 @@ function MetaRail({ doc, topic, topicClr, tags }: { doc: PostDetail; topic: stri
       {tags.length > 0 && (
         <div className="k-chips" style={{ gap: "6px" }}>
           {tags.map((tag) => (
-            <Link key={tag} className="k-chip sm" href={`/tags/${encodeURIComponent(tag)}`}>
+            <Link key={tag} className="k-chip sm" href={`/topics/${topic}?tag=${encodeURIComponent(tag)}`}>
               #{tag}
             </Link>
           ))}

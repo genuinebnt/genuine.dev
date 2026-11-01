@@ -1,0 +1,168 @@
+import type { PostItem } from "./api";
+import { postTags } from "./metadata";
+import type { SeriesRecord } from "./series";
+import { deriveTopic, topicColor, type Topic } from "./topic";
+
+/**
+ * The Topic page's model (board `Topic`): the rail of topics, one topic's posts with
+ * its tags as filters, a start-here path and the series that touch it. Pure, so the
+ * page stays a view and the rules are unit-tested.
+ */
+
+/** A topic in the rail: its record plus what the corpus says about it. */
+export type TopicRailEntry = {
+  key: string;
+  label: string;
+  color: string;
+  description: string;
+  count: number;
+  /** Share of all posts, 0–100: the width of the rule under the title. */
+  share: number;
+  /** The topic's most-used tag, shown as its pill. */
+  topTag: string | null;
+  tags: string[];
+  slugs: string[];
+};
+
+export type TopicPost = {
+  slug: string;
+  title: string;
+  summary: string | null;
+  date: string | null;
+  readingMin: number;
+  tags: string[];
+};
+
+export type TagCount = { tag: string; count: number };
+
+export type TopicSeries = { slug: string; name: string; slugs: string[] };
+
+export const START_HERE_LENGTH = 3;
+
+function byNewest(a: { date: string | null }, b: { date: string | null }): number {
+  return (b.date ?? "").localeCompare(a.date ?? "");
+}
+
+// A topic's own key as a tag ("rust" on every Rust post) filters nothing, so it is dropped.
+function toTopicPost(post: PostItem, key: string): TopicPost {
+  return {
+    slug: post.slug,
+    title: post.title,
+    summary: post.summary,
+    date: post.date,
+    readingMin: post.reading_min,
+    tags: postTags(post.metadata).filter((tag) => tag !== key),
+  };
+}
+
+/** A topic's posts, newest first. */
+export function postsInTopic(posts: PostItem[], key: string): TopicPost[] {
+  return posts.filter((post) => deriveTopic(post.metadata) === key).map((post) => toTopicPost(post, key)).sort(byNewest);
+}
+
+/** Tags across posts with how many carry each, most-used first, then by name. */
+export function tagCounts(posts: { tags: string[] }[]): TagCount[] {
+  const counts = new Map<string, number>();
+  for (const post of posts) {
+    for (const tag of new Set(post.tags)) counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
+  return [...counts.entries()]
+    .map(([tag, count]) => ({ tag, count }))
+    .sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag));
+}
+
+/**
+ * Every topic that has a post, biggest first. A topic with posts but no record (an
+ * author typed a new one in the editor) still appears, named by its key.
+ */
+export function buildTopicRail(posts: PostItem[], topics: Topic[]): TopicRailEntry[] {
+  const records = new Map(topics.map((topic) => [topic.key, topic]));
+  const keys = [...new Set(posts.map((post) => deriveTopic(post.metadata)).filter(Boolean))];
+  return keys
+    .map((key) => {
+      const own = postsInTopic(posts, key);
+      const tags = tagCounts(own);
+      const record = records.get(key);
+      return {
+        key,
+        label: record?.label ?? key,
+        color: topicColor(key),
+        description: record?.description ?? "",
+        count: own.length,
+        share: Math.round((own.length / posts.length) * 100),
+        topTag: tags[0]?.tag ?? null,
+        tags: tags.map((t) => t.tag),
+        slugs: own.map((post) => post.slug),
+      };
+    })
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+}
+
+/** Rail entries whose name, description or tags contain the typed text. */
+export function filterRail(rail: TopicRailEntry[], query: string): TopicRailEntry[] {
+  const needle = query.trim().toLowerCase().replace(/^#/, "");
+  if (!needle) return rail;
+  return rail.filter(
+    (entry) =>
+      entry.label.toLowerCase().includes(needle) ||
+      entry.description.toLowerCase().includes(needle) ||
+      entry.tags.some((tag) => tag.includes(needle)),
+  );
+}
+
+/** Posts carrying every selected tag; no selection keeps them all. */
+export function postsWithEveryTag(posts: TopicPost[], selected: string[]): TopicPost[] {
+  return posts.filter((post) => selected.every((tag) => post.tags.includes(tag)));
+}
+
+/** The `?tag=` values that name a tag this topic actually has, deduplicated, in URL order. */
+export function selectedTags(requested: string[], available: TagCount[]): string[] {
+  const known = new Set(available.map((t) => t.tag));
+  return [...new Set(requested.map((tag) => tag.toLowerCase()))].filter((tag) => known.has(tag));
+}
+
+/** The query string for a tag selection (`tag=a&tag=b`), empty when nothing is selected. */
+export function tagQuery(selected: string[]): string {
+  const params = new URLSearchParams();
+  for (const tag of selected) params.append("tag", tag);
+  const query = params.toString();
+  return query ? `?${query}` : "";
+}
+
+/**
+ * Where to begin a topic: the posts the owner picked (Settings → Topics), in their
+ * order, skipping any that are no longer published here. With none picked, the
+ * topic's earliest posts, in the order they were written.
+ */
+export function startHere<Post extends { slug: string; date: string | null }>(posts: Post[], picked: string[]): Post[] {
+  const bySlug = new Map(posts.map((post) => [post.slug, post]));
+  const chosen = picked.flatMap((slug) => bySlug.get(slug) ?? []);
+  if (chosen.length > 0) return chosen.slice(0, START_HERE_LENGTH);
+  return [...posts].sort((a, b) => byNewest(b, a)).slice(0, START_HERE_LENGTH);
+}
+
+/** Series with at least one part in this topic. */
+export function seriesInTopic(series: SeriesRecord[], key: string): TopicSeries[] {
+  return series
+    .filter((s) => s.parts.some((part) => part.topic === key))
+    .map((s) => ({ slug: s.slug, name: s.name, slugs: s.parts.map((part) => part.slug) }));
+}
+
+/**
+ * The topic an old `/tags/{tag}` link lands on: the one with the most posts carrying
+ * that tag (ties go to the bigger topic, the rail's order). `null` when no post has it.
+ */
+export function topicForTag(rail: TopicRailEntry[], posts: PostItem[], tag: string): string | null {
+  let best: { key: string; hits: number } | null = null;
+  for (const entry of rail) {
+    const hits = postsWithEveryTag(postsInTopic(posts, entry.key), [tag]).length;
+    if (hits > 0 && (!best || hits > best.hits)) best = { key: entry.key, hits };
+  }
+  return best?.key ?? null;
+}
+
+/** `Oct 29`: the table's and the strip's date. */
+export function shortDate(date: string | null): string {
+  if (!date) return "";
+  return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}
