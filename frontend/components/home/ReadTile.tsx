@@ -1,8 +1,7 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { READ_PERCENT } from "../../lib/home";
-import { useReadHistory } from "../../lib/readHistory";
+import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 
 /** "You've read 5 of 14": this reader's share of the posts, kept in their own browser. */
 export function ReadTile({ slugs }: { slugs: string[] }) {

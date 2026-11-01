@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { PostItem } from "./api";
 import {
-  continueItems,
   featuredRow,
   filterPosts,
   relativeDays,
-  seriesStage,
+  seriesCaption,
   weeklyDensity,
   writingSinceLine,
 } from "./home";
 
 function post(slug: string, date: string | null, metadata: Record<string, unknown> = {}, reading_min = 5): PostItem {
-  return { slug, title: slug, summary: null, reading_min, date, metadata };
+  return { slug, title: slug, summary: null, reading_min, date, updated: date ?? "2026-01-01", metadata };
 }
 
 const NOW = new Date("2026-11-01T12:00:00Z");
@@ -81,47 +80,15 @@ describe("filterPosts", () => {
   });
 });
 
-describe("seriesStage", () => {
-  const series = {
-    parts: [
-      { slug: "p1", reading_min: 18 },
-      { slug: "p2", reading_min: 15 },
-      { slug: "p3", reading_min: 15 },
-    ],
-    planned_parts: ["stack"],
-  };
-
-  it("marks the first unread part current while reading, and counts what's left", () => {
-    const progress: Record<string, number> = { p1: 100, p2: 40 };
-    const stage = seriesStage(series, (slug) => progress[slug] ?? null);
-    expect(stage.phase).toBe("reading");
-    expect(stage.read).toBe(1);
-    expect(stage.parts).toEqual(["read", "current", "unread", "planned"]);
-    expect(stage.minutesLeft).toBe(9 + 15);
-  });
-
-  it("is ahead before any part is opened, and done once every published part is read", () => {
-    expect(seriesStage(series, () => null).phase).toBe("ahead");
-    expect(seriesStage(series, () => 95).phase).toBe("done");
-  });
-});
-
-describe("continueItems", () => {
-  const series = [{ name: "Lock-free", parts: [{ slug: "p1", part: 1 }, { slug: "p2", part: 2 }] }];
-
-  it("lists started posts first, then the next part of a series already begun", () => {
-    const progress: Record<string, number> = { p1: 100, bpf: 64 };
-    const items = continueItems([{ slug: "bpf", percent: 64 }], series, (s) => progress[s] ?? null, 2);
-    expect(items).toEqual([
-      { kind: "post", slug: "bpf", percent: 64 },
-      { kind: "next", slug: "p2", seriesName: "Lock-free", part: 2, total: 2 },
-    ]);
-  });
-
-  it("doesn't suggest a series nobody has read a part of, or repeat a started part", () => {
-    expect(continueItems([], series, () => null, 2)).toEqual([]);
-    const progress: Record<string, number> = { p1: 100, p2: 30 };
-    const items = continueItems([{ slug: "p2", percent: 30 }], series, (s) => progress[s] ?? null, 2);
-    expect(items).toEqual([{ kind: "post", slug: "p2", percent: 30 }]);
+describe("seriesCaption", () => {
+  it("joins the part labels, numbers an unlabelled part, and marks planned parts", () => {
+    const series = {
+      parts: [
+        { part: 1, label: "queue" },
+        { part: 2, label: null },
+      ],
+      planned_parts: ["stack"],
+    };
+    expect(seriesCaption(series)).toBe("queue → part 2 → (soon) stack");
   });
 });

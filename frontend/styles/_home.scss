@@ -132,8 +132,8 @@
 .ft-go { color: inherit; text-decoration: none; &::after { content: ""; position: absolute; inset: 0; } &:focus-visible { outline: none; } }
 .ft-lead:focus-within { outline: 2px solid var(--acc); outline-offset: 3px; }
 // The lead's art (the board's diagram): the topic's animated motif, then the post's code glyph, one chip per line.
-.ft-art { display: grid; gap: 18px; place-content: center; justify-items: center; min-height: 200px; }
-.ft-dia { position: relative; display: block; width: min(420px, 100%); height: 96px; }
+.ft-art { display: grid; grid-template-columns: minmax(0, 420px); gap: 14px; place-content: center; justify-items: center; min-height: 200px; }
+.ft-dia { position: relative; display: block; width: 420px; max-width: 100%; height: 96px; }
 .ft-chip {
   height: 26px; padding: 0 10px; display: grid; place-items: center; border: 1.5px solid var(--line); border-radius: 3px;
   font: 500 11px var(--mono); color: var(--mut); white-space: nowrap;
@@ -150,7 +150,7 @@
   p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--mut); }
   .thumb {
     height: 84px; border-radius: 10px; border: 1px solid var(--line2); background: var(--inset); display: grid; place-items: center;
-    code { padding: 6px; text-align: center; white-space: pre-line; font: 500 10.5px/1.5 var(--code); color: var(--c); }
+    code { padding: 6px; max-width: 100%; text-align: center; white-space: pre-line; overflow-wrap: anywhere; font: 500 10.5px/1.5 var(--mono-code); color: var(--c); }
   }
 }
 .ft-top { display: flex; gap: 10px; align-items: center; }

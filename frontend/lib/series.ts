@@ -7,6 +7,8 @@ export type SeriesPart = {
   summary: string | null;
   /** 1-based and gapless within the series. */
   part: number;
+  /** A word or two naming the part within the series; null shows the part number. */
+  label: string | null;
   reading_min: number;
   status: "draft" | "published";
   date: string | null;

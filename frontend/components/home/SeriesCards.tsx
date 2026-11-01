@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { Fragment, type CSSProperties } from "react";
-import { plural, seriesStage, type PartState, type SeriesStage } from "../../lib/home";
+import { seriesCaption } from "../../lib/home";
+import { seriesStage, type PartState, type SeriesStage } from "../../lib/homeProgress";
 import { useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 
@@ -54,10 +55,7 @@ export function SeriesCards({ series }: { series: SeriesRecord[] }) {
                   </Fragment>
                 ))}
               </div>
-              <span className="k-cap">
-                {plural(s.parts.length, "part")}
-                {s.planned_parts.length > 0 && ` · ${s.planned_parts.length} planned`}
-              </span>
+              <span className="k-cap">{seriesCaption(s)}</span>
             </div>
             <p className="body">{s.description}</p>
             <div>

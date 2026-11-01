@@ -4,9 +4,9 @@ import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
-import { filterPosts, POST_SORTS, READ_PERCENT, shortDate, SORT_LABELS, type PostSort, type TopicCount } from "../../lib/home";
+import { filterPosts, POST_SORTS, shortDate, SORT_LABELS, type PostSort, type TopicCount } from "../../lib/home";
 import { glyphCaption, postGlyph } from "../../lib/metadata";
-import { useReadHistory } from "../../lib/readHistory";
+import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
 import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
 import { Cover } from "./Cover";
@@ -26,13 +26,10 @@ export function LatestPosts({
   posts,
   topics,
   looks,
-  seriesOf,
 }: {
   posts: PostItem[];
   topics: TopicCount[];
   looks: TopicLooks;
-  /** Series name by part slug. */
-  seriesOf: Record<string, string>;
 }) {
   const [query, setQuery] = useState("");
   const [topic, setTopic] = useState<string | null>(null);
@@ -168,10 +165,10 @@ export function LatestPosts({
                 <div className="ft">
                   <span>
                     {shortDate(post.date)} · {post.reading_min} min
-                    {seriesOf[post.slug] && (
+                    {post.series && (
                       <>
                         {" · "}
-                        <span style={{ color: "var(--vio)" }}>{seriesOf[post.slug]}</span>
+                        <span style={{ color: "var(--vio)" }}>{post.series.name}</span>
                       </>
                     )}
                   </span>

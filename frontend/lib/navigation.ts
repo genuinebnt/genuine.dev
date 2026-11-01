@@ -141,18 +141,19 @@ export type HeaderTab = { label: string; href: string; count?: number };
  * Board tabs whose page isn't built yet (Saved, Unread, Continue reading, Media, …)
  * are added by the phase that builds the page (docs/redesign/PROGRESS.md).
  */
-export function tabsFor(
-  area: HeaderArea,
-  summary: NavSummary | null,
-  library: Record<Collection, number> | null = null,
-): HeaderTab[] {
+/** Per-reader counts some tabs show: the Library's collections, and the posts this reader has
+ *  opened and not finished (Home's Continue reading). */
+export type TabCounts = { library?: Record<Collection, number> | null; started?: number };
+
+export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: TabCounts = {}): HeaderTab[] {
+  const { library = null, started = 0 } = counts;
   const count = (n: number | undefined) => (summary ? n : undefined);
   switch (area) {
     case "home":
       return [
         { label: "Featured", href: "/#featured" },
         { label: "Latest", href: "/#latest", count: count(summary?.writing.length) },
-        { label: "Continue reading", href: "/#continue" },
+        { label: "Continue reading", href: "/#continue", count: started > 0 ? started : undefined },
         { label: "Topics", href: "/topics" },
       ];
     case "writing":

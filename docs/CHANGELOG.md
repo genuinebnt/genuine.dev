@@ -30,6 +30,18 @@ code changes both go here so the history is complete.
   `k-lead`, `k-rv`, `k-vw`, `k-vr`, `k-tbar`, `k-dens`, `k-ax`, `k-marq`, and `label.k-selbtn` around a native
   select. `k-btn` gains `.kb` and the board's shine on `.go`. Home's own classes are in `_home.scss`; its dead
   `home-proj-*` block is gone.
+- **Series part labels** (migration 0029, ADR-055): `documents.series_label`, a short name for a part in its
+  series. The series cards caption their parts with it ("queue → reclaim → ordering → (soon) A Treiber stack"),
+  falling back to "part N". `SeriesPlacement` and `/api/series` parts carry `label`; the editor's series fields
+  gain a part label; the seed labels its parts. The migration backfills seeded labels and code glyphs once.
+- **Code glyph in the editor**: posts get a "code glyph" field (`metadata.glyph`), the lines of code drawn on
+  the post's cover, lead art and side thumbnails.
+- **Lead story response**: "♥ N · N comments" under the lead, from the Post page's reactions and comments.
+- **Continue reading tab** counts the posts this reader has started and not finished.
+- **`--code` was never defined** in the app, so `.cov em` fell back to the default font; it and the Home glyphs use
+  `--mono-code`.
+- Reader-progress helpers (`seriesStage`, `continueItems`, `minutesLeft`) moved to `lib/homeProgress.ts`, so the
+  server-rendered Home doesn't import `readHistory`'s hooks.
 
 ## 2026-11-01 — Redesign: Topic page
 

@@ -3,8 +3,8 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { postPath } from "../../lib/cmsPages";
-import { continueItems, minutesLeft, READ_PERCENT } from "../../lib/home";
-import { clearReadHistory, useReadHistory } from "../../lib/readHistory";
+import { continueItems, minutesLeft } from "../../lib/homeProgress";
+import { clearReadHistory, unfinished, useReadHistory } from "../../lib/readHistory";
 import type { SeriesRecord } from "../../lib/series";
 
 export type ContinuePost = { slug: string; title: string; readingMin: number; color: string };
@@ -18,10 +18,7 @@ export function ContinueStrip({ posts, series }: { posts: ContinuePost[]; series
   const percentOf = (slug: string) => history[slug]?.percent ?? null;
   // Derived from the hook's snapshot, not read from storage here, so the server render and
   // the first client render agree (both empty) and the strip appears after hydration.
-  const started = Object.entries(history)
-    .filter(([slug, p]) => bySlug.has(slug) && p.percent < READ_PERCENT)
-    .sort(([, a], [, b]) => b.updatedAt.localeCompare(a.updatedAt))
-    .map(([slug, p]) => ({ slug, percent: p.percent }));
+  const started = unfinished(history).filter((s) => bySlug.has(s.slug));
   const items = continueItems(started, series, percentOf, SHOWN);
   if (items.length === 0) return null;
 

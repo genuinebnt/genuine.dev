@@ -326,8 +326,8 @@ Decisions:
 
 - **Home, lead art:** drawn from the post's own data in the board's diagram form: the topic's animated motif
   on top, then the post's code glyph (`metadata.glyph`), one chip per line, in the board's chip colours.
-- **Home, series cards:** the boxes are part numbers (the board's first card); the caption under them counts
-  parts and planned parts instead of the board's hand-written part nicknames, which no record holds.
+- **Home, series cards:** the boxes are part numbers coloured by this reader's progress (the board's first card)
+  on every card; the caption is the parts' labels (`series_label`), with "part N" for a part without one.
 - **Home, likes and comments:** the lead shows "♥ N · N comments". The board says "comments on GitHub"; comments
   stay on-site until the GitHub Discussions move (§5.3), so the words follow where they live.
 - **Home, featured row:** with fewer than four pinned posts the side is filled with the newest unpinned posts,

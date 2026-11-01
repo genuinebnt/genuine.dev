@@ -8,7 +8,8 @@ export const API =
     : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:3001");
 
 /** A post's place in a series; `part` is 1-based and gapless within the series. */
-export type SeriesPlacement = { slug: string; name: string; part: number };
+/** `label` names the part within its series ("reclaim"); absent, the part is shown by number. */
+export type SeriesPlacement = { slug: string; name: string; part: number; label: string | null };
 
 export type PostItem = {
   slug: string;

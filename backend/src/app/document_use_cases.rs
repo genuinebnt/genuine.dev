@@ -43,6 +43,7 @@ pub struct SavedDocument {
 pub struct SeriesInput {
     pub name: String,
     pub part: i32,
+    pub label: Option<String>,
 }
 
 /// Resolves a save request into a persisted `Document`: renders the body,
@@ -114,6 +115,10 @@ where
                     slug: slug.as_str().to_owned(),
                     name: series.name.trim().to_owned(),
                     part: series.part.max(1),
+                    label: series
+                        .label
+                        .map(|label| label.trim().to_owned())
+                        .filter(|label| !label.is_empty()),
                 })
             })
             .transpose()?;
@@ -610,6 +615,36 @@ mod tests {
         .unwrap()
         .doc;
         assert_eq!(doc.slug, "hello-world");
+    }
+
+    #[tokio::test]
+    async fn save_trims_the_series_label_and_drops_a_blank_one() {
+        let repo = FakeContentRepo::new(vec![]);
+        let links = FakeLinkRepo::default();
+        let save = SaveDocument::new(&repo, &FakeRenderer, &FakeRevisionRepo, &links);
+        let in_series = |label: &str| SaveDocumentInput {
+            series: Some(SeriesInput {
+                name: "Lock-free".to_owned(),
+                part: 1,
+                label: Some(label.to_owned()),
+            }),
+            ..base_input()
+        };
+
+        let labelled = save
+            .execute(in_series("  reclaim "), &NoLinkTargets)
+            .await
+            .unwrap();
+        let blank = save
+            .execute(in_series("   "), &NoLinkTargets)
+            .await
+            .unwrap();
+
+        assert_eq!(
+            labelled.doc.series.unwrap().label.as_deref(),
+            Some("reclaim")
+        );
+        assert_eq!(blank.doc.series.unwrap().label, None);
     }
 
     #[tokio::test]

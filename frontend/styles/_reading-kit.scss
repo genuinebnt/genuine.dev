@@ -409,7 +409,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
 .cov {
   position: absolute; inset: 0; display: block; overflow: hidden;
   i { position: absolute; display: block; }
-  em { position: absolute; right: 10px; bottom: 8px; font: 500 10.5px var(--code); font-style: normal; color: color-mix(in oklab, var(--c) 80%, var(--fg)); opacity: 0.85; }
+  em { position: absolute; right: 10px; bottom: 8px; font: 500 10.5px var(--mono-code); font-style: normal; color: color-mix(in oklab, var(--c) 80%, var(--fg)); opacity: 0.85; }
 }
 // Rust · lock-free: a linked list whose head is CAS'd forward.
 .cov-rust {

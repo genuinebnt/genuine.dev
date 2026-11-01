@@ -20,6 +20,7 @@ pub struct SeriesPart {
     pub title: String,
     pub summary: Option<String>,
     pub part: i32,
+    pub label: Option<String>,
     pub reading_min: i32,
     pub status: Status,
     pub published_at: Option<OffsetDateTime>,
@@ -51,6 +52,7 @@ struct PartRow {
     title: String,
     summary: Option<String>,
     series_part: i32,
+    series_label: Option<String>,
     reading_min: i32,
     status: String,
     published_at: Option<OffsetDateTime>,
@@ -89,6 +91,7 @@ impl From<PartRow> for SeriesPart {
             title: row.title,
             summary: row.summary,
             part: row.series_part,
+            label: row.series_label,
             reading_min: row.reading_min,
             status: Status::parse(&row.status).unwrap_or(Status::Draft),
             published_at: row.published_at,
@@ -186,7 +189,7 @@ impl PgSeriesRepository {
     pub async fn delete(&self, slug: &Slug) -> Result<bool, AppError> {
         let mut tx = self.pool.begin().await?;
         sqlx::query(
-            "update documents set series_id = null, series_part = null \
+            "update documents set series_id = null, series_part = null, series_label = null \
              where series_id = (select id from series where slug = $1)",
         )
         .bind(slug.as_str())
@@ -208,7 +211,7 @@ impl PgSeriesRepository {
     ) -> Result<Vec<SeriesWithParts>, AppError> {
         let ids: Vec<Uuid> = rows.iter().map(|row| row.id).collect();
         let parts = sqlx::query_as::<_, PartRow>(
-            "select series_id, slug, title, summary, series_part, reading_min, status, \
+            "select series_id, slug, title, summary, series_part, series_label, reading_min, status, \
                published_at, metadata \
              from documents \
              where series_id = any($1) and ($2 or status = 'published') \

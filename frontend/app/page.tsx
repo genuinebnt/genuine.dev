@@ -8,13 +8,13 @@ import { fetchTopics } from "../lib/topic";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [profile, intro, posts, topics] = await Promise.all([
+  const [profile, intro, posts, topics, series] = await Promise.all([
     fetchSiteProfile(),
     getDoc("pages", "home"),
     getPosts(),
     fetchTopics(),
+    fetchSeriesList(),
   ]);
-  const series = await fetchSeriesList(posts);
   const lead = featuredRow(posts)?.lead;
   const leadStats = lead ? await loadLeadStats(lead.slug) : null;
 

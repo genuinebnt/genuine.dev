@@ -49,7 +49,6 @@ export function HomePage({
 
   const looks = topicLooks(topics);
   const counts = topicCounts(posts);
-  const seriesOf = Object.fromEntries(series.flatMap((s) => s.parts.map((p) => [p.slug, s.name])));
   const tagCount = new Set(posts.flatMap((p) => postTags(p.metadata))).size;
   const sorted = newestFirst(posts);
 
@@ -62,7 +61,7 @@ export function HomePage({
           posts={posts.map((p) => ({ slug: p.slug, title: p.title, readingMin: p.reading_min, color: lookOf(p, looks).color }))}
           series={series}
         />
-        <LatestPosts posts={posts} topics={counts} looks={looks} seriesOf={seriesOf} />
+        <LatestPosts posts={posts} topics={counts} looks={looks} />
         {series.length > 0 && (
           <section className="hm-sec wide">
             <div className="k-sech">

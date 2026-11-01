@@ -10,15 +10,10 @@ import { lookOf, topicStyle, type TopicLooks } from "./topics";
 /** The lead art's code lines take the board's chip colours in turn: violet, green, red. */
 const CHIP_TONES = ["v", "g", "b"];
 
-type Placement = { series: SeriesRecord; part: number };
-
-/** Which series a post belongs to, and its part number. */
-function placementOf(post: PostItem, series: SeriesRecord[]): Placement | null {
-  for (const s of series) {
-    const part = s.parts.find((p) => p.slug === post.slug);
-    if (part) return { series: s, part: part.part };
-  }
-  return null;
+/** The lead's series and its part number, from the post's own placement. */
+function placementOf(post: PostItem, series: SeriesRecord[]) {
+  const record = post.series && series.find((s) => s.slug === post.series?.slug);
+  return record && post.series ? { series: record, part: post.series.part } : null;
 }
 
 /** The owner's picks: one lead story and the next three. */
