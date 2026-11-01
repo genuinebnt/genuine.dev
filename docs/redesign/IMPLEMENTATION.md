@@ -358,8 +358,10 @@ Decisions:
 - **Post, standfirst:** the board's lede paragraph is the post's summary.
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
   Contents button then opens the outline as a sheet.
-- **Discover, "Others asked":** not shown. It needs the questions people ask to be stored, which is a new
-  table; it waits for the owner's go-ahead on that migration.
+- **Discover, "Others asked":** built (migration 0033, ADR-061). It lists questions whose nearest page is
+  this search's, so a page shows what was asked about it. A question appears once it was asked on two
+  visitor-days, so one reader's one-off question is never published. The dot is accent for a question
+  asked this week and dim for older ones; the board doesn't say what its two colours mean.
 - **Discover, map:** blobs are the topics' patches (centre and spread of each topic's pages). The board's
   Topics / Clusters toggle is left out: the topics are the only grouping the data has, and a clustering
   layer would name groups nobody wrote. The control bar keeps "Hide read" and shows the page count and model.
@@ -532,4 +534,4 @@ Removed outright, not migrated:
 ## 9. Open decisions
 
 Listed in [`README.md`](README.md#open-questions-before-building): `/writing` rename, which new features ship,
-read-depth beacon, public AI features, and whether "Others asked" is public.
+read-depth beacon and public AI features. "Others asked" is public (decided 2026-11-01).
