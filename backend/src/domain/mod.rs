@@ -12,6 +12,7 @@ mod history;
 mod login_policy;
 mod navigation;
 mod profile;
+mod projection;
 mod reading;
 mod retirement;
 pub mod search;
@@ -42,6 +43,7 @@ pub use navigation::{
     published_within,
 };
 pub use profile::SiteProfile;
+pub use projection::project_to_plane;
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use retirement::{Retirement, RetirementLink};
 pub use series::SeriesPlacement;

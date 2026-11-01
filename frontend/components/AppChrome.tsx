@@ -62,10 +62,10 @@ function PageChrome({
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
     path === "/writing" ||
-    path === "/series" ||
-    // Discover is a three-pane page: its columns only align to each other if
-    // the shell gives them one fixed height to divide up.
-    path === "/discover";
+    path === "/series";
+
+  // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
+  const isWidthCappedFramePage = path === "/discover";
 
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
@@ -93,16 +93,22 @@ function PageChrome({
 
   if (isPanelPage || isAdminSettings) {
     return (
-      // `disc-shell` marks the one panel route whose columns stack on small
-      // screens — see `_explore.scss`, where it drops the fixed viewport
-      // height so the stacked content can scroll instead of being clipped.
-      <main
-        className={`panel-fullbleed page-w-${width}${path === "/discover" ? " disc-shell" : ""}`}
-      >
+      <main className={`panel-fullbleed page-w-${width}`}>
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}
         <div key={path} className="panel-stage route-fade">{children}</div>
       </main>
+    );
+  }
+
+  if (isWidthCappedFramePage) {
+    return (
+      <>
+        <main id="main" className={`frame-main page-w-${width}`}>
+          <div key={path} className="route-fade">{children}</div>
+        </main>
+        {footer}
+      </>
     );
   }
 

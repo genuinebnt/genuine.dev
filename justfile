@@ -12,7 +12,7 @@ DB_URL := env_var_or_default("DATABASE_URL", "postgres://folio:folio@localhost:5
 # ── quick start ───────────────────────────────────────────────────────────────
 
 # Start everything: Postgres + backend + frontend
-dev: db-up migrate seed
+dev: db-up migrate seed render-wasm
     #!/usr/bin/env bash
     set -e
     echo "Stopping existing instances on ports 3000 and 3001..."
@@ -53,8 +53,16 @@ migrate:
     sqlx migrate run --source backend/migrations --database-url "{{DB_URL}}"
 
 # Run backend only (cargo watch for auto-reload if installed)
-backend:
+backend: render-wasm
     cd backend && cargo run --bin genuine-dev
+
+# Build the editor's renderer as WASM; the backend serves it at /api/editor/render.wasm
+render-wasm:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd backend
+    cargo build --locked -p genuine-render-wasm --target wasm32-unknown-unknown --profile wasm
+    gzip -9 -k -f target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm
 
 # Run frontend only (Next.js dev server)
 frontend:

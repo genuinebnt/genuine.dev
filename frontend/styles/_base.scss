@@ -143,5 +143,9 @@ main.shell.page-w-narrow { max-width: var(--page-w-narrow); }
 main.page { padding-block: 40px 48px; flex: 1 0 auto; }
 // Pages drawn on the redesign's page frame bring their own width and padding (AppChrome).
 main.ly-main { flex: 1 0 auto; width: 100%; min-width: 0; }
+// Pages on the redesign's page frame: `.ly-page` brings the gutters, this only the width.
+main.frame-main { width: 100%; margin-inline: auto; flex: 1 0 auto; }
+main.frame-main.page-w-wide { max-width: var(--page-w-wide); }
+main.frame-main.page-w-narrow { max-width: var(--page-w-narrow); }
 
 

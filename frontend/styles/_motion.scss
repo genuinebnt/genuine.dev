@@ -15,6 +15,8 @@
   &.fast { animation-duration: 4s; }
 }
 @keyframes rgb-wave { to { background-position: 300% 0; } }
+// Settings → Appearance → "Animated accent words" off: the words keep their colours, still.
+html[data-accent-words="off"] .rgb { animation: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .rgb { animation: none; }

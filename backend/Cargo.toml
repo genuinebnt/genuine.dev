@@ -4,6 +4,13 @@ version = "0.1.0"
 edition = "2024"
 default-run = "genuine-dev"
 
+[workspace]
+# The renderer is its own crate so the editor can run it as WASM (crates/render-wasm); the
+# API links the same crate natively.
+members = [".", "crates/render", "crates/render-wasm"]
+# The WASM crate is built for wasm32 only (`just render-wasm`); a plain `cargo build` skips it.
+default-members = [".", "crates/render"]
+
 [lib]
 path = "src/lib.rs"
 
@@ -16,6 +23,7 @@ name = "healthcheck"
 path = "src/bin/healthcheck.rs"
 
 [dependencies]
+genuine-render = { path = "crates/render" }
 axum = { version = "0.8", features = ["multipart", "ws"] }
 moka = { version = "0.12", features = ["future"] }
 tokio = { version = "1", features = [
@@ -49,8 +57,6 @@ dotenvy = "0.15"
 thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-comrak = "0.59"
-syntect = "5.3"
 uuid = { version = "1", features = ["serde", "v7"] }
 # `serde-well-known` powers `#[serde(with = "time::serde::rfc3339")]`. It arrives
 # transitively today; declare it so a dependency bump can't silently break the build.
@@ -74,16 +80,13 @@ opentelemetry = "0.33.1"
 opentelemetry_sdk = "0.33.1"
 tracing-opentelemetry = "0.34.0"
 opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["grpc-tonic", "trace"] }
-two-face = { version = "0.5.2", default-features = false, features = ["syntect-onig"] }
 harper-core = "3"
+scraper = { version = "0.29", default-features = false }
 reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 url = "2"
 rig-core = { version = "0.46", features = ["reqwest"] }
 rig-agent = "0.46"
-ansi-to-html = "0.2.4"
-strip-ansi-escapes = "0.2.1"
 sysinfo = "0.40.1"
-scraper = { version = "0.29", default-features = false }
 
 [dev-dependencies]
 divan = "0.1.21"
@@ -98,6 +101,14 @@ opt-level = "s"   # optimize for size; the workload is I/O-bound, not CPU-bound
 lto = "thin"
 strip = true      # drop symbols — biggest single size win
 # panic stays "unwind" on purpose: a panicking request must not abort the server.
+
+# The editor's WASM build (`just render-wasm`): downloaded once per editor session, so size
+# matters more than build time.
+[profile.wasm]
+inherits = "release"
+lto = "fat"
+codegen-units = 1
+panic = "abort"
 
 [[bench]]
 name = "content_pipeline"

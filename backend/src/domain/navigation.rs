@@ -208,7 +208,6 @@ mod tests {
             summary: None,
             body_markdown: String::new(),
             body_html: String::new(),
-            search_text: String::new(),
             reading_min: 1,
             status: Status::Published,
             cover_image: None,

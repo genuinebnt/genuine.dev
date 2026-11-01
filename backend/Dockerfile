@@ -2,7 +2,7 @@
 # The recipe lists only the dependency graph, so the `cook` layer is reused (from the CI layer
 # cache) until Cargo.toml or Cargo.lock change; a code-only change compiles just this crate.
 FROM rust:1-bookworm AS chef
-RUN cargo install cargo-chef --locked --quiet
+RUN cargo install cargo-chef --locked --quiet && rustup target add wasm32-unknown-unknown
 WORKDIR /app
 
 FROM chef AS plan
@@ -17,6 +17,9 @@ COPY . .
 # placeholder content (see backend/src/bin/seed.rs) — not run automatically;
 # `healthcheck` is the compose health probe (the runtime image has no curl).
 RUN cargo build --release --locked --bin genuine-dev --bin seed --bin healthcheck
+# The admin editor's renderer: the same crate, as WASM, served by the API (/api/editor/render.wasm).
+RUN cargo build --profile wasm --locked -p genuine-render-wasm --target wasm32-unknown-unknown \
+ && gzip -9 -k target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm
 
 # ---- runtime ----
 # Distroless: glibc + ca-certificates, no shell or package manager — tiny (~25 MB
@@ -27,11 +30,14 @@ WORKDIR /app
 COPY --from=builder /app/target/release/genuine-dev /app/genuine-dev
 COPY --from=builder /app/target/release/seed /app/seed
 COPY --from=builder /app/target/release/healthcheck /app/healthcheck
+COPY --from=builder /app/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm /app/render.wasm
+COPY --from=builder /app/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm.gz /app/render.wasm.gz
 # The commit this image was built from, reported by /api/status (CI passes it).
 ARG BUILD_SHA=""
 ENV BUILD_SHA=$BUILD_SHA \
     BIND_ADDR=0.0.0.0:3001 \
     RUST_LOG=info \
-    UPLOAD_DIR=/app/uploads
+    UPLOAD_DIR=/app/uploads \
+    RENDER_WASM_PATH=/app/render.wasm
 EXPOSE 3001
 CMD ["/app/genuine-dev"]

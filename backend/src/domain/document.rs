@@ -64,9 +64,6 @@ pub struct Document {
     pub summary: Option<String>,
     pub body_markdown: String,
     pub body_html: String,
-    /// The page's words as a reader sees them, rendered with `body_html`; what
-    /// full-text search indexes (weighted below the title and summary).
-    pub search_text: String,
     pub reading_min: i32,
     pub status: Status,
     pub cover_image: Option<String>,
@@ -79,14 +76,6 @@ pub struct Document {
     pub published_at: Option<OffsetDateTime>,
     /// When the document was last saved; what a reader sees as "updated".
     pub updated_at: OffsetDateTime,
-}
-
-impl Document {
-    /// How many words of prose the page has: counted from `search_text`, the rendered
-    /// text, so markup and directive syntax don't inflate it and code isn't counted.
-    pub fn word_count(&self) -> usize {
-        self.search_text.split_whitespace().count()
-    }
 }
 
 /// The public URL path a document is served at, or `None` when it isn't

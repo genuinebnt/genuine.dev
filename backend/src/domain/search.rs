@@ -38,6 +38,21 @@ pub fn guess_from_path(path: &str) -> Option<String> {
     (guess.chars().count() >= 3).then(|| guess.to_owned())
 }
 
+/// A Postgres `to_tsquery` string that matches pages containing *any* typed
+/// word, for questions rather than lookups: "why does a queue need a retry loop"
+/// should rank pages about retries and queues, not demand every word. Stopwords
+/// are dropped by Postgres itself, so "why" and "a" cost nothing. Same character
+/// rule as [`prefix_tsquery`], so the syntax is always ours.
+pub fn any_word_tsquery(typed: &str) -> Option<String> {
+    let terms: Vec<String> = typed
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .take(MAX_TERMS * 2)
+        .map(str::to_lowercase)
+        .collect();
+    (!terms.is_empty()).then(|| terms.join(" | "))
+}
+
 /// A `LIKE` pattern that finds `typed` anywhere, its `%`, `_` and `\` taken literally.
 pub fn contains_pattern(typed: &str) -> String {
     let mut pattern = String::with_capacity(typed.len() + 2);
@@ -87,6 +102,15 @@ mod tests {
             prefix_tsquery("Lock free que").as_deref(),
             Some("lock:* & free:* & que:*")
         );
+    }
+
+    #[test]
+    fn a_question_matches_any_of_its_words() {
+        assert_eq!(
+            any_word_tsquery("Why retry-loops?").as_deref(),
+            Some("why | retry | loops")
+        );
+        assert_eq!(any_word_tsquery(" ?! "), None);
     }
 
     #[test]
