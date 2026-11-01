@@ -21,6 +21,7 @@ pub struct SeriesPlacementOut {
     slug: String,
     name: String,
     part: i32,
+    label: Option<String>,
 }
 
 impl From<SeriesPlacement> for SeriesPlacementOut {
@@ -29,6 +30,7 @@ impl From<SeriesPlacement> for SeriesPlacementOut {
             slug: placement.slug,
             name: placement.name,
             part: placement.part,
+            label: placement.label,
         }
     }
 }
@@ -50,6 +52,7 @@ pub struct SeriesPartOut {
     title: String,
     summary: Option<String>,
     part: i32,
+    label: Option<String>,
     reading_min: i32,
     status: &'static str,
     date: Option<String>,
@@ -63,6 +66,7 @@ impl From<SeriesPart> for SeriesPartOut {
             title: part.title,
             summary: part.summary,
             part: part.part,
+            label: part.label,
             reading_min: part.reading_min,
             status: part.status.as_str(),
             date: part.published_at.map(|t| t.date().to_string()),

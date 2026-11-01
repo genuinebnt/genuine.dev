@@ -14,6 +14,43 @@ code changes both go here so the history is complete.
 - Deviations: pagination is hidden in the timeline view (a timeline is the whole archive); the table drops the series, then date and topic columns when the middle column is narrow, since the board's two rails leave about 640px at 1440px wide.
 - Removed `WritingIndex.tsx`, `ArticleGridCard.tsx` and their orphaned styles (`wri-shell`, `wri-post-row`, `wpr-*`, `new-badge`, `series-pill`, `pt-tag*`, `fc-path`, `fc-chips`), and the now-unused panel-page branch in `AppChrome`.
 
+## 2026-11-01 — Redesign: Home
+
+- **Home is the Main board, 1:1** (`components/home/*`, `lib/home.ts`): the intro (eyebrow "Writing since … ·
+  last post …", the tagline with its last word lit, the intro paragraph, and the Posts / Series / You've read
+  tiles), the featured row (the newest pinned post as the lead with its topic's cover and code glyph, then
+  three), "Pick up where you left off", Latest (filter, topic chips, sort, grid or list, save, read state),
+  Series stage cards, Topics cards, the year at a glance, and the glyph marquee (Built is left out: the
+  Projects page was removed). Phones follow the Mobile
+  board (headline, compact lead, chips, posts as rail rows).
+- **No posts yet** renders the Empty board's "Home · no posts yet" cell, with its own subscribe form
+  (`NewsletterForm` now takes an `id`, so it can appear twice on a page).
+- **Where the intro comes from:** the headline is the site tagline (Settings → Site), and the paragraph under
+  it is the `home` page's body. The home page is no longer a CMS layout: the `:::home-divider`,
+  `:::featured-articles` and `:::featured-projects` directives, their renderer code, the slot-parsing regex
+  (`lib/homePage.ts`) and the old `HomePage.tsx` are deleted, and the seeded home body is the intro paragraph.
+- **Featured** is still the owner's pin (`metadata.featured`, `isFeatured`, renamed from `projectIsFeatured`).
+- **Header tabs for Home** follow the board: Featured, Latest, Continue reading, Topics (no Projects). In-page tabs
+  share the page's path; the first is current.
+- **`/` on Home** focuses the Latest filter (the board's key hint), as the graph does for its own find; elsewhere
+  it is still site search.
+- Shared styles for the reading pages, added to `_reading-kit.scss`: `k-wrap`, `k-ping`, `k-h1`,
+  `k-lead`, `k-rv`, `k-vw`, `k-vr`, `k-tbar`, `k-dens`, `k-ax`, `k-marq`, and `label.k-selbtn` around a native
+  select. `k-btn` gains `.kb` and the board's shine on `.go`. Home's own classes are in `_home.scss`; its dead
+  `home-proj-*` block is gone.
+- **Series part labels** (migration 0030, ADR-055): `documents.series_label`, a short name for a part in its
+  series. The series cards caption their parts with it ("queue → reclaim → ordering → (soon) A Treiber stack"),
+  falling back to "part N". `SeriesPlacement` and `/api/series` parts carry `label`; the editor's series fields
+  gain a part label; the seed labels its parts. The migration backfills seeded labels and code glyphs once.
+- **Code glyph in the editor**: posts get a "code glyph" field (`metadata.glyph`), the lines of code drawn on
+  the post's cover, lead art and side thumbnails.
+- **Lead story response**: "♥ N · N comments" under the lead, from the Post page's reactions and comments.
+- **Continue reading tab** counts the posts this reader has started and not finished.
+- **`--code` was never defined** in the app, so `.cov em` fell back to the default font; it and the Home glyphs use
+  `--mono-code`.
+- Reader-progress helpers (`seriesStage`, `continueItems`, `minutesLeft`) moved to `lib/homeProgress.ts`, so the
+  server-rendered Home doesn't import `readHistory`'s hooks.
+
 ## 2026-11-01 — Redesign: Topic page
 
 - **`/topics/{key}` is the Topic board, 1:1.** Rail of every topic (filterable by name, description or tag,
@@ -66,6 +103,7 @@ code changes both go here so the history is complete.
   "Needs you" (grouped repeats, dismiss to read, retry for a failed re-embed), an Earlier timeline, and
   links to Calendar, Analytics and Settings. `NavbarNotifications.tsx` and its styles are deleted.
   Notification timestamps are now RFC 3339 (they were Rust's display format, which browsers can't parse).
+
 ## 2026-11-01 — Redesign: the Series page
 
 - **`/series` and `/series/[slug]` are one page, 1:1 with the Series board.** The rail lists every series (In progress / Complete, a filter, this reader's progress through each); beside it the hero (where the reader is, minutes left, Start/Continue, Follow), the parts with per-part progress and the dashed planned ones, and the outcome cards. The bare `/series` opens on the first series still being written. Reading logic is pure and tested (`lib/seriesView.ts`).
@@ -74,6 +112,7 @@ code changes both go here so the history is complete.
 - **Outcome cards** (migration 0023, ADR-053): `series.outcomes`, validated by `domain::SeriesOutcome`, returned on `/api/series*`, seeded for the lock-free series as on the board.
 - **Kit:** `k-phase`, `k-segs` (one copy; `.plan` for a planned part), `k-grow`, `k-card` with `.dia/.bx/.ar` in `_reading-kit.scss`; `k-btn.lg` (the board's full-size `.btn`) in `_kit.scss`. `/series` is a frame page in `AppChrome` with no footer, as the board ends.
 - **Removed:** `SeriesList`, `SeriesPartsList`, `SeriesGridCard`, `SeriesPartGridCard`, the `.series-card/.series-part/.series-shell` and `post-table--series*` styles, the `series` list-table and view-mode variants, and the Series page-width setting (the page draws its own frame). The tag pages' leftover `series-page/series-back` classes are renamed `tag-page/tag-back`.
+
 
 ## 2026-11-01 — Remove projects and the About page
 
@@ -100,7 +139,6 @@ code changes both go here so the history is complete.
 - **Fixed: seed content and directive HTML still used the retired colour tokens** (`--surface2`, `--faint`,
   `--blue`…), so SVG diagrams drew black boxes. Renamed to the board vocabulary in `seed.rs` and
   `render.rs`; `RENDERER_VERSION` → 2 so stored documents re-render.
-
 
 ## 2026-11-01 — Release build fix
 

@@ -65,6 +65,8 @@ pub struct EditDoc {
 pub struct SeriesIn {
     name: String,
     part: i32,
+    #[serde(default)]
+    label: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -196,6 +198,7 @@ pub async fn save(
                 series: req.series.map(|series| SeriesInput {
                     name: series.name,
                     part: series.part,
+                    label: series.label,
                 }),
                 metadata: req.metadata,
             },

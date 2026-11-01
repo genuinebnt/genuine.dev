@@ -126,16 +126,15 @@ is the standard complement, and pairing the two is the mainstream design.
 | `:::timeline` | `Timeline` / `TimelineItem` |
 | `:::icon-cards` | `IconCards` / `IconCardItem` |
 | `:::uses-section` | `UsesSection` / `UsesItem` |
-| `:::home-divider` | `HomeDivider` |
 | `:::now-status` | `NowStatus` / `NowStatusCard` |
 | `:::now-progress` | `NowProgress` / `NowProgressRow` |
 | `:::now-chips` | `NowChips` / `NowChip` |
 | `:::now-reading` | `NowReading` / `NowReadingRow` |
-| `:::featured-articles` | `FeaturedArticles` |
 
 The case-study-only directives (`:::hero`, `:::rainbow`, `:::comm-table`,
 `:::signal-list`/`:::sig`, `:::footer-links`, `:::featured-projects`,
-`:::portfolio-projects`) were removed with the project kind on 2026-11-01.
+`:::portfolio-projects`) were removed with the project kind on 2026-11-01, and the Home layout ones
+(`:::home-divider`, `:::featured-articles`) with the Home redesign the same day.
 
 Core Notion-style kinds with no directive equivalent: `Paragraph`, `Heading`,
 `List`, `Divider`, `Image`, `Video`, `File`, `Bookmark`, `Embed`, `ColumnList`,

@@ -17,7 +17,7 @@ use crate::domain::{
 use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
-use crate::infra::repo::{PgContentRepository, set_series_parts};
+use crate::infra::repo::{PgContentRepository, label_series_parts, set_series_parts};
 use crate::infra::series::{PartVisibility, PgSeriesRepository};
 use render::MarkdownRenderer;
 
@@ -51,7 +51,7 @@ pub async fn seed_landing_page(pool: &PgPool) -> Result<(), AppError> {
         true,
         Kind::Page,
         "home",
-        "I build systems and write about how they break.",
+        "Home",
         None,
         HOME_MD,
         json!({}),
@@ -270,6 +270,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("The ABA problem, pointer tagging, and CAS — by building it in Rust."),
         LOCKFREE_PART1_MD,
         json!({
+            "glyph": "compare_exchange(head, A → B)\nABA: tag += 1",
             "featured": true,
             "topic": "rust",
             "tags": ["rust", "concurrency"]
@@ -289,6 +290,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Once the queue works, the hard part begins — freeing nodes safely."),
         LOCKFREE_PART2_MD,
         json!({
+            "glyph": "hp[0] = node\nepoch 7 → 8",
             "featured": true,
             "topic": "rust",
             "tags": ["rust", "concurrency"]
@@ -307,7 +309,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "SSRF to internal dashboards: a bug-bounty walkthrough",
         Some("How a forgotten URL preview endpoint exposed an entire metadata service."),
         SSRF_MD,
-        json!({ "featured": true, "topic": "infosec", "tags": ["security", "bug-bounty"] }),
+        json!({ "glyph": "GET 169.254.169.254\n→ 200 metadata", "featured": true, "topic": "infosec", "tags": ["security", "bug-bounty"] }),
         18,
     )
     .await?;
@@ -322,7 +324,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "What SKIP LOCKED actually does",
         Some("A Postgres-native job queue in 30 lines, and why it doesn't block."),
         SKIP_LOCKED_MD,
-        json!({ "topic": "systems", "tags": ["postgres", "systems"] }),
+        json!({ "glyph": "SELECT … FOR UPDATE\nSKIP LOCKED\nLIMIT 1", "topic": "systems", "tags": ["postgres", "systems"] }),
         33,
     )
     .await?;
@@ -338,6 +340,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Why 150 virtual nodes per worker is a heuristic, not a religion."),
         CONSISTENT_HASH_MD,
         json!({
+            "glyph": "hash(k) mod 2³²\n→ next vnode",
             "topic": "distributed",
             "tags": ["distributed-systems", "hashing"]
         }),
@@ -355,7 +358,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "Reading Postgres EXPLAIN (ANALYZE, BUFFERS)",
         Some("Seq scans aren't always evil — learn what the planner is actually telling you."),
         EXPLAIN_MD,
-        json!({ "topic": "systems", "tags": ["postgres", "performance"] }),
+        json!({ "glyph": "Seq Scan  0.41 ms\nshared hit=12", "topic": "systems", "tags": ["postgres", "performance"] }),
         12,
     )
     .await?;
@@ -370,7 +373,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "IDOR via predictable IDs: a logic bug dressed as auth",
         Some("When UUIDs in the URL aren't secret — and the API never checks ownership."),
         IDOR_MD,
-        json!({ "topic": "infosec", "tags": ["security", "bug-bounty", "web"] }),
+        json!({ "glyph": "GET /orders/1041\n→ 200 (not yours)", "topic": "infosec", "tags": ["security", "bug-bounty", "web"] }),
         21,
     )
     .await?;
@@ -385,7 +388,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "Tokio's cooperative scheduler: budgets, yields, and starvation",
         Some("Async Rust isn't preemptive — long polls block everyone on the same worker."),
         TOKIO_SCHED_MD,
-        json!({ "topic": "rust", "tags": ["rust", "async", "tokio"] }),
+        json!({ "glyph": "budget: 128\npoll → Pending\nyield_now()", "topic": "rust", "tags": ["rust", "async", "tokio"] }),
         27,
     )
     .await?;
@@ -401,6 +404,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Terms, votes, and why split votes aren't a bug — they're the protocol working."),
         RAFT_MD,
         json!({
+            "glyph": "term 7\nvotes 3 / 5\nleader ✓",
             "topic": "distributed",
             "tags": ["consensus", "distributed-systems"]
         }),
@@ -418,7 +422,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "Pin and self-referential structs in Rust",
         Some("Why `Pin<&mut T>` exists, and when your future really needs it."),
         PIN_MD,
-        json!({ "topic": "rust", "tags": ["rust", "async"] }),
+        json!({ "glyph": "Pin<&mut Self>\n!Unpin", "topic": "rust", "tags": ["rust", "async"] }),
         52,
     )
     .await?;
@@ -433,7 +437,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "BPF kprobes for latency tracing",
         Some("Attach to kernel entry points without recompiling — and know when to stop."),
         BPF_MD,
-        json!({ "topic": "systems", "tags": ["linux", "observability"] }),
+        json!({ "glyph": "kprobe:tcp_sendmsg\n@ns = hist()", "topic": "systems", "tags": ["linux", "observability"] }),
         60,
     )
     .await?;
@@ -449,6 +453,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Failure detectors without a central heartbeat server — and the false-positive knob."),
         SWIM_MD,
         json!({
+            "glyph": "ping → ack\nsuspect(n3)",
             "topic": "distributed",
             "tags": ["distributed-systems", "gossip"]
         }),
@@ -466,7 +471,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "Logic bugs in checkout flows",
         Some("When the price is right in the UI but wrong in the API — and how hunters find it."),
         CHECKOUT_MD,
-        json!({ "topic": "infosec", "tags": ["security", "web", "bug-bounty"] }),
+        json!({ "glyph": "qty = -1\ntotal = −$49.00", "topic": "infosec", "tags": ["security", "web", "bug-bounty"] }),
         85,
     )
     .await?;
@@ -482,6 +487,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Acquire, release, and when Relaxed is actually fine on hot paths."),
         MEMORY_ORDER_MD,
         json!({
+            "glyph": "Ordering::Acquire\nRelease ⇄ Acquire",
             "topic": "rust",
             "tags": ["rust", "concurrency"]
         }),
@@ -499,7 +505,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         "Postgres connection pooling pitfalls",
         Some("Prepared statements, transaction pooling, and the errors that only show under load."),
         POOLING_MD,
-        json!({ "topic": "systems", "tags": ["postgres", "systems"] }),
+        json!({ "glyph": "max_connections 100\npool 10 × 12", "topic": "systems", "tags": ["postgres", "systems"] }),
         105,
     )
     .await?;
@@ -516,6 +522,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Before any grammar rule runs, a lexer turns characters into spanned tokens — and that token shape decides everything downstream."),
         PARSER_LEXER_MD,
         json!({
+            "glyph": "Token::Ident(\"x\")\nspan 4..5",
             "featured": true,
             "topic": "compilers",
             "tags": ["compilers", "parsing", "rust"]
@@ -535,6 +542,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("One function per grammar rule, the call stack as the parse tree, and why left recursion is a trap."),
         PARSER_RD_MD,
         json!({
+            "glyph": "expr → term (+ term)*",
             "topic": "compilers",
             "tags": ["compilers", "parsing", "rust"]
         }),
@@ -553,6 +561,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Enums all the way down, spans on every node, and keeping semantics out of the syntax tree."),
         PARSER_AST_MD,
         json!({
+            "glyph": "Expr::Binary {\n  op, lhs, rhs }",
             "topic": "compilers",
             "tags": ["compilers", "parsing", "rust"]
         }),
@@ -571,6 +580,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("One loop and a binding-power table replace a forest of precedence functions."),
         PARSER_PRATT_MD,
         json!({
+            "glyph": "bp(+) = 1\nbp(*) = 2",
             "topic": "compilers",
             "tags": ["compilers", "parsing", "rust"]
         }),
@@ -589,6 +599,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Report many errors per run and keep a usable tree — panic-mode recovery, sync points, and messages that don't lie."),
         PARSER_RECOVERY_MD,
         json!({
+            "glyph": "error[E0001]\nsync at ';'",
             "topic": "compilers",
             "tags": ["compilers", "parsing", "rust"]
         }),
@@ -607,6 +618,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("The dangling else, the less-than-versus-generics problem, and how much backtracking is honest."),
         PARSER_AMBIGUITY_MD,
         json!({
+            "glyph": "T * x;\ntype or multiply?",
             "topic": "compilers",
             "tags": ["compilers", "parsing", "rust"]
         }),
@@ -625,6 +637,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("IDE-grade parsing: lossless trees, errors as the normal path, and reparsing only the edited subtree."),
         PARSER_RESILIENT_MD,
         json!({
+            "glyph": "reparse 3..9\nreuse 41 nodes",
             "topic": "compilers",
             "tags": ["compilers", "parsing", "rust"]
         }),
@@ -643,6 +656,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         Some("Snapshot the tree, round-trip for fidelity, and fuzz to enforce the never-panic contract."),
         PARSER_TESTING_MD,
         json!({
+            "glyph": "cargo fuzz run parse\nsnapshot ✓",
             "topic": "compilers",
             "tags": ["compilers", "parsing", "rust"]
         }),
@@ -664,6 +678,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         ),
         TERMINAL_BLOCKS_MD,
         json!({
+            "glyph": "error[E0502]\nborrow later used",
             "topic": "rust",
             "tags": ["rust", "meta", "tooling"]
         }),
@@ -685,6 +700,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         ),
         LRU_ARENA_MD,
         json!({
+            "glyph": "Vec<Node> arena\nprev: usize",
             "featured": true,
             "topic": "rust",
             "tags": ["rust", "data-structures", "caching"]
@@ -700,7 +716,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         matches!(mode, SeedMode::Upsert),
         Kind::Page,
         "home",
-        "I build systems and write about how they break.",
+        "Home",
         None,
         HOME_MD,
         json!({}),
@@ -753,14 +769,14 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     Ok(())
 }
 
-/// A seeded series and its parts in reading order.
+/// A seeded series and its parts in reading order, each as (slug, label).
 struct SeedSeries {
     name: &'static str,
     description: &'static str,
     status: SeriesStatus,
     planned_parts: &'static [&'static str],
     outcomes: &'static [SeedOutcome],
-    parts: &'static [&'static str],
+    parts: &'static [(&'static str, &'static str)],
 }
 
 /// An outcome card of a seeded series (Series board, "What you'll be able to do").
@@ -836,9 +852,9 @@ const SEED_SERIES: [SeedSeries; 3] = [
             },
         ],
         parts: &[
-            "writing-a-lock-free-queue-from-scratch",
-            "reclaiming-memory-hazard-pointers-vs-epochs",
-            "memory-ordering-in-practice",
+            ("writing-a-lock-free-queue-from-scratch", "queue"),
+            ("reclaiming-memory-hazard-pointers-vs-epochs", "reclaim"),
+            ("memory-ordering-in-practice", "ordering"),
         ],
     },
     SeedSeries {
@@ -849,14 +865,14 @@ const SEED_SERIES: [SeedSeries; 3] = [
         planned_parts: &[],
         outcomes: &[],
         parts: &[
-            "crafting-a-parser-lexer",
-            "crafting-a-parser-recursive-descent",
-            "crafting-a-parser-ast",
-            "crafting-a-parser-pratt",
-            "crafting-a-parser-error-recovery",
-            "crafting-a-parser-ambiguity",
-            "crafting-a-parser-resilient-incremental",
-            "crafting-a-parser-testing-fuzzing",
+            ("crafting-a-parser-lexer", "lexer"),
+            ("crafting-a-parser-recursive-descent", "descent"),
+            ("crafting-a-parser-ast", "AST"),
+            ("crafting-a-parser-pratt", "Pratt"),
+            ("crafting-a-parser-error-recovery", "recovery"),
+            ("crafting-a-parser-ambiguity", "ambiguity"),
+            ("crafting-a-parser-resilient-incremental", "incremental"),
+            ("crafting-a-parser-testing-fuzzing", "fuzzing"),
         ],
     },
     SeedSeries {
@@ -865,7 +881,7 @@ const SEED_SERIES: [SeedSeries; 3] = [
         status: SeriesStatus::InProgress,
         planned_parts: &["ARC", "LFU", "CLOCK", "W-TinyLFU"],
         outcomes: &[],
-        parts: &["lru-cache-arena-not-rc-refcell"],
+        parts: &[("lru-cache-arena-not-rc-refcell", "LRU")],
     },
 ];
 
@@ -898,8 +914,13 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
             series_repo.update(&series.slug, &series).await?;
         }
         if !exists || matches!(mode, SeedMode::Upsert) {
-            let parts: Vec<String> = seed.parts.iter().map(|slug| (*slug).to_owned()).collect();
+            let parts: Vec<String> = seed
+                .parts
+                .iter()
+                .map(|(slug, _)| (*slug).to_owned())
+                .collect();
             set_series_parts(pool, &series.slug, &parts).await?;
+            label_series_parts(pool, seed.parts).await?;
         }
     }
     Ok(())
@@ -2930,28 +2951,9 @@ admits it can't afford to track frequencies exactly and uses a count-min sketch 
 approximately right for a fraction of the memory.
 "##;
 
-const HOME_MD: &str = r#":::eyebrow Rust · Systems · Infosec
-:::
-
-# I build **systems** and write about how they break.
-
-Backend & distributed-systems engineer working mostly in **Rust**. I write deep
-technical posts on systems programming, distributed systems, and offensive/defensive
-security.
-
-:::meta-pills
-Focus | Rust
-Writing | coding · infosec
-Bug bounty | active
-Stack | axum · postgres
-:::
-
-:::home-divider
-:::
-
-:::featured-articles
-:::
-"#;
+/// The Home page's intro paragraph; the headline above it is the site tagline (Settings).
+const HOME_MD: &str = "Systems engineer, Rustacean and bug-bounty hunter. Long reads on lock-free code, \
+consensus, Postgres internals and the bugs that pay.\n";
 
 const USES_MD: &str = r#":::uses-section #f0703c Languages
 Rust | Primary language for everything systems. axum, tokio, sqlx, tonic, crossbeam. | daily

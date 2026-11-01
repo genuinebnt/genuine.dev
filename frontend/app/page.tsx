@@ -1,13 +1,42 @@
-import { notFound } from "next/navigation";
-import { getDoc, getPosts } from "../lib/api";
-import HomePage from "../components/HomePage";
+import { getComments, getDoc, getPosts, getReactions, LIKE_KIND } from "../lib/api";
+import { featuredRow, type LeadStats } from "../lib/home";
+import { HomePage } from "../components/home/HomePage";
+import { fetchSeriesList } from "../lib/series";
+import { fetchSiteProfile } from "../lib/siteProfile";
+import { fetchTopics } from "../lib/topic";
 
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [doc, posts] = await Promise.all([getDoc("pages", "home"), getPosts()]);
+  const [profile, intro, posts, topics, series] = await Promise.all([
+    fetchSiteProfile(),
+    getDoc("pages", "home"),
+    getPosts(),
+    fetchTopics(),
+    fetchSeriesList(),
+  ]);
+  const lead = featuredRow(posts)?.lead;
+  const leadStats = lead ? await loadLeadStats(lead.slug) : null;
 
-  if (!doc) notFound();
+  return (
+    <HomePage
+      tagline={profile.tagline}
+      leadHtml={intro?.body_html ?? null}
+      posts={posts}
+      series={series}
+      topics={topics}
+      leadStats={leadStats}
+      now={new Date()}
+    />
+  );
+}
 
-  return <HomePage doc={doc} posts={posts} />;
+/** The lead story's like and comment counts; the line is left out if either can't be read. */
+async function loadLeadStats(slug: string): Promise<LeadStats | null> {
+  try {
+    const [reactions, comments] = await Promise.all([getReactions(slug, ""), getComments(slug)]);
+    return { likes: reactions.counts[LIKE_KIND] ?? 0, comments: comments.length };
+  } catch {
+    return null;
+  }
 }

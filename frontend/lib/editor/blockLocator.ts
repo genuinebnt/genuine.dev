@@ -7,7 +7,7 @@
  * text — so a line can be resolved to the *block that contains it*, then matched
  * against the document by source.
  *
- * `occurrence` disambiguates identical blocks: the 2nd `:::home-divider` in the
+ * `occurrence` disambiguates identical blocks: the 2nd `:::rainbow` in the
  * markdown is the 2nd one in the document.
  */
 

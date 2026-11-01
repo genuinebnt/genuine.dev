@@ -9,8 +9,7 @@
 //!   aside, callout, cards (+ card), matrix (+ mrow), accordion (+ phase),
 //!   grid (+ gitem), signals (+ signal), tabs (+ tab, tab-panel), timeline, icon-cards,
 //!   uses-section, now-status, now-progress, now-chips, now-reading,
-//!   eyebrow, meta-pills, home-divider, featured-articles,
-//!   mermaid, math (display math block for client KaTeX).
+//!   eyebrow, meta-pills, mermaid, math (display math block for client KaTeX).
 //!
 //! Fenced code blocks are highlighted with syntect *before* the comrak pass and
 //! emitted as raw `.code` HTML (filename header, copy button, per-line numbers,
@@ -278,8 +277,6 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
         "now-reading" => render_now_reading(body),
         "eyebrow" => format!(r#"<div class="eyebrow">{}</div>"#, escape_html(arg)),
         "meta-pills" => render_meta_pills(body),
-        "home-divider" => render_home_divider(),
-        "featured-articles" => render_featured_slot("articles", arg, "featured articles"),
         "mermaid" => format!(
             r#"<div class="mermaid-wrap"><pre class="mermaid">{}</pre></div>"#,
             escape_html(body.trim())
@@ -1087,15 +1084,6 @@ fn render_meta_pills(body: &str) -> String {
         ));
     }
     format!(r#"<div class="meta-row">{pills}</div>"#)
-}
-
-fn render_home_divider() -> String {
-    r#"<div class="divider5"><div style="background:var(--warn)"></div><div style="background:var(--vio)"></div><div style="background:var(--fnc)"></div><div style="background:var(--acc)"></div><div style="background:var(--dim)"></div></div>"#.to_string()
-}
-
-fn render_featured_slot(slot: &str, arg: &str, default_label: &str) -> String {
-    let label = if arg.is_empty() { default_label } else { arg };
-    format!(r#"<div class="home-featured-slot" data-slot="{slot}" data-label="{label}"></div>"#)
 }
 
 // ── Sub-directive helper ──────────────────────────────────────────────────────
@@ -2000,12 +1988,12 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     }
 
     #[test]
-    fn home_directives_render_featured_slots() {
-        let md = ":::eyebrow Rust · Systems\n:::\n\n:::featured-articles latest writing\n:::";
-        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains("class=\"eyebrow\""));
-        assert!(out.html.contains("data-slot=\"articles\""));
-        assert!(out.html.contains("data-label=\"latest writing\""));
+    fn eyebrow_directive_renders_its_argument() {
+        let out = MarkdownRenderer::new().render(":::eyebrow Rust · Systems\n:::", &NoLinkTargets);
+        assert!(
+            out.html
+                .contains(r#"<div class="eyebrow">Rust · Systems</div>"#)
+        );
     }
 
     #[test]

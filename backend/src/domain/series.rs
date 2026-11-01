@@ -11,6 +11,9 @@ pub struct SeriesPlacement {
     pub name: String,
     /// 1-based reading position, unique within the series and without gaps.
     pub part: i32,
+    /// A word or two naming the part within the series ("reclaim"), shown where the
+    /// parts are listed side by side; `None` shows the part number instead.
+    pub label: Option<String>,
 }
 
 /// Whether the author is still adding parts.
