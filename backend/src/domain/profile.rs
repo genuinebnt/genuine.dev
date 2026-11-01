@@ -81,6 +81,9 @@ fn valid_optional_url(value: &Option<String>) -> bool {
 }
 
 impl SiteProfile {
+    /// Where the profile lives in `site_settings`.
+    pub const SETTINGS_KEY: &'static str = "site_profile";
+
     pub fn validate(&self) -> Result<(), DomainError> {
         let brand = self.brand.trim();
         if brand.is_empty() || brand.chars().count() > 64 {

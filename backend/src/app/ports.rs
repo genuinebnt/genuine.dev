@@ -96,10 +96,21 @@ pub trait Renderer: Send + Sync {
     fn render(&self, markdown: &str, targets: &dyn LinkTargets) -> Rendered;
 }
 
+/// One outgoing email: a plain-text body always, an HTML one when there's a design for it.
+pub struct Email {
+    pub to: String,
+    pub subject: String,
+    pub text: String,
+    pub html: Option<String>,
+    /// One-click unsubscribe (RFC 8058): sent as `List-Unsubscribe` so mail clients
+    /// can offer their own unsubscribe button.
+    pub unsubscribe_url: Option<String>,
+}
+
 /// Sends transactional email. Dev uses a logging impl; prod swaps a provider.
 #[allow(async_fn_in_trait)]
 pub trait Mailer: Send + Sync {
-    async fn send(&self, to: &str, subject: &str, body: &str) -> Result<(), AppError>;
+    async fn send(&self, email: &Email) -> Result<(), AppError>;
 }
 
 /// Stores uploaded binary assets (images). Local disk now; object storage later.
@@ -412,7 +423,12 @@ pub trait SubscriberRepository {
     /// Confirms a pending subscription. Returns true if a row was updated.
     async fn confirm(&self, token: &str) -> Result<bool, AppError>;
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError>;
-    async fn list_confirmed(&self) -> Result<Vec<Subscriber>, AppError>;
+    /// Confirmed subscribers who get posts on `topic`: everyone who hasn't narrowed
+    /// to other topics. A post with no topic goes to every confirmed subscriber.
+    async fn list_confirmed_for(&self, topic: Option<&str>) -> Result<Vec<Subscriber>, AppError>;
+    /// Narrows a subscription to one topic, or back to everything with `None`.
+    /// Returns false for an unknown token.
+    async fn set_topics(&self, token: &str, topic: Option<&str>) -> Result<bool, AppError>;
     async fn count_confirmed(&self) -> Result<i64, AppError>;
 }
 

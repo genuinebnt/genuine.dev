@@ -77,6 +77,18 @@ impl SubscriberRepository for PgSubscriberRepository {
         Ok(res.rows_affected() > 0)
     }
 
+    async fn set_topics(&self, token: &str, topic: Option<&str>) -> Result<bool, AppError> {
+        let res = sqlx::query(
+            "update subscribers set topics = case when $2::text is null then null else array[$2] end \
+             where token = $1",
+        )
+        .bind(token)
+        .bind(topic)
+        .execute(&self.pool)
+        .await?;
+        Ok(res.rows_affected() > 0)
+    }
+
     async fn count_confirmed(&self) -> Result<i64, AppError> {
         Ok(
             sqlx::query_scalar("select count(*) from subscribers where status = 'confirmed'")
@@ -85,61 +97,18 @@ impl SubscriberRepository for PgSubscriberRepository {
         )
     }
 
-    async fn list_confirmed(&self) -> Result<Vec<Subscriber>, AppError> {
+    async fn list_confirmed_for(&self, topic: Option<&str>) -> Result<Vec<Subscriber>, AppError> {
         let rows = sqlx::query_as::<_, (String, String)>(
-            "select email, token from subscribers where status = 'confirmed'",
+            "select email, token from subscribers \
+             where status = 'confirmed' \
+               and (topics is null or $1::text is null or $1 = any(topics))",
         )
+        .bind(topic)
         .fetch_all(&self.pool)
         .await?;
         Ok(rows
             .into_iter()
             .map(|(email, token)| Subscriber { email, token })
             .collect())
-    }
-}
-
-/// Queues a new-post email for every confirmed subscriber.
-///
-/// This used to send inline, one SMTP round trip per subscriber, logging and
-/// dropping each failure — so a mail server that was down during a publish lost
-/// that announcement for everyone, permanently. Now it writes one outbox row
-/// per subscriber in a single transaction and returns; the worker delivers and
-/// retries each independently, so one bad address no longer costs the rest.
-pub async fn enqueue_new_post(
-    pool: &PgPool,
-    repo: &impl SubscriberRepository,
-    title: &str,
-    slug: &str,
-) {
-    let subs = match repo.list_confirmed().await {
-        Ok(subs) => subs,
-        Err(err) => {
-            tracing::error!("could not load confirmed subscribers, notifying nobody: {err}");
-            return;
-        }
-    };
-    if subs.is_empty() {
-        return;
-    }
-
-    let queued = async {
-        let mut tx = pool.begin().await?;
-        for s in &subs {
-            outbox::enqueue(
-                &mut tx,
-                Uuid::now_v7(),
-                outbox::NEW_POST,
-                json!({ "to": s.email, "token": s.token, "title": title, "slug": slug }),
-            )
-            .await?;
-        }
-        tx.commit().await?;
-        Ok::<_, AppError>(())
-    }
-    .await;
-
-    match queued {
-        Ok(()) => tracing::info!(slug, count = subs.len(), "queued new-post notifications"),
-        Err(err) => tracing::error!(slug, "could not queue new-post notifications: {err}"),
     }
 }

@@ -139,5 +139,8 @@ main.shell { width: 100%; max-width: var(--page-w-index); margin-inline: auto; p
 // a bare `.page` selector here silently loses padding-block to it regardless
 // of source order, zeroing out the page's vertical rhythm.
 main.page { padding-block: 40px 48px; flex: 1 0 auto; }
+// A page drawn on the boards' frame (`.ly-page`): full width up to the owner's index
+// width, with the frame's own padding instead of the shell's gutters.
+main.frame { width: 100%; max-width: var(--page-w-index); margin-inline: auto; flex: 1 0 auto; }
 
 

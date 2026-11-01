@@ -7,7 +7,6 @@ use crate::domain::{Kind, public_path_in_book};
 use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::notifications::{NotificationHub, insert_notification};
-use crate::infra::subscribers::{PgSubscriberRepository, enqueue_new_post};
 
 const TICK_SECS: u64 = 30;
 
@@ -92,8 +91,7 @@ async fn publish_one(
     .await?;
 
     if Kind::parse(&draft.kind) == Some(Kind::Post) {
-        let subscriber_repo = PgSubscriberRepository::new(pool.clone());
-        enqueue_new_post(pool, &subscriber_repo, &draft.title, &draft.slug).await;
+        crate::infra::newsletter::enqueue_new_post(pool, &draft.slug).await;
     }
 
     tracing::info!(slug = %draft.slug, "scheduled document published");

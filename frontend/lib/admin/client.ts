@@ -433,3 +433,24 @@ export const adminRegenerateLastAiMessage = async (id: string): Promise<AiConver
 
 export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
   authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });
+
+export type EmailTemplate = "new-post" | "confirm";
+
+/** A newsletter email rendered for the Settings preview, in both mail-client schemes. */
+export interface EmailPreview {
+  subject: string;
+  preheader: string;
+  light: string;
+  dark: string;
+  /** Where "Send test" goes; null when the server can't send. */
+  test_to: string | null;
+}
+
+export const adminEmailPreview = async (template: EmailTemplate): Promise<EmailPreview> =>
+  (await authed(`/api/admin/newsletter/preview?template=${template}`)).json();
+
+export const adminSendTestEmail = async (template: EmailTemplate): Promise<{ sent_to: string }> =>
+  (await authed("/api/admin/newsletter/test", { method: "POST", body: JSON.stringify({ template }) })).json();
+
+export const adminNewsletterStats = async (): Promise<{ confirmed: number }> =>
+  (await authed("/api/admin/newsletter/stats")).json();

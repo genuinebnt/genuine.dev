@@ -936,3 +936,38 @@ async fn code_search_finds_the_matching_line_in_published_code_only() {
     );
     assert_eq!(hits[0].filename.as_deref(), Some("src/queue.rs"));
 }
+
+#[tokio::test]
+async fn a_subscriber_narrowed_to_one_topic_only_gets_that_topic_and_untopiced_posts() {
+    use genuine_dev::app::ports::SubscriberRepository;
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+    for email in ["all@example.com", "rust@example.com"] {
+        let (token, _) = repo.subscribe(email).await.expect("subscribe");
+        assert!(repo.confirm(&token).await.expect("confirm"));
+        if email.starts_with("rust") {
+            assert!(repo.set_topics(&token, Some("rust")).await.expect("narrow"));
+        }
+    }
+    let emails = |subs: Vec<genuine_dev::app::ports::Subscriber>| {
+        let mut emails: Vec<String> = subs.into_iter().map(|s| s.email).collect();
+        emails.sort();
+        emails
+    };
+
+    let for_rust = emails(repo.list_confirmed_for(Some("rust")).await.expect("rust"));
+    let for_ctf = emails(repo.list_confirmed_for(Some("ctf")).await.expect("ctf"));
+    let for_none = emails(repo.list_confirmed_for(None).await.expect("none"));
+
+    assert_eq!(for_rust, ["all@example.com", "rust@example.com"]);
+    assert_eq!(for_ctf, ["all@example.com"]);
+    assert_eq!(for_none, ["all@example.com", "rust@example.com"]);
+    assert!(
+        !repo
+            .set_topics("no-such-token", None)
+            .await
+            .expect("unknown")
+    );
+}

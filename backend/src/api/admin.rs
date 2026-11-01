@@ -172,23 +172,18 @@ pub async fn save(
     spawn_reembed(&pool, &hub, &doc);
 
     if matches!(doc.status, crate::domain::Status::Published) {
-        spawn_publish_notification(&pool, &doc.title, &doc.slug);
+        spawn_publish_notification(&pool, &doc.slug);
     }
     Ok(Json(SaveOut { slug: doc.slug }))
 }
 
-/// Fire-and-forget, same reasoning as `spawn_reembed`: `notify_new_post` sends
-/// to every confirmed subscriber sequentially, one SMTP round trip at a
-/// time — awaiting it inline would hold the save response hostage for
-/// however long that takes (seconds, for a mailing list of any real size),
-/// or hang it entirely on a slow/unreachable mail server.
-fn spawn_publish_notification(pool: &PgPool, title: &str, slug: &str) {
+/// Fire-and-forget, same reasoning as `spawn_reembed`: queueing reads the post
+/// and the subscriber list, and the save response shouldn't wait on either.
+fn spawn_publish_notification(pool: &PgPool, slug: &str) {
     let pool = pool.clone();
-    let title = title.to_owned();
     let slug = slug.to_owned();
     tokio::spawn(async move {
-        let subscriber_repo = crate::infra::subscribers::PgSubscriberRepository::new(pool.clone());
-        crate::infra::subscribers::enqueue_new_post(&pool, &subscriber_repo, &title, &slug).await;
+        crate::infra::newsletter::enqueue_new_post(&pool, &slug).await;
     });
 }
 

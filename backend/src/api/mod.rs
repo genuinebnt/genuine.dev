@@ -35,7 +35,11 @@ pub fn router() -> Router<AppState> {
         .route("/newsletter/confirm/{token}", get(newsletter::confirm))
         .route(
             "/newsletter/unsubscribe/{token}",
-            get(newsletter::unsubscribe),
+            get(newsletter::unsubscribe).post(newsletter::unsubscribe_one_click),
+        )
+        .route(
+            "/newsletter/topics/{token}/{topic}",
+            get(newsletter::topics),
         )
         .nest("/api", api_routes())
 }
@@ -139,6 +143,8 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/fonts", put(theme::put_fonts))
         .route("/admin/layout", put(theme::put_layout))
         .route("/admin/newsletter/stats", get(newsletter::stats))
+        .route("/admin/newsletter/preview", get(newsletter::preview))
+        .route("/admin/newsletter/test", post(newsletter::send_test))
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
         .route("/admin/comments", get(admin::list_comments))

@@ -11,7 +11,7 @@ use crate::app::ports::SiteSettingsRepository;
 use crate::domain::SiteProfile;
 use crate::infra::cache::SharedSiteSettingsRepo;
 
-const KEY: &str = "site_profile";
+const KEY: &str = SiteProfile::SETTINGS_KEY;
 
 pub async fn get(
     State(settings): State<SharedSiteSettingsRepo>,

@@ -48,7 +48,9 @@ function PageChrome({
 
   const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
 
-  const isAdminPage = path === "/admin" || path === "/admin/comments" || path.startsWith("/admin/settings");
+  const isAdminPage = path === "/admin" || path === "/admin/comments";
+  // Pages drawn on the boards' own frame (`.ly-page`), which brings its own padding.
+  const isFramePage = path.startsWith("/admin/settings") && path !== "/admin/settings/analytics";
 
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
   const isPanelPage =
@@ -86,6 +88,14 @@ function PageChrome({
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}
         <div key={path} className="panel-stage route-fade">{children}</div>
+      </main>
+    );
+  }
+
+  if (isFramePage) {
+    return (
+      <main id="main" className="frame">
+        <div key={path} className="route-fade">{children}</div>
       </main>
     );
   }
