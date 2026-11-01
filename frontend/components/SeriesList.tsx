@@ -18,7 +18,7 @@ interface Props {
   series: SeriesRecord[];
 }
 
-/** Series index rendered in the shared flush-list table style used by /projects. */
+/** Series index rendered in the shared flush-list table style used by /wiki. */
 export default function SeriesList({ series }: Props) {
   const router = useRouter();
   const [q, setQ] = useState("");

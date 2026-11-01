@@ -15,8 +15,8 @@ interface Props {
   color: string;
 }
 
-/** Parts of one series, rendered with the same grid/list toggle as /writing,
- *  /projects, and /series — instead of the plain `<ol>` this page used to have. */
+/** Parts of one series, rendered with the same grid/list toggle as /writing
+ *  and /series — instead of the plain `<ol>` this page used to have. */
 export default function SeriesPartsList({ series, color }: Props) {
   const router = useRouter();
   const [viewMode, setViewMode] = useState<ViewMode>("grid");

@@ -12,7 +12,7 @@ type Props = {
   topicColor?: string;
 };
 
-/** Left-edge pair: muted status tick + full-height topic bar (writing index, projects). */
+/** Left-edge pair: muted status tick + full-height topic bar (writing index). */
 export default function ContentRowBars({ status, topicColor }: Props) {
   return (
     <div className="content-bars" aria-hidden>

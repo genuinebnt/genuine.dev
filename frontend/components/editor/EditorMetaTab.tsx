@@ -35,8 +35,6 @@ export type MetaTabProps = {
   setFeatured: (v: boolean) => void;
   tags: string;
   setTags: (v: string) => void;
-  tech: string;
-  setTech: (v: string) => void;
   topic: string;
   setTopic: (v: string) => void;
   seriesName: string;
@@ -96,8 +94,6 @@ export default function EditorMetaTab({
   setFeatured,
   tags,
   setTags,
-  tech,
-  setTech,
   topic,
   setTopic,
   seriesName,
@@ -199,7 +195,6 @@ export default function EditorMetaTab({
             <div className="mf-label">kind</div>
             <select className="mf-input" value={kind} onChange={(e) => setKind(e.target.value)}>
               <option value="post">post</option>
-              <option value="project">project</option>
               <option value="page">page</option>
               <option value="wiki">wiki</option>
             </select>
@@ -288,18 +283,6 @@ export default function EditorMetaTab({
           </div>
         )}
       </div>
-
-      {kind === "project" && (
-        <div className="sb-section">
-          <div className="sb-h">tech stack</div>
-          <input
-            className="mf-input"
-            placeholder="rust, postgres, …"
-            value={tech}
-            onChange={(e) => setTech(e.target.value)}
-          />
-        </div>
-      )}
 
       {kind === "post" && (
       <div className="sb-section">

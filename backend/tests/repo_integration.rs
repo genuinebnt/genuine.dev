@@ -237,11 +237,11 @@ async fn list_published_by_kind_filters_out_other_kinds_and_drafts() {
     .await
     .unwrap();
     repo.create(&doc(
-        "a-published-project",
-        Kind::Project,
+        "a-published-chapter",
+        Kind::Wiki,
         Status::Published,
-        "A Published Project",
-        "Project body.",
+        "A Published Chapter",
+        "Chapter body.",
     ))
     .await
     .unwrap();

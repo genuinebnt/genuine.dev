@@ -5,11 +5,11 @@
 //!
 //! Flags:
 //!   (none)       seed content + analytics, skipping what already exists
-//!   --content    seed content only (posts/projects/pages/wiki)
+//!   --content    seed content only (posts/pages/wiki)
 //!   --analytics  seed analytics only (dev builds only — fabricated traffic data
 //!                is never compiled into release builds; see infra/seed_analytics.rs)
-//!   --landing    seed only the "home" and "about" pages — no demo posts/projects/wiki
-//!   --wiki       seed only the wiki entries — no demo posts/projects/pages
+//!   --landing    seed only the "home" page — no demo posts/wiki
+//!   --wiki       seed only the wiki entries — no demo posts/pages
 //!   --refresh    re-render and upsert every seed document (content group only)
 
 use std::env;

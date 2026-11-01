@@ -9,7 +9,6 @@ use crate::domain::DomainError;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
     Post,
-    Project,
     Page,
     Wiki,
 }
@@ -18,7 +17,6 @@ impl Kind {
     pub fn as_str(&self) -> &'static str {
         match self {
             Kind::Post => "post",
-            Kind::Project => "project",
             Kind::Page => "page",
             Kind::Wiki => "wiki",
         }
@@ -27,7 +25,6 @@ impl Kind {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "post" => Some(Kind::Post),
-            "project" => Some(Kind::Project),
             "page" => Some(Kind::Page),
             "wiki" => Some(Kind::Wiki),
             _ => None,
@@ -239,7 +236,6 @@ pub fn post_path(slug: &str) -> String {
 pub fn public_path_in_book(kind: Kind, slug: &str, wiki_book: Option<&str>) -> Option<String> {
     match kind {
         Kind::Post => Some(post_path(slug)),
-        Kind::Project => Some(format!("/projects/{slug}")),
         Kind::Page if slug == "home" => Some("/".to_owned()),
         Kind::Page => Some(format!("/{slug}")),
         Kind::Wiki => {

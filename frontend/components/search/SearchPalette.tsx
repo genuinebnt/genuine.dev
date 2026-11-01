@@ -23,8 +23,8 @@ import { AskPanel, type AskQuestion } from "./AskPanel";
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
 const SERVER_DEBOUNCE_MS = 140;
 
-const KIND_LABEL: Record<string, string> = { post: "Post", wiki: "Wiki", project: "Project", page: "Page" };
-const KIND_ICON: Record<string, string> = { post: "P", wiki: "W", project: "◆", page: "□" };
+const KIND_LABEL: Record<string, string> = { post: "Post", wiki: "Wiki", page: "Page" };
+const KIND_ICON: Record<string, string> = { post: "P", wiki: "W", page: "□" };
 
 function topicOf(doc: { topic: string | null; tags: string[] }): string {
   return deriveTopic({ topic: doc.topic ?? undefined, tags: doc.tags });

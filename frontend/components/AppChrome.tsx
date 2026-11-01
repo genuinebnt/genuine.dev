@@ -34,8 +34,8 @@ export default function AppChrome({
  * which the boot script sets as `--page-w-index`; the graph, the editor and the
  * Library boards are canvases and always fill the window.
  *
- * Home, portfolio case studies, series detail, and 404 use padded shell + footer.
- * `/series` (the index) is a panel page — its `.projects-shell` layout doesn't fit
+ * Home, series detail, and 404 use padded shell + footer.
+ * `/series` (the index) is a panel page: its `.projects-shell` layout doesn't fit
  * a footer under it. Comments use the padded shell without one; Settings is a
  * frame page without one.
  */

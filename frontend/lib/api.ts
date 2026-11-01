@@ -69,7 +69,6 @@ async function listOrEmpty<T>(path: string): Promise<T[]> {
 }
 
 export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
-export const getProjects = () => listOrEmpty<PostItem>("/api/projects");
 /** A wiki book: its root page's title, summary and metadata, and every page in reading order. */
 export type WikiBook = {
   slug: string;
@@ -154,7 +153,7 @@ export async function getSearchIndex(): Promise<SearchIndex> {
 }
 
 export async function getDoc(
-  kind: "posts" | "projects" | "pages" | "wiki",
+  kind: "posts" | "pages" | "wiki",
   slug: string,
 ): Promise<PostDetail | null> {
   let res: Response;
@@ -385,26 +384,20 @@ export type Discovery = {
   internals: DiscoverInternals;
 };
 
-/** `writing` is posts and wiki pages; `all` adds projects. */
-export type DiscoverScope = "writing" | "all";
-
 export type DiscoverQuery = {
   from?: string;
   question?: string;
   k: number;
-  scope: DiscoverScope;
 };
 
-const scopeParam = (scope: DiscoverScope) => (scope === "all" ? "&scope=all" : "");
-
-export async function getDiscovery({ from, question, k, scope }: DiscoverQuery): Promise<Discovery | null> {
+export async function getDiscovery({ from, question, k }: DiscoverQuery): Promise<Discovery | null> {
   const origin = question
     ? `q=${encodeURIComponent(question)}&`
     : from
       ? `from=${encodeURIComponent(from)}&`
       : "";
   try {
-    return await get<Discovery>(`/api/discover?${origin}k=${k}${scopeParam(scope)}`);
+    return await get<Discovery>(`/api/discover?${origin}k=${k}`);
   } catch {
     return null;
   }
@@ -424,9 +417,9 @@ export type MapPoint = {
 export type DiscoverMap = { model: string; points: MapPoint[] };
 
 /** Null when nothing is embedded: there's no meaning to place pages by. */
-export async function getDiscoverMap(scope: DiscoverScope): Promise<DiscoverMap | null> {
+export async function getDiscoverMap(): Promise<DiscoverMap | null> {
   try {
-    return await get<DiscoverMap>(`/api/discover/map?${scopeParam(scope).slice(1)}`);
+    return await get<DiscoverMap>("/api/discover/map");
   } catch {
     return null;
   }

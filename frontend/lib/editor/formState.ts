@@ -39,7 +39,6 @@ export type EditorFields = {
   coverAlt: string;
   featured: boolean;
   tags: string;
-  tech: string;
   topic: string;
   seriesName: string;
   seriesPart: string;
@@ -75,7 +74,6 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     coverAlt: (md.coverAlt as string | undefined) ?? "",
     featured: Boolean(md.featured),
     tags: csv(md.tags),
-    tech: csv(md.tech),
     topic: (md.topic as string | undefined) ?? "",
     seriesName: doc.series?.name ?? "",
     seriesPart: String(doc.series?.part ?? 1),
@@ -107,7 +105,7 @@ export function buildDocMetadata(
   fields: Pick<
     EditorFields,
     | "featured" | "topic" | "wikiBook" | "wikiParent"
-    | "tags" | "tech" | "kind"
+    | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
   >,
@@ -145,8 +143,6 @@ export function buildDocMetadata(
   } else delete next.ctf;
   if (toList(fields.tags).length) next.tags = toList(fields.tags);
   else delete next.tags;
-  if (fields.kind === "project" && toList(fields.tech).length) next.tech = toList(fields.tech);
-  else delete next.tech;
   if (fields.coverAlt.trim()) next.coverAlt = fields.coverAlt.trim();
   else delete next.coverAlt;
 
@@ -173,7 +169,6 @@ export function isEditorDirty(initial: EditDoc, current: EditorFields): boolean 
     current.coverAlt !== baseline.coverAlt ||
     current.featured !== baseline.featured ||
     current.tags !== baseline.tags ||
-    current.tech !== baseline.tech ||
     current.topic !== baseline.topic ||
     current.seriesName !== baseline.seriesName ||
     current.seriesPart !== baseline.seriesPart ||

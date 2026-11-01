@@ -172,7 +172,6 @@ fn location_of(kind: Kind, metadata: &JsonValue, series: Option<&str>) -> String
     }
     match kind {
         Kind::Post => "Article",
-        Kind::Project => "Project",
         Kind::Page => "Page",
         Kind::Wiki => "Wiki",
     }

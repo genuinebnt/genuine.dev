@@ -48,7 +48,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 3. **Analytics** (board `Analytics`). Existing admin endpoints cover most of it; the latency widget needs
    §5.5, read depth needs §5.4, plus newsletter stats and "reading now". Widgets are movable, not resizable.
 4. **The series record, then the topic record, reader state, popular** (phase 2 list below), then the
-   reading pages: Writing, Home, Post, Topic, Series, Wiki, Projects.
+   reading pages: Writing, Home, Post, Topic, Series, Wiki.
    - **Migration number:** the parked series draft was called `0017_series.sql`, but `0017` is now
      `0017_search.sql`. Use **0018** for series. The draft was in the old session scratchpad and may be gone;
      rebuild it from the step list under "Phase 2".
@@ -62,8 +62,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 - In production, choose the *genuine* theme family in Admin → Settings → Appearance.
 - Check the first GitHub-hosted CI run: the gha cache, the retag and the SSH step have not run for real.
 
-**Known gaps.** Project nodes in the Graph link to `/projects/<slug>`, which 404s until the Projects page
-restores the route. Typed text in the old `WritingIndex` filter and the new palette are separate code paths
+**Known gaps.** Typed text in the old `WritingIndex` filter and the new palette are separate code paths
 until the Writing page is rebuilt.
 
 **Graph:** done, checked against the real backend. Interaction is a reducer (`lib/graphInteraction.ts`), layout is `lib/graphLayout.ts` with a perf budget, and the empty cell is built. Not ported: anneal's PNG export (no control on the board). `/graph?node=<slug>` works but nothing links to it yet.
@@ -90,7 +89,7 @@ until the Writing page is rebuilt.
   (deviations in IMPLEMENTATION.md §4), and the newsletter emails from `Email`. Migrations 0024
   (`ai_calls`) and 0026 (`subscribers.topics`). Per-page theme overrides, custom themes, theme
   import/export and the site accent picker are removed at the owner's request; page widths are site
-  settings now. ADR-052, ADR-053. Still to build from this chunk: `AuthorTools` (review links, content
+  settings now. ADR-053, ADR-054. Still to build from this chunk: `AuthorTools` (review links, content
   health, writing goals, social card, import), with migration 0025 for review links.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,
@@ -160,8 +159,8 @@ Still to do, in order:
     needs §5.5), then **Discover**.
   - Parked: the series record (step 2 below). A working draft of its migration and domain type is in
     the session scratchpad. Rebuild it from the step list below if that is gone.
-  - Known gap: project nodes link to `/projects/<slug>`, which has no route yet (the Projects board
-    restores it). Next prefetches those links and gets 404s.
+  - **Projects and About removed** (owner, 2026-11-01): no Projects or About page; the project kind is
+    gone from the CMS (ADR-052, migration 0027). The `Projects` board is not built.
 - **Phase 2 (in progress): the reading pages.** The boards need data the app doesn't have yet, so the
   data comes first. Order:
   1. ✅ `/blog` → `/writing`, with post URLs from `post_path` / `postPath` only.
@@ -183,7 +182,7 @@ Still to do, in order:
      continue-reading), plus saved posts (`lib/savedPosts.ts`).
   5. **`GET /api/popular?days=30&limit=3`**, from `page_views` (titles and ranks only).
   6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post ✅ (see CHANGELOG and the Post
-     deviations in IMPLEMENTATION.md), Topic, Series, Wiki ✅ (Wiki and WikiIndex; deviations in IMPLEMENTATION.md), Projects,
+     deviations in IMPLEMENTATION.md), Topic, Series, Wiki ✅ (Wiki and WikiIndex; deviations in IMPLEMENTATION.md),
      errors and states. The shared components come with the first page that uses them: the `ly-*`
      frame, rail, kbar, chips, seg, tables, `pc` cards with `cov-*` covers, timeline, pagination.
 

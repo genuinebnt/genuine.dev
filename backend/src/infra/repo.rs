@@ -385,8 +385,7 @@ pub struct AdjacentPost {
 /// Returns (prev, next) published documents of the same `kind`, adjacent by date
 /// to the given slug. `prev` is the most recently published before this one;
 /// `next` is the oldest published after it. Both are `None` if there is no
-/// neighbour. Scoping by kind keeps post navigation within posts and project
-/// navigation within projects.
+/// neighbour. Scoping by kind keeps post navigation within posts.
 pub async fn get_adjacent_docs(
     pool: &PgPool,
     slug: &str,

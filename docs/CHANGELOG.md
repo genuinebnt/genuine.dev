@@ -14,7 +14,7 @@ code changes both go here so the history is complete.
   `UiPillToggle` and their styles are deleted; `/admin/settings/theme` and `/layout` redirect.
 - **Theme model simplified (owner's call):** per-page overrides, custom themes, theme import/export and
   the site accent picker are gone, front and back. The site keeps a default family, the families readers
-  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-052.
+  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-053.
 - **Page widths are site settings** (`site_layout`, `GET /api/layout`, `PUT /api/admin/layout`): reading
   column, index pages, both rails and which rails a post shows, set before first paint for every reader
   instead of in the owner's own browser.
@@ -29,7 +29,34 @@ code changes both go here so the history is complete.
   override, the post's topic, reading time, series part and other recent posts, captured at publish.
   `List-Unsubscribe` + one-click POST (RFC 8058). "<Topic> posts only" narrows a subscription (migration
   0026 `subscribers.topics`, `/newsletter/topics/[token]/[topic]`). Settings → Newsletter previews each
-  email in a light and a dark client and sends a test. ADR-053.
+  email in a light and a dark client and sends a test. ADR-054.
+
+## 2026-11-01 — Remove projects and the About page
+
+- **The project content kind is gone** (owner decision: projects live on the static site at
+  genuinebasil.dev). `Kind::Project`, `/api/projects`, project nodes in the graph and Discover, the
+  Projects search group, the admin Projects filter/stat/nav link and "feature" toggle, the editor's
+  `project` kind and tech-stack field, and the three seed case studies (NotiQ, Bedrock, genuine.dev).
+- **The About page is gone:** the seed `about` page, and the `projects` and `about` theme page-override
+  keys (`PAGE_KEYS`, `lib/theme.ts` and the boot script).
+- **Case-study-only directives removed:** `:::hero`, `:::rainbow`, `:::comm-table`,
+  `:::signal-list`/`:::sig`, `:::footer-links`, `:::featured-projects`, `:::portfolio-projects`, with their
+  insert templates, AI prompt reference, grammar entries and styles.
+- **About and project styles deleted:** the `.about-*` page shell, the home "selected projects" rows, `.proj` cards,
+  project table and row variants, and their responsive and focus-mode rules; nothing renders them any more.
+- **Discover loses its scope switch.** The "Posts + wiki" chip, `?scope=all` and the backend `Scope`
+  enum only ever existed to leave projects out; with no projects every scope returned the same pages.
+- **Migration 0027 (irreversible):** deletes every `kind = 'project'` document and the `about` page (with
+  their tags links, comments, revisions, reactions, embeddings, code blocks and outgoing wikilinks by
+  cascade), and strips the `projects`/`about` keys from the stored site theme's page overrides.
+- **Dead frontend code deleted:** `ProjectsShell`, `ProjectCard`, `ProjectGridCard`, `ProjectStatusBadge`,
+  `components/portfolio/*`, `lib/projects.ts`, `lib/projectLinks.ts`, `lib/projectStatus.ts`,
+  `lib/features.ts`, the projects variants of `ListTableHead`/`viewMode`/pagination, and
+  `NEXT_PUBLIC_SHOW_WIP_PROJECTS`.
+- **Fixed: seed content and directive HTML still used the retired colour tokens** (`--surface2`, `--faint`,
+  `--blue`…), so SVG diagrams drew black boxes. Renamed to the board vocabulary in `seed.rs` and
+  `render.rs`; `RENDERER_VERSION` → 2 so stored documents re-render.
+
 
 ## 2026-11-01 — Release build fix
 

@@ -35,7 +35,7 @@ describe("buildSeriesContainers", () => {
   });
 
   it("excludes non-post kinds entirely", () => {
-    const rows = [row({ slug: "proj", kind: "project" })];
+    const rows = [row({ slug: "proj", kind: "page" })];
     const containers = buildSeriesContainers(rows);
     expect(containers.get(UNASSIGNED)).toEqual([]);
     expect(containers.has("proj")).toBe(false);

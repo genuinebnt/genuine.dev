@@ -87,7 +87,7 @@ wrong; fix it).
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
 | `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | Tags become filters; `/tags/*` redirects. |
 | `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. ✅ Built. Deviations: the board draws only the Books view, so A–Z and Recently changed use the Writing board's table; History labels are derived from the versions (created, retitled, ± words, edited) because revisions carry no note; topic chips show the topic key until the topic record lands. |
-| `Projects` | `/projects`, `/projects/[slug]` | `ProjectsShell.tsx`, `ProjectCard.tsx`, `lib/projects.ts` | Rail + case study. |
+| `Projects` | — | — | ⛔ Not built: the owner removed projects from the site (2026-11-01, ADR-052). |
 | `Graph` | `/graph` | `CorpusGraph.tsx` | Full-bleed canvas, floating panels, start/neighbours/path modes. |
 | `Discover` | `/discover` | `DiscoverSourcePicker.tsx`, `DiscoverInternals.tsx` | Typed question, passages, map, surprise (§5.6). |
 | `Zen`, `Themes` | (modes, not routes) | `ReadingTools.tsx`, theme libs | |
@@ -261,7 +261,7 @@ Decisions:
 - **Header, `Aa`:** shown only on reading pages, where the reading pill it opens exists. The board shows it
   everywhere and links it to the Zen board.
 - **Header, tier-two tabs:** only tabs whose page exists are shown. Saved, Unread, Continue reading,
-  Projects, Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
+  Calendar, Media and the Analytics tabs other than Readers are added by the phase that builds
   those pages.
 - **Header, phones (≤ 760 px):** the board is drawn at 1440. Area pills scroll sideways and keep the current
   one in view. The theme picker, feeds and Subscribe give way; Subscribe stays in the footer.
@@ -437,7 +437,7 @@ Removed outright, not migrated:
 | Phase | Scope | Done when |
 |---|---|---|
 | 1. Foundation | Tokens, base, theme attributes + picker, header, footer, fonts, motion | Every existing page renders in the new chrome in all themes; no visual regressions in content. |
-| 2. Reading | Home, Writing, Post (incl. player, side notes, pill), Topic, Series, Wiki, Projects, errors | Public site fully on the new design; `/blog` redirects. |
+| 2. Reading | Home, Writing, Post (incl. player, side notes, pill), Topic, Series, Wiki, errors | Public site fully on the new design; `/blog` redirects. |
 | 3. Explore | Graph, Discover (document-level first), ⌘K | Graph full-bleed; Discover passages behind a flag until §5.6 lands. |
 | 4. Admin | Login, Library, Editor chrome, Calendar, Analytics, Settings, Notifications | Owner can do everything from the new admin; old admin routes redirect. |
 | 5. New features | Reader features, author tools, extras, email templates | One feature per PR, each with its backend piece. |

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import type { PostDetail, PostItem } from "../lib/api";
-import { projectIsFeatured } from "../lib/metadata";
+import { isFeatured } from "../lib/metadata";
 import { deriveTopic, topicColor } from "../lib/topic";
 import { parseHomeSegments } from "../lib/homePage";
 import { postPath } from "../lib/cmsPages";
@@ -51,7 +51,7 @@ function FeaturedArticles({ posts }: { posts: PostItem[] }) {
 }
 
 
-/** Landing page — CMS hero + live featured posts/projects from the API. */
+/** Landing page — CMS hero + live featured posts from the API. */
 export default function HomePage({
   doc,
   posts,
@@ -60,7 +60,7 @@ export default function HomePage({
   posts: PostItem[];
 }) {
   const segments = parseHomeSegments(doc.body_html);
-  const featuredPosts = posts.filter((p) => projectIsFeatured(p.metadata)).slice(0, 4);
+  const featuredPosts = posts.filter((p) => isFeatured(p.metadata)).slice(0, 4);
 
   return (
     <>
@@ -75,19 +75,13 @@ export default function HomePage({
           );
         }
 
-        if (segment.kind === "articles") {
-          if (featuredPosts.length === 0) return null;
-          return (
-            <div key="featured-articles">
-              <div className="section-label">{segment.label}</div>
-              <FeaturedArticles posts={featuredPosts} />
-            </div>
-          );
-        }
-
-        // Projects moved to the static site at genuinebasil.dev/projects, so
-        // the CMS's featured-projects slot renders nothing here.
-        return null;
+        if (featuredPosts.length === 0) return null;
+        return (
+          <div key="featured-articles">
+            <div className="section-label">{segment.label}</div>
+            <FeaturedArticles posts={featuredPosts} />
+          </div>
+        );
       })}
     </>
   );

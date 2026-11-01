@@ -12,19 +12,8 @@ export function adminMetadata(row: Pick<AdminItem, "metadata">): Record<string, 
   return docMetadata(row);
 }
 
-export function projectTech(metadata?: Record<string, unknown>): string[] {
-  return (metadata?.tech as string[] | undefined) ?? [];
-}
-
-export function projectGithub(metadata?: Record<string, unknown>): string | undefined {
-  return metadata?.github as string | undefined;
-}
-
-export function projectBrowseUrl(metadata?: Record<string, unknown>): string | undefined {
-  return metadata?.browse as string | undefined;
-}
-
-export function projectIsFeatured(metadata?: Record<string, unknown>): boolean {
+/** The owner pinned this post to the landing page. */
+export function isFeatured(metadata?: Record<string, unknown>): boolean {
   return metadata?.featured === true;
 }
 
