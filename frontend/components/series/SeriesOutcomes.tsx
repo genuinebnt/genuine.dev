@@ -1,4 +1,15 @@
-import type { SeriesOutcome } from "../../lib/series";
+import type { BoxTone, SeriesOutcome } from "../../lib/series";
+
+// The board's `.bx` variants.
+const BOX_CLASS: Record<BoxTone, string> = {
+  plain: "bx",
+  outline: "bx a",
+  filled: "bx f",
+  violet: "bx v",
+  green: "bx g",
+  bad: "bx b",
+  dashed: "bx d",
+};
 
 // The board gives each card its own accent, in this order.
 const ACCENTS = ["var(--acc)", "var(--vio)", "var(--grn)"];
@@ -29,7 +40,7 @@ export function SeriesOutcomes({ outcomes }: { outcomes: SeriesOutcome[] }) {
                       {token.glyph}
                     </span>
                   ) : (
-                    <span className={`bx${token.tone === "plain" ? "" : ` ${token.tone}`}`} key={j}>
+                    <span className={BOX_CLASS[token.tone]} key={j}>
                       {token.text}
                     </span>
                   ),

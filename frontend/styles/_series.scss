@@ -38,5 +38,7 @@
   .sr-hero-foot { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
+  .sr-hero-foot .k-phase.big { letter-spacing: 0.06em; font-size: 11px; }
+  .sr-follow-pop { left: 0; right: auto; }
   .sr-part { grid-template-columns: 40px minmax(0, 1fr); .no { font-size: 24px; } .st { grid-column: 2; justify-items: start; .k-cap { text-align: left; } } }
 }
