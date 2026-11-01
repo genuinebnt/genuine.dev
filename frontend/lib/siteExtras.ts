@@ -1,18 +1,9 @@
-/** Client-only site extras: recent docs, reading prefs, status line, clock TZ. */
+/** Client-only site extras: reading prefs, status line, clock TZ. */
 
-export const RECENT_DOCS_KEY = "recentDocs";
 export const READING_PREFS_KEY = "readingPrefs";
 export const CLOCK_TZ_KEY = "navbarClockTz";
 export const EDITOR_AUTOSAVE_PREFIX = "editor-autosave:";
 export const GRAMMAR_CHECK_ENABLED_KEY = "grammarCheckEnabled";
-
-export type RecentDoc = {
-  slug: string;
-  title: string;
-  href: string;
-  kind: "post" | "project" | "page";
-  at: number;
-};
 
 export type ReadingPrefs = {
   proseWidth: "narrow" | "standard" | "wide";
@@ -29,23 +20,6 @@ const DEFAULT_READING_PREFS: ReadingPrefs = {
   lineSpacing: "default",
   focusMode: false,
 };
-
-export function readRecentDocs(): RecentDoc[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(RECENT_DOCS_KEY);
-    return raw ? (JSON.parse(raw) as RecentDoc[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-export function pushRecentDoc(entry: Omit<RecentDoc, "at">) {
-  const prev = readRecentDocs().filter((d) => d.href !== entry.href);
-  const next = [{ ...entry, at: Date.now() }, ...prev].slice(0, 12);
-  localStorage.setItem(RECENT_DOCS_KEY, JSON.stringify(next));
-  window.dispatchEvent(new Event("recent-docs-updated"));
-}
 
 export function readReadingPrefs(): ReadingPrefs {
   if (typeof window === "undefined") return DEFAULT_READING_PREFS;

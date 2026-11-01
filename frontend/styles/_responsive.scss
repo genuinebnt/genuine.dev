@@ -46,10 +46,6 @@
   .hpr-info { flex: 1 1 100%; }
   .hpr-link { padding-top: 0; }
 
-  // The keyboard-shortcut hints overflowed the modal on phone width, and name
-  // physical keys that don't exist on a touch device anyway.
-  .cmdk-hint { display: none; }
-  .cmdk-results-count { margin-left: auto; }
 
   // Column widths must match the compound-class specificity of the per-variant
   // desktop rules (`.post-table--public.post-table--articles .col-title`, etc.),
@@ -177,8 +173,6 @@
   .portfolio-title { font-size: 22px; }
   .reading-dial-wrap { right: var(--gutter); bottom: 16px; }
 
-  .cmdk-overlay { padding: 12vh 16px 16px; }
-  .cmdk-modal { max-width: none; }
 
   // Panel pages stack on small screens but still fill the viewport below the nav.
   .editor-fullbleed,

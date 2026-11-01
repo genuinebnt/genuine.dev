@@ -12,45 +12,50 @@ import {
   adminRegenerateLastAiMessage,
   type AiChatMessage,
   type AiConversationSummary,
-} from "../lib/admin/client";
-import { adminSave } from "../lib/auth";
-import { aiErrorMessage } from "../lib/editor/aiErrorMessage";
-import { postPath } from "../lib/cmsPages";
-
-type View = "list" | "chat";
+} from "../../lib/admin/client";
+import { adminSave } from "../../lib/auth";
+import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 
 /**
  * A fresh `{ __html }` object literal every render makes React re-diff (and
- * reapply) `dangerouslySetInnerHTML` by object reference, not string content —
- * the same bug class that wiped out the editor's mermaid preview. Isolating
- * it in its own component keeps the memoized object stable across unrelated
- * re-renders of the message list (new messages arriving, `sending` toggling).
+ * reapply) `dangerouslySetInnerHTML` by object reference, not string content.
+ * Isolating it keeps the memoized object stable across unrelated re-renders.
  */
-function RenderedMessage({ html }: { html: string }) {
+function RenderedAnswer({ html }: { html: string }) {
   const prop = useMemo(() => ({ __html: html }), [html]);
-  return <div className="cmdk-ai-msg-content cmdk-ai-msg-rendered prose" dangerouslySetInnerHTML={prop} />;
+  return <div className="k-ai-body prose" dangerouslySetInnerHTML={prop} />;
 }
 
+function Spark({ className = "" }: { className?: string }) {
+  return (
+    <svg className={`k-spark ${className}`} viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
+    </svg>
+  );
+}
+
+/** A question asked from the palette; `id` changes on every ↵. */
+export type AskQuestion = { id: number; text: string };
+
 /**
- * Cmd+K's open-ended AI chat — multi-turn, persisted server-side
- * (`ai_conversations`/`ai_messages`), swapped into the palette body in place
- * of the search list. `initialPrompt` (from a predefined "AI: Suggest
- * article ideas" command) skips straight to starting a new conversation with
- * that message; otherwise it opens on the resumable conversation list.
+ * ⌘K's ✦ Ask scope (docs/redesign Search board): the palette's input is the
+ * question, and answers come with the pages they drew on. Owner-only, and
+ * multi-turn, persisted server-side (`ai_conversations`/`ai_messages`).
  */
-export function CommandPaletteAiChat({
-  initialPrompt,
+export function AskPanel({
+  question,
+  hrefOf,
   onClose,
 }: {
-  initialPrompt?: string;
+  question: AskQuestion | null;
+  /** A source page's URL, from the palette's index. */
+  hrefOf: (slug: string) => string | undefined;
   onClose: () => void;
 }) {
   const router = useRouter();
-  const [view, setView] = useState<View>(initialPrompt ? "chat" : "list");
   const [conversations, setConversations] = useState<AiConversationSummary[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [messages, setMessages] = useState<AiChatMessage[]>([]);
-  const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   // Assistant replies are markdown (the system prompt teaches the site's own
@@ -61,8 +66,6 @@ export function CommandPaletteAiChat({
   // leak content from a previous message into a new one.
   const [html, setHtml] = useState<Record<number, string>>({});
   const scrollRef = useRef<HTMLDivElement>(null);
-  const inputRef = useRef<HTMLTextAreaElement>(null);
-  const startedInitialRef = useRef(false);
   // Bumped on every wholesale conversation switch (new chat / open a different
   // one). A preview fetch in flight when the switch happens is keyed by a
   // message *index*, and that index can easily exist in the new conversation
@@ -80,13 +83,11 @@ export function CommandPaletteAiChat({
     refreshList();
   }, []);
 
+  // Each ↵ in the palette asks once, even when the same words are asked again.
   useEffect(() => {
-    if (initialPrompt && !startedInitialRef.current) {
-      startedInitialRef.current = true;
-      void send(initialPrompt);
-    }
+    if (question) void send(question.text);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialPrompt]);
+  }, [question]);
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight });
@@ -114,9 +115,7 @@ export function CommandPaletteAiChat({
     setActiveId(null);
     setMessages([]);
     setHtml({});
-    setInput("");
     setError(null);
-    setView("chat");
   }
 
   function openConversation(id: string) {
@@ -127,7 +126,6 @@ export function CommandPaletteAiChat({
         setActiveId(detail.id);
         setMessages(detail.messages.filter((m) => m.role !== "system"));
         setHtml({});
-        setView("chat");
       })
       .catch(() => setError("Could not load that conversation."));
   }
@@ -146,8 +144,6 @@ export function CommandPaletteAiChat({
     const trimmed = text.trim();
     if (!trimmed || sending) return;
     setError(null);
-    setInput("");
-    if (inputRef.current) inputRef.current.style.height = "auto";
     setMessages((prev) => [...prev, { role: "user", content: trimmed }]);
     setSending(true);
     try {
@@ -213,126 +209,100 @@ export function CommandPaletteAiChat({
       .catch(() => setError("Could not create a draft from that message."));
   }
 
-  function growInput() {
-    const el = inputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 200)}px`;
-  }
-
-  if (view === "list") {
+  if (messages.length === 0 && !sending) {
     return (
-      <div className="cmdk-ai-chat">
-        <div className="cmdk-ai-list-head">
-          <button type="button" className="cmdk-ai-new" onClick={startNewChat}>
-            + New chat
-          </button>
-        </div>
-        <div className="cmdk-ai-conv-list">
-          {conversations.length === 0 && <div className="cmdk-empty">No conversations yet.</div>}
-          {conversations.map((c) => (
-            <div
-              key={c.id}
-              className="cmdk-ai-conv-row"
-              role="button"
-              tabIndex={0}
-              onClick={() => openConversation(c.id)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  openConversation(c.id);
-                }
-              }}
-            >
-              <span className="cmdk-ai-conv-title">{c.title}</span>
-              <button
-                type="button"
-                className="cmdk-ai-conv-del"
-                title="Delete conversation"
-                aria-label={`Delete conversation: ${c.title}`}
-                onClick={(e) => deleteConversation(c.id, e)}
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-        </div>
+      <div className="sp-ans">
+        <p className="sp-ans-hint">
+          Ask about anything on the site. <kbd>↵</kbd> asks; answers name the pages they drew on.
+        </p>
+        {error && <p className="sp-ans-err">{error}</p>}
+        {conversations.length > 0 && (
+          <>
+            <span className="sp-grp">Earlier</span>
+            <ul className="sp-convs">
+              {conversations.map((c) => (
+                <li key={c.id}>
+                  <button type="button" className="sp-conv" onClick={() => openConversation(c.id)}>
+                    {c.title}
+                  </button>
+                  <button
+                    type="button"
+                    className="sp-conv-del"
+                    aria-label={`Delete conversation: ${c.title}`}
+                    onClick={(e) => deleteConversation(c.id, e)}
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
       </div>
     );
   }
 
   return (
-    <div className="cmdk-ai-chat">
-      <div className="cmdk-ai-chat-head">
-        <button type="button" className="cmdk-ai-back" onClick={() => setView("list")}>
-          ← history
-        </button>
-      </div>
-      <div className="cmdk-ai-messages" ref={scrollRef}>
-        {messages.map((m, i) => {
-          const isLastAssistant = m.role === "assistant" && i === messages.length - 1;
-          return (
-            <div key={i} className={`cmdk-ai-msg cmdk-ai-msg-${m.role}`}>
-              {m.role === "assistant" && html[i] !== undefined ? (
-                <RenderedMessage html={html[i]} />
-              ) : (
-                <div className="cmdk-ai-msg-content">{m.content}</div>
-              )}
-              {m.role === "assistant" && m.sources && m.sources.length > 0 && (
-                <div className="cmdk-ai-msg-sources">
-                  Sourced from:{" "}
-                  {m.sources.map((s, si) => (
-                    <a key={s.slug} href={postPath(s.slug)} target="_blank" rel="noreferrer">
+    <div className="sp-ans" ref={scrollRef}>
+      {messages.map((m, i) =>
+        m.role === "user" ? (
+          <div key={i} className="k-msg me">
+            {m.content}
+          </div>
+        ) : (
+          <div key={i} className="k-ai-card">
+            <div className="h">
+              <Spark />
+              Answer
+            </div>
+            {html[i] !== undefined ? <RenderedAnswer html={html[i]} /> : <p>{m.content}</p>}
+            {m.sources && m.sources.length > 0 && (
+              <div className="k-src">
+                {m.sources.map((s) => {
+                  const href = hrefOf(s.slug);
+                  return href ? (
+                    <a key={s.slug} href={href} onClick={onClose}>
                       {s.title}
-                      {si < (m.sources?.length ?? 0) - 1 ? ", " : ""}
                     </a>
-                  ))}
-                </div>
-              )}
-              {m.role === "assistant" && (
-                <div className="cmdk-ai-msg-actions">
-                  <button type="button" onClick={() => void navigator.clipboard.writeText(m.content)}>
-                    Copy
-                  </button>
-                  <button type="button" onClick={() => insertAsDraft(m.content)}>
-                    Insert as new draft
-                  </button>
-                  {isLastAssistant && (
-                    <button type="button" onClick={() => void regenerate()} disabled={sending}>
-                      ↻ Regenerate
-                    </button>
-                  )}
-                </div>
+                  ) : (
+                    <span key={s.slug}>{s.title}</span>
+                  );
+                })}
+              </div>
+            )}
+            <div className="k-ai-acts">
+              <button type="button" onClick={() => void navigator.clipboard.writeText(m.content)}>
+                Copy
+              </button>
+              <button type="button" onClick={() => insertAsDraft(m.content)}>
+                New draft from this
+              </button>
+              {i === messages.length - 1 && (
+                <button type="button" onClick={() => void regenerate()} disabled={sending}>
+                  ↻ Again
+                </button>
               )}
             </div>
-          );
-        })}
-        {sending && <div className="cmdk-ai-msg cmdk-ai-msg-assistant cmdk-ai-thinking">Thinking…</div>}
-      </div>
-      {error && <div className="cmdk-ai-error">{error}</div>}
-      <div className="cmdk-ai-input-row">
-        <textarea
-          ref={inputRef}
-          className="cmdk-ai-input cmdk-ai-input-multiline"
-          placeholder="Ask anything about your site, or for writing help… (Enter to send, Shift+Enter for a new line)"
-          value={input}
-          rows={2}
-          onChange={(e) => {
-            setInput(e.target.value);
-            growInput();
-          }}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey) {
-              e.preventDefault();
-              void send(input);
-            }
-          }}
-          autoFocus
-        />
-        <button type="button" className="cmdk-ai-send" onClick={() => void send(input)} disabled={sending || !input.trim()}>
-          Send
-        </button>
-      </div>
+          </div>
+        ),
+      )}
+      {sending && (
+        <div className="k-ai-card" aria-live="polite">
+          <div className="h">
+            <Spark className="k-shim" />
+            Answering
+          </div>
+          <span className="k-typing" aria-label="Answering">
+            <i />
+            <i />
+            <i />
+          </span>
+        </div>
+      )}
+      {error && <p className="sp-ans-err">{error}</p>}
+      <button type="button" className="sp-ans-new" onClick={startNewChat}>
+        + New conversation
+      </button>
     </div>
   );
 }

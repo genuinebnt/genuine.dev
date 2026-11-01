@@ -6,6 +6,40 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Search (⌘K)
+
+- **⌘K is the Search board, 1:1.** A glass palette over a blurred page: scope chips (All / Posts / Wiki /
+  Code / Commands, and ✦ Ask for the owner), grouped results with match-kind pills (`title`, `tag`, `text`,
+  `meaning`), a preview pane, recent searches, and a footer that says how long the type-ahead took.
+  `/` and the header's search box open it; ⇥ cycles the scopes; ↵ opens, ⌘↵ opens in a new tab.
+- **Four tiers, fused.** Titles and tags match as you type, in the browser, over a trigram inverted index
+  (`lib/search/typeahead.ts`, fed by `GET /api/search/index` with an ETag). Full text, code and meaning
+  arrive from the server (`GET /api/search`, debounced) and are merged with reciprocal rank fusion
+  (`lib/search/palette.ts`). Each document keeps the strongest reason it was found.
+- **Full text now covers the whole page.** Migration 0017 adds `documents.search_text`, the page's prose as
+  a reader sees it, taken from the rendered HTML (directives included, code blocks and diagrams left out).
+  The tsvector weighs title over summary over body, queries match word prefixes (`que` finds "queue"), and
+  snippets come from the plain text. This replaced `search_snippet.rs`, which stripped markdown out of
+  excerpts and is deleted.
+- **Code search.** Fenced code blocks are stored per document (`document_code_blocks`, a `pg_trgm` index) and
+  searched by substring, so `SKIP LOCKED` and identifiers match as written. Results show the file, the
+  language and the matching line.
+- **Meaning** uses the pgvector chunks already stored, and only when an embedding provider is configured.
+  It is rate-limited per client (30 a minute) and best effort: the answer says `meaning: null` when it is
+  unavailable.
+- **One renderer version.** `RENDERER_VERSION` in `infra/render.rs`; startup re-renders the corpus once when
+  it changes (`infra/rerender.rs`), so a renderer change reaches stored pages without editing each one.
+  Bump it whenever rendered output changes.
+- **Ports.** `DocumentLinkRepository` became `DocumentIndexRepository`: it stores what a render found, links
+  and code blocks. `infra/document_index.rs` holds the Postgres adapter.
+- **Shared actions.** `lib/useRunAction.ts` performs shortcut actions for both the single-key shortcuts and
+  the palette's commands, so a key and its command cannot drift apart.
+- **Property tests.** The frontend gained `fast-check` next to the backend's `proptest`. The
+  edit-distance property found a real bug (the bounded distance could return more than `max + 1`).
+- Removed: `CommandPalette.tsx`, `CommandPaletteAiChat.tsx` (now `components/search/AskPanel.tsx`),
+  `_cmdk.scss`, `PostSearch.tsx` (unused), `search_snippet.rs`, and the browser's recently-visited-pages list
+  (the board shows recent *searches*).
+
 ## 2026-11-01 — Redesign: the Login page
 
 - **`/admin/login` is the Login board, 1:1.** The site's live state is on the left and the passphrase form

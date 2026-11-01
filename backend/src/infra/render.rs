@@ -29,8 +29,13 @@ use syntect::html::{ClassStyle, line_tokens_to_classed_spans};
 use syntect::parsing::{ParseState, ScopeStack, SyntaxSet};
 use syntect::util::LinesWithEndings;
 
-use crate::app::ports::{Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
+use crate::app::ports::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiLinkRef};
 use crate::infra::directive::{self, Args, Block, Node};
+
+/// Bump whenever rendering output changes in a way stored documents should pick
+/// up: markup, a directive, or a new derived output. Startup re-renders the
+/// corpus once when it changes (`infra::rerender`).
+pub const RENDERER_VERSION: i64 = 1;
 
 pub struct MarkdownRenderer {
     syntax_set: SyntaxSet,
@@ -62,7 +67,7 @@ impl Renderer for MarkdownRenderer {
     fn render(&self, markdown: &str, targets: &dyn LinkTargets) -> Rendered {
         // Code fences are highlighted first (so their `filename=`/`highlight=`
         // attributes survive), then `:::` directives, then the markdown body.
-        let (with_code, source_lines) = self.preprocess_code_blocks(markdown);
+        let (with_code, source_lines, code_blocks) = self.preprocess_code_blocks(markdown);
         let (nodes, mut diagnostics) = directive::parse(&with_code);
         let preprocessed = render_nodes(&nodes, &mut diagnostics);
         // Diagnostics are found in the code-preprocessed text; report them against the
@@ -98,10 +103,12 @@ impl Renderer for MarkdownRenderer {
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
 
         Rendered {
+            search_text: crate::infra::search_text::reader_text(&html),
             html,
             reading_min: reading_time(markdown),
             diagnostics,
             links,
+            code_blocks,
         }
     }
 }
@@ -1261,9 +1268,10 @@ impl MarkdownRenderer {
     ///
     /// A fence collapses many source lines into a block of HTML, so without this map
     /// every diagnostic after the first code block would point at the wrong line.
-    fn preprocess_code_blocks(&self, src: &str) -> (String, Vec<usize>) {
+    fn preprocess_code_blocks(&self, src: &str) -> (String, Vec<usize>, Vec<CodeBlock>) {
         let mut out = String::with_capacity(src.len());
         let mut source_line_of_output_line: Vec<usize> = Vec::new();
+        let mut code_blocks = Vec::new();
         let mut lines = src.lines().enumerate();
 
         while let Some((index, line)) = lines.next() {
@@ -1282,24 +1290,31 @@ impl MarkdownRenderer {
                 }
                 body.push(l);
             }
-            let html = self.render_code_block(info.trim(), &body.join("\n"));
+            let fence = parse_code_fence(info.trim());
+            let code = body.join("\n");
+            code_blocks.push(CodeBlock {
+                language: fence.language.clone(),
+                filename: fence.filename.clone(),
+                code: code.clone(),
+            });
+            let html = self.render_code_block(fence, &code);
             // Every line the fence emits points back at its opening line.
             let emitted = html.matches('\n').count() + 1;
             out.push_str(&html);
             out.push('\n');
             source_line_of_output_line.extend(std::iter::repeat_n(source_line, emitted));
         }
-        (out, source_line_of_output_line)
+        (out, source_line_of_output_line, code_blocks)
     }
 
-    fn render_code_block(&self, info: &str, code: &str) -> String {
+    fn render_code_block(&self, fence: CodeFence, code: &str) -> String {
         let CodeFence {
             language,
             filename,
             highlight,
             wrap,
             line_numbers,
-        } = parse_code_fence(info);
+        } = fence;
 
         if language.eq_ignore_ascii_case("ansi") || language.eq_ignore_ascii_case("terminal") {
             return render_ansi_block(code, filename, highlight, wrap, line_numbers);

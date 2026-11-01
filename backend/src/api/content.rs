@@ -15,11 +15,11 @@ use crate::api::ApiError;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::SubscriberRepository as _;
 use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
-use crate::domain::{Document, Kind};
+use crate::domain::Document;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
-    self, PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
+    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
 };
 use crate::infra::subscribers::PgSubscriberRepository;
 
@@ -234,84 +234,6 @@ async fn assemble_detail(pool: PgPool, doc: Document) -> Result<PostDetail, ApiE
     let adjacency = PgDocumentAdjacencyRepository::new(pool);
     let detail = AssembleDocumentDetail::new(&adjacency).execute(doc).await?;
     Ok(detail.into())
-}
-
-#[derive(Deserialize)]
-pub struct SearchQ {
-    q: String,
-}
-
-/// A search hit: everything a listing needs, plus why it matched and where it
-/// lives. `href`/`location` are resolved here rather than in the browser
-/// because only the server knows a wiki chapter's book.
-#[derive(Serialize)]
-pub struct SearchItem {
-    slug: String,
-    title: String,
-    summary: Option<String>,
-    reading_min: i32,
-    date: Option<String>,
-    metadata: JsonValue,
-    kind: String,
-    href: String,
-    /// Matched passage, with matches wrapped in `repo::MATCH_START`/`MATCH_END`
-    /// control characters. `None` when the match was in the title only.
-    snippet: Option<String>,
-    /// Human-readable place in the corpus — "Wiki · Rust interview prep",
-    /// "Series · Crafting a parser", or just the kind.
-    location: String,
-}
-
-pub async fn search(
-    State(pool): State<PgPool>,
-    Query(query): Query<SearchQ>,
-) -> Result<Json<Vec<SearchItem>>, ApiError> {
-    let hits = repo::search_published_with_snippets(&pool, &query.q).await?;
-    Ok(Json(
-        hits.into_iter()
-            .filter_map(|hit| {
-                let doc = hit.document;
-                Some(SearchItem {
-                    href: crate::domain::public_path(doc.kind, &doc.slug, &doc.metadata)?,
-                    location: location_of(&doc),
-                    kind: doc.kind.as_str().to_owned(),
-                    slug: doc.slug,
-                    title: doc.title,
-                    summary: doc.summary,
-                    reading_min: doc.reading_min,
-                    date: doc.published_at.map(|t| t.date().to_string()),
-                    metadata: doc.metadata,
-                    snippet: hit.snippet,
-                })
-            })
-            .collect(),
-    ))
-}
-
-/// Where a hit sits in the corpus, as the reader would say it.
-fn location_of(doc: &Document) -> String {
-    if let Some(book) = doc
-        .metadata
-        .get("wiki")
-        .and_then(|w| w.get("book"))
-        .and_then(|b| b.as_str())
-    {
-        return format!("Wiki · {book}");
-    }
-    if let Some(series) = doc
-        .metadata
-        .get("series")
-        .and_then(|s| s.get("name"))
-        .and_then(|n| n.as_str())
-    {
-        return format!("Series · {series}");
-    }
-    match doc.kind {
-        Kind::Post => "Article".to_owned(),
-        Kind::Project => "Project".to_owned(),
-        Kind::Page => "Page".to_owned(),
-        Kind::Wiki => "Wiki".to_owned(),
-    }
 }
 
 // ── Comments ──────────────────────────────────────────────────────────────────

@@ -11,7 +11,7 @@ use crate::domain::{Document, Kind, Slug, Status};
 use crate::error::AppError;
 
 macro_rules! select_cols {
-    () => { "id, slug, kind, title, summary, body_markdown, body_html, reading_min, status, cover_image, metadata, published_at" }
+    () => { "id, slug, kind, title, summary, body_markdown, body_html, search_text, reading_min, status, cover_image, metadata, published_at" }
 }
 
 #[derive(sqlx::FromRow)]
@@ -23,6 +23,7 @@ struct DocumentRow {
     summary: Option<String>,
     body_markdown: String,
     body_html: String,
+    search_text: String,
     reading_min: i32,
     status: String,
     cover_image: Option<String>,
@@ -51,6 +52,7 @@ impl From<DocumentRow> for Document {
             summary: r.summary,
             body_markdown: r.body_markdown,
             body_html: r.body_html,
+            search_text: r.search_text,
             reading_min: r.reading_min,
             status,
             cover_image: r.cover_image,
@@ -58,15 +60,6 @@ impl From<DocumentRow> for Document {
             published_at: r.published_at,
         }
     }
-}
-
-/// `DocumentRow` plus the generated excerpt. Flattened because `sqlx`'s
-/// derive reads columns by name off one row.
-#[derive(sqlx::FromRow)]
-struct SearchRow {
-    #[sqlx(flatten)]
-    document: DocumentRow,
-    snippet: Option<String>,
 }
 
 pub struct PgContentRepository {
@@ -83,9 +76,9 @@ impl ContentRepository for PgContentRepository {
     async fn create(&self, doc: &Document) -> Result<(), AppError> {
         sqlx::query(
             "insert into documents \
-             (id, slug, kind, title, summary, body_markdown, body_html, reading_min, \
-              status, cover_image, metadata, published_at) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
+             (id, slug, kind, title, summary, body_markdown, body_html, search_text, \
+              reading_min, status, cover_image, metadata, published_at) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
         )
         .bind(doc.id)
         .bind(&doc.slug)
@@ -94,6 +87,7 @@ impl ContentRepository for PgContentRepository {
         .bind(&doc.summary)
         .bind(&doc.body_markdown)
         .bind(&doc.body_html)
+        .bind(&doc.search_text)
         .bind(doc.reading_min)
         .bind(doc.status.as_str())
         .bind(&doc.cover_image)
@@ -107,12 +101,13 @@ impl ContentRepository for PgContentRepository {
     async fn upsert(&self, doc: &Document) -> Result<(), AppError> {
         sqlx::query(
             "insert into documents \
-             (id, slug, kind, title, summary, body_markdown, body_html, reading_min, \
-              status, cover_image, metadata, published_at, updated_at) \
-             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, now()) \
+             (id, slug, kind, title, summary, body_markdown, body_html, search_text, \
+              reading_min, status, cover_image, metadata, published_at, updated_at) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, now()) \
              on conflict (slug) do update set \
                kind = excluded.kind, title = excluded.title, summary = excluded.summary, \
                body_markdown = excluded.body_markdown, body_html = excluded.body_html, \
+               search_text = excluded.search_text, \
                reading_min = excluded.reading_min, status = excluded.status, \
                cover_image = excluded.cover_image, metadata = excluded.metadata, \
                published_at = case
@@ -128,6 +123,7 @@ impl ContentRepository for PgContentRepository {
         .bind(&doc.summary)
         .bind(&doc.body_markdown)
         .bind(&doc.body_html)
+        .bind(&doc.search_text)
         .bind(doc.reading_min)
         .bind(doc.status.as_str())
         .bind(&doc.cover_image)
@@ -350,66 +346,6 @@ pub struct SearchHit {
     /// below. `None` when Postgres found no passage worth quoting (a title-only
     /// match), which the caller renders as a summary instead.
     pub snippet: Option<String>,
-}
-
-/// Delimiters `ts_headline` wraps matched terms in.
-///
-/// Control characters, not `<mark>`: the snippet crosses a JSON boundary and
-/// gets rendered by React, so emitting HTML here would mean the frontend had
-/// to `dangerouslySetInnerHTML` a string built from document content — an
-/// injection hole for the sake of two tags. These can't occur in prose, so the
-/// frontend splits on them and emits real elements (see `lib/searchSnippet.ts`).
-pub const MATCH_START: &str = "\u{2}";
-pub const MATCH_END: &str = "\u{3}";
-
-/// Full-text search with a highlighted excerpt per hit.
-///
-/// Separate from `ContentRepository::search_published` (which the AI tool uses
-/// and only wants documents): `ts_headline` re-parses each document body to
-/// find its best passage, so it's real per-row work that shouldn't be imposed
-/// on callers who won't read the result. Not cached for the same reason it
-/// isn't shared — the excerpt is a function of the query, so every distinct
-/// query is a distinct answer.
-pub async fn search_published_with_snippets(
-    pool: &PgPool,
-    query: &str,
-) -> Result<Vec<SearchHit>, AppError> {
-    let rows = sqlx::query_as::<_, SearchRow>(concat!(
-        "select ",
-        select_cols!(),
-        ", ts_headline('english', \
-             regexp_replace( \
-               regexp_replace(body_markdown, '```.*?```', '', 'gs'), \
-               '(?m)^:::.*$', '', 'g'), \
-             plainto_tsquery('english', $1), $2) as snippet \
-         from documents \
-         where status = 'published' \
-         and search_tsv @@ plainto_tsquery('english', $1) \
-         order by ts_rank(search_tsv, plainto_tsquery('english', $1)) desc \
-         limit 20"
-    ))
-    .bind(query)
-    .bind(format!(
-        "StartSel={MATCH_START}, StopSel={MATCH_END}, MaxWords=32, MinWords=12, \
-         ShortWord=3, MaxFragments=1, FragmentDelimiter= … "
-    ))
-    .fetch_all(pool)
-    .await?;
-
-    Ok(rows
-        .into_iter()
-        .map(|row| SearchHit {
-            // A headline with no sentinel in it means `ts_headline` fell back
-            // to the opening lines rather than finding the term — which happens
-            // on a title-only match, and reads as a non-sequitur next to the
-            // query. The summary is the better thing to show there.
-            snippet: row
-                .snippet
-                .filter(|text| text.contains(MATCH_START))
-                .map(|text| crate::infra::search_snippet::clean(&text)),
-            document: Document::from(row.document),
-        })
-        .collect())
 }
 
 /// Published documents whose body carries a `[[wikilink]]` to `slug` — "what

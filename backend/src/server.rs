@@ -28,6 +28,7 @@ pub async fn run() -> Result<(), BoxError> {
 
     seed_dev_content(&pool).await?;
     seed_admin(&pool, &config).await?;
+    crate::infra::rerender::spawn_refresh(pool.clone());
 
     let state = AppState::new(pool);
     crate::infra::scheduler::spawn_scheduled_publish_worker(

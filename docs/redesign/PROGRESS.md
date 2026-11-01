@@ -3,6 +3,66 @@
 Where the build stands and what comes next, so a fresh session can pick it up cold. Read with
 [IMPLEMENTATION.md](IMPLEMENTATION.md), the plan, and `CLAUDE.md`. Last updated 2026-11-01.
 
+## Handover (latest)
+
+**Where things are.** `master` holds everything up to and including **Login** and **Search (⌘K)**, each
+built 1:1 from its board and checked in dark, light and 390 px. All checks were green at the last commit:
+`cargo fmt`, `clippy -D warnings`, backend tests (291 unit + 22 integration, which need Docker), frontend
+typecheck, ESLint and Vitest (214).
+
+**Run it locally** (use `bash -c` for anything non-trivial; zsh quoting has broken commands before):
+- Backend: `cd backend && set -a && . ../.env && set +a && BIND_ADDR=127.0.0.1:3001 cargo run --bin genuine-dev`.
+  It listens on **3001**. Debug builds seed demo content, and migrations run at startup.
+- Frontend: Next in headless Chrome only hydrates from a production build (`next dev` never does), so use
+  `NEXT_PUBLIC_SITE_URL=http://localhost:3107 API_INTERNAL_URL=http://127.0.0.1:3001 npx next build`, then
+  `npx next start -p 3107` (**3107**).
+- Sign in with `ADMIN_PASSWORD` from `.env`. Sign-in takes the passphrase only (ADR-044). Five wrong
+  attempts lock the form for 15 minutes; restart the backend to clear the lock while testing.
+- Screenshots: Playwright from `/Users/genuinebasilnt/projects/learn-rust/web/node_modules/@playwright/test`.
+  The scripts were in the session scratchpad and are gone; they are short (launch, `goto`, press ⌘K, shoot).
+  Compare against the board by opening `docs/redesign/<Board>.dc.html` in the same browser.
+
+**What was done this session.** Header, Footer, Graph, Login and Search (CHANGELOG, newest first, has each).
+The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, the render's search outputs
+(`search_text`, code blocks), `RENDERER_VERSION` and a startup re-render. Migrations are at **0017**.
+
+**In progress: nothing half-done in the code.** Search is finished and committed. These parts of it are
+*not verified* and should be checked next time someone has the means:
+- **Ask end to end.** The Ask scope renders and the owner flow loads, but no AI key was configured locally, so
+  an answer, its sources and "New draft from this" were not exercised.
+- **Meaning tier.** `GET /api/search` returned `meaning: null` locally (no embedding provider). The fusion
+  code is unit-tested; the live path is not.
+- **`WritingIndex`'s search box** now reads `(await searchSite(q)).text`. It builds and typechecks, but wasn't
+  clicked through. The Writing page is rebuilt from its board in phase 2, which replaces it.
+- **The first startup re-render** ran on 47 seed documents locally. On a large corpus it runs in the
+  background and readers see old output until it finishes.
+
+**Pending, in order** (the owner's rule: *easier, larger pages whose data already exists first*):
+1. **Errors / States / Empty** (boards `Errors`, `States`, `Empty`). Includes "did you mean" on 404, which
+   can use `pg_trgm` (already enabled). Gives the shared empty/skeleton/error components.
+2. **Library** (`/admin`, board `Library`). Needs a per-document views endpoint and the document lifecycle
+   state machine `Draft → Scheduled(at) → Published` in the domain (IMPLEMENTATION §4 item 6).
+3. **Analytics** (board `Analytics`). Existing admin endpoints cover most of it; the latency widget needs
+   §5.5, read depth needs §5.4, plus newsletter stats and "reading now". Widgets are movable, not resizable.
+4. **The series record, then the topic record, reader state, popular** (phase 2 list below), then the
+   reading pages: Writing, Home, Post, Topic, Series, Wiki, Projects.
+   - **Migration number:** the parked series draft was called `0017_series.sql`, but `0017` is now
+     `0017_search.sql`. Use **0018** for series. The draft was in the old session scratchpad and may be gone;
+     rebuild it from the step list under "Phase 2".
+5. The WYSIWYG editor (with the shared Rust renderer compiled to WASM), Discover, Calendar, Settings,
+   Notifications, Email templates, then the phase-5 features.
+
+**Owner actions** (not code):
+- Set the deploy secrets and the `production` environment (`docs/DEPLOY.md` §12): `DEPLOY_SSH_KEY`,
+  `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`. Until then the deploy job fails on every push to `master`. Images
+  and tests still run.
+- In production, choose the *genuine* theme family in Admin → Settings → Theme.
+- Check the first GitHub-hosted CI run: the gha cache, the retag and the SSH step have not run for real.
+
+**Known gaps.** Project nodes in the Graph link to `/projects/<slug>`, which 404s until the Projects page
+restores the route. Typed text in the old `WritingIndex` filter and the new palette are separate code paths
+until the Writing page is rebuilt.
+
 ## Standing rules from the owner
 
 - Delete superseded code in the same change, in the frontend and the backend alike. No shims and no
@@ -82,8 +142,8 @@ Still to do, in order:
 - **Order changed by the owner (2026-11-01): build the biggest pages whose data already exists
   first; the deep data changes wait until a page needs them.**
   - Done: **Graph** ✅, **Login** ✅ (passphrase-only sign-in, server-side lock policy, `/api/status`;
-    ADR-044).
-  - Next: **Search (⌘K)**, **Errors / States / Empty**, then **Library** (`/admin`; needs a per-document
+    ADR-044), **Search (⌘K)** ✅ (four tiers fused; ADR-045).
+  - Next: **Errors / States / Empty**, then **Library** (`/admin`; needs a per-document
     views endpoint and the document lifecycle state machine), **Analytics** (only the latency widget
     needs §5.5), then **Discover**.
   - Parked: the series record (step 2 below). A working draft of its migration and domain type is in
@@ -94,7 +154,7 @@ Still to do, in order:
   data comes first. Order:
   1. ✅ `/blog` → `/writing`, with post URLs from `post_path` / `postPath` only.
   2. **Series record (IMPLEMENTATION.md §5.1), now.**
-     - Migration 0017: `series (id, slug, name, description, status)`, plus `documents.series_id` and
+     - Migration **0018** (0017 is search): `series (id, slug, name, description, status)`, plus `documents.series_id` and
        `series_part`. Migrate the data out of `metadata.series`, then delete that key.
      - `Document.series: Option<SeriesPlacement { slug, name, part }>`, filled by `select_cols!`
        subselects; every query is `from documents` without an alias.
@@ -116,7 +176,6 @@ Still to do, in order:
 
 ## Git state
 
-`master` is pushed and has CI/CD, phase 1a and the latest dependencies. Branch `redesign-phase1` adds the
-token vocabulary step; fast-forward `master` once its CI is green. The first CI run on `master` will fail
-at the deploy step until the one-time setup in `docs/DEPLOY.md` §12 is done (deploy key, secrets,
-`production` environment).
+Work goes straight to `master` (the owner authorised this). Commit on a temporary branch and fast-forward
+`master` if a checkout is awkward. The first CI run on `master` fails at the deploy step until the one-time
+setup in `docs/DEPLOY.md` §12 is done (deploy key, secrets, `production` environment).

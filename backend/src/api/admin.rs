@@ -20,7 +20,8 @@ use crate::app::ports::{
 };
 use crate::domain::Document;
 use crate::infra::cache::SharedContentRepo;
-use crate::infra::links::{PgDocumentLinkRepository, load_slug_index};
+use crate::infra::document_index::PgDocumentIndexRepository;
+use crate::infra::links::load_slug_index;
 use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::render::MarkdownRenderer;
 use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
@@ -150,7 +151,7 @@ pub async fn save(
 ) -> Result<Json<SaveOut>, ApiError> {
     let renderer = MarkdownRenderer::new();
     let revision_repo = PgRevisionRepository::new(pool.clone());
-    let link_repo = PgDocumentLinkRepository::new(pool.clone());
+    let link_repo = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(&pool).await?;
     let doc = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
         .execute(

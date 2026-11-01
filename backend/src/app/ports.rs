@@ -17,6 +17,16 @@ pub struct Diagnostic {
     pub message: String,
 }
 
+/// One fenced code block as the author wrote it, kept so readers can search code.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeBlock {
+    /// The fence's language token (`rust`, `sql`); empty when the fence named none.
+    pub language: String,
+    /// The fence's `filename=`, when the author named the file.
+    pub filename: Option<String>,
+    pub code: String,
+}
+
 /// One `[[wikilink]]` found while rendering, in source order.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WikiLinkRef {
@@ -39,6 +49,10 @@ pub struct Rendered {
     /// Outgoing `[[wikilinks]]`, deduplicated by target — what the caller
     /// persists into `document_links`.
     pub links: Vec<WikiLinkRef>,
+    /// The words a reader sees, without code blocks or diagrams: what full-text search indexes.
+    pub search_text: String,
+    /// Fenced code blocks in source order: what code search indexes.
+    pub code_blocks: Vec<CodeBlock>,
 }
 
 /// Where a `[[wikilink]]` points once its slug has been looked up.
@@ -212,21 +226,29 @@ pub struct Backlink {
     pub href: String,
 }
 
-// ── Wikilink graph ──────────────────────────────────────────────────────────────
+// ── What a render found: links and code ────────────────────────────────────────
 
-/// Persistence for the `[[wikilink]]` edges a render extracted, plus the
-/// reverse lookup a save needs to repair stale HTML.
+/// Persistence for what a render extracted to be queried later: the
+/// `[[wikilink]]` edges (backlinks, the graph) and the code blocks (code
+/// search), plus the reverse lookup a save needs to repair stale HTML.
 ///
 /// Separate from `ContentRepository` because these writes are derived data:
-/// a document's links are a *product* of rendering its body, not part of the
-/// document the author edits, and they're rewritten wholesale on every save.
+/// they are a *product* of rendering a body, not part of the document the
+/// author edits, and they're rewritten wholesale on every save.
 #[allow(async_fn_in_trait)]
-pub trait DocumentLinkRepository {
+pub trait DocumentIndexRepository {
     /// Replaces every outgoing link of `from_document_id` with `links`.
     async fn replace_outgoing(
         &self,
         from_document_id: Uuid,
         links: &[WikiLinkRef],
+    ) -> Result<(), AppError>;
+
+    /// Replaces every stored code block of `document_id` with `blocks`.
+    async fn replace_code_blocks(
+        &self,
+        document_id: Uuid,
+        blocks: &[CodeBlock],
     ) -> Result<(), AppError>;
 
     /// Slugs of the documents that link to `to_slug`, published or not — the

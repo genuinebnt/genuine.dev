@@ -12,6 +12,7 @@ mod login_policy;
 mod navigation;
 mod profile;
 mod reading;
+pub mod search;
 mod series;
 mod slug;
 mod theme;

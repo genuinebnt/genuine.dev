@@ -4,7 +4,7 @@ import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import Header from "../components/header/Header";
 import AppChrome from "../components/AppChrome";
 import Footer from "../components/footer/Footer";
-import CommandPalette from "../components/CommandPalette";
+import SearchPalette from "../components/search/SearchPalette";
 import ThemeRoute from "../components/ThemeRoute";
 import ThemeBootScript from "../components/ThemeBootScript";
 import {
@@ -121,7 +121,7 @@ export default async function RootLayout({
         >
           {children}
         </AppChrome>
-        <CommandPalette />
+        <SearchPalette />
         <KeyboardShortcuts />
         <Analytics />
         <ServiceWorkerRegister />

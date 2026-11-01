@@ -4,7 +4,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } fr
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import type { PostItem } from "../lib/api";
-import { searchPosts, type SearchItem } from "../lib/api";
+import { searchSite, type SearchItem } from "../lib/api";
 import { SearchResults } from "./SearchResults";
 import { LinkGraphCard } from "./LinkGraphCard";
 import { docBreadcrumb } from "../lib/breadcrumb";
@@ -140,7 +140,7 @@ export default function WritingIndex({ initialPosts }: Props) {
     setQ(value);
     setFocusedHit(null);
     if (!value.trim()) { setSearchResults(null); return; }
-    try { setSearchResults(await searchPosts(value)); } catch { setSearchResults([]); }
+    try { setSearchResults((await searchSite(value)).text); } catch { setSearchResults([]); }
   }
 
   useEffect(() => {

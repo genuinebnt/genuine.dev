@@ -1,12 +1,9 @@
 "use client";
 
-import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSignedIn } from "../lib/auth/useSignedIn";
-import { editHref } from "../lib/navigation";
 import { SHORTCUT_GROUPS, resolveShortcut, type PendingPrefix, type ShortcutAction } from "../lib/shortcuts";
-import { readReadingPrefs, writeReadingPrefs } from "../lib/siteExtras";
-import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../lib/theme";
+import { useRunAction } from "../lib/useRunAction";
 
 function isTyping(target: EventTarget | null): boolean {
   const el = target as HTMLElement | null;
@@ -21,37 +18,14 @@ function isTyping(target: EventTarget | null): boolean {
 export default function KeyboardShortcuts() {
   const [open, setOpen] = useState(false);
   const pending = useRef<PendingPrefix>(null);
-  const router = useRouter();
-  const pathname = usePathname();
+  const run = useRunAction();
   const signedIn = useSignedIn();
 
   useEffect(() => {
     function perform(action: ShortcutAction) {
-      switch (action.kind) {
-        case "search":
-          window.dispatchEvent(new CustomEvent("open-cmdk"));
-          break;
-        case "help":
-          setOpen((o) => !o);
-          break;
-        case "toggle-mode":
-          setSessionTheme(resolveVariantForMode(isLightTheme() ? "dark" : "light"));
-          break;
-        case "toggle-zen":
-          writeReadingPrefs({ focusMode: !readReadingPrefs().focusMode });
-          break;
-        case "edit-page": {
-          const href = editHref(pathname);
-          if (href) router.push(href);
-          break;
-        }
-        case "new-post":
-          router.push("/admin/new");
-          break;
-        case "go":
-          router.push(action.href);
-          break;
-      }
+      // `?` toggles the sheet here; elsewhere (the palette) it only opens it.
+      if (action.kind === "help") setOpen((o) => !o);
+      else run(action);
     }
 
     function onKey(e: KeyboardEvent) {
@@ -84,7 +58,7 @@ export default function KeyboardShortcuts() {
       window.removeEventListener("keydown", onKey);
       window.removeEventListener("open-kbd-help", onOpen);
     };
-  }, [pathname, router, signedIn]);
+  }, [run, signedIn]);
 
   if (!open) return null;
 

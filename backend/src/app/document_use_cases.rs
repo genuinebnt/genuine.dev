@@ -6,7 +6,7 @@
 use uuid::Uuid;
 
 use crate::app::ports::{
-    ContentRepository, DocumentLinkRepository, LinkTarget, LinkTargets, Renderer,
+    ContentRepository, DocumentIndexRepository, LinkTarget, LinkTargets, Renderer,
     RevisionRepository, RevisionSnapshot,
 };
 use crate::domain::{Document, Kind, Slug, Status, public_path};
@@ -45,7 +45,7 @@ where
     C: ContentRepository,
     R: Renderer,
     V: RevisionRepository,
-    L: DocumentLinkRepository,
+    L: DocumentIndexRepository,
 {
     pub fn new(
         content_repo: &'a C,
@@ -115,6 +115,7 @@ where
             summary: (!input.summary.trim().is_empty()).then_some(input.summary),
             body_markdown: input.body_markdown,
             body_html: rendered.html,
+            search_text: rendered.search_text,
             reading_min: rendered.reading_min,
             status,
             cover_image,
@@ -128,6 +129,9 @@ where
         self.content_repo.upsert(&doc).await?;
         self.link_repo
             .replace_outgoing(doc.id, &rendered.links)
+            .await?;
+        self.link_repo
+            .replace_code_blocks(doc.id, &rendered.code_blocks)
             .await?;
 
         // A revision failing to write must not fail the save itself.
@@ -179,6 +183,7 @@ where
                 Ok(Some(mut referrer)) => {
                     let rendered = self.renderer.render(&referrer.body_markdown, targets);
                     referrer.body_html = rendered.html;
+                    referrer.search_text = rendered.search_text;
                     if let Err(err) = self.content_repo.upsert(&referrer).await {
                         tracing::warn!(error = %err, slug = %referrer_slug, "failed to re-render referrer");
                     }
@@ -275,6 +280,7 @@ where
             summary: source.summary,
             body_markdown: source.body_markdown,
             body_html: rendered.html,
+            search_text: rendered.search_text,
             reading_min: rendered.reading_min,
             status: Status::Draft,
             cover_image: source.cover_image,
@@ -292,7 +298,9 @@ mod tests {
     use std::sync::Mutex;
 
     use super::*;
-    use crate::app::ports::{DueScheduledPost, NoLinkTargets, Rendered, Revision, WikiLinkRef};
+    use crate::app::ports::{
+        CodeBlock, DueScheduledPost, NoLinkTargets, Rendered, Revision, WikiLinkRef,
+    };
 
     struct FakeContentRepo {
         docs: Mutex<Vec<Document>>,
@@ -394,6 +402,8 @@ mod tests {
                 reading_min: 1,
                 diagnostics: Vec::new(),
                 links,
+                search_text: markdown.to_owned(),
+                code_blocks: Vec::new(),
             }
         }
     }
@@ -420,7 +430,7 @@ mod tests {
         referrers: Mutex<Vec<(String, String)>>,
     }
 
-    impl DocumentLinkRepository for FakeLinkRepo {
+    impl DocumentIndexRepository for FakeLinkRepo {
         async fn replace_outgoing(
             &self,
             from_document_id: Uuid,
@@ -434,6 +444,14 @@ mod tests {
                 .lock()
                 .unwrap()
                 .push((from_document_id, links.to_vec()));
+            Ok(())
+        }
+
+        async fn replace_code_blocks(
+            &self,
+            _document_id: Uuid,
+            _blocks: &[CodeBlock],
+        ) -> Result<(), AppError> {
             Ok(())
         }
 
@@ -480,6 +498,7 @@ mod tests {
             summary: None,
             body_markdown: "body".to_owned(),
             body_html: "<p>body</p>".to_owned(),
+            search_text: String::new(),
             reading_min: 1,
             status,
             cover_image: None,

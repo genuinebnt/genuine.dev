@@ -2,7 +2,7 @@
  * Splits a search snippet into plain and matched runs.
  *
  * The backend's `ts_headline` wraps matched terms in two control characters
- * rather than `<mark>` tags (see `infra::repo::MATCH_START`). That means this
+ * rather than `<mark>` tags (see `infra::search::MATCH_START`). That means this
  * string is never HTML, so rendering it needs no `dangerouslySetInnerHTML` —
  * the caller maps these segments to real elements and React escapes the text
  * for free. A document that contained `<script>` would be shown, not run.

@@ -8,10 +8,11 @@ use sqlx::PgPool;
 use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
-use crate::app::ports::{ContentRepository, DocumentLinkRepository, NoLinkTargets, Renderer};
+use crate::app::ports::{ContentRepository, DocumentIndexRepository, NoLinkTargets, Renderer};
 use crate::domain::{Document, Kind, Slug, Status};
 use crate::error::AppError;
-use crate::infra::links::{PgDocumentLinkRepository, load_slug_index};
+use crate::infra::document_index::PgDocumentIndexRepository;
+use crate::infra::links::load_slug_index;
 use crate::infra::render::MarkdownRenderer;
 use crate::infra::repo::PgContentRepository;
 
@@ -863,15 +864,19 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
 async fn resolve_seed_links(pool: &PgPool) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
     let renderer = MarkdownRenderer::new();
-    let link_repo = PgDocumentLinkRepository::new(pool.clone());
+    let link_repo = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(pool).await?;
 
     for mut doc in repo.list_all().await? {
         let rendered = renderer.render(&doc.body_markdown, &targets);
+        link_repo
+            .replace_code_blocks(doc.id, &rendered.code_blocks)
+            .await?;
         if rendered.links.is_empty() && doc.body_html == rendered.html {
             continue;
         }
         doc.body_html = rendered.html;
+        doc.search_text = rendered.search_text;
         repo.upsert(&doc).await?;
         link_repo.replace_outgoing(doc.id, &rendered.links).await?;
     }
@@ -910,6 +915,7 @@ async fn insert(
         summary: summary.map(str::to_owned),
         body_markdown: markdown.to_owned(),
         body_html: rendered.html,
+        search_text: rendered.search_text,
         reading_min: rendered.reading_min,
         status: Status::Published,
         cover_image: existing.as_ref().and_then(|d| d.cover_image.clone()),

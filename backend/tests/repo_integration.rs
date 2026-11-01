@@ -11,12 +11,12 @@
 use std::sync::OnceLock;
 
 use genuine_dev::app::ports::{
-    CommentRepository, ContentRepository, DocumentLinkRepository, ReactionRepository, WikiLinkRef,
+    CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository, WikiLinkRef,
 };
 use genuine_dev::domain::{Document, EdgeKind, Kind, Slug, Status};
+use genuine_dev::infra::document_index::PgDocumentIndexRepository;
 use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::graph::load_graph;
-use genuine_dev::infra::links::PgDocumentLinkRepository;
 use genuine_dev::infra::repo::{
     PgCommentRepository, PgContentRepository, PgReactionRepository, get_backlinks,
 };
@@ -141,6 +141,7 @@ fn doc(slug: &str, kind: Kind, status: Status, title: &str, summary: &str) -> Do
         summary: Some(summary.to_owned()),
         body_markdown: String::new(),
         body_html: String::new(),
+        search_text: String::new(),
         reading_min: 1,
         status,
         cover_image: None,
@@ -444,7 +445,7 @@ fn doc_with(
 async fn backlinks_lists_published_referrers_and_hides_draft_ones() {
     let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
-    let links = PgDocumentLinkRepository::new(pool.clone());
+    let links = PgDocumentIndexRepository::new(pool.clone());
 
     let target = doc(
         "the-target",
@@ -497,7 +498,7 @@ async fn backlinks_lists_published_referrers_and_hides_draft_ones() {
 async fn replacing_a_documents_links_removes_the_ones_it_no_longer_has() {
     let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
-    let links = PgDocumentLinkRepository::new(pool.clone());
+    let links = PgDocumentIndexRepository::new(pool.clone());
 
     let referrer = doc(
         "referrer",
@@ -537,7 +538,7 @@ async fn replacing_a_documents_links_removes_the_ones_it_no_longer_has() {
 async fn the_graph_joins_links_by_slug_so_a_later_written_target_connects_itself() {
     let pool = fresh_database().await;
     let content_repo = PgContentRepository::new(pool.clone());
-    let links = PgDocumentLinkRepository::new(pool.clone());
+    let links = PgDocumentIndexRepository::new(pool.clone());
 
     let referrer = doc_with(
         "referrer",
@@ -827,4 +828,111 @@ async fn nearest_chunks_ranks_by_similarity_and_ignores_other_models() {
     assert_eq!(slugs, ["near", "far"]);
     assert_eq!(chunks[0].document_title, "Near");
     assert_eq!(chunks[0].document_status, "published");
+}
+
+#[tokio::test]
+async fn full_text_matches_a_word_prefix_in_the_body_and_quotes_it() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let mut post = doc(
+        "queues",
+        Kind::Post,
+        Status::Published,
+        "Job runners",
+        "Workers.",
+    );
+    post.search_text = "Postgres can serve as a queue with SKIP LOCKED.".to_owned();
+    repo.create(&post).await.unwrap();
+    let mut draft = doc(
+        "draft-queues",
+        Kind::Post,
+        Status::Draft,
+        "Queue draft",
+        "Unfinished.",
+    );
+    draft.search_text = "A queue that isn't published.".to_owned();
+    repo.create(&draft).await.unwrap();
+
+    let query = genuine_dev::domain::search::prefix_tsquery("que").unwrap();
+    let hits = genuine_dev::infra::search::full_text(&pool, &query)
+        .await
+        .unwrap();
+
+    assert_eq!(hits.len(), 1, "drafts never match");
+    assert!(!hits[0].title_match);
+    let snippet = hits[0].snippet.as_deref().expect("a body match is quoted");
+    assert!(snippet.contains("\u{2}queue\u{3}"), "{snippet}");
+}
+
+#[tokio::test]
+async fn full_text_ranks_a_title_match_first_and_says_so() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let mut in_body = doc("body", Kind::Post, Status::Published, "Notes", "Misc.");
+    in_body.search_text = "Something about raft elections.".to_owned();
+    repo.create(&in_body).await.unwrap();
+    repo.create(&doc(
+        "title",
+        Kind::Post,
+        Status::Published,
+        "Raft, step by step",
+        "Consensus.",
+    ))
+    .await
+    .unwrap();
+
+    let query = genuine_dev::domain::search::prefix_tsquery("raft").unwrap();
+    let hits = genuine_dev::infra::search::full_text(&pool, &query)
+        .await
+        .unwrap();
+
+    assert_eq!(
+        hits.iter().map(|h| h.slug.as_str()).collect::<Vec<_>>(),
+        ["title", "body"]
+    );
+    assert!(hits[0].title_match);
+}
+
+#[tokio::test]
+async fn code_search_finds_the_matching_line_in_published_code_only() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let index = PgDocumentIndexRepository::new(pool.clone());
+    let published = doc(
+        "queue",
+        Kind::Post,
+        Status::Published,
+        "A queue",
+        "Lock-free.",
+    );
+    let draft = doc("wip", Kind::Post, Status::Draft, "WIP", "Not yet.");
+    repo.create(&published).await.unwrap();
+    repo.create(&draft).await.unwrap();
+    let block = |code: &str| genuine_dev::app::ports::CodeBlock {
+        language: "rust".to_owned(),
+        filename: Some("src/queue.rs".to_owned()),
+        code: code.to_owned(),
+    };
+    index
+        .replace_code_blocks(
+            published.id,
+            &[block("struct Queue;\n    fn enqueue(&self) {}")],
+        )
+        .await
+        .unwrap();
+    index
+        .replace_code_blocks(draft.id, &[block("fn enqueue_draft() {}")])
+        .await
+        .unwrap();
+
+    let hits = genuine_dev::infra::search::code(&pool, "ENQUEUE")
+        .await
+        .unwrap();
+
+    assert_eq!(hits.len(), 1);
+    assert_eq!(
+        (hits[0].line, hits[0].text.as_str()),
+        (2, "fn enqueue(&self) {}")
+    );
+    assert_eq!(hits[0].filename.as_deref(), Some("src/queue.rs"));
 }

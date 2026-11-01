@@ -199,17 +199,6 @@ article h1 { margin-bottom: 12px; }
 
 .hp-field { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 
-.cmdk-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.4); display: flex; justify-content: center; align-items: flex-start; padding-top: 12vh; z-index: 100; }
-.cmdk {
-  width: 100%; max-width: 520px; border-radius: 12px; overflow: hidden;
-  @include liquid-glass(var(--panel), 88%);
-}
-.cmdk-input { width: 100%; background: none; border: none; border-bottom: 1px solid var(--line2); padding: 14px 16px; color: var(--fg); font-family: var(--sans); font-size: 15px; outline: none; }
-.cmdk-results { padding: 8px; max-height: 50vh; overflow-y: auto; overscroll-behavior: contain; }
-.cmdk-item { padding: 9px 12px; border-radius: var(--radius); font-size: 13px; color: var(--mut); cursor: pointer; }
-.cmdk-item.sel { background: var(--acc-bg); color: var(--acc); }
-.cmdk-empty { padding: 9px 12px; font-size: 13px; color: var(--dim); }
-
 .admin-head { display: flex; align-items: center; gap: 16px; }
 .admin-head h1 { margin: 0; flex: 1; }
 .admin-page { padding-block: 8px 32px; max-width: 100%; min-width: 0; box-sizing: border-box; }

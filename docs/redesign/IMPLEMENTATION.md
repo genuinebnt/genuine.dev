@@ -69,7 +69,7 @@ wrong; fix it).
 | Header, two tiers, areas with read-progress rings | `Header` | `Nav.tsx`, `AppChrome.tsx`, `lib/navbar.ts` | Rebuild markup; keep `navbar.ts` config (areas and widgets become settings, see `SettingsMore`). |
 | Scroll progress (colour reveal) | `Header` | `ReadingProgress.tsx` | Move into the header, all pages. |
 | Theme/accent picker | `Header`, `Themes` | `lib/theme.ts`, `themePalettes.ts`, `customTheme.ts` | Picker sets the three `html` attributes and `localStorage`; existing families map 1:1. |
-| ⌘K | `Search` | `CommandPalette.tsx`, `CommandPaletteAiChat.tsx` | Restyle; add scopes, match-kind labels, preview pane. |
+| ⌘K | `Search` | `components/search/*`, `lib/search/*` | ✅ Built. Replaced `CommandPalette.tsx` and `CommandPaletteAiChat.tsx`; see the deviations and CHANGELOG. |
 | Keyboard shortcuts + `?` sheet | `Shortcuts` | `KeyboardShortcuts.tsx` | Add `G`-then-letter jumps, `T`, `Z`. |
 | Reading pill | `Post`, `Zen` | `ReadingTools.tsx` | Restyle; add notes mode, ligature toggle; dock beside the rail when the rail is open. |
 | Footer | `Footer` | `Footer.tsx` | Rebuild; newsletter form reuses `Subscribe.tsx` logic. |
@@ -280,6 +280,18 @@ Decisions:
   unpublished work and would be visible to anyone who opens the sign-in page, so they stay behind sign-in.
 - **Login, preview chips:** the board's "Preview a state" row is a board tool, not part of the page.
 - **Login, phones:** the left panel is hidden below 900 px; the form is the page.
+
+- **Search, ✦ Ask:** shown only when signed in. The board shows it to everyone, but answering uses the owner's
+  AI settings and admin endpoints, so a public reader would only find a dead scope.
+- **Search, index contents:** the type-ahead matches titles and tags. The plan also listed aliases and
+  headings; neither exists as data yet. Aliases come with the document record, and headings need the render
+  to report them.
+- **Search, "did you mean" on 404:** not built; it belongs to the Errors board, and `pg_trgm` is already in
+  place from the code index (migration 0017).
+- **Search, recent:** recent *searches*, as the board shows. The earlier recently-visited-pages list is gone.
+- **Search, phones:** the preview pane and the key hints are hidden below 720 px; the palette fills the
+  screen's width.
+- **Search, meaning:** appears only when an embedding provider is configured. Not exercised locally, where none is.
 
 ## 5. Backend work
 

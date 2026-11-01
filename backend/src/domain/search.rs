@@ -1,0 +1,110 @@
+//! Turning what a reader typed into queries, and reading the matches back.
+//!
+//! Pure functions: the SQL lives in `infra::search`, and these are what make its
+//! inputs safe and its outputs presentable.
+
+/// Words past this many are ignored; a search box is not a document.
+const MAX_TERMS: usize = 8;
+
+/// A Postgres `to_tsquery` string that matches every typed word as a prefix
+/// (`que` finds "queue"), or `None` when nothing searchable was typed.
+///
+/// Only letters and digits pass through, so the result is valid tsquery syntax
+/// whatever the reader typed: no operators, quotes or parentheses get in.
+pub fn prefix_tsquery(typed: &str) -> Option<String> {
+    let terms: Vec<String> = typed
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .take(MAX_TERMS)
+        .map(|word| format!("{}:*", word.to_lowercase()))
+        .collect();
+    (!terms.is_empty()).then(|| terms.join(" & "))
+}
+
+/// A `LIKE` pattern that finds `typed` anywhere, its `%`, `_` and `\` taken literally.
+pub fn contains_pattern(typed: &str) -> String {
+    let mut pattern = String::with_capacity(typed.len() + 2);
+    pattern.push('%');
+    for c in typed.chars() {
+        if matches!(c, '%' | '_' | '\\') {
+            pattern.push('\\');
+        }
+        pattern.push(c);
+    }
+    pattern.push('%');
+    pattern
+}
+
+/// The first line of `code` that contains `needle`, ignoring case: its 1-based
+/// number and its text without the indentation.
+pub fn first_matching_line<'a>(code: &'a str, needle: &str) -> Option<(usize, &'a str)> {
+    let needle = needle.to_lowercase();
+    code.lines()
+        .enumerate()
+        .find(|(_, line)| line.to_lowercase().contains(&needle))
+        .map(|(index, line)| (index + 1, line.trim()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use proptest::prelude::*;
+
+    #[test]
+    fn every_word_becomes_a_prefix_term() {
+        assert_eq!(
+            prefix_tsquery("Lock free que").as_deref(),
+            Some("lock:* & free:* & que:*")
+        );
+    }
+
+    #[test]
+    fn nothing_searchable_is_no_query() {
+        assert_eq!(prefix_tsquery("  !&|  "), None);
+    }
+
+    #[test]
+    fn like_wildcards_are_literal() {
+        assert_eq!(contains_pattern(r"50%_a\b"), r"%50\%\_a\\b%");
+    }
+
+    #[test]
+    fn finds_the_first_matching_line_ignoring_case() {
+        let code = "struct Queue;\n\n    fn ENQUEUE(&self) {}\nfn enqueue_many() {}";
+        assert_eq!(
+            first_matching_line(code, "enqueue"),
+            Some((3, "fn ENQUEUE(&self) {}"))
+        );
+        assert_eq!(first_matching_line(code, "dequeue"), None);
+    }
+
+    proptest! {
+        /// Whatever is typed, the query carries no tsquery syntax but our own.
+        #[test]
+        fn a_prefix_query_is_always_valid_syntax(typed in any::<String>()) {
+            if let Some(query) = prefix_tsquery(&typed) {
+                for term in query.split(" & ") {
+                    let word = term.strip_suffix(":*").expect("every term is a prefix");
+                    prop_assert!(!word.is_empty());
+                    prop_assert!(!word.chars().any(|c| "&|!():*'\\<> \t\n".contains(c)), "{term}");
+                }
+            }
+        }
+
+        /// A pattern never contains an unescaped wildcard between its two ends.
+        #[test]
+        fn a_contains_pattern_escapes_every_wildcard(typed in any::<String>()) {
+            let pattern = contains_pattern(&typed);
+            let inner: Vec<char> = pattern[1..pattern.len() - 1].chars().collect();
+            let mut i = 0;
+            while i < inner.len() {
+                if inner[i] == '\\' {
+                    i += 2;
+                    continue;
+                }
+                prop_assert!(inner[i] != '%' && inner[i] != '_');
+                i += 1;
+            }
+        }
+    }
+}

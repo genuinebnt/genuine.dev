@@ -59,20 +59,64 @@ export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
 export const getProjects = () => listOrEmpty<PostItem>("/api/projects");
 export const getWiki = () => listOrEmpty<PostItem>("/api/wiki");
 /**
- * A search hit. A superset of `PostItem`, so anything that lists posts can
- * take these unchanged — the extra fields are what a *result* needs and an
+ * A full-text hit. A superset of `PostItem`, so anything that lists posts can
+ * take these unchanged; the extra fields are what a *result* needs and an
  * index doesn't: why it matched, and where it lives.
  */
 export type SearchItem = PostItem & {
   kind: string;
   href: string;
+  /** The title matched, not only the summary or body. */
+  title_match: boolean;
   /** Matched passage; matches delimited per `lib/searchSnippet.ts`. */
   snippet: string | null;
   location: string;
 };
 
-export const searchPosts = (q: string) =>
-  listOrEmpty<SearchItem>(`/api/search?q=${encodeURIComponent(q)}`);
+/** A line of published code containing the query. */
+export type CodeHit = {
+  slug: string;
+  title: string;
+  href: string;
+  language: string;
+  filename: string | null;
+  line: number;
+  text: string;
+};
+
+/** A document close in meaning to the query, with its closest passage. */
+export type MeaningHit = { slug: string; passage: string };
+
+/** The server's three ranked tiers. `meaning` is null when meaning search isn't available. */
+export type SearchResponse = { text: SearchItem[]; code: CodeHit[]; meaning: MeaningHit[] | null };
+
+export async function searchSite(q: string, signal?: AbortSignal): Promise<SearchResponse> {
+  const res = await fetch(`${API}/api/search?q=${encodeURIComponent(q)}`, { cache: "no-store", signal });
+  if (!res.ok) throw new Error(`GET /api/search → ${res.status}`);
+  return res.json() as Promise<SearchResponse>;
+}
+
+/** One published document as the ⌘K type-ahead knows it. */
+export type IndexDocument = {
+  slug: string;
+  kind: string;
+  href: string;
+  title: string;
+  summary: string | null;
+  reading_min: number;
+  date: string | null;
+  topic: string | null;
+  tags: string[];
+};
+
+export type SearchIndex = { documents: IndexDocument[]; code_blocks: number };
+
+/** Revalidated rather than refetched: the server answers 304 until something is published. */
+export async function getSearchIndex(): Promise<SearchIndex> {
+  const res = await fetch(`${API}/api/search/index`, { cache: "no-cache" });
+  if (!res.ok) throw new Error(`GET /api/search/index → ${res.status}`);
+  return res.json() as Promise<SearchIndex>;
+}
 
 export async function getDoc(
   kind: "posts" | "projects" | "pages" | "wiki",

@@ -1,0 +1,263 @@
+//! Reader search: `/api/search` (the server's tiers) and `/api/search/index`
+//! (what the ⌘K type-ahead searches in the browser).
+
+use std::hash::{DefaultHasher, Hash, Hasher};
+use std::time::Duration;
+
+use axum::Json;
+use axum::extract::{Query, State};
+use axum::http::{HeaderMap, StatusCode, header};
+use axum::response::{IntoResponse, Response};
+use serde::{Deserialize, Serialize};
+use serde_json::Value as JsonValue;
+use sqlx::PgPool;
+use std::sync::Arc;
+
+use crate::api::error::ApiError;
+use crate::domain::search::prefix_tsquery;
+use crate::domain::{Kind, public_path};
+use crate::infra::ratelimit::{RateLimiter, client_ip};
+use crate::infra::search;
+
+/// Meaning queries call the embedding provider; this caps what one reader can spend.
+const MEANING_PER_MINUTE: usize = 30;
+/// Shorter than this, a query embeds to noise.
+const MEANING_MIN_CHARS: usize = 3;
+
+#[derive(Deserialize)]
+pub struct SearchQ {
+    q: String,
+}
+
+/// A full-text hit: everything a listing needs, plus why it matched and where it lives.
+#[derive(Serialize)]
+pub struct TextItem {
+    slug: String,
+    title: String,
+    summary: Option<String>,
+    reading_min: i32,
+    date: Option<String>,
+    metadata: JsonValue,
+    kind: String,
+    href: String,
+    /// The title matched, not only the summary or body.
+    title_match: bool,
+    /// The matching passage, matches between `search::MATCH_START`/`MATCH_END`.
+    snippet: Option<String>,
+    /// Where it sits, as a reader would say it: "Wiki · Rust", "Series · Parsers".
+    location: String,
+}
+
+#[derive(Serialize)]
+pub struct CodeItem {
+    slug: String,
+    title: String,
+    href: String,
+    language: String,
+    filename: Option<String>,
+    line: usize,
+    text: String,
+}
+
+#[derive(Serialize)]
+pub struct MeaningItem {
+    slug: String,
+    passage: String,
+}
+
+/// The server's three tiers, each ranked; the palette fuses them with its type-ahead.
+#[derive(Serialize)]
+pub struct SearchOut {
+    text: Vec<TextItem>,
+    code: Vec<CodeItem>,
+    /// `None` when meaning search isn't available (no embedding provider, or this
+    /// reader has used their share for the minute).
+    meaning: Option<Vec<MeaningItem>>,
+}
+
+pub async fn search(
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    headers: HeaderMap,
+    Query(query): Query<SearchQ>,
+) -> Result<Json<SearchOut>, ApiError> {
+    let typed = query.q.trim();
+    let wants_meaning = typed.chars().count() >= MEANING_MIN_CHARS
+        && limiter.allow(
+            &format!("search-meaning:{}", client_ip(&headers)),
+            MEANING_PER_MINUTE,
+            Duration::from_secs(60),
+        );
+    let text = async {
+        match prefix_tsquery(typed) {
+            Some(tsquery) => search::full_text(&pool, &tsquery).await,
+            None => Ok(Vec::new()),
+        }
+    };
+    let code = async {
+        if typed.is_empty() {
+            Ok(Vec::new())
+        } else {
+            search::code(&pool, typed).await
+        }
+    };
+    let meaning = async {
+        if wants_meaning {
+            search::meaning(&pool, typed).await
+        } else {
+            None
+        }
+    };
+    let (text, code, meaning) = tokio::join!(text, code, meaning);
+
+    Ok(Json(SearchOut {
+        text: text?.into_iter().filter_map(text_item).collect(),
+        code: code?
+            .into_iter()
+            .filter_map(|hit| {
+                Some(CodeItem {
+                    href: public_path(hit.kind, &hit.slug, &hit.metadata)?,
+                    slug: hit.slug,
+                    title: hit.title,
+                    language: hit.language,
+                    filename: hit.filename,
+                    line: hit.line,
+                    text: hit.text,
+                })
+            })
+            .collect(),
+        meaning: meaning.map(|hits| {
+            hits.into_iter()
+                .map(|hit| MeaningItem {
+                    slug: hit.slug,
+                    passage: hit.passage,
+                })
+                .collect()
+        }),
+    }))
+}
+
+fn text_item(hit: search::TextHit) -> Option<TextItem> {
+    let kind = Kind::parse(&hit.kind)?;
+    Some(TextItem {
+        href: public_path(kind, &hit.slug, &hit.metadata)?,
+        location: location_of(kind, &hit.metadata),
+        kind: hit.kind,
+        slug: hit.slug,
+        title: hit.title,
+        summary: hit.summary,
+        reading_min: hit.reading_min,
+        date: hit.published_at.map(|t| t.date().to_string()),
+        metadata: hit.metadata,
+        title_match: hit.title_match,
+        snippet: hit.snippet,
+    })
+}
+
+/// Where a document sits in the corpus, as the reader would say it.
+fn location_of(kind: Kind, metadata: &JsonValue) -> String {
+    let named = |key: &str, field: &str| {
+        metadata
+            .get(key)
+            .and_then(|value| value.get(field))
+            .and_then(|value| value.as_str())
+    };
+    if let Some(book) = named("wiki", "book") {
+        return format!("Wiki · {book}");
+    }
+    if let Some(series) = named("series", "name") {
+        return format!("Series · {series}");
+    }
+    match kind {
+        Kind::Post => "Article",
+        Kind::Project => "Project",
+        Kind::Page => "Page",
+        Kind::Wiki => "Wiki",
+    }
+    .to_owned()
+}
+
+#[derive(Serialize)]
+struct IndexDocument {
+    slug: String,
+    kind: String,
+    href: String,
+    title: String,
+    summary: Option<String>,
+    reading_min: i32,
+    date: Option<String>,
+    topic: Option<String>,
+    tags: Vec<String>,
+}
+
+#[derive(Serialize)]
+struct SearchIndex {
+    documents: Vec<IndexDocument>,
+    code_blocks: i64,
+}
+
+/// What the ⌘K type-ahead searches in the browser: every published document's
+/// title, tags and summary. Small (a few hundred entries), so it is sent whole and
+/// revalidated by ETag; a publish changes the body and so the tag.
+pub async fn index(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Response, ApiError> {
+    let (entries, code_blocks) = search::index(&pool).await?;
+    let documents = entries
+        .into_iter()
+        .filter_map(|entry| {
+            let kind = Kind::parse(&entry.kind)?;
+            let text_list = |key: &str| -> Vec<String> {
+                entry
+                    .metadata
+                    .get(key)
+                    .and_then(|v| v.as_array())
+                    .map_or_else(Vec::new, |items| {
+                        items
+                            .iter()
+                            .filter_map(|v| v.as_str().map(str::to_owned))
+                            .collect()
+                    })
+            };
+            Some(IndexDocument {
+                href: public_path(kind, &entry.slug, &entry.metadata)?,
+                topic: entry
+                    .metadata
+                    .get("topic")
+                    .and_then(|v| v.as_str())
+                    .map(str::to_owned),
+                tags: text_list("tags"),
+                kind: entry.kind,
+                slug: entry.slug,
+                title: entry.title,
+                summary: entry.summary,
+                reading_min: entry.reading_min,
+                date: entry.published_at.map(|t| t.date().to_string()),
+            })
+        })
+        .collect();
+    let body = serde_json::to_vec(&SearchIndex {
+        documents,
+        code_blocks,
+    })
+    .map_err(|_| ApiError::Internal)?;
+
+    let mut hasher = DefaultHasher::new();
+    body.hash(&mut hasher);
+    let etag = format!("\"{:016x}\"", hasher.finish());
+    let cache = [
+        (header::CACHE_CONTROL, "no-cache".to_owned()),
+        (header::ETAG, etag.clone()),
+    ];
+    let unchanged = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value == etag);
+    if unchanged {
+        return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
+    }
+    Ok((
+        cache,
+        [(header::CONTENT_TYPE, "application/json".to_owned())],
+        body,
+    )
+        .into_response())
+}

@@ -1,15 +1,14 @@
-//! `[[wikilink]]` resolution and persistence (ADR-032).
+//! `[[wikilink]]` resolution (ADR-032).
 //!
-//! Two halves of the same feature: [`SlugIndex`] is the in-memory lookup the
-//! renderer resolves links against, and [`PgDocumentLinkRepository`] stores
-//! the edges a render found so backlinks and `/graph` can read them back.
+//! [`SlugIndex`] is the in-memory lookup the renderer resolves links against;
+//! `infra::document_index` stores the edges a render found so backlinks and
+//! `/graph` can read them back.
 
 use std::collections::HashMap;
 
 use sqlx::PgPool;
-use uuid::Uuid;
 
-use crate::app::ports::{DocumentLinkRepository, LinkTarget, LinkTargets, WikiLinkRef};
+use crate::app::ports::{LinkTarget, LinkTargets};
 use crate::domain::{Document, Kind, public_path};
 use crate::error::AppError;
 
@@ -78,61 +77,6 @@ pub async fn load_slug_index(pool: &PgPool) -> Result<SlugIndex, AppError> {
     Ok(SlugIndex::new(rows.into_iter().filter_map(
         |(slug, kind, title, metadata)| Some((slug, Kind::parse(&kind)?, title, metadata)),
     )))
-}
-
-pub struct PgDocumentLinkRepository {
-    pool: PgPool,
-}
-
-impl PgDocumentLinkRepository {
-    pub fn new(pool: PgPool) -> Self {
-        Self { pool }
-    }
-}
-
-impl DocumentLinkRepository for PgDocumentLinkRepository {
-    async fn replace_outgoing(
-        &self,
-        from_document_id: Uuid,
-        links: &[WikiLinkRef],
-    ) -> Result<(), AppError> {
-        // Delete-then-insert in one transaction: a save that removed the last
-        // link on a page must leave no rows behind, and a reader hitting
-        // backlinks mid-save must never see the empty window between the two
-        // statements.
-        let mut tx = self.pool.begin().await?;
-        sqlx::query("delete from document_links where from_document_id = $1")
-            .bind(from_document_id)
-            .execute(&mut *tx)
-            .await?;
-
-        for link in links {
-            sqlx::query(
-                "insert into document_links (from_document_id, to_slug, label) \
-                 values ($1, $2, $3) on conflict do nothing",
-            )
-            .bind(from_document_id)
-            .bind(&link.target_slug)
-            .bind(&link.label)
-            .execute(&mut *tx)
-            .await?;
-        }
-
-        tx.commit().await?;
-        Ok(())
-    }
-
-    async fn slugs_linking_to(&self, to_slug: &str) -> Result<Vec<String>, AppError> {
-        let rows: Vec<(String,)> = sqlx::query_as(
-            "select d.slug from document_links l \
-             join documents d on d.id = l.from_document_id \
-             where l.to_slug = $1",
-        )
-        .bind(to_slug)
-        .fetch_all(&self.pool)
-        .await?;
-        Ok(rows.into_iter().map(|(slug,)| slug).collect())
-    }
 }
 
 #[cfg(test)]

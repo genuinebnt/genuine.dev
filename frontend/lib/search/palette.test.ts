@@ -1,0 +1,133 @@
+import fc from "fast-check";
+import { describe, expect, it } from "vitest";
+import type { IndexDocument, SearchResponse } from "../api";
+import { buildGroups, CLOSED, fuse, paletteReducer, type Command, type GroupInput } from "./palette";
+
+const doc = (slug: string, kind: string, tags: string[] = []): IndexDocument => ({
+  slug,
+  kind,
+  href: `/${kind}/${slug}`,
+  title: slug,
+  summary: null,
+  reading_min: 3,
+  date: null,
+  topic: null,
+  tags,
+});
+
+const documents = [doc("queue", "post"), doc("skip-locked", "post"), doc("atomics", "wiki")];
+const theme: Command = { id: "theme", label: "Toggle theme", run: () => {} };
+
+const input = (over: Partial<GroupInput>): GroupInput => ({
+  query: "que",
+  scope: "all",
+  documents,
+  typeahead: [],
+  tags: [],
+  server: null,
+  commands: [theme],
+  ...over,
+});
+
+const server = (over: Partial<SearchResponse>): SearchResponse => ({ text: [], code: [], meaning: null, ...over });
+
+describe("fuse", () => {
+  it("ranks a document found by several tiers above one found by one", () => {
+    const fused = fuse([
+      [{ slug: "a", match: "title" }, { slug: "b", match: "title" }],
+      [{ slug: "b", match: "text" }],
+    ]);
+    expect(fused.map((m) => m.slug)).toEqual(["b", "a"]);
+  });
+
+  it("keeps the strongest reason a document was found for", () => {
+    const fused = fuse([[{ slug: "a", match: "meaning" }], [{ slug: "a", match: "text" }], [{ slug: "a", match: "title" }]]);
+    expect(fused).toEqual([{ slug: "a", match: "title" }]);
+  });
+
+  it("lists each document once, whatever the input", () => {
+    const match = fc.constantFrom("title", "tag", "text", "meaning") as fc.Arbitrary<"title" | "tag" | "text" | "meaning">;
+    const list = fc.array(fc.record({ slug: fc.constantFrom("a", "b", "c", "d"), match }), { maxLength: 8 });
+    fc.assert(
+      fc.property(fc.array(list, { maxLength: 3 }), (lists) => {
+        const slugs = fuse(lists).map((m) => m.slug);
+        expect(new Set(slugs).size).toBe(slugs.length);
+        expect(new Set(slugs)).toEqual(new Set(lists.flat().map((m) => m.slug)));
+      }),
+    );
+  });
+});
+
+describe("buildGroups", () => {
+  it("shows the latest documents and the commands before anything is typed", () => {
+    const groups = buildGroups(input({ query: "" }));
+    expect(groups.map((g) => g.label)).toEqual(["Posts", "Wiki", "Commands"]);
+  });
+
+  it("labels a server title match and quotes a body match", () => {
+    const groups = buildGroups(
+      input({
+        server: server({
+          text: [
+            { slug: "skip-locked", title_match: false, snippet: "a \u0002queue\u0003", kind: "post" } as never,
+          ],
+        }),
+        typeahead: [{ id: "queue", field: "title", score: 1 }],
+      }),
+    );
+    const posts = groups.find((g) => g.key === "post")!.items;
+    expect(posts.map((item) => item.type === "doc" && [item.doc.slug, item.match, item.snippet])).toEqual([
+      ["queue", "title", null],
+      ["skip-locked", "text", "a \u0002queue\u0003"],
+    ]);
+  });
+
+  it("keeps a scope to its own kind, with no commands or tags", () => {
+    const groups = buildGroups(
+      input({
+        scope: "wiki",
+        typeahead: [
+          { id: "queue", field: "title", score: 1 },
+          { id: "atomics", field: "tag", score: 0.9 },
+        ],
+        tags: [{ tag: "queues", count: 2 }],
+      }),
+    );
+    expect(groups.map((g) => g.key)).toEqual(["wiki"]);
+  });
+
+  it("drops hits the index doesn't know, such as a page published a moment ago", () => {
+    const groups = buildGroups(input({ commands: [], typeahead: [{ id: "unknown", field: "title", score: 1 }] }));
+    expect(groups).toEqual([]);
+  });
+});
+
+describe("paletteReducer", () => {
+  it("opens fresh, whatever was typed before", () => {
+    const typed = paletteReducer({ ...CLOSED, open: true }, { type: "type", query: "raft" });
+    expect(paletteReducer(paletteReducer(typed, { type: "close" }), { type: "open" })).toEqual({
+      open: true,
+      query: "",
+      scope: "all",
+      selected: 0,
+    });
+  });
+
+  it("cycles the scopes both ways, wrapping round", () => {
+    const scopes = ["all", "post", "cmd"] as const;
+    const state = { ...CLOSED, open: true, scope: "cmd" as const, selected: 4 };
+    expect(paletteReducer(state, { type: "cycle", scopes: [...scopes], by: 1 })).toMatchObject({ scope: "all", selected: 0 });
+    expect(paletteReducer({ ...state, scope: "all" }, { type: "cycle", scopes: [...scopes], by: -1 }).scope).toBe("cmd");
+  });
+
+  it("never moves the selection outside the results", () => {
+    fc.assert(
+      fc.property(fc.array(fc.integer({ min: -5, max: 5 })), fc.integer({ min: 1, max: 20 }), (moves, count) => {
+        let state = { ...CLOSED, open: true };
+        for (const by of moves) state = paletteReducer(state, { type: "move", by, count });
+        expect(state.selected).toBeGreaterThanOrEqual(0);
+        expect(state.selected).toBeLessThan(count);
+      }),
+    );
+  });
+});
