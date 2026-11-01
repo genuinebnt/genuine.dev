@@ -6,6 +6,17 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: Zen
+
+- **Zen reading** (Zen board), on the Post page's reading pill: the floating bar (title, how far in, minutes
+  left, Esc), the progress line along the bottom, and the header and footer faded until hovered.
+- The Aa panel in zen swaps Font and Lines for **Page** (Night, Paper, Day), **Focus paragraph** (every
+  paragraph but the one being read is dimmed) and **Hide images**. New reading prefs: `zenPage`,
+  `focusParagraph`, `hideImages`, applied before first paint by the boot script.
+- Zen centres the column with room for side notes. Esc closes an open panel first, then leaves zen.
+- `lib/zen.ts`: progress, minutes left and the focused paragraph as pure, tested functions.
+- Removed the dead `html.focus-mode .hdr { opacity: 1 }` rules in `_reader.scss`.
+
 ## 2026-11-01 — Redesign: Author tools, social card
 
 - **Share images** for posts (`app/social/[slug]`, `components/social/SocialCardArt.tsx`, `lib/socialCard.ts`):

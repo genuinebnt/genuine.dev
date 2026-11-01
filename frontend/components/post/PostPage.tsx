@@ -238,7 +238,7 @@ export function PostPage({
             </PostCommentsProvider>
           )}
         </article>
-        <ReadingTools headings={doc.headings} />
+        <ReadingTools headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
       </PostFrame>
     </LikeProvider>
   );

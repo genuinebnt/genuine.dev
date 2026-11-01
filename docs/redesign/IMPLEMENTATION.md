@@ -358,6 +358,18 @@ Decisions:
 - **Post, standfirst:** the board's lede paragraph is the post's summary.
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
   Contents button then opens the outline as a sheet.
+- **Zen, page colour:** Night and Day are the reader's own theme family in that mode, not the board's fixed
+  dark and light; Paper is the board's paper palette laid over the light variant. The override lives only
+  while a reading page is open in zen, so it never follows the reader to another page. Until the reader
+  picks one, the Page control shows the mode they are already in.
+- **Zen, state:** zen stays the stored reading preference it already was (`focusMode`), so `Z`, the pill
+  and the editor share it. Its effects are keyed on the zen bar (`:has(.zen-bar)`), so the stored switch
+  changes nothing on pages without a reader. Esc closes an open panel first, then leaves zen.
+- **Zen, panel:** the board's zen panel drops Font and Lines and adds Page, Focus paragraph and Hide
+  images, so the panel swaps those rows while zen is on. Focus paragraph is on by default; the focused
+  paragraph is the one crossing a line 42% down the viewport.
+- **Zen, column:** centred with room for side notes beside it, as on the board. Outside zen the column
+  keeps the Post board's place.
 - **Discover, "Others asked":** built (migration 0033, ADR-061). It lists questions whose nearest page is
   this search's, so a page shows what was asked about it. A question appears once it was asked on two
   visitor-days, so one reader's one-off question is never published. The dot is accent for a question
