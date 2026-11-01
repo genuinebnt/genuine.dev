@@ -1,25 +1,30 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useState, type CSSProperties } from "react";
 import type { WikiBook } from "../../lib/api";
 import { useReadSlugs } from "../../lib/readHistory";
+import { HeaderPlace } from "../header/HeaderPlace";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import {
   filterShelf,
   pagesByRecentChange,
   pagesByTitle,
+  parseShelfView,
   readCount,
+  shelfViewHref,
   shortDay,
   wikiPagePath,
   type ShelfView,
   type ShelvedPage,
 } from "../../lib/wiki";
 
-const VIEWS: { view: ShelfView; label: string }[] = [
-  { view: "books", label: "Books" },
-  { view: "a-z", label: "A–Z" },
-  { view: "recent", label: "Recently changed" },
+/** Each view's label on the page's segmented control and on its header tab. */
+const VIEWS: { view: ShelfView; label: string; tab: string }[] = [
+  { view: "books", label: "Books", tab: "Books" },
+  { view: "a-z", label: "A–Z", tab: "Index A–Z" },
+  { view: "recent", label: "Recently changed", tab: "Recently changed" },
 ];
 
 /** The wiki index (board `WikiIndex`): every book on the shelf, or every page by title or recency. */
@@ -32,8 +37,9 @@ export default function WikiShelf({
   topicColors: Record<string, string>;
 }) {
   const read = useReadSlugs();
+  const router = useRouter();
+  const view = parseShelfView(useSearchParams().get("view"));
   const [query, setQuery] = useState("");
-  const [view, setView] = useState<ShelfView>("books");
 
   const shown = filterShelf(books, query);
   const pageCount = books.reduce((sum, book) => sum + book.pages.length, 0);
@@ -42,6 +48,7 @@ export default function WikiShelf({
 
   return (
     <div className="ly-page">
+      <HeaderPlace tab={VIEWS.find((v) => v.view === view)?.tab} />
       <div className="ly-head">
         <div className="ly-ttl">
           <div className="ly-crumb" style={{ "--c": "var(--grn)" } as CSSProperties}>
@@ -85,7 +92,7 @@ export default function WikiShelf({
         </label>
         <div className="k-seg" role="group" aria-label="List by">
           {VIEWS.map(({ view: v, label }) => (
-            <button key={v} type="button" className={view === v ? "on" : ""} aria-pressed={view === v} onClick={() => setView(v)}>
+            <button key={v} type="button" className={view === v ? "on" : ""} aria-pressed={view === v} onClick={() => router.replace(shelfViewHref(v), { scroll: false })}>
               {label}
             </button>
           ))}
@@ -163,8 +170,6 @@ function BookCard({
   );
 }
 
-const TABLE_COLUMNS = "22px minmax(0, 1fr) 160px 90px";
-
 /** The A–Z and recently-changed views: one row per page, laid out like the Writing board's table. */
 function PageTable({
   pages,
@@ -176,11 +181,11 @@ function PageTable({
   read: Set<string>;
 }) {
   return (
-    <div className="k-tbl k-stag">
-      <div className="k-tr th" style={{ gridTemplateColumns: TABLE_COLUMNS }}>
+    <div className="k-tbl k-stag wiki-table">
+      <div className="k-tr th">
         <span />
         <span>Page</span>
-        <span>Book</span>
+        <span className="book">Book</span>
         <span style={{ textAlign: "right" }}>Updated</span>
       </div>
       {pages.map(({ page, book }, i) => (
@@ -188,14 +193,14 @@ function PageTable({
           key={page.slug}
           className="k-tr"
           href={wikiPagePath(book.slug, page.slug)}
-          style={{ gridTemplateColumns: TABLE_COLUMNS, "--i": Math.min(i, 12) } as CSSProperties}
+          style={{ "--i": Math.min(i, 12) } as CSSProperties}
         >
           <span className={read.has(page.slug) ? "st y" : "st"} aria-label={read.has(page.slug) ? "Read" : "Not read"} />
           <span className="pt">
             {page.title}
             {page.summary && <small>{page.summary}</small>}
           </span>
-          <span className="k-tp" style={{ "--c": colorOf(book) } as CSSProperties}>
+          <span className="k-tp book" style={{ "--c": colorOf(book) } as CSSProperties}>
             {book.title}
           </span>
           <span className="best">{shortDay(page.updated)}</span>

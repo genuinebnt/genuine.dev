@@ -3,8 +3,9 @@ import type { CSSProperties } from "react";
 import type { PostDetail, WikiBook, WikiHistoryEntry } from "../../lib/api";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { shortDay, wikiPagePath } from "../../lib/wiki";
-import PostBody from "../post/PostBody";
-import PostContents from "../post/PostContents";
+import { PostBody } from "../post/PostBody";
+import { PostContents } from "../post/PostContents";
+import { HeaderPlace } from "../header/HeaderPlace";
 import WikiHistory from "./WikiHistory";
 import WikiRail from "./WikiRail";
 
@@ -53,6 +54,7 @@ export default function WikiPage({
 
   return (
     <div className="ly-page" style={{ "--c": "var(--grn)" } as CSSProperties}>
+      <HeaderPlace here={`${book.title} / ${doc.title}`} />
       <div className="ly-lay">
         <WikiRail books={books} currentBook={book.slug} currentPage={doc.slug} topicColors={topicColors} />
 

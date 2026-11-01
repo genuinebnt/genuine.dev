@@ -17,7 +17,7 @@ const summary: NavSummary = {
     { name: "db", slugs: ["a", "b"] },
     { name: "net", slugs: ["c"] },
   ],
-  wiki: ["w1", "w2"],
+  wiki: [{ book: "w1", pages: ["w1", "w2"] }],
   new_this_week: 1,
 };
 

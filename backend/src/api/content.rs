@@ -76,6 +76,7 @@ pub struct BacklinkItem {
     slug: String,
     title: String,
     href: String,
+    kind: &'static str,
 }
 
 impl From<crate::app::ports::Backlink> for BacklinkItem {
@@ -84,6 +85,7 @@ impl From<crate::app::ports::Backlink> for BacklinkItem {
             slug: b.slug,
             title: b.title,
             href: b.href,
+            kind: b.kind.as_str(),
         }
     }
 }

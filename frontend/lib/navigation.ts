@@ -5,6 +5,8 @@
  * Mirrors `backend/src/domain/navigation.rs` (settings and the `/api/nav` summary).
  */
 
+import { shelfViewHref } from "./wiki";
+
 export type PublicArea = "writing" | "series" | "wiki" | "explore";
 export type AdminArea = "library" | "analytics" | "settings";
 export type HeaderArea = PublicArea | AdminArea | "home";
@@ -23,7 +25,8 @@ export type NavigationSettings = { areas: AreaSetting[]; widgets: HeaderWidgets 
 export type NavSummary = {
   writing: string[];
   series: { name: string; slugs: string[] }[];
-  wiki: string[];
+  /** Every wiki book with its pages in reading order. */
+  wiki: { book: string; pages: string[] }[];
   new_this_week: number;
 };
 
@@ -120,11 +123,12 @@ export function areaProgress(summary: NavSummary, read: Set<string>): Record<Pub
   const writingRead = readOf(summary.writing);
   const seriesParts = summary.series.flatMap((s) => s.slugs);
   const finishedSeries = summary.series.filter((s) => s.slugs.length > 0 && s.slugs.every((slug) => read.has(slug))).length;
-  const wikiRead = readOf(summary.wiki);
+  const wikiPages = summary.wiki.flatMap((book) => book.pages);
+  const wikiRead = readOf(wikiPages);
   return {
     writing: { ring: percent(writingRead, summary.writing.length), small: `${writingRead}/${summary.writing.length}` },
     series: { ring: percent(readOf(seriesParts), seriesParts.length), small: `${finishedSeries}/${summary.series.length}` },
-    wiki: { ring: percent(wikiRead, summary.wiki.length), small: wikiRead > 0 ? String(wikiRead) : "" },
+    wiki: { ring: percent(wikiRead, wikiPages.length), small: wikiRead > 0 ? String(wikiRead) : "" },
     explore: { ring: 0, small: "" },
   };
 }
@@ -152,7 +156,11 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null): HeaderTab
     case "series":
       return [{ label: "All series", href: "/series", count: count(summary?.series.length) }];
     case "wiki":
-      return [{ label: "Books", href: "/wiki", count: count(summary?.wiki.length) }];
+      return [
+        { label: "Books", href: shelfViewHref("books"), count: count(summary?.wiki.length) },
+        { label: "Recently changed", href: shelfViewHref("recent") },
+        { label: "Index A–Z", href: shelfViewHref("a-z") },
+      ];
     case "explore":
       return [
         { label: "Graph", href: "/graph" },

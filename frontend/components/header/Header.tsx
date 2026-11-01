@@ -25,6 +25,7 @@ import {
   type NavSummary,
   type NavigationSettings,
 } from "../../lib/navigation";
+import { useHeaderPlace } from "./HeaderPlace";
 import { markRead, useReadSlugs } from "../../lib/readHistory";
 import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
 import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
@@ -166,7 +167,9 @@ export default function Header({ initials }: { initials: string }) {
 
   const ringsByArea = useMemo(() => (summary ? areaProgress(summary, read) : null), [summary, read]);
   const tabs = tabsFor(area, summary);
-  const current = activeTab(tabs, pathname);
+  const place = useHeaderPlace();
+  // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
+  const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
 
   const pills = admin
     ? (Object.keys(ADMIN_AREAS) as AdminArea[]).map((id) => ({
@@ -371,7 +374,7 @@ export default function Header({ initials }: { initials: string }) {
           <div className="hd-crumb">
             <span>{areaLabel(area, navigation)}</span>
             <i>/</i>
-            <b>{current?.label ?? "Overview"}</b>
+            <b>{place?.here ?? current?.label ?? "Overview"}</b>
           </div>
           <div className="hd-tabs" style={{ "--c": areaColor(area) } as CSSProperties}>
             {tabs.map((tab) => {

@@ -18,8 +18,18 @@ export function readCount(book: WikiBook, read: Set<string>): number {
   return book.pages.filter((page) => read.has(page.slug)).length;
 }
 
-/** The ways the shelf can be listed, as on the board's segmented control. */
+/** The ways the shelf can be listed, as on the board's segmented control and header tabs. */
 export type ShelfView = "books" | "a-z" | "recent";
+
+/** The shelf in `view`; the view lives in the URL so the header tabs and the page agree. */
+export function shelfViewHref(view: ShelfView): string {
+  return view === "books" ? "/wiki" : `/wiki?view=${view}`;
+}
+
+/** The view a `?view=` value asks for; anything else is the default, Books. */
+export function parseShelfView(param: string | null | undefined): ShelfView {
+  return param === "a-z" || param === "recent" ? param : "books";
+}
 
 /** A page listed outside its book card (the A–Z and recent views), with its book. */
 export type ShelvedPage = { page: PostItem; book: WikiBook };

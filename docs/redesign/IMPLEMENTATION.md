@@ -86,7 +86,7 @@ wrong; fix it).
 | `Post` | `/writing/[slug]` | `DocArticle.tsx`, `ReadingTools.tsx`, `Reactions.tsx` | Player block, side notes, like (single kind), GitHub comments, collapsible rails. |
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
 | `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | Tags become filters; `/tags/*` redirects. |
-| `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. |
+| `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. ✅ Built. Deviations: the board draws only the Books view, so A–Z and Recently changed use the Writing board's table; History labels are derived from the versions (created, retitled, ± words, edited) because revisions carry no note; topic chips show the topic key until the topic record lands. |
 | `Projects` | `/projects`, `/projects/[slug]` | `ProjectsShell.tsx`, `ProjectCard.tsx`, `lib/projects.ts` | Rail + case study. |
 | `Graph` | `/graph` | `CorpusGraph.tsx` | Full-bleed canvas, floating panels, start/neighbours/path modes. |
 | `Discover` | `/discover` | `DiscoverSourcePicker.tsx`, `DiscoverInternals.tsx` | Typed question, passages, map, surprise (§5.6). |

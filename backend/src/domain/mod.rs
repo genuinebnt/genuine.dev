@@ -37,7 +37,8 @@ pub use graph::{
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use login_policy::{LOCK_DURATION, LoginAttempts, LoginGate, MAX_FAILURES};
 pub use navigation::{
-    Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,
+    Area, AreaSetting, BookSlugs, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs,
+    published_within,
 };
 pub use profile::SiteProfile;
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};

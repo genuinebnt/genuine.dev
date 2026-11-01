@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PostItem, WikiBook } from "./api";
-import { filterShelf, locatePage, pagesByRecentChange, pagesByTitle, wikiPagePath } from "./wiki";
+import { changeLabel, filterShelf, locatePage, pagesByRecentChange, pagesByTitle, wikiPagePath } from "./wiki";
 
 function page(slug: string, title: string, updated = "2026-10-01", summary: string | null = null): PostItem {
   return { slug, title, summary, reading_min: 3, date: null, updated };
@@ -63,5 +63,13 @@ describe("filterShelf", () => {
 
   it("drops books with nothing matching", () => {
     expect(filterShelf([postgres, rust], "raft")).toEqual([]);
+  });
+});
+
+describe("changeLabel", () => {
+  it("signs a change in length and names the rest", () => {
+    expect(changeLabel({ date: "2026-10-12", change: "resized", words: 42 })).toBe("+42 words");
+    expect(changeLabel({ date: "2026-10-12", change: "resized", words: -1 })).toBe("−1 word");
+    expect(changeLabel({ date: "2026-09-02", change: "created" })).toBe("created");
   });
 });

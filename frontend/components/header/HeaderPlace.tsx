@@ -1,0 +1,35 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+
+/**
+ * Where a page says the reader is, for the header's second row (the board's `tab` and `here`):
+ * which tier-two tab is current when the URL alone can't tell (a view picked on the page), and
+ * the crumb's last step (a book and page, a post title).
+ */
+export type Place = { tab?: string; here?: string };
+
+const PlaceContext = createContext<{ place: Place | null; setPlace: (place: Place | null) => void }>({
+  place: null,
+  setPlace: () => undefined,
+});
+
+/** Holds the current page's place; wraps the header and the page so one can tell the other. */
+export function HeaderPlaceProvider({ children }: { children: ReactNode }) {
+  const [place, setPlace] = useState<Place | null>(null);
+  return <PlaceContext.Provider value={{ place, setPlace }}>{children}</PlaceContext.Provider>;
+}
+
+/** Declares the page's place while it is mounted. Renders nothing. */
+export function HeaderPlace({ tab, here }: Place) {
+  const { setPlace } = useContext(PlaceContext);
+  useEffect(() => {
+    setPlace({ tab, here });
+    return () => setPlace(null);
+  }, [setPlace, tab, here]);
+  return null;
+}
+
+export function useHeaderPlace(): Place | null {
+  return useContext(PlaceContext).place;
+}
