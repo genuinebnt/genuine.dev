@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { postPath } from "../../lib/cmsPages";
-import { readProgress, useReadHistory } from "../../lib/readHistory";
+import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
 import {
   filterRail,
   postsWithEveryTag,
@@ -18,13 +18,10 @@ import {
   type TopicSeries,
 } from "../../lib/topicPage";
 
-/** A post counts as read once the reader is through 90% of it (the reading-history rule). */
-const READ_PERCENT = 90;
-
 type ReadState = "read" | "started" | "unread";
 
-function readState(slug: string): ReadState {
-  const percent = readProgress(slug)?.percent ?? 0;
+function readState(history: ReadHistory, slug: string): ReadState {
+  const percent = history[slug]?.percent ?? 0;
   if (percent >= READ_PERCENT) return "read";
   return percent > 0 ? "started" : "unread";
 }
@@ -42,12 +39,12 @@ type Props = {
 
 /** The Topic board: rail of topics, hero and stats, tag filters over the post table, then start-here, series and feeds. */
 export default function TopicView({ rail, topic, posts, tags, path, series }: Props) {
-  // Re-renders when this reader's progress changes in another tab or on a post.
-  useReadHistory();
+  // Empty on the server and the first render, so the markup matches before hydration.
+  const history = useReadHistory();
   const searchParams = useSearchParams();
   const selected = selectedTags(searchParams.getAll("tag"), tags);
   const shown = postsWithEveryTag(posts, selected);
-  const readCount = posts.filter((post) => readState(post.slug) === "read").length;
+  const readCount = posts.filter((post) => readState(history, post.slug) === "read").length;
 
   // The selection lives in the URL so a filtered topic can be linked; replaceState
   // updates `useSearchParams` without a server round trip.
@@ -58,7 +55,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series }: Pr
   return (
     <div className="ly-page" style={{ "--c": topic.color } as CSSProperties}>
       <div className="ly-lay">
-        <TopicRail rail={rail} current={topic.key} />
+        <TopicRail rail={rail} current={topic.key} history={history} />
 
         <div className="ly-cp">
           <section className="hero-pn">
@@ -109,7 +106,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series }: Pr
             </div>
             {shown.map((post, index) => (
               <Link key={post.slug} className="k-tr" href={postPath(post.slug)} style={{ "--i": index } as CSSProperties}>
-                <span className={STATUS_CLASS[readState(post.slug)]}></span>
+                <span className={STATUS_CLASS[readState(history, post.slug)]}></span>
                 <span className="num">{shortDate(post.date)}</span>
                 <span className="pt">
                   {post.title}
@@ -131,8 +128,8 @@ export default function TopicView({ rail, topic, posts, tags, path, series }: Pr
         </div>
 
         <aside className="ly-rp">
-          <StartHere path={path} />
-          {series.length > 0 && <SeriesPanel label={topic.label} series={series} />}
+          <StartHere path={path} history={history} />
+          {series.length > 0 && <SeriesPanel label={topic.label} series={series} history={history} />}
           <section className="ly-pn">
             <h5 className="ly-pnh"><span>Follow {topic.label}</span></h5>
             <div className="topic-follow">
@@ -147,7 +144,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series }: Pr
   );
 }
 
-function TopicRail({ rail, current }: { rail: TopicRailEntry[]; current: string }) {
+function TopicRail({ rail, current, history }: { rail: TopicRailEntry[]; current: string; history: ReadHistory }) {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => filterRail(rail, query), [rail, query]);
   return (
@@ -182,7 +179,7 @@ function TopicRail({ rail, current }: { rail: TopicRailEntry[]; current: string 
               <span className="rail-why">{entry.description}</span>
               <span className="rail-tags">
                 {entry.topTag && <span className="rail-tp">#{entry.topTag}</span>}
-                <span className="rail-k">{entry.slugs.filter((slug) => readState(slug) === "read").length} read</span>
+                <span className="rail-k">{entry.slugs.filter((slug) => readState(history, slug) === "read").length} read</span>
               </span>
             </Link>
           ))}
@@ -192,14 +189,14 @@ function TopicRail({ rail, current }: { rail: TopicRailEntry[]; current: string 
   );
 }
 
-function StartHere({ path }: { path: TopicPost[] }) {
-  const next = path.find((post) => readState(post.slug) !== "read")?.slug;
+function StartHere({ path, history }: { path: TopicPost[]; history: ReadHistory }) {
+  const next = path.find((post) => readState(history, post.slug) !== "read")?.slug;
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh"><span>Start here</span></h5>
       <ol className="ly-path">
         {path.map((post) => {
-          const read = readState(post.slug) === "read";
+          const read = readState(history, post.slug) === "read";
           const cls = read ? "ly-ps done" : post.slug === next ? "ly-ps cur" : "ly-ps";
           return (
             <li key={post.slug}>
@@ -219,13 +216,13 @@ function StartHere({ path }: { path: TopicPost[] }) {
   );
 }
 
-function SeriesPanel({ label, series }: { label: string; series: TopicSeries[] }) {
+function SeriesPanel({ label, series, history }: { label: string; series: TopicSeries[]; history: ReadHistory }) {
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh"><span>Series in {label}</span></h5>
       <div className="ly-cards">
         {series.map((s) => {
-          const read = s.slugs.filter((slug) => readState(slug) === "read").length;
+          const read = s.slugs.filter((slug) => readState(history, slug) === "read").length;
           const width = s.slugs.length === 0 ? 0 : Math.round((read / s.slugs.length) * 100);
           return (
             <Link

@@ -1,6 +1,6 @@
 import type { PostItem } from "./api";
 import { postTags } from "./metadata";
-import type { SeriesSummary } from "./series";
+import type { SeriesRecord } from "./series";
 import { deriveTopic, topicColor, type Topic } from "./topic";
 
 /**
@@ -77,7 +77,6 @@ export function tagCounts(posts: { tags: string[] }[]): TagCount[] {
  */
 export function buildTopicRail(posts: PostItem[], topics: Topic[]): TopicRailEntry[] {
   const records = new Map(topics.map((topic) => [topic.key, topic]));
-  const colors = Object.fromEntries(topics.map((topic) => [topic.key, topic.color]));
   const keys = [...new Set(posts.map((post) => deriveTopic(post.metadata)).filter(Boolean))];
   return keys
     .map((key) => {
@@ -87,7 +86,7 @@ export function buildTopicRail(posts: PostItem[], topics: Topic[]): TopicRailEnt
       return {
         key,
         label: record?.label ?? key,
-        color: topicColor(key, colors),
+        color: topicColor(key),
         description: record?.description ?? "",
         count: own.length,
         share: Math.round((own.length / posts.length) * 100),
@@ -136,7 +135,7 @@ export function startHere(posts: TopicPost[]): TopicPost[] {
 }
 
 /** Series with at least one part in this topic. */
-export function seriesInTopic(series: SeriesSummary[], key: string): TopicSeries[] {
+export function seriesInTopic(series: SeriesRecord[], key: string): TopicSeries[] {
   return series
     .filter((s) => s.parts.some((part) => part.topic === key))
     .map((s) => ({ slug: s.slug, name: s.name, slugs: s.parts.map((part) => part.slug) }));
