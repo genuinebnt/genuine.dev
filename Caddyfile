@@ -112,8 +112,9 @@ www.{$DOMAIN} {
 blog.{$DOMAIN} {
 	import hardening
 
-	# Backend-served routes: JSON API, uploaded images, feeds, newsletter links, health.
-	@backend path /api/* /uploads/* /feed.xml /feed.json /sitemap.xml /newsletter/* /healthz
+	# Backend-served routes: JSON API, uploaded images, feeds, health. The pages
+	# newsletter emails link to (/newsletter/*) are Next.js routes that call the API.
+	@backend path /api/* /uploads/* /feed.xml /feed.json /sitemap.xml /healthz
 	reverse_proxy @backend backend:3001
 
 	# Everything else → Next.js frontend.

@@ -1,10 +1,14 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import { StatusFrame } from "../../components/status/StatusFrame";
 import { getToken } from "../../lib/auth";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/login"];
+
+type Gate = "checking" | "open" | "signed-out";
 
 /**
  * Gates every /admin route behind a token check before rendering children,
@@ -12,19 +16,31 @@ const PUBLIC_ADMIN_PATHS = ["/admin/login"];
  */
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const isPublic = PUBLIC_ADMIN_PATHS.includes(pathname);
-  const [checked, setChecked] = useState(isPublic);
+  const [gate, setGate] = useState<Gate>(isPublic ? "open" : "checking");
 
   useEffect(() => {
     if (isPublic) return;
-    if (!getToken()) {
-      router.push("/admin/login");
-      return;
-    }
-    setChecked(true);
-  }, [isPublic, pathname, router]);
+    setGate(getToken() ? "open" : "signed-out");
+  }, [isPublic, pathname]);
 
-  if (!checked) return null;
-  return <>{children}</>;
+  if (isPublic || gate === "open") return <>{children}</>;
+  if (gate === "checking") return null;
+  return (
+    <StatusFrame
+      tone="var(--warn)"
+      eyebrow="Admin only"
+      title="This part of the site is for the owner."
+      lede="You're signed out, or your session ended on this device."
+      code="401"
+      codeCaption="sign in"
+      reference={`GET ${pathname} · 401`}
+      actions={
+        <>
+          <Link href="/admin/login" className="k-btn go">Sign in</Link>
+          <Link href="/" className="k-btn">Back to reading</Link>
+        </>
+      }
+    />
+  );
 }
