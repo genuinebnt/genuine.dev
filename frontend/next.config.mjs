@@ -18,6 +18,7 @@ const nextConfig = {
   async redirects() {
     return [
       { source: "/admin/settings/navbar", destination: "/admin/settings/navigation", permanent: true },
+      { source: "/admin/settings/analytics", destination: "/admin/analytics", permanent: true },
       { source: "/blog", destination: "/writing", permanent: true },
       { source: "/blog/:slug", destination: "/writing/:slug", permanent: true },
     ];

@@ -8,10 +8,12 @@
 //! settings loading, rate limiting, input length caps, retrieval, and the
 //! directive-syntax reference every system prompt teaches the model.
 
+mod analytics;
 mod chat;
 mod settings;
 mod suggest;
 
+pub use analytics::ask as ask_analytics;
 pub use chat::{
     add_message, create_conversation, delete_conversation, get_conversation, list_conversations,
     regenerate_last,

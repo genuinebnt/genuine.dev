@@ -3,11 +3,13 @@
 pub mod ai;
 pub mod ai_chat;
 pub mod analytics;
+pub mod analytics_repo;
 pub mod auth;
 pub mod cache;
 pub mod connect;
 pub mod db;
 pub mod discover;
+pub mod docker;
 pub mod document_index;
 pub mod embeddings_repo;
 pub mod grammar;

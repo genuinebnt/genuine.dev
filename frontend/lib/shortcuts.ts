@@ -30,7 +30,7 @@ const PUBLIC_JUMPS: Record<string, string> = {
 
 const OWNER_JUMPS: Record<string, string> = {
   l: "/admin",
-  a: "/admin/settings/analytics",
+  a: "/admin/analytics",
   e: "/admin/new",
 };
 

@@ -14,10 +14,10 @@ use crate::api::admin::spawn_publish_notification;
 use crate::api::auth::AuthUser;
 use crate::api::{ApiError, parse_slug_or_404};
 use crate::app::document_use_cases::ChangeLifecycle;
-use crate::app::ports::{AnalyticsRepository, ContentRepository};
+use crate::app::ports::{AnalyticsRepository, ContentRepository, ViewFilter};
 use crate::domain::{Status, best_slots, public_path};
+use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
-use crate::infra::repo::PgAnalyticsRepository;
 
 #[derive(Deserialize)]
 pub struct LifecycleReq {
@@ -78,9 +78,9 @@ pub async fn views(
     let now = OffsetDateTime::now_utc();
     let month_ago = now - Duration::days(30);
     let (all_time, last_30d, previous_30d, docs) = tokio::try_join!(
-        repo.path_view_counts(OffsetDateTime::UNIX_EPOCH, now),
-        repo.path_view_counts(month_ago, now),
-        repo.path_view_counts(month_ago - Duration::days(30), month_ago),
+        repo.views_by_path(OffsetDateTime::UNIX_EPOCH, now),
+        repo.views_by_path(month_ago, now),
+        repo.views_by_path(month_ago - Duration::days(30), month_ago),
         content_repo.list_all(),
     )?;
     let all_time: HashMap<String, i64> = all_time.into_iter().collect();
@@ -120,8 +120,13 @@ pub async fn best_publishing_slots(
     State(pool): State<PgPool>,
 ) -> Result<Json<Vec<SlotOut>>, ApiError> {
     let now = OffsetDateTime::now_utc();
+    let window = ViewFilter {
+        start: now - Duration::days(90),
+        end: now,
+        paths: None,
+    };
     let histogram = PgAnalyticsRepository::new(pool)
-        .views_by_weekday_hour(now - Duration::days(90), now)
+        .reading_hours(&window, "UTC")
         .await?;
     Ok(Json(
         best_slots(&histogram, 2)

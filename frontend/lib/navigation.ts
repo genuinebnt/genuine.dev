@@ -44,9 +44,9 @@ export const ADMIN_AREAS: Record<AdminArea, AreaDefinition> = {
   library: { label: "Library", href: "/admin", color: "var(--acc)", routes: ["/admin"] },
   analytics: {
     label: "Analytics",
-    href: "/admin/settings/analytics",
+    href: "/admin/analytics",
     color: "var(--fnc)",
-    routes: ["/admin/settings/analytics"],
+    routes: ["/admin/analytics"],
   },
   settings: { label: "Settings", href: "/admin/settings", color: "var(--vio)", routes: ["/admin/settings"] },
 };
@@ -179,7 +179,10 @@ export function tabsFor(
         { label: "Comments", href: "/admin/comments" },
       ];
     case "analytics":
-      return [{ label: "Readers", href: "/admin/settings/analytics" }];
+      return [
+        { label: "Readers", href: "/admin/analytics" },
+        { label: "Server", href: "/admin/analytics/server" },
+      ];
     case "settings":
       return [
         { label: "Site", href: "/admin/settings/site" },

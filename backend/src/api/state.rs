@@ -10,6 +10,7 @@ use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
     SharedSiteSettingsRepo,
 };
+use crate::infra::docker::DockerClient;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
@@ -26,6 +27,8 @@ pub struct AppState {
     pub content_repo: SharedContentRepo,
     pub site_settings: SharedSiteSettingsRepo,
     pub system_metrics: SystemMetrics,
+    /// `None` when the Docker socket isn't mounted into this container.
+    pub docker: Option<DockerClient>,
 }
 
 impl AppState {
@@ -46,6 +49,7 @@ impl AppState {
             content_repo,
             site_settings,
             system_metrics: SystemMetrics::spawn(),
+            docker: DockerClient::from_env(),
         }
     }
 }
@@ -59,6 +63,12 @@ impl FromRef<AppState> for Arc<LoginGuard> {
 impl FromRef<AppState> for SystemMetrics {
     fn from_ref(state: &AppState) -> SystemMetrics {
         state.system_metrics.clone()
+    }
+}
+
+impl FromRef<AppState> for Option<DockerClient> {
+    fn from_ref(state: &AppState) -> Option<DockerClient> {
+        state.docker.clone()
     }
 }
 
