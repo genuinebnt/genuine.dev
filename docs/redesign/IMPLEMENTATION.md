@@ -374,6 +374,9 @@ Decisions:
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
   Contents button (or the phone header's progress) then opens the Mobile board's contents sheet. Its grab
   bar is a button that closes it; the board's A−/A/A+ step the reading font size, and A resets it.
+- **Extras, hover previews:** links and wikilinks get the card. Footnotes keep the reading pill's Notes
+  setting (Side, Hover, End), which already shows a footnote on hover, so they don't get a second card. The
+  topic line shows the topic's key, as the topic chips do until the topic record lands.
 - **Themes, Appearance popover:** the board's nine-card grid shows the families the owner lets readers pick
   (Settings → Appearance), so Default and Ayu appear beside the board's seven and any the owner turned off
   don't. The board's "Paper" is the `marginal` family. Mode is System, Dark or Light: System follows the OS
