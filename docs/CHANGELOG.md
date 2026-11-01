@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: phones, part two (Mobile2 board)
+
+- **Graph on a phone:** Start / Neighbours / Path sit over the canvas instead of inside the folded left
+  panel, and the selected page opens as a bottom sheet with a grab bar that closes it. The find bar takes
+  the full width.
+- **Admin header on a phone:** shows the page name ("Library", "Analytics"), search, mode, the bell and
+  "+ New post". The "admin" label, View site and the initials give way. Before, they overflowed and covered
+  the search button.
+
 ## 2026-11-02 — Redesign: phones (Mobile board)
 
 - **Phone header:** one 52px tier with the logo, the page's name, search and mode. The area pills move to a

@@ -283,7 +283,13 @@ Decisions:
   control bar. The bar centres in the free strip between the legend and the minimap, so at 1440 px with
   both panels open nothing overlaps (on the board they do).
 - **Graph, phones:** the panels start closed and open one at a time; small screens hide the labels,
-  clusters and reheat controls and the minimap.
+  clusters and reheat controls and the minimap. Below 600 px the modes sit over the canvas and the
+  selected page is a bottom sheet, as on Mobile2. The sheet keeps the panel's full content (summary,
+  topic mix, Similar by meaning, the connected list), scrolled, where the board shows its first block.
+- **Library, Analytics and Discover, phones:** Mobile2 draws a shortened phone page for each: Library is
+  the status chips, the ✦ card and the list; Analytics is four figures, Top today and the live log;
+  Discover is the question, the view switch and the results. The built pages stack their full desktop
+  content on a phone instead, so nothing is reachable only from a desk. Their phone headers follow the board.
 - **Graph, "meaning":** draws the selected page's Discover neighbours. A graph-wide meaning layout needs
   the per-chunk embeddings (§5.6).
 - **Shortcut sheet:** lists only shortcuts that work. "Reading a post" came with the post page (J/K, ⌘B,
