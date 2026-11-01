@@ -48,7 +48,9 @@ pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use retirement::{Retirement, RetirementLink};
-pub use series::{Series, SeriesPlacement, SeriesStatus};
+pub use series::{
+    Arrow, BoxTone, DiagramToken, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
+};
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};
 pub use topic::{Topic, TopicCover, validate_topics};
