@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { Discovery } from "../../lib/api";
-import { distanceBins } from "../../lib/discover";
+import { type DiscoverState, discoverHref, distanceBins } from "../../lib/discover";
 
 const millis = (micros: number) => `${(micros / 1000).toFixed(1)} ms`;
 
@@ -9,8 +9,8 @@ const millis = (micros: number) => `${(micros / 1000).toFixed(1)} ms`;
  * index trades recall for speed, so both the indexed and the exhaustive times
  * are shown, and agreement says how much of the exact answer the index found.
  */
-export function DiscoverFacts({ discovery }: { discovery: Discovery }) {
-  const { internals, results, source } = discovery;
+export function DiscoverFacts({ discovery, state }: { discovery: Discovery; state: DiscoverState }) {
+  const { internals, results, source, others_asked } = discovery;
   const linked = results.filter((result) => result.linked).length;
   return (
     <aside className="ly-rp" aria-label="How these were found">
@@ -93,6 +93,24 @@ export function DiscoverFacts({ discovery }: { discovery: Discovery }) {
               <b>{internals.documents_scanned}</b>
             </div>
           </div>
+        </section>
+      )}
+      {others_asked.length > 0 && (
+        <section className="ly-pn">
+          <h5 className="ly-pnh">
+            <span>Others asked</span>
+          </h5>
+          <ul className="gr-nb">
+            {others_asked.map((asked) => (
+              <li key={asked.question}>
+                <Link href={discoverHref(state, { question: asked.question, mode: "passages" })}>
+                  <i style={{ background: asked.recent ? "var(--fnc)" : "var(--dim)" }} />
+                  <span>{asked.question}</span>
+                  <em title={`Asked by ${asked.askers} readers`}>{asked.askers}</em>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
       {source && results.length > 0 && (

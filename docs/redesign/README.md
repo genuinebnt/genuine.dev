@@ -63,8 +63,9 @@ families, all on the same tokens. **Start the implementation here.** `canvas.jso
 1. **Read-through depth** (Analytics) needs a scroll-depth beacon in the backend.
 2. **Public AI features** ("Ask" in ⌘K, passages in Discover) cost money per reader query; Settings
    has a switch for each and a monthly cap.
-3. **"Others asked"** on Discover shows aggregated reader searches. Keep it public, or limit it to the
-   admin?
+3. ~~**"Others asked"** on Discover shows aggregated reader searches. Keep it public, or limit it to the
+   admin?~~ Decided 2026-11-01: public, built (ADR-061). A question shows once it was asked on two
+   visitor-days.
 4. **`/blog` → `/writing`** route rename (see above).
 5. **New features** on the `Extras` board (runnable code, hover previews, glossary, TIL notes,
    newsletter archive, series download): pick which to build.

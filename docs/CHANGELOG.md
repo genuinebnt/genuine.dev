@@ -6,6 +6,16 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Discover: "Others asked"
+
+- **"Others asked"** in Discover's right panel (Discover board): the questions other readers asked whose top
+  result is this page (or this question's top result), most asked first. Approved by the owner; migration
+  0033 adds one table, `discover_question_asks`, and touches nothing else (ADR-061).
+- Counted per visitor per day with the daily hash analytics already uses, and shown only once asked on two
+  visitor-days, so a single reader's question is never published.
+- The browser reports a question with `POST /api/discover/questions` after its results show; the search
+  stays a GET with no side effects.
+
 ## 2026-11-01 — Redesign: Author tools, content health
 
 - **Content health card** on Author tools (`components/admin/tools/ContentHealthCard.tsx`,

@@ -53,6 +53,20 @@ pub fn any_word_tsquery(typed: &str) -> Option<String> {
     (!terms.is_empty()).then(|| terms.join(" | "))
 }
 
+/// What makes two typed questions the same question for "Others asked": the
+/// same words in the same order, ignoring case, punctuation and spacing. "Raft
+/// vs Paxos?" and "raft  vs paxos" count together; "paxos vs raft" doesn't,
+/// because reordering can change what's being asked. `None` when nothing
+/// but punctuation was typed.
+pub fn question_key(question: &str) -> Option<String> {
+    let words: Vec<String> = question
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .map(str::to_lowercase)
+        .collect();
+    (!words.is_empty()).then(|| words.join(" "))
+}
+
 /// A `LIKE` pattern that finds `typed` anywhere, its `%`, `_` and `\` taken literally.
 pub fn contains_pattern(typed: &str) -> String {
     let mut pattern = String::with_capacity(typed.len() + 2);
@@ -161,5 +175,15 @@ mod tests {
                 i += 1;
             }
         }
+    }
+
+    #[test]
+    fn question_key_ignores_case_punctuation_and_spacing() {
+        assert_eq!(
+            question_key("  Raft vs. PAXOS,   in practice?"),
+            question_key("raft vs paxos in practice")
+        );
+        assert_ne!(question_key("raft vs paxos"), question_key("paxos vs raft"));
+        assert_eq!(question_key("?!"), None);
     }
 }
