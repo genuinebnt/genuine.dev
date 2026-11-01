@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Release build fix
+
+- **`infra::search` is compiled in release builds again.** A stale `#[cfg(debug_assertions)]` left on the
+  line above `pub mod search` made the module debug-only, so `cargo test` passed while the release Docker
+  build (`api/search.rs`, `infra/discover.rs`) failed and no master commit since the Search palette could ship.
+
 ## 2026-11-01 — Redesign: Library and Calendar
 
 - **Library is `/admin`, 1:1 with the Library board.** One page for every kind: summary tiles, a rail of
