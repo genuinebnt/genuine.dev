@@ -6,7 +6,7 @@ use uuid::Uuid;
 
 use render::{CodeBlock, WikiLinkRef};
 
-use crate::domain::{Document, Slug, WikiRow};
+use crate::domain::{Document, HourlyViews, Slug};
 use crate::error::AppError;
 
 /// One outgoing email: a plain-text body always, an HTML one when there's a design for it.
@@ -88,7 +88,8 @@ pub trait EmbeddingProvider: Send + Sync {
 #[allow(async_fn_in_trait)]
 pub trait ContentRepository {
     async fn create(&self, doc: &Document) -> Result<(), AppError>;
-    /// Insert or update by slug (admin save). Preserves an existing `published_at`.
+    /// Insert or update by slug (admin save). Stores the lifecycle as given:
+    /// `Lifecycle::transition` has already decided its dates.
     async fn upsert(&self, doc: &Document) -> Result<(), AppError>;
     async fn delete(&self, slug: &Slug) -> Result<(), AppError>;
     /// All documents incl. drafts (admin dashboard).
@@ -105,15 +106,16 @@ pub trait ContentRepository {
     async fn list_published_by_kind(&self, kind: &str) -> Result<Vec<Document>, AppError>;
     async fn search_published(&self, query: &str) -> Result<Vec<Document>, AppError>;
     async fn count(&self) -> Result<i64, AppError>;
-    /// Drafts whose `metadata.scheduled_for` has passed — the scheduled-publish
+    /// Scheduled documents whose time has passed — the scheduled-publish
     /// worker's due list. One query on `documents`, so it lives on this port
     /// rather than a dedicated one (see the ADR note on over-fragmentation).
     async fn list_due_scheduled_posts(&self) -> Result<Vec<DueScheduledPost>, AppError>;
 }
 
-/// A draft due to be auto-published by the scheduled-publish worker.
+/// A scheduled document due to be auto-published by the scheduled-publish worker.
 pub struct DueScheduledPost {
     pub slug: String,
+    pub scheduled_at: time::OffsetDateTime,
     pub kind: String,
     pub title: String,
     pub wiki_book: Option<String>,
@@ -147,9 +149,6 @@ pub trait DocumentAdjacencyRepository {
         &self,
         slug: &str,
     ) -> Result<(Option<AdjacentDoc>, Option<AdjacentDoc>), AppError>;
-    /// Every published wiki page in `book`, flat (unordered tree) — the caller
-    /// builds/walks the tree itself (see `domain::build_tree`/`dfs_flatten`).
-    async fn wiki_book_pages(&self, book: &str) -> Result<Vec<WikiRow>, AppError>;
     /// Published documents whose body contains a `[[wikilink]]` to `slug` —
     /// "what links here", the reverse of `document_links`.
     async fn backlinks(&self, slug: &str) -> Result<Vec<Backlink>, AppError>;
@@ -215,10 +214,14 @@ pub struct BookNode {
 /// placement, not a delta) with no read counterpart on this port.
 #[allow(async_fn_in_trait)]
 pub trait ContentOrderingRepository {
-    /// Bulk-sets series membership + part order for `name` in one atomic
-    /// statement. `ordered_slugs` is the complete, ordered slug list for the
-    /// series after the move.
-    async fn set_series_order(&self, name: &str, ordered_slugs: &[String]) -> Result<(), AppError>;
+    /// Makes `ordered_slugs` the series' parts 1..n, atomically: listed posts
+    /// leave any other series, current parts not listed leave this one.
+    /// `Validation` for an unknown series or post.
+    async fn set_series_parts(
+        &self,
+        series: &crate::domain::Slug,
+        ordered_slugs: &[String],
+    ) -> Result<(), AppError>;
     /// Atomically (re)assigns book/parent/order for every node in `nodes` —
     /// chapters omitted keep whatever wiki metadata they already had.
     async fn set_book_order(&self, book: &str, nodes: &[BookNode]) -> Result<(), AppError>;
@@ -573,6 +576,12 @@ pub trait AnalyticsRepository {
         start: OffsetDateTime,
         end: OffsetDateTime,
     ) -> Result<Vec<(String, i64)>, AppError>;
+    /// Views per (ISO weekday, UTC hour) over the window, for the Calendar's best slots.
+    async fn views_by_weekday_hour(
+        &self,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<Vec<HourlyViews>, AppError>;
     /// (new, returning) visitor counts: returning = seen more than once in the window.
     async fn new_vs_returning(
         &self,

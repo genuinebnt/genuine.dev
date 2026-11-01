@@ -103,7 +103,6 @@ $themes: (
   ayu: (bg:#0a0e14, surface:#0d1017, surface2:#131721, border:#1c212b, border2:#242c38, text:#b3b1ad, muted:#828c99, faint:#4d5566, acc:#e6b450, blue:#59c2ff, purple:#d2a6ff, pink:#f07178, green:#aad94c, warn:#ffb454),
   ayu-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e7e8e9, border2:#d9dadb, text:#5c6166, muted:#787b80, faint:#a8abb0, acc:#fa8d3e, blue:#399ee6, purple:#a37acc, pink:#f07171, green:#86b300, warn:#f2ae49),
 );
-$topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d4, ctf:#ef5350, systems:#9270e0, compilers:#e0a92e);
 
 @mixin theme-vars($t) {
   --bg: #{map.get($t, bg)};
@@ -117,7 +116,7 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   // `--acc-base` is the theme's *own* accent, never touched by a per-topic or per-page
   // override — those only ever set `--acc` on a scoped element. The derived semantic
   // hues below read `--acc-base`, not `--acc`, on purpose: topic colors are fixed hex
-  // now (see `$topics` below), but if a topic or page override ever borrowed one of
+  // now (the topic record, see `topicsCss` in lib/topic.ts), but if a topic or page override ever borrowed one of
   // these hues again (`--acc: var(--grn)`), reading `--acc` here would create a real
   // circular custom-property dependency (`--acc → --grn → hsl(from var(--acc)…)`),
   // which invalidates the *entire* chain per spec — every derived color silently
@@ -290,13 +289,6 @@ $accent-presets: (
   // The picker's swatch for this accent, in the current mode.
   [data-accent-swatch="#{$name}"] { --sw: #{map.get($values, dark)}; }
   :is(#{$light-selector}) [data-accent-swatch="#{$name}"] { --sw: #{map.get($values, light)}; }
-}
-@each $name, $acc in $topics {
-  [data-topic="#{$name}"] {
-    --acc: #{$acc};
-    --acc-bg: #{a($acc,0.09)};
-    --acc-border: #{a($acc,0.28)};
-  }
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }

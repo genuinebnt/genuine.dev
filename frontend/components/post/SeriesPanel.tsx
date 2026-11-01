@@ -4,10 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { postPath } from "../../lib/cmsPages";
 import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
-import type { Series } from "../../lib/series";
+import type { SeriesRecord } from "../../lib/series";
 
 /** The side rail's series path: every part, the one being read lit, the ones finished ticked. */
-export function SeriesPanel({ series, currentSlug }: { series: Series; currentSlug: string }) {
+export function SeriesPanel({ series, currentSlug }: { series: SeriesRecord; currentSlug: string }) {
   const [read, setRead] = useState<Set<string>>(new Set());
 
   useEffect(() => {

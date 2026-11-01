@@ -1,96 +1,75 @@
 import { describe, expect, it } from "vitest";
-import type { PostItem } from "./api";
-import { buildWikiBooks, chapterCount, dfsFlatten, findWikiBook, totalWikiReadingMin } from "./wiki";
+import type { PostItem, WikiBook } from "./api";
+import { changeLabel, filterShelf, locatePage, pagesByRecentChange, pagesByTitle, wikiPagePath } from "./wiki";
 
-function chapter(overrides: Partial<PostItem> & { book?: string; parent?: string | null; order?: number } = {}): PostItem {
-  const { book, parent, order, ...rest } = overrides;
-  return {
-    slug: rest.slug ?? "intro",
-    title: rest.title ?? "Intro",
-    summary: rest.summary ?? null,
-    reading_min: rest.reading_min ?? 1,
-    date: rest.date ?? null,
-    metadata: book ? { wiki: { book, parent: parent ?? null, order: order ?? 1 } } : rest.metadata,
-  };
+function page(slug: string, title: string, updated = "2026-10-01", summary: string | null = null): PostItem {
+  return { slug, title, summary, reading_min: 3, date: null, updated };
 }
 
-describe("buildWikiBooks", () => {
-  it("groups chapters by book, nested and sorted by order", () => {
-    const chapters = [
-      chapter({ slug: "hacktricks-notes", title: "HackTricks Notes", book: "hacktricks-notes", parent: null, order: 1 }),
-      chapter({ slug: "sqli", title: "SQLi", book: "hacktricks-notes", parent: null, order: 2 }),
-      chapter({ slug: "xss", title: "XSS", book: "hacktricks-notes", parent: null, order: 1 }),
-    ];
-    const books = buildWikiBooks(chapters);
-    expect(books).toHaveLength(1);
-    expect(books[0].book).toBe("hacktricks-notes");
-    expect(books[0].title).toBe("HackTricks Notes");
-    const rootSlugs = books[0].tree.map((n) => n.slug);
-    expect(rootSlugs).toEqual(["hacktricks-notes", "xss", "sqli"]);
-  });
+function book(slug: string, title: string, pages: PostItem[]): WikiBook {
+  return { slug, title, summary: null, metadata: {}, updated: null, pages };
+}
 
-  it("nests a chapter under its parent", () => {
-    const chapters = [
-      chapter({ slug: "web-attacks", title: "Web Attacks", book: "notes", parent: null, order: 1 }),
-      chapter({ slug: "sqli", title: "SQLi", book: "notes", parent: "web-attacks", order: 1 }),
-    ];
-    const books = buildWikiBooks(chapters);
-    const root = books[0].tree.find((n) => n.slug === "web-attacks");
-    expect(root?.children.map((n) => n.slug)).toEqual(["sqli"]);
-  });
+const postgres = book("pg", "Postgres notes", [
+  page("pg", "Postgres notes", "2026-09-02"),
+  page("explain", "Reading EXPLAIN", "2026-10-12", "Plans, costs and the buffers line"),
+]);
+const rust = book("rust", "Rust interview prep", [page("rust", "Rust interview prep", "2026-10-12"), page("traits", "Traits")]);
 
-  it("excludes chapters without wiki metadata", () => {
-    const chapters = [chapter({ slug: "not-wiki", metadata: {} })];
-    expect(buildWikiBooks(chapters)).toEqual([]);
-  });
-
-  it("treats a chapter pointing at a missing parent as a root instead of dropping it", () => {
-    const chapters = [chapter({ slug: "orphan", book: "notes", parent: "does-not-exist", order: 1 })];
-    const books = buildWikiBooks(chapters);
-    expect(books[0].tree.map((n) => n.slug)).toEqual(["orphan"]);
-  });
-
-  it("surfaces a two-chapter parent cycle as extra roots instead of vanishing", () => {
-    const chapters = [
-      chapter({ slug: "a", book: "notes", parent: "b", order: 1 }),
-      chapter({ slug: "b", book: "notes", parent: "a", order: 1 }),
-    ];
-    const books = buildWikiBooks(chapters);
-    const slugs = books[0].tree.map((n) => n.slug).sort();
-    expect(slugs).toEqual(["a", "b"]);
+describe("wikiPagePath", () => {
+  it("serves a book's root page at the book's own URL", () => {
+    expect(wikiPagePath("pg", "pg")).toBe("/wiki/pg");
+    expect(wikiPagePath("pg", "explain")).toBe("/wiki/pg/explain");
   });
 });
 
-describe("findWikiBook", () => {
-  it("finds a book by its slug", () => {
-    const chapters = [chapter({ slug: "notes", book: "notes", parent: null, order: 1 })];
-    expect(findWikiBook(chapters, "notes")?.book).toBe("notes");
-    expect(findWikiBook(chapters, "missing")).toBeUndefined();
+describe("locatePage", () => {
+  it("finds the page's book and its place in reading order", () => {
+    const found = locatePage([postgres, rust], "traits");
+    expect(found?.book.slug).toBe("rust");
+    expect(found?.index).toBe(1);
+  });
+
+  it("returns null for a page on no shelf", () => {
+    expect(locatePage([postgres], "missing")).toBeNull();
   });
 });
 
-describe("dfsFlatten", () => {
-  it("visits a parent before its children and preserves sibling order", () => {
-    const chapters = [
-      chapter({ slug: "root", book: "notes", parent: null, order: 1 }),
-      chapter({ slug: "a", book: "notes", parent: "root", order: 1 }),
-      chapter({ slug: "a1", book: "notes", parent: "a", order: 1 }),
-      chapter({ slug: "b", book: "notes", parent: "root", order: 2 }),
-    ];
-    const tree = buildWikiBooks(chapters)[0].tree;
-    expect(dfsFlatten(tree).map((n) => n.slug)).toEqual(["root", "a", "a1", "b"]);
+describe("shelf views", () => {
+  it("lists every page alphabetically across books", () => {
+    expect(pagesByTitle([postgres, rust]).map((p) => p.page.slug)).toEqual(["pg", "explain", "rust", "traits"]);
+  });
+
+  it("lists the most recently changed first, ties by title", () => {
+    expect(pagesByRecentChange([postgres, rust]).map((p) => p.page.slug)).toEqual([
+      "explain",
+      "rust",
+      "traits",
+      "pg",
+    ]);
   });
 });
 
-describe("chapterCount and totalWikiReadingMin", () => {
-  it("counts every chapter in the tree, nested included, and sums reading time", () => {
-    const chapters = [
-      chapter({ slug: "root", book: "notes", parent: null, order: 1, reading_min: 2 }),
-      chapter({ slug: "a", book: "notes", parent: "root", order: 1, reading_min: 3 }),
-      chapter({ slug: "a1", book: "notes", parent: "a", order: 1, reading_min: 5 }),
-    ];
-    const book = buildWikiBooks(chapters)[0];
-    expect(chapterCount(book)).toBe(3);
-    expect(totalWikiReadingMin(book)).toBe(10);
+describe("filterShelf", () => {
+  it("keeps a whole book when its title matches", () => {
+    expect(filterShelf([postgres, rust], "postgres")).toEqual([postgres]);
+  });
+
+  it("narrows a book to the pages whose title or summary match", () => {
+    const [only] = filterShelf([postgres, rust], "buffers");
+    expect(only.slug).toBe("pg");
+    expect(only.pages.map((p) => p.slug)).toEqual(["explain"]);
+  });
+
+  it("drops books with nothing matching", () => {
+    expect(filterShelf([postgres, rust], "raft")).toEqual([]);
+  });
+});
+
+describe("changeLabel", () => {
+  it("signs a change in length and names the rest", () => {
+    expect(changeLabel({ date: "2026-10-12", change: "resized", words: 42 })).toBe("+42 words");
+    expect(changeLabel({ date: "2026-10-12", change: "resized", words: -1 })).toBe("−1 word");
+    expect(changeLabel({ date: "2026-09-02", change: "created" })).toBe("created");
   });
 });

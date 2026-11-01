@@ -79,7 +79,7 @@ function runBootScript(
     "sessionStorage",
     "localStorage",
     "matchMedia",
-    themeBootScript(theme, {}, undefined, { ...DEFAULT_SITE_LAYOUT, index_pages: 1280 }),
+    themeBootScript(theme, undefined, { ...DEFAULT_SITE_LAYOUT, index_pages: 1280 }),
   );
   run(
     { documentElement },

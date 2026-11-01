@@ -86,7 +86,7 @@ wrong; fix it).
 | `Post` | `/writing/[slug]` | `DocArticle.tsx`, `ReadingTools.tsx`, `Reactions.tsx` | Player block, side notes, like (single kind), GitHub comments, collapsible rails. |
 | `Series` | `/series`, `/series/[slug]` | `SeriesList.tsx`, `lib/series.ts` | One page with a rail; needs the series record (§5.1). |
 | `Topic` | `/topics/[topic]` | `lib/topic.ts`, `/tags/*` | Tags become filters; `/tags/*` redirects. |
-| `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. |
+| `Wiki`, `WikiIndex` | `/wiki`, `/wiki/[book]/[slug]` | `WikiBookList.tsx`, `lib/wiki.ts` | Chapters inside the book card; centred article. ✅ Built. Deviations: the board draws only the Books view, so A–Z and Recently changed use the Writing board's table; History labels are derived from the versions (created, retitled, ± words, edited) because revisions carry no note; topic chips show the topic key until the topic record lands. |
 | `Projects` | `/projects`, `/projects/[slug]` | `ProjectsShell.tsx`, `ProjectCard.tsx`, `lib/projects.ts` | Rail + case study. |
 | `Graph` | `/graph` | `CorpusGraph.tsx` | Full-bleed canvas, floating panels, start/neighbours/path modes. |
 | `Discover` | `/discover` | `DiscoverSourcePicker.tsx`, `DiscoverInternals.tsx` | Typed question, passages, map, surprise (§5.6). |
@@ -200,7 +200,7 @@ Decisions:
      isn't on the roadmap.
    - Revisit only if code blocks get "go to definition" or similar.
 5. **State machines, not stringly-typed state:**
-   - **Document lifecycle:** today `Status` is `Draft | Published`, and scheduling hides in
+   - ✅ **Document lifecycle** (done: `domain::Lifecycle`, migration 0019, ADR-051). Was: `Status` was `Draft | Published`, and scheduling hid in
      `metadata.scheduled_for`. Make it a domain type with explicit, tested transitions:
      `Draft → Scheduled(at) → Published`, `Scheduled → Draft`, `Published → Draft` (unpublish).
      Store `scheduled_for` as a column. The scheduler calls the transition; it doesn't run raw SQL
@@ -293,6 +293,22 @@ Decisions:
   screen's width.
 - **Search, meaning:** appears only when an embedding provider is configured. Not exercised locally, where none is.
 
+- **Library, AI brief and plan card:** omitted. They need the AI writing features (phase 5); the aside keeps
+  Up next.
+- **Library, board columns:** Draft, Scheduled and Published, one per lifecycle state.
+- **Library, bulk actions:** publish, schedule and unpublish. Tagging and moving between collections stay in
+  the editor, where the fields live.
+- **Library, rail:** Everything, Posts, Wiki and Pages. There is no Projects collection (the owner dropped
+  the Projects page). Media is not in the rail until there is a media library. Series joins when the series record
+  lands. Discussions and Site health are left out: comments move to GitHub, and health is Analytics → Server.
+- **Library, Read to end and Newsletter:** pending the analytics read-depth data (migration 0021) and the
+  readers endpoint; the column and the panel are added then rather than shown empty.
+- **Library, page size:** ten rows a page.
+- **Library, first run:** the checklist leaves out the Discussions and Newsletter steps for the same reasons.
+- **Library and Calendar, phones:** the rail and the aside stack above and below the table; the month grid
+  keeps its seven columns but drops event titles below 640 px (the List view has them).
+- **Calendar, drafts:** drafts have no due date, so they sit in a tray you drag from, not on days. There is no
+  monthly goal; the tiles show this month, scheduled, drafts and the streak.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
 - **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
@@ -344,7 +360,8 @@ Decisions:
 - **Settings, Topic colours:** moved from the AI section (where the board draws it) to Topics. The check
   is WCAG 3:1 (large text and UI) against every theme readers can pick, dark and light, because one fixed
   colour cannot reach 4.5:1 on both. A failing colour offers the nearest passing shade of the same hue.
-  Description, cover and start-here posts arrive with the topic record (another thread's migration).
+  Clicking a topic opens the rest of its record (label, description, cover). Start-here posts are not in
+  the topic record yet, so the rail says "Colour, label, description and cover" instead of the board's copy.
 - **Settings, Profile and SEO:** the canonical domain is read-only, because it is set at deploy time
   (`NEXT_PUBLIC_SITE_URL`); the logo, favicon, social links and passphrase panels stay, since the boards
   have nowhere else for them.

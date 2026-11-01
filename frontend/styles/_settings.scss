@@ -31,6 +31,18 @@
   button.k-pill { cursor: pointer; font: inherit; }
   .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover { color: var(--bad); } }
 }
+// A topic row opens onto the rest of its record.
+.set-topic { border-top: 1px solid var(--line2); &:first-child { border-top: 0; } .set-colour { border-top: 0; } }
+.set-colour .name {
+  background: none; border: 0; padding: 0; text-align: left; font: inherit; color: var(--fg); cursor: pointer;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  &:hover { color: var(--acc); }
+}
+.set-topic-details {
+  display: grid; grid-template-columns: minmax(0, 1fr) 160px; gap: 12px; padding: 4px 0 14px 32px;
+  .wide { grid-column: 1 / -1; }
+}
+.set-area { height: auto; padding: 9px 12px; line-height: 1.5; resize: vertical; }
 .set-add { display: grid; grid-template-columns: minmax(0, 1fr) 44px auto; gap: 8px; align-items: center; }
 .set-add input[type="color"] { width: 44px; height: 40px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
 
@@ -78,6 +90,7 @@
 
 @media (max-width: 720px) {
   .set-colour { grid-template-columns: 20px minmax(0, 1fr) auto auto; .cap { display: none; } }
+  .set-topic-details { grid-template-columns: minmax(0, 1fr); padding-left: 0; }
   .set-width { grid-template-columns: 90px minmax(0, 1fr) 56px; }
 }
 

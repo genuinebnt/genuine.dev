@@ -4,10 +4,10 @@ import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState } from "../../../../components/admin/settings/controls";
 import { TOPIC_CONTRAST_MIN, suggestPassing, worstContrast, type Background } from "../../../../lib/contrast";
-import { fetchSiteTheme, fetchTopicColors, saveTopicColors, type TopicColor } from "../../../../lib/siteTheme";
+import { fetchSiteTheme } from "../../../../lib/siteTheme";
 import { PALETTE_BY_KEY } from "../../../../lib/themePalettes";
 import { SITE_THEME_FALLBACK, THEME_FAMILIES, type SiteTheme } from "../../../../lib/theme";
-import { TOPIC_COLORS, TOPIC_KEYS } from "../../../../lib/topic";
+import { TOPIC_COVERS, fetchTopics, saveTopics, type Topic, type TopicCover } from "../../../../lib/topic";
 
 const KEY_PATTERN = /^[a-z][a-z0-9-]{0,39}$/;
 
@@ -21,11 +21,16 @@ function backgroundsFor(site: SiteTheme): Background[] {
   );
 }
 
-/** Settings → Topics (docs/redesign `Settings`, the Topic colours panel). */
+function newTopic(key: string, color: string): Topic {
+  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color, description: "", cover: "sys" };
+}
+
+/** Settings → Topics (docs/redesign `Settings`, the Topic colours panel), editing the topic record. */
 export default function TopicSettingsPage() {
   const [site, setSite] = useState<SiteTheme>(SITE_THEME_FALLBACK);
-  const [saved, setSaved] = useState<TopicColor[]>([]);
-  const [draft, setDraft] = useState<TopicColor[]>([]);
+  const [saved, setSaved] = useState<Topic[]>([]);
+  const [draft, setDraft] = useState<Topic[]>([]);
+  const [open, setOpen] = useState<string | null>(null);
   const [newKey, setNewKey] = useState("");
   const [newColor, setNewColor] = useState("#4a90e8");
   const [addError, setAddError] = useState<string | null>(null);
@@ -33,36 +38,32 @@ export default function TopicSettingsPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    void Promise.all([fetchSiteTheme(), fetchTopicColors()]).then(([theme, colors]) => {
+    void Promise.all([fetchSiteTheme(), fetchTopics()]).then(([theme, topics]) => {
       setSite(theme);
-      setSaved(colors);
-      setDraft(colors);
+      setSaved(topics);
+      setDraft(topics);
     });
   }, []);
 
   const backgrounds = useMemo(() => backgroundsFor(site), [site]);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
-  const overrideFor = (key: string) => draft.find((t) => t.key === key)?.color;
-  const isCurated = (key: string) => (TOPIC_KEYS as string[]).includes(key);
-  const rows = [
-    ...TOPIC_KEYS.map((key) => ({ key, color: overrideFor(key) ?? TOPIC_COLORS[key], overridden: Boolean(overrideFor(key)) })),
-    ...draft.filter((t) => !isCurated(t.key)).map((t) => ({ ...t, overridden: false })),
-  ];
 
-  function setColor(key: string, color: string) {
-    setDraft((prev) => [...prev.filter((t) => t.key !== key), { key, color }]);
+  function change(key: string, patch: Partial<Topic>) {
+    setDraft((prev) => prev.map((t) => (t.key === key ? { ...t, ...patch } : t)));
   }
 
-  function forget(key: string) {
+  function remove(key: string) {
     setDraft((prev) => prev.filter((t) => t.key !== key));
+    if (open === key) setOpen(null);
   }
 
   function addTopic() {
     const key = newKey.trim().toLowerCase();
     if (!KEY_PATTERN.test(key)) return setAddError("Lowercase letters, numbers and hyphens, starting with a letter.");
-    if (isCurated(key) || draft.some((t) => t.key === key)) return setAddError(`"${key}" already has a colour.`);
+    if (draft.some((t) => t.key === key)) return setAddError(`"${key}" is already a topic.`);
     setAddError(null);
-    setColor(key, newColor);
+    setDraft((prev) => [...prev, newTopic(key, newColor)]);
+    setOpen(key);
     setNewKey("");
   }
 
@@ -70,7 +71,7 @@ export default function TopicSettingsPage() {
     setSaving(true);
     setError(null);
     try {
-      await saveTopicColors(draft);
+      await saveTopics(draft);
       setSaved(draft);
     } catch {
       setError("not saved");
@@ -91,47 +92,51 @@ export default function TopicSettingsPage() {
           )}
         </h5>
         <div>
-          {rows.map(({ key, color, overridden }) => {
-            const worst = worstContrast(color, backgrounds);
+          {draft.map((topic) => {
+            const worst = worstContrast(topic.color, backgrounds);
             const passes = worst.ratio >= TOPIC_CONTRAST_MIN;
-            const suggestion = passes ? null : suggestPassing(color, backgrounds);
+            const suggestion = passes ? null : suggestPassing(topic.color, backgrounds);
+            const isOpen = open === topic.key;
             return (
-              <div key={key} className="set-colour" style={{ "--c": color } as CSSProperties}>
-                <label title={`Change the ${key} colour`}>
-                  <input type="color" value={color} aria-label={`${key} colour`} onChange={(e) => setColor(key, e.target.value)} />
-                </label>
-                <span>
-                  {key}
-                  {!passes && ` · on ${worst.against}`}
-                </span>
-                <span className="cap">{color}</span>
-                {passes ? (
-                  <span className="k-pill c k-st-pub">AA {worst.ratio.toFixed(1)}</span>
-                ) : suggestion ? (
+              <div key={topic.key} className="set-topic">
+                <div className="set-colour" style={{ "--c": topic.color } as CSSProperties}>
+                  <label title={`Change the ${topic.label} colour`}>
+                    <input
+                      type="color"
+                      value={topic.color}
+                      aria-label={`${topic.label} colour`}
+                      onChange={(e) => change(topic.key, { color: e.target.value })}
+                    />
+                  </label>
                   <button
                     type="button"
-                    className="k-pill c k-st-draft"
-                    title={`Use ${suggestion}: the nearest shade that reads on every theme`}
-                    onClick={() => setColor(key, suggestion)}
+                    className="name"
+                    aria-expanded={isOpen}
+                    onClick={() => setOpen(isOpen ? null : topic.key)}
                   >
-                    fails {worst.ratio.toFixed(1)} · use {suggestion}
+                    {topic.label}
+                    {!passes && ` · on ${worst.against}`}
                   </button>
-                ) : (
-                  <span className="k-pill c k-st-draft">fails {worst.ratio.toFixed(1)}</span>
-                )}
-                {isCurated(key) ? (
-                  overridden ? (
-                    <button type="button" className="x" aria-label={`Reset ${key} to its default`} onClick={() => forget(key)}>
-                      reset
+                  <span className="cap">{topic.color}</span>
+                  {passes ? (
+                    <span className="k-pill c k-st-pub">AA {worst.ratio.toFixed(1)}</span>
+                  ) : suggestion ? (
+                    <button
+                      type="button"
+                      className="k-pill c k-st-draft"
+                      title={`Use ${suggestion}: the nearest shade that reads on every theme`}
+                      onClick={() => change(topic.key, { color: suggestion })}
+                    >
+                      fails {worst.ratio.toFixed(1)} · use {suggestion}
                     </button>
                   ) : (
-                    <span />
-                  )
-                ) : (
-                  <button type="button" className="x" aria-label={`Remove ${key}`} onClick={() => forget(key)}>
+                    <span className="k-pill c k-st-draft">fails {worst.ratio.toFixed(1)}</span>
+                  )}
+                  <button type="button" className="x" aria-label={`Remove ${topic.label}`} onClick={() => remove(topic.key)}>
                     ✕
                   </button>
-                )}
+                </div>
+                {isOpen && <TopicDetails topic={topic} onChange={(patch) => change(topic.key, patch)} />}
               </div>
             );
           })}
@@ -153,10 +158,60 @@ export default function TopicSettingsPage() {
             </button>
           </div>
           <span className={`k-help${addError ? " err" : ""}`}>
-            {addError ?? `A colour must reach ${TOPIC_CONTRAST_MIN}:1 on every theme readers can pick, dark and light.`}
+            {addError ??
+              `A colour must reach ${TOPIC_CONTRAST_MIN}:1 on every theme readers can pick, dark and light. Removing a topic keeps its posts; they fall back to a derived colour.`}
           </span>
         </div>
       </section>
     </SettingsFrame>
+  );
+}
+
+/** The rest of a topic's record: the name readers see, what it covers, and its cards' cover. */
+function TopicDetails({ topic, onChange }: { topic: Topic; onChange: (patch: Partial<Topic>) => void }) {
+  const id = `topic-${topic.key}`;
+  return (
+    <div className="set-topic-details">
+      <div className="k-fld">
+        <label htmlFor={`${id}-label`}>Label</label>
+        <input
+          id={`${id}-label`}
+          className="k-inp"
+          value={topic.label}
+          maxLength={40}
+          onChange={(e) => onChange({ label: e.target.value })}
+        />
+        <span className="k-help">
+          Posts use the key <code>{topic.key}</code>.
+        </span>
+      </div>
+      <div className="k-fld">
+        <label htmlFor={`${id}-cover`}>Cover</label>
+        <select
+          id={`${id}-cover`}
+          className="k-select"
+          value={topic.cover}
+          onChange={(e) => onChange({ cover: e.target.value as TopicCover })}
+        >
+          {TOPIC_COVERS.map((cover) => (
+            <option key={cover} value={cover}>
+              {cover}
+            </option>
+          ))}
+        </select>
+      </div>
+      <div className="k-fld wide">
+        <label htmlFor={`${id}-description`}>Description</label>
+        <textarea
+          id={`${id}-description`}
+          className="k-inp set-area"
+          rows={2}
+          value={topic.description}
+          maxLength={280}
+          placeholder="What this topic covers"
+          onChange={(e) => onChange({ description: e.target.value })}
+        />
+      </div>
+    </div>
   );
 }

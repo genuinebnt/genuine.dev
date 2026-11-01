@@ -1,8 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getPosts } from "../../../lib/api";
-import { findSeries, totalReadingMin } from "../../../lib/series";
+import { fetchSeries, seriesTopic, totalReadingMin } from "../../../lib/series";
 import { topicColor } from "../../../lib/topic";
 import { PageHeader } from "../../../components/ui/PageHeader";
 import SeriesPartsList from "../../../components/SeriesPartsList";
@@ -15,7 +14,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const series = findSeries(await getPosts(), slug);
+  const series = await fetchSeries(slug);
   if (!series) return { title: "Series not found" };
   return {
     title: series.name,
@@ -29,11 +28,11 @@ export default async function SeriesDetail({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const posts = await getPosts();
-  const series = findSeries(posts, slug);
+  const series = await fetchSeries(slug);
   if (!series) notFound();
 
-  const color = topicColor(series.topic);
+  const topic = seriesTopic(series);
+  const color = topicColor(topic);
 
   return (
     <div className="series-page">
@@ -53,7 +52,7 @@ export default async function SeriesDetail({
       />
 
       <div className="series-detail-meta">
-        {series.topic && <span style={{ color }}>{series.topic}</span>}
+        {topic && <span style={{ color }}>{topic}</span>}
         <span>{series.parts.length} parts</span>
         <span>{totalReadingMin(series)} min total</span>
       </div>

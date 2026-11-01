@@ -13,14 +13,20 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::error::GoneNotice;
+use crate::api::series::SeriesPlacementOut;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::SubscriberRepository as _;
-use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
-use crate::domain::{Document, Retirement, Status, public_path};
+use crate::app::ports::{
+    AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository, RevisionRepository,
+};
+use crate::domain::{
+    Book, Change, Document, Kind, Retirement, Status, Version, page_history, public_path, shelve,
+};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
-    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
+    PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository,
+    REVISION_RETENTION,
 };
 use crate::infra::subscribers::PgSubscriberRepository;
 
@@ -67,6 +73,9 @@ pub struct PostItem {
     summary: Option<String>,
     reading_min: i32,
     date: Option<String>,
+    series: Option<SeriesPlacementOut>,
+    /// The day it was last saved, for "updated" labels and recency sorting.
+    updated: String,
     metadata: JsonValue,
 }
 
@@ -117,8 +126,10 @@ pub struct PostDetail {
     /// The `h2`/`h3` outline, for the contents rail.
     headings: Vec<crate::infra::outline::Heading>,
     date: Option<String>,
+    updated: String,
     kind: String,
     cover_image: Option<String>,
+    series: Option<SeriesPlacementOut>,
     metadata: JsonValue,
     prev: Option<PostNavItem>,
     next: Option<PostNavItem>,
@@ -126,8 +137,6 @@ pub struct PostDetail {
     backlinks: Vec<BacklinkItem>,
     series_prev: Option<PostNavItem>,
     series_next: Option<PostNavItem>,
-    wiki_prev: Option<PostNavItem>,
-    wiki_next: Option<PostNavItem>,
 }
 
 fn item(d: Document) -> PostItem {
@@ -136,7 +145,9 @@ fn item(d: Document) -> PostItem {
         title: d.title,
         summary: d.summary,
         reading_min: d.reading_min,
-        date: d.published_at.map(|t| t.date().to_string()),
+        date: d.lifecycle.published_at().map(|t| t.date().to_string()),
+        series: d.series.map(SeriesPlacementOut::from),
+        updated: d.updated_at.date().to_string(),
         metadata: d.metadata,
     }
 }
@@ -144,6 +155,7 @@ fn item(d: Document) -> PostItem {
 impl From<DocumentDetail> for PostDetail {
     fn from(d: DocumentDetail) -> Self {
         let doc = d.doc;
+        // Prose words only: markup, directive syntax and code don't count.
         let word_count = crate::infra::search_text::reader_text(&doc.body_html)
             .split_whitespace()
             .count();
@@ -156,9 +168,11 @@ impl From<DocumentDetail> for PostDetail {
             reading_min: doc.reading_min,
             word_count,
             headings,
-            date: doc.published_at.map(|t| t.date().to_string()),
+            date: doc.lifecycle.published_at().map(|t| t.date().to_string()),
+            updated: doc.updated_at.date().to_string(),
             kind: doc.kind.as_str().to_owned(),
             cover_image: doc.cover_image,
+            series: doc.series.map(SeriesPlacementOut::from),
             metadata: doc.metadata,
             prev: d.prev.map(PostNavItem::from),
             next: d.next.map(PostNavItem::from),
@@ -166,8 +180,6 @@ impl From<DocumentDetail> for PostDetail {
             backlinks: d.backlinks.into_iter().map(BacklinkItem::from).collect(),
             series_prev: d.series_prev.map(PostNavItem::from),
             series_next: d.series_next.map(PostNavItem::from),
-            wiki_prev: d.wiki_prev.map(PostNavItem::from),
-            wiki_next: d.wiki_next.map(PostNavItem::from),
         }
     }
 }
@@ -203,8 +215,8 @@ pub async fn footer_summary(
     let posts_last_90_days = crate::domain::published_within(&posts, now, time::Duration::days(90));
     let latest = posts
         .into_iter()
-        .filter(|d| d.published_at.is_some_and(|at| at <= now))
-        .max_by_key(|d| d.published_at)
+        .filter(|d| d.published_at().is_some_and(|at| at <= now))
+        .max_by_key(|d| d.published_at())
         .map(item);
     let subscribers = PgSubscriberRepository::new(pool).count_confirmed().await?;
     Ok(Json(FooterSummary {
@@ -227,11 +239,94 @@ pub async fn nav_summary(
     )))
 }
 
+/// A wiki book with its pages in reading order. The title, summary and
+/// metadata are the root page's, which is the book's title page.
+#[derive(Serialize)]
+pub struct WikiBookItem {
+    slug: String,
+    title: String,
+    summary: Option<String>,
+    metadata: JsonValue,
+    /// The day any of its pages last changed.
+    updated: Option<String>,
+    pages: Vec<PostItem>,
+}
+
+impl From<Book<'_>> for WikiBookItem {
+    fn from(book: Book<'_>) -> Self {
+        let root = book.root();
+        WikiBookItem {
+            title: book.title().to_owned(),
+            summary: root.and_then(|r| r.summary.clone()),
+            metadata: root.map_or_else(
+                || JsonValue::Object(Default::default()),
+                |r| r.metadata.clone(),
+            ),
+            updated: book
+                .pages
+                .iter()
+                .map(|p| p.updated_at)
+                .max()
+                .map(|at| at.date().to_string()),
+            pages: book.pages.into_iter().cloned().map(item).collect(),
+            slug: book.slug,
+        }
+    }
+}
+
+/// Every published wiki page, shelved into books.
 pub async fn list_wiki(
     State(content_repo): State<SharedContentRepo>,
-) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo.list_published_by_kind("wiki").await?;
-    Ok(Json(docs.into_iter().map(item).collect()))
+) -> Result<Json<Vec<WikiBookItem>>, ApiError> {
+    let pages = content_repo.list_published_by_kind("wiki").await?;
+    Ok(Json(
+        shelve(&pages).into_iter().map(WikiBookItem::from).collect(),
+    ))
+}
+
+/// One entry in a wiki page's public history.
+#[derive(Serialize)]
+pub struct HistoryItem {
+    date: String,
+    #[serde(flatten)]
+    change: Change,
+}
+
+/// What a published wiki page's readers saw change, newest first. Only
+/// versions saved while published count: drafts before publication were
+/// never public.
+pub async fn wiki_history(
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+) -> Result<Json<Vec<HistoryItem>>, ApiError> {
+    let doc = published_doc(&content_repo, &slug).await?;
+    if doc.kind != Kind::Wiki {
+        return Err(ApiError::NotFound);
+    }
+    let revisions = PgRevisionRepository::new(pool).list(&doc.slug).await?;
+    // The list is capped at the retention limit; a full list may have lost
+    // its oldest versions, including the one that published the page.
+    let starts_at_creation = i64::try_from(revisions.len()).is_ok_and(|n| n < REVISION_RETENTION);
+    let versions: Vec<Version<'_>> = revisions
+        .iter()
+        .rev()
+        .filter(|r| r.status == Status::Published.as_str())
+        .map(|r| Version {
+            saved_at: r.created_at,
+            title: &r.title,
+            body_markdown: &r.body_markdown,
+        })
+        .collect();
+    Ok(Json(
+        page_history(&versions, starts_at_creation)
+            .into_iter()
+            .map(|entry| HistoryItem {
+                date: entry.saved_at.date().to_string(),
+                change: entry.change,
+            })
+            .collect(),
+    ))
 }
 
 /// Detail for any published doc by slug (posts, projects, pages).
@@ -261,7 +356,7 @@ pub async fn list_retired(
         .list_all()
         .await?
         .into_iter()
-        .filter(|doc| doc.status == Status::Published)
+        .filter(|doc| doc.status() == Status::Published)
         .filter_map(|doc| {
             let retirement = Retirement::from_metadata(&doc.metadata)?;
             Some(RetiredPage {

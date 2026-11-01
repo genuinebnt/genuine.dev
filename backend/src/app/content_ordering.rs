@@ -1,20 +1,25 @@
-//! Use cases for reordering content — series membership/part order and
+//! Use cases for reordering content — series membership and part order, and
 //! wiki-book tree placement — extracted out of `api::admin`'s reorder
 //! handlers, same reasoning as `document_use_cases.rs`.
 
 use crate::app::ports::{BookNode, ContentOrderingRepository};
+use crate::domain::Slug;
 use crate::error::AppError;
 
-pub struct ReorderSeriesInput {
-    pub name: String,
+pub struct SetSeriesPartsInput {
+    pub series: Slug,
+    /// Every part of the series after the change, in reading order. Empty
+    /// leaves the series with no parts.
     pub slugs: Vec<String>,
 }
 
-pub struct ReorderSeries<'a, R> {
+/// Sets which posts make up a series and in what order: reorder, add at a
+/// position, move from another series and remove are all this one write.
+pub struct SetSeriesParts<'a, R> {
     repo: &'a R,
 }
 
-impl<'a, R> ReorderSeries<'a, R>
+impl<'a, R> SetSeriesParts<'a, R>
 where
     R: ContentOrderingRepository,
 {
@@ -22,15 +27,16 @@ where
         Self { repo }
     }
 
-    pub async fn execute(&self, input: ReorderSeriesInput) -> Result<(), AppError> {
-        let name = input.name.trim();
-        if name.is_empty() {
-            return Err(AppError::Validation("series name required".to_owned()));
+    pub async fn execute(&self, input: SetSeriesPartsInput) -> Result<(), AppError> {
+        let mut seen = std::collections::HashSet::new();
+        if let Some(repeated) = input.slugs.iter().find(|slug| !seen.insert(slug.as_str())) {
+            return Err(AppError::Validation(format!(
+                "{repeated} is listed twice; a post is one part of a series"
+            )));
         }
-        if input.slugs.is_empty() {
-            return Err(AppError::Validation("slugs required".to_owned()));
-        }
-        self.repo.set_series_order(name, &input.slugs).await
+        self.repo
+            .set_series_parts(&input.series, &input.slugs)
+            .await
     }
 }
 
@@ -84,15 +90,15 @@ mod tests {
     }
 
     impl ContentOrderingRepository for FakeOrderingRepo {
-        async fn set_series_order(
+        async fn set_series_parts(
             &self,
-            name: &str,
+            series: &Slug,
             ordered_slugs: &[String],
         ) -> Result<(), AppError> {
             self.series_calls
                 .lock()
                 .unwrap()
-                .push((name.to_owned(), ordered_slugs.to_vec()));
+                .push((series.as_str().to_owned(), ordered_slugs.to_vec()));
             Ok(())
         }
 
@@ -109,45 +115,36 @@ mod tests {
         }
     }
 
+    fn series(slug: &str) -> Slug {
+        Slug::parse(slug).unwrap()
+    }
+
     #[tokio::test]
-    async fn reorder_series_rejects_a_blank_name() {
+    async fn set_series_parts_rejects_a_post_listed_twice() {
         let repo = FakeOrderingRepo::default();
-        let err = ReorderSeries::new(&repo)
-            .execute(ReorderSeriesInput {
-                name: "   ".to_owned(),
-                slugs: vec!["a".to_owned()],
+        let err = SetSeriesParts::new(&repo)
+            .execute(SetSeriesPartsInput {
+                series: series("rust-async"),
+                slugs: vec!["a".to_owned(), "b".to_owned(), "a".to_owned()],
             })
             .await
             .unwrap_err();
         assert!(matches!(err, AppError::Validation(_)));
+        assert!(repo.series_calls.lock().unwrap().is_empty());
     }
 
     #[tokio::test]
-    async fn reorder_series_rejects_an_empty_slug_list() {
+    async fn set_series_parts_accepts_an_empty_series() {
         let repo = FakeOrderingRepo::default();
-        let err = ReorderSeries::new(&repo)
-            .execute(ReorderSeriesInput {
-                name: "rust-async".to_owned(),
+        SetSeriesParts::new(&repo)
+            .execute(SetSeriesPartsInput {
+                series: series("rust-async"),
                 slugs: vec![],
-            })
-            .await
-            .unwrap_err();
-        assert!(matches!(err, AppError::Validation(_)));
-    }
-
-    #[tokio::test]
-    async fn reorder_series_forwards_a_valid_request() {
-        let repo = FakeOrderingRepo::default();
-        ReorderSeries::new(&repo)
-            .execute(ReorderSeriesInput {
-                name: "rust-async".to_owned(),
-                slugs: vec!["part-1".to_owned(), "part-2".to_owned()],
             })
             .await
             .unwrap();
         let calls = repo.series_calls.lock().unwrap();
-        assert_eq!(calls.len(), 1);
-        assert_eq!(calls[0].0, "rust-async");
+        assert_eq!(calls.as_slice(), [("rust-async".to_owned(), vec![])]);
     }
 
     #[tokio::test]

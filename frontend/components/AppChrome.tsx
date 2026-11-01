@@ -1,6 +1,8 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { isLibraryRoute } from "../lib/library";
+import { HeaderPlaceProvider } from "./header/HeaderPlace";
 
 const SIGN_IN_PATH = "/admin/login";
 
@@ -17,10 +19,10 @@ export default function AppChrome({
   const path = usePathname();
   if (path === SIGN_IN_PATH) return <main id="main">{children}</main>;
   return (
-    <>
+    <HeaderPlaceProvider>
       {header}
       <PageChrome footer={footer}>{children}</PageChrome>
-    </>
+    </HeaderPlaceProvider>
   );
 }
 
@@ -29,13 +31,13 @@ export default function AppChrome({
  *
  * Panel pages (`panel-fullbleed`) fill the viewport height below the nav. How wide
  * pages run is the owner's "Index pages" width (Settings → Appearance → Layout),
- * which the boot script sets as `--page-w-index`; the graph and the editor are
- * canvases and always fill the window.
+ * which the boot script sets as `--page-w-index`; the graph, the editor and the
+ * Library boards are canvases and always fill the window.
  *
  * Home, portfolio case studies, series detail, and 404 use padded shell + footer.
- * `/series` (the index) is a panel page, same as `/projects` — both use the same
- * `.projects-shell` layout, which the footer doesn't fit under.
- * Admin lists use the padded shell without the footer; Settings is a frame page.
+ * `/series` (the index) is a panel page — its `.projects-shell` layout doesn't fit
+ * a footer under it. Comments use the padded shell without one; Settings is a
+ * frame page without one.
  */
 function PageChrome({
   children,
@@ -48,38 +50,37 @@ function PageChrome({
 
   const isEditor = path.startsWith("/admin/new") || path.startsWith("/admin/edit");
 
-  const isAdminPage = path === "/admin" || path === "/admin/comments";
+  const isAdminList = path === "/admin/comments";
 
   // Two-column pages: sidebar rail fills viewport height below the nav (no footer).
-  const isPanelPage =
-    path === "/writing" ||
-    path === "/series" ||
-    // A wiki book and its chapters render `DocArticle` behind a `WikiSidebar`,
-    // which is the same two-column shape as a blog post — they were the one
-    // set of rail pages still being served the footer shell.
-    // The `/wiki` index belongs here too: it uses the same `.projects-shell` as
-    // /projects and /series, so in the padded shell it took the page gutter *and*
-    // the list gutter and sat visibly further in than its siblings.
-    path.startsWith("/wiki");
+  const isPanelPage = path === "/writing" || path === "/series";
 
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.
   const isSettings = path.startsWith("/admin/settings") && path !== "/admin/settings/analytics";
-  const isFramePage = path === "/discover" || isSettings;
+  const isWidthCappedFramePage = path === "/discover" || isSettings;
 
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
     return <main id="main" className="graph-main">{children}</main>;
   }
 
-  // A post draws its own three-column frame with its own measure, so the shell adds no width cap.
-  if (path.startsWith("/writing/")) {
+  // The Library and Calendar boards are drawn edge to edge with no footer.
+  if (isLibraryRoute(path)) {
+    return <main id="main" className="board-main">{children}</main>;
+  }
+
+  // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
+  // Only the Main and Post boards end with the footer.
+  const isFullWidthFramePage = path.startsWith("/writing/") || path.startsWith("/wiki");
+  if (isFullWidthFramePage) {
+    const hasFooter = path === "/" || path.startsWith("/writing/");
     return (
       <>
         <main id="main" className="ly-main">
           {children}
         </main>
-        {footer}
+        {hasFooter && footer}
       </>
     );
   }
@@ -98,7 +99,7 @@ function PageChrome({
     );
   }
 
-  if (isFramePage) {
+  if (isWidthCappedFramePage) {
     return (
       <>
         <main id="main" className="frame-main">
@@ -110,7 +111,7 @@ function PageChrome({
     );
   }
 
-  if (isAdminPage) {
+  if (isAdminList) {
     return (
       <main id="main" className="shell page">
         <div key={path} className="route-fade">{children}</div>

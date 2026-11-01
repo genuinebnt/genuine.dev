@@ -8,9 +8,7 @@ import { searchSite, type SearchItem } from "../lib/api";
 import { SearchResults } from "./SearchResults";
 import { LinkGraphCard } from "./LinkGraphCard";
 import { docBreadcrumb } from "../lib/breadcrumb";
-import { deriveTopic, topicCssClass, topicColor, TOPIC_KEYS } from "../lib/topic";
-import { postSeries } from "../lib/metadata";
-import { groupSeries, seriesSlug } from "../lib/series";
+import { deriveTopic, topicColor } from "../lib/topic";
 import {
   WRITING_PAGE_SIZE,
   clampPage,
@@ -130,9 +128,9 @@ export default function WritingIndex({ initialPosts }: Props) {
   // middle part is missing (deleted, or still a draft) rather than reading "Part 8/7".
   const seriesTotals = useMemo(() => {
     const totals = new Map<string, number>();
-    groupSeries(initialPosts).forEach((s) =>
-      totals.set(s.slug, s.parts.reduce((max, p) => Math.max(max, p.part), 0)),
-    );
+    initialPosts.forEach(({ series }) => {
+      if (series) totals.set(series.slug, Math.max(totals.get(series.slug) ?? 0, series.part));
+    });
     return totals;
   }, [initialPosts]);
 
@@ -335,8 +333,8 @@ export default function WritingIndex({ initialPosts }: Props) {
           <div className="post-list post-list--grid">
             <div className="feat-grid">
               {pagedPosts.map((p) => {
-                const series = postSeries(p.metadata as Record<string, unknown> | undefined);
-                const seriesTotal = series ? seriesTotals.get(seriesSlug(series.name)) : undefined;
+                const series = p.series;
+                const seriesTotal = series ? seriesTotals.get(series.slug) : undefined;
                 return <ArticleGridCard key={p.slug} post={p} seriesTotal={seriesTotal} />;
               })}
             </div>
@@ -373,7 +371,6 @@ export default function WritingIndex({ initialPosts }: Props) {
                     )}
                     {posts.map((p) => {
                       const topic = deriveTopic(p.metadata as Record<string, unknown> | undefined);
-                      const cssClass = topicCssClass(topic);
                       const color = topicColor(topic);
                       const tags = (p.metadata?.tags as string[] | undefined) ?? [];
                       return (
@@ -395,8 +392,7 @@ export default function WritingIndex({ initialPosts }: Props) {
                           <td className="pt-cell pt-cell--bars">
                             <ContentRowBars
                               status="muted"
-                              topicClass={cssClass}
-                              topicColor={cssClass ? undefined : color}
+                              topicColor={color}
                             />
                             <div className="pt-cell-inner">
                               <div className="pt-title-row">
@@ -409,9 +405,9 @@ export default function WritingIndex({ initialPosts }: Props) {
                                 </Link>
                                 {isNew(p.date) && <span className="new-badge">new</span>}
                                 {(() => {
-                                  const series = postSeries(p.metadata as Record<string, unknown> | undefined);
+                                  const series = p.series;
                                   if (!series) return null;
-                                  const slug = seriesSlug(series.name);
+                                  const slug = series.slug;
                                   const total = seriesTotals.get(slug);
                                   return (
                                     <Link

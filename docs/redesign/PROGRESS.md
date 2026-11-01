@@ -40,8 +40,11 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 **Pending, in order** (the owner's rule: *easier, larger pages whose data already exists first*):
 1. ✅ **Errors / States / Empty** (built; see CHANGELOG 2026-11-01 and ADR-046). Was: includes "did you mean" on 404, which
    can use `pg_trgm` (already enabled). Gives the shared empty/skeleton/error components.
-2. **Library** (`/admin`, board `Library`). Needs a per-document views endpoint and the document lifecycle
-   state machine `Draft → Scheduled(at) → Published` in the domain (IMPLEMENTATION §4 item 6).
+2. ✅ **Library** (`/admin`) and **Calendar** (`/admin/calendar`), with the lifecycle state machine
+   (migration 0019, ADR-051), per-document views and best publishing slots. Still to fold in when their
+   data lands: the **Series** collection (on the 0018 series record, replacing `/admin/series`, with
+   editing for `series.outcomes` from 0023), the **Read to end** column (read depth, 0021) and the
+   **Newsletter** aside panel (`GET /api/admin/analytics/readers`).
 3. **Analytics** (board `Analytics`). Existing admin endpoints cover most of it; the latency widget needs
    §5.5, read depth needs §5.4, plus newsletter stats and "reading now". Widgets are movable, not resizable.
 4. **The series record, then the topic record, reader state, popular** (phase 2 list below), then the
@@ -53,8 +56,8 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
    Notifications, Email templates, then the phase-5 features.
 
 **Owner actions** (not code):
-- Set the deploy secrets and the `production` environment (`docs/DEPLOY.md` §12): `DEPLOY_SSH_KEY`,
-  `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`. Until then the deploy job fails on every push to `master`. Images
+- Add the CI deploy key on the VM and set the secrets (`docs/DEPLOY.md` "One-time setup", exact commands):
+  `DEPLOY_SSH_KEY`, `DEPLOY_KNOWN_HOSTS`, `DEPLOY_HOST`. Until then the deploy job fails on every push to `master`. Images
   and tests still run.
 - In production, choose the *genuine* theme family in Admin → Settings → Appearance.
 - Check the first GitHub-hosted CI run: the gha cache, the retag and the SSH step have not run for real.
@@ -87,7 +90,7 @@ until the Writing page is rebuilt.
   (deviations in IMPLEMENTATION.md §4), and the newsletter emails from `Email`. Migrations 0024
   (`ai_calls`) and 0026 (`subscribers.topics`). Per-page theme overrides, custom themes, theme
   import/export and the site accent picker are removed at the owner's request; page widths are site
-  settings now. ADR-049, ADR-050. Still to build from this chunk: `AuthorTools` (review links, content
+  settings now. ADR-052, ADR-053. Still to build from this chunk: `AuthorTools` (review links, content
   health, writing goals, social card, import), with migration 0025 for review links.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,
@@ -128,9 +131,9 @@ Still to do, in order:
 1. **Owner:** decide what to commit. The branch is `redesign-mockup`, and the CI/CD fix needs to reach
    `master` to take effect. Suggest a separate branch or PR for CI/CD plus the dependency upgrades,
    apart from the redesign phase-1a work.
-2. **Owner, once:** the deploy key as a forced command, the three secrets and the `production`
-   environment (DEPLOY.md §12). Check the server's checkout path, which is `/srv/folio` in the runbook,
-   and that the server's `.env` no longer needs `BACKEND_IMAGE`/`FRONTEND_IMAGE` (now ignored).
+2. **Owner, once:** the deploy key as a forced command and the three secrets (DEPLOY.md "One-time
+   setup"). The checkout is `~/genuine.dev` on the VM shared with anneal; the server's `.env` no longer
+   needs `BACKEND_IMAGE`/`FRONTEND_IMAGE` (now ignored).
 3. **The first deploy runs the new `deploy.sh`.** The running containers carry no revision label, so
    that first deploy can't auto-roll back; watch it. The Caddyfile is unchanged, so the gateway isn't
    recreated.
@@ -152,8 +155,8 @@ Still to do, in order:
   first; the deep data changes wait until a page needs them.**
   - Done: **Graph** ✅, **Login** ✅ (passphrase-only sign-in, server-side lock policy, `/api/status`;
     ADR-044), **Search (⌘K)** ✅ (four tiers fused; ADR-045).
-  - Next: **Errors / States / Empty**, then **Library** (`/admin`; needs a per-document
-    views endpoint and the document lifecycle state machine), **Analytics** (only the latency widget
+  - Done: **Library** ✅ and **Calendar** ✅ (lifecycle state machine, ADR-051).
+  - Next: **Errors / States / Empty**, **Analytics** (only the latency widget
     needs §5.5), then **Discover**.
   - Parked: the series record (step 2 below). A working draft of its migration and domain type is in
     the session scratchpad. Rebuild it from the step list below if that is gone.
@@ -180,7 +183,7 @@ Still to do, in order:
      continue-reading), plus saved posts (`lib/savedPosts.ts`).
   5. **`GET /api/popular?days=30&limit=3`**, from `page_views` (titles and ranks only).
   6. **Pages, each 1:1 with its board:** Writing, Home (Main), Post ✅ (see CHANGELOG and the Post
-     deviations in IMPLEMENTATION.md), Topic, Series, Wiki, Projects,
+     deviations in IMPLEMENTATION.md), Topic, Series, Wiki ✅ (Wiki and WikiIndex; deviations in IMPLEMENTATION.md), Projects,
      errors and states. The shared components come with the first page that uses them: the `ly-*`
      frame, rail, kbar, chips, seg, tables, `pc` cards with `cov-*` covers, timeline, pagination.
 
@@ -188,4 +191,4 @@ Still to do, in order:
 
 Work goes straight to `master` (the owner authorised this). Commit on a temporary branch and fast-forward
 `master` if a checkout is awkward. The first CI run on `master` fails at the deploy step until the one-time
-setup in `docs/DEPLOY.md` §12 is done (deploy key, secrets, `production` environment).
+setup in `docs/DEPLOY.md` "One-time setup" is done (deploy key and secrets).

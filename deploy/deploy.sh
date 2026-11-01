@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Deploys genuine-folio (and the gateway Caddy it owns) on the production server. CI runs it over SSH once a commit
+# Deploys genuine.dev (and the gateway Caddy it owns) on the production server. CI runs it over SSH once a commit
 # on master has passed every check and its images are pushed; the CI key is restricted to deploy/ssh-deploy.sh.
 #
 #   deploy/deploy.sh <git-sha>     deploy that commit's images

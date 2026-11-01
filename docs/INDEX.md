@@ -60,9 +60,10 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
 Full runbook: [DEPLOY.md](DEPLOY.md).
 1. **CI/CD:** `.github/workflows/ci.yml` checks every push and PR. On `master` it builds the images
    (`ghcr.io/genuinebnt/genuine.dev-{backend,frontend}:<sha>`); once every check passes, it tags them
-   `latest` and runs `deploy <sha>` on the VPS over SSH with a forced-command key. One-time setup
-   (key, secrets, `production` environment) is in DEPLOY.md §12.
-2. **On the VPS:** the repo checkout + a host `.env` with `POSTGRES_PASSWORD`,
+   `latest` and runs `deploy <sha>` on the VPS over SSH with a forced-command key, the same pipeline as
+   anneal. The owner-only setup (key, three secrets) is DEPLOY.md "One-time setup". CI also fails a
+   migration that edits an applied one or destroys data without `-- allow-data-loss: <why>`.
+2. **On the VPS** (`deploy@46.224.108.227`, shared with anneal): the checkout at `~/genuine.dev` + a host `.env` with `POSTGRES_PASSWORD`,
    `SITE_URL=https://blog.genuinebasil.dev`, `DOMAIN=genuinebasil.dev`, `JWT_SECRET`, `ADMIN_USERNAME`,
    `ADMIN_PASSWORD` (required: no prod default). Mount `./uploads` (chowned to 65532) so uploads survive
    redeploys.
@@ -95,7 +96,7 @@ aren't copied.
    compose, firewall, swap, unattended-upgrades), then clone the repo.
 2. **Old server:** `just prod-export` → writes `genuine-migration-<ts>.tar.gz`
    (DB dump + uploads + `.env`).
-3. **Copy it over:** `scp genuine-migration-*.tar.gz deploy@NEW_IP:~/genuine-folio/`
+3. **Copy it over:** `scp genuine-migration-*.tar.gz deploy@NEW_IP:~/genuine.dev/`
    (SSH to the origin IP, not the Cloudflare-proxied hostname).
 4. **New server:** `just prod-import genuine-migration-*.tar.gz` — restores `.env`
    + uploads, brings Postgres up alone, restores the dump *before* the backend

@@ -36,6 +36,7 @@ pub struct TextHit {
     pub summary: Option<String>,
     pub reading_min: i32,
     pub metadata: JsonValue,
+    pub series_name: Option<String>,
     pub published_at: Option<OffsetDateTime>,
     /// The title itself matched, not only the summary or body.
     pub title_match: bool,
@@ -49,6 +50,7 @@ pub async fn full_text(pool: &PgPool, tsquery: &str) -> Result<Vec<TextHit>, App
     let mut hits = sqlx::query_as::<_, TextHit>(
         "with q as (select to_tsquery('english', $1) as query) \
          select slug, kind, title, summary, reading_min, metadata, published_at, \
+                (select s.name from series s where s.id = documents.series_id) as series_name, \
                 to_tsvector('english', title) @@ q.query as title_match, \
                 ts_headline('english', search_text, q.query, $2) as snippet \
          from documents, q \

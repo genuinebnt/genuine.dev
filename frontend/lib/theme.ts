@@ -175,8 +175,6 @@ declare global {
     __applyRouteTheme?: () => void;
     /** The owner's appearance settings, published by the boot script from server-rendered data. */
     __siteTheme?: SiteTheme;
-    /** Owner topic-accent overrides/additions, keyed by topic. */
-    __topicColors?: Record<string, string>;
   }
 }
 
@@ -217,28 +215,16 @@ export function applyPostTopic(topic: string) {
     clearPostTopic();
     return;
   }
+  // The `[data-topic]` rule the layout generates from the topic record sets the
+  // accent; an inline accent left by an earlier page would outrank it.
   root.setAttribute("data-topic", normalized);
-  // An owner-set colour (a new topic, or an override of a curated one) isn't in the
-  // static `$topics` CSS map, so it's applied inline instead.
-  const custom = window.__topicColors?.[normalized];
-  if (custom) {
-    root.style.setProperty("--acc", custom);
-    root.style.setProperty("--acc-bg", accentAlpha(custom, 0.09));
-    root.style.setProperty("--acc-border", accentAlpha(custom, 0.28));
-  } else {
-    for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
-  }
+  for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
 }
 
 export function clearPostTopic() {
   const root = document.documentElement;
   root.removeAttribute("data-topic");
   for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
-}
-
-function accentAlpha(hex: string, alpha: number): string {
-  const n = parseInt(hex.slice(1), 16);
-  return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
 /**
@@ -302,7 +288,6 @@ function scriptSafeJson(value: unknown): string {
  */
 export function themeBootScript(
   site: SiteTheme,
-  topicColors: Record<string, string> = {},
   fonts: FontSettings = DEFAULT_FONT_SETTINGS,
   layout: SiteLayout = DEFAULT_SITE_LAYOUT,
 ): string {
@@ -316,9 +301,7 @@ export function themeBootScript(
   return `(function(){
 var __site=${scriptSafeJson(site)};
 var __fam=${scriptSafeJson(families)};
-var __topics=${scriptSafeJson(topicColors)};
 window.__siteTheme=__site;
-window.__topicColors=__topics;
 function __setTheme(t){document.documentElement.setAttribute('data-theme',t);}
 var __presets=${JSON.stringify(ACCENT_PRESETS)};
 function __applyRouteTheme(){

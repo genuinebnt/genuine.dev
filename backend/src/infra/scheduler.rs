@@ -1,9 +1,9 @@
-//! Background worker: publish drafts whose `metadata.scheduled_for` is due.
+//! Background worker: publish scheduled documents whose time has come.
 
 use sqlx::PgPool;
 
 use crate::app::ports::{ContentRepository, DueScheduledPost};
-use crate::domain::{Kind, public_path_in_book};
+use crate::domain::{Kind, Lifecycle, public_path_in_book};
 use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::notifications::{NotificationHub, insert_notification};
@@ -52,15 +52,22 @@ async fn publish_one(
     hub: &NotificationHub,
     draft: &DueScheduledPost,
 ) -> Result<(), AppError> {
+    let scheduled = Lifecycle::Scheduled {
+        at: draft.scheduled_at,
+    };
+    let Some(published) = scheduled.publish_if_due(time::OffsetDateTime::now_utc()) else {
+        return Ok(());
+    };
+    // Matching on the stored time too means a reschedule that lands between
+    // the due query and this update leaves the document scheduled.
     let updated = sqlx::query(
         "update documents set \
-           status = 'published', \
-           published_at = coalesce(published_at, now()), \
-           metadata = metadata - 'scheduled_for', \
-           updated_at = now() \
-         where slug = $1 and status = 'draft'",
+           status = 'published', published_at = $3, scheduled_at = null, updated_at = now() \
+         where slug = $1 and status = 'scheduled' and scheduled_at = $2",
     )
     .bind(&draft.slug)
+    .bind(draft.scheduled_at)
+    .bind(published.published_at())
     .execute(pool)
     .await?;
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc, getPosts } from "../../../lib/api";
-import { fetchTopicColors, topicColorMap } from "../../../lib/siteTheme";
+import { fetchSeries } from "../../../lib/series";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { PostPage } from "../../../components/post/PostPage";
 import { SITE_URL } from "../../../lib/site";
@@ -56,19 +56,8 @@ export default async function Post({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [doc, posts, topicColors, profile] = await Promise.all([
-    getDoc("posts", slug),
-    getPosts(),
-    fetchTopicColors(),
-    fetchSiteProfile(),
-  ]);
+  const [doc, posts, profile] = await Promise.all([getDoc("posts", slug), getPosts(), fetchSiteProfile()]);
   if (!doc) notFound();
-  return (
-    <PostPage
-      doc={doc}
-      posts={posts}
-      topicColors={topicColorMap(topicColors)}
-      commentsEnabled={profile.comments_enabled}
-    />
-  );
+  const series = doc.series ? await fetchSeries(doc.series.slug) : null;
+  return <PostPage doc={doc} posts={posts} series={series} commentsEnabled={profile.comments_enabled} />;
 }

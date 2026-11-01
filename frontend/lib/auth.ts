@@ -16,14 +16,11 @@ export {
   adminGet,
   adminList,
   adminPreview,
-  adminRemoveFromSeries,
   adminReorderBook,
-  adminReorderSeries,
   adminRevision,
   adminRevisions,
   adminSave,
-  adminSetFeatured,
-  adminSetStatus,
+  adminSetSeriesParts,
   uploadImage,
 } from "./admin/client";
 export type { RenderDiagnostic } from "./admin/client";

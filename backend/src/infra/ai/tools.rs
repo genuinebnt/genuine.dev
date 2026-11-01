@@ -36,7 +36,7 @@ impl From<Document> for PostSummary {
             title: d.title,
             slug: d.slug,
             kind: d.kind.as_str().to_owned(),
-            published_at: d.published_at.map(|t| t.date().to_string()),
+            published_at: d.lifecycle.published_at().map(|t| t.date().to_string()),
             summary: d.summary,
             tags,
         }

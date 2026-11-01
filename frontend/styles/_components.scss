@@ -64,24 +64,6 @@
 }
 .pill-toggle:disabled { opacity: 0.4; cursor: default; }
 
-.post-table-check { width: 36px; padding-inline: 10px 6px; }
-.post-table tr.row-selected td { background: color-mix(in srgb, var(--acc) 6%, var(--raise)); }
-.post-table tr.row-selected td:first-child { box-shadow: inset 2px 0 0 var(--acc); }
-
-.admin-bulk-bar {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  margin-bottom: 10px;
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  background: var(--panel);
-}
-.admin-bulk-count { font-family: var(--mono); font-size: 11px; color: var(--mut); margin-right: 4px; }
-.ts-btn.ts-ghost-inline { background: transparent; border-color: transparent; color: var(--dim); }
-.ts-btn.ts-ghost-inline:hover { color: var(--mut); background: var(--raise); border-color: var(--line2); }
 
 
 

@@ -3,6 +3,7 @@ import type { AdminItem } from "./admin/types";
 import {
   UNASSIGNED,
   buildWikiTrees,
+  dropBefore,
   flattenForSave,
   indentNode,
   moveNode,
@@ -16,6 +17,12 @@ function row(overrides: Partial<AdminItem> = {}): AdminItem {
     title: overrides.title ?? "Intro",
     kind: overrides.kind ?? "wiki",
     status: overrides.status ?? "draft",
+    published_at: null,
+    scheduled_at: null,
+    updated_at: "2026-11-01T00:00:00Z",
+    reading_min: 1,
+    series: null,
+    metadata: {},
     ...overrides,
   };
 }
@@ -106,6 +113,27 @@ describe("indentNode", () => {
     const tree = [node("root", [node("prev"), node("target")])];
     const after = indentNode(tree, "target");
     expect(after).toBe(tree);
+  });
+});
+
+describe("dropBefore", () => {
+  it("takes the target's place and depth, carrying its sub-chapters", () => {
+    const tree = [node("a", [node("a1")]), node("b"), node("c")];
+    const after = dropBefore(tree, "c", "a");
+    expect(after.map((n) => n.slug)).toEqual(["c", "a", "b"]);
+  });
+
+  it("moves a top-level chapter in under another by dropping on a sub-chapter", () => {
+    const tree = [node("a", [node("a1")]), node("b")];
+    const after = dropBefore(tree, "b", "a1");
+    expect(after.map((n) => n.slug)).toEqual(["a"]);
+    expect(after[0].children.map((n) => n.slug)).toEqual(["b", "a1"]);
+  });
+
+  it("refuses to drop a chapter into its own subtree or past MAX_DEPTH", () => {
+    const tree = [node("a", [node("a1")]), node("b", [node("b1")])];
+    expect(dropBefore(tree, "a", "a1")).toBe(tree);
+    expect(dropBefore(tree, "b", "a1")).toBe(tree);
   });
 });
 

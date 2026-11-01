@@ -5,13 +5,9 @@
  * and the save payload. `isEditorDirty` compares every editable field (including metadata)
  * so the status-bar unsaved indicator stays accurate.
  */
-import type { DocMetadata, EditDoc } from "../admin/types";
+import type { DocMetadata, EditDoc, SaveReq } from "../admin/types";
 import { docWiki, postCtf } from "../metadata";
-import {
-  applyScheduledMetadata,
-  clearScheduledMetadata,
-  scheduleInputFromMetadata,
-} from "../adminDocs";
+import { localInputFromIso, type DocStatus } from "../lifecycle";
 
 export const BLANK_DOC: EditDoc = {
   slug: "",
@@ -19,8 +15,10 @@ export const BLANK_DOC: EditDoc = {
   title: "",
   summary: null,
   status: "draft",
+  scheduled_at: null,
   body_markdown: "",
   cover_image: null,
+  series: null,
   metadata: {},
 };
 
@@ -35,7 +33,7 @@ export type EditorFields = {
   slug: string;
   summary: string;
   kind: string;
-  status: string;
+  status: DocStatus;
   body: string;
   coverImage: string | null;
   coverAlt: string;
@@ -52,6 +50,7 @@ export type EditorFields = {
   ctfDifficulty: string;
   ctfPlatform: string;
   ctfPoints: string;
+  /** `datetime-local` value; saved only when `status` is `scheduled`. */
   scheduleAt: string;
   metaDescription: string;
   ogImage: string;
@@ -63,7 +62,6 @@ type SeoMeta = { description?: string; image?: string; canonical?: string; noind
 
 export function fieldsFromDoc(doc: EditDoc): EditorFields {
   const md = doc.metadata ?? {};
-  const series = (md.series ?? null) as { name: string; part: number } | null;
   const seo = (md.seo ?? {}) as SeoMeta;
   const ctf = postCtf(md as Record<string, unknown>);
   return {
@@ -79,8 +77,8 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     tags: csv(md.tags),
     tech: csv(md.tech),
     topic: (md.topic as string | undefined) ?? "",
-    seriesName: series?.name ?? "",
-    seriesPart: String(series?.part ?? 1),
+    seriesName: doc.series?.name ?? "",
+    seriesPart: String(doc.series?.part ?? 1),
     wikiBook: docWiki(md as Record<string, unknown>)?.book ?? "",
     wikiParent: docWiki(md as Record<string, unknown>)?.parent ?? "",
     ctfEvent: ctf?.event ?? "",
@@ -88,7 +86,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     ctfDifficulty: ctf?.difficulty ?? "",
     ctfPlatform: ctf?.platform ?? "",
     ctfPoints: ctf?.points !== undefined ? String(ctf.points) : "",
-    scheduleAt: scheduleInputFromMetadata(md),
+    scheduleAt: localInputFromIso(doc.scheduled_at),
     metaDescription: seo.description ?? "",
     ogImage: seo.image ?? "",
     canonical: seo.canonical ?? "",
@@ -96,23 +94,28 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
   };
 }
 
+/** The save request's series: found or created by name, `null` to leave any series. */
+export function seriesFromFields(
+  fields: Pick<EditorFields, "seriesName" | "seriesPart">,
+): SaveReq["series"] {
+  const name = fields.seriesName.trim();
+  return name ? { name, part: Math.max(1, Math.trunc(Number(fields.seriesPart)) || 1) } : null;
+}
+
 export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "featured" | "topic" | "seriesName" | "seriesPart" | "wikiBook" | "wikiParent"
-    | "tags" | "tech" | "kind" | "scheduleAt"
+    | "featured" | "topic" | "wikiBook" | "wikiParent"
+    | "tags" | "tech" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
   >,
 ): DocMetadata {
-  let next: DocMetadata = { ...base };
+  const next: DocMetadata = { ...base };
   next.featured = fields.featured;
   if (fields.topic) next.topic = fields.topic;
   else delete next.topic;
-  if (fields.seriesName.trim()) {
-    next.series = { name: fields.seriesName.trim(), part: Number(fields.seriesPart) || 1 };
-  } else delete next.series;
 
   // The admin wiki-tree page (indent/outdent/reorder buttons) owns `order`
   // going forward; this only sets an initial placement when a chapter is
@@ -154,20 +157,7 @@ export function buildDocMetadata(
   if (fields.noindex) seo.noindex = true;
   if (Object.keys(seo).length) next.seo = seo;
   else delete next.seo;
-
-  next = applyScheduledMetadata(next, fields.scheduleAt);
   return next;
-}
-
-export function buildDocMetadataForPublish(
-  base: DocMetadata,
-  fields: Parameters<typeof buildDocMetadata>[1],
-  mode: "now" | "schedule",
-  scheduleDate: string,
-): DocMetadata {
-  const merged = buildDocMetadata(base, fields);
-  if (mode === "now") return clearScheduledMetadata(merged);
-  return applyScheduledMetadata(merged, scheduleDate);
 }
 
 export function isEditorDirty(initial: EditDoc, current: EditorFields): boolean {

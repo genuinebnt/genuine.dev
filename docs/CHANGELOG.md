@@ -14,7 +14,7 @@ code changes both go here so the history is complete.
   `UiPillToggle` and their styles are deleted; `/admin/settings/theme` and `/layout` redirect.
 - **Theme model simplified (owner's call):** per-page overrides, custom themes, theme import/export and
   the site accent picker are gone, front and back. The site keeps a default family, the families readers
-  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-049.
+  may pick (`pickableFamilies`) and animated accent words (`html[data-accent-words="off"]`). ADR-052.
 - **Page widths are site settings** (`site_layout`, `GET /api/layout`, `PUT /api/admin/layout`): reading
   column, index pages, both rails and which rails a post shows, set before first paint for every reader
   instead of in the owner's own browser.
@@ -22,14 +22,84 @@ code changes both go here so the history is complete.
   tokens and cost (migration 0024 `ai_calls`); a connection test; reindex runs in the background with
   progress, pause and "changed only". Over the cap or switched off, AI answers 403 and search drops its
   meaning tier.
-- **Topic colours** are checked against every theme readers can pick (WCAG 3:1, `lib/contrast.ts`), with
-  a passing shade suggested.
+- **Settings → Topics edits the topic record** (label, colour, description, cover). Each colour is checked
+  against every theme readers can pick (WCAG 3:1, `lib/contrast.ts`), with a passing shade suggested.
 - **The navbar clock** shows the visitor's own time zone; the owner-only time-zone setting is removed.
 - **Newsletter emails** follow the Email board: designed HTML with a plain-text part, light with a dark
   override, the post's topic, reading time, series part and other recent posts, captured at publish.
   `List-Unsubscribe` + one-click POST (RFC 8058). "<Topic> posts only" narrows a subscription (migration
   0026 `subscribers.topics`, `/newsletter/topics/[token]/[topic]`). Settings → Newsletter previews each
-  email in a light and a dark client and sends a test. ADR-050.
+  email in a light and a dark client and sends a test. ADR-053.
+
+## 2026-11-01 — Redesign: Library and Calendar
+
+- **Library is `/admin`, 1:1 with the Library board.** One page for every kind: summary tiles, a rail of
+  collections (Everything, Posts, Wiki, Pages), a toolbar with search, status chips, sort and a
+  List / Board switch, and an "Up next" aside. List is a paged table (title, status, views, updated) with
+  row menus and a bulk bar (publish, schedule, unpublish); Board is a Draft / Scheduled / Published kanban
+  you drag cards across. `/admin/posts`, `/admin/pages` and `/admin/wiki` open the same
+  page on that collection. The Wiki collection shows books and their chapters, reordered by drag or
+  Alt+↑/↓. With no documents yet, the page shows the Empty board's first-run checklist.
+- **Calendar is `/admin/calendar`, 1:1 with the Calendar board.** Month, week and list views of what was
+  published and what is scheduled; drag a scheduled post to another day to move it (same time of day),
+  or drag a draft from the tray onto a day to schedule it at that day's best hour. A day card offers Open,
+  Reschedule and Publish now. Summary tiles show this month, scheduled, drafts and the publishing streak;
+  "Best slots" lists the weekday and hour readers arrive most, in local time.
+- **The document lifecycle is a domain type.** `Lifecycle::{Draft, Scheduled { at }, Published { at }}`
+  with tested transitions (scheduling needs a future time; a published document can't be scheduled, only
+  unpublished first; republishing keeps the first publish date). Migration 0019 adds
+  `documents.scheduled_at`, moves `metadata.scheduled_for` into it as status `scheduled`, and adds check
+  constraints so status and dates can't disagree. The scheduler goes through `publish_if_due`.
+- **New endpoints.** `PUT /api/admin/docs/{slug}/lifecycle` (publish, schedule, unpublish without a full
+  save), `GET /api/admin/docs/views` (views per document, from `page_views` by public path) and
+  `GET /api/admin/calendar/slots` (busiest weekday/hour slots once there are 200 views).
+- **Fixed: every save of a published post re-sent the newsletter.** Notification now goes out only when a
+  document goes live (`SavedDocument::went_live`).
+- **Removed:** `lib/adminDocs.ts`, `AdminGridCard.tsx`, `AdminFilterPanel.tsx`, `WikiTreeEditor.tsx`, the
+  old admin grid/filter styles and the unused `admin` view-mode preference.
+## 2026-11-01 — Reading data: series and topics records, most read, reader state
+
+- **Series record** (migration 0018): `series` table (slug, name, description, status, planned parts) and `documents.series_id`/`series_part`, migrated from `metadata.series`. Parts stay unique and gapless; saving a post at part *n* inserts it there. Public `GET /api/series`, `/api/series/{slug}` (published parts only); admin CRUD under `/api/admin/series` and `PUT /api/admin/series/{slug}/parts` (whole membership in one write). Every document DTO carries `series: {slug, name, part} | null`; the save request takes `series: {name, part} | null`.
+- **Topics record**: `topics` table (key, label, colour, description, cover), seeded with the seven curated topics plus any owner colour overrides, replacing `site_settings.topic_colors`. `GET /api/topics`, `PUT /api/admin/topics`. The layout emits `--t-<key>` variables, so `topicColor()` is a CSS value that's right on first paint; the hardcoded `TOPIC_COLORS`, `$topics` and `.t-*` copies are gone.
+- **`GET /api/popular?days=30&limit=3`**: most-read published posts from page views, `{slug, title, topic, href, rank, share}`.
+- **Reader state** (browser only): `lib/readHistory.ts` now keeps per-post progress (`READ_PERCENT = 90`, `continueReading`, `useReadHistory`, `clearReadHistory`), folding in the old finished-only list; `lib/savedPosts.ts` for saved posts.
+- Admin series board writes one call per drop now, so the partial-failure "retry" state is gone. Dev seed creates three series (one complete, two in progress with planned parts).
+
+## 2026-11-01 — Deploy pipeline, the anneal way
+
+- **CI guards migrations** (`scripts/check-migrations.py`, "Migration safety" in the backend job), ported from
+  anneal's progress-safety check: an applied migration can't be edited, renamed or deleted (sqlx would refuse
+  to start), and a new one that can destroy data (DROP TABLE/COLUMN, TRUNCATE, DELETE FROM, ALTER COLUMN TYPE,
+  UPDATE without WHERE) fails unless it says `-- allow-data-loss: <why>`, which shows as a warning on the run.
+- **`docs/DEPLOY.md` describes production as it is**, in anneal's shape: the VM shared with anneal
+  (`46.224.108.227`), the checkout at `~/genuine.dev`, how CI, the forced-command key, the gateway and backups
+  fit together, the destructive migrations already on master (0016, 0017, 0020), and the owner-only one-time
+  setup as exact commands. The runbook had a wrong IP and the `/srv/folio` path, and `ssh-deploy.sh` named
+  `genuine-folio`; the README's migration guide now uses `genuine.dev` too.
+
+## 2026-11-01 — Redesign: the Wiki and Wiki index pages
+
+- **`/wiki` is the WikiIndex board, 1:1** (`components/wiki/WikiShelf.tsx`, `styles/_wiki.scss`): "The shelf."
+  with Books / Pages / You've read tiles, a find-a-page filter (`/` focuses it), and Books / A–Z / Recently
+  changed. Books are the board's cards: topic, title over its rule, numbered pages with ✓ for the ones read,
+  and the read bar with "updated" or "complete". A–Z and Recently changed list every page in the Writing
+  board's table, since the board draws only the Books view. The view is in the URL (`?view=`), so the
+  header's Books / Recently changed / Index A–Z tabs and the page agree.
+- **Wiki pages are the Wiki board** (`components/wiki/WikiPage.tsx`, `WikiRail.tsx`, `WikiHistory.tsx`): the
+  left rail lists every book (pages, read bar, topic, progress), the open book showing its numbered pages;
+  the article is centred with "Book / Page n of m", topic, minutes and "updated … · n edits", the Post
+  page's body and outline components, and prev/next by page that steps into the neighbouring book at either
+  end. The right rail has On this page, Linked from (by kind) and History. A book's own URL is its root page.
+- **API:** `GET /api/wiki` returns books with their pages in reading order (`domain::wiki::shelve`), replacing
+  the frontend's copy of the tree logic; `GET /api/wiki/{slug}/history` labels each published version against
+  the one before it (`domain::history`; no migration, as revisions have no note). List and detail items carry
+  `updated` (`Document.updated_at`). `/api/nav`'s `wiki` lists books with their pages, so the header's Books
+  tab counts books.
+- **Header place:** a page can name its header tab and crumb (`components/header/HeaderPlace.tsx`, the boards'
+  `tab` and `here`); the wiki uses it for its views and for "Book / Page".
+- **Deleted:** `WikiBookList`, `WikiGridCard`, `WikiSidebar` and their styles, DocArticle's wiki branches,
+  the backend's `wiki_prev`/`wiki_next` and `list_book_flat`, the wiki list header and view-mode entries,
+  and the wiki's page-width setting (frame pages are full width).
 
 ## 2026-11-01 — Redesign: the Post page
 

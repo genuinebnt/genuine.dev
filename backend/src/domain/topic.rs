@@ -1,17 +1,49 @@
-//! Owner-configurable topic accent colours.
+//! The topic record: what a post is about, how the site names and colours it,
+//! and which animated cover its cards draw.
 //!
-//! Topics ship with curated defaults (see `lib/topic.ts` on the frontend); this lets the
-//! owner override a default's colour or define an entirely new topic, without a rebuild.
-//! Validated because the colour is interpolated into a `<style>` block and a `data-topic`
-//! attribute.
+//! Validated because the colour is interpolated into a `<style>` block and a
+//! `data-topic` attribute, and the cover into a class name.
 
 use serde::{Deserialize, Serialize};
 
 use super::DomainError;
 use crate::domain::color::valid_hex;
 
-/// A topic key: lowercase, hyphenated — matches how `deriveTopic` normalises a post's
-/// topic/tag on the frontend.
+/// The five cover motifs the cards can draw (`cov-*` in `_reading-kit.scss`).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum TopicCover {
+    Rust,
+    Dist,
+    Sec,
+    Db,
+    Sys,
+}
+
+impl TopicCover {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            TopicCover::Rust => "rust",
+            TopicCover::Dist => "dist",
+            TopicCover::Sec => "sec",
+            TopicCover::Db => "db",
+            TopicCover::Sys => "sys",
+        }
+    }
+
+    pub fn parse(value: &str) -> Result<Self, DomainError> {
+        match value {
+            "rust" => Ok(TopicCover::Rust),
+            "dist" => Ok(TopicCover::Dist),
+            "sec" => Ok(TopicCover::Sec),
+            "db" => Ok(TopicCover::Db),
+            "sys" => Ok(TopicCover::Sys),
+            other => Err(DomainError::Validation(format!("unknown cover: {other}"))),
+        }
+    }
+}
+
+/// A topic key: lowercase, hyphenated, the form a post's `metadata.topic` takes.
 fn valid_topic_key(value: &str) -> bool {
     !value.is_empty()
         && value.len() <= 40
@@ -22,16 +54,27 @@ fn valid_topic_key(value: &str) -> bool {
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
-pub struct TopicColor {
+pub struct Topic {
     pub key: String,
+    pub label: String,
     pub color: String,
+    #[serde(default)]
+    pub description: String,
+    pub cover: TopicCover,
 }
 
-impl TopicColor {
+impl Topic {
     pub fn validate(&self) -> Result<(), DomainError> {
         if !valid_topic_key(&self.key) {
             return Err(DomainError::Validation(format!(
                 "invalid topic key: {}",
+                self.key
+            )));
+        }
+        let label = self.label.trim();
+        if label.is_empty() || label.chars().count() > 40 {
+            return Err(DomainError::Validation(format!(
+                "topic {} needs a label of 1 to 40 characters",
                 self.key
             )));
         }
@@ -40,19 +83,25 @@ impl TopicColor {
                 "topic colour must be a #rrggbb value".to_owned(),
             ));
         }
+        if self.description.chars().count() > 280 {
+            return Err(DomainError::Validation(format!(
+                "topic {} description is over 280 characters",
+                self.key
+            )));
+        }
         Ok(())
     }
 }
 
-/// Validate a whole topic-colour list and reject duplicate keys.
-pub fn validate_topic_colors(colors: &[TopicColor]) -> Result<(), DomainError> {
+/// Validate a whole topic list and reject duplicate keys.
+pub fn validate_topics(topics: &[Topic]) -> Result<(), DomainError> {
     let mut seen = std::collections::HashSet::new();
-    for color in colors {
-        color.validate()?;
-        if !seen.insert(color.key.as_str()) {
+    for topic in topics {
+        topic.validate()?;
+        if !seen.insert(topic.key.as_str()) {
             return Err(DomainError::Validation(format!(
                 "duplicate topic key: {}",
-                color.key
+                topic.key
             )));
         }
     }
@@ -63,21 +112,27 @@ pub fn validate_topic_colors(colors: &[TopicColor]) -> Result<(), DomainError> {
 mod tests {
     use super::*;
 
-    fn topic(key: &str) -> TopicColor {
-        TopicColor {
+    fn topic(key: &str) -> Topic {
+        Topic {
             key: key.to_owned(),
+            label: "Rust".to_owned(),
             color: "#f0703c".to_owned(),
+            description: String::new(),
+            cover: TopicCover::Rust,
         }
     }
 
     #[test]
-    fn accepts_a_lowercase_hyphenated_key_with_a_hex_colour() {
+    fn accepts_a_lowercase_hyphenated_key_with_a_label_and_hex_colour() {
         assert!(topic("web-security").validate().is_ok());
     }
 
     #[test]
-    fn rejects_an_uppercase_key_or_a_non_hex_colour() {
-        assert!(topic("Rust").validate().is_err(), "must be lowercase");
+    fn rejects_an_uppercase_key_a_blank_label_or_a_non_hex_colour() {
+        assert!(topic("Rust").validate().is_err(), "key must be lowercase");
+        let mut blank = topic("rust");
+        blank.label = "  ".to_owned();
+        assert!(blank.validate().is_err(), "label is required");
         let mut bad = topic("rust");
         bad.color = "orange".to_owned();
         assert!(bad.validate().is_err(), "colour must be hex");
@@ -85,7 +140,15 @@ mod tests {
 
     #[test]
     fn rejects_duplicate_keys_in_a_list() {
-        assert!(validate_topic_colors(&[topic("rust"), topic("compilers")]).is_ok());
-        assert!(validate_topic_colors(&[topic("rust"), topic("rust")]).is_err());
+        assert!(validate_topics(&[topic("rust"), topic("compilers")]).is_ok());
+        assert!(validate_topics(&[topic("rust"), topic("rust")]).is_err());
+    }
+
+    #[test]
+    fn covers_round_trip_through_their_names() {
+        for cover in ["rust", "dist", "sec", "db", "sys"] {
+            assert_eq!(TopicCover::parse(cover).unwrap().as_str(), cover);
+        }
+        assert!(TopicCover::parse("lava").is_err());
     }
 }

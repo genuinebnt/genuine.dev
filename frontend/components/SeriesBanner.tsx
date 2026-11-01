@@ -1,16 +1,13 @@
 import Link from "next/link";
-import type { PostNavItem } from "../lib/api";
-import { seriesSlug } from "../lib/series";
+import type { PostNavItem, SeriesPlacement } from "../lib/api";
 import { postPath } from "../lib/cmsPages";
-
-type SeriesMeta = { name: string; part: number };
 
 export function SeriesBanner({
   series,
   prev,
   next,
 }: {
-  series: SeriesMeta;
+  series: SeriesPlacement;
   prev?: PostNavItem | null;
   next?: PostNavItem | null;
 }) {
@@ -22,7 +19,7 @@ export function SeriesBanner({
         <span className="series-banner-label">Series</span>
         <span>
           Part {series.part} of{" "}
-          <Link href={`/series/${seriesSlug(series.name)}`} className="series-banner-name">
+          <Link href={`/series/${series.slug}`} className="series-banner-name">
             {series.name}
           </Link>
         </span>

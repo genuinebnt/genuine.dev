@@ -1,197 +1,156 @@
-# Go-live runbook — single VPS (Hetzner)
+# genuine.dev · production
 
-Deploys the whole stack — Next.js frontend, Rust API, Postgres, and Caddy (auto-TLS) —
-to **one small VPS** via `docker-compose.prod.yml`. Target box: **Hetzner CX22**
-(2 vCPU / 4 GB, ~€4.5/mo). DigitalOcean/Linode droplets work identically.
+genuine.dev runs at **https://blog.genuinebasil.dev** on the Hetzner VM (`deploy@46.224.108.227`, Ubuntu,
+2 vCPU, 4 GB), the same box as anneal. Every push to `master` that passes CI is deployed automatically, the same
+way anneal deploys (genuinebnt/anneal, `docs/DEPLOY.md` there).
 
-Expected memory footprint (mem_limits in the compose file):
-Postgres ≤512 MB · frontend ≤512 MB · backend ≤256 MB · Caddy ≤64 MB — comfortable on 4 GB.
+## How it fits together
 
-Written to be run by hand, step by step, with each smoke-test/checkpoint verified
-before moving on — not a script to fire and walk away from.
+```
+push to master ──► GitHub Actions (.github/workflows/ci.yml)
+                   ├─ backend: migration safety, fmt, clippy -D warnings, tests (testcontainers), cargo audit
+                   ├─ frontend: lint, tsc, vitest, next build, npm audit
+                   ├─ images (in parallel with the checks)
+                   │    ├─ build + push ghcr.io/genuinebnt/genuine.dev-backend:<sha>
+                   │    └─ build + push ghcr.io/genuinebnt/genuine.dev-frontend:<sha>
+                   └─ deploy (master only, after all three)
+                        ├─ retag :<sha> as :latest
+                        ├─ ssh deploy@VM "deploy <sha>"  ─► deploy/ssh-deploy.sh ─► deploy/deploy.sh
+                        └─ smoke test https://blog.genuinebasil.dev/healthz and /
 
----
-
-## 1. Register a domain
-
-Skip if you already own one. Cloudflare Registrar or Porkbun are both cheap with a
-clean DNS UI; Namecheap works fine too. Nothing else to configure here yet — the A/AAAA
-records get added in step 3, once the box has an IP to point at.
-
-## 2. Provision the box
-
-- Create a Hetzner CX22 with **Ubuntu 24.04**. Add your SSH key at creation time.
-- Note the box's public IPv4 (and IPv6, if assigned).
-
-## 3. Point DNS at the box
-
-In your registrar/DNS provider: add an **A record** (`@` → the box's IPv4, and `www`
-if wanted) and an **AAAA** → IPv6 if you have one. Caddy provisions TLS automatically
-once DNS resolves — confirm with `dig <domain>` before moving on; the build in step 8
-will otherwise succeed but Caddy will sit retrying the cert issuance.
-
-## 4. Harden + install Docker (as root, first login)
-
-```bash
-apt update && apt upgrade -y
-adduser deploy && usermod -aG sudo deploy
-rsync --archive --chown=deploy:deploy ~/.ssh /home/deploy   # copy your key
-# Firewall: SSH + HTTP + HTTPS only
-ufw allow OpenSSH && ufw allow 80 && ufw allow 443 && ufw --force enable
-# Docker
-curl -fsSL https://get.docker.com | sh
-usermod -aG docker deploy
-# 2 GB swap as headroom for memory spikes (images are built in CI, not here)
-fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
-echo '/swapfile none swap sw 0 0' >> /etc/fstab
+VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod.yml)
+  caddy      the shared gateway for *.genuinebasil.dev (Caddyfile); ports 80/443, behind Cloudflare
+     │         blog.{$DOMAIN} → backend:3001 (/api, /uploads, feeds, /healthz), frontend:3000 (everything else)
+     │         anneal.{$DOMAIN} → anneal-app:8787 over the external `edge` network
+     │         {$DOMAIN}, cv.{$DOMAIN} → static pages from the sibling ~/landing checkout
+  backend    Rust API, distroless; applies migrations on start; uploads in ./uploads
+  frontend   Next.js (NEXT_PUBLIC_SITE_URL is baked in by CI)
+  postgres   pgvector/pgvector:pg17, volume pgdata
 ```
 
-Re-login as `deploy` for the rest.
+- **Images** are built in CI, never on the VM (a release build would starve the other sites of memory).
+  cargo-chef and the GitHub Actions cache keep a code-only rebuild fast. A failing commit is never tagged
+  `latest` and never reaches the server.
+- **The deploy key** in the `DEPLOY_SSH_KEY` secret is a dedicated key, not anyone's personal one. On the VM,
+  `~/.ssh/authorized_keys` pins it to `command="/home/deploy/genuine.dev/deploy/ssh-deploy.sh",restrict`, so all
+  it can do is deploy a commit. `DEPLOY_KNOWN_HOSTS` pins the VM's host keys; `DEPLOY_HOST` is its address.
+  anneal has its own key pinned to its own script; the two never share one.
+- **Registry access:** the deploy job pipes its short-lived `GITHUB_TOKEN` to `deploy.sh`, which logs in to
+  ghcr.io, pulls, and logs out. Nothing long-lived for the registry is stored on the VM.
+- **The checkout:** `deploy.sh` runs `git fetch origin master` on the VM, and this repository is private, so the
+  checkout's remote must fetch without a prompt (a read-only GitHub deploy key on the VM, for example).
+- **Secrets on the VM** live in `~/genuine.dev/.env` (mode 600, git-ignored): `DOMAIN`, `SITE_URL`,
+  `POSTGRES_PASSWORD`, `JWT_SECRET`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`, optional `SMTP_*`/`MAIL_FROM` (blank
+  means emails are logged; see `ops/MAIL.md`). `FOLIO_TAG` is set by `deploy.sh`, not in `.env`.
+- **The gateway** fronts every site on the box, so `deploy.sh` validates a changed Caddyfile before anything is
+  replaced and recreates the Caddy container only then (a single-file bind mount keeps the old file after
+  `git reset`, so a reload would not see the change).
+- **Disk hygiene:** `deploy.sh` removes dangling layers and every genuine.dev image except the deployed one.
+  Container logs use Docker's `local` driver (5 × 10 MB, compressed). `ops/` has the weekly prune timer.
 
-## 5. Get the deploy files
+## Keeping data safe
 
-```bash
-sudo mkdir -p /srv/folio && sudo chown deploy:deploy /srv/folio
-cd /srv/folio
-git clone <your-repo-url> .            # or scp just the repo
+Postgres is the only source of truth for the site's content and subscribers. Three guards protect it:
+
+1. **CI** (`scripts/check-migrations.py`, the "Migration safety" step) fails a push that edits, renames or
+   deletes an applied migration (sqlx would refuse to start), and a *new* migration that can destroy stored data
+   (DROP TABLE or COLUMN, TRUNCATE, DELETE FROM, ALTER COLUMN TYPE, an UPDATE with no WHERE) unless it carries a
+   `-- allow-data-loss: <why>` comment. Annotated ones show as a warning on the run, so an intended loss is
+   visible before it ships.
+2. **Every deploy backs up first:** `deploy.sh` starts Postgres alone and runs `scripts/backup.sh pre-<sha>`
+   before the new backend (and its migrations) starts.
+3. **Rollback is automatic only when it is safe:** if the new containers aren't healthy within 180 s and the
+   release added no migration, `deploy.sh` restores the previous checkout and images. With a new migration it
+   stops and leaves it to a person (an older binary refuses a database with a migration it doesn't know).
+
+Migrations that destroy data and are already on master, written before the CI guard existed (prod hasn't run
+them yet if it stops at 0015):
+
+| Migration | What it removes |
+|---|---|
+| `0016_embeddings_join_documents` | `document_embeddings.document`, a duplicate copy of each document |
+| `0017_search` | `documents.search_tsv`, the old search column it replaces |
+| `0020_newsletter_lifecycle` | unsubscribed subscribers (ADR-046) |
+
+**Backups:** `scripts/backup.sh [label]` writes `backups/<timestamp>-<label>.sql.gz` and keeps the newest 14.
+Schedule a nightly one with cron and copy `backups/` off the box (offsite upload isn't automated):
+
+```sh
+0 3 * * * cd ~/genuine.dev && ./scripts/backup.sh nightly >> backups/backup.log 2>&1
 ```
 
-## 6. Configure `.env` (next to `docker-compose.prod.yml`)
+To restore one (stop the backend first so it doesn't write meanwhile):
 
-```bash
-cat > .env <<'EOF'
-DOMAIN=genuine.dev
-SITE_URL=https://genuine.dev
-POSTGRES_PASSWORD=<openssl rand -base64 24>
-JWT_SECRET=<openssl rand -base64 48>
-ADMIN_USERNAME=admin
-ADMIN_PASSWORD=<a strong password>
-# Newsletter (optional — leave blank to just log emails):
-SMTP_HOST=
-SMTP_PORT=587
-SMTP_USERNAME=
-SMTP_PASSWORD=
-MAIL_FROM=genuine.dev <hello@genuine.dev>
-EOF
-chmod 600 .env
+```sh
+docker compose -f docker-compose.prod.yml stop backend frontend
+gunzip -c backups/<file>.sql.gz | docker compose -f docker-compose.prod.yml exec -T postgres psql -U folio -d folio
+just prod-deploy <the sha that matches the dump>
 ```
 
-Generate secrets with `openssl rand -base64 48`. **Never** ship the dev `admin/admin`.
+## Everyday operations (on the VM, in `~/genuine.dev`)
 
-Leaving `SMTP_*` blank is a legitimate launch choice, not a placeholder to feel bad
-about — subscribe/confirm/unsubscribe all still work, `LogMailer` just logs the email
-instead of sending it. Add a real provider (Resend/SES/Postmark/etc.) later; it's an
-env-var change + restart, no code change, no migration.
-
-## 7. Prepare the uploads directory
-
-The backend runs as distroless **nonroot (uid 65532)** and bind-mounts `./uploads`,
-so uploaded images survive redeploys. Give the host dir to that uid:
-
-```bash
-mkdir -p uploads && sudo chown -R 65532:65532 uploads
+```sh
+docker compose -f docker-compose.prod.yml ps               # status
+just prod-logs backend                                     # logs (or no argument for every service)
+just prod-deploy                                           # redeploy master's latest images (= deploy/deploy.sh latest)
+just prod-deploy <sha>                                     # roll back or forward to a specific commit's images
+just prod-seed --landing                                   # re-seed home/about after a deploy that changed them
 ```
 
-## 8. Start (CI-built images)
+By hand, the pull needs `docker login ghcr.io` once (a token with only `read:packages`), because the packages
+are private. CI passes its own token instead.
 
-The box never builds images. CI builds and tests them for every commit on `master`
-(`.github/workflows/ci.yml`, §12) and pushes `ghcr.io/genuinebnt/genuine.dev-{backend,frontend}:<sha>`.
-The packages are private, so log in once with a personal access token that has only `read:packages`:
+## One-time setup: continuous deployment (owner only)
 
-```bash
-echo <token> | docker login ghcr.io -u genuinebnt --password-stdin
-just prod-deploy            # = deploy/deploy.sh latest
-```
+The workflow is in place; the deploy job fails at once until these exist. Run them on your own machine, where you
+can SSH to the VM and are logged in to `gh`.
 
-`deploy/deploy.sh` is the only deploy path, for CI and by hand. It brings the checkout to the commit, takes a
-backup, pulls, and starts the stack with `--wait`. If the Caddyfile changed, it validates it and recreates the
-gateway. See §12 for rollback.
+1. A dedicated key for CI, and its forced command on the VM:
 
-> `NEXT_PUBLIC_SITE_URL` is inlined when CI builds the frontend image (`SITE_URL` in
-> `ci.yml`). If you change the domain, change it there; the server's `.env` doesn't affect it.
-
-## 9. Smoke test
-
-```bash
-curl -fsS https://<domain>/healthz            # backend up
-curl -fsS https://<domain>/ | head            # frontend served over TLS
-curl -fsS https://<domain>/robots.txt
-```
-
-Then in a browser: load the site, open `/admin/login` (your `ADMIN_PASSWORD`),
-**publish a post**, **upload an image** in the editor and confirm it renders at
-`/uploads/...` (redeploy and confirm it's still there → volume works), post a comment
-(spam the form to see the 429 rate-limit), and, if SMTP is set, subscribe and confirm
-the email arrives.
-
-## 10. Backups (do this before writing real posts)
-
-Postgres is the **only** source of truth. `scripts/backup.sh [label]` writes
-`backups/<timestamp>-<label>.sql.gz` and keeps the newest 14. Every deploy takes one first
-(`pre-<sha>`). Schedule a nightly one too, and copy `backups/` off the box: offsite upload
-isn't automated yet.
-
-```bash
-crontab -e
-# nightly at 03:00, from the deploy dir:
-0 3 * * * cd /srv/folio && ./scripts/backup.sh nightly >> backups/backup.log 2>&1
-```
-
-## 11. Updating
-
-- **Normally nothing to do:** every green commit on `master` deploys itself (§12).
-- **By hand:** `just prod-deploy` (master's latest) or `just prod-deploy <sha>` (that commit; also how you
-  roll back).
-- **Re-seeding a page after changing its seed content**: deploy *first*, then
-  `just prod-seed --landing` (home + about). `body_html` is rendered at seed
-  time by whichever binary is running, so seeding against an old image bakes in
-  the old markup.
-
-## 12. Continuous deployment (GitHub Actions)
-
-One workflow, `.github/workflows/ci.yml`, modelled on anneal's:
-
-| Job | When | What |
-|---|---|---|
-| `backend` | every push and PR | fmt, clippy `-D warnings`, tests (testcontainers Postgres), `cargo audit` |
-| `frontend` | every push and PR | lint, `tsc`, vitest, `next build`, `npm audit --audit-level=high` |
-| `images` | push to `master` | builds both images in parallel with the checks, tagged `:<sha>` only |
-| `deploy` | push to `master`, after all three | retags `:<sha>` as `:latest`, runs `deploy <sha>` over SSH, smoke-tests `/healthz` and `/` |
-
-A failing commit never becomes `latest` and never reaches the server. Deploys are serialised
-(`concurrency: deploy-production`).
-
-**One-time setup:**
-
-1. On your machine, generate a key for CI: `ssh-keygen -t ed25519 -N "" -C folio-ci -f folio-ci`.
-2. On the server, append the public key to `~deploy/.ssh/authorized_keys` as a **forced command**, so the
-   key can only ever run `deploy <sha>`:
+   ```sh
+   ssh-keygen -t ed25519 -N "" -C genuine-dev-ci -f genuine-dev-ci
+   printf 'command="/home/deploy/genuine.dev/deploy/ssh-deploy.sh",restrict %s\n' "$(cat genuine-dev-ci.pub)" |
+     ssh deploy@46.224.108.227 'cat >> ~/.ssh/authorized_keys'
    ```
-   command="/srv/folio/deploy/ssh-deploy.sh",restrict ssh-ed25519 AAAA… folio-ci
-   ```
-   Use the real checkout path. The `deploy` user must be in the `docker` group.
-3. In GitHub, create the `production` environment (Settings → Environments), then set the secrets:
-   ```bash
-   gh secret set DEPLOY_SSH_KEY < folio-ci
-   gh secret set DEPLOY_HOST --body 167.233.196.51
-   ssh-keyscan -t ed25519 167.233.196.51 | gh secret set DEPLOY_KNOWN_HOSTS
-   ```
-   Use the origin IP, not the Cloudflare-proxied hostname, which doesn't pass SSH.
-   Then delete the local private key.
 
-**Rollback:**
-- **Automatic:** if the new containers don't become healthy within 180 s, `deploy.sh` restores the previous
-  checkout and images. It only does this when the release added **no** migration: the backend migrates on
-  start, and an older binary refuses a database with a migration it doesn't know.
-- **When a release did add a migration:** fix forward, or restore the `pre-<sha>` backup from `backups/`
-  and then run `just prod-deploy <previous-sha>`.
-- **A broken Caddyfile** is caught before anything is replaced: the checkout is restored and the deploy
-  fails.
+2. The three secrets (the address is the origin IP: Cloudflare doesn't pass SSH):
+
+   ```sh
+   gh secret set DEPLOY_SSH_KEY -R genuinebnt/genuine.dev < genuine-dev-ci
+   gh secret set DEPLOY_HOST -R genuinebnt/genuine.dev --body 46.224.108.227
+   ssh-keyscan -t ed25519,ecdsa,rsa 46.224.108.227 | gh secret set DEPLOY_KNOWN_HOSTS -R genuinebnt/genuine.dev
+   rm genuine-dev-ci genuine-dev-ci.pub
+   ```
+
+   The `production` environment is created by the first deploy run; nothing to make by hand.
+
+3. Check the VM side once:
+
+   ```sh
+   ssh deploy@46.224.108.227 'cd ~/genuine.dev && git fetch -q origin master && echo fetch ok && groups | grep -qw docker && echo docker ok'
+   ```
+
+   Both lines must print. If the fetch prompts or fails, give the checkout a read-only deploy key
+   (`ssh-keygen -t ed25519 -f ~/.ssh/genuine-dev-read` on the VM, add the `.pub` under the repository's
+   Settings → Deploy keys, and point `origin` at `git@github.com:genuinebnt/genuine.dev.git`).
+
+4. Re-run the latest master run (Actions → CI → Re-run all jobs) or push to master. The first run with the new
+   `deploy.sh` can't roll back automatically (the old containers carry no revision label), so watch it.
+
+## Fresh box (if the VM is ever replaced)
+
+`scripts/server-setup.sh` (as root) installs Docker, `just`, a firewall, swap, unattended upgrades and the
+`deploy` user. Then, as `deploy`: clone into `~/genuine.dev`, create `.env` (above), run
+`mkdir -p uploads && sudo chown -R 65532:65532 uploads` (the backend is distroless uid 65532), create the shared
+network with `docker network create edge`, clone `genuinebnt/landing` next to it for the static pages, and run
+`just prod-deploy`. To move an existing deployment instead, see README "Migrating to a new server"
+(`just prod-export` / `just prod-import`). Then repeat the one-time setup above with the new IP, and point the
+Cloudflare A records at it. `NEXT_PUBLIC_SITE_URL` is baked in by CI (`SITE_URL` in `ci.yml`); change it there if
+the domain changes.
 
 ## Notes
 
-- **CORS** is `permissive` on the API, which is fine here because everything is
-  same-origin behind Caddy and admin uses bearer tokens (no cookies).
+- **CORS** is `permissive` on the API, which is fine here because everything is same-origin behind Caddy and
+  admin uses bearer tokens (no cookies).
 - **`/admin`** is disallowed in `robots.txt`; the API still enforces JWT auth.
-- Postgres is **not** exposed to the internet (no published port) — only the compose
-  network reaches it.
+- Postgres is **not** exposed to the internet (no published port); only the compose network reaches it.

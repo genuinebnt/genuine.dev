@@ -9,19 +9,15 @@ export type RowStatusStrip =
 
 type Props = {
   status: RowStatusStrip;
-  topicClass?: string;
   topicColor?: string;
 };
 
 /** Left-edge pair: muted status tick + full-height topic bar (writing index, projects). */
-export default function ContentRowBars({ status, topicClass, topicColor }: Props) {
+export default function ContentRowBars({ status, topicColor }: Props) {
   return (
     <div className="content-bars" aria-hidden>
       <span className={`status-strip status-${status}`} />
-      <span
-        className={`topic-bar${topicClass ? ` ${topicClass}` : ""}`}
-        style={!topicClass && topicColor ? { background: topicColor } : undefined}
-      />
+      <span className="topic-bar" style={topicColor ? { background: topicColor } : undefined} />
     </div>
   );
 }

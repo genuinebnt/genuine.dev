@@ -86,7 +86,7 @@ pub async fn feed(
         .map(|p| {
             let desc = xml_escape(p.summary.as_deref().unwrap_or(""));
             let date = p
-                .published_at
+                .published_at()
                 .and_then(|d| d.format(&Rfc2822).ok())
                 .map(|d| format!("<pubDate>{d}</pubDate>"))
                 .unwrap_or_default();
@@ -128,7 +128,7 @@ pub async fn feed_json(
                 item["summary"] = json!(summary);
                 item["content_text"] = json!(summary);
             }
-            if let Some(date) = p.published_at.and_then(|d| d.format(&Rfc3339).ok()) {
+            if let Some(date) = p.published_at().and_then(|d| d.format(&Rfc3339).ok()) {
                 item["date_published"] = json!(date);
             }
             item

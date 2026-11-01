@@ -7,12 +7,19 @@ export const API =
     ? (process.env.API_INTERNAL_URL ?? "http://127.0.0.1:3001")
     : (process.env.NEXT_PUBLIC_API_URL ?? "http://127.0.0.1:3001");
 
+/** A post's place in a series; `part` is 1-based and gapless within the series. */
+export type SeriesPlacement = { slug: string; name: string; part: number };
+
 export type PostItem = {
   slug: string;
   title: string;
   summary: string | null;
   reading_min: number;
   date: string | null;
+  /** Posts only; other kinds never belong to a series. */
+  series?: SeriesPlacement | null;
+  /** The day it was last saved (`YYYY-MM-DD`). */
+  updated: string;
   metadata?: Record<string, unknown>;
 };
 
@@ -38,8 +45,6 @@ export type PostDetail = PostItem & {
   backlinks?: Backlink[];
   series_prev?: PostNavItem | null;
   series_next?: PostNavItem | null;
-  wiki_prev?: PostNavItem | null;
-  wiki_next?: PostNavItem | null;
 };
 
 async function get<T>(path: string): Promise<T> {
@@ -65,7 +70,29 @@ async function listOrEmpty<T>(path: string): Promise<T[]> {
 
 export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
 export const getProjects = () => listOrEmpty<PostItem>("/api/projects");
-export const getWiki = () => listOrEmpty<PostItem>("/api/wiki");
+/** A wiki book: its root page's title, summary and metadata, and every page in reading order. */
+export type WikiBook = {
+  slug: string;
+  title: string;
+  summary: string | null;
+  metadata: Record<string, unknown>;
+  /** The day any of its pages last changed. */
+  updated: string | null;
+  pages: PostItem[];
+};
+
+export const getWikiBooks = () => listOrEmpty<WikiBook>("/api/wiki");
+
+/** One published version of a wiki page, labelled by what it changed. */
+export type WikiHistoryEntry = { date: string } & (
+  | { change: "created" }
+  | { change: "retitled" }
+  | { change: "resized"; words: number }
+  | { change: "edited" }
+);
+
+/** A page's public edit history, newest first; empty when it can't be fetched. */
+export const getWikiHistory = (slug: string) => listOrEmpty<WikiHistoryEntry>(`/api/wiki/${slug}/history`);
 /**
  * A full-text hit. A superset of `PostItem`, so anything that lists posts can
  * take these unchanged; the extra fields are what a *result* needs and an

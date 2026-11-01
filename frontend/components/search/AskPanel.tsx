@@ -198,8 +198,10 @@ export function AskPanel({
       title,
       summary: "",
       status: "draft",
+      scheduled_at: null,
       body: content,
       cover_image: null,
+      series: null,
       metadata: {},
     })
       .then(({ slug }) => {

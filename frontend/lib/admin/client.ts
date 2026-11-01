@@ -1,10 +1,14 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
+import type { DocStatus } from "../lifecycle";
+import type { SeriesRecord } from "../series";
 import type {
   AdminComment,
   AdminItem,
   AdminNotificationList,
+  DocumentViews,
   EditDoc,
+  PublishingSlot,
   RevisionDetail,
   RevisionItem,
   SaveReq,
@@ -17,10 +21,27 @@ import type {
  *  check the message are unaffected. */
 export class ApiRequestError extends Error {
   status: number;
-  constructor(message: string, status: number) {
+  /** The server's own `{ "error": … }` sentence, when it sent one: safe to show the owner. */
+  reason: string | null;
+  constructor(message: string, status: number, reason: string | null = null) {
     super(message);
     this.name = "ApiRequestError";
     this.status = status;
+    this.reason = reason;
+  }
+}
+
+/** What to tell the owner when a request failed. */
+export function failureReason(err: unknown, fallback: string): string {
+  return err instanceof ApiRequestError && err.reason ? err.reason : fallback;
+}
+
+function errorField(body: string): string | null {
+  try {
+    const parsed = JSON.parse(body) as { error?: unknown };
+    return typeof parsed.error === "string" ? parsed.error : null;
+  } catch {
+    return null;
   }
 }
 
@@ -59,7 +80,7 @@ export async function authed(path: string, opts: RequestInit = {}): Promise<Resp
   });
   if (!res.ok) {
     const detail = await res.text().catch(() => "");
-    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status);
+    throw new ApiRequestError(`${path} → ${res.status}${detail ? `: ${detail}` : ""}`, res.status, errorField(detail));
   }
   return res;
 }
@@ -252,46 +273,52 @@ export const adminRevisions = async (slug: string): Promise<RevisionItem[]> =>
 export const adminRevision = async (slug: string, id: string): Promise<RevisionDetail> =>
   (await authed(`/api/admin/docs/${slug}/revisions/${id}`)).json();
 
-export async function adminSetStatus(slug: string, status: string): Promise<void> {
-  const doc = await adminGet(slug);
-  const metadata = { ...(doc.metadata ?? {}) };
-  if (status === "draft") delete metadata.scheduled_for;
-  await adminSave({
-    slug: doc.slug,
-    kind: doc.kind,
-    title: doc.title,
-    summary: doc.summary ?? "",
-    status,
-    body: doc.body_markdown,
-    cover_image: doc.cover_image,
-    metadata,
+/** Publish, schedule, reschedule or move back to draft without touching the content.
+ *  `scheduledAt` (RFC 3339) is required for `scheduled`; the backend checks the move. */
+export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledAt: string | null = null) =>
+  authed(`/api/admin/docs/${slug}/lifecycle`, {
+    method: "PUT",
+    body: JSON.stringify({ status, scheduled_at: scheduledAt }),
   });
-}
 
-/** Toggle a project's "Featured on homepage" flag from the content list, without
- *  the full editor round-trip — same fetch-patch-resave shape as `adminSetStatus`. */
-export async function adminSetFeatured(slug: string, featured: boolean): Promise<void> {
-  const doc = await adminGet(slug);
-  const metadata = { ...(doc.metadata ?? {}), featured };
-  await adminSave({
-    slug: doc.slug,
-    kind: doc.kind,
-    title: doc.title,
-    summary: doc.summary ?? "",
-    status: doc.status,
-    body: doc.body_markdown,
-    cover_image: doc.cover_image,
-    metadata,
-  });
-}
+/** Views per document (all time and 30 days) plus the site's last two 30-day totals. */
+export const adminDocumentViews = async (): Promise<DocumentViews> =>
+  (await authed("/api/admin/docs/views")).json();
 
-/** Bulk-sets series membership + part order for `name` in one atomic call —
- *  covers within-series reorder and inserting a post into a series at a
- *  position. `slugs` must be the complete, ordered membership for `name`. */
-export const adminReorderSeries = (name: string, slugs: string[]) =>
-  authed("/api/admin/series/reorder", {
-    method: "POST",
-    body: JSON.stringify({ name, slugs }),
+/** The two busiest reading hours of the last 90 days (UTC), empty without enough traffic. */
+export const adminPublishingSlots = async (): Promise<PublishingSlot[]> =>
+  (await authed("/api/admin/calendar/slots")).json();
+
+/** Every series, draft parts included. */
+export const adminListSeries = async (): Promise<SeriesRecord[]> =>
+  (await authed("/api/admin/series")).json();
+
+/** What the owner edits on a series; the slug follows the name. */
+export type SeriesFields = Pick<SeriesRecord, "name" | "description" | "status" | "planned_parts">;
+
+export const adminCreateSeries = async (fields: SeriesFields): Promise<SeriesRecord> =>
+  (await authed("/api/admin/series", { method: "POST", body: JSON.stringify(fields) })).json();
+
+/** Renaming moves the series to the new name's slug; the result carries it. */
+export const adminUpdateSeries = async (slug: string, fields: SeriesFields): Promise<SeriesRecord> =>
+  (
+    await authed(`/api/admin/series/${encodeURIComponent(slug)}`, {
+      method: "PUT",
+      body: JSON.stringify(fields),
+    })
+  ).json();
+
+/** Deletes the series; its parts stay as standalone posts. */
+export const adminDeleteSeries = (slug: string) =>
+  authed(`/api/admin/series/${encodeURIComponent(slug)}`, { method: "DELETE" });
+
+/** Sets a series' complete membership and order in one write: posts not listed
+ *  leave it, listed posts join from wherever they were, and every series touched
+ *  is renumbered without gaps. */
+export const adminSetSeriesParts = (series: string, slugs: string[]) =>
+  authed(`/api/admin/series/${encodeURIComponent(series)}/parts`, {
+    method: "PUT",
+    body: JSON.stringify({ slugs }),
   });
 
 /** Bulk-sets wiki tree placement (book/parent/order) for every chapter
@@ -306,22 +333,6 @@ export const adminReorderBook = (book: string, nodes: { slug: string; parent: st
     method: "POST",
     body: JSON.stringify({ book, nodes }),
   });
-
-/** Clears a post's series membership entirely (drag-to-unassigned). */
-export async function adminRemoveFromSeries(slug: string): Promise<void> {
-  const doc = await adminGet(slug);
-  const { series: _series, ...restMetadata } = doc.metadata ?? {};
-  await adminSave({
-    slug: doc.slug,
-    kind: doc.kind,
-    title: doc.title,
-    summary: doc.summary ?? "",
-    status: doc.status,
-    body: doc.body_markdown,
-    cover_image: doc.cover_image,
-    metadata: restMetadata,
-  });
-}
 
 export async function uploadImage(file: File): Promise<string> {
   const form = new FormData();

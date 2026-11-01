@@ -2,7 +2,7 @@
 // this used to be one ~5000-line file). Order here IS the cascade order: each
 // partial is @used exactly once, in this sequence, so moving a line between
 // files changes nothing about the compiled CSS, but reordering these lines
-// would. `tokens`/`base` hold the shared $themes/$topics map, functions, and
+// would. `tokens`/`base` hold the shared $themes map, functions, and
 // mixins (liquid-glass, ui-scrollbar*, read-column-host) every later partial
 // pulls in via `@use "tokens" as *;` / `@use "base" as *;`.
 @use "tokens" as *;
@@ -13,6 +13,7 @@
 @use "footer" as *;
 @use "kit" as *;
 @use "reading-kit" as *;
+@use "wiki" as *;
 @use "graph" as *;
 @use "login" as *;
 @use "settings" as *;
@@ -32,3 +33,4 @@
 @use "explore" as *;
 @use "responsive" as *;
 @use "admin-extras" as *;
+@use "library" as *;

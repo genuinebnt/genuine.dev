@@ -170,7 +170,7 @@ impl<R: ContentRepository> ContentRepository for CachedContentRepository<R> {
 
 /// The one cache-wrapped `SiteSettingsRepository` every handler shares. Same
 /// reasoning as `SharedContentRepo`: `site_theme`/`site_layout`/
-/// `topic_colors`/`site_fonts` are all read on effectively every page render
+/// `site_fonts` are all read on effectively every page render
 /// (the root layout fetches them before first paint) and change only
 /// when the owner edits settings — a cold Postgres round trip per key, per
 /// request, for data that's cheap to keep warm in-process.
@@ -190,8 +190,8 @@ impl<R: SiteSettingsRepository> CachedSiteSettingsRepository<R> {
     pub fn new(inner: R) -> Self {
         Self {
             inner,
-            // A handful of well-known keys (theme, fonts, custom themes, topic
-            // colors, …) — generous headroom, not a real memory concern.
+            // A handful of well-known keys (theme, fonts, custom themes, …) —
+            // generous headroom, not a real memory concern.
             by_key: Cache::builder().max_capacity(200).time_to_live(TTL).build(),
         }
     }
@@ -336,10 +336,11 @@ mod tests {
             body_markdown: String::new(),
             body_html: String::new(),
             reading_min: 1,
-            status: crate::domain::Status::Published,
+            lifecycle: crate::domain::Lifecycle::Draft,
             cover_image: None,
+            series: None,
             metadata: serde_json::json!({}),
-            published_at: None,
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
         }
     }
 

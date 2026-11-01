@@ -1,6 +1,10 @@
 use serde_json::Value as JsonValue;
+
+use super::SeriesPlacement;
 use time::OffsetDateTime;
 use uuid::Uuid;
+
+use crate::domain::DomainError;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Kind {
@@ -31,9 +35,12 @@ impl Kind {
     }
 }
 
+/// Where a document is in its lifecycle, without the dates: the stored
+/// `documents.status` value and the editor's requested state.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Status {
     Draft,
+    Scheduled,
     Published,
 }
 
@@ -41,6 +48,7 @@ impl Status {
     pub fn as_str(&self) -> &'static str {
         match self {
             Status::Draft => "draft",
+            Status::Scheduled => "scheduled",
             Status::Published => "published",
         }
     }
@@ -48,7 +56,121 @@ impl Status {
     pub fn parse(s: &str) -> Option<Self> {
         match s {
             "draft" => Some(Status::Draft),
+            "scheduled" => Some(Status::Scheduled),
             "published" => Some(Status::Published),
+            _ => None,
+        }
+    }
+}
+
+/// A document's lifecycle: `Draft → Scheduled(at) → Published(at)`, and back
+/// to `Draft` from either. Each state carries only the date it needs, so a
+/// scheduled document always has a time and a draft never has a stale one.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lifecycle {
+    Draft,
+    /// Published automatically by the scheduler once `at` has passed.
+    Scheduled {
+        at: OffsetDateTime,
+    },
+    /// `at` is the first publish; saving a published document keeps it.
+    Published {
+        at: OffsetDateTime,
+    },
+}
+
+impl Lifecycle {
+    /// Rebuilds the state from the stored columns. A row that breaks the
+    /// pairing (scheduled with no time, published with no date) is
+    /// reported rather than silently reinterpreted.
+    pub fn from_columns(
+        status: Status,
+        published_at: Option<OffsetDateTime>,
+        scheduled_at: Option<OffsetDateTime>,
+    ) -> Result<Self, DomainError> {
+        match (status, published_at, scheduled_at) {
+            (Status::Draft, _, _) => Ok(Lifecycle::Draft),
+            (Status::Scheduled, _, Some(at)) => Ok(Lifecycle::Scheduled { at }),
+            (Status::Published, Some(at), _) => Ok(Lifecycle::Published { at }),
+            (Status::Scheduled, _, None) => Err(DomainError::Validation(
+                "a scheduled document needs a time".to_owned(),
+            )),
+            (Status::Published, None, _) => Err(DomainError::Validation(
+                "a published document needs a date".to_owned(),
+            )),
+        }
+    }
+
+    /// The state an editor save moves `current` (`None` for a new document) to.
+    ///
+    /// Scheduling needs a future time and is refused for a live document:
+    /// taking it offline until the slot would be a surprise, so the author
+    /// moves it back to draft first.
+    pub fn transition(
+        current: Option<Lifecycle>,
+        requested: Status,
+        schedule_at: Option<OffsetDateTime>,
+        now: OffsetDateTime,
+    ) -> Result<Self, DomainError> {
+        match requested {
+            Status::Draft => Ok(Lifecycle::Draft),
+            Status::Published => Ok(Lifecycle::Published {
+                at: current.and_then(|c| c.published_at()).unwrap_or(now),
+            }),
+            Status::Scheduled => {
+                if let Some(Lifecycle::Published { .. }) = current {
+                    return Err(DomainError::Validation(
+                        "a published document can't be scheduled; move it to draft first"
+                            .to_owned(),
+                    ));
+                }
+                match schedule_at {
+                    Some(at) if at > now => Ok(Lifecycle::Scheduled { at }),
+                    Some(_) => Err(DomainError::Validation(
+                        "the scheduled time has already passed".to_owned(),
+                    )),
+                    None => Err(DomainError::Validation(
+                        "scheduling needs a time".to_owned(),
+                    )),
+                }
+            }
+        }
+    }
+
+    /// The published state a scheduled document moves to once its time has
+    /// come, or `None` when it isn't due (or isn't scheduled).
+    pub fn publish_if_due(self, now: OffsetDateTime) -> Option<Self> {
+        match self {
+            Lifecycle::Scheduled { at } if at <= now => Some(Lifecycle::Published { at: now }),
+            _ => None,
+        }
+    }
+
+    /// Whether moving from `before` (`None` for a new document) to `self` is
+    /// the moment the document goes live.
+    pub fn went_live_from(&self, before: Option<Lifecycle>) -> bool {
+        matches!(self, Lifecycle::Published { .. })
+            && !matches!(before, Some(Lifecycle::Published { .. }))
+    }
+
+    pub fn status(&self) -> Status {
+        match self {
+            Lifecycle::Draft => Status::Draft,
+            Lifecycle::Scheduled { .. } => Status::Scheduled,
+            Lifecycle::Published { .. } => Status::Published,
+        }
+    }
+
+    pub fn published_at(&self) -> Option<OffsetDateTime> {
+        match self {
+            Lifecycle::Published { at } => Some(*at),
+            _ => None,
+        }
+    }
+
+    pub fn scheduled_at(&self) -> Option<OffsetDateTime> {
+        match self {
+            Lifecycle::Scheduled { at } => Some(*at),
             _ => None,
         }
     }
@@ -65,15 +187,26 @@ pub struct Document {
     pub body_markdown: String,
     pub body_html: String,
     pub reading_min: i32,
-    pub status: Status,
+    pub lifecycle: Lifecycle,
     pub cover_image: Option<String>,
-    /// Freeform JSON bag for series membership (`{series:{name,part}}`),
-    /// wiki/book placement (`{wiki:{book,parent,order}}` — `book`/`parent`
+    pub series: Option<SeriesPlacement>,
+    /// Freeform JSON bag for wiki/book placement (`{wiki:{book,parent,order}}` — `book`/`parent`
     /// are slugs, `parent: null` marks a book root; nesting depth is just
     /// how long the `parent` chain runs, no schema change needed to go
     /// deeper), featured flag (`{featured:true}`), tech stack, links, etc.
     pub metadata: JsonValue,
-    pub published_at: Option<OffsetDateTime>,
+    /// Last saved; the Library sorts and shows this.
+    pub updated_at: OffsetDateTime,
+}
+
+impl Document {
+    pub fn status(&self) -> Status {
+        self.lifecycle.status()
+    }
+
+    pub fn published_at(&self) -> Option<OffsetDateTime> {
+        self.lifecycle.published_at()
+    }
 }
 
 /// The public URL path a document is served at, or `None` when it isn't
@@ -123,6 +256,87 @@ pub fn public_path_in_book(kind: Kind, slug: &str, wiki_book: Option<&str>) -> O
 #[cfg(test)]
 mod tests {
     use super::*;
+    use time::Duration;
+    use time::macros::datetime;
+
+    const NOW: OffsetDateTime = datetime!(2026-11-01 12:00 UTC);
+
+    #[test]
+    fn scheduling_a_draft_for_a_future_time_keeps_that_time() {
+        let at = NOW + Duration::days(2);
+        assert_eq!(
+            Lifecycle::transition(Some(Lifecycle::Draft), Status::Scheduled, Some(at), NOW),
+            Ok(Lifecycle::Scheduled { at })
+        );
+    }
+
+    #[test]
+    fn rejects_scheduling_in_the_past_or_without_a_time() {
+        let past = NOW - Duration::minutes(1);
+        assert!(Lifecycle::transition(None, Status::Scheduled, Some(past), NOW).is_err());
+        assert!(Lifecycle::transition(None, Status::Scheduled, None, NOW).is_err());
+    }
+
+    #[test]
+    fn rejects_scheduling_a_published_document() {
+        let live = Lifecycle::Published {
+            at: NOW - Duration::days(9),
+        };
+        let at = NOW + Duration::days(1);
+        assert!(Lifecycle::transition(Some(live), Status::Scheduled, Some(at), NOW).is_err());
+    }
+
+    #[test]
+    fn republishing_keeps_the_first_publish_date() {
+        let first = NOW - Duration::days(30);
+        let live = Lifecycle::Published { at: first };
+        assert_eq!(
+            Lifecycle::transition(Some(live), Status::Published, None, NOW),
+            Ok(Lifecycle::Published { at: first })
+        );
+    }
+
+    #[test]
+    fn publishing_a_draft_or_scheduled_document_dates_it_now() {
+        let scheduled = Lifecycle::Scheduled {
+            at: NOW + Duration::days(3),
+        };
+        assert_eq!(
+            Lifecycle::transition(Some(scheduled), Status::Published, None, NOW),
+            Ok(Lifecycle::Published { at: NOW })
+        );
+    }
+
+    #[test]
+    fn a_scheduled_document_publishes_only_once_due() {
+        let at = NOW + Duration::hours(1);
+        let scheduled = Lifecycle::Scheduled { at };
+        assert_eq!(scheduled.publish_if_due(NOW), None);
+        assert_eq!(
+            scheduled.publish_if_due(at),
+            Some(Lifecycle::Published { at })
+        );
+        assert_eq!(Lifecycle::Draft.publish_if_due(at), None);
+    }
+
+    #[test]
+    fn only_the_first_publish_counts_as_going_live() {
+        let live = Lifecycle::Published { at: NOW };
+        assert!(live.went_live_from(None));
+        assert!(live.went_live_from(Some(Lifecycle::Draft)));
+        assert!(!live.went_live_from(Some(live)));
+        assert!(!Lifecycle::Draft.went_live_from(Some(live)));
+    }
+
+    #[test]
+    fn rejects_stored_rows_missing_their_lifecycle_date() {
+        assert!(Lifecycle::from_columns(Status::Scheduled, None, None).is_err());
+        assert!(Lifecycle::from_columns(Status::Published, None, None).is_err());
+        assert_eq!(
+            Lifecycle::from_columns(Status::Draft, Some(NOW), None),
+            Ok(Lifecycle::Draft)
+        );
+    }
 
     #[test]
     fn wiki_book_root_resolves_to_the_book_index_not_a_chapter_under_itself() {

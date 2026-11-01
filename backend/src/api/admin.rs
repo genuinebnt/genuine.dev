@@ -10,10 +10,11 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::app::content_ordering::{
-    ReorderBook, ReorderBookInput, ReorderSeries, ReorderSeriesInput,
+use crate::api::series::SeriesPlacementOut;
+use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
+use crate::app::document_use_cases::{
+    DuplicateDocument, SaveDocument, SaveDocumentInput, SeriesInput,
 };
-use crate::app::document_use_cases::{DuplicateDocument, SaveDocument, SaveDocumentInput};
 use crate::app::ports::{
     CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
 };
@@ -26,13 +27,22 @@ use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisio
 use crate::infra::storage::LocalDiskStorage;
 use render::{Diagnostic, MarkdownRenderer, Renderer};
 
+/// One Library row. Times are RFC 3339 so the browser can show them in the
+/// owner's own time zone.
 #[derive(Serialize)]
 pub struct AdminItem {
     slug: String,
     title: String,
     kind: String,
     status: String,
-    published_at: Option<String>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    published_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339::option")]
+    scheduled_at: Option<OffsetDateTime>,
+    #[serde(with = "time::serde::rfc3339")]
+    updated_at: OffsetDateTime,
+    reading_min: i32,
+    series: Option<SeriesPlacementOut>,
     metadata: serde_json::Value,
 }
 
@@ -43,9 +53,18 @@ pub struct EditDoc {
     title: String,
     summary: Option<String>,
     status: String,
+    #[serde(with = "time::serde::rfc3339::option")]
+    scheduled_at: Option<OffsetDateTime>,
     body_markdown: String,
     cover_image: Option<String>,
+    series: Option<SeriesPlacementOut>,
     metadata: serde_json::Value,
+}
+
+#[derive(Deserialize)]
+pub struct SeriesIn {
+    name: String,
+    part: i32,
 }
 
 #[derive(Deserialize)]
@@ -55,9 +74,14 @@ pub struct SaveReq {
     title: String,
     summary: String,
     status: String,
+    /// Required when `status` is `scheduled`.
+    #[serde(default, with = "time::serde::rfc3339::option")]
+    scheduled_at: Option<OffsetDateTime>,
     body: String,
     #[serde(default)]
     cover_image: Option<String>,
+    #[serde(default)]
+    series: Option<SeriesIn>,
     #[serde(default)]
     metadata: serde_json::Value,
 }
@@ -70,11 +94,15 @@ pub async fn list(
     Ok(Json(
         docs.into_iter()
             .map(|d| AdminItem {
+                status: d.status().as_str().to_owned(),
+                published_at: d.published_at(),
+                scheduled_at: d.lifecycle.scheduled_at(),
                 slug: d.slug,
                 title: d.title,
                 kind: d.kind.as_str().to_owned(),
-                status: d.status.as_str().to_owned(),
-                published_at: d.published_at.map(|t| t.date().to_string()),
+                updated_at: d.updated_at,
+                reading_min: d.reading_min,
+                series: d.series.map(SeriesPlacementOut::from),
                 metadata: d.metadata,
             })
             .collect(),
@@ -94,9 +122,11 @@ pub async fn get(
             kind: d.kind.as_str().to_owned(),
             title: d.title,
             summary: d.summary,
-            status: d.status.as_str().to_owned(),
+            status: d.lifecycle.status().as_str().to_owned(),
+            scheduled_at: d.lifecycle.scheduled_at(),
             body_markdown: d.body_markdown,
             cover_image: d.cover_image,
+            series: d.series.map(SeriesPlacementOut::from),
             metadata: d.metadata,
         })
     })
@@ -152,7 +182,7 @@ pub async fn save(
     let revision_repo = PgRevisionRepository::new(pool.clone());
     let link_repo = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(&pool).await?;
-    let doc = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
+    let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revision_repo, &link_repo)
         .execute(
             SaveDocumentInput {
                 slug: req.slug,
@@ -160,25 +190,32 @@ pub async fn save(
                 title: req.title,
                 summary: req.summary,
                 status: req.status,
+                scheduled_at: req.scheduled_at,
                 body_markdown: req.body,
                 cover_image: req.cover_image,
+                series: req.series.map(|series| SeriesInput {
+                    name: series.name,
+                    part: series.part,
+                }),
                 metadata: req.metadata,
             },
             &targets,
         )
         .await?;
 
-    spawn_reembed(&pool, &hub, &doc);
+    spawn_reembed(&pool, &hub, &saved.doc);
 
-    if matches!(doc.status, crate::domain::Status::Published) {
-        spawn_publish_notification(&pool, &doc.slug);
+    if saved.went_live {
+        spawn_publish_notification(&pool, &saved.doc.slug);
     }
-    Ok(Json(SaveOut { slug: doc.slug }))
+    Ok(Json(SaveOut {
+        slug: saved.doc.slug,
+    }))
 }
 
 /// Fire-and-forget, same reasoning as `spawn_reembed`: queueing reads the post
 /// and the subscriber list, and the save response shouldn't wait on either.
-fn spawn_publish_notification(pool: &PgPool, slug: &str) {
+pub(crate) fn spawn_publish_notification(pool: &PgPool, slug: &str) {
     let pool = pool.clone();
     let slug = slug.to_owned();
     tokio::spawn(async move {
@@ -321,31 +358,6 @@ fn spawn_reembed(pool: &PgPool, hub: &NotificationHub, doc: &Document) {
             }
         }
     });
-}
-
-#[derive(Deserialize)]
-pub struct SeriesReorderReq {
-    name: String,
-    /// Complete, ordered slug list for this series after the move.
-    slugs: Vec<String>,
-}
-
-/// Bulk-sets series membership + part order for a name in one atomic
-/// statement. Used for in-series reorder and for inserting a post into a
-/// series at a position (the moved slug is included in `slugs` at its index).
-pub async fn reorder_series(
-    _user: AuthUser,
-    State(pool): State<PgPool>,
-    Json(req): Json<SeriesReorderReq>,
-) -> Result<StatusCode, ApiError> {
-    let ordering = repo::PgContentOrderingRepository::new(pool);
-    ReorderSeries::new(&ordering)
-        .execute(ReorderSeriesInput {
-            name: req.name,
-            slugs: req.slugs,
-        })
-        .await?;
-    Ok(StatusCode::NO_CONTENT)
 }
 
 #[derive(Deserialize)]

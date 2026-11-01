@@ -1,7 +1,8 @@
 "use client";
 
 import { publicDocPath } from "../../lib/cmsPages";
-import { TOPIC_KEYS, topicColor } from "../../lib/topic";
+import { DOC_STATUSES, parseDocStatus, type DocStatus } from "../../lib/lifecycle";
+import { topicColor } from "../../lib/topic";
 import { CTF_DIFFICULTIES } from "../../lib/metadata";
 import UiCheckbox from "../ui/UiCheckbox";
 import ScheduleDateTimeInput from "../ui/ScheduleDateTimeInput";
@@ -26,8 +27,8 @@ export type MetaTabProps = {
   setSummary: (v: string) => void;
   kind: string;
   setKind: (v: string) => void;
-  status: string;
-  setStatus: (v: string) => void;
+  status: DocStatus;
+  setStatus: (v: DocStatus) => void;
   scheduleAt: string;
   setScheduleAt: (v: string) => void;
   featured: boolean;
@@ -59,6 +60,8 @@ export type MetaTabProps = {
   ctfPoints: string;
   setCtfPoints: (v: string) => void;
   knownSeries: { name: string; maxPart: number }[];
+  /** Keys from the topic record, offered first. */
+  knownTopics: string[];
   knownTags: string[];
   coverImage: string | null;
   setCoverImage: (v: string | null) => void;
@@ -118,6 +121,7 @@ export default function EditorMetaTab({
   ctfPoints,
   setCtfPoints,
   knownSeries,
+  knownTopics,
   knownTags,
   coverImage,
   setCoverImage,
@@ -135,9 +139,6 @@ export default function EditorMetaTab({
   words,
   readMin,
 }: MetaTabProps) {
-  const scheduledHint = scheduleAt.trim()
-    ? "Shows as scheduled in admin until published"
-    : "Leave empty to save as a plain draft";
 
   const matchedSeries = knownSeries.find(
     (s) => s.name.trim().toLowerCase() === seriesName.trim().toLowerCase(),
@@ -205,17 +206,21 @@ export default function EditorMetaTab({
           </div>
           <div className="meta-field" style={{ flex: 1 }}>
             <div className="mf-label">status</div>
-            <select className="mf-input" value={status} onChange={(e) => setStatus(e.target.value)}>
-              <option value="draft">draft</option>
-              <option value="published">published</option>
+            <select className="mf-input" value={status} onChange={(e) => setStatus(parseDocStatus(e.target.value))}>
+              {DOC_STATUSES.map((value) => (
+                <option key={value} value={value}>
+                  {value}
+                </option>
+              ))}
             </select>
           </div>
         </div>
-        <div className="meta-field">
-          <div className="mf-label">schedule for (optional)</div>
-          <ScheduleDateTimeInput value={scheduleAt} onChange={setScheduleAt} />
-          <div className="slug-preview">{scheduledHint}</div>
-        </div>
+        {status === "scheduled" && (
+          <div className="meta-field">
+            <div className="mf-label">publish at</div>
+            <ScheduleDateTimeInput value={scheduleAt} onChange={setScheduleAt} />
+          </div>
+        )}
       </div>
 
       <div className="sb-section">
@@ -234,13 +239,13 @@ export default function EditorMetaTab({
             onChange={(e) => setTopic(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
           />
           <datalist id="known-topics">
-            {TOPIC_KEYS.map((t) => (
+            {knownTopics.map((t) => (
               <option key={t} value={t} />
             ))}
           </datalist>
         </div>
         <div className="topic-grid">
-          {TOPIC_KEYS.map((t) => (
+          {knownTopics.map((t) => (
             <button
               key={t}
               type="button"
@@ -250,7 +255,7 @@ export default function EditorMetaTab({
                   ? {
                       borderColor: topicColor(t),
                       color: topicColor(t),
-                      background: `${topicColor(t)}18`,
+                      background: `color-mix(in srgb, ${topicColor(t)} 9%, transparent)`,
                     }
                   : undefined
               }

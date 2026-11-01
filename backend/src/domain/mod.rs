@@ -9,10 +9,12 @@ mod embedding_settings;
 mod error;
 mod fonts;
 mod graph;
+mod history;
 mod login_policy;
 mod navigation;
 mod profile;
 mod projection;
+mod publishing;
 mod reading;
 mod retirement;
 pub mod search;
@@ -29,7 +31,7 @@ pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };
 pub use document::{
-    Document, Kind, Status, WRITING_PATH, post_path, public_path, public_path_in_book,
+    Document, Kind, Lifecycle, Status, WRITING_PATH, post_path, public_path, public_path_in_book,
 };
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
@@ -38,17 +40,20 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
+pub use history::{Change, HistoryEntry, Version, page_history};
 pub use login_policy::{LOCK_DURATION, LoginAttempts, LoginGate, MAX_FAILURES};
 pub use navigation::{
-    Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,
+    Area, AreaSetting, BookSlugs, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs,
+    published_within,
 };
 pub use profile::SiteProfile;
 pub use projection::project_to_plane;
+pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
 pub use retirement::{Retirement, RetirementLink};
-pub use series::SeriesPlacement;
+pub use series::{Series, SeriesPlacement, SeriesStatus};
 pub use site_layout::{PostRails, SiteLayout};
 pub use slug::Slug;
 pub use theme::{FAMILY_KEYS, SiteTheme};
-pub use topic::{TopicColor, validate_topic_colors};
-pub use wiki::{WikiNode, WikiRow, build_tree, dfs_flatten};
+pub use topic::{Topic, TopicCover, validate_topics};
+pub use wiki::{Book, shelve};

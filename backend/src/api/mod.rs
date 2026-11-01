@@ -9,14 +9,18 @@ mod error;
 mod explore;
 mod feeds;
 mod grammar;
+mod library;
 mod navigation;
 mod newsletter;
 mod notifications;
+mod popular;
 mod profile;
 mod search;
+pub(crate) mod series;
 mod state;
 mod status;
 mod theme;
+mod topics;
 
 pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
@@ -38,7 +42,7 @@ pub fn router() -> Router<AppState> {
 fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/theme", get(theme::get))
-        .route("/topic-colors", get(theme::get_topic_colors))
+        .route("/topics", get(topics::list))
         .route("/fonts", get(theme::get_fonts))
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
@@ -56,12 +60,16 @@ fn api_routes() -> Router<AppState> {
         .route("/projects", get(content::list_projects))
         .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
+        .route("/popular", get(popular::get))
+        .route("/series", get(series::list))
+        .route("/series/{slug}", get(series::get))
         .route("/wiki", get(content::list_wiki))
         .route("/retired", get(content::list_retired))
         .route("/nav", get(content::nav_summary))
         .route("/footer", get(content::footer_summary))
         .route("/navigation", get(navigation::get))
         .route("/wiki/{slug}", get(content::get_doc))
+        .route("/wiki/{slug}/history", get(content::wiki_history))
         .route("/search", get(search::search))
         .route("/search/index", get(search::index))
         .route("/suggest", get(search::suggest))
@@ -113,10 +121,24 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/conversations/{id}/regenerate",
             post(ai::regenerate_last),
         )
+        .route("/admin/docs/views", get(library::views))
+        .route(
+            "/admin/docs/{slug}/lifecycle",
+            put(library::change_lifecycle),
+        )
+        .route("/admin/calendar/slots", get(library::best_publishing_slots))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))
-        .route("/admin/series/reorder", post(admin::reorder_series))
+        .route(
+            "/admin/series",
+            get(series::admin_list).post(series::create),
+        )
+        .route(
+            "/admin/series/{slug}",
+            put(series::update).delete(series::delete),
+        )
+        .route("/admin/series/{slug}/parts", put(series::set_parts))
         .route("/admin/wiki/reorder", post(admin::reorder_book))
         .route("/admin/docs/{slug}/revisions", get(admin::list_revisions))
         .route(
@@ -134,7 +156,7 @@ fn api_routes() -> Router<AppState> {
             get(admin::media_list).delete(admin::media_delete),
         )
         .route("/admin/theme", put(theme::put))
-        .route("/admin/topic-colors", put(theme::put_topic_colors))
+        .route("/admin/topics", put(topics::replace_all))
         .route("/admin/fonts", put(theme::put_fonts))
         .route("/admin/layout", put(theme::put_layout))
         .route("/admin/newsletter/stats", get(newsletter::stats))

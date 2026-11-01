@@ -22,12 +22,10 @@ import { DEFAULT_SITE_LAYOUT, type SiteLayout } from "../lib/siteLayout";
  */
 export default function ThemeBootScript({
   siteTheme,
-  topicColors = {},
   fonts = DEFAULT_FONT_SETTINGS,
   layout = DEFAULT_SITE_LAYOUT,
 }: {
   siteTheme: SiteTheme;
-  topicColors?: Record<string, string>;
   fonts?: FontSettings;
   layout?: SiteLayout;
 }) {
@@ -35,7 +33,7 @@ export default function ThemeBootScript({
     <script
       id="theme-boot"
       dangerouslySetInnerHTML={{
-        __html: themeBootScript(siteTheme, topicColors, fonts, layout),
+        __html: themeBootScript(siteTheme, fonts, layout),
       }}
     />
   ));

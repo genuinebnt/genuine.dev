@@ -9,10 +9,9 @@ import ThemeBootScript from "../components/ThemeBootScript";
 import {
   fetchSiteTheme,
   fetchSiteLayout,
-  fetchTopicColors,
   fetchFontSettings,
-  topicColorMap,
 } from "../lib/siteTheme";
+import { fetchTopics, topicsCss } from "../lib/topic";
 import { fetchSiteProfile } from "../lib/siteProfile";
 import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
@@ -80,14 +79,13 @@ export default async function RootLayout({
 }) {
   // Server-rendered so a visitor's first paint uses the owner's theme, not a default
   // that a client-side effect then swaps out.
-  const [siteTheme, layout, topicColorList, fonts, profile] = await Promise.all([
+  const [siteTheme, layout, topics, fonts, profile] = await Promise.all([
     fetchSiteTheme(),
     fetchSiteLayout(),
-    fetchTopicColors(),
+    fetchTopics(),
     fetchFontSettings(),
     fetchSiteProfile(),
   ]);
-  const topicColors = topicColorMap(topicColorList);
   // Only the two fonts actually in play ever load on the public site — the
   // admin settings page loads the full catalog separately, for live preview.
   const fontsQuery = googleFontsQuery([findUiFont(fonts.ui_font), findCodeFont(fonts.code_font)]);
@@ -96,7 +94,6 @@ export default async function RootLayout({
       <head>
         <ThemeBootScript
           siteTheme={siteTheme}
-          topicColors={topicColors}
           fonts={fonts}
           layout={layout}
         />
@@ -104,12 +101,14 @@ export default async function RootLayout({
         {fontsQuery && (
           <link href={`https://fonts.googleapis.com/css2?${fontsQuery}&display=swap`} rel="stylesheet" />
         )}
+        {/* Topic colours as `--t-<key>`, so server-rendered markup is coloured on first paint. */}
+        <style dangerouslySetInnerHTML={{ __html: topicsCss(topics) }} />
       </head>
       <body>
         <SiteEnhancements />
         <AppChrome
           header={<Header initials={initialsOf(profile.brand)} />}
-          footer={<Footer profile={profile} topicColors={topicColors} />}
+          footer={<Footer profile={profile} />}
         >
           {children}
         </AppChrome>

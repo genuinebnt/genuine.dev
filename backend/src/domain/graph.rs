@@ -8,7 +8,7 @@
 
 use serde_json::Value as JsonValue;
 
-use super::{Kind, public_path};
+use super::{Kind, SeriesPlacement, public_path};
 
 /// A published document, as far as the graph cares. Bodies are deliberately
 /// absent: the graph never reads one, and loading them would be most of the
@@ -19,6 +19,7 @@ pub struct GraphNodeSource {
     pub summary: Option<String>,
     pub kind: Kind,
     pub metadata: JsonValue,
+    pub series: Option<SeriesPlacement>,
     pub published_at: Option<String>,
     pub reading_min: i32,
 }
@@ -271,9 +272,13 @@ const SHARED_TAGS_FOR_AN_EDGE: usize = 2;
 /// to a page not written yet) are dropped, since a graph edge needs two
 /// endpoints to draw between.
 pub fn build_graph(sources: Vec<GraphNodeSource>, links: &[(String, String)]) -> CorpusGraph {
-    // Metadata is kept beside each node until the edges are derived — series
-    // membership and wiki placement live in it, and both are read once here
-    // rather than copied onto every node for the frontend to re-derive.
+    let series: Vec<(String, SeriesPlacement)> = sources
+        .iter()
+        .filter_map(|source| Some((source.slug.clone(), source.series.clone()?)))
+        .collect();
+    // Metadata is kept beside each node until the edges are derived — wiki
+    // placement lives in it, read once here rather than copied onto every node
+    // for the frontend to re-derive.
     let mut placed: Vec<(GraphNode, JsonValue)> = sources
         .into_iter()
         .filter_map(|source| {
@@ -314,7 +319,7 @@ pub fn build_graph(sources: Vec<GraphNodeSource>, links: &[(String, String)]) ->
             linked_from: from.into_iter().map(str::to_owned).collect(),
         })
         .collect();
-    add_series_edges(&mut edges, &placed);
+    add_series_edges(&mut edges, &series);
     add_wiki_edges(&mut edges, &placed);
     add_tag_edges(&mut edges, &placed);
 
@@ -355,19 +360,17 @@ pub fn build_graph(sources: Vec<GraphNodeSource>, links: &[(String, String)]) ->
 /// Consecutive parts of a series, in reading order. Only *adjacent* parts get
 /// an edge: a six-part series joined pairwise would draw fifteen edges and
 /// look like a cluster, where the thing it actually is is a chain.
-fn add_series_edges(edges: &mut EdgeSet, placed: &[(GraphNode, JsonValue)]) {
-    let mut by_series: std::collections::HashMap<String, Vec<(i64, &str)>> =
+fn add_series_edges(edges: &mut EdgeSet, series: &[(String, SeriesPlacement)]) {
+    let mut by_series: std::collections::HashMap<&str, Vec<(i32, &str)>> =
         std::collections::HashMap::new();
-    for (node, metadata) in placed {
-        if let Some(placement) = super::series::SeriesPlacement::of(metadata) {
-            by_series
-                .entry(placement.name)
-                .or_default()
-                .push((placement.part, node.slug.as_str()));
-        }
+    for (slug, placement) in series {
+        by_series
+            .entry(placement.slug.as_str())
+            .or_default()
+            .push((placement.part, slug.as_str()));
     }
     for mut parts in by_series.into_values() {
-        parts.sort_by_key(|(part, slug)| (*part, *slug));
+        parts.sort_unstable();
         for pair in parts.windows(2) {
             edges.add(pair[0].1, pair[1].1, EdgeKind::Series);
         }
@@ -492,8 +495,20 @@ mod tests {
             summary: None,
             kind: Kind::Post,
             metadata,
+            series: None,
             published_at: None,
             reading_min: 3,
+        }
+    }
+
+    fn part_of_db(slug: &str, part: i32) -> GraphNodeSource {
+        GraphNodeSource {
+            series: Some(SeriesPlacement {
+                slug: "db".to_owned(),
+                name: "db".to_owned(),
+                part,
+            }),
+            ..post(slug, serde_json::json!({}))
         }
     }
 
@@ -546,12 +561,11 @@ mod tests {
 
     #[test]
     fn a_series_is_a_chain_not_a_clique() {
-        let part = |n: i64| serde_json::json!({ "series": { "name": "db", "part": n } });
         let graph = build_graph(
             vec![
-                post("one", part(1)),
-                post("two", part(2)),
-                post("three", part(3)),
+                part_of_db("three", 3),
+                part_of_db("one", 1),
+                part_of_db("two", 2),
             ],
             &[],
         );
@@ -586,13 +600,6 @@ mod tests {
     }
 
     #[test]
-    fn a_series_part_stored_as_a_string_still_orders_the_chain() {
-        let part = |n: &str| serde_json::json!({ "series": { "name": "db", "part": n } });
-        let graph = build_graph(vec![post("one", part("1")), post("two", part("2"))], &[]);
-        assert!(edge_between(&graph, "one", "two").is_some());
-    }
-
-    #[test]
     fn a_wiki_chapter_links_to_its_parent_and_a_root_chapter_to_its_book() {
         let chapter = |slug: &str, parent: Option<&str>| GraphNodeSource {
             slug: slug.to_owned(),
@@ -600,6 +607,7 @@ mod tests {
             summary: None,
             kind: Kind::Wiki,
             metadata: serde_json::json!({ "wiki": { "book": "rust", "parent": parent } }),
+            series: None,
             published_at: None,
             reading_min: 2,
         };

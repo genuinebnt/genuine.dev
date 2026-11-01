@@ -8,13 +8,11 @@ use axum::http::StatusCode;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::SiteSettingsRepository;
-use crate::domain::{FontSettings, SiteLayout, SiteTheme, TopicColor, validate_topic_colors};
+use crate::domain::{FontSettings, SiteLayout, SiteTheme};
 use crate::infra::cache::SharedSiteSettingsRepo;
 
 /// Settings key holding the `SiteTheme` blob.
 const KEY: &str = "site_theme";
-/// Settings key holding topic-accent overrides/additions.
-const TOPIC_KEY: &str = "topic_colors";
 /// Settings key holding the `SiteLayout` blob.
 const LAYOUT_KEY: &str = "site_layout";
 /// Settings key holding the `FontSettings` blob.
@@ -51,39 +49,6 @@ pub async fn put(
     let value = serde_json::to_value(&theme)
         .map_err(|_| ApiError::BadRequest("could not encode theme".to_owned()))?;
     settings.put(KEY, &value).await?;
-    Ok(StatusCode::NO_CONTENT)
-}
-
-/// Topic-accent overrides/additions. Public: a visitor needs them to render a themed
-/// `data-topic` post page.
-pub async fn get_topic_colors(
-    State(settings): State<SharedSiteSettingsRepo>,
-) -> Result<Json<Vec<TopicColor>>, ApiError> {
-    Ok(Json(load_topic_colors(&settings).await?))
-}
-
-pub async fn load_topic_colors(
-    settings: &SharedSiteSettingsRepo,
-) -> Result<Vec<TopicColor>, ApiError> {
-    let Some(value) = settings.get(TOPIC_KEY).await? else {
-        return Ok(Vec::new());
-    };
-    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
-        tracing::warn!("stored {TOPIC_KEY} did not match Vec<TopicColor> shape: {err}");
-        Vec::new()
-    }))
-}
-
-/// Replace the whole topic-colour list.
-pub async fn put_topic_colors(
-    _user: AuthUser,
-    State(settings): State<SharedSiteSettingsRepo>,
-    Json(colors): Json<Vec<TopicColor>>,
-) -> Result<StatusCode, ApiError> {
-    validate_topic_colors(&colors)?;
-    let value = serde_json::to_value(&colors)
-        .map_err(|_| ApiError::BadRequest("could not encode topic colours".to_owned()))?;
-    settings.put(TOPIC_KEY, &value).await?;
     Ok(StatusCode::NO_CONTENT)
 }
 
