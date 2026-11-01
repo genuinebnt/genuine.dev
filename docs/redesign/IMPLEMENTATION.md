@@ -297,6 +297,7 @@ Decisions:
   action (the forms say so in place). Each arrives with the feature that raises it, on the same `StatusFrame`.
 - **Errors, 503:** shown when the API is unreachable. The board's migration progress bar and "Status page"
   link are not built: the app has no maintenance state to read progress from.
+- **Loading:** not a root `loading.tsx`. A root loading boundary makes Next stream every page, so a missing post would answer 200 instead of 404. Skeletons come with the pages that really load, inside their own Suspense.
 - **Offline:** lists the posts the service worker cached, marked "read" or "saved". The board's per-post
   percentage needs reader progress (phase 2 step 4), so it returns with that.
 - **Newsletter links act as the page opens**, not on a second click: the board shows only the result. They

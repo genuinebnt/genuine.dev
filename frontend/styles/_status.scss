@@ -77,14 +77,6 @@
   .k-itb { display: block; height: 2px; border-radius: 2px; background: linear-gradient(90deg, var(--c, var(--acc)) var(--w, 30%), var(--line2) 0); }
 }
 
-// Loading: shimmering placeholders in the shape of what is coming.
-.k-sk {
-  display: block; height: 12px; border-radius: 7px; background-size: 300% 100%; animation: st-shim 1.6s var(--ease) infinite;
-  background-image: linear-gradient(100deg, var(--inset) 30%, color-mix(in oklab, var(--acc) 14%, var(--inset)) 50%, var(--inset) 70%);
-}
-@keyframes st-shim { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
-.st-loading { display: grid; gap: 14px; width: 100%; max-width: 560px; margin: 0 auto; padding: 60px 0; }
-
 @media (max-width: 760px) {
   .st-frame { grid-template-columns: minmax(0, 1fr); padding: 28px 20px; min-height: 0; }
   .st-code { order: -1; text-align: left; font-size: 84px; }
@@ -92,7 +84,7 @@
 }
 @media (prefers-reduced-motion: reduce) {
   .st-icon.draw svg path { animation: none; stroke-dashoffset: 0; }
-  .k-sk, .st-eyebrow .dot.ping { animation: none; }
+  .st-eyebrow .dot.ping { animation: none; }
   .k-it { transition: border-color 0.2s; &:hover { translate: none; } }
 }
 
