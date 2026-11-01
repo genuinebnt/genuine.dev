@@ -518,8 +518,22 @@ fn render_callout(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String {
     };
     let body_html = markdown_to_html(block.body.trim(), &Options::default());
     format!(
-        r#"<div class="callout callout-{variant}"><div class="ctitle">{title}</div>{body_html}</div>"#,
+        r#"<div class="callout callout-{variant}"><div class="ctitle">{icon}{title}</div>{body_html}</div>"#,
+        icon = callout_icon(variant),
         title = escape_html(&title),
+    )
+}
+
+/// The small glyph before a callout's title, one per variant (the Post board's set).
+fn callout_icon(variant: &str) -> String {
+    let paths = match variant {
+        "info" | "note" => r#"<circle cx="8" cy="8" r="6"/><path d="M8 7.5v3.5M8 5v.01"/>"#,
+        "tip" => r#"<path d="M6 13.5h4M8 2a4 4 0 0 0-2.5 7.1V11h5V9.1A4 4 0 0 0 8 2z"/>"#,
+        "success" => r#"<circle cx="8" cy="8" r="6"/><path d="m5.5 8.2 1.8 1.8 3.4-3.6"/>"#,
+        _ => r#"<path d="M8 2 14.5 13.5h-13z"/><path d="M8 6.5v3M8 11.5v.01"/>"#,
+    };
+    format!(
+        r#"<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">{paths}</svg>"#
     )
 }
 

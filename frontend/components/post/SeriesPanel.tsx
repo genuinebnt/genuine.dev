@@ -48,9 +48,9 @@ export function SeriesPanel({ series, currentSlug }: { series: Series; currentSl
           );
         })}
       </ol>
-      <div className="segs" style={{ gridTemplateColumns: `repeat(${series.parts.length}, 1fr)` }}>
+      <div className="k-segs" style={{ gridTemplateColumns: `repeat(${series.parts.length}, 1fr)`, marginTop: 0 }}>
         {series.parts.map((part) => (
-          <span key={part.slug} className={part.slug === currentSlug ? "c" : read.has(part.slug) ? "y" : ""} />
+          <span key={part.slug} className={part.slug === currentSlug ? "v" : read.has(part.slug) ? "y" : ""} />
         ))}
       </div>
     </section>
