@@ -21,7 +21,6 @@ export function QuestionBox({ state }: { state: DiscoverState }) {
         autoComplete="off"
       />
       {state.k !== 5 && <input type="hidden" name="k" value={state.k} />}
-      {state.scope === "all" && <input type="hidden" name="scope" value="all" />}
       {state.mode !== "passages" && <input type="hidden" name="mode" value={state.mode} />}
       <button className="k-btn go dsc-find" type="submit">
         Find

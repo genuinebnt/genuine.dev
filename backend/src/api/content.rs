@@ -1,4 +1,4 @@
-//! Public content endpoints (posts, projects, pages, search, comments).
+//! Public content endpoints (posts, pages, search, comments).
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -191,13 +191,6 @@ pub async fn list_posts(
     Ok(Json(docs.into_iter().map(item).collect()))
 }
 
-pub async fn list_projects(
-    State(content_repo): State<SharedContentRepo>,
-) -> Result<Json<Vec<PostItem>>, ApiError> {
-    let docs = content_repo.list_published_by_kind("project").await?;
-    Ok(Json(docs.into_iter().map(item).collect()))
-}
-
 /// What the footer shows: confirmed readers, recent publishing pace, and the newest post.
 #[derive(Serialize)]
 pub struct FooterSummary {
@@ -329,7 +322,7 @@ pub async fn wiki_history(
     ))
 }
 
-/// Detail for any published doc by slug (posts, projects, pages).
+/// Detail for any published doc by slug (posts, pages, wiki).
 pub async fn get_doc(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,

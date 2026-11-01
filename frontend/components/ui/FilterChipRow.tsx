@@ -14,7 +14,7 @@ export interface FilterItem {
  * except each one now says what it filters by and the count rides along with it.
  *
  * Tags get their own row via `TagChipRow`; this one carries the single-valued
- * dimension (a post's topic, a project's status).
+ * dimension (a post's topic).
  */
 export function FilterChipRow({
   items,

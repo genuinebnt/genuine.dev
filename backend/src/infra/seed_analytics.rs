@@ -33,11 +33,10 @@ async fn content_paths(pool: &PgPool) -> Result<Vec<String>, AppError> {
         .into_iter()
         .filter_map(|(kind, slug)| match kind.as_str() {
             "post" => Some(crate::domain::post_path(&slug)),
-            "project" => Some(format!("/projects/{slug}")),
             _ => None,
         })
         .collect();
-    for static_path in ["/", crate::domain::WRITING_PATH, "/projects", "/series"] {
+    for static_path in ["/", crate::domain::WRITING_PATH, "/series"] {
         paths.push(static_path.to_owned());
     }
     Ok(paths)
@@ -89,8 +88,7 @@ async fn seed_page_views(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Resu
             let (referrer_class, referrer_host, _) =
                 REFERRERS[rng.weighted(REFERRERS.iter().map(|r| r.2))];
             let path = weighted_path(paths, rng);
-            let is_content = path.starts_with(&format!("{}/", crate::domain::WRITING_PATH))
-                || path.starts_with("/projects/");
+            let is_content = path.starts_with(&format!("{}/", crate::domain::WRITING_PATH));
             rows.push(PageViewRow {
                 occurred_at,
                 path,
@@ -189,12 +187,8 @@ fn api_for(content: &str, rng: &mut Rng) -> (&'static str, String, i32) {
         .and_then(|rest| rest.strip_prefix('/'))
     {
         ("GET", format!("/api/posts/{slug}"), 34)
-    } else if let Some(slug) = content.strip_prefix("/projects/") {
-        ("GET", format!("/api/projects/{slug}"), 30)
     } else if content == crate::domain::WRITING_PATH {
         ("GET", "/api/posts".to_owned(), 26)
-    } else if content == "/projects" {
-        ("GET", "/api/projects".to_owned(), 24)
     } else if rng.below(8) == 0 {
         ("GET", "/api/search".to_owned(), 40)
     } else {

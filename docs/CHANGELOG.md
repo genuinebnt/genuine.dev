@@ -6,6 +6,33 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Remove projects and the About page
+
+- **The project content kind is gone** (owner decision: projects live on the static site at
+  genuinebasil.dev). `Kind::Project`, `/api/projects`, project nodes in the graph and Discover, the
+  Projects search group, the admin Projects filter/stat/nav link and "feature" toggle, the editor's
+  `project` kind and tech-stack field, and the three seed case studies (NotiQ, Bedrock, genuine.dev).
+- **The About page is gone:** the seed `about` page, and the `projects` and `about` theme page-override
+  keys (`PAGE_KEYS`, `lib/theme.ts` and the boot script).
+- **Case-study-only directives removed:** `:::hero`, `:::rainbow`, `:::comm-table`,
+  `:::signal-list`/`:::sig`, `:::footer-links`, `:::featured-projects`, `:::portfolio-projects`, with their
+  insert templates, AI prompt reference, grammar entries and styles.
+- **About and project styles deleted:** the `.about-*` page shell, the home "selected projects" rows, `.proj` cards,
+  project table and row variants, and their responsive and focus-mode rules; nothing renders them any more.
+- **Discover loses its scope switch.** The "Posts + wiki" chip, `?scope=all` and the backend `Scope`
+  enum only ever existed to leave projects out; with no projects every scope returned the same pages.
+- **Migration 0027 (irreversible):** deletes every `kind = 'project'` document and the `about` page (with
+  their tags links, comments, revisions, reactions, embeddings, code blocks and outgoing wikilinks by
+  cascade), and strips the `projects`/`about` keys from the stored site theme's page overrides.
+- **Dead frontend code deleted:** `ProjectsShell`, `ProjectCard`, `ProjectGridCard`, `ProjectStatusBadge`,
+  `components/portfolio/*`, `lib/projects.ts`, `lib/projectLinks.ts`, `lib/projectStatus.ts`,
+  `lib/features.ts`, the projects variants of `ListTableHead`/`viewMode`/pagination, and
+  `NEXT_PUBLIC_SHOW_WIP_PROJECTS`.
+- **Fixed: seed content and directive HTML still used the retired colour tokens** (`--surface2`, `--faint`,
+  `--blue`…), so SVG diagrams drew black boxes. Renamed to the board vocabulary in `seed.rs` and
+  `render.rs`; `RENDERER_VERSION` → 2 so stored documents re-render.
+
+
 ## 2026-11-01 — Release build fix
 
 - **`infra::search` is compiled in release builds again.** A stale `#[cfg(debug_assertions)]` left on the

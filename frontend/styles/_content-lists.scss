@@ -32,7 +32,7 @@
 // which sits within the page `--gutter`.
 // Matches `--gutter`, the inset every non-panel page uses. These index pages had
 // their own tighter 20px, which is why /wiki — which renders in the normal shell,
-// not the panel one — sat visibly further in than /blog, /projects and /series.
+// not the panel one — sat visibly further in than /blog and /series.
 .wri-shell,
 .projects-shell { --list-gutter: var(--gutter); }
 .list-page-top {
@@ -207,10 +207,6 @@
     .col-meta { width: 140px; }
     .col-meta + .col-meta { width: 100px; }
     .col-meta + .col-meta + .col-meta { width: 70px; }
-  }
-  &.post-table--projects {
-    .col-title { width: auto; }
-    .col-meta { width: 140px; }
   }
   &.post-table--series {
     .col-title { width: auto; }
@@ -430,16 +426,7 @@ a.wri-post-row { display: flex; }
   overflow: hidden;
   width: 100%;
 }
-.project-row { position: relative; isolation: isolate; }
-.project-row-stretch { position: absolute; inset: 0; z-index: 1; }
-.project-row-stretch:focus-visible { outline: 2px solid var(--acc); outline-offset: -2px; }
-.project-row:hover .pc-name,
-.project-row:hover .wpr-title { color: var(--acc); }
 .projects-empty { padding: 24px 16px; color: var(--dim); font-family: var(--mono); font-size: 12px; }
-.pc-link-primary,
-.pc-link-external { position: relative; z-index: 2; font-family: var(--mono); font-size: 11px; color: var(--dim); text-decoration: none; }
-.pc-link-primary:hover,
-.pc-link-external:hover { color: var(--acc); }
 .wri-post-row .pc-inner { flex: 1; padding: 14px 16px; }
 .pc-top { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 6px; }
 .pc-name { font-family: var(--mono); font-size: 14px; font-weight: 500; flex: 1; transition: color 0.12s; }

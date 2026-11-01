@@ -39,9 +39,9 @@ export default function AppChrome({
  * The admin editor is the one surface with no width setting: its file tree,
  * document and inspector are a single three-column instrument.
  *
- * Home, portfolio case studies, series detail, and 404 use padded shell + footer.
- * `/series` (the index) is a panel page, same as `/projects` — both use the same
- * `.projects-shell` layout, which the footer doesn't fit under.
+ * Home, series detail, and 404 use padded shell + footer.
+ * `/series` (the index) is a panel page: its `.projects-shell` layout doesn't
+ * fit the footer under it.
  * The Library boards (`/admin`, its collections, `/admin/calendar`) run edge to edge without a
  * footer; comments use the padded shell without one; settings keep the panel shell.
  */
