@@ -6,6 +6,17 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: the reading pages' shared kit
+
+- **`styles/_reading-kit.scss`, ported 1:1 from `folio.css`:** the page frame (`ly-*`: head, tiles, rings,
+  three-column layout, panels, list cards, stepped path), the left rail (`rail-*`, moved here from
+  `_footer.scss`, plus the book card's chapter list), heroes (`hero-pn`, `h-hero`, `k-lede`), section
+  headings, grids, chips, status pills, the filter bar, pagination, filter rows, tables (`k-tbl`/`k-tr`),
+  post cards (`k-pc`) with the five animated topic covers (`cov-*`), and post prev/next (`k-pnav`).
+  Writing, Home, Post, Topic, Series, Wiki and Projects are built on it in parallel, so it lands first.
+  Naming rule (in the file's header): board prefixes that can't collide keep the board name; the boards'
+  short generic names take `k-`.
+
 ## 2026-11-01 — Redesign: Search (⌘K)
 
 - **⌘K is the Search board, 1:1.** A glass palette over a blurred page: scope chips (All / Posts / Wiki /
