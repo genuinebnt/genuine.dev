@@ -21,8 +21,12 @@ code changes both go here so the history is complete.
   lists each topic page instead of `/tags`.
 - **One rule for a document's topic and tags.** `domain::metadata_topic` / `metadata_tags` replace the three
   copies in the graph, Discover and the feeds.
-- **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. AppChrome gains the
-  frame-page branch (`main.ly-main`, no shell), which the other reading pages join.
+- **"Start here" is the owner's pick.** Migration 0029 adds `topics.start_here` (up to three post slugs, in
+  order; validated in `domain::Topic`), served by `GET /api/topics` and saved by `PUT /api/admin/topics`. The
+  page falls back to the topic's earliest posts until a topic has picks. Settings → Topics edits it.
+- **Header crumb** reads "Writing / Rust" through the shared `HeaderPlace`.
+- `ArticleTable` (only the old tag page used it) is deleted.
+- **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. `/topics` joins AppChrome's frame pages.
 
 ## 2026-11-01 — Reading data: series and topics records, most read, reader state
 

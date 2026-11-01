@@ -23,7 +23,15 @@ async function loadTopic(raw: string) {
   const topic = rail.find((entry) => entry.key === key);
   if (!topic) return null;
   const own = postsInTopic(posts, key);
-  return { rail, topic, posts: own, tags: tagCounts(own), path: startHere(own), series: seriesInTopic(series, key) };
+  const picked = topics.find((record) => record.key === key)?.start_here ?? [];
+  return {
+    rail,
+    topic,
+    posts: own,
+    tags: tagCounts(own),
+    path: startHere(own, picked),
+    series: seriesInTopic(series, key),
+  };
 }
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {

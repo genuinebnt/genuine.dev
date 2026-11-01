@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { PostItem } from "./api";
+import type { Topic } from "./topic";
 import {
   buildTopicRail,
   filterRail,
@@ -13,7 +14,7 @@ import {
 } from "./topicPage";
 
 function post(slug: string, date: string, topic: string, tags: string[]): PostItem {
-  return { slug, title: slug, summary: null, reading_min: 5, date, metadata: { topic, tags } };
+  return { slug, title: slug, summary: null, reading_min: 5, date, updated: date, metadata: { topic, tags } };
 }
 
 const posts = [
@@ -25,9 +26,9 @@ const posts = [
   post("ssrf", "2026-07-01", "infosec", ["ssrf"]),
 ];
 
-const topics = [
-  { key: "rust", label: "Rust", color: "#f0703c", description: "Atomics, async, unsafe.", cover: "rust" },
-  { key: "distributed", label: "Distributed systems", color: "#4a90e8", description: "Consensus.", cover: "dist" },
+const topics: Topic[] = [
+  { key: "rust", label: "Rust", color: "#f0703c", description: "Atomics, async, unsafe.", cover: "rust", start_here: [] },
+  { key: "distributed", label: "Distributed systems", color: "#4a90e8", description: "Consensus.", cover: "dist", start_here: [] },
 ];
 
 describe("buildTopicRail", () => {
@@ -80,8 +81,15 @@ describe("tag filters", () => {
 });
 
 describe("startHere", () => {
-  it("begins with the topic's earliest posts", () => {
-    expect(startHere(postsInTopic(posts, "rust")).map((p) => p.slug)).toEqual(["ownership", "pin", "tokio"]);
+  const rust = postsInTopic(posts, "rust");
+
+  it("follows the owner's picks in their order, skipping ones no longer in the topic", () => {
+    expect(startHere(rust, ["queue", "gone", "ownership"]).map((p) => p.slug)).toEqual(["queue", "ownership"]);
+  });
+
+  it("begins with the topic's earliest posts when nothing is picked", () => {
+    expect(startHere(rust, []).map((p) => p.slug)).toEqual(["ownership", "pin", "tokio"]);
+    expect(startHere(rust, ["gone"]).map((p) => p.slug)).toEqual(["ownership", "pin", "tokio"]);
   });
 });
 

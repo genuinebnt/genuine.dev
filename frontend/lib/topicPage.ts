@@ -129,8 +129,15 @@ export function tagQuery(selected: string[]): string {
   return query ? `?${query}` : "";
 }
 
-/** Where to begin a topic: its earliest posts, in the order they were written. */
-export function startHere(posts: TopicPost[]): TopicPost[] {
+/**
+ * Where to begin a topic: the posts the owner picked (Settings → Topics), in their
+ * order, skipping any that are no longer published here. With none picked, the
+ * topic's earliest posts, in the order they were written.
+ */
+export function startHere(posts: TopicPost[], picked: string[]): TopicPost[] {
+  const bySlug = new Map(posts.map((post) => [post.slug, post]));
+  const chosen = picked.flatMap((slug) => bySlug.get(slug) ?? []);
+  if (chosen.length > 0) return chosen.slice(0, START_HERE_LENGTH);
   return [...posts].sort((a, b) => byNewest(b, a)).slice(0, START_HERE_LENGTH);
 }
 

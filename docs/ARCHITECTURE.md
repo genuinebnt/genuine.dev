@@ -178,6 +178,7 @@ erDiagram
         text color "#rrggbb"
         text description
         text cover "rust | dist | sec | db | sys"
+        text_array start_here "post slugs, at most 3 (0029)"
     }
     document_code_blocks {
         uuid document_id FK

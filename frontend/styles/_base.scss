@@ -148,8 +148,4 @@ main.frame-main { width: 100%; margin-inline: auto; flex: 1 0 auto; }
 main.frame-main.page-w-wide { max-width: var(--page-w-wide); }
 main.frame-main.page-w-narrow { max-width: var(--page-w-narrow); }
 
-// Redesigned reading pages (AppChrome's frame pages) bring their own `ly-page` frame,
-// so `main` only fills the column and pushes any footer to the viewport bottom.
-main.ly-main { width: 100%; min-width: 0; flex: 1 0 auto; }
-
 

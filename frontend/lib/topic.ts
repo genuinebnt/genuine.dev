@@ -15,6 +15,8 @@ export type Topic = {
   color: string;
   description: string;
   cover: TopicCover;
+  /** Post slugs the topic page lists under "Start here", in reading order (at most 3). */
+  start_here: string[];
 };
 
 const TOPIC_KEY = /^[a-z][a-z0-9-]{0,39}$/;

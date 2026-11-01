@@ -67,20 +67,6 @@ function PageChrome({
   // Discover's frame keeps the owner's page width and the footer, unlike the full-width frame pages below.
   const isWidthCappedFramePage = path === "/discover";
 
-  // Redesigned reading pages draw their own `ly-page` frame (`_reading-kit.scss`), so
-  // the shell adds nothing around them. Only Home and posts end with the footer.
-  const isFramePage = path === "/topics" || path.startsWith("/topics/");
-
-  if (isFramePage) {
-    const hasFooter = path === "/" || path.startsWith("/writing/");
-    return (
-      <>
-        <main id="main" className="ly-main">{children}</main>
-        {hasFooter && footer}
-      </>
-    );
-  }
-
   // The graph is a canvas edge to edge, with its panels floating over it.
   if (path === "/graph") {
     return <main id="main" className="graph-main">{children}</main>;
@@ -88,7 +74,7 @@ function PageChrome({
 
   // Pages drawn on the redesign's page frame: full width under the header, the page renders `.ly-page` itself.
   // Only the Main and Post boards end with the footer.
-  const isFramePage = path.startsWith("/writing/") || path.startsWith("/wiki");
+  const isFramePage = path.startsWith("/writing/") || path.startsWith("/wiki") || path === "/topics" || path.startsWith("/topics/");
   if (isFramePage) {
     const hasFooter = path === "/" || path.startsWith("/writing/");
     return (
