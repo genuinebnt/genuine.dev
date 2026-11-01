@@ -8,7 +8,6 @@ use sqlx::types::time::OffsetDateTime;
 use time::format_description::well_known::Rfc3339;
 use uuid::Uuid;
 
-use crate::domain::SeriesPlacement;
 use crate::error::AppError;
 
 /// One chunk of a document plus the vector it embedded to.
@@ -31,7 +30,7 @@ pub struct RetrievedChunk {
     pub published_at: Option<String>,
     pub tags: Vec<String>,
     pub series_name: Option<String>,
-    pub series_part: Option<i64>,
+    pub series_part: Option<i32>,
     pub wiki_book: Option<String>,
 }
 
@@ -44,11 +43,12 @@ struct NearestChunkRow {
     status: String,
     published_at: Option<OffsetDateTime>,
     metadata: serde_json::Value,
+    series_name: Option<String>,
+    series_part: Option<i32>,
 }
 
 impl From<NearestChunkRow> for RetrievedChunk {
     fn from(row: NearestChunkRow) -> Self {
-        let series = SeriesPlacement::of(&row.metadata);
         RetrievedChunk {
             chunk_text: row.chunk_text,
             document_title: row.title,
@@ -57,8 +57,8 @@ impl From<NearestChunkRow> for RetrievedChunk {
             document_status: row.status,
             published_at: row.published_at.and_then(|t| t.format(&Rfc3339).ok()),
             tags: extract_tags(&row.metadata),
-            series_name: series.as_ref().map(|s| s.name.clone()),
-            series_part: series.map(|s| s.part),
+            series_name: row.series_name,
+            series_part: row.series_part,
             wiki_book: extract_wiki_book(&row.metadata),
         }
     }
@@ -74,9 +74,11 @@ pub async fn nearest_chunks(
     limit: i64,
 ) -> Result<Vec<RetrievedChunk>, AppError> {
     let rows: Vec<NearestChunkRow> = sqlx::query_as(
-        "select e.chunk_text, d.title, d.slug, d.kind, d.status, d.published_at, d.metadata \
+        "select e.chunk_text, d.title, d.slug, d.kind, d.status, d.published_at, d.metadata, \
+           s.name as series_name, d.series_part \
          from document_embeddings e \
          join documents d on d.id = e.document_id \
+         left join series s on s.id = d.series_id \
          where e.model = $1 \
          order by e.embedding <=> $2 \
          limit $3",

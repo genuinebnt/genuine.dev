@@ -12,6 +12,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
+use crate::api::series::SeriesPlacementOut;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
 use crate::app::ports::SubscriberRepository as _;
 use crate::app::ports::{AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository};
@@ -46,6 +47,7 @@ pub struct PostItem {
     summary: Option<String>,
     reading_min: i32,
     date: Option<String>,
+    series: Option<SeriesPlacementOut>,
     metadata: JsonValue,
 }
 
@@ -93,6 +95,7 @@ pub struct PostDetail {
     date: Option<String>,
     kind: String,
     cover_image: Option<String>,
+    series: Option<SeriesPlacementOut>,
     metadata: JsonValue,
     prev: Option<PostNavItem>,
     next: Option<PostNavItem>,
@@ -111,6 +114,7 @@ fn item(d: Document) -> PostItem {
         summary: d.summary,
         reading_min: d.reading_min,
         date: d.published_at.map(|t| t.date().to_string()),
+        series: d.series.map(SeriesPlacementOut::from),
         metadata: d.metadata,
     }
 }
@@ -127,6 +131,7 @@ impl From<DocumentDetail> for PostDetail {
             date: doc.published_at.map(|t| t.date().to_string()),
             kind: doc.kind.as_str().to_owned(),
             cover_image: doc.cover_image,
+            series: doc.series.map(SeriesPlacementOut::from),
             metadata: doc.metadata,
             prev: d.prev.map(PostNavItem::from),
             next: d.next.map(PostNavItem::from),

@@ -1,4 +1,6 @@
 use serde_json::Value as JsonValue;
+
+use super::SeriesPlacement;
 use time::OffsetDateTime;
 use uuid::Uuid;
 
@@ -70,8 +72,8 @@ pub struct Document {
     pub reading_min: i32,
     pub status: Status,
     pub cover_image: Option<String>,
-    /// Freeform JSON bag for series membership (`{series:{name,part}}`),
-    /// wiki/book placement (`{wiki:{book,parent,order}}` — `book`/`parent`
+    pub series: Option<SeriesPlacement>,
+    /// Freeform JSON bag for wiki/book placement (`{wiki:{book,parent,order}}` — `book`/`parent`
     /// are slugs, `parent: null` marks a book root; nesting depth is just
     /// how long the `parent` chain runs, no schema change needed to go
     /// deeper), featured flag (`{featured:true}`), tech stack, links, etc.

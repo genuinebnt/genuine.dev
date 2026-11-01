@@ -143,7 +143,7 @@ fn text_item(hit: search::TextHit) -> Option<TextItem> {
     let kind = Kind::parse(&hit.kind)?;
     Some(TextItem {
         href: public_path(kind, &hit.slug, &hit.metadata)?,
-        location: location_of(kind, &hit.metadata),
+        location: location_of(kind, &hit.metadata, hit.series_name.as_deref()),
         kind: hit.kind,
         slug: hit.slug,
         title: hit.title,
@@ -157,17 +157,15 @@ fn text_item(hit: search::TextHit) -> Option<TextItem> {
 }
 
 /// Where a document sits in the corpus, as the reader would say it.
-fn location_of(kind: Kind, metadata: &JsonValue) -> String {
-    let named = |key: &str, field: &str| {
-        metadata
-            .get(key)
-            .and_then(|value| value.get(field))
-            .and_then(|value| value.as_str())
-    };
-    if let Some(book) = named("wiki", "book") {
+fn location_of(kind: Kind, metadata: &JsonValue, series: Option<&str>) -> String {
+    let wiki_book = metadata
+        .get("wiki")
+        .and_then(|wiki| wiki.get("book"))
+        .and_then(JsonValue::as_str);
+    if let Some(book) = wiki_book {
         return format!("Wiki · {book}");
     }
-    if let Some(series) = named("series", "name") {
+    if let Some(series) = series {
         return format!("Series · {series}");
     }
     match kind {

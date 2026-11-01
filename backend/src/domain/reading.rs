@@ -387,16 +387,21 @@ mod tests {
             summary: None,
             kind: Kind::Post,
             metadata,
+            series: None,
             published_at: None,
             reading_min: 3,
         }
     }
 
-    fn series(slug: &str, part: u64) -> GraphNodeSource {
-        page(
-            slug,
-            serde_json::json!({ "series": { "name": "A Series", "part": part } }),
-        )
+    fn series(slug: &str, part: i32) -> GraphNodeSource {
+        GraphNodeSource {
+            series: Some(crate::domain::SeriesPlacement {
+                slug: "a-series".to_owned(),
+                name: "A Series".to_owned(),
+                part,
+            }),
+            ..page(slug, serde_json::json!({}))
+        }
     }
 
     #[test]

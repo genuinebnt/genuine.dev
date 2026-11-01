@@ -39,8 +39,8 @@ pub use navigation::{
 };
 pub use profile::SiteProfile;
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
-pub use series::SeriesPlacement;
+pub use series::{Series, SeriesPlacement, SeriesStatus};
 pub use slug::Slug;
 pub use theme::{CustomTheme, PageOverride, SiteTheme, validate_custom_themes};
-pub use topic::{TopicColor, validate_topic_colors};
+pub use topic::{Topic, TopicCover, validate_topics};
 pub use wiki::{WikiNode, WikiRow, build_tree, dfs_flatten};

@@ -9,12 +9,13 @@ use time::{Duration, OffsetDateTime};
 use uuid::Uuid;
 
 use crate::app::ports::{ContentRepository, DocumentIndexRepository, NoLinkTargets, Renderer};
-use crate::domain::{Document, Kind, Slug, Status};
+use crate::domain::{Document, Kind, Series, SeriesStatus, Slug, Status};
 use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
 use crate::infra::render::MarkdownRenderer;
-use crate::infra::repo::PgContentRepository;
+use crate::infra::repo::{PgContentRepository, set_series_parts};
+use crate::infra::series::{PartVisibility, PgSeriesRepository};
 
 pub async fn seed_if_empty(pool: &PgPool) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
@@ -281,7 +282,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "featured": true,
             "topic": "rust",
-            "series": { "name": "Lock-free data structures in Rust", "part": 1 },
             "tags": ["rust", "concurrency"]
         }),
         2,
@@ -301,7 +301,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "featured": true,
             "topic": "rust",
-            "series": { "name": "Lock-free data structures in Rust", "part": 2 },
             "tags": ["rust", "concurrency"]
         }),
         9,
@@ -494,8 +493,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         MEMORY_ORDER_MD,
         json!({
             "topic": "rust",
-            "tags": ["rust", "concurrency"],
-            "series": { "name": "Lock-free data structures in Rust", "part": 3 }
+            "tags": ["rust", "concurrency"]
         }),
         95,
     )
@@ -530,7 +528,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "featured": true,
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 1 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         3,
@@ -549,7 +546,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RD_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 2 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         11,
@@ -568,7 +564,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_AST_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 3 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         19,
@@ -587,7 +582,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_PRATT_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 4 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         27,
@@ -606,7 +600,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RECOVERY_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 5 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         35,
@@ -625,7 +618,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_AMBIGUITY_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 6 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         43,
@@ -644,7 +636,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_RESILIENT_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 7 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         51,
@@ -663,7 +654,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         PARSER_TESTING_MD,
         json!({
             "topic": "compilers",
-            "series": { "name": "Crafting a parser in Rust", "part": 8 },
             "tags": ["compilers", "parsing", "rust"]
         }),
         59,
@@ -707,7 +697,6 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         json!({
             "featured": true,
             "topic": "rust",
-            "series": { "name": "Caching algorithms in Rust", "part": 1 },
             "tags": ["rust", "data-structures", "caching"]
         }),
         0,
@@ -849,8 +838,86 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     )
     .await?;
 
+    seed_series(pool, mode).await?;
     resolve_seed_links(pool).await?;
 
+    Ok(())
+}
+
+/// A seeded series and its parts in reading order.
+struct SeedSeries {
+    name: &'static str,
+    description: &'static str,
+    status: SeriesStatus,
+    planned_parts: &'static [&'static str],
+    parts: &'static [&'static str],
+}
+
+const SEED_SERIES: [SeedSeries; 3] = [
+    SeedSeries {
+        name: "Lock-free data structures in Rust",
+        description: "From a Michael–Scott queue to hazard pointers, then the orderings that make it correct.",
+        status: SeriesStatus::InProgress,
+        planned_parts: &["A Treiber stack"],
+        parts: &[
+            "writing-a-lock-free-queue-from-scratch",
+            "reclaiming-memory-hazard-pointers-vs-epochs",
+            "memory-ordering-in-practice",
+        ],
+    },
+    SeedSeries {
+        name: "Crafting a parser in Rust",
+        description: "A lexer, recursive descent, an AST and Pratt parsing, then error recovery, \
+            incremental reparsing and fuzzing.",
+        status: SeriesStatus::Complete,
+        planned_parts: &[],
+        parts: &[
+            "crafting-a-parser-lexer",
+            "crafting-a-parser-recursive-descent",
+            "crafting-a-parser-ast",
+            "crafting-a-parser-pratt",
+            "crafting-a-parser-error-recovery",
+            "crafting-a-parser-ambiguity",
+            "crafting-a-parser-resilient-incremental",
+            "crafting-a-parser-testing-fuzzing",
+        ],
+    },
+    SeedSeries {
+        name: "Caching algorithms in Rust",
+        description: "Eviction policies built from the mechanics up, starting with an LRU on an arena.",
+        status: SeriesStatus::InProgress,
+        planned_parts: &["ARC", "LFU", "CLOCK", "W-TinyLFU"],
+        parts: &["lru-cache-arena-not-rc-refcell"],
+    },
+];
+
+/// Creates the seed series and places their parts. An existing series is left
+/// as the owner arranged it, except on a refresh, which re-places every part
+/// (the upserts above take each post out of its series).
+async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
+    let series_repo = PgSeriesRepository::new(pool.clone());
+    for seed in &SEED_SERIES {
+        let series = Series::new(
+            seed.name,
+            seed.description,
+            seed.status,
+            seed.planned_parts
+                .iter()
+                .map(|title| (*title).to_owned())
+                .collect(),
+        )?;
+        let exists = series_repo
+            .get(&series.slug, PartVisibility::IncludingDrafts)
+            .await?
+            .is_some();
+        if !exists {
+            series_repo.create(&series).await?;
+        }
+        if !exists || matches!(mode, SeedMode::Upsert) {
+            let parts: Vec<String> = seed.parts.iter().map(|slug| (*slug).to_owned()).collect();
+            set_series_parts(pool, &series.slug, &parts).await?;
+        }
+    }
     Ok(())
 }
 
@@ -919,6 +986,7 @@ async fn insert(
         reading_min: rendered.reading_min,
         status: Status::Published,
         cover_image: existing.as_ref().and_then(|d| d.cover_image.clone()),
+        series: None,
         metadata,
         published_at: existing
             .as_ref()
@@ -4019,8 +4087,8 @@ Every save re-embeds the document unconditionally into `document_embeddings`, ch
 
 Sixteen tables across five areas: content (documents, tags, revisions, comments,
 reactions, embeddings), site-wide config, auth, growth (subscribers, notifications,
-media), and analytics/AI. `site_settings` alone carries five keys — `site_theme`,
-`site_fonts`, `site_profile`, `custom_themes`, `topic_colors`.
+media), and analytics/AI. `site_settings` alone carries four keys — `site_theme`,
+`site_fonts`, `site_profile`, `custom_themes`.
 
 :::diagram
 <svg width="100%" viewBox="0 0 984 560" style="display:block;min-width:760px;">
