@@ -7,19 +7,28 @@
 //! against. An ANN index trades recall for speed, so reporting the speed
 //! alone reports half of it; both are measured and returned.
 //!
+//! A search starts from a page or from a typed question, and every result
+//! carries the passage that put it there. The same vectors also give the map
+//! (every page projected onto a plane) and "surprise me" (pages a neighbour
+//! list wouldn't surface).
+//!
 //! An unconfigured embedding provider is a normal state (it's opt-in), so
-//! this degrades to tag overlap and says which signal produced the list.
+//! this degrades to tag overlap (a page) or full text (a question) and says
+//! which signal produced the list.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::time::Instant;
 
 use serde::Serialize;
 use serde_json::Value as JsonValue;
 use sqlx::{PgPool, Row};
 
-use crate::domain::{Kind, public_path};
+use crate::domain::search::any_word_tsquery;
+use crate::domain::{EmbeddingSettings, Kind, project_to_plane, public_path};
 use crate::error::AppError;
 use crate::infra::ai::embeddings;
+use crate::infra::connect::{Centroid, cosine_distance, load_centroids};
+use crate::infra::search::{MATCH_END, MATCH_START};
 
 /// How many chunk neighbours the approximate search asks for before they're
 /// collapsed to documents. Higher than `k` because a single document usually
@@ -33,6 +42,42 @@ const CHUNK_CANDIDATES: i64 = 40;
 /// whatever the server default happens to be.
 const EF_SEARCH: i32 = 40;
 
+/// Where a search starts.
+#[derive(Clone, Copy)]
+pub enum Origin<'a> {
+    /// A page's own position in embedding space. `None` lets the backend pick
+    /// (see [`default_source`]).
+    Page(Option<&'a str>),
+    /// A typed question, embedded the same way the passages were.
+    Question(&'a str),
+}
+
+/// Which kinds of page a search may return.
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub enum Scope {
+    /// Posts and wiki pages: the board's default, since a project page reads as
+    /// a portfolio entry rather than an answer.
+    Writing,
+    Everything,
+}
+
+impl Scope {
+    fn admits(self, kind: Kind) -> bool {
+        self == Scope::Everything || matches!(kind, Kind::Post | Kind::Wiki)
+    }
+}
+
+/// The passage of a result that made it a result: its nearest chunk.
+#[derive(Serialize, Clone)]
+pub struct Passage {
+    /// 1-based position of the chunk within its page; `None` for a full-text
+    /// snippet, which isn't a chunk.
+    pub index: Option<i32>,
+    /// May carry [`MATCH_START`]/[`MATCH_END`] around the words a question
+    /// shares with it.
+    pub text: String,
+}
+
 #[derive(Serialize)]
 pub struct DiscoverResult {
     pub slug: String,
@@ -45,10 +90,14 @@ pub struct DiscoverResult {
     /// 0–100, for a bar. Derived from `distance`; the raw distance is right
     /// there beside it so the derivation can't hide a bad match.
     pub score: i32,
-    /// Cosine distance, 0 (identical) to 2 (opposite). `None` in the tag
-    /// fallback, where there is no vector to measure.
+    /// Cosine distance, 0 (identical) to 2 (opposite). `None` in the
+    /// fallbacks, where there is no vector to measure.
     pub distance: Option<f64>,
     pub shared_tags: Vec<String>,
+    pub passage: Option<Passage>,
+    /// An authored link joins this page and the source, in either direction.
+    /// Always false for a question, which has no source.
+    pub linked: bool,
 }
 
 /// What the search actually did, in numbers the reader can check.
@@ -80,6 +129,11 @@ pub enum DiscoverInternals {
         reason: String,
         documents_scanned: i64,
     },
+    /// A question answered by full-text search, because there are no vectors.
+    Words {
+        reason: String,
+        documents_scanned: i64,
+    },
 }
 
 #[derive(Serialize, Clone)]
@@ -99,15 +153,15 @@ pub struct DiscoverSource {
 
 #[derive(Serialize)]
 pub struct Discovery {
-    /// Echoed back because the caller may not have picked it — see
-    /// [`default_source`].
-    pub source: DiscoverSource,
+    /// The page searched from, echoed back because the caller may not have
+    /// picked it. `None` for a question.
+    pub source: Option<DiscoverSource>,
+    pub question: Option<String>,
     pub results: Vec<DiscoverResult>,
     pub internals: DiscoverInternals,
 }
 
-/// What a search produced, before it's paired with the source it started from.
-/// The two search paths build this; only `discover` knows the source.
+/// What a search produced, before it's paired with where it started.
 struct SearchOutcome {
     results: Vec<DiscoverResult>,
     internals: DiscoverInternals,
@@ -150,41 +204,77 @@ impl Candidate {
     fn href(&self) -> Option<String> {
         public_path(self.kind, &self.slug, &self.metadata)
     }
+
+    fn view(&self) -> DiscoverSource {
+        DiscoverSource {
+            slug: self.slug.clone(),
+            title: self.title.clone(),
+            href: self.href().unwrap_or_default(),
+            summary: self.summary.clone(),
+        }
+    }
 }
 
-/// Neighbours of `source_slug`, semantic if the corpus is embedded and by tag
-/// overlap if it isn't. A `None` slug means "pick a good one" (see
-/// [`default_source`]); `Ok(None)` means the named slug isn't a published
-/// document — distinct from an error, so the web edge answers 404.
+/// Pages near `origin`, semantic if the corpus is embedded and by tag overlap
+/// (a page) or full text (a question) if it isn't. `Ok(None)` means the named
+/// page isn't a published document, distinct from an error, so the web edge
+/// answers 404.
 pub async fn discover(
     pool: &PgPool,
-    source_slug: Option<&str>,
+    origin: Origin<'_>,
+    k: usize,
+    scope: Scope,
+) -> Result<Option<Discovery>, AppError> {
+    let candidates = load_candidates(pool, scope).await?;
+    match origin {
+        Origin::Page(slug) => from_page(pool, slug, &candidates, k).await,
+        Origin::Question(question) => from_question(pool, question, &candidates, k)
+            .await
+            .map(Some),
+    }
+}
+
+async fn from_page(
+    pool: &PgPool,
+    slug: Option<&str>,
+    candidates: &[Candidate],
     k: usize,
 ) -> Result<Option<Discovery>, AppError> {
-    let candidates = load_candidates(pool).await?;
-    let source_slug = match source_slug {
+    let source_slug = match slug {
         Some(slug) => slug.to_owned(),
         None => match default_source(pool).await? {
             Some(slug) => slug,
             None => return Ok(None),
         },
     };
-    let Some(source) = candidates.iter().find(|c| c.slug == source_slug) else {
+    // The source may be outside the scope (a project, searched for writing
+    // only), so it's looked up across every kind.
+    let everything = load_candidates(pool, Scope::Everything).await?;
+    let Some(source) = everything.iter().find(|c| c.slug == source_slug) else {
         return Ok(None);
-    };
-    let source_view = DiscoverSource {
-        slug: source.slug.clone(),
-        title: source.title.clone(),
-        href: source.href().unwrap_or_default(),
-        summary: source.summary.clone(),
     };
 
     let settings = embeddings::load_settings(pool).await;
-    let outcome = match semantic(pool, source, &candidates, k, &settings.model).await {
+    let centroid = page_centroid(pool, &source.slug, &settings.model).await?;
+    let semantic = match centroid {
+        Some(centroid) => {
+            semantic(
+                pool,
+                &centroid,
+                Some(source),
+                candidates,
+                k,
+                &settings.model,
+            )
+            .await
+        }
+        None => Ok(None),
+    };
+    let mut outcome = match semantic {
         Ok(Some(outcome)) => outcome,
         Ok(None) => by_tag_overlap(
             source,
-            &candidates,
+            candidates,
             k,
             "This document has no embeddings yet — no embedding provider is \
              configured, or it hasn't been indexed since one was."
@@ -197,17 +287,83 @@ pub async fn discover(
             tracing::warn!(error = %err, slug = source_slug, "semantic discover failed");
             by_tag_overlap(
                 source,
-                &candidates,
+                candidates,
                 k,
                 "Semantic search is unavailable right now.".to_owned(),
             )
         }
     };
+    mark_linked(pool, &source.slug, &mut outcome.results).await?;
     Ok(Some(Discovery {
-        source: source_view,
+        source: Some(source.view()),
+        question: None,
         results: outcome.results,
         internals: outcome.internals,
     }))
+}
+
+async fn from_question(
+    pool: &PgPool,
+    question: &str,
+    candidates: &[Candidate],
+    k: usize,
+) -> Result<Discovery, AppError> {
+    let settings = embeddings::load_settings(pool).await;
+    let outcome = match semantic_question(pool, question, candidates, k, &settings).await {
+        Ok(Some(outcome)) => outcome,
+        Ok(None) => {
+            by_words(
+                pool,
+                question,
+                candidates,
+                k,
+                "No embedding provider is configured, so this matched the words \
+                 you typed rather than their meaning."
+                    .to_owned(),
+            )
+            .await?
+        }
+        Err(err) => {
+            tracing::warn!(error = %err, "semantic discover question failed");
+            by_words(
+                pool,
+                question,
+                candidates,
+                k,
+                "Semantic search is unavailable right now, so this matched the \
+                 words you typed."
+                    .to_owned(),
+            )
+            .await?
+        }
+    };
+    Ok(Discovery {
+        source: None,
+        question: Some(question.to_owned()),
+        results: outcome.results,
+        internals: outcome.internals,
+    })
+}
+
+/// `Ok(None)` when there's nothing to search with: no provider, or nothing
+/// embedded in the current model.
+async fn semantic_question(
+    pool: &PgPool,
+    question: &str,
+    candidates: &[Candidate],
+    k: usize,
+    settings: &EmbeddingSettings,
+) -> Result<Option<SearchOutcome>, AppError> {
+    if embeddings::resolve_api_key(settings).is_none() {
+        return Ok(None);
+    }
+    let vector = pgvector::Vector::from(embeddings::embed_query(settings, question).await?);
+    let Some(mut outcome) = semantic(pool, &vector, None, candidates, k, &settings.model).await?
+    else {
+        return Ok(None);
+    };
+    mark_question_words(pool, question, &mut outcome.results).await?;
+    Ok(Some(outcome))
 }
 
 /// The page to show when the visitor hasn't picked one.
@@ -239,7 +395,7 @@ async fn default_source(pool: &PgPool) -> Result<Option<String>, AppError> {
     .await?)
 }
 
-async fn load_candidates(pool: &PgPool) -> Result<Vec<Candidate>, AppError> {
+async fn load_candidates(pool: &PgPool, scope: Scope) -> Result<Vec<Candidate>, AppError> {
     let rows = sqlx::query(
         "select slug, kind, title, summary, metadata from documents \
          where status = 'published' and kind in ('post', 'project', 'wiki')",
@@ -258,42 +414,58 @@ async fn load_candidates(pool: &PgPool) -> Result<Vec<Candidate>, AppError> {
                 metadata: row.get("metadata"),
             })
         })
+        .filter(|candidate| scope.admits(candidate.kind))
         .collect())
 }
 
-/// `Ok(None)` means "the source document isn't embedded" — a configuration
-/// state, not a failure, and the caller's cue to fall back.
-async fn semantic(
+/// A page's own position in embedding space: the centroid of its chunks.
+/// Cosine distance ignores magnitude, so an unnormalized mean is the right
+/// centre — no need to re-normalize it.
+async fn page_centroid(
     pool: &PgPool,
-    source: &Candidate,
-    candidates: &[Candidate],
-    k: usize,
+    slug: &str,
     model: &str,
-) -> Result<Option<SearchOutcome>, AppError> {
-    // The document's own position in embedding space: the centroid of its
-    // chunks. Cosine distance ignores magnitude, so an unnormalized mean is
-    // the right centre — no need to re-normalize it.
-    let centroid: Option<pgvector::Vector> = sqlx::query_scalar(
+) -> Result<Option<pgvector::Vector>, AppError> {
+    Ok(sqlx::query_scalar(
         "select avg(e.embedding)::vector from document_embeddings e \
          join documents d on d.id = e.document_id \
          where d.slug = $1 and e.model = $2",
     )
-    .bind(&source.slug)
+    .bind(slug)
     .bind(model)
     .fetch_optional(pool)
     .await?
-    .flatten();
+    .flatten())
+}
 
-    let Some(centroid) = centroid else {
-        return Ok(None);
-    };
+/// The nearest chunk of a document, carried with its distance.
+struct ChunkHit {
+    slug: String,
+    distance: f64,
+    chunk_index: i32,
+    chunk_text: String,
+}
 
+/// `Ok(None)` means nothing is embedded in `model` — a configuration state,
+/// not a failure, and the caller's cue to fall back.
+async fn semantic(
+    pool: &PgPool,
+    query: &pgvector::Vector,
+    source: Option<&Candidate>,
+    candidates: &[Candidate],
+    k: usize,
+    model: &str,
+) -> Result<Option<SearchOutcome>, AppError> {
     let (chunks_indexed, documents_indexed): (i64, i64) = sqlx::query_as(
         "select count(*), count(distinct document_id) from document_embeddings where model = $1",
     )
     .bind(model)
     .fetch_one(pool)
     .await?;
+    if chunks_indexed == 0 {
+        return Ok(None);
+    }
+    let exclude = source.map(|s| s.slug.as_str());
 
     // Both queries run in their own transaction so `set local` can't leak into
     // another request sharing the pooled connection.
@@ -305,7 +477,8 @@ async fn semantic(
         .execute(&mut *tx)
         .await?;
     let started = Instant::now();
-    let approximate = nearest_documents(&mut tx, &centroid, &source.slug, model).await?;
+    let approximate =
+        nearest_chunks(&mut tx, query, exclude, model, Some(CHUNK_CANDIDATES)).await?;
     let approximate_micros = started.elapsed().as_micros();
     tx.commit().await?;
 
@@ -321,7 +494,7 @@ async fn semantic(
         .execute(&mut *tx)
         .await?;
     let started = Instant::now();
-    let exact = exact_documents(&mut tx, &centroid, &source.slug, model).await?;
+    let exact = nearest_chunks(&mut tx, query, exclude, model, None).await?;
     let exact_micros = started.elapsed().as_micros();
     tx.commit().await?;
 
@@ -329,30 +502,26 @@ async fn semantic(
         candidates.iter().map(|c| (c.slug.as_str(), c)).collect();
     let visible = |slug: &str| by_slug.contains_key(slug);
 
-    let approximate_top: Vec<(String, f64)> = approximate
+    let approximate_top: Vec<ChunkHit> = collapse_to_documents(approximate)
         .into_iter()
-        .filter(|(slug, _)| visible(slug))
+        .filter(|hit| visible(&hit.slug))
         .take(k)
         .collect();
-    let exact_ranked: Vec<ExactNeighbour> = exact
+    let exact_ranked: Vec<ExactNeighbour> = collapse_to_documents(exact)
         .into_iter()
-        .filter(|(slug, _)| visible(slug))
-        .map(|(slug, distance)| ExactNeighbour {
-            title: by_slug[slug.as_str()].title.clone(),
-            slug,
-            distance,
+        .filter(|hit| visible(&hit.slug))
+        .map(|hit| ExactNeighbour {
+            title: by_slug[hit.slug.as_str()].title.clone(),
+            slug: hit.slug,
+            distance: hit.distance,
         })
         .collect();
 
     let exact_top: Vec<&ExactNeighbour> = exact_ranked.iter().take(k).collect();
-    let returned: std::collections::HashSet<&str> = approximate_top
+    let returned: HashSet<&str> = approximate_top
         .iter()
-        .map(|(slug, _)| slug.as_str())
+        .map(|hit| hit.slug.as_str())
         .collect();
-    let hits = exact_top
-        .iter()
-        .filter(|n| returned.contains(n.slug.as_str()))
-        .count();
     let missed: Vec<ExactNeighbour> = exact_top
         .iter()
         .filter(|n| !returned.contains(n.slug.as_str()))
@@ -361,15 +530,20 @@ async fn semantic(
     let recall_at_k = if exact_top.is_empty() {
         1.0
     } else {
-        hits as f64 / exact_top.len() as f64
+        (exact_top.len() - missed.len()) as f64 / exact_top.len() as f64
     };
 
-    let source_tags = source.tags();
+    let source_tags = source.map(Candidate::tags).unwrap_or_default();
     let results = approximate_top
         .into_iter()
-        .filter_map(|(slug, distance)| {
-            let candidate = by_slug.get(slug.as_str())?;
-            Some(result_of(candidate, &source_tags, Some(distance)))
+        .filter_map(|hit| {
+            let candidate = by_slug.get(hit.slug.as_str())?;
+            let mut result = result_of(candidate, &source_tags, Some(hit.distance));
+            result.passage = Some(Passage {
+                index: Some(hit.chunk_index + 1),
+                text: hit.chunk_text,
+            });
+            Some(result)
         })
         .collect();
 
@@ -391,69 +565,123 @@ async fn semantic(
     }))
 }
 
-/// Nearest documents through the `hnsw` index. Chunk-level results collapse to
-/// their document by best chunk: a document is as close as its closest passage,
-/// not as close as its average one — a long post with one deeply relevant
-/// section is a good suggestion, and averaging would bury it.
-async fn nearest_documents(
+/// Chunks by distance to `query`. With a `limit` the `hnsw` index answers;
+/// without one the caller has turned index scans off and this is the exact
+/// scan. Collapsing to documents happens afterwards, by best chunk: a document
+/// is as close as its closest passage, not as close as its average one — a
+/// long post with one deeply relevant section is a good suggestion, and
+/// averaging would bury it.
+async fn nearest_chunks(
     tx: &mut sqlx::PgConnection,
-    centroid: &pgvector::Vector,
-    exclude_slug: &str,
+    query: &pgvector::Vector,
+    exclude_slug: Option<&str>,
     model: &str,
-) -> Result<Vec<(String, f64)>, AppError> {
+    limit: Option<i64>,
+) -> Result<Vec<ChunkHit>, AppError> {
     let rows = sqlx::query(
-        "select d.slug, e.embedding <=> $1 as distance \
+        "select d.slug, e.embedding <=> $1 as distance, e.chunk_index, e.chunk_text \
          from document_embeddings e \
          join documents d on d.id = e.document_id \
-         where e.model = $2 and d.status = 'published' and d.slug <> $3 \
+         where e.model = $2 and d.status = 'published' \
+           and ($3::text is null or d.slug <> $3) \
          order by e.embedding <=> $1 \
          limit $4",
     )
-    .bind(centroid)
+    .bind(query)
     .bind(model)
     .bind(exclude_slug)
-    .bind(CHUNK_CANDIDATES)
+    .bind(limit)
     .fetch_all(&mut *tx)
     .await?;
 
-    Ok(collapse_to_documents(rows))
+    Ok(rows
+        .into_iter()
+        .map(|row| ChunkHit {
+            slug: row.get("slug"),
+            distance: row.get("distance"),
+            chunk_index: row.get("chunk_index"),
+            chunk_text: row.get("chunk_text"),
+        })
+        .collect())
 }
 
-async fn exact_documents(
-    tx: &mut sqlx::PgConnection,
-    centroid: &pgvector::Vector,
-    exclude_slug: &str,
-    model: &str,
-) -> Result<Vec<(String, f64)>, AppError> {
-    let rows = sqlx::query(
-        "select d.slug, e.embedding <=> $1 as distance \
-         from document_embeddings e \
-         join documents d on d.id = e.document_id \
-         where e.model = $2 and d.status = 'published' and d.slug <> $3 \
-         order by e.embedding <=> $1",
+/// Hits arrive sorted by distance, so the first one for a slug is that
+/// document's best chunk and every later one can be dropped.
+fn collapse_to_documents(hits: Vec<ChunkHit>) -> Vec<ChunkHit> {
+    let mut seen = HashSet::new();
+    hits.into_iter()
+        .filter(|hit| seen.insert(hit.slug.clone()))
+        .collect()
+}
+
+/// `ts_headline` options for a passage: the stretch of it that shares the
+/// most words with the question, trimmed to a few lines.
+fn headline_options() -> String {
+    format!(
+        "StartSel={MATCH_START}, StopSel={MATCH_END}, MaxWords=40, MinWords=18, \
+         ShortWord=2, MaxFragments=1, FragmentDelimiter= … "
     )
-    .bind(centroid)
-    .bind(model)
-    .bind(exclude_slug)
-    .fetch_all(&mut *tx)
-    .await?;
-
-    Ok(collapse_to_documents(rows))
 }
 
-/// Rows arrive already sorted by distance, so the first row for a slug is
-/// that document's best chunk and every later one can be dropped.
-fn collapse_to_documents(rows: Vec<sqlx::postgres::PgRow>) -> Vec<(String, f64)> {
-    let mut seen = std::collections::HashSet::new();
-    let mut out = Vec::new();
-    for row in rows {
-        let slug: String = row.get("slug");
-        let distance: f64 = row.get("distance");
-        if seen.insert(slug.clone()) {
-            out.push((slug, distance));
+/// Marks the question's words inside each passage, so the reader sees where it
+/// touches the question. The match was by meaning; this only shows the overlap
+/// in wording, and a passage that shares no words is left unmarked.
+async fn mark_question_words(
+    pool: &PgPool,
+    question: &str,
+    results: &mut [DiscoverResult],
+) -> Result<(), AppError> {
+    let Some(tsquery) = any_word_tsquery(question) else {
+        return Ok(());
+    };
+    let texts: Vec<String> = results
+        .iter()
+        .map(|r| {
+            r.passage
+                .as_ref()
+                .map(|p| p.text.clone())
+                .unwrap_or_default()
+        })
+        .collect();
+    let marked: Vec<String> = sqlx::query_scalar(
+        "select ts_headline('english', u.text, to_tsquery('english', $1), $2) \
+         from unnest($3::text[]) with ordinality as u(text, position) \
+         order by u.position",
+    )
+    .bind(tsquery)
+    .bind(headline_options())
+    .bind(&texts)
+    .fetch_all(pool)
+    .await?;
+    for (result, text) in results.iter_mut().zip(marked) {
+        if let Some(passage) = result.passage.as_mut() {
+            passage.text = text;
         }
     }
-    out
+    Ok(())
+}
+
+/// Sets `linked` on every result an authored link joins to `source`.
+async fn mark_linked(
+    pool: &PgPool,
+    source: &str,
+    results: &mut [DiscoverResult],
+) -> Result<(), AppError> {
+    let slugs: Vec<&str> = results.iter().map(|r| r.slug.as_str()).collect();
+    let linked: Vec<String> = sqlx::query_scalar(
+        "select case when d.slug = $1 then l.to_slug else d.slug end \
+         from document_links l join documents d on d.id = l.from_document_id \
+         where (d.slug = $1 and l.to_slug = any($2)) or (l.to_slug = $1 and d.slug = any($2))",
+    )
+    .bind(source)
+    .bind(&slugs)
+    .fetch_all(pool)
+    .await?;
+    let linked: HashSet<String> = linked.into_iter().collect();
+    for result in results {
+        result.linked = linked.contains(&result.slug);
+    }
+    Ok(())
 }
 
 /// The fallback signal: tags in common, then a shared topic as a tiebreak.
@@ -495,6 +723,68 @@ fn by_tag_overlap(
     }
 }
 
+/// A question's fallback: full-text search over the same weighted index ⌘K
+/// uses, matching any of the question's words, ranked by `ts_rank_cd`.
+async fn by_words(
+    pool: &PgPool,
+    question: &str,
+    candidates: &[Candidate],
+    k: usize,
+    reason: String,
+) -> Result<SearchOutcome, AppError> {
+    let internals = DiscoverInternals::Words {
+        reason,
+        documents_scanned: candidates.len() as i64,
+    };
+    let Some(tsquery) = any_word_tsquery(question) else {
+        return Ok(SearchOutcome {
+            results: Vec::new(),
+            internals,
+        });
+    };
+    let rows = sqlx::query(
+        "with q as (select to_tsquery('english', $1) as query) \
+         select slug, ts_rank_cd(search_tsv, q.query, 1)::float8 as rank, \
+                ts_headline('english', search_text, q.query, $2) as snippet \
+         from documents, q \
+         where status = 'published' and search_tsv @@ q.query \
+         order by rank desc, published_at desc",
+    )
+    .bind(tsquery)
+    .bind(headline_options())
+    .fetch_all(pool)
+    .await?;
+
+    let by_slug: HashMap<&str, &Candidate> =
+        candidates.iter().map(|c| (c.slug.as_str(), c)).collect();
+    let hits: Vec<(&Candidate, f64, String)> = rows
+        .iter()
+        .filter_map(|row| {
+            let candidate = by_slug.get(row.get::<String, _>("slug").as_str())?;
+            Some((*candidate, row.get("rank"), row.get("snippet")))
+        })
+        .take(k)
+        .collect();
+    let best = hits
+        .first()
+        .map(|hit| hit.1)
+        .unwrap_or(1.0)
+        .max(f64::EPSILON);
+    let results = hits
+        .into_iter()
+        .map(|(candidate, rank, snippet)| {
+            let mut result = result_of(candidate, &[], None);
+            result.score = ((rank / best) * 100.0).clamp(4.0, 100.0) as i32;
+            result.passage = Some(Passage {
+                index: None,
+                text: snippet,
+            });
+            result
+        })
+        .collect();
+    Ok(SearchOutcome { results, internals })
+}
+
 fn result_of(
     candidate: &Candidate,
     source_tags: &[String],
@@ -517,6 +807,8 @@ fn result_of(
         distance,
         tags,
         shared_tags,
+        passage: None,
+        linked: false,
     }
 }
 
@@ -531,6 +823,236 @@ fn score_from(distance: Option<f64>, shared_tags: &[String]) -> i32 {
         // saturating at three shared tags.
         None => ((shared_tags.len().min(3) as f64 / 3.0) * 100.0).max(20.0) as i32,
     }
+}
+
+// ── the map ─────────────────────────────────────────────────────────────────
+
+/// One page, placed by meaning.
+#[derive(Serialize)]
+pub struct MapPoint {
+    pub slug: String,
+    pub title: String,
+    pub href: String,
+    pub kind: String,
+    pub topic: String,
+    /// 0–1 across the map's width and height.
+    pub x: f64,
+    pub y: f64,
+}
+
+#[derive(Serialize)]
+pub struct DiscoverMap {
+    pub model: String,
+    pub points: Vec<MapPoint>,
+}
+
+/// Every embedded page in `scope`, projected onto a plane
+/// ([`project_to_plane`]). `None` when nothing is embedded: without vectors
+/// there is no meaning to place pages by.
+pub async fn map(pool: &PgPool, scope: Scope) -> Result<Option<DiscoverMap>, AppError> {
+    let model = embeddings::load_settings(pool).await.model;
+    let candidates = load_candidates(pool, scope).await?;
+    let by_slug: HashMap<&str, &Candidate> =
+        candidates.iter().map(|c| (c.slug.as_str(), c)).collect();
+    let centroids: Vec<Centroid> = load_centroids(pool, &model)
+        .await?
+        .into_iter()
+        .filter(|c| by_slug.contains_key(c.slug.as_str()))
+        .collect();
+    if centroids.is_empty() {
+        return Ok(None);
+    }
+    let vectors: Vec<Vec<f32>> = centroids
+        .iter()
+        .map(|c| c.embedding.as_slice().to_vec())
+        .collect();
+    let points = centroids
+        .iter()
+        .zip(project_to_plane(&vectors))
+        .map(|(centroid, (x, y))| {
+            let candidate = by_slug[centroid.slug.as_str()];
+            MapPoint {
+                slug: candidate.slug.clone(),
+                title: candidate.title.clone(),
+                href: candidate.href().unwrap_or_default(),
+                kind: candidate.kind.as_str().to_owned(),
+                topic: candidate.topic(),
+                x,
+                y,
+            }
+        })
+        .collect();
+    Ok(Some(DiscoverMap { model, points }))
+}
+
+// ── surprise ────────────────────────────────────────────────────────────────
+
+/// Pages nearer than this rank are what Passages already shows; "far, but
+/// related" starts after them.
+const SURPRISE_SKIP_NEAREST: usize = 5;
+/// How many pages past the nearest ones "Another" cycles through.
+const SURPRISE_BAND: usize = 6;
+
+/// One step of the route from the source to a surprise.
+#[derive(Serialize)]
+pub struct BridgeStep {
+    pub slug: String,
+    pub title: String,
+    /// `authored`, `tag` or `semantic`: why this step follows the last.
+    pub hop: &'static str,
+}
+
+#[derive(Serialize)]
+pub struct FarPick {
+    pub result: DiscoverResult,
+    /// From the source to the pick, source excluded, pick included. Empty when
+    /// nothing joins them but the distance itself.
+    pub bridge: Vec<BridgeStep>,
+}
+
+#[derive(Serialize)]
+pub struct SameIdea {
+    pub result: DiscoverResult,
+    /// The two passages, one from each page, that sit closest together.
+    pub source_passage: Passage,
+    pub passage: Passage,
+}
+
+#[derive(Serialize)]
+pub struct Surprise {
+    pub source: DiscoverSource,
+    pub far: Option<FarPick>,
+    pub same_idea: Option<SameIdea>,
+}
+
+/// Two picks a neighbour list wouldn't show: a page in another topic past the
+/// nearest few (`turn` cycles through them), and the nearest page that shares
+/// neither topic nor tags with the source. `Ok(None)` when the source isn't
+/// published or isn't embedded.
+pub async fn surprise(
+    pool: &PgPool,
+    source_slug: &str,
+    turn: usize,
+) -> Result<Option<Surprise>, AppError> {
+    let model = embeddings::load_settings(pool).await.model;
+    let candidates = load_candidates(pool, Scope::Writing).await?;
+    let everything = load_candidates(pool, Scope::Everything).await?;
+    let Some(source) = everything.iter().find(|c| c.slug == source_slug) else {
+        return Ok(None);
+    };
+    let centroids = load_centroids(pool, &model).await?;
+    let Some(origin) = centroids.iter().find(|c| c.slug == source.slug) else {
+        return Ok(None);
+    };
+    let by_slug: HashMap<&str, &Candidate> =
+        candidates.iter().map(|c| (c.slug.as_str(), c)).collect();
+    let mut ranked: Vec<(&Candidate, f64)> = centroids
+        .iter()
+        .filter(|c| c.slug != source.slug)
+        .filter_map(|c| {
+            let candidate = by_slug.get(c.slug.as_str())?;
+            let distance = cosine_distance(origin.embedding.as_slice(), c.embedding.as_slice());
+            Some((*candidate, distance))
+        })
+        .collect();
+    ranked.sort_by(|a, b| a.1.total_cmp(&b.1));
+
+    let source_topic = source.topic();
+    let source_tags = source.tags();
+    let far_band: Vec<&(&Candidate, f64)> = ranked
+        .iter()
+        .skip(SURPRISE_SKIP_NEAREST)
+        .filter(|(c, _)| c.topic() != source_topic)
+        .take(SURPRISE_BAND)
+        .collect();
+    let far_pick = (!far_band.is_empty()).then(|| far_band[turn % far_band.len()]);
+    let same_idea_pick = ranked.iter().find(|(c, _)| {
+        c.topic() != source_topic
+            && !c.tags().iter().any(|t| source_tags.contains(t))
+            && far_pick.is_none_or(|(far, _)| far.slug != c.slug)
+    });
+
+    let far = match far_pick {
+        Some((candidate, distance)) => Some(FarPick {
+            result: result_of(candidate, &source_tags, Some(*distance)),
+            bridge: bridge(pool, &source.slug, &candidate.slug, &everything).await?,
+        }),
+        None => None,
+    };
+    let same_idea = match same_idea_pick {
+        Some((candidate, distance)) => {
+            closest_passages(pool, &source.slug, &candidate.slug, &model)
+                .await?
+                .map(|(source_passage, passage)| SameIdea {
+                    result: result_of(candidate, &source_tags, Some(*distance)),
+                    source_passage,
+                    passage,
+                })
+        }
+        None => None,
+    };
+    Ok(Some(Surprise {
+        source: source.view(),
+        far,
+        same_idea,
+    }))
+}
+
+async fn bridge(
+    pool: &PgPool,
+    from: &str,
+    to: &str,
+    pages: &[Candidate],
+) -> Result<Vec<BridgeStep>, AppError> {
+    let (route, _) = crate::infra::connect::connect(pool, from, to).await?;
+    Ok(route
+        .into_iter()
+        .map(|step| BridgeStep {
+            title: pages
+                .iter()
+                .find(|page| page.slug == step.to)
+                .map(|page| page.title.clone())
+                .unwrap_or_else(|| step.to.clone()),
+            slug: step.to,
+            hop: step.hop.as_str(),
+        })
+        .collect())
+}
+
+/// The pair of chunks, one from each page, with the smallest distance between
+/// them: where two pages in different topics say the same thing.
+async fn closest_passages(
+    pool: &PgPool,
+    a: &str,
+    b: &str,
+    model: &str,
+) -> Result<Option<(Passage, Passage)>, AppError> {
+    let row = sqlx::query(
+        "select ea.chunk_index as a_index, ea.chunk_text as a_text, \
+                eb.chunk_index as b_index, eb.chunk_text as b_text \
+         from document_embeddings ea join documents da on da.id = ea.document_id \
+         cross join document_embeddings eb join documents db on db.id = eb.document_id \
+         where da.slug = $1 and db.slug = $2 and ea.model = $3 and eb.model = $3 \
+         order by ea.embedding <=> eb.embedding \
+         limit 1",
+    )
+    .bind(a)
+    .bind(b)
+    .bind(model)
+    .fetch_optional(pool)
+    .await?;
+    Ok(row.map(|row| {
+        (
+            Passage {
+                index: Some(row.get::<i32, _>("a_index") + 1),
+                text: row.get("a_text"),
+            },
+            Passage {
+                index: Some(row.get::<i32, _>("b_index") + 1),
+                text: row.get("b_text"),
+            },
+        )
+    }))
 }
 
 #[cfg(test)]

@@ -5,9 +5,10 @@
 
 use uuid::Uuid;
 
+use render::{LinkTarget, LinkTargets, Renderer};
+
 use crate::app::ports::{
-    ContentRepository, DocumentIndexRepository, LinkTarget, LinkTargets, Renderer,
-    RevisionRepository, RevisionSnapshot,
+    ContentRepository, DocumentIndexRepository, RevisionRepository, RevisionSnapshot,
 };
 use crate::domain::{Document, Kind, Slug, Status, public_path};
 use crate::error::AppError;
@@ -115,7 +116,6 @@ where
             summary: (!input.summary.trim().is_empty()).then_some(input.summary),
             body_markdown: input.body_markdown,
             body_html: rendered.html,
-            search_text: rendered.search_text,
             reading_min: rendered.reading_min,
             status,
             cover_image,
@@ -183,7 +183,6 @@ where
                 Ok(Some(mut referrer)) => {
                     let rendered = self.renderer.render(&referrer.body_markdown, targets);
                     referrer.body_html = rendered.html;
-                    referrer.search_text = rendered.search_text;
                     if let Err(err) = self.content_repo.upsert(&referrer).await {
                         tracing::warn!(error = %err, slug = %referrer_slug, "failed to re-render referrer");
                     }
@@ -280,7 +279,6 @@ where
             summary: source.summary,
             body_markdown: source.body_markdown,
             body_html: rendered.html,
-            search_text: rendered.search_text,
             reading_min: rendered.reading_min,
             status: Status::Draft,
             cover_image: source.cover_image,
@@ -298,9 +296,9 @@ mod tests {
     use std::sync::Mutex;
 
     use super::*;
-    use crate::app::ports::{
-        CodeBlock, DueScheduledPost, NoLinkTargets, Rendered, Revision, WikiLinkRef,
-    };
+    use render::{CodeBlock, NoLinkTargets, Rendered, WikiLinkRef};
+
+    use crate::app::ports::{DueScheduledPost, Revision};
 
     struct FakeContentRepo {
         docs: Mutex<Vec<Document>>,
@@ -402,7 +400,6 @@ mod tests {
                 reading_min: 1,
                 diagnostics: Vec::new(),
                 links,
-                search_text: markdown.to_owned(),
                 code_blocks: Vec::new(),
             }
         }
@@ -498,7 +495,6 @@ mod tests {
             summary: None,
             body_markdown: "body".to_owned(),
             body_html: "<p>body</p>".to_owned(),
-            search_text: String::new(),
             reading_min: 1,
             status,
             cover_image: None,

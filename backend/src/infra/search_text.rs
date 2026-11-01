@@ -90,8 +90,7 @@ fn is_block(element: &ElementRef<'_>) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::app::ports::{NoLinkTargets, Renderer};
-    use crate::infra::render::MarkdownRenderer;
+    use render::{MarkdownRenderer, NoLinkTargets, Renderer};
 
     #[test]
     fn keeps_inline_code_but_leaves_out_code_blocks() {
@@ -113,21 +112,10 @@ mod tests {
     fn directive_prose_is_searchable_and_diagrams_are_not() {
         let markdown = "Intro.\n\n:::callout warn \"Careful\"\nThe ABA problem bites here.\n:::\n\n:::mermaid\ngraph TD; A-->B\n:::\n\n```rust\nlet x = 1;\n```\n";
         let rendered = MarkdownRenderer::new().render(markdown, &NoLinkTargets);
-        assert!(
-            rendered.search_text.contains("The ABA problem bites here."),
-            "{}",
-            rendered.search_text
-        );
-        assert!(
-            !rendered.search_text.contains("A-->B"),
-            "{}",
-            rendered.search_text
-        );
-        assert!(
-            !rendered.search_text.contains("let x"),
-            "{}",
-            rendered.search_text
-        );
+        let text = reader_text(&rendered.html);
+        assert!(text.contains("The ABA problem bites here."), "{text}");
+        assert!(!text.contains("A-->B"), "{text}");
+        assert!(!text.contains("let x"), "{text}");
         assert_eq!(rendered.code_blocks.len(), 1);
         assert_eq!(rendered.code_blocks[0].language, "rust");
         assert_eq!(rendered.code_blocks[0].code, "let x = 1;");

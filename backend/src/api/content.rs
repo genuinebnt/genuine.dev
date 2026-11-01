@@ -144,7 +144,9 @@ fn item(d: Document) -> PostItem {
 impl From<DocumentDetail> for PostDetail {
     fn from(d: DocumentDetail) -> Self {
         let doc = d.doc;
-        let word_count = doc.word_count();
+        let word_count = crate::infra::search_text::reader_text(&doc.body_html)
+            .split_whitespace()
+            .count();
         let headings = crate::infra::outline::headings(&doc.body_html);
         PostDetail {
             slug: doc.slug,

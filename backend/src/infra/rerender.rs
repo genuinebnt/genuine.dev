@@ -8,12 +8,16 @@
 use sqlx::PgPool;
 use uuid::Uuid;
 
-use crate::app::ports::{DocumentIndexRepository, Renderer, SiteSettingsRepository};
+use render::Renderer;
+
+use crate::infra::search_text::reader_text;
+
+use crate::app::ports::{DocumentIndexRepository, SiteSettingsRepository};
 use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
-use crate::infra::render::{MarkdownRenderer, RENDERER_VERSION};
 use crate::infra::repo::PgSiteSettingsRepository;
+use render::{MarkdownRenderer, RENDERER_VERSION};
 
 const SETTINGS_KEY: &str = "renderer_version";
 
@@ -48,7 +52,7 @@ async fn refresh_if_renderer_changed(pool: &PgPool) -> Result<(), AppError> {
         )
         .bind(id)
         .bind(&rendered.html)
-        .bind(&rendered.search_text)
+        .bind(reader_text(&rendered.html))
         .bind(rendered.reading_min)
         .execute(pool)
         .await?;
