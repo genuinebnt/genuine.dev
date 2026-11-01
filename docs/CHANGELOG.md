@@ -26,6 +26,17 @@ code changes both go here so the history is complete.
 - **Search, nothing found** uses the Empty board's copy ("Nothing on that yet", "✦ Ask instead").
 - `loadFooterSummary` moved from the footer into `lib/footer.ts`, since the confirm page needs the latest post too.
 
+## 2026-11-01 — Redesign: the reading pages' shared kit
+
+- **`styles/_reading-kit.scss`, ported 1:1 from `folio.css`:** the page frame (`ly-*`: head, tiles, rings,
+  three-column layout, panels, list cards, stepped path), the left rail (`rail-*`, moved here from
+  `_footer.scss`, plus the book card's chapter list), heroes (`hero-pn`, `h-hero`, `k-lede`), section
+  headings, grids, chips, status pills, the filter bar, pagination, filter rows, tables (`k-tbl`/`k-tr`),
+  post cards (`k-pc`) with the five animated topic covers (`cov-*`), and post prev/next (`k-pnav`).
+  Writing, Home, Post, Topic, Series, Wiki and Projects are built on it in parallel, so it lands first.
+  Naming rule (in the file's header): board prefixes that can't collide keep the board name; the boards'
+  short generic names take `k-`.
+
 ## 2026-11-01 — Graph: behaviour brought up to anneal's graph
 
 - **Interaction state machine** (`lib/graphInteraction.ts`, tested): mode, selection and route picking are one reducer instead of five `useState`s. The traced route is derived from its two ends, and a newer pick supersedes a slower answer.

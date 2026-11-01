@@ -77,32 +77,6 @@
   &:hover { color: var(--fg); border-color: var(--line); transform: translateY(-2px); }
 }
 
-// The rail card (folio.css "rail-row"): a post as title, time, bar, summary and tags.
-// The footer is its first user; the Writing and Discover rails reuse it.
-.rail-row {
-  display: block; width: 100%; margin-bottom: 10px; padding: 14px 15px; border: 1px solid var(--line2); border-radius: 8px;
-  background: var(--panel); text-align: left; text-decoration: none; color: inherit;
-  transition: transform 0.25s var(--ease), border-color 0.2s, background 0.2s, box-shadow 0.25s;
-  animation: rail-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 40ms);
-  &:hover { transform: translateY(-2px); border-color: var(--line); box-shadow: 0 14px 24px -20px var(--shadow); }
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 3px; }
-  &.on { border-color: color-mix(in oklab, var(--acc) 40%, var(--line)); background: var(--acc-bg); .rail-t { color: var(--acc); } }
-}
-.rail-top { display: flex; align-items: baseline; gap: 10px; }
-.rail-t { flex: 1; min-width: 0; font-size: 14.5px; font-weight: 500; line-height: 1.35; color: var(--fg); }
-.rail-m { flex: none; font: 500 11.5px var(--mono); color: var(--dim); }
-.rail-bar {
-  display: block; height: 3px; border-radius: 2px; background: var(--raise); margin: 10px 0 11px; overflow: hidden;
-  u { display: block; height: 100%; width: var(--w, 100%); border-radius: 2px; background: var(--c, var(--acc)); }
-}
-.rail-why {
-  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  font-size: 12px; line-height: 1.55; color: var(--dim); min-height: calc(12px * 1.55 * 2);
-}
-.rail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
-.rail-tp { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; color: var(--c); background: color-mix(in oklab, var(--c) 16%, transparent); }
-.rail-k { font: 500 11px var(--mono); color: var(--dim); }
-@keyframes rail-rise { from { opacity: 0; transform: translateY(14px); } }
 
 @media (max-width: 900px) {
   .ft2 { margin-top: 64px; }
@@ -110,5 +84,5 @@
   .ft2-cols { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ft2::before, .rail-row { animation: none; }
+  .ft2::before { animation: none; }
 }
