@@ -64,7 +64,7 @@ function PageChrome({
     return <main id="main" className="graph-main">{children}</main>;
   }
 
-  // The Library and Calendar boards are drawn edge to edge with no footer.
+  // The Library, Calendar and Author tools boards are drawn edge to edge with no footer.
   if (isLibraryRoute(path)) {
     return <main id="main" className="board-main">{children}</main>;
   }

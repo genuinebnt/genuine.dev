@@ -1,0 +1,330 @@
+//! Draft review links: the owner opens, lists and revokes them and answers comments;
+//! a reviewer with the link reads the draft and, if allowed, comments on a passage.
+
+use std::sync::Arc;
+use std::time::Duration;
+
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::{HeaderMap, StatusCode};
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::app::ports::ContentRepository;
+use crate::domain::{
+    Document, ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState, metadata_topic,
+};
+use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
+use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::ratelimit::{RateLimiter, client_ip};
+use crate::infra::reviews::{PgReviewLinks, ReviewLink, StoredReviewComment};
+
+#[derive(Serialize)]
+pub struct LinkOut {
+    token: String,
+    access: ReviewAccess,
+    state: ReviewLinkState,
+    #[serde(with = "time::serde::rfc3339")]
+    expires_at: OffsetDateTime,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+    comments: i64,
+    unresolved: i64,
+}
+
+impl LinkOut {
+    fn new(link: ReviewLink, comments: i64, unresolved: i64, now: OffsetDateTime) -> Self {
+        Self {
+            state: link.state(now),
+            access: link.access(),
+            token: link.token,
+            expires_at: link.expires_at,
+            created_at: link.created_at,
+            comments,
+            unresolved,
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct CommentOut {
+    id: Uuid,
+    anchor: String,
+    body: String,
+    author: String,
+    from_owner: bool,
+    resolved: bool,
+    #[serde(with = "time::serde::rfc3339")]
+    created_at: OffsetDateTime,
+}
+
+impl From<StoredReviewComment> for CommentOut {
+    fn from(c: StoredReviewComment) -> Self {
+        Self {
+            id: c.id,
+            anchor: c.anchor,
+            body: c.body,
+            author: c.author_name,
+            from_owner: c.from_owner,
+            resolved: c.resolved_at.is_some(),
+            created_at: c.created_at,
+        }
+    }
+}
+
+async fn document(content: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
+    let slug = crate::api::parse_slug_or_404(slug)?;
+    content.get_by_slug(&slug).await?.ok_or(ApiError::NotFound)
+}
+
+// ── Owner ─────────────────────────────────────────────────────────────────────
+
+pub async fn list_links(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+) -> Result<Json<Vec<LinkOut>>, ApiError> {
+    let doc = document(&content, &slug).await?;
+    let now = OffsetDateTime::now_utc();
+    let links = PgReviewLinks::new(pool).list_for_document(doc.id).await?;
+    Ok(Json(
+        links
+            .into_iter()
+            .map(|s| LinkOut::new(s.link, s.comments, s.unresolved, now))
+            .collect(),
+    ))
+}
+
+#[derive(Deserialize)]
+pub struct CreateLink {
+    expires: ReviewExpiry,
+    access: ReviewAccess,
+}
+
+pub async fn create_link(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+    Json(req): Json<CreateLink>,
+) -> Result<Json<LinkOut>, ApiError> {
+    let doc = document(&content, &slug).await?;
+    let now = OffsetDateTime::now_utc();
+    let link = PgReviewLinks::new(pool)
+        .create(doc.id, req.access, req.expires, now)
+        .await?;
+    Ok(Json(LinkOut::new(link, 0, 0, now)))
+}
+
+pub async fn revoke_link(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(token): Path<String>,
+) -> Result<StatusCode, ApiError> {
+    if PgReviewLinks::new(pool).revoke(&token).await? {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+pub async fn link_comments(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(token): Path<String>,
+) -> Result<Json<Vec<CommentOut>>, ApiError> {
+    let links = PgReviewLinks::new(pool);
+    let found = links.find(&token).await?.ok_or(ApiError::NotFound)?;
+    let comments = links.comments(found.link.id).await?;
+    Ok(Json(comments.into_iter().map(CommentOut::from).collect()))
+}
+
+#[derive(Deserialize)]
+pub struct OwnerReply {
+    #[serde(default)]
+    anchor: String,
+    body: String,
+}
+
+/// The owner answers in the link's thread, under the site's name.
+pub async fn reply(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(settings): State<SharedSiteSettingsRepo>,
+    Path(token): Path<String>,
+    Json(req): Json<OwnerReply>,
+) -> Result<Json<CommentOut>, ApiError> {
+    let links = PgReviewLinks::new(pool);
+    let found = links.find(&token).await?.ok_or(ApiError::NotFound)?;
+    let brand = crate::api::profile::load(&settings).await?.brand;
+    let comment = ReviewComment::new(&brand, &req.anchor, &req.body)?;
+    let stored = links.add_comment(found.link.id, &comment, true).await?;
+    Ok(Json(stored.into()))
+}
+
+#[derive(Deserialize)]
+pub struct Resolve {
+    resolved: bool,
+}
+
+pub async fn set_resolved(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(req): Json<Resolve>,
+) -> Result<StatusCode, ApiError> {
+    if PgReviewLinks::new(pool)
+        .set_resolved(id, req.resolved)
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
+}
+
+// ── Reviewer ──────────────────────────────────────────────────────────────────
+
+/// What a review link shows: the draft while the link is open, only its state after.
+#[derive(Serialize)]
+#[serde(tag = "state", rename_all = "lowercase")]
+pub enum ReviewOut {
+    Open(Box<OpenReview>),
+    Expired,
+    Revoked,
+}
+
+#[derive(Serialize)]
+pub struct OpenReview {
+    title: String,
+    summary: Option<String>,
+    topic: String,
+    reading_min: i32,
+    body_html: String,
+    access: ReviewAccess,
+    #[serde(with = "time::serde::rfc3339")]
+    expires_at: OffsetDateTime,
+    /// Shown only on links that take comments, so a read-only reviewer sees the draft alone.
+    comments: Vec<CommentOut>,
+}
+
+pub async fn open_review(
+    State(pool): State<PgPool>,
+    State(content): State<SharedContentRepo>,
+    Path(token): Path<String>,
+) -> Result<Json<ReviewOut>, ApiError> {
+    let links = PgReviewLinks::new(pool);
+    let found = links.find(&token).await?.ok_or(ApiError::NotFound)?;
+    match found.link.state(OffsetDateTime::now_utc()) {
+        ReviewLinkState::Expired => return Ok(Json(ReviewOut::Expired)),
+        ReviewLinkState::Revoked => return Ok(Json(ReviewOut::Revoked)),
+        ReviewLinkState::Open => {}
+    }
+    let doc = document(&content, &found.document_slug).await?;
+    let comments = if found.link.can_comment {
+        links.comments(found.link.id).await?
+    } else {
+        Vec::new()
+    };
+    Ok(Json(ReviewOut::Open(Box::new(OpenReview {
+        topic: metadata_topic(&doc.metadata),
+        title: doc.title,
+        summary: doc.summary,
+        reading_min: doc.reading_min,
+        body_html: doc.body_html,
+        access: found.link.access(),
+        expires_at: found.link.expires_at,
+        comments: comments.into_iter().map(CommentOut::from).collect(),
+    }))))
+}
+
+#[derive(Deserialize)]
+pub struct ReviewerComment {
+    name: String,
+    #[serde(default)]
+    anchor: String,
+    body: String,
+    /// Honeypot, hidden in the form: a value means a bot.
+    #[serde(default)]
+    website: String,
+}
+
+pub async fn leave_comment(
+    State(pool): State<PgPool>,
+    State(content): State<SharedContentRepo>,
+    State(limiter): State<Arc<RateLimiter>>,
+    State(hub): State<NotificationHub>,
+    Path(token): Path<String>,
+    headers: HeaderMap,
+    Json(req): Json<ReviewerComment>,
+) -> Result<Json<CommentOut>, ApiError> {
+    let comment = ReviewComment::new(&req.name, &req.anchor, &req.body)?;
+    let links = PgReviewLinks::new(pool.clone());
+    let found = links.find(&token).await?.ok_or(ApiError::NotFound)?;
+    // A closed or read-only link refuses as if the token were unknown: the reviewer
+    // learns nothing from probing it.
+    if found.link.state(OffsetDateTime::now_utc()) != ReviewLinkState::Open
+        || !found.link.can_comment
+    {
+        return Err(ApiError::NotFound);
+    }
+    if !req.website.trim().is_empty() {
+        return Ok(Json(CommentOut {
+            id: Uuid::now_v7(),
+            anchor: comment.anchor,
+            body: comment.body,
+            author: comment.author,
+            from_owner: false,
+            resolved: false,
+            created_at: OffsetDateTime::now_utc(),
+        }));
+    }
+    limiter
+        .check(
+            &format!("review:{}", client_ip(&headers)),
+            10,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
+
+    let stored = links.add_comment(found.link.id, &comment, false).await?;
+    notify_owner(&pool, &hub, &content, &found.document_slug, &comment).await;
+    Ok(Json(stored.into()))
+}
+
+/// The bell's "Maya left 1 comment on your review link". A failure is logged: the
+/// comment is already saved, and the owner still sees it on the link.
+async fn notify_owner(
+    pool: &PgPool,
+    hub: &NotificationHub,
+    content: &SharedContentRepo,
+    slug: &str,
+    comment: &ReviewComment,
+) {
+    let title = match document(content, slug).await {
+        Ok(doc) => doc.title,
+        Err(_) => slug.to_owned(),
+    };
+    let href = format!("/admin/tools?doc={slug}");
+    let result = insert_notification(
+        &PgNotificationRepository::new(pool.clone()),
+        hub,
+        "review_comment",
+        &format!("{} left a comment on your review link", comment.author),
+        &format!("\"{title}\""),
+        Some(&href),
+        Some(slug),
+    )
+    .await;
+    if let Err(err) = result {
+        tracing::warn!(
+            slug,
+            "could not record the review-comment notification: {err}"
+        );
+    }
+}

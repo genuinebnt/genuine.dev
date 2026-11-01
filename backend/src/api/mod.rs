@@ -15,12 +15,14 @@ mod newsletter;
 mod notifications;
 mod popular;
 mod profile;
+mod reviews;
 mod search;
 pub(crate) mod series;
 mod state;
 mod status;
 mod theme;
 mod topics;
+mod writing;
 
 pub use error::{ApiError, parse_slug_or_404};
 pub use state::AppState;
@@ -163,6 +165,26 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/newsletter/test", post(newsletter::send_test))
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
+        .route(
+            "/admin/docs/{slug}/review-links",
+            get(reviews::list_links).post(reviews::create_link),
+        )
+        .route("/admin/review-links/{token}", delete(reviews::revoke_link))
+        .route(
+            "/admin/review-links/{token}/comments",
+            get(reviews::link_comments).post(reviews::reply),
+        )
+        .route(
+            "/admin/review-comments/{id}/resolved",
+            put(reviews::set_resolved),
+        )
+        .route(
+            "/admin/writing/goal",
+            get(writing::get_goal).put(writing::put_goal),
+        )
+        .route("/admin/writing/stats", get(writing::stats))
+        .route("/review/{token}", get(reviews::open_review))
+        .route("/review/{token}/comments", post(reviews::leave_comment))
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics/readers", get(analytics::readers))

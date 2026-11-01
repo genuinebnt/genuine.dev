@@ -5,7 +5,7 @@
  * Mirrors `backend/src/domain/navigation.rs` (settings and the `/api/nav` summary).
  */
 
-import { CALENDAR_HREF, COLLECTIONS, COLLECTION_ORDER, type Collection } from "./library";
+import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, COLLECTIONS, COLLECTION_ORDER, type Collection } from "./library";
 import { shelfViewHref } from "./wiki";
 
 export type PublicArea = "writing" | "series" | "wiki" | "explore";
@@ -180,6 +180,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: "Series", href: "/admin/series" },
         { label: "Calendar", href: CALENDAR_HREF },
         { label: "Comments", href: "/admin/comments" },
+        { label: "Author tools", href: AUTHOR_TOOLS_HREF },
       ];
     case "analytics":
       return [
