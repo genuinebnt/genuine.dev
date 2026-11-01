@@ -45,7 +45,10 @@ pub async fn collect(
     Json(beacon): Json<Beacon>,
 ) -> StatusCode {
     let ip = client_ip(&headers);
-    if !limiter.allow(&format!("beacon:{ip}"), 120, Duration::from_secs(60)) {
+    if limiter
+        .check(&format!("beacon:{ip}"), 120, Duration::from_secs(60))
+        .is_err()
+    {
         return StatusCode::TOO_MANY_REQUESTS;
     }
 

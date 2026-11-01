@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
+import { slowDownPath, subscribeProblem, subscribeToNewsletter } from "../../lib/newsletter";
 import { StatusCentre, StatusIcon } from "./StatusCentre";
 
 /** Where a subscribe lands (docs/redesign States board, "after submit"): the address, and a way to send the link again. */
 export function CheckInbox({ email }: { email: string }) {
+  const router = useRouter();
   const [note, setNote] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
 
@@ -14,7 +16,8 @@ export function CheckInbox({ email }: { email: string }) {
     setSending(true);
     const result = await subscribeToNewsletter(email, "");
     setSending(false);
-    setNote(result.kind === "check_email" ? "Sent again." : subscribeProblem(result));
+    if (result.kind === "rate_limited") router.push(slowDownPath(result.retryAfter));
+    else setNote(result.kind === "check_email" ? "Sent again." : subscribeProblem(result));
   }
 
   return (

@@ -6,6 +6,19 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: 403, 410 and 429
+
+- **403 Forbidden** (Errors board): a draft's address now answers 403 instead of 404, and `getDoc` renders
+  `app/forbidden.tsx` through Next's `forbidden()` (`experimental.authInterrupts`).
+- **410 Gone**: `metadata.retired = { on, note?, see? }` retires a page. The API answers 410, and `proxy.ts`
+  serves `/gone` with that status, because a page component can't set one. `GET /api/retired` lists them.
+  `domain::Retirement` is tested (valid date, bad date ignored, off-site pointer dropped).
+- **429 Slow down**: `RateLimiter::check` replaces `allow` and returns the wait; every rate-limited endpoint
+  answers 429 with `Retry-After`. Subscribing while limited lands on `/slow-down?retry=N`, a live countdown.
+- `ApiError::into_response` is a single match (it had an early-return block plus a second match with
+  unreachable arms).
+- Fixed: the root `loading.tsx` from the previous entry made missing pages answer 200; removed.
+
 ## 2026-11-01 — Redesign: Errors, States and Empty
 
 - **Error pages are the Errors board, 1:1.** One frame (`components/status/StatusFrame`, `_status.scss`):

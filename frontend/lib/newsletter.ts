@@ -4,6 +4,8 @@ export type SubscribeResult =
   | { kind: "check_email" }
   | { kind: "already_subscribed" }
   | { kind: "invalid" }
+  /** Too many tries from this network; `retryAfter` is seconds. */
+  | { kind: "rate_limited"; retryAfter: number }
   | { kind: "failed" };
 
 /**
@@ -17,12 +19,19 @@ export async function subscribeToNewsletter(email: string, website: string): Pro
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ email, website }),
     });
-    if (!res.ok) return res.status === 429 ? { kind: "failed" } : { kind: "invalid" };
+    if (res.status === 429) return { kind: "rate_limited", retryAfter: await retryAfterOf(res) };
+    if (!res.ok) return { kind: "invalid" };
     const body = (await res.json()) as { status: "check_email" | "already_subscribed" };
     return { kind: body.status };
   } catch {
     return { kind: "failed" };
   }
+}
+
+/** Seconds until a refused request may be retried: the API says so in the body and in `Retry-After`. */
+async function retryAfterOf(res: Response): Promise<number> {
+  const body = (await res.json().catch(() => ({}))) as { retry_after_secs?: number };
+  return body.retry_after_secs ?? (Number(res.headers.get("retry-after")) || 60);
 }
 
 /** The words shown under a form for a result that didn't lead to the "check your inbox" page. */
@@ -35,9 +44,13 @@ export function subscribeProblem(result: SubscribeResult): string | null {
     case "failed":
       return "Something went wrong. Try again in a moment.";
     case "check_email":
+    case "rate_limited":
       return null;
   }
 }
+
+/** The page a rate-limited request lands on, counting down to when it can be tried again. */
+export const slowDownPath = (retryAfter: number) => `/slow-down?retry=${retryAfter}`;
 
 /** The page a successful subscribe lands on. */
 export const checkInboxPath = (email: string) => `/newsletter/check?email=${encodeURIComponent(email)}`;

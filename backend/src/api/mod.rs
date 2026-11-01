@@ -57,6 +57,7 @@ fn api_routes() -> Router<AppState> {
         .route("/projects/{slug}", get(content::get_doc))
         .route("/pages/{slug}", get(content::get_doc))
         .route("/wiki", get(content::list_wiki))
+        .route("/retired", get(content::list_retired))
         .route("/nav", get(content::nav_summary))
         .route("/footer", get(content::footer_summary))
         .route("/navigation", get(navigation::get))
