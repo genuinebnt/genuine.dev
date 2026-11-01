@@ -193,7 +193,7 @@ export interface FontSettings {
 
 export const DEFAULT_FONT_SETTINGS: FontSettings = {
   ui_font: "inter",
-  code_font: "lilex",
+  code_font: "jetbrains-mono",
   ligatures_enabled: true,
   use_code_font_for_ui: false,
 };
@@ -213,9 +213,12 @@ export function previewFonts(fonts: FontSettings) {
   if (fonts.ligatures_enabled) {
     root.removeProperty("font-feature-settings");
     root.removeProperty("font-variant-ligatures");
+    delete document.documentElement.dataset.ligatures;
   } else {
     root.setProperty("font-feature-settings", "normal");
     root.setProperty("font-variant-ligatures", "none");
+    // Prose opts into extra ligatures by default; this attribute is what lets it back off.
+    document.documentElement.dataset.ligatures = "off";
   }
 }
 

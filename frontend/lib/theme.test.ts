@@ -28,8 +28,8 @@ describe("resolveTheme precedence", () => {
 
   it("resolves an `auto` site default against the system preference", () => {
     const auto: SiteTheme = { ...site, theme: "auto" };
-    expect(resolveTheme(inputs({ site: auto, systemPrefersLight: true })).theme).toBe("light");
-    expect(resolveTheme(inputs({ site: auto, systemPrefersLight: false })).theme).toBe("dark");
+    expect(resolveTheme(inputs({ site: auto, systemPrefersLight: true })).theme).toBe("genuine-light");
+    expect(resolveTheme(inputs({ site: auto, systemPrefersLight: false })).theme).toBe("genuine");
   });
 
   it("applies a page override over the site default", () => {
@@ -152,15 +152,15 @@ describe("matchPageKey", () => {
 describe("resolveThemeForPath (no window — SSR/node fallback)", () => {
   it("falls back to the site default with no page override", () => {
     expect(resolveThemeForPath("/admin")).toEqual({
-      theme: "dark",
-      accent: "#00d4a4",
+      theme: "genuine",
+      accent: "",
       perTopic: false,
     });
   });
 
   it("applies the projects page's static accent default", () => {
     expect(resolveThemeForPath("/projects")).toEqual({
-      theme: "dark",
+      theme: "genuine",
       accent: "#7c8cff",
       perTopic: false,
     });
@@ -168,7 +168,7 @@ describe("resolveThemeForPath (no window — SSR/node fallback)", () => {
 
   it("applies the posts page's per-topic default", () => {
     expect(resolveThemeForPath("/blog/some-post")).toEqual({
-      theme: "dark",
+      theme: "genuine",
       accent: null,
       perTopic: true,
     });

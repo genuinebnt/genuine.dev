@@ -24,6 +24,9 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the mockup's features) — now built on React per the migration plan. |
 | [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project. |
 | [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
+| [DOCUMENT-GRAMMAR.md](DOCUMENT-GRAMMAR.md) | **Logical document grammar (v3, EBNF)** for the CRDT WYSIWYG editor — every block directive folded into a Notion-style block model, plus the CRDT-primitive mapping and semantic invariants. |
+| [BLOG-PAGES-PLAN.md](BLOG-PAGES-PLAN.md) | **Planned, not built.** Six pages from the v5 mockup (series, archive, newsletter, topic page, like + GitHub-Discussions comments), preceded by aligning the blog with the genuinebasil.dev family look. Visual target: [mockups/blog-mockups-v6/](mockups/blog-mockups-v6/). |
+| [redesign/PROGRESS.md](redesign/PROGRESS.md) | **Start here when resuming the redesign build:** what's done, what's in progress (CI/CD), the next steps and the owner's standing rules. |
 | [redesign/IMPLEMENTATION.md](redesign/IMPLEMENTATION.md) | **Build plan for the redesign:** board → route → reuse → backend work, removals, phased order. |
 | [redesign/](redesign/README.md) | **Proposed, not built (2026-11-01).** Full redesign in anneal's design system: public pages, admin, block editor, graph and Discover, component kit. Source for the live canvas; read its README first. |
 | [mockups/ui-ux-mockup.html](mockups/ui-ux-mockup.html) | Interactive UI/UX mockups — all screens, light/dark + theme presets + per-topic accents. Open in a browser. Predates several shipped changes (theme roster, topic colors); treat as historical reference, not a spec to match. |
@@ -54,25 +57,30 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
 - Quality gate: `just check` · `cd frontend && npm run lint && npm run build`
 
 ### Deploy to production (single VPS)
-1. **Image:** CI (`.github/workflows/deploy.yml`) builds and pushes to GHCR on every
-   push to `master`. Set the `app.image` in `docker-compose.prod.yml` to your GHCR path.
-2. **On the VPS:** copy `docker-compose.prod.yml` + `Caddyfile` + a host `.env` with:
-   `POSTGRES_PASSWORD`, `SITE_URL=https://yourdomain`, `DOMAIN=yourdomain`,
-   `ADMIN_USERNAME`, `ADMIN_PASSWORD` (required — no prod default). Optional
-   `UPLOAD_DIR` (default `./uploads`) — **mount it as a persistent volume** and
-   route `/uploads/*` to the backend in the `Caddyfile` (alongside `/api`) so
-   uploaded images survive redeploys.
-3. **DNS:** point an A record at the VPS. Caddy auto-provisions TLS for `$DOMAIN`.
-4. **Launch:** `docker compose -f docker-compose.prod.yml up -d`. Migrations run on
-   startup; the admin user is seeded from `ADMIN_PASSWORD`.
-5. **Backups:** cron `scripts/backup.sh` (pg_dump → add an offsite upload).
-6. **Real email:** the dev `LogMailer` only logs. Implement a provider `Mailer`
-   (Resend/Postmark/SES) in `backend/src/infra/mailer/` for live sending.
+Full runbook: [DEPLOY.md](DEPLOY.md).
+1. **CI/CD:** `.github/workflows/ci.yml` checks every push and PR. On `master` it builds the images
+   (`ghcr.io/genuinebnt/genuine.dev-{backend,frontend}:<sha>`); once every check passes, it tags them
+   `latest` and runs `deploy <sha>` on the VPS over SSH with a forced-command key. One-time setup
+   (key, secrets, `production` environment) is in DEPLOY.md §12.
+2. **On the VPS:** the repo checkout + a host `.env` with `POSTGRES_PASSWORD`,
+   `SITE_URL=https://blog.genuinebasil.dev`, `DOMAIN=genuinebasil.dev`, `JWT_SECRET`, `ADMIN_USERNAME`,
+   `ADMIN_PASSWORD` (required: no prod default). Mount `./uploads` (chowned to 65532) so uploads survive
+   redeploys.
+3. **`deploy/deploy.sh <sha|latest>`** (`just prod-deploy`) is the only deploy path:
+   - Checks out the commit, backs up Postgres, pulls the images and starts the stack with healthchecks
+     (`--wait`).
+   - If the Caddyfile changed, validates it and recreates the gateway (which also fronts anneal, cv and
+     the landing pages).
+   - Rolls back automatically when the new version is unhealthy and the release added no migration.
+4. **DNS:** Cloudflare A record at the VPS (proxied). Caddy provisions TLS.
+5. **Backups:** `scripts/backup.sh` writes `backups/` (newest 14 kept). Every deploy runs it first; add
+   a nightly cron and an offsite copy.
+6. **Real email:** set `SMTP_*` in `.env` (else emails are logged).
 7. **Observability (optional):** the backend always exposes `/metrics`
-   (Prometheus format) and can export traces over OTLP/gRPC — neither is
-   scraped/collected unless you also run the opt-in stack:
+   (Prometheus format) and can export traces over OTLP/gRPC. Neither is
+   scraped or collected unless you also run the opt-in stack:
    `docker compose -f docker-compose.prod.yml -f docker-compose.observability.yml up -d`
-   (Prometheus + Jaeger + Grafana, UIs bound to `127.0.0.1` — reach them over
+   (Prometheus + Jaeger + Grafana, UIs bound to `127.0.0.1`; reach them over
    an SSH tunnel), then set `OTEL_EXPORTER_OTLP_ENDPOINT=http://jaeger:4317` on
    the backend service. See ARCHITECTURE.md ADR-023.
 

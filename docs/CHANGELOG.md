@@ -6,6 +6,68 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — CI/CD like anneal: tested images, push-to-deploy, faster builds
+
+- **One workflow** (`.github/workflows/ci.yml`; `deploy.yml` deleted). Checks run on every push and PR.
+  On master, images build in parallel, tagged `:<sha>`. `deploy` waits for every job, retags `:latest`
+  and runs `deploy <sha>` on the VPS over a forced-command SSH key, then smoke-tests. Before this,
+  images were pushed even when CI failed, and nothing deployed.
+- **`deploy/deploy.sh`** is the only deploy path (CI and `just prod-deploy [sha]`). It checks out the
+  commit, backs up, pulls, and runs `up --wait` on healthchecks. It validates a changed Caddyfile
+  before recreating the gateway, and rolls back automatically when the release added no migration.
+  `deploy/ssh-deploy.sh` is the forced command. `just prod-up` (building on the box) is removed.
+- **Healthchecks:**
+  - The backend gets a std-only `healthcheck` binary, because the image is distroless.
+  - The frontend gets an internal `/healthz` route, and its image sets `HOSTNAME=0.0.0.0`; without
+    that the standalone server isn't reachable on loopback.
+  - Both poll every 1 s while starting.
+- **The frontend image requires `NEXT_PUBLIC_SITE_URL`**: the old default silently baked in
+  `https://genuine.dev`.
+- **CI was red since 2026-09-28. Fixed:**
+  - `cargo fmt`.
+  - `npm audit`: next 16.4.3, TipTap 3.32.2, and the unused `marked` removed.
+  - `cargo audit`: `cargo update`; jsonwebtoken 11 on the aws-lc-rs backend (HMAC only, drops
+    rsa/p256), harper-core 3, testcontainers 0.28. `backend/.cargo/audit.toml` ignores three zip
+    advisories that harper can't reach, with the reason recorded.
+- **Speed:**
+  - The backend Dockerfile uses cargo-chef: dependencies are a cached layer. Before, every image build
+    recompiled everything (524 s).
+  - The release profile uses thin LTO with default codegen units: a code-only rebuild takes 25 s
+    instead of 88 s locally.
+  - CI caches Next's build cache, drops the duplicate `tsc` step (`next build` type-checks), and
+    builds with line-tables-only debug info.
+- `scripts/backup.sh [label]` writes `backups/`, keeps 14 and is run before every deploy.
+  `migrate-import.sh` and `server-setup.sh` now go through `deploy.sh`.
+- Plan: harper false positives in directive blocks have been traced to the frontend's regex extraction
+  (leaked fence/argument syntax, joined fields, message-regex suppression). The fix (per-field runs from
+  the real parser, rule profiles, typed positions) is in IMPLEMENTATION.md §4.
+
+---
+
+## 2026-11-01 — Redesign phase 1a: the genuine theme family becomes the default
+
+- New `genuine` / `genuine-light` theme family (anneal's palette), now first in the roster and the
+  site fallback (`SITE_THEME_FALLBACK`); backend `THEME_KEYS`/`FAMILY_KEYS` accept it.
+- **An empty site accent now means "the theme's own accent".** Before, the admin copied the dark
+  palette's accent into the site setting, which is applied inline in both modes, so light mode showed
+  the dark copper. Now empty is the default and each family/mode supplies its own. `valid_site_accent`
+  accepts `""`, `previewAccent("")` clears the inline vars, and Settings → Theme gains a "Theme default"
+  swatch. Picking a family resets to it.
+- JetBrains Mono is the default code font.
+- Prose gets common, discretionary and contextual ligatures without changing the font. "Ligatures off"
+  now also sets `html[data-ligatures="off"]` (boot script and `applyFontSettings`), so CSS can respect it.
+- Plan (`docs/redesign/IMPLEMENTATION.md`):
+  - Analytics widgets are movable but not resizable, with a fixed default size per widget.
+  - The split editor becomes a single WYSIWYG canvas, with Markdown as a toggle, not a pane.
+  - "Replace, don't accumulate": each phase deletes the frontend and backend code it supersedes. A
+    clean-code gate is added on every PR.
+- Plan: rendering, parsing and search audit and decisions (one Rust renderer compiled to WASM for the
+  editor, keep comrak, no tree-sitter, domain state machines, trigram ⌘K index) and a no-workarounds
+  principle. New `docs/redesign/PROGRESS.md` is the handoff, including the CI/CD findings and build steps.
+- `npm audit fix` applied (lockfile only); the remaining high advisories are listed in PROGRESS.md.
+- Production note: the stored site theme overrides the fallback. Pick the genuine family in
+  Admin → Settings → Theme to switch the live site.
+
 ## 2026-11-01 — Design: redesign round 3 (glass, calendar, notifications, build plan)
 
 New `docs/redesign/IMPLEMENTATION.md`: maps every board to routes, existing components and backend work
@@ -43,6 +105,59 @@ graph. Also found that Inter has contextual ligatures the reader never turned
 on. Live canvas and open questions are in `docs/redesign/README.md`.
 
 ---
+
+## 2026-09-27 — Plan: v5 blog pages, genuinebasil.dev family look, GitHub comments
+
+New `docs/BLOG-PAGES-PLAN.md` (planning only, nothing implemented). Adopts six
+pages from the v5 mockup (`docs/mockups/blog-mockups-v5/`): series index (2a),
+series detail with per-device reader progress (2b), archive by year (2d),
+newsletter states (2e), end-of-post like + comments (2g), topic page (1d).
+Step 0 aligns the blog's tokens, type and header with the apex and anneal so
+the pages are styled once. Comments move from the self-hosted table to GitHub
+Discussions (native render recommended over giscus; open decision). Also
+records gaps found on the way: newsletter confirm/unsubscribe are mutating
+GETs with no token expiry, and series identity is a name string in
+`metadata`.
+
+Also `docs/mockups/blog-mockups-v6/`: every public page and the admin redrawn
+in the genuinebasil.dev family look (Space Grotesk + JetBrains Mono, cool
+near-black ground with a faint grid, mono section labels with a rule, dot mark +
+`blog.genuinebasil.dev` brand, teal as the blog's key colour), each in dark and
+light. Public: home (latest post as the hero, list below), articles, post
+reader, end of post, series index/detail, topic, tags, archive, search, wiki,
+graph, discover, newsletter, 404/offline. Admin: sign in, content, editor,
+series, topics, analytics. Shared tokens live in `family.css`; chart colours
+(`--c1..--c4`) were checked for colour-blind separation in both themes. This is
+the visual target for the plan's step 0.
+
+Revised the same day: the tags index is dropped (topics cover it); the home
+hero previews the latest post's sections instead of a code excerpt; articles
+gains a grid view; Discover follows the current page's layout (neighbours +
+reading path, with its measurement panels); 404 and offline read as compiler
+diagnostics; sign-in shows a trace of the real auth flow; search gets a
+passage preview pane; wiki and graph lose their sidebars. The admin is reworked
+around a top tab bar and a bottom status bar (no sidebar), with a new Overview,
+and the editor keeps its IDE layout (file tree, tabs, toolbar strip, status
+bar, meta/outline/diag/history panel) in the new tokens. `index.html` browses
+every page locally.
+
+## 2026-08-27 — Doc: logical document grammar v3 for the CRDT WYSIWYG editor
+
+New `docs/DOCUMENT-GRAMMAR.md`. Folds every `:::` block directive
+(`infra/render.rs`, `frontend/lib/directives.ts`) into the Notion-style block
+model as first-class `BlockKind`s: callout/aside/quote/details, the structured
+collections (timeline, cards, grid, signals, accordion, tabs, comm-table,
+stack, meta-pills, footer-links, uses-section), diagrams, and the portfolio/now
+page-composition blocks.
+
+Design choices worth noting: every `Block` **and every repeatable sub-item**
+(timeline entry, card, tab, decision, table row, column, pill) carries a stable
+`BlockId` so concurrent insert/reorder/edit merges; item bodies are `Block*`,
+not flat escaped text, so any kind nests anywhere; no page-type gating; view
+state (collapsed, active tab, current step) stays out of the model. Includes a
+grammar-construct → CRDT-primitive table and the semantic invariants the EBNF
+can't express (table row arity, `Current`/`Open` uniqueness, dynamic blocks as
+read-only projections). Linked from `docs/INDEX.md`.
 
 ## 2026-08-10 — Fix: spaces were untypeable in timeline and icon-card fields
 

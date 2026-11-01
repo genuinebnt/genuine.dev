@@ -11,7 +11,9 @@ use crate::domain::color::valid_hex;
 
 /// Every palette variant defined in the stylesheet. Used only to stop a custom-theme
 /// slug from shadowing one; the site theme is chosen by *family*, not variant.
-pub const THEME_KEYS: [&str; 16] = [
+pub const THEME_KEYS: [&str; 18] = [
+    "genuine",
+    "genuine-light",
     "dark",
     "light",
     "nord",
@@ -32,7 +34,8 @@ pub const THEME_KEYS: [&str; 16] = [
 
 /// Theme families the site theme (and page overrides) may reference. The dark/light
 /// variant is chosen at render time by `mode`. Must match `THEME_FAMILIES` on the frontend.
-pub const FAMILY_KEYS: [&str; 8] = [
+pub const FAMILY_KEYS: [&str; 9] = [
+    "genuine",
     "default",
     "nord",
     "gruvbox",
@@ -124,11 +127,12 @@ fn valid_accent(value: &str) -> bool {
     value == PER_TOPIC || valid_hex(value)
 }
 
-/// The site-wide default accent: a plain colour only. `per-topic` has no meaning
-/// without a specific post to derive from, so it's rejected here even though
-/// `valid_accent` (used for page overrides) allows it.
+/// The site-wide default accent: a plain colour, or empty for "the theme's own accent"
+/// (each family and mode then supplies its own, so a light variant never inherits a
+/// dark one's accent). `per-topic` has no meaning without a specific post to derive
+/// from, so it's rejected here even though `valid_accent` (page overrides) allows it.
 fn valid_site_accent(value: &str) -> bool {
-    valid_hex(value)
+    value.is_empty() || valid_hex(value)
 }
 
 /// A theme reference is valid when it names a built-in family or a custom slug.
@@ -281,6 +285,11 @@ mod tests {
             ..Default::default()
         };
         assert!(theme.validate().is_err());
+    }
+
+    #[test]
+    fn accepts_an_empty_site_accent_as_the_theme_default() {
+        assert!(theme_with("").validate().is_ok());
     }
 
     #[test]

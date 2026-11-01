@@ -2,6 +2,7 @@ import { saveSiteTheme } from "./siteTheme";
 import { CODE_FONTS, DEFAULT_FONT_SETTINGS, UI_FONTS, fontFamilyStack, type FontSettings } from "./fonts";
 
 export const THEME_PRESETS = [
+  "genuine", "genuine-light",
   "dark", "light", "nord", "gruvbox", "rose",
   "nord-light", "gruvbox-light", "rose-light",
   "catppuccin", "catppuccin-light", "one", "one-light",
@@ -79,6 +80,7 @@ export interface ThemeFamily {
 }
 
 export const THEME_FAMILIES: ThemeFamily[] = [
+  { key: "genuine", name: "genuine.dev", dark: "genuine", light: "genuine-light" },
   { key: "default", name: "Default", dark: "dark", light: "light" },
   { key: "nord", name: "Nord", dark: "nord", light: "nord-light" },
   { key: "gruvbox", name: "Gruvbox", dark: "gruvbox", light: "gruvbox-light" },
@@ -125,9 +127,10 @@ export interface SiteTheme {
 }
 
 export const SITE_THEME_FALLBACK: SiteTheme = {
-  theme: "default",
+  theme: "genuine",
   mode: "auto",
-  accent: "#00d4a4",
+  // Empty = the theme's own accent, so each family and mode keeps its tuned colour.
+  accent: "",
   page_overrides: {},
   family_overrides: {},
 };
@@ -190,6 +193,8 @@ function siteTheme(): SiteTheme {
 }
 
 const THEME_LABELS: Record<ThemeKey, string> = {
+  genuine: "genuine.dev",
+  "genuine-light": "genuine.dev Light",
   marginal: "Marginal",
   "marginal-light": "Marginal Light",
   dark: "Dark",
@@ -398,9 +403,14 @@ export function previewTheme(theme: string) {
   document.documentElement.setAttribute("data-theme", theme);
 }
 
-/** Live preview only — does not touch localStorage (admin theme settings). */
+/** Live preview only — does not touch localStorage (admin theme settings).
+ *  An empty `hex` previews the theme's own accent. */
 export function previewAccent(hex: string) {
   const root = document.documentElement;
+  if (!hex) {
+    for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
+    return;
+  }
   root.style.setProperty("--acc", hex);
   root.style.setProperty("--acc-bg", accentAlpha(hex, 0.08));
   root.style.setProperty("--acc-border", accentAlpha(hex, 0.25));
@@ -609,7 +619,7 @@ try{
   __fd.setProperty('--sans','${sansStack.replace(/'/g, "\\'")}');
   __fd.setProperty('--mono','${codeStack.replace(/'/g, "\\'")}');
   __fd.setProperty('--mono-code','${codeStack.replace(/'/g, "\\'")}');
-  ${ligaturesOn ? "" : "__fd.setProperty('font-feature-settings','normal');__fd.setProperty('font-variant-ligatures','none');"}
+  ${ligaturesOn ? "" : "__fd.setProperty('font-feature-settings','normal');__fd.setProperty('font-variant-ligatures','none');document.documentElement.dataset.ligatures='off';"}
 }catch(e){}
 })();`;
 }

@@ -6,6 +6,7 @@
  */
 
 export type ThemePaletteKey =
+  | "genuine" | "genuine-light"
   | "dark" | "light"
   | "nord" | "gruvbox" | "rose"
   | "nord-light" | "gruvbox-light" | "rose-light"
@@ -26,6 +27,8 @@ export type ThemePalette = {
 };
 
 export const THEME_PALETTES: ThemePalette[] = [
+  { key: "genuine", name: "genuine.dev", bg: "#06080d", surface: "#0a0d12", border: "#161a20", text: "#eceff2", muted: "#b6bbc2", acc: "#e79e6b", dots: ["#e79e6b", "#9e8fe9", "#5abf8d"] },
+  { key: "genuine-light", name: "genuine.dev Light", bg: "#f5f7f9", surface: "#fcfdff", border: "#e0e3e7", text: "#11161d", muted: "#424850", acc: "#9b4805", dots: ["#9b4805", "#654abb", "#006f49"] },
   { key: "dark", name: "Dark", bg: "#0d0f12", surface: "#13161b", border: "#232830", text: "#e2e6ee", muted: "#6b7280", acc: "#00d4a4", dots: ["#00d4a4", "#60a5fa", "#a78bfa"] },
   { key: "light", name: "Light", bg: "#f6f7f9", surface: "#ffffff", border: "#e4e8ee", text: "#1a1e25", muted: "#5b6573", acc: "#008f6f", dots: ["#008f6f", "#2563eb", "#7c3aed"] },
   { key: "nord", name: "Nord", bg: "#2e3440", surface: "#3b4252", border: "#4c566a", text: "#eceff4", muted: "#a7b0c0", acc: "#88c0d0", dots: ["#88c0d0", "#81a1c1", "#b48ead"] },

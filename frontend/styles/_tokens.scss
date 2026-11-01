@@ -72,6 +72,10 @@
 
 // ── theme tokens (ported from notiq_portfolio.html / ui_mockups.html) ──
 $themes: (
+  // genuine.dev — the genuinebasil.dev family palette, copied from anneal (learn-rust web/src/styles/design.css,
+  // oklch converted to hex). Change it there first. See docs/redesign/.
+  genuine: (bg:#06080d, surface:#0a0d12, surface2:#0f1319, border:#161a20, border2:#262a32, text:#eceff2, muted:#b6bbc2, faint:#8e929b, acc:#e79e6b, blue:#67b5e1, purple:#9e8fe9, pink:#e795cc, green:#5abf8d, warn:#e3b667),
+  genuine-light: (bg:#f5f7f9, surface:#fcfdff, surface2:#ebedf0, border:#e0e3e7, border2:#cdd1d6, text:#11161d, muted:#424850, faint:#585e66, acc:#9b4805, blue:#065da0, purple:#654abb, pink:#98397e, green:#006f49, warn:#875400),
   dark: (bg:#0d0f12, surface:#13161b, surface2:#1a1e25, border:#232830, border2:#2e3540, text:#e2e6ee, muted:#6b7280, faint:#3a4050, acc:#00d4a4, blue:#60a5fa, purple:#a78bfa, pink:#e879f9, green:#34d399, warn:#f59e0b),
   light: (bg:#f6f7f9, surface:#ffffff, surface2:#f0f2f5, border:#e4e8ee, border2:#d3dae3, text:#1a1e25, muted:#5b6573, faint:#9aa4b2, acc:#008f6f, blue:#2563eb, purple:#7c3aed, pink:#c026d3, green:#059669, warn:#c2740a),
   nord: (bg:#2e3440, surface:#3b4252, surface2:#434c5e, border:#4c566a, border2:#616e88, text:#eceff4, muted:#a7b0c0, faint:#727c8f, acc:#88c0d0, blue:#81a1c1, purple:#b48ead, pink:#bf616a, green:#a3be8c, warn:#ebcb8b),
@@ -222,7 +226,8 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
   --bright-white: var(--text);
 }
 [data-theme="light"], [data-theme="nord-light"], [data-theme="gruvbox-light"],
-[data-theme="rose-light"], [data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"] {
+[data-theme="rose-light"], [data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"],
+[data-theme="genuine-light"] {
   --glass-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.26);
   --glass-highlight: color-mix(in srgb, #fff 78%, transparent);
   --glass-border: color-mix(in srgb, var(--text) 9%, transparent);
@@ -251,10 +256,10 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
 :root, [data-theme="dark"],
 [data-theme="nord"], [data-theme="gruvbox"], [data-theme="rose"],
-[data-theme="catppuccin"], [data-theme="one"], [data-theme="ayu"], [data-theme="marginal"] { color-scheme: dark; }
+[data-theme="catppuccin"], [data-theme="one"], [data-theme="ayu"], [data-theme="marginal"], [data-theme="genuine"] { color-scheme: dark; }
 [data-theme="light"],
 [data-theme="nord-light"], [data-theme="gruvbox-light"], [data-theme="rose-light"],
-[data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"], [data-theme="marginal-light"] { color-scheme: light; }
+[data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"], [data-theme="marginal-light"], [data-theme="genuine-light"] { color-scheme: light; }
 @each $name, $acc in $topics {
   [data-topic="#{$name}"] {
     --acc: #{$acc};
@@ -270,8 +275,10 @@ $topics: (infosec:#00c896, rust:#f0703c, distributed:#4a90e8, performance:#d957d
 // them once here covers every current and future spot that uses either
 // font (code blocks, inline code, nav/meta labels, the reader's "mono" font
 // preference on article titles, …) instead of chasing down each selector
-// individually. Harmless no-op for `--sans` (Inter) text, which defines no
-// `calt` ligatures of its own to trigger.
+// individually. Inter (the default `--sans`) does have contextual alternates of
+// its own (`->` → arrow, `2x3` → 2×3, colons centred between digits), so prose
+// opts into those and discretionary ligatures below, unless the owner turned
+// ligatures off (`html[data-ligatures="off"]`, set alongside the inline style).
 html {
   scroll-behavior: smooth;
   font-variant-ligatures: contextual;
@@ -286,5 +293,9 @@ body { background: var(--bg); color: var(--text); font-family: var(--sans); font
 // code block, a nowrap row) drags the whole column past the viewport and the entire
 // page scrolls sideways on phones — clipping right-aligned nav content off-screen.
 body > * { min-width: 0; }
+html:not([data-ligatures="off"]) .prose {
+  font-variant-ligatures: common-ligatures discretionary-ligatures contextual;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1, "dlig" 1;
+}
 a { color: inherit; }
 

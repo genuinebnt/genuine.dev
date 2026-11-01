@@ -17,7 +17,20 @@ wins on looks and this doc wins on scope and order.
   styling, plus a short list of new backend features (§5).
 - **Additive migrations.** New tables and columns; no destructive changes to `documents`, `page_views` or
   `subscribers`. The `comments` table goes only after the GitHub move is live and checked (§5.3).
-- **Ship in slices** that each leave the site working (§7). The old styles stay until a page is switched.
+- **Ship in slices** that each leave the site working (§7).
+- **No workarounds; rework when the design calls for it.** If a feature doesn't fit cleanly, fix the
+  structure it doesn't fit: the type, the boundary, the schema, the module split. Don't patch around it.
+  A larger change that leaves the code simpler beats a small one that adds a special case, a flag, a
+  second parser or a regex standing in for a grammar. This applies to the existing code the redesign
+  touches, not only to new code. §4 ("Rendering, parsing and search") lists the reworks found so far;
+  add to it whenever another one turns up, rather than shipping around it.
+- **Replace, don't accumulate, in frontend and backend alike.** When a slice switches something over,
+  it deletes the code it replaces in the same change. On the frontend that means old components, SCSS
+  partials and selectors, hooks, localStorage keys and their tests. On the backend it means handlers
+  and routes nothing calls anymore, repo functions, settings keys, DTO fields, and columns or tables
+  (dropped in a migration once the data is moved). No compatibility shims, no `legacy`/`v2` twins kept side by side, no dead flags. Old
+  *URLs* are the one exception: they get a permanent redirect, because links to them exist outside
+  the codebase. §6 lists what each phase deletes.
 
 ---
 
@@ -35,7 +48,7 @@ same names, same values.
 | prose, callout, aside, code, player | `_reader.scss`, `_code-highlight.scss` | Callout/aside keep today's anatomy on the new tokens. Code lines are `display:block` (flex drops indentation). |
 | graph (`.gr-*`), discover | `_explore.scss` | |
 | editor (`.vs`, `.vtab`, `.tstrip`, `.ed-*`, `.ai-*`) | `_admin.scss`, `_editor-inline.scss` | |
-| analytics (`.ax-*` from anneal, `.an-*`) | new `_analytics.scss` | Drop `react-grid-layout` styles. |
+| analytics (`.ax-*` from anneal, `.an-*`) | new `_analytics.scss` | Drop `react-grid-layout` styles; size classes `.ax-s/.ax-m/.ax-l/.ax-xl` replace free resizing. |
 | calendar (`.c-*` from anneal), notifications (`.nt-*` from anneal) | new `_calendar.scss`, `_notifications.scss` | |
 | motion, glass, covers (`.cov-*`), rgb words | `_motion.scss` (new) | All gated by `prefers-reduced-motion`. |
 
@@ -82,14 +95,166 @@ wrong; fix it).
 | `Login` | `/admin/login` | current page logic (attempts, show/hide) | Two-column layout. |
 | `Library` | `/admin` | `adminDocs.ts`, `adminSeries.ts`, `adminWiki.ts`, `AdminGridCard.tsx` | One table/board for all kinds; bulk actions; replaces `/admin/series`, `/admin/wiki`. |
 | `Calendar` | `/admin/calendar` | `scheduleDateTime.ts`, `PublishModal.tsx` | Month grid (anneal's calendar), drag to reschedule. |
-| `Editor`, `EditorParts` | `/admin/edit/[slug]`, `/admin/new` | `EditorForm.tsx`, `components/editor/*` (TipTap) | Activity bar, collapsible panels, block NodeViews per `DOCUMENT-GRAMMAR.md`, AI surfaces. Keep TipTap. |
-| `Analytics` | `/admin/settings/analytics` → `/admin/analytics` | `/admin/analytics*` APIs | Readers + Server (anneal's widgets); drop `AnalyticsDashboard.tsx` grid. |
+| `Editor`, `EditorParts` | `/admin/edit/[slug]`, `/admin/new` | `EditorForm.tsx`, `components/editor/*` (TipTap) | One WYSIWYG canvas instead of the split view (below); activity bar, collapsible panels, block NodeViews per `DOCUMENT-GRAMMAR.md`, AI surfaces. Keep TipTap. |
+| `Analytics` | `/admin/settings/analytics` → `/admin/analytics` | `/admin/analytics*` APIs | Readers + Server (anneal's widgets); replace the `AnalyticsDashboard.tsx` grid per the widget layout rule below. |
 | `Settings`, `SettingsMore` | `/admin/settings/*` | existing settings pages | Restyle into one rail page; AI feature switches + budget. |
 | `Notifications` | panel from the header | `notifications` table, `/admin/notifications/ws` | Restyle; more kinds (§5.8). |
 | `Email` | (templates) | `lettre` mailer | New HTML templates (§5.9). |
 | `ReaderPlus`, `AuthorTools`, `Extras` | various | | New features; build after the core (§7, phase 5). |
 
 ---
+
+### Analytics widget layout
+
+Widgets are **movable but not resizable**: each kind has one well-chosen default size, and the owner can
+reorder, hide and re-add widgets but never stretch them.
+
+- **Sizes come from the widget, not the user.** Every widget declares one size on a 12-column grid:
+  `s` (3 cols, one number or a ring), `m` (4 cols, small list or gauge), `l` (6 cols, chart with axes or a
+  ranked table), `xl` (12 cols, time series or heatmap). Heights come from a 4-row step (`s`/`m` 1 step,
+  `l` 2, `xl` 2), so the rows always line up and no widget ever has empty space or a scrollbar.
+- **Defaults per tab** follow the `Analytics` board. Readers: the KPI strip `xl`, visitors per day `xl`,
+  top content `l` and where readers come from `l`, how far people read `m`, when people read `m` and
+  reading now `m`, newsletter `l` and likes and comments `l`. Server: health `xl`, response time `xl`
+  (p50/p95/p99), requests per minute `l` and database `l`, CPU and load `m`, memory and swap `m` and
+  disk `m`, containers `l` and running build `l`, live log `xl`.
+- **Moving** is drag-and-drop (plus keyboard: focus a widget, then Alt+↑/↓) with a FLIP animation; the
+  grid packs dense (`grid-auto-flow: dense`), so moving a widget never leaves a hole.
+- **Persistence:** only the per-tab order and the hidden set, `{ tab: { order: WidgetId[], hidden: WidgetId[] } }`,
+  in localStorage under a new key (the old `LAYOUT_KEY` grid layouts have a different shape and are
+  simply no longer read). No coordinates or sizes are saved,
+  so changing a widget's default size in code can't break a saved layout. "Reset layout" returns to the
+  defaults.
+- **Narrow screens:** below 1100px `l` and `xl` take the full row and `s`/`m` go two per row; below 640px
+  everything is one column in the same order.
+- **Implementation:** CSS grid plus a small drag hook, no layout library. `react-grid-layout` is removed.
+
+### Editor: the split view becomes WYSIWYG
+
+The split editor (source pane plus server-rendered preview, `splitDir` v/h in `EditorForm.tsx`) is
+replaced by **one WYSIWYG canvas**. You write in the rendered post itself, using the post's own
+typography, callouts, asides, code blocks and side notes, so a separate preview pane has no job left.
+
+- **Gone:** the preview pane, the v/h split toggle and its `editorSplitDir` localStorage key, and the
+  preview show/hide state.
+- **Kept, as a toggle rather than a pane:** a Markdown source view (`Visual / Markdown`, ⌘⇧M) for raw
+  edits. It's one surface at a time and round-trips through the same document model
+  (`DOCUMENT-GRAMMAR.md`).
+- **Diagnostics run locally:** the WASM build of the renderer (next section) re-parses on every change
+  and feeds the diagnostics tab (`EditorDiagTab.tsx`): broken directives, missing alt text, dead links.
+  No server round trip.
+- **Exact check:** "Preview as published" in the publish menu opens the real post route in a new tab
+  (draft-token URL, the same mechanism as review links in §5).
+- Text-flow blocks (paragraph, headings, lists, quote, callout, aside) are native TipTap nodes styled
+  with the public `.prose` classes. Structured directive blocks (cards, matrix, diagrams, tabs, timeline
+  and the like) are atom NodeViews. Each shows the WASM renderer's HTML for that block, plus an inline form
+  for its arguments, so their markup exists only in Rust.
+
+### Rendering, parsing and search (one implementation of each)
+
+Audit, 2026-11-01:
+- **Backend: well structured.** `infra/directive` is a recursive-descent line scanner that never fails
+  and returns diagnostics with line numbers. `directive/args.rs` is a small grammar for argument lines.
+  The backend uses no `regex` crate.
+- **Frontend: the problem.** It re-parses the same grammar with regexes in `lib/directives.ts`,
+  `components/editor/markdownDirectives.ts` and `lib/editorDiagnostics.ts` (headings, asides, callouts,
+  fences and links by line regex).
+- **Highlighting is duplicated:** the editor uses lowlight, the site uses syntect.
+- **Inline math** is found by scanning rendered `innerHTML` for `$` in `DocInteractive.tsx`.
+
+Decisions:
+
+1. **One renderer, compiled twice.** Move `infra/render.rs`, `infra/directive/` and the `Renderer` port's
+   types into a `render` crate. This is the first step of the planned workspace split, and the crate has
+   no IO. The API links it natively; the admin editor loads it as WASM (`wasm-bindgen`, loaded lazily on
+   `/admin/edit*` only). Delete the frontend parsers listed above, and the editor's lowlight: code blocks
+   take syntect's classed spans from the WASM build, so the editor and the site highlight identically.
+   Wikilink targets come in as data (`LinkTargets`, fetched once per editor session), exactly as the
+   API passes them today.
+2. **WASM only where it's faster.** Measured with comrak 0.54 + syntect 5.3 (pure-Rust `fancy-regex`),
+   `opt-level = "s"`, LTO:
+   - Size: 867 KB gzip, 711 KB brotli.
+   - Startup: instantiate 2 ms; the first render loads the syntax set in 47 ms.
+   - Warm render of a 40-section document: 0.47 ms p50 in WASM against 0.37 ms native.
+   - A single request to the live server took about 450 ms from India.
+
+   So in the editor, rendering locally beats any server call by roughly 300 to 1000 times once loaded.
+   Public pages get **no** WASM: they are server-rendered HTML already, and 870 KB more would only slow
+   readers down. Build switches: `syntect` with `default-fancy`, `comrak` with `default-features = false`,
+   `two-face` with its fancy-regex feature instead of `syntect-onig`. The native API build may keep onig
+   if it's measurably faster, but both builds must load the same syntax set.
+3. **Keep comrak.**
+   - It's CommonMark + GFM with a mutable AST. The renderer relies on the AST to resolve wikilinks and
+     collect text, and comrak's CommonMark output gives the Markdown toggle a real round trip.
+   - pulldown-cmark is faster and smaller but streams events: there's no AST to rewrite and no
+     CommonMark writer. markdown-rs is slower.
+   - Rendering costs under 0.4 ms per document, so speed isn't a reason to switch.
+   - Turn on comrak's `math_dollars` extension so the renderer marks inline and display math, and
+     `DocInteractive.tsx` only typesets elements that are already marked. The `innerHTML` regex goes.
+   - If the CRDT block model in `DOCUMENT-GRAMMAR.md` becomes the storage format, comrak becomes the
+     import/export codec (paste, Markdown toggle, feeds) rather than the parser of record.
+4. **No tree-sitter.**
+   - syntect + two-face covers every language we publish, at the quality a blog needs.
+   - Tree-sitter grammars are C: they need a WASI or emscripten toolchain and add hundreds of KB per
+     language to the WASM build. What they add, precise parse-based highlighting and symbol navigation,
+     isn't on the roadmap.
+   - Revisit only if code blocks get "go to definition" or similar.
+5. **State machines, not stringly-typed state:**
+   - **Document lifecycle:** today `Status` is `Draft | Published`, and scheduling hides in
+     `metadata.scheduled_for`. Make it a domain type with explicit, tested transitions:
+     `Draft → Scheduled(at) → Published`, `Scheduled → Draft`, `Published → Draft` (unpublish).
+     Store `scheduled_for` as a column. The scheduler calls the transition; it doesn't run raw SQL
+     updates.
+   - **Subscriber lifecycle:** today `'pending'` and `'confirmed'` are strings in
+     `infra/subscribers.rs`. Make it a domain enum
+     `Pending → Confirmed → Unsubscribed (→ Pending on resubscribe)`, with the transitions in the domain.
+   - **Outbox delivery:** `Pending → Sent | Failed(attempts)` with retry policy in one place.
+   - **Frontend:** the editor's save state (`idle | dirty | saving | saved | conflict | error`), the
+     publish modal and the ⌘K modes become discriminated unions driven by a reducer, replacing the
+     separate booleans.
+7. **Grammar checking inside blocks (harper) works from the real parse, not from guessed text.**
+   - **Problem today.** The frontend extracts each directive's text with its regex parser
+     (`lib/directives.ts` → `grammarMap.directiveProseText`), so nested `:::` fences and argument lines
+     leak into the checked text. All directives are joined into one document, so sentence rules span
+     unrelated fields. Short label fields get full-sentence rules, which are then suppressed by matching
+     harper's message text with regexes (`isFragmentInappropriate`). Directive issues have no position,
+     so they appear only in the sidebar. Probe on 2026-11-01 with harper-core 3: Markdown itself (links,
+     URLs, code spans, emphasis) isn't the problem; the leaked directive syntax and the fragment rules
+     are.
+   - **Fix.** The grammar check moves next to the directive parser and runs in the same WASM module as
+     the renderer (harper-core is pure Rust).
+     - Text runs: walk `directive::parse` plus the comrak AST, and emit one text run per *field*: each
+       quoted prose argument (from a per-directive argument schema that the renderer and checker share),
+       and each body paragraph. Skip code, inline code, link URLs, raw HTML and wikilink targets (keep the
+       display text). Each run carries its own offset map back to the source.
+     - Rule profiles: each field is its own `Document`, linted with a profile. `prose` runs the full
+       curated set; `label` turns off sentence-level rules by **rule name** in `LintGroup`'s config, not by
+       message text.
+     - Typed results: issues come back as `{ block path, field, span }`. Structured-block NodeViews
+       underline them in the field itself, the same way paragraphs are underlined, and the sidebar lists
+       them all.
+   - **Deleted:** `grammarMap.directiveProseText`, `NON_PROSE_KEYS`, `isFragmentInappropriate` and its
+     message regexes. `/admin/grammar-check` stays for prose until the WASM checker lands, then goes.
+8. **Search: trigram where it fits, Postgres for the rest.**
+   - **⌘K type-ahead runs client-side over a trigram inverted index.**
+     - Corpus: titles, aliases, headings, tags and wiki pages, a few hundred entries and tens of KB,
+       served once from `/api/search/index` with an ETag and rebuilt on publish.
+     - Tokenizer: NFKD with diacritics stripped, lowercase, words padded.
+     - Ranking: candidates from the postings ranked by Dice coefficient, plus a boost for prefix and
+       whole-word matches, then a bounded edit-distance check that keeps typos like "concurency"
+       matching.
+     - Sub-millisecond per keystroke, no network. Plain TypeScript, so public readers don't download the
+       WASM build.
+   - **Full-text tier (server, debounced).**
+     - Today `search_tsv` covers only title and summary, and `plainto_tsquery` has no prefix matching.
+     - Index the body as well, weighted A (title), B (summary and headings), C (body). Use prefix
+       queries (`term:*`) and `ts_headline` for snippets.
+   - **pg_trgm** (GIN `gin_trgm_ops` on titles and aliases) for fuzzy lookups that run on the server:
+     wikilink autocomplete in the editor, "did you mean" on 404, Library search.
+   - **Meaning tier:** pgvector. ⌘K merges the three tiers with reciprocal rank fusion and labels each
+     result's match kind (§5).
+   - No Tantivy or Meilisearch: Postgres GIN already is an inverted index, and this corpus is tiny.
+     The `SearchBackend` port keeps that door open.
 
 ## 5. Backend work
 
@@ -125,9 +290,22 @@ Each schema change updates `docs/ARCHITECTURE.md`'s ER diagram in the same chang
 
 ## 6. Removals
 
-- `react-grid-layout` and the resizable analytics grid; the HTTP-methods, new-vs-returning,
-  countries/devices and separate disk/network widgets.
-- `/admin/series`, `/admin/wiki` (folded into Library); `/admin/comments` (after the GitHub move).
+Each phase deletes what it replaces (§1, "Replace, don't accumulate"). Check with `grep` that nothing
+still imports a removed module before you close the phase.
+
+| Phase | Delete |
+|---|---|
+| 1 | The old header markup in `Nav.tsx` and the nav-chrome rules it used, and any `components/navbar/*` widget the new header absorbs (the theme picker and appearance menu merge into one); the old `Footer.tsx` markup and its styles; unused theme/accent fallbacks in the tests. |
+| 2 | Old page shells and list/grid components that the new boards replace (`WritingIndex.tsx`, `ArticleTable.tsx`, `ViewToggle.tsx` where superseded); the `/blog` route code (a redirect stays). |
+| 3 | The old graph page layout and Discover rail components once the full-bleed versions ship. |
+| 4 | `AnalyticsDashboard.tsx`, `react-grid-layout` (package and CSS) and its saved layouts; the split editor's preview pane, `splitDir`/`editorSplitDir`, `showPreview` state and styles; the frontend directive/markdown regex parsers (`lib/directives.ts` parsing, `markdownDirectives.ts`, `lib/editorDiagnostics.ts`) and `lowlight` once the WASM renderer lands; the `innerHTML` math scan in `DocInteractive.tsx`; `/admin/series` and `/admin/wiki` pages (redirect to Library); old admin settings page shells. |
+| 5 | Each feature PR removes whatever stand-in it replaces. |
+
+Removed outright, not migrated:
+
+- `react-grid-layout` and free resizing (widgets have fixed default sizes but stay movable, see §4);
+  the HTTP-methods, new-vs-returning, countries/devices and separate disk/network widgets.
+- `/admin/series`, `/admin/wiki` (folded into Library, URLs redirect); `/admin/comments` (after the GitHub move).
 - Header widgets (clock, pomodoro, countdown) move to off-by-default settings, not deleted.
 - About, Now and Uses pages are out of the design.
 
@@ -153,6 +331,11 @@ Each schema change updates `docs/ARCHITECTURE.md`'s ER diagram in the same chang
 - **Visual:** headless checks need a production build (`next dev` doesn't hydrate under headless Chrome).
   Compare each page with its board in dark and light at 1440 and 390 wide.
 - `cargo fmt`, `cargo clippy -- -D warnings`, `cargo test` before each backend PR (CLAUDE.md).
+- **Clean-code gate, every PR, both apps:**
+  - No unused exports, components, SCSS selectors, routes, handlers or `#[allow(dead_code)]`.
+  - No commented-out code and no TODOs without a roadmap reference.
+  - `npm run lint`, `npx tsc --noEmit` and `npm run build` on the frontend; clippy on the backend.
+  - Self-review against CLAUDE.md's checklist before merging.
 
 ---
 

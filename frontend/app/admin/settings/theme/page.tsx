@@ -163,9 +163,10 @@ export default function ThemeSettingsPage() {
   function applyFamily(familyKey: string, nextMode: ThemeMode) {
     const variant = resolveFamily(familyKey, nextMode, systemLight, customSlugs);
     applyThemePreview(variant);
-    const palette = paletteFor(familyKey);
-    setAccent(palette.acc);
-    applyAccentPreview(palette.acc);
+    // A new family starts on its own accent (empty), not a copy of its dark variant's:
+    // copying made every light variant inherit the dark accent.
+    setAccent("");
+    applyAccentPreview("");
   }
 
   function pickFamily(familyKey: string) {
@@ -509,6 +510,11 @@ export default function ThemeSettingsPage() {
           <div className="ts-accent-row">
             <span className="ts-acc-label">presets</span>
             <div className="ts-acc-swatches">
+              <span
+                className={`ts-acc-sw ts-acc-theme${accent === "" ? " ts-active" : ""}`}
+                title="Theme default: each family and mode uses its own accent"
+                onClick={() => pickAccent("")}
+              />
               {ACCENT_PRESETS.map((p) => (
                 <span
                   key={p.color}
@@ -519,7 +525,7 @@ export default function ThemeSettingsPage() {
                 />
               ))}
               <div className="ts-color-wrap" title="Custom color">
-                <input type="color" value={accent} onChange={(e) => pickAccent(e.target.value)} />
+                <input type="color" value={accent || paletteFor(selectedFamily).acc} onChange={(e) => pickAccent(e.target.value)} />
                 <div className="ts-color-dot">+</div>
               </div>
             </div>
