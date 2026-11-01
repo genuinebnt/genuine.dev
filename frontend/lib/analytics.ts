@@ -2,34 +2,42 @@ import { API } from "./api";
 
 // Source is attributed to the landing view only: `document.referrer` doesn't change
 // on client-side navigations, so counting it on every view would over-credit the
-// entry referrer. After the first send, subsequent in-session views report no
-// referrer (i.e. internal / direct).
+// entry referrer. Later views in the same visit report no referrer (direct).
 let firstView = true;
 
-export interface PageViewBeacon {
-  path: string;
-  readMs: number;
+/** The deepest quarter of the page a reader passed (0, 25, 50, 75 or 100), from 0–100
+ *  progress. The last couple of percent count as the end: a footer often can't be
+ *  scrolled fully into view. */
+export function depthBucket(progress: number): 0 | 25 | 50 | 75 | 100 {
+  if (progress >= 98) return 100;
+  if (progress >= 75) return 75;
+  if (progress >= 50) return 50;
+  if (progress >= 25) return 25;
+  return 0;
 }
 
-/** Fire-and-forget first-party page-view beacon. Never throws to the caller. */
-export function sendPageView({ path, readMs }: PageViewBeacon) {
-  if (typeof window === "undefined") return;
-  const external =
-    firstView && document.referrer && !document.referrer.startsWith(location.origin);
-  const referrer = external ? document.referrer : "";
-  firstView = false;
-
-  const body = JSON.stringify({ path, referrer, read_ms: Math.max(0, Math.round(readMs)) });
-  // `keepalive` lets the request outlive the page during unload. `fetch` rejects
-  // asynchronously on network failure — a bare `try/catch` here only catches a
-  // synchronous throw (e.g. a malformed URL), not that rejection, so the promise
-  // needs its own `.catch`. Analytics is best-effort; a failed beacon must never
-  // surface to the reader as an unhandled rejection.
+function send(body: object) {
+  // `keepalive` lets the closing report outlive the page. The rejection is caught:
+  // analytics is best-effort and must never surface to the reader.
   fetch(`${API}/api/analytics/collect`, {
     method: "POST",
-    body,
+    body: JSON.stringify(body),
     keepalive: true,
     headers: { "Content-Type": "application/json" },
     cache: "no-store",
   }).catch(() => {});
+}
+
+/** Reports a view as it opens and returns its id, for `closePageView`. */
+export function openPageView(path: string): string {
+  const external = firstView && document.referrer && !document.referrer.startsWith(location.origin);
+  firstView = false;
+  const viewId = crypto.randomUUID();
+  send({ event: "open", view_id: viewId, path, referrer: external ? document.referrer : "" });
+  return viewId;
+}
+
+/** Reports how long the view lasted and how far it was read. */
+export function closePageView(viewId: string, readMs: number, progress: number) {
+  send({ event: "close", view_id: viewId, read_ms: Math.max(0, Math.round(readMs)), depth: depthBucket(progress) });
 }

@@ -154,10 +154,9 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/profile", put(profile::put))
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
-        .route("/admin/analytics", get(analytics::dashboard))
-        .route("/admin/analytics/logs", get(analytics::logs))
-        .route("/admin/analytics/health", get(analytics::health))
-        .route("/admin/analytics/system", get(analytics::system))
+        .route("/admin/analytics/readers", get(analytics::readers))
+        .route("/admin/analytics/server", get(analytics::server))
+        .route("/admin/analytics/ask", post(ai::ask_analytics))
         .route("/admin/notifications", get(notifications::list))
         .route(
             "/admin/notifications/read",

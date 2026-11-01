@@ -87,6 +87,10 @@ export type AdminNotification = {
 export type AdminNotificationList = {
   items: AdminNotification[];
   unread: number;
+  /** Drafts with a future publish time. */
+  scheduled: number;
+  /** Reader comments in the last seven days. */
+  comments_this_week: number;
 };
 
 export type AdminComment = {

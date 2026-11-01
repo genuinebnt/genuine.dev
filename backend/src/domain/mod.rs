@@ -1,6 +1,7 @@
 //! Pure domain types — entities, value objects, invariants. No I/O.
 
 mod ai_settings;
+mod analytics;
 mod color;
 mod connect;
 mod document;
@@ -24,6 +25,10 @@ mod topic;
 mod wiki;
 
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
+pub use analytics::{
+    Bucket, DepthCounts, ReadDepth, ReaderRange, ServerRange, average_by_step, best_reading_slot,
+    post_topic,
+};
 pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };
