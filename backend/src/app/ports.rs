@@ -318,16 +318,33 @@ pub enum ConfirmOutcome {
     Unknown,
 }
 
+/// What asking to follow a series did.
+#[derive(Debug, PartialEq, Eq)]
+pub enum FollowOutcome {
+    /// The address isn't confirmed yet: a confirmation link was queued, and the follow
+    /// takes effect once it is opened.
+    CheckEmail,
+    /// A confirmed address: following from now on.
+    Following,
+    UnknownSeries,
+}
+
 #[allow(async_fn_in_trait)]
 pub trait SubscriberRepository {
-    /// Records a pending subscriber, or issues a fresh link to one still pending
-    /// (that is the resend path). Returns the confirm token and whether they're
-    /// already confirmed.
+    /// Records a pending subscriber to every post, or issues a fresh link to one still
+    /// pending (that is the resend path). An address that only followed series takes
+    /// every post from now on. Returns the confirm token and whether they're already
+    /// confirmed.
     async fn subscribe(&self, email: &str) -> Result<(String, bool), AppError>;
+    /// Follows one series by its slug. A new address joins through the same double
+    /// opt-in as `subscribe`, but for that series' parts only.
+    async fn follow(&self, email: &str, series_slug: &str) -> Result<FollowOutcome, AppError>;
     async fn confirm(&self, token: &str) -> Result<ConfirmOutcome, AppError>;
     /// Deletes the subscriber. Returns true if one existed.
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError>;
-    async fn list_confirmed(&self) -> Result<Vec<Subscriber>, AppError>;
+    /// Who a newly published document is announced to: confirmed subscribers to every
+    /// post, and confirmed followers of the document's series.
+    async fn recipients_for(&self, document_slug: &str) -> Result<Vec<Subscriber>, AppError>;
     async fn count_confirmed(&self) -> Result<i64, AppError>;
 }
 
