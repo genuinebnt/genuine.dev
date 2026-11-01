@@ -55,6 +55,8 @@ export default function KeyboardShortcuts() {
     }
 
     function onKey(e: KeyboardEvent) {
+      // A page that handled the key first (the graph's own `/` find) keeps it.
+      if (e.defaultPrevented) return;
       if (e.key === "Escape") {
         setOpen(false);
         return;

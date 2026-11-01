@@ -100,6 +100,17 @@ pub struct CorpusGraph {
     pub nodes: Vec<GraphNode>,
     pub edges: Vec<GraphEdge>,
     pub stats: GraphStats,
+    /// `[[wikilinks]]` from published pages to slugs with no published page, the
+    /// gaps the graph's "what looks off" panel lists. Sorted by target.
+    pub missing: Vec<MissingTarget>,
+}
+
+/// A slug published pages link to that has no published page of its own.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MissingTarget {
+    pub target: String,
+    /// The pages that link to it, sorted.
+    pub linked_from: Vec<String>,
 }
 
 /// What the graph's *shape* is, as two numbers.
@@ -288,9 +299,21 @@ pub fn build_graph(sources: Vec<GraphNodeSource>, links: &[(String, String)]) ->
 
     let mut edges = EdgeSet::new(placed.iter().map(|(node, _)| node.slug.as_str()));
 
+    let mut missing: std::collections::BTreeMap<&str, std::collections::BTreeSet<&str>> =
+        std::collections::BTreeMap::new();
     for (from, to) in links {
+        if edges.knows(from) && !edges.knows(to) {
+            missing.entry(to).or_default().insert(from);
+        }
         edges.add(from, to, EdgeKind::Link);
     }
+    let missing = missing
+        .into_iter()
+        .map(|(target, from)| MissingTarget {
+            target: target.to_owned(),
+            linked_from: from.into_iter().map(str::to_owned).collect(),
+        })
+        .collect();
     add_series_edges(&mut edges, &placed);
     add_wiki_edges(&mut edges, &placed);
     add_tag_edges(&mut edges, &placed);
@@ -325,6 +348,7 @@ pub fn build_graph(sources: Vec<GraphNodeSource>, links: &[(String, String)]) ->
         nodes,
         edges,
         stats,
+        missing,
     }
 }
 
@@ -396,6 +420,10 @@ impl EdgeSet {
             known: slugs.map(str::to_owned).collect(),
             edges: std::collections::HashMap::new(),
         }
+    }
+
+    fn knows(&self, slug: &str) -> bool {
+        self.known.contains(slug)
     }
 
     fn add(&mut self, from: &str, to: &str, kind: EdgeKind) {
@@ -531,6 +559,30 @@ mod tests {
         assert!(edge_between(&graph, "one", "two").is_some());
         assert!(edge_between(&graph, "two", "three").is_some());
         assert!(edge_between(&graph, "one", "three").is_none());
+    }
+
+    #[test]
+    fn a_link_to_a_page_that_is_not_published_is_reported_missing_not_drawn() {
+        let links = [
+            ("one".to_owned(), "two".to_owned()),
+            ("one".to_owned(), "ghost".to_owned()),
+            ("two".to_owned(), "ghost".to_owned()),
+        ];
+        let graph = build_graph(
+            vec![
+                post("one", serde_json::json!({})),
+                post("two", serde_json::json!({})),
+            ],
+            &links,
+        );
+        assert_eq!(graph.edges.len(), 1);
+        assert_eq!(
+            graph.missing,
+            [MissingTarget {
+                target: "ghost".to_owned(),
+                linked_from: vec!["one".to_owned(), "two".to_owned()],
+            }]
+        );
     }
 
     #[test]

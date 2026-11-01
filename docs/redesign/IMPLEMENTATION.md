@@ -265,6 +265,13 @@ Decisions:
   those pages.
 - **Header, phones (≤ 760 px):** the board is drawn at 1440. Area pills scroll sideways and keep the current
   one in view. The theme picker, feeds and Subscribe give way; Subscribe stays in the footer.
+- **Graph, legend and controls:** the page/link count sits at the top of the legend rather than in the
+  control bar. The bar centres in the free strip between the legend and the minimap, so at 1440 px with
+  both panels open nothing overlaps (on the board they do).
+- **Graph, phones:** the panels start closed and open one at a time; small screens hide the labels,
+  clusters and reheat controls and the minimap.
+- **Graph, "meaning":** draws the selected page's Discover neighbours. A graph-wide meaning layout needs
+  the per-chunk embeddings (§5.6).
 - **Shortcut sheet:** lists only shortcuts that work. "Reading a post" (J/K, ⌘B, H, L, C, diagram
   stepping) arrives with the post page in phase 2. Editor shortcuts live in the editor (phase 4).
 

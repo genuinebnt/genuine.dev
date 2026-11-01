@@ -168,14 +168,17 @@ export type GraphEdge = { from: string; to: string; kind: GraphEdgeKind };
  *  β₀ (separate bodies of writing) and β₁ (independent loops). */
 export type GraphStats = { components: number; loops: number };
 
-export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[]; stats: GraphStats };
+/** A slug published pages link to that has no published page. */
+export type MissingTarget = { target: string; linked_from: string[] };
+
+export type CorpusGraph = { nodes: GraphNode[]; edges: GraphEdge[]; stats: GraphStats; missing?: MissingTarget[] };
 
 /** An empty graph renders as "nothing written yet", which is honest and not a crash. */
 export async function getGraph(): Promise<CorpusGraph> {
   try {
     return await get<CorpusGraph>("/api/graph");
   } catch {
-    return { nodes: [], edges: [], stats: { components: 0, loops: 0 } };
+    return { nodes: [], edges: [], stats: { components: 0, loops: 0 }, missing: [] };
   }
 }
 

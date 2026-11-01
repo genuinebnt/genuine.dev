@@ -53,6 +53,13 @@ pub struct GraphOut {
     nodes: Vec<GraphNodeOut>,
     edges: Vec<GraphEdgeOut>,
     stats: GraphStatsOut,
+    missing: Vec<MissingTargetOut>,
+}
+
+#[derive(Serialize)]
+pub struct MissingTargetOut {
+    target: String,
+    linked_from: Vec<String>,
 }
 
 impl From<CorpusGraph> for GraphOut {
@@ -63,6 +70,14 @@ impl From<CorpusGraph> for GraphOut {
         };
         GraphOut {
             stats,
+            missing: graph
+                .missing
+                .into_iter()
+                .map(|m| MissingTargetOut {
+                    target: m.target,
+                    linked_from: m.linked_from,
+                })
+                .collect(),
             nodes: graph
                 .nodes
                 .into_iter()

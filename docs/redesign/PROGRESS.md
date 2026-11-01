@@ -79,6 +79,15 @@ Still to do, in order:
   build: dark, light, 390 px, signed in and out, admin.
 - **1c** ✅ Footer v2 (see CHANGELOG). The motion partial holds the RGB words; more motion and glass are
   ported with the components that use them.
+- **Order changed by the owner (2026-11-01): build the biggest pages whose data already exists
+  first; the deep data changes wait until a page needs them.**
+  - Done: **Graph** ✅.
+  - Next: **Analytics** (existing admin endpoints; only the latency widget needs §5.5), **Library**
+    (`/admin`), **Login**, **Errors / States / Empty**, **Search (⌘K)**, then **Discover**.
+  - Parked: the series record (step 2 below). A working draft of its migration and domain type is in
+    the session scratchpad. Rebuild it from the step list below if that is gone.
+  - Known gap: project nodes link to `/projects/<slug>`, which has no route yet (the Projects board
+    restores it). Next prefetches those links and gets 404s.
 - **Phase 2 (in progress): the reading pages.** The boards need data the app doesn't have yet, so the
   data comes first. Order:
   1. ✅ `/blog` → `/writing`, with post URLs from `post_path` / `postPath` only.

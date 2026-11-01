@@ -28,7 +28,8 @@ pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, Embedding
 pub use error::DomainError;
 pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};
 pub use graph::{
-    CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, build_graph,
+    CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
+    build_graph,
 };
 pub use navigation::{
     Area, AreaSetting, HeaderWidgets, NavSummary, NavigationSettings, SeriesSlugs, published_within,

@@ -45,12 +45,15 @@ export default function AppChrome({ children, footer }: { children: React.ReactN
     // the list gutter and sat visibly further in than its siblings.
     path.startsWith("/wiki") ||
     // Discover is a three-pane page: its columns only align to each other if
-    // the shell gives them one fixed height to divide up. Graph is a canvas —
-    // every pixel the shell doesn't spend on chrome is more room to lay out in.
-    path === "/discover" ||
-    path === "/graph";
+    // the shell gives them one fixed height to divide up.
+    path === "/discover";
 
   const isAuth = path === "/admin/login";
+
+  // The graph is a canvas edge to edge, with its panels floating over it.
+  if (path === "/graph") {
+    return <main id="main" className="graph-main">{children}</main>;
+  }
 
   if (isEditor) {
     return <main id="main" className="editor-fullbleed">{children}</main>;
@@ -62,9 +65,7 @@ export default function AppChrome({ children, footer }: { children: React.ReactN
       // screens — see `_explore.scss`, where it drops the fixed viewport
       // height so the stacked content can scroll instead of being clipped.
       <main
-        className={`panel-fullbleed page-w-${width}${path === "/discover" ? " disc-shell" : ""}${
-          path === "/graph" ? " graph-shell" : ""
-        }`}
+        className={`panel-fullbleed page-w-${width}${path === "/discover" ? " disc-shell" : ""}`}
       >
         {/* key={path} replays the entrance fade on each route change (opacity only —
             a transform here would break position:fixed chrome). */}

@@ -6,6 +6,34 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-01 — Redesign: the Graph workspace
+
+- **`/graph` is the Graph board, 1:1.** A full-bleed canvas with two glass side panels floating over it.
+  - **Left panel:** modes Start / Neighbours / Path (keys 1–3), Similar means (Links / Tags / Meaning),
+    Colour by (topic / kind / read), and switches for all labels and hiding read pages.
+  - **Right panel:** the selected page (links in/out, read time, neighbours by topic, open / path from
+    here / similar by meaning), its connections, and "what looks off".
+  - **On the canvas:** a find bar (`/`), panel toggles (⌘B, ⌥⌘B, canvas only), a filterable legend,
+    zoom/fit/reheat/labels/clusters/full-screen controls and a minimap.
+- **The canvas:**
+  - It keeps the existing force simulation and draws the board's look: shapes by kind (wiki squares,
+    series diamonds), label pills, selection and path rings, pulsing start halos, a flowing path dash
+    and the dot grid.
+  - Zoom, pan and fit are new. Fit frames the area no panel covers, and a traced route (also as a
+    shareable `?from=&to=` link) frames itself.
+  - On a phone the panels start closed and open one at a time.
+- **"Similar means: meaning"** draws the selected page's semantic neighbours from `/api/discover`.
+- **"What looks off"** lists `[[wikilinks]]` to pages that don't exist, then near-orphans.
+  `build_graph` now reports these missing targets (`CorpusGraph.missing`, with a test) instead of
+  dropping them silently.
+- **Shared components:**
+  - `styles/_kit.scss` holds the board's shared components (panel, segmented control, select, switch,
+    pill, topic dot, buttons, panel toggles, stepped path), prefixed `k-`. Later pages reuse them.
+  - The view logic is pure and tested in `lib/graphView.ts`.
+- **CSP:** it now allows Google Fonts (`fonts.googleapis.com` styles, `fonts.gstatic.com` fonts). The
+  layout loads them, so enforcing the policy would have broken every font.
+- **Removed:** `CorpusGraph.tsx` and its styles (two sections of `_explore.scss`).
+
 ## 2026-11-01 — Redesign phase 2, step 1: posts move to /writing
 
 - The writing index is `/writing` and posts are `/writing/[slug]`, as the boards have them.

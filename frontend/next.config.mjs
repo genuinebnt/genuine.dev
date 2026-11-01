@@ -34,9 +34,10 @@ const nextConfig = {
     const csp = [
       "default-src 'self'",
       "script-src 'self' 'unsafe-inline'",
-      "style-src 'self' 'unsafe-inline'",
+      // Google Fonts serves the stylesheet and the font files the layout loads.
+      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: https:",
-      "font-src 'self' data:",
+      "font-src 'self' data: https://fonts.gstatic.com",
       `connect-src 'self' ws: wss:${dev ? " http://127.0.0.1:3001 ws://127.0.0.1:3001" : ""}`,
       "frame-ancestors 'none'",
       "base-uri 'self'",
