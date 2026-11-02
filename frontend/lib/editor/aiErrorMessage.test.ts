@@ -4,16 +4,26 @@ import { aiErrorMessage } from "./aiErrorMessage";
 
 describe("aiErrorMessage", () => {
   it("gives rate-limit-specific advice for a 429", () => {
-    const err = new ApiRequestError("/api/admin/ai/suggest → 429: rate limited", 429);
+    const err = new ApiRequestError("/api/admin/ai/suggest → 429: rate limited", 429, "rate limited");
     expect(aiErrorMessage(err)).toMatch(/rate limit/i);
   });
 
-  it("gives generic key-check advice for other API errors", () => {
-    const err = new ApiRequestError("/api/admin/ai/suggest → 502: bad gateway", 502);
-    expect(aiErrorMessage(err)).toMatch(/API key/i);
+  it("shows the server's reason for a switched-off feature instead of blaming the API key", () => {
+    const reason = "this AI feature is switched off in Settings → AI";
+    const err = new ApiRequestError("/api/admin/ai/suggest → 403", 403, reason);
+    expect(aiErrorMessage(err)).toBe(reason);
   });
 
-  it("gives generic key-check advice for a non-ApiRequestError failure", () => {
-    expect(aiErrorMessage(new TypeError("Failed to fetch"))).toMatch(/API key/i);
+  it("shows the provider's error for a 502", () => {
+    const err = new ApiRequestError("/api/admin/ai/suggest → 502", 502, "anthropic returned an error: overloaded");
+    expect(aiErrorMessage(err)).toMatch(/overloaded/);
+  });
+
+  it("explains a gateway timeout that carries no message", () => {
+    expect(aiErrorMessage(new ApiRequestError("/api/admin/ai/suggest → 504", 504))).toMatch(/too long/i);
+  });
+
+  it("reports an unreachable server for a network failure", () => {
+    expect(aiErrorMessage(new TypeError("Failed to fetch"))).toMatch(/reach the server/i);
   });
 });

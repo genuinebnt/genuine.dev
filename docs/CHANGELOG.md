@@ -5,6 +5,10 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 (editor AI errors)
+- Editor "AI request failed" now shows the server's own reason (feature switched off, monthly cap spent, provider error) instead of always blaming the API key; gateway timeouts and network drops get their own copy. Why: with a working key, a 403 from the Rewrite/Continue switch or the cap read as a key problem.
+
+---
 ## 2026-11-02 (parity: more reader states reached)
 - Floating surfaces (`.ed-pop`, so the selection toolbar, note and popovers) now use the board's glass: 82% panel mix, blur, 80% border.
 - Rename: `.rdl-say` → `.ls-say`; the "updated since you read it" banner is `.callout.info` as on the board; `.diff .dh` 10.5px, `.diff` margin as drawn.
