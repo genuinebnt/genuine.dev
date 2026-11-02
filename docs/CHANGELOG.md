@@ -12,7 +12,7 @@ code changes both go here so the history is complete.
   series; drag a post onto a part, onto a series' heading or out to "Not in a series", or move a part with
   Alt+↑/↓. Each move is one write. "Edit" opens name, description, status, planned parts, the completion
   sentence and the outcome cards (label, part, text, a diagram of up to seven boxes and arrows), with a live
-  preview. "New series" creates one; "Delete series" leaves its parts as standalone posts (ADR-069).
+  preview. "New series" creates one; "Delete series" leaves its parts as standalone posts (ADR-070).
 - **Deleted**: the old series page, its `series-mod-*` styles, the `@dnd-kit/*` packages (nothing else used
   them) and the old series container helpers.
 - **Read to end column**: the share of a document's depth-measured views that reached the end, from
@@ -21,6 +21,18 @@ code changes both go here so the history is complete.
 - **Newsletter panel** in the Library aside: subscribers, the last send (delivered of emailed; there is no
   open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
   `pending` and `last_issue` too.
+## 2026-11-02 — Redesign: Author tools, import
+
+- **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by
+  address), a Jupyter or Rust notebook, or a Markdown file. The toast reports what came across ("1 heading,
+  3 code blocks, 2 paragraphs") and opens the new draft. ADR-069.
+- `domain::import`: the three parsers. Gist code files become fenced blocks with their filename; notebook
+  outputs become `text` blocks or figures; Markdown frontmatter fills title, summary, topic and tags, and
+  GitHub alerts (`> [!TIP]`) become callouts.
+- `app::ImportDraft` stores notebook figures in uploads and the media library, picks a free slug and saves
+  through `SaveDocument`. `POST /api/admin/import`; gists come from the GitHub API (`infra::gist`).
+- `free_slug` is shared by duplicate and import (it was a loop inside `DuplicateDocument`).
+
 ## 2026-11-02 — Deploy smoke test opens a post page
 
 - **The smoke test now also fetches a post** (the first one the `/writing` archive links to) after `/healthz` and `/`.

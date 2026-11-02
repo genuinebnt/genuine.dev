@@ -42,7 +42,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 2. ✅ **Library** (`/admin`) and **Calendar** (`/admin/calendar`), with the lifecycle state machine
    (migration 0019, ADR-051), per-document views and best publishing slots; the **Series** collection
    (replacing `/admin/series`, with outcome and completion editing), the **Read to end** column and the
-   **Newsletter** aside panel followed (ADR-069).
+   **Newsletter** aside panel followed (ADR-070).
 3. **Analytics** (board `Analytics`). Existing admin endpoints cover most of it; the latency widget needs
    §5.5, read depth needs §5.4, plus newsletter stats and "reading now". Widgets are movable, not resizable.
 4. **The series record, then the topic record, reader state, popular** (phase 2 list below), then the
@@ -110,8 +110,9 @@ instead of a container list. Newsletter open rates would need open tracking, whi
   setting, stats derived from the record). ADR-058.
 - **Author tools, part 2 (2026-11-01):** content health with a background link and crate checker
   (migration 0032). ADR-060.
-- **Author tools, part 3 (2026-11-01):** social card and generated share images. ADR-062. Still to build:
-  import.
+- **Author tools, part 3 (2026-11-01):** social card and generated share images. ADR-062.
+- **Author tools, part 4 (2026-11-02):** import from a gist, a notebook or a Markdown file. ADR-069. The
+  AuthorTools board is complete.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,
   `index.html` (open it in a browser) and IMPLEMENTATION.md.
