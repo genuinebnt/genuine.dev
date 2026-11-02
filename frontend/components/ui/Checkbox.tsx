@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 
-/** Replaces `<input type="checkbox">`: a button with `role="checkbox"`, so Space toggles and a label click works. */
+/** Replaces the browser checkbox: a button with `role="checkbox"`, so Space toggles and a label click works. */
 export function Checkbox({ checked, onChange, children, disabled }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode; disabled?: boolean }) {
   return (
     <button type="button" role="checkbox" aria-checked={checked} disabled={disabled} className="k-check" onClick={() => onChange(!checked)}>

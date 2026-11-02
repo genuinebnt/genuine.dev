@@ -17,7 +17,7 @@ interface DateTimeFieldProps {
   autoFocus?: boolean;
 }
 
-/** Replaces `<input type="datetime-local">`: a month grid with arrow-key navigation and a typed time. */
+/** Replaces the browser date-and-time input: a month grid with arrow-key navigation and a typed time. */
 export function DateTimeField({ value, onChange, ariaLabel, className, autoFocus }: DateTimeFieldProps) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);

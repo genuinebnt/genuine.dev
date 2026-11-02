@@ -2,7 +2,7 @@
 
 import { digitsOnly, stepDigits } from "@/lib/numberField";
 
-/** Replaces `<input type="number">` for whole numbers: no browser spinner; Arrow Up/Down step. */
+/** Replaces the browser number input for whole numbers: no browser spinner; Arrow Up/Down step. */
 export function NumberField({ value, onChange, ariaLabel, min = 0, placeholder, width }: { value: string; onChange: (value: string) => void; ariaLabel: string; min?: number; placeholder?: string; width?: number }) {
   return (
     <input

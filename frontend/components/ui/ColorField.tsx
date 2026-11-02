@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { normaliseHex } from "@/lib/colorField";
 import { useFloatingMenu } from "./useFloatingMenu";
 
-/** Replaces `<input type="color">`: swatch button, popover with a hex field and the suggested swatches. */
+/** Replaces the browser colour input: swatch button, popover with a hex field and the suggested swatches. */
 export function ColorField({ value, onChange, ariaLabel, swatches = [] }: { value: string; onChange: (hex: string) => void; ariaLabel: string; swatches?: string[] }) {
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
