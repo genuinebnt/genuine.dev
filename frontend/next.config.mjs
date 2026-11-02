@@ -65,6 +65,8 @@ const nextConfig = {
       "report-uri /api/csp-report",
     ].join("; ");
     return [
+      // A review link is a bearer secret: no cache may keep the page.
+      { source: "/r/:token", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
       {
         source: "/:path*",
         headers: [

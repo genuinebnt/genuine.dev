@@ -46,24 +46,14 @@ export function ReviewDraft({ token }: { token: string }) {
   if (page === null) {
     return (
       <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="That link doesn't work.">
-        <p>It may have been copied with a character missing. Ask the author for the link again.</p>
-      </StatusCentre>
-    );
-  }
-  if (page.state !== "open") {
-    return (
-      <StatusCentre tone="var(--warn)" icon={<StatusIcon glyph="clock" />} title="This review link has closed.">
-        <p>
-          {page.state === "expired" ? "It was open for a set time, which has passed." : "The author closed it."} Ask
-          them for a new one if you still want to read the draft.
-        </p>
+        <p>It may have expired, been closed by the author, or been copied with a character missing. Ask the author for the link again.</p>
       </StatusCentre>
     );
   }
   return <OpenDraft token={token} page={page} />;
 }
 
-function OpenDraft({ token, page }: { token: string; page: Extract<ReviewPage, { state: "open" }> }) {
+function OpenDraft({ token, page }: { token: string; page: ReviewPage }) {
   const bodyRef = useRef<HTMLDivElement>(null);
   const [comments, setComments] = useState<ReviewComment[]>(page.comments);
   const [anchor, setAnchor] = useState("");

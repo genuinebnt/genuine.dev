@@ -133,6 +133,8 @@ fn should_skip(method: &str, path: &str) -> bool {
         || path.starts_with("/uploads")
         || path.starts_with("/api/analytics")
         || path.starts_with("/api/admin/analytics")
+        // The token in the path is a bearer secret; it must not land in `request_logs`.
+        || path.starts_with("/api/review/")
 }
 
 /// Coarsen an IP for storage: enough to spot patterns, not to identify a host.

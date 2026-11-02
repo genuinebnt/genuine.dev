@@ -225,8 +225,12 @@ fn api_routes() -> Router<AppState> {
             post(import::import).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
         )
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
-        .route("/review/{token}", get(reviews::open_review))
-        .route("/review/{token}/comments", post(reviews::leave_comment))
+        .merge(
+            Router::new()
+                .route("/review/{token}", get(reviews::open_review))
+                .route("/review/{token}/comments", post(reviews::leave_comment))
+                .layer(axum::middleware::map_response(reviews::mark_private)),
+        )
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics/readers", get(analytics::readers))

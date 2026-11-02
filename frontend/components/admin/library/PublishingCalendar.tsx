@@ -47,6 +47,8 @@ const DETAILED_EVENTS = 3;
 const LONG_DATE = new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long" });
 const MONTH_YEAR = new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric" });
 const MONTH = new Intl.DateTimeFormat("en-GB", { month: "long" });
+/** The zone every time here is shown in: the browser's, named in full so "09:00" is never ambiguous. */
+const ZONE_NAME = Intl.DateTimeFormat().resolvedOptions().timeZone;
 const pad = (n: number) => String(n).padStart(2, "0");
 
 /** What's being dragged onto a day: a scheduled post to move, or a draft to schedule. */
@@ -433,7 +435,9 @@ function DayCard({
                 <div>
                   <span>Time</span>
                   <b>
-                    {new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", timeZoneName: "short" }).format(new Date(event.at))}
+                    {new Intl.DateTimeFormat("en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(event.at))}
+                    {" · "}
+                    {ZONE_NAME}
                   </b>
                 </div>
               </div>
@@ -473,6 +477,9 @@ function DayCard({
                   </button>
                   <button className="k-btn xs" type="button" onClick={() => event.slug && void onChange(event.slug, "published", null)}>
                     Publish now
+                  </button>
+                  <button className="k-btn xs ghost" type="button" onClick={() => event.slug && void onChange(event.slug, "draft", null)}>
+                    Unschedule
                   </button>
                 </div>
               )}

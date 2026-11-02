@@ -6,6 +6,16 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Scheduling and draft links finished (package A1)
+
+- **Late publish is flagged.** The scheduled-publish worker compares the slot with the moment it publishes; more than 5 minutes late raises a `scheduled_published_late` notification ("Published 2 h late: the server missed its slot") instead of "Published on schedule". The post still publishes on the next tick. Publishing stays at-most-once: the update is guarded by `status = 'scheduled' and scheduled_at = $2`, so a restart or second tick that loses the race does nothing and the newsletter is queued only by the tick that won.
+- **Unschedule** (Calendar day card) returns a scheduled post to draft in one click; the card names the zone times are shown in (the browser's). Drag-to-reschedule and Publish now already existed. A site-level time zone setting is not built.
+- **Review links**: a revoked or expired link now answers `GET /api/review/{token}` with the same 404 as an unknown token (the reviewer page shows one "That link doesn't work" screen; the old expired/revoked payload is gone). Reviewer responses carry `Cache-Control: no-store` and `X-Robots-Tag: noindex, nofollow` (test in `api/reviews.rs`), `/r/[token]` the same via `next.config.mjs`. Opening a link is rate limited per client (60/min).
+- **Token no longer written to `request_logs`**: `/api/review/*` is skipped by the request-log middleware, which had been storing the bearer token from the path.
+- **Views count** per link (migration 0053, `review_links.views`), shown in the owner's link card. **Expiry reminder** (migration 0054, `expiry_reminded_at`): one `review_link_expiring` notification when an open link has under a day left; the claim is a single `update ... returning`, so it fires once.
+- Decision: a link keeps working after its post is published (reviewers may still comment) until it expires or is revoked; deleting the post removes it (cascade).
+- Token compare audit: the token is a random v4 UUID (122 bits) matched by an indexed equality lookup in Postgres, with no application-side string comparison to time.
+- Not done: the reviewer-side board (needs design), site time zone setting.
 ## 2026-11-02 — Navigation and palette (package U2)
 
 - New Navigation board (`docs/redesign/Navigation.dc.html`): breadcrumb trail, the palette's "On this page" group, the shortcut tooltip and the per-page sheet.

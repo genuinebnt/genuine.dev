@@ -1,14 +1,20 @@
 //! Background worker: publish scheduled documents whose time has come.
 
 use sqlx::PgPool;
+use time::OffsetDateTime;
 
 use crate::app::ports::{ContentRepository, DueScheduledPost};
 use crate::domain::{Kind, Lifecycle, public_path_in_book};
 use crate::error::AppError;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::notifications::{NotificationHub, insert_notification};
+use crate::infra::reviews::PgReviewLinks;
 
 const TICK_SECS: u64 = 30;
+/// A few ticks of slack: only a slot missed by longer than this means the worker was down.
+const LATE_AFTER: time::Duration = time::Duration::minutes(5);
+/// How far ahead the owner is warned that a review link is about to close.
+const REVIEW_EXPIRY_WARNING: time::Duration = time::Duration::hours(24);
 
 /// Runs on an interval until the process shuts down. Takes the same
 /// cache-wrapped `ContentRepository` every handler shares — this worker
@@ -26,6 +32,9 @@ pub fn spawn_scheduled_publish_worker(
             interval.tick().await;
             if let Err(err) = publish_due_scheduled(&pool, &content_repo, &hub).await {
                 tracing::warn!("scheduled publish tick failed: {err}");
+            }
+            if let Err(err) = remind_expiring_review_links(&pool, &hub).await {
+                tracing::warn!("review link reminder tick failed: {err}");
             }
         }
     });
@@ -55,7 +64,8 @@ async fn publish_one(
     let scheduled = Lifecycle::Scheduled {
         at: draft.scheduled_at,
     };
-    let Some(published) = scheduled.publish_if_due(time::OffsetDateTime::now_utc()) else {
+    let now = OffsetDateTime::now_utc();
+    let Some(published) = scheduled.publish_if_due(now) else {
         return Ok(());
     };
     // Matching on the stored time too means a reschedule that lands between
@@ -86,11 +96,21 @@ async fn publish_one(
         .unwrap_or_else(|| format!("/admin/edit/{}", draft.slug));
     let notification_repo =
         crate::infra::notifications::PgNotificationRepository::new(pool.clone());
+    let (kind, headline) = match missed_by(draft.scheduled_at, now) {
+        Some(late) => (
+            "scheduled_published_late",
+            format!(
+                "Published {} late: the server missed its slot",
+                describe(late)
+            ),
+        ),
+        None => ("scheduled_published", "Published on schedule".to_owned()),
+    };
     insert_notification(
         &notification_repo,
         hub,
-        "scheduled_published",
-        "Published on schedule",
+        kind,
+        &headline,
         &draft.title,
         Some(&href),
         Some(&draft.slug),
@@ -103,4 +123,72 @@ async fn publish_one(
 
     tracing::info!(slug = %draft.slug, "scheduled document published");
     Ok(())
+}
+
+/// How far past its slot a document went out, or `None` when it was on time.
+fn missed_by(scheduled_at: OffsetDateTime, published_at: OffsetDateTime) -> Option<time::Duration> {
+    let late = published_at - scheduled_at;
+    (late > LATE_AFTER).then_some(late)
+}
+
+fn describe(late: time::Duration) -> String {
+    match (late.whole_days(), late.whole_hours(), late.whole_minutes()) {
+        (days @ 1.., _, _) => format!("{days} d"),
+        (_, hours @ 1.., _) => format!("{hours} h"),
+        (_, _, minutes) => format!("{minutes} min"),
+    }
+}
+
+/// Tells the owner once per link that it closes soon, so a reviewer is not locked out
+/// mid-read without warning.
+async fn remind_expiring_review_links(
+    pool: &PgPool,
+    hub: &NotificationHub,
+) -> Result<(), AppError> {
+    let expiring = PgReviewLinks::new(pool.clone())
+        .claim_expiring(OffsetDateTime::now_utc(), REVIEW_EXPIRY_WARNING)
+        .await?;
+    let notification_repo =
+        crate::infra::notifications::PgNotificationRepository::new(pool.clone());
+    for link in expiring {
+        let href = format!("/admin/tools?doc={}", link.document_slug);
+        insert_notification(
+            &notification_repo,
+            hub,
+            "review_link_expiring",
+            "A review link closes within a day",
+            &link.document_title,
+            Some(&href),
+            Some(&link.document_slug),
+        )
+        .await?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn at(minute: i64) -> OffsetDateTime {
+        OffsetDateTime::UNIX_EPOCH + time::Duration::minutes(minute)
+    }
+
+    #[test]
+    fn a_publish_within_a_few_ticks_of_its_slot_is_not_late() {
+        assert_eq!(missed_by(at(0), at(1)), None);
+        assert_eq!(missed_by(at(0), at(5)), None);
+    }
+
+    #[test]
+    fn a_publish_after_downtime_reports_how_late_it_was() {
+        assert_eq!(missed_by(at(0), at(90)), Some(time::Duration::minutes(90)));
+    }
+
+    #[test]
+    fn lateness_is_described_in_the_largest_whole_unit() {
+        assert_eq!(describe(time::Duration::minutes(42)), "42 min");
+        assert_eq!(describe(time::Duration::minutes(150)), "2 h");
+        assert_eq!(describe(time::Duration::hours(50)), "2 d");
+    }
 }

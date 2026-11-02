@@ -19,6 +19,7 @@ const link = (token: string, state: ReviewLink["state"]): ReviewLink => ({
   created_at: "2026-11-01T00:00:00Z",
   comments: 0,
   unresolved: 0,
+  views: 0,
 });
 
 describe("currentLink", () => {

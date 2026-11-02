@@ -17,6 +17,8 @@ export interface ReviewLink {
   /** Reviewer comments only; the owner's replies are not counted. */
   comments: number;
   unresolved: number;
+  /** How many times reviewers opened the link. */
+  views: number;
 }
 
 export interface ReviewComment {

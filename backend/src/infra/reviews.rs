@@ -21,6 +21,7 @@ pub struct ReviewLink {
     pub expires_at: OffsetDateTime,
     pub revoked_at: Option<OffsetDateTime>,
     pub created_at: OffsetDateTime,
+    pub views: i64,
 }
 
 impl ReviewLink {
@@ -54,6 +55,14 @@ pub struct ReviewLinkSummary {
     pub unresolved: i64,
 }
 
+/// A link about to close, with the document it shows, for the owner's reminder.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct ExpiringReviewLink {
+    pub document_slug: String,
+    pub document_title: String,
+    pub expires_at: OffsetDateTime,
+}
+
 #[derive(Debug, Clone, sqlx::FromRow)]
 pub struct StoredReviewComment {
     pub id: Uuid,
@@ -68,7 +77,7 @@ pub struct StoredReviewComment {
 /// The link columns every query selects, as a macro so `concat!` keeps the SQL static.
 macro_rules! link_columns {
     () => {
-        "l.id, l.token, l.document_id, l.can_comment, l.expires_at, l.revoked_at, l.created_at"
+        "l.id, l.token, l.document_id, l.can_comment, l.expires_at, l.revoked_at, l.created_at, l.views"
     };
 }
 
@@ -89,7 +98,7 @@ impl PgReviewLinks {
         Ok(sqlx::query_as::<_, ReviewLink>(
             "insert into review_links (id, token, document_id, can_comment, expires_at) \
              values ($1, $2, $3, $4, $5) \
-             returning id, token, document_id, can_comment, expires_at, revoked_at, created_at",
+             returning id, token, document_id, can_comment, expires_at, revoked_at, created_at, views",
         )
         .bind(Uuid::now_v7())
         .bind(Uuid::new_v4().simple().to_string())
@@ -128,6 +137,35 @@ impl PgReviewLinks {
              group by l.id order by l.created_at desc"
         ))
         .bind(document_id)
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Counts one reviewer opening the link.
+    pub async fn record_view(&self, link_id: Uuid) -> Result<(), AppError> {
+        sqlx::query("update review_links set views = views + 1 where id = $1")
+            .bind(link_id)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Open links closing within `window` that the owner has not been warned about yet,
+    /// each claimed in the same statement so a second worker tick cannot warn twice.
+    pub async fn claim_expiring(
+        &self,
+        now: OffsetDateTime,
+        window: time::Duration,
+    ) -> Result<Vec<ExpiringReviewLink>, AppError> {
+        Ok(sqlx::query_as::<_, ExpiringReviewLink>(
+            "update review_links l set expiry_reminded_at = $1 \
+             from documents d \
+             where d.id = l.document_id and l.revoked_at is null \
+               and l.expiry_reminded_at is null and l.expires_at > $1 and l.expires_at <= $2 \
+             returning d.slug as document_slug, d.title as document_title, l.expires_at",
+        )
+        .bind(now)
+        .bind(now + window)
         .fetch_all(&self.pool)
         .await?)
     }

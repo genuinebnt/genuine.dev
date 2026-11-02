@@ -292,6 +292,8 @@ erDiagram
         timestamptz expires_at
         timestamptz revoked_at "null while not revoked"
         timestamptz created_at
+        bigint views "reviewer opens (0053)"
+        timestamptz expiry_reminded_at "owner warned once (0054)"
     }
     review_comments {
         uuid id PK

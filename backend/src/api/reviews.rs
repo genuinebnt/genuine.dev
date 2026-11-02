@@ -6,7 +6,8 @@ use std::time::Duration;
 
 use axum::Json;
 use axum::extract::{Path, State};
-use axum::http::{HeaderMap, StatusCode};
+use axum::http::{HeaderMap, HeaderName, HeaderValue, StatusCode, header};
+use axum::response::Response;
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 use time::OffsetDateTime;
@@ -34,6 +35,7 @@ pub struct LinkOut {
     created_at: OffsetDateTime,
     comments: i64,
     unresolved: i64,
+    views: i64,
 }
 
 impl LinkOut {
@@ -44,6 +46,7 @@ impl LinkOut {
             token: link.token,
             expires_at: link.expires_at,
             created_at: link.created_at,
+            views: link.views,
             comments,
             unresolved,
         }
@@ -190,15 +193,19 @@ pub async fn set_resolved(
 
 // ── Reviewer ──────────────────────────────────────────────────────────────────
 
-/// What a review link shows: the draft while the link is open, only its state after.
-#[derive(Serialize)]
-#[serde(tag = "state", rename_all = "lowercase")]
-pub enum ReviewOut {
-    Open(Box<OpenReview>),
-    Expired,
-    Revoked,
+/// Marks every reviewer response private: tokens are bearer secrets, so nothing between
+/// the reviewer and us may keep a copy, and a crawler that finds one must not index it.
+pub async fn mark_private(mut response: Response) -> Response {
+    let headers = response.headers_mut();
+    headers.insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    headers.insert(
+        HeaderName::from_static("x-robots-tag"),
+        HeaderValue::from_static("noindex, nofollow"),
+    );
+    response
 }
 
+/// What a review link shows while it is open. A closed link is a 404, like an unknown one.
 #[derive(Serialize)]
 pub struct OpenReview {
     title: String,
@@ -216,22 +223,32 @@ pub struct OpenReview {
 pub async fn open_review(
     State(pool): State<PgPool>,
     State(content): State<SharedContentRepo>,
+    State(limiter): State<Arc<RateLimiter>>,
     Path(token): Path<String>,
-) -> Result<Json<ReviewOut>, ApiError> {
+    headers: HeaderMap,
+) -> Result<Json<OpenReview>, ApiError> {
+    // Per client, not per token: a guesser cycles tokens, so keying on the token would
+    // never trip.
+    limiter
+        .check(
+            &format!("review-open:{}", client_ip(&headers)),
+            60,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     let links = PgReviewLinks::new(pool);
     let found = links.find(&token).await?.ok_or(ApiError::NotFound)?;
-    match found.link.state(OffsetDateTime::now_utc()) {
-        ReviewLinkState::Expired => return Ok(Json(ReviewOut::Expired)),
-        ReviewLinkState::Revoked => return Ok(Json(ReviewOut::Revoked)),
-        ReviewLinkState::Open => {}
+    if found.link.state(OffsetDateTime::now_utc()) != ReviewLinkState::Open {
+        return Err(ApiError::NotFound);
     }
+    links.record_view(found.link.id).await?;
     let doc = document(&content, &found.document_slug).await?;
     let comments = if found.link.can_comment {
         links.comments(found.link.id).await?
     } else {
         Vec::new()
     };
-    Ok(Json(ReviewOut::Open(Box::new(OpenReview {
+    Ok(Json(OpenReview {
         topic: metadata_topic(&doc.metadata),
         title: doc.title,
         summary: doc.summary,
@@ -240,7 +257,7 @@ pub async fn open_review(
         access: found.link.access(),
         expires_at: found.link.expires_at,
         comments: comments.into_iter().map(CommentOut::from).collect(),
-    }))))
+    }))
 }
 
 #[derive(Deserialize)]
@@ -326,5 +343,30 @@ async fn notify_owner(
             slug,
             "could not record the review-comment notification: {err}"
         );
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use axum::body::Body;
+    use axum::http::Request;
+    use axum::middleware::map_response;
+    use axum::routing::get;
+    use tower::ServiceExt;
+
+    #[tokio::test]
+    async fn reviewer_responses_are_uncacheable_and_noindex_even_for_errors() {
+        let app = axum::Router::new()
+            .route("/missing", get(|| async { StatusCode::NOT_FOUND }))
+            .layer(map_response(mark_private));
+
+        let response = app
+            .oneshot(Request::get("/missing").body(Body::empty()).unwrap())
+            .await
+            .unwrap();
+
+        assert_eq!(response.headers()[header::CACHE_CONTROL], "no-store");
+        assert_eq!(response.headers()["x-robots-tag"], "noindex, nofollow");
     }
 }

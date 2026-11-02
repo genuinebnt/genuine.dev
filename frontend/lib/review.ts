@@ -1,23 +1,19 @@
 import { API } from "./api";
 import type { ReviewAccess, ReviewComment } from "./admin/authorTools";
 
-/** What a review link shows: the draft while it is open, only its state after. */
-export type ReviewPage =
-  | {
-      state: "open";
-      title: string;
-      summary: string | null;
-      topic: string;
-      reading_min: number;
-      body_html: string;
-      access: ReviewAccess;
-      expires_at: string;
-      comments: ReviewComment[];
-    }
-  | { state: "expired" }
-  | { state: "revoked" };
+/** The draft a review link shows while it is open. */
+export type ReviewPage = {
+  title: string;
+  summary: string | null;
+  topic: string;
+  reading_min: number;
+  body_html: string;
+  access: ReviewAccess;
+  expires_at: string;
+  comments: ReviewComment[];
+};
 
-/** Null for an unknown token. */
+/** Null for an unknown, expired or revoked token: the server answers all three the same. */
 export async function fetchReview(token: string): Promise<ReviewPage | null> {
   const res = await fetch(`${API}/api/review/${encodeURIComponent(token)}`, { cache: "no-store" });
   if (res.status === 404) return null;

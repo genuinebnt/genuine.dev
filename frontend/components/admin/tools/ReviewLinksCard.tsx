@@ -131,6 +131,8 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
               {link.access === "comment" ? "Readers can comment" : "Read only"} · closes{" "}
               {new Date(link.expires_at).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
               {" · "}
+              {link.views === 1 ? "opened once" : `opened ${link.views} times`}
+              {" · "}
               {/* The choices below make the next link; one already sent keeps its own. */}
               <button className="at-inline" type="button" disabled={busy} onClick={() => void create()}>
                 new link with the settings below
