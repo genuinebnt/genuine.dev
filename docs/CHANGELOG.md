@@ -10,6 +10,17 @@ code changes both go here so the history is complete.
 - **Tab title** (`lib/tabTitle.ts`): while the focus timer runs the title reads `18:42 · Focus — <page title>`; it keeps the prefix across route changes and restores the page's exact title on stop or finish. Driven by the store's clock-based remaining time.
 - **Custom accent** (`lib/accentCustom.ts`, Appearance popover): a colour-wheel swatch opens the hex field; the pick is adjusted per mode until it clears 4.5:1 on every built-in theme and the ratios are shown. Stored for the session like the presets, tints follow `--acc`, and a topic page keeps its fixed colour (presets still outrank it, as before).
 
+## 2026-11-02 — Accessibility package (Q1)
+
+- **Readable font** switch in Appearance → Comfort: self-hosted Atkinson Hyperlegible with slightly wider letter and word spacing, applied before first paint (`data-readable`, `styles/_a11y.scss`). Code stays monospace.
+- **Print** rules for the shared chrome (`styles/_print.scss`): header, footer and companion hidden, link URLs shown, no page breaks inside code, figures and tables.
+- **Smoke test** now runs axe on Home, Writing, Wiki, TIL, Changelog, Glossary, Topics, Discover, Graph, Status, Newsletter, sign-in, a post, and Home under high contrast + readable font; plus a skip-link keyboard check. Still non-blocking in CI until it has run green once.
+## 2026-11-02 — Share images for every route and quote cards (E1)
+
+- Series, topic pages and the site (the default for every route without its own) now carry a 1200x630 `og:image`/`twitter:image` from `/social/series/<slug>`, `/social/topic/<key>` and `/social/home`, drawn by the same `SocialCardArt` as posts. Each link carries a hash of what the card draws from, so it is cached for good and changes only when the content does.
+- The card fonts and `ImageResponse` setup moved into `lib/socialImage.tsx`, shared by every card route.
+- Selection bubble "Share quote" opens a quote card (`/social/<slug>/quote?q=`, Quote layout, topic colour) with Download PNG and Copy link (text-fragment permalink); quotes over 280 characters cut at a word boundary with an ellipsis (`truncateQuote`). It replaces the old copy-text fallback.
+
 ## 2026-11-02 — Runner daily run budget (N1)
 
 - **`RUNNER_DAILY_RUNS`** (default 500): the runner refuses with 429 after that many runs per UTC day, a backstop behind the API's per-IP limits. 

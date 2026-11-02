@@ -14,6 +14,7 @@ import {
   tagCounts,
   topicFacts,
 } from "../../../lib/topicPage";
+import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
 import TopicView from "../../../components/topic/TopicView";
 
 export const dynamic = "force-dynamic";
@@ -51,9 +52,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const loaded = await loadTopic(topic);
   if (!loaded) return {};
   const { key, label, description } = loaded.topic;
+  const summary = description || `Articles on ${label}.`;
+  const image = {
+    url: sectionImagePath(`topic/${encodeURIComponent(key)}`, [label, loaded.topic.color]),
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+  };
   return {
     title: label,
-    description: description || `Articles on ${label}.`,
+    description: summary,
+    openGraph: { title: label, description: summary, type: "website", images: [image] },
+    twitter: { card: "summary_large_image", title: label, description: summary, images: [image.url] },
     alternates: {
       canonical: `/topics/${key}`,
       types: { "application/rss+xml": `/topics/${key}.xml`, "application/feed+json": `/topics/${key}.json` },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cardModel, shareFits, socialImagePath, socialSettings, splitLastWord } from "./socialCard";
+import { cardModel, shareFits, socialImagePath, socialSettings, splitLastWord, truncateQuote } from "./socialCard";
 
 const base = {
   title: "Writing a lock-free queue.",
@@ -63,5 +63,19 @@ describe("socialImagePath", () => {
     expect(socialImagePath("raft", doc)).toBe(same);
     const relaid = socialImagePath("raft", { ...doc, metadata: { topic: "dist", social: { layout: "quote" } } });
     expect(relaid).not.toBe(same);
+  });
+});
+
+describe("truncateQuote", () => {
+  it("keeps a short quote whole and collapses its whitespace", () => {
+    expect(truncateQuote("  one\n two  ")).toBe("one two");
+  });
+
+  it("cuts a long quote at a word boundary with an ellipsis", () => {
+    const long = "alpha beta gamma delta ".repeat(30);
+    const cut = truncateQuote(long, 50);
+    expect(cut.endsWith("…")).toBe(true);
+    expect(cut.length).toBeLessThanOrEqual(50);
+    expect(cut.slice(0, -1).split(" ").every((word) => ["alpha", "beta", "gamma", "delta"].includes(word))).toBe(true);
   });
 });

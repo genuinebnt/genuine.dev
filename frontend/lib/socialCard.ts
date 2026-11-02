@@ -150,6 +150,38 @@ export function socialImagePath(
   return `/social/${encodeURIComponent(slug)}?v=${fnv1a(inputs)}`;
 }
 
+/** A section card (home, a series, a topic): the Title layout over the section's own name and colour. */
+export function sectionCardModel(input: {
+  eyebrow: string;
+  title: string;
+  topicColor: { tone: string; color: string | null } | null;
+  siteUrl: string;
+}): SocialCardModel {
+  return {
+    layout: "title",
+    title: input.title,
+    eyebrow: input.eyebrow,
+    color: cardInk(input.topicColor),
+    domain: hostOf(input.siteUrl),
+    quote: null,
+    image: null,
+  };
+}
+
+/** A section card's address, versioned by what it draws from like a post's. */
+export function sectionImagePath(path: string, inputs: unknown[]): string {
+  return `/social/${path}?v=${fnv1a(JSON.stringify(inputs))}`;
+}
+
+/** The longest quote a quote card holds, cut at a word boundary with an ellipsis. */
+export function truncateQuote(quote: string, max = CARD_QUOTE_MAX): string {
+  const text = quote.replace(/\s+/g, " ").trim();
+  if (text.length <= max) return text;
+  const room = text.slice(0, max - 1);
+  const at = room.lastIndexOf(" ");
+  return `${(at > max / 2 ? room.slice(0, at) : room).trimEnd().replace(/[.,;:!?\-–—]+$/, "")}…`;
+}
+
 /** 32-bit FNV-1a, as base 36: a short, stable cache key, not a security measure. */
 function fnv1a(text: string): string {
   let hash = 0x811c9dc5;

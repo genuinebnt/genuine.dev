@@ -1,0 +1,18 @@
+// Readable font: Atkinson Hyperlegible with a little more air between letters and words. Set on
+// <html> by lib/comfort.ts. `!important` is deliberate: the owner's font choice is written as an
+// inline custom property by the boot script, which would otherwise win over this rule.
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('/fonts/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('/fonts/atkinson-hyperlegible-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('/fonts/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); font-weight: 600 700; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Atkinson Hyperlegible'; src: url('/fonts/atkinson-hyperlegible-latin-700-italic.woff2') format('woff2'); font-weight: 600 700; font-style: italic; font-display: swap; }
+
+:root[data-readable="on"] {
+  --sans: 'Atkinson Hyperlegible', system-ui, sans-serif !important;
+  body { letter-spacing: 0.012em; word-spacing: 0.06em; font-feature-settings: normal; }
+}
+
+// Keyboard focus stays visible on every control, whichever partial styled it.
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
