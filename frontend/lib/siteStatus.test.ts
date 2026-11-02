@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { dayBarHeight, formatUptime, shortDuration, siteState, type StatusHistory } from "./siteStatus";
+import { dayBarHeight, formatUptime, restoreDrillLine, shortDuration, siteState, type StatusHistory } from "./siteStatus";
 
 const now = Date.parse("2026-11-02T12:00:00Z");
 const history = (latest_probe: StatusHistory["latest_probe"]): StatusHistory => ({
-  uptime_30: null, uptime_90: null, latest_probe, days: [], deploys: [], incidents: [], backup: null,
+  uptime_30: null, uptime_90: null, latest_probe, days: [], deploys: [], incidents: [], backup: null, restore_drill: { alert: "never_proven", passed_at: null },
 });
 
 describe("siteState", () => {
@@ -44,5 +44,21 @@ describe("dayBarHeight", () => {
   });
   it("keeps a wholly failed day visible", () => {
     expect(dayBarHeight(0)).toBe(12);
+  });
+});
+
+describe("restoreDrillLine", () => {
+  const now = Date.parse("2026-11-10T12:00:00Z");
+
+  it("shows when the last passing drill ran", () => {
+    expect(restoreDrillLine({ alert: "ok", passed_at: "2026-11-09T12:00:00Z" }, now)).toEqual({ text: "passed · 1 day ago", tone: "ok" });
+  });
+
+  it("says a failure plainly without a reason", () => {
+    expect(restoreDrillLine({ alert: "failing", passed_at: "2026-10-01T04:00:00Z" }, now)).toEqual({ text: "failed", tone: "bad" });
+  });
+
+  it("is calm for a site that has never run a drill", () => {
+    expect(restoreDrillLine({ alert: "never_proven", passed_at: null }, now).tone).toBe("dim");
   });
 });

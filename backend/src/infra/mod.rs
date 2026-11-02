@@ -49,6 +49,7 @@ pub mod ratelimit;
 pub mod redirects;
 pub mod repo;
 pub mod rerender;
+pub mod restore_drill;
 pub mod reviews;
 pub mod runner;
 pub mod saved_views;

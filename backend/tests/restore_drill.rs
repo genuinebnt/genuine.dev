@@ -1,0 +1,228 @@
+//! Restore drills against a real Postgres: a faithful backup passes and leaves nothing behind,
+//! each kind of gap is named, and the host's claim-and-report cycle for dump drills.
+//!
+//! Uses `TEST_DATABASE_SERVER_URL` like `sample_content_and_backup.rs`.
+
+mod support;
+
+use std::collections::BTreeMap;
+use std::path::PathBuf;
+
+use genuine_dev::app::ports::ContentRepository;
+use genuine_dev::domain::{Document, Kind, Lifecycle};
+use genuine_dev::infra::content_backup::export;
+use genuine_dev::infra::notifications::NotificationHub;
+use genuine_dev::infra::repo::PgContentRepository;
+use genuine_dev::infra::restore_drill::assess::Alert;
+use genuine_dev::infra::restore_drill::{self, DrillCheck, DrillResult, Trigger, content};
+use serde_json::json;
+use sqlx::PgPool;
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use support::fresh_database;
+
+fn post(slug: &str, body: &str, lifecycle: Lifecycle) -> Document {
+    Document {
+        id: Uuid::now_v7(),
+        slug: slug.to_owned(),
+        kind: Kind::Post,
+        title: format!("Title of {slug}"),
+        summary: None,
+        body_markdown: body.to_owned(),
+        body_html: format!("<p>{body}</p>"),
+        reading_min: 1,
+        lifecycle,
+        cover_image: None,
+        series: None,
+        metadata: json!({ "topic": "rust", "tags": [] }),
+        updated_at: OffsetDateTime::now_utc(),
+    }
+}
+
+fn published() -> Lifecycle {
+    Lifecycle::Published {
+        at: OffsetDateTime::from_unix_timestamp(1_762_000_000).unwrap(),
+    }
+}
+
+/// An uploads folder holding the named files.
+fn uploads_with(names: &[&str]) -> PathBuf {
+    let dir = std::env::temp_dir().join(format!("drill-uploads-{}", Uuid::now_v7()));
+    std::fs::create_dir_all(&dir).unwrap();
+    for name in names {
+        std::fs::write(dir.join(name), b"image").unwrap();
+    }
+    dir
+}
+
+async fn live_with_two_posts() -> (PgPool, Option<Box<dyn std::any::Any>>) {
+    let (live, server) = fresh_database().await;
+    let repo = PgContentRepository::new(live.clone());
+    repo.upsert(&post(
+        "with-image",
+        "![x](/uploads/diagram.png)",
+        published(),
+    ))
+    .await
+    .unwrap();
+    repo.upsert(&post("a-draft", "unfinished", Lifecycle::Draft))
+        .await
+        .unwrap();
+    (live, server)
+}
+
+fn check<'a>(result: &'a DrillResult, name_part: &str) -> &'a DrillCheck {
+    result
+        .checks
+        .iter()
+        .find(|check| check.name.contains(name_part))
+        .unwrap_or_else(|| panic!("no check named like `{name_part}`"))
+}
+
+async fn scratch_databases(live: &PgPool) -> i64 {
+    sqlx::query_scalar("select count(*) from pg_database where datname like 'restore_drill_%'")
+        .fetch_one(live)
+        .await
+        .unwrap()
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_faithful_backup_passes_every_check_and_leaves_no_scratch_database() {
+    let (live, _server) = live_with_two_posts().await;
+    let backup = export::snapshot(&live).await.unwrap();
+    let uploads = uploads_with(&["diagram.png"]);
+
+    let result = content::drill_files(&live, &backup, OffsetDateTime::now_utc(), &uploads)
+        .await
+        .unwrap();
+
+    assert!(
+        result.checks.iter().all(|check| check.ok),
+        "{:?}",
+        result.checks
+    );
+    let posts = result
+        .diff
+        .iter()
+        .find(|line| line.label == "post")
+        .unwrap();
+    assert_eq!((posts.live, posts.restored), (2, 2));
+    assert_eq!(scratch_databases(&live).await, 0);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn an_image_missing_from_the_uploads_folder_fails_the_drill_by_name() {
+    let (live, _server) = live_with_two_posts().await;
+    let backup = export::snapshot(&live).await.unwrap();
+
+    let result = content::drill_files(
+        &live,
+        &backup,
+        OffsetDateTime::now_utc(),
+        &uploads_with(&[]),
+    )
+    .await
+    .unwrap();
+
+    let uploads = check(&result, "image");
+    assert!(!uploads.ok);
+    assert!(uploads.detail.contains("diagram.png"), "{}", uploads.detail);
+    assert!(result.checks.iter().filter(|check| !check.ok).count() == 1);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_document_older_than_the_backup_but_absent_from_it_fails_the_drill() {
+    let (live, _server) = live_with_two_posts().await;
+    let mut backup: BTreeMap<String, Vec<u8>> = export::snapshot(&live).await.unwrap();
+    backup.remove("content/posts/a-draft.md");
+
+    let result = content::drill_files(
+        &live,
+        &backup,
+        OffsetDateTime::now_utc(),
+        &uploads_with(&["diagram.png"]),
+    )
+    .await
+    .unwrap();
+
+    let gap = check(&result, "No live document is missing");
+    assert!(!gap.ok);
+    assert!(gap.detail.contains("a-draft"), "{}", gap.detail);
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_dump_drill_is_queued_claimed_once_and_its_failure_raises_the_alert() {
+    let (live, _server) = fresh_database().await;
+    let hub = NotificationHub::new();
+
+    restore_drill::start(&live, &hub, "unused", Trigger::Manual)
+        .await
+        .unwrap();
+    let id = restore_drill::claim_queued_dump(&live)
+        .await
+        .unwrap()
+        .expect("the queued drill is claimed");
+    assert!(
+        restore_drill::claim_queued_dump(&live)
+            .await
+            .unwrap()
+            .is_none()
+    );
+    assert!(
+        restore_drill::start(&live, &hub, "unused", Trigger::Manual)
+            .await
+            .is_err(),
+        "a second drill cannot start while one runs"
+    );
+
+    let reported = restore_drill::record_dump_result(
+        &live,
+        &hub,
+        id,
+        DrillResult {
+            backup_ref: Some("20261102-030000-nightly.sql.gz".to_owned()),
+            backup_taken_at: Some(OffsetDateTime::now_utc()),
+            checks: vec![DrillCheck {
+                name: "documents is not empty".to_owned(),
+                ok: false,
+                detail: "0 rows".to_owned(),
+            }],
+            diff: Vec::new(),
+            error: None,
+        },
+    )
+    .await
+    .unwrap();
+    assert!(reported);
+
+    let status = restore_drill::status(&live, OffsetDateTime::now_utc())
+        .await
+        .unwrap();
+    assert_eq!(status.alert, Alert::Failing);
+    assert!(status.reason.contains("documents is not empty"));
+    let notified: i64 = sqlx::query_scalar(
+        "select count(*) from notifications where kind = 'restore_drill_failed'",
+    )
+    .fetch_one(&live)
+    .await
+    .unwrap();
+    assert_eq!(notified, 1);
+    assert!(
+        !restore_drill::record_dump_result(
+            &live,
+            &hub,
+            id,
+            DrillResult {
+                backup_ref: None,
+                backup_taken_at: None,
+                checks: Vec::new(),
+                diff: Vec::new(),
+                error: None
+            }
+        )
+        .await
+        .unwrap(),
+        "a finished drill cannot be reported twice"
+    );
+}

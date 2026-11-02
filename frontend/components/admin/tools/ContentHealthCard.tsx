@@ -123,6 +123,18 @@ function HealthDetail({ row, report }: { row: HealthRow; report: HealthReport })
       </ul>
     );
   }
+  if (row.key === "backups") {
+    return (
+      <ul className="at-health-list">
+        <li>
+          <span>{report.backup_safety.reason}</span>
+          <span>
+            <Link href="/admin/settings/backup">Open Settings → Backup</Link>
+          </span>
+        </li>
+      </ul>
+    );
+  }
   if (row.key === "orphans") {
     return (
       <ul className="at-health-list">

@@ -11,6 +11,7 @@ pub mod export;
 pub mod format;
 pub mod import;
 
+use std::collections::BTreeMap;
 use std::sync::OnceLock;
 
 use serde::{Deserialize, Serialize};
@@ -247,8 +248,8 @@ pub async fn recent_runs(pool: &PgPool, limit: i64) -> Result<Vec<BackupRun>, Ap
     .await?)
 }
 
-/// Reads the repository's backup and previews (`apply = false`) or applies it.
-pub async fn import_from_repository(pool: &PgPool, apply: bool) -> Result<ImportReport, AppError> {
+/// The backup's files from the repository's default branch.
+pub async fn fetch_backup_files(pool: &PgPool) -> Result<BTreeMap<String, Vec<u8>>, AppError> {
     let client = client_from(&stored_settings(pool).await?)?;
     let access = client.inspect().await?;
     let files = client
@@ -259,7 +260,36 @@ pub async fn import_from_repository(pool: &PgPool, apply: bool) -> Result<Import
             "the repository has no backup under content/ yet".to_owned(),
         ));
     }
+    Ok(files)
+}
+
+/// Reads the repository's backup and previews (`apply = false`) or applies it.
+pub async fn import_from_repository(pool: &PgPool, apply: bool) -> Result<ImportReport, AppError> {
+    let files = fetch_backup_files(pool).await?;
     import::import(pool, &files, apply).await
+}
+
+/// Whether a repository and token are saved, so a backup (or a restore drill) can run.
+pub async fn is_configured(pool: &PgPool) -> Result<bool, AppError> {
+    let stored = stored_settings(pool).await?;
+    Ok(!stored.repo.is_empty() && stored.sealed_token.is_some())
+}
+
+pub async fn schedule(pool: &PgPool) -> Result<Schedule, AppError> {
+    Ok(stored_settings(pool).await?.schedule)
+}
+
+/// The newest backup that finished: the commit it made (`None` when nothing had changed) and when it ran.
+pub async fn newest_good_run(
+    pool: &PgPool,
+) -> Result<Option<(Option<String>, OffsetDateTime)>, AppError> {
+    Ok(sqlx::query_as(
+        "select (select commit_sha from content_backup_runs where ok and commit_sha is not null \
+                 order by started_at desc limit 1), finished_at \
+         from content_backup_runs where ok order by started_at desc limit 1",
+    )
+    .fetch_optional(pool)
+    .await?)
 }
 
 /// The most recent scheduled slot at or before `now`: today at 03:00 UTC for daily, the latest

@@ -18,6 +18,7 @@ import {
   type BackupSettings,
 } from "../../../../lib/admin/contentSafety";
 import { relativeTime } from "../../../../lib/library";
+import { DrillList, RestoreDrillPanel, useRestoreDrills } from "../../../../components/admin/settings/RestoreDrillPanel";
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 const BAD = { "--c": "var(--bad)" } as CSSProperties;
@@ -44,6 +45,7 @@ export default function BackupSettingsPage() {
   const [importing, setImporting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const drills = useRestoreDrills();
 
   const adopt = useCallback((next: BackupSettings) => {
     setSettings(next);
@@ -141,6 +143,7 @@ export default function BackupSettingsPage() {
               <RunRow key={run.id} run={run} />
             ))}
           </section>
+          <DrillList drills={drills.overview?.drills ?? []} />
           <section className="ly-pn">
             <h5 className="ly-pnh">
               <span>What is copied</span>
@@ -239,6 +242,8 @@ export default function BackupSettingsPage() {
           </button>
         </div>
       </section>
+
+      <RestoreDrillPanel overview={drills.overview} error={drills.error} starting={drills.starting} onStart={() => void drills.start()} />
 
       {report && (
         <section className="ly-pn set-pn">

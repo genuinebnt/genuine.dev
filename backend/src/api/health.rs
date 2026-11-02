@@ -19,6 +19,7 @@ use crate::infra::health::{
 };
 use crate::infra::linkcheck::{LinkChecker, LinkState};
 use crate::infra::repo::PgDocumentAdjacencyRepository;
+use crate::infra::restore_drill::{self, DrillStatus};
 
 #[derive(Serialize)]
 pub struct HealthReport {
@@ -35,6 +36,8 @@ pub struct HealthReport {
     /// When the newest link check ran; absent before the first.
     #[serde(with = "time::serde::rfc3339::option")]
     links_checked_at: Option<OffsetDateTime>,
+    /// Whether the backups are fresh and a restore drill has proven them.
+    backup_safety: DrillStatus,
 }
 
 #[derive(Serialize)]
@@ -185,7 +188,7 @@ pub async fn report(
         entry.pinned.sort();
     }
 
-    let adjacency = PgDocumentAdjacencyRepository::new(pool);
+    let adjacency = PgDocumentAdjacencyRepository::new(pool.clone());
     let mut orphan_out = Vec::with_capacity(orphans.len());
     for orphan in orphans {
         let link_from = adjacency
@@ -239,6 +242,7 @@ pub async fn report(
         images_without_alt,
         unindexed_pages,
         links_checked_at,
+        backup_safety: restore_drill::status(&pool, now).await?,
     }))
 }
 

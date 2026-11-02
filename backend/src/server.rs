@@ -41,6 +41,11 @@ pub async fn run() -> Result<(), BoxError> {
         state.pool.clone(),
         state.notifications.clone(),
     );
+    crate::infra::restore_drill::spawn_monthly_worker(
+        state.pool.clone(),
+        state.notifications.clone(),
+        crate::config::upload_dir(),
+    );
     crate::infra::outbox::spawn_outbox_worker(state.pool.clone());
     crate::infra::health::spawn_health_checks(
         state.pool.clone(),

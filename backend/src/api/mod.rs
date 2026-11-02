@@ -29,6 +29,7 @@ mod popular;
 mod profile;
 mod publish;
 mod redirects;
+mod restore_drill;
 mod reviews;
 mod run;
 mod sample_content;
@@ -82,6 +83,15 @@ fn api_routes() -> Router<AppState> {
         .route(
             "/ops/backups/{id}/restore-check",
             post(ops::record_restore_check),
+        )
+        .route("/ops/restore-drills/claim", post(restore_drill::claim))
+        .route(
+            "/ops/restore-drills/{id}/result",
+            post(restore_drill::record_result),
+        )
+        .route(
+            "/admin/restore-drills",
+            get(restore_drill::overview).post(restore_drill::start),
         )
         .route("/admin/backups", get(ops::list_backups))
         .route("/admin/deploy", get(deploy::overview))
