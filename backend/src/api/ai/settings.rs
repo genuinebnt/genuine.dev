@@ -116,7 +116,10 @@ pub async fn get_settings(
     _user: AuthUser,
     State(pool): State<PgPool>,
 ) -> Result<Json<AiSettingsView>, ApiError> {
-    let settings = load(&pool).await?;
+    let mut settings = load(&pool).await?;
+    // A key supplied by the environment is the one in use, so the form shows it (masked)
+    // instead of claiming there is none.
+    settings.api_key = ai::resolve_api_key(&settings);
     Ok(Json((&settings).into()))
 }
 
