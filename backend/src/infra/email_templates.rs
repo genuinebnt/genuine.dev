@@ -315,7 +315,7 @@ pub fn digest(site: &Site, mail: &DigestMail, token: &str, scheme: Scheme) -> Re
         palette,
         &format!(
             "You get this because you picked the {} digest at {}. {}",
-            period,
+            cadence_label(mail.cadence).to_lowercase(),
             escape(site.domain()),
             links.join(" · ")
         ),
@@ -345,7 +345,8 @@ pub fn digest(site: &Site, mail: &DigestMail, token: &str, scheme: Scheme) -> Re
         }
     }
     text.push_str(&format!(
-        "\n--\nYou get this because you picked the {period} digest at {}.\nUnsubscribe: {unsubscribe}\nEvery post as it's published: {each_post}\nRSS instead: {rss}\n",
+        "\n--\nYou get this because you picked the {} digest at {}.\nUnsubscribe: {unsubscribe}\nEvery post as it's published: {each_post}\nRSS instead: {rss}\n",
+        cadence_label(mail.cadence).to_lowercase(),
         site.domain()
     ));
 
@@ -676,6 +677,7 @@ mod tests {
         assert!(mail.html.contains("Pin &lt;and&gt; Unpin"));
         assert!(mail.html.contains("/newsletter/digest/tok/off"));
         assert!(mail.html.contains("Rust posts only"));
+        assert!(mail.html.contains("picked the weekly digest"));
         assert!(!mail.html.contains("Most read this month"));
     }
 

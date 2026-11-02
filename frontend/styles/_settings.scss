@@ -110,6 +110,7 @@
 
 // Newsletter (docs/redesign `Email`): each email in a light and a dark mail client.
 .dg-set { margin-bottom: 24px; }
+.dg-row .k-seg.wide { display: inline-grid; width: auto; }
 .dg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 6px 4px; }
 .dg-next { margin-left: auto; font: 500 12px var(--mono); color: var(--dim); }
 .dg-next b { color: var(--fg); font-weight: 600; }
