@@ -69,7 +69,7 @@ export function LatestPosts({
   const percentOf = (slug: string) => history[slug]?.percent ?? 0;
 
   return (
-    <section id="latest" className="hm-latest hm-sec">
+    <section id="latest" className="hm-latest k-sec">
       <div className="k-sech">
         <span className="t">Latest</span>
         <span className="rule" />

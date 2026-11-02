@@ -39,7 +39,7 @@ export function HomePage({
   const featured = featuredRow(posts);
   if (!featured) {
     return (
-      <div className="hm-page">
+      <div className="k-page">
         <div className="k-wrap lg">
           <HomeEmpty tagline={tagline} />
         </div>
@@ -53,7 +53,7 @@ export function HomePage({
   const sorted = newestFirst(posts);
 
   return (
-    <div className="hm-page">
+    <div className="k-page">
       <div className="k-wrap lg">
         <HomeIntro tagline={tagline} leadHtml={leadHtml} posts={posts} series={series} now={now} />
         <Featured lead={featured.lead} side={featured.side} series={series} looks={looks} stats={leadStats} />
@@ -63,7 +63,7 @@ export function HomePage({
         />
         <LatestPosts posts={posts} topics={counts} looks={looks} />
         {series.length > 0 && (
-          <section className="hm-sec wide">
+          <section className="k-sec wide">
             <div className="k-sech">
               <span className="t">Series</span>
               <span className="rule" />
