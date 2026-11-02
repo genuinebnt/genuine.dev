@@ -12,7 +12,7 @@ code changes both go here so the history is complete.
   series; drag a post onto a part, onto a series' heading or out to "Not in a series", or move a part with
   Alt+↑/↓. Each move is one write. "Edit" opens name, description, status, planned parts, the completion
   sentence and the outcome cards (label, part, text, a diagram of up to seven boxes and arrows), with a live
-  preview. "New series" creates one; "Delete series" leaves its parts as standalone posts (ADR-068).
+  preview. "New series" creates one; "Delete series" leaves its parts as standalone posts (ADR-069).
 - **Deleted**: the old series page, its `series-mod-*` styles, the `@dnd-kit/*` packages (nothing else used
   them) and the old series container helpers.
 - **Read to end column**: the share of a document's depth-measured views that reached the end, from
@@ -21,10 +21,20 @@ code changes both go here so the history is complete.
 - **Newsletter panel** in the Library aside: subscribers, the last send (delivered of emailed; there is no
   open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
   `pending` and `last_issue` too.
+## 2026-11-02 — Redesign: what changed (ReaderPlus board)
+
+- **Notes for readers:** a live document's History panel in the editor gets a "Notes for readers" list: one line
+  per change, with `code`, ~~old~~ and ++new++ marks, each dated and removable. Migration 0037 adds
+  `document_changes` (ADR-068); the API returns the notes with the page and the newest note's time on each post card.
+- **Readers:** a page they read before its newest note opens with the board's "Updated since you read it"
+  callout (once, then marked seen), the rail's "Updated · date · diff" row jumps to the "What changed" list under
+  the article, which ends with "Published." The Writing archive and cards show "● updated".
+- **Fix:** the highlight bubble no longer renders on the server, which broke every post page in production builds.
+- **Cleanup:** `.ai-del`/`.ai-ins` moved from the editor-only stylesheet to the kit, since readers use them too.
 
 ## 2026-11-02 — Demo activity reaches production
 
-- **Production now gets the demo activity the boards show** (ADR-067): about two months of page views and request
+- **Production now gets the demo activity the boards show** (ADR-068): about two months of page views and request
   logs (Analytics, Home counters, Calendar best slots, Library figures), the Notifications board's seven items, a
   draft ("PACELC in practice") and a scheduled post ("OAuth redirect bugs", never emailed), a review link with
   comments, three comments and likes on posts, editor revisions, and Discover's "Others asked". `infra::seed_demo`

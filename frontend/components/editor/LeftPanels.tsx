@@ -13,6 +13,7 @@ import { findMatches, replaceMatches, type FindOptions } from "../../lib/editor/
 import { hasUnsavedChanges } from "../../lib/editor/saveState";
 import { topicColor, deriveTopic } from "../../lib/topic";
 import type { EditorSession } from "./useEditorSession";
+import { ReaderNotes } from "./ReaderNotes";
 import { useNow } from "./WorkspaceChrome";
 
 function since(iso: string | null, now: number): string {
@@ -249,11 +250,13 @@ function History({ session, revisions, onCompare }: { session: EditorSession; re
 
   if (!initial.slug) return <p className="cap">Save the document once to start its history.</p>;
   if (revisions === null) return <p className="cap">Loading…</p>;
+  const live = session.fields.status === "published";
 
   const diff = selected?.detail ? diffLines(selected.detail.body_markdown, markdown()).filter((part) => part.added || part.removed) : [];
   const number = (index: number) => revisions.length - index;
   return (
     <>
+      {live && <ReaderNotes slug={initial.slug} />}
       <div style={{ display: "grid", gap: 2 }}>
         <button className={`ed-ver${selected === null ? " on" : ""}`} type="button" onClick={() => setSelected(null)}>
           <i />

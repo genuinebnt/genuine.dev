@@ -1,6 +1,7 @@
 import { forbidden } from "next/navigation";
 
 import { API } from "./apiBase";
+import type { ChangeEntry } from "./changes";
 
 export { API };
 
@@ -18,6 +19,8 @@ export type PostItem = {
   series?: SeriesPlacement | null;
   /** The day it was last saved (`YYYY-MM-DD`). */
   updated: string;
+  /** When its newest "what changed" note was written (RFC 3339); null when it has none. */
+  changed?: string | null;
   metadata?: Record<string, unknown>;
 };
 
@@ -43,6 +46,8 @@ export type PostDetail = PostItem & {
   backlinks?: Backlink[];
   series_prev?: PostNavItem | null;
   series_next?: PostNavItem | null;
+  /** "What changed" notes, newest first. */
+  changes: ChangeEntry[];
 };
 
 async function get<T>(path: string): Promise<T> {

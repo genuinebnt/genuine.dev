@@ -7,6 +7,7 @@ pub mod analytics;
 pub mod analytics_repo;
 pub mod auth;
 pub mod cache;
+pub mod changes;
 pub mod connect;
 pub mod db;
 pub mod discover;

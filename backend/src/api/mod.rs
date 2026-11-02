@@ -4,6 +4,7 @@ mod admin;
 mod ai;
 mod analytics;
 pub mod auth;
+mod changes;
 mod content;
 mod error;
 mod explore;
@@ -172,6 +173,11 @@ fn api_routes() -> Router<AppState> {
             get(reviews::list_links).post(reviews::create_link),
         )
         .route("/admin/review-links/{token}", delete(reviews::revoke_link))
+        .route(
+            "/admin/docs/{slug}/changes",
+            get(changes::list).post(changes::add),
+        )
+        .route("/admin/docs/{slug}/changes/{id}", delete(changes::remove))
         .route(
             "/admin/review-links/{token}/comments",
             get(reviews::link_comments).post(reviews::reply),

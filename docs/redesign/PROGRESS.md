@@ -42,7 +42,7 @@ The backend gained `domain::login_policy`, `GET /api/status`, `infra::search`, t
 2. ✅ **Library** (`/admin`) and **Calendar** (`/admin/calendar`), with the lifecycle state machine
    (migration 0019, ADR-051), per-document views and best publishing slots; the **Series** collection
    (replacing `/admin/series`, with outcome and completion editing), the **Read to end** column and the
-   **Newsletter** aside panel followed (ADR-068).
+   **Newsletter** aside panel followed (ADR-069).
 3. **Analytics** (board `Analytics`). Existing admin endpoints cover most of it; the latency widget needs
    §5.5, read depth needs §5.4, plus newsletter stats and "reading now". Widgets are movable, not resizable.
 4. **The series record, then the topic record, reader state, popular** (phase 2 list below), then the

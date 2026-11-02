@@ -1,5 +1,6 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
+import type { ChangeEntry } from "../changes";
 import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
 import type {
@@ -272,6 +273,16 @@ export const adminRevisions = async (slug: string): Promise<RevisionItem[]> =>
 
 export const adminRevision = async (slug: string, id: string): Promise<RevisionDetail> =>
   (await authed(`/api/admin/docs/${slug}/revisions/${id}`)).json();
+
+/** A live document's "what changed" notes, newest first. */
+export const adminChanges = async (slug: string): Promise<ChangeEntry[]> =>
+  (await authed(`/api/admin/docs/${slug}/changes`)).json();
+
+export const adminAddChange = async (slug: string, note: string): Promise<ChangeEntry> =>
+  (await authed(`/api/admin/docs/${slug}/changes`, { method: "POST", body: JSON.stringify({ note }) })).json();
+
+export const adminRemoveChange = (slug: string, id: string) =>
+  authed(`/api/admin/docs/${slug}/changes/${id}`, { method: "DELETE" });
 
 /** Publish, schedule, reschedule or move back to draft without touching the content.
  *  `scheduledAt` (RFC 3339) is required for `scheduled`; the backend checks the move. */
