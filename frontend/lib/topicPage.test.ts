@@ -5,7 +5,9 @@ import {
   buildTopicRail,
   filterRail,
   postsInTopic,
+  popularIn,
   postsWithEveryTag,
+  relatedTopics,
   selectedTags,
   startHere,
   tagCounts,
@@ -99,5 +101,23 @@ describe("topicForTag", () => {
     expect(topicForTag(rail, posts, "async")).toBe("rust");
     expect(topicForTag(rail, posts, "raft")).toBe("distributed");
     expect(topicForTag(rail, posts, "nope")).toBeNull();
+  });
+});
+
+describe("relatedTopics", () => {
+  const rail = buildTopicRail(posts, []);
+  it("ranks topics by shared tags and ignores the topics' own keys", () => {
+    const related = relatedTopics(rail, "rust");
+    expect(related.map((r) => [r.key, r.shared])).toEqual([["distributed", ["async"]]]);
+  });
+  it("is empty for an unknown topic", () => {
+    expect(relatedTopics(rail, "nope")).toEqual([]);
+  });
+});
+
+describe("popularIn", () => {
+  it("keeps the site's rank order and drops posts from other topics", () => {
+    const own = postsInTopic(posts, "rust");
+    expect(popularIn(own, ["raft", "pin", "queue"]).map((p) => p.slug)).toEqual(["pin", "queue"]);
   });
 });
