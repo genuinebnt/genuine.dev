@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Editor menus stay clear of the active block
+
+- `Popover` takes `keepClear`: the slash and `[[` menus open past the edge of the block being typed in (a code block, callout) instead of over its next lines, flipping above when there's no room below, and capping `max-height` to the space left when neither side fits.
+
 ## 2026-11-02 — UI base layer (package U1)
 
 - New Skeletons board (`docs/redesign/Skeletons.dc.html`) and `components/ui/Skeleton.tsx` (list, article, table), shown by `loading.tsx` on the root, writing, topics, series, wiki, TIL and admin routes, so navigation no longer leaves a blank page. `.k-sk` is the board's `.sk`.

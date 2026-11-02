@@ -67,6 +67,15 @@ function triggerRange(session: EditorSession, range: Range): Range {
   return $from.depth === 1 && parent.type.name === "paragraph" && parent.textContent === typed ? { from: $from.before(), to: $from.after() } : range;
 }
 
+/** The on-screen box of the top-level block holding the caret, so a menu can open past it. */
+function activeBlockRect(editor: EditorSession["editor"]): DOMRect | null {
+  if (!editor) return null;
+  const { $from } = editor.state.selection;
+  if ($from.depth < 1) return null;
+  const dom = editor.view.nodeDOM($from.before(1));
+  return dom instanceof HTMLElement ? dom.getBoundingClientRect() : null;
+}
+
 type SlashOption = { kind: "item"; match: SlashMatch } | { kind: "ai" };
 
 /**
@@ -135,7 +144,7 @@ export function SlashMenu({ session, onImage }: { session: EditorSession; onImag
   };
 
   return (
-    <Popover anchor={slash.rect} onClose={() => editor?.commands.focus()} className="ed-slash">
+    <Popover anchor={slash.rect} keepClear={activeBlockRect(editor)} onClose={() => editor?.commands.focus()} className="ed-slash">
       <div className="q">
         <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
           <circle cx="7" cy="7" r="4.5" />
@@ -299,7 +308,7 @@ export function WikilinkMenu({ session }: { session: EditorSession }) {
   const [active, setActive] = useMenuKeys(editor?.storage.wikilinkTrigger, options.length, choose);
   if (!wikilink || !wikilink.rect) return null;
   return (
-    <Popover anchor={wikilink.rect} onClose={() => editor?.commands.focus()} className="ed-link">
+    <Popover anchor={wikilink.rect} keepClear={activeBlockRect(editor)} onClose={() => editor?.commands.focus()} className="ed-link">
       <div className="q">
         [[<b>{query || "page name"}</b>
       </div>

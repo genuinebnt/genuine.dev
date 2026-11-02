@@ -25,15 +25,18 @@ export function Popover({
   className,
   children,
   align = "start",
+  keepClear,
 }: {
   anchor: Anchor;
   onClose: () => void;
   className: string;
   children: ReactNode;
   align?: "start" | "end";
+  /** A region (the block being typed in) the menu must not cover: it opens past its edge instead. */
+  keepClear?: DOMRect | null;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
+  const [position, setPosition] = useState<{ left: number; top: number; maxHeight: number } | null>(null);
 
   useLayoutEffect(() => {
     const rect = rectOf(anchor);
@@ -42,10 +45,31 @@ export function Popover({
     const { width, height } = panel.getBoundingClientRect();
     let left = align === "end" ? rect.right - width : rect.left;
     left = Math.max(EDGE, Math.min(left, window.innerWidth - width - EDGE));
-    const below = rect.bottom + GAP;
-    const top = below + height > window.innerHeight - EDGE && rect.top - GAP - height > EDGE ? rect.top - GAP - height : below;
-    setPosition({ left, top });
-  }, [anchor, align, children]);
+    const roomBelow = (from: number) => window.innerHeight - EDGE - from;
+    const roomAbove = (from: number) => from - EDGE;
+    const fits = (room: number) => room >= height;
+    const clear = keepClear && keepClear.height > 0 ? keepClear : null;
+    // Preferred edge to hang from: past the active block when it leaves room, else the caret.
+    const edges = clear ? [clear, rect] : [rect];
+    let placement: { top: number; maxHeight: number } | null = null;
+    for (const edge of edges) {
+      const belowTop = edge.bottom + GAP;
+      const aboveBottom = edge.top - GAP;
+      if (fits(roomBelow(belowTop))) placement = { top: belowTop, maxHeight: height };
+      else if (fits(roomAbove(aboveBottom))) placement = { top: aboveBottom - height, maxHeight: height };
+      if (placement) break;
+    }
+    if (!placement) {
+      const edge = rect;
+      const below = roomBelow(edge.bottom + GAP);
+      const above = roomAbove(edge.top - GAP);
+      placement =
+        below >= above
+          ? { top: edge.bottom + GAP, maxHeight: Math.max(below, 120) }
+          : { top: EDGE, maxHeight: Math.max(above, 120) };
+    }
+    setPosition({ left, ...placement });
+  }, [anchor, align, children, keepClear]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
@@ -69,7 +93,7 @@ export function Popover({
     <div
       ref={ref}
       className={`ed-pop ${className}`}
-      style={position ? { left: position.left, top: position.top } : { left: -9999, top: 0, visibility: "hidden" }}
+      style={position ? { left: position.left, top: position.top, maxHeight: position.maxHeight } : { left: -9999, top: 0, visibility: "hidden" }}
       // Keep the editor's selection while clicking inside a menu opened from it.
       onMouseDown={(event) => {
         if (!(event.target instanceof HTMLInputElement || event.target instanceof HTMLTextAreaElement)) event.preventDefault();
