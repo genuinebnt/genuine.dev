@@ -1269,7 +1269,6 @@ Main|dark|1440|style|.bdg|color
 Main|dark|1440|style|.bx|backgroundColor
 Main|dark|1440|style|.bx|borderTopColor
 Main|dark|1440|style|.bx|color
-Main|dark|1440|style|.cv|textDecorationLine
 Main|dark|1440|style|.cv|transitionDuration
 Main|dark|1440|style|.cv|transitionProperty
 Main|dark|1440|style|.cv|transitionTimingFunction
@@ -1361,7 +1360,6 @@ Main|light|1440|style|.bdg|color
 Main|light|1440|style|.bx|backgroundColor
 Main|light|1440|style|.bx|borderTopColor
 Main|light|1440|style|.bx|color
-Main|light|1440|style|.cv|textDecorationLine
 Main|light|1440|style|.cv|transitionDuration
 Main|light|1440|style|.cv|transitionProperty
 Main|light|1440|style|.cv|transitionTimingFunction
