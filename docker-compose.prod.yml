@@ -46,6 +46,8 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_USERNAME: ${ADMIN_USERNAME}
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
+      # Library Discussions panel: a read-only GitHub token; blank leaves the panel unconfigured.
+      GITHUB_DISCUSSIONS_TOKEN: ${GITHUB_DISCUSSIONS_TOKEN:-}
       BIND_ADDR: 0.0.0.0:3001
       RUST_LOG: info
       UPLOAD_DIR: /app/uploads

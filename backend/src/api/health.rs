@@ -15,7 +15,7 @@ use crate::app::ports::{AnalyticsRepository, DocumentAdjacencyRepository};
 use crate::domain::{Kind, LinkHealth, is_outdated, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::health::{
-    PageRef, PgContentHealth, external_links, link_index, own_host, pinned_in,
+    PageRef, PgContentHealth, external_links, images_without_alt, link_index, own_host, pinned_in,
 };
 use crate::infra::repo::PgDocumentAdjacencyRepository;
 
@@ -25,6 +25,10 @@ pub struct HealthReport {
     outdated_crates: Vec<OutdatedCrate>,
     orphans: Vec<Orphan>,
     stale: Vec<StalePost>,
+    /// Published pages with images that have no alt text.
+    images_without_alt: Vec<MissingAlt>,
+    /// Published documents missing from the search index.
+    unindexed_pages: i64,
     /// When the newest link check ran; absent before the first.
     #[serde(with = "time::serde::rfc3339::option")]
     links_checked_at: Option<OffsetDateTime>,
@@ -70,6 +74,13 @@ pub struct Orphan {
 }
 
 #[derive(Serialize)]
+pub struct MissingAlt {
+    slug: String,
+    title: String,
+    images: usize,
+}
+
+#[derive(Serialize)]
 pub struct StalePost {
     slug: String,
     title: String,
@@ -89,13 +100,14 @@ pub async fn report(
     let health = PgContentHealth::new(pool.clone());
     let analytics = PgAnalyticsRepository::new(pool.clone());
     let now = OffsetDateTime::now_utc();
-    let (pages, blocks, checks, versions, orphans, views) = tokio::try_join!(
+    let (pages, blocks, checks, versions, orphans, views, unindexed_pages) = tokio::try_join!(
         health.published_pages(),
         health.published_code_blocks(),
         health.link_checks(),
         health.crate_versions(),
         health.orphans(),
         analytics.views_by_path(now - Duration::days(30), now),
+        health.unindexed_pages(),
     )?;
     let links_checked_at = checks.iter().map(|c| c.checked_at).max();
 
@@ -168,6 +180,18 @@ pub async fn report(
         });
     }
 
+    let images_without_alt = pages
+        .iter()
+        .filter_map(|page| {
+            let images = images_without_alt(&page.body_html);
+            (images > 0).then(|| MissingAlt {
+                slug: page.slug.clone(),
+                title: page.title.clone(),
+                images,
+            })
+        })
+        .collect();
+
     let views: HashMap<String, i64> = views.into_iter().collect();
     let stale = pages
         .into_iter()
@@ -190,6 +214,8 @@ pub async fn report(
         outdated_crates: outdated.into_values().collect(),
         orphans: orphan_out,
         stale,
+        images_without_alt,
+        unindexed_pages,
         links_checked_at,
     }))
 }

@@ -51,6 +51,9 @@ pub struct SiteProfile {
     /// frontend affordance — disabling here must actually stop writes.
     #[serde(default = "default_true")]
     pub comments_enabled: bool,
+    /// `owner/name` of the GitHub repository whose Discussions the Library lists.
+    #[serde(default)]
+    pub discussions_repo: Option<String>,
 }
 
 impl Default for SiteProfile {
@@ -67,6 +70,7 @@ impl Default for SiteProfile {
             twitter_url: None,
             twitter_enabled: false,
             comments_enabled: true,
+            discussions_repo: None,
         }
     }
 }
@@ -109,8 +113,29 @@ impl SiteProfile {
                 )));
             }
         }
+        if let Some(repo) = &self.discussions_repo
+            && !is_repository_slug(repo)
+        {
+            return Err(DomainError::Validation(
+                "discussions repository must look like owner/name".to_owned(),
+            ));
+        }
         Ok(())
     }
+}
+
+/// `owner/name` as GitHub spells it: letters, digits, `-`, `_` and `.` on both sides of one slash.
+fn is_repository_slug(value: &str) -> bool {
+    let part_ok = |part: &str| {
+        !part.is_empty()
+            && part.len() <= 100
+            && part
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.'))
+    };
+    value
+        .split_once('/')
+        .is_some_and(|(owner, name)| part_ok(owner) && part_ok(name))
 }
 
 #[cfg(test)]
@@ -129,6 +154,25 @@ mod tests {
             ..Default::default()
         };
         assert!(p.validate().is_err());
+    }
+
+    #[test]
+    fn accepts_owner_slash_name_and_rejects_anything_else_for_the_discussions_repo() {
+        let with = |repo: &str| SiteProfile {
+            discussions_repo: Some(repo.to_owned()),
+            ..Default::default()
+        };
+        assert!(with("genuinebnt/genuine.dev").validate().is_ok());
+        for bad in [
+            "genuine.dev",
+            "a/b/c",
+            "/name",
+            "owner/",
+            "own er/name",
+            "https://github.com/a/b",
+        ] {
+            assert!(with(bad).validate().is_err(), "{bad} should be rejected");
+        }
     }
 
     #[test]

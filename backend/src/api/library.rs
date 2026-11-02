@@ -177,3 +177,33 @@ pub async fn set_social_card(
         .map(Json)
         .ok_or(ApiError::NotFound)
 }
+
+/// The Discussions panel's data: `configured` is false until a repository and a token are set.
+#[derive(Serialize)]
+pub struct DiscussionsOut {
+    configured: bool,
+    repo: Option<String>,
+    discussions: Vec<crate::infra::discussions::Discussion>,
+}
+
+/// Recent discussions of the repository chosen in Settings → Site.
+pub async fn discussions(
+    _user: AuthUser,
+    State(settings): State<crate::infra::cache::SharedSiteSettingsRepo>,
+) -> Result<Json<DiscussionsOut>, ApiError> {
+    let repo = crate::api::profile::load(&settings).await?.discussions_repo;
+    let (Some(repo), Some(token)) = (repo.clone(), crate::config::github_discussions_token())
+    else {
+        return Ok(Json(DiscussionsOut {
+            configured: false,
+            repo,
+            discussions: Vec::new(),
+        }));
+    };
+    let discussions = crate::infra::discussions::recent(&repo, &token).await?;
+    Ok(Json(DiscussionsOut {
+        configured: true,
+        repo: Some(repo),
+        discussions,
+    }))
+}

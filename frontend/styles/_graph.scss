@@ -184,3 +184,11 @@
 }
 
 .graph-main { flex: 1 0 auto; }
+
+// Hover tooltip over the canvas.
+.gtip {
+  position: absolute; top: 0; left: 0; z-index: 4; max-width: 250px; padding: 4px 9px; border: 1px solid var(--line2); border-radius: 8px;
+  background: color-mix(in oklab, var(--bg) 90%, transparent); color: var(--fg); font: 500 11px var(--mono);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transition: opacity 0.15s;
+  @media (prefers-reduced-motion: reduce) { transition: none; }
+}

@@ -182,7 +182,36 @@ export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
-export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics";
+export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics" | "brief";
+
+/** One card of the Library's "This week" brief. */
+export interface BriefCard {
+  title: string;
+  tag: string;
+  text: string;
+  action: string;
+  slug: string | null;
+}
+
+export const adminLibraryBrief = async (): Promise<BriefCard[]> =>
+  ((await (await authed("/api/admin/library/brief", { method: "POST" })).json()) as { cards: BriefCard[] }).cards;
+
+export interface GithubDiscussion {
+  title: string;
+  url: string;
+  comments: number;
+  awaiting_reply: boolean;
+  updated_at: string;
+}
+
+export interface DiscussionsPanelData {
+  configured: boolean;
+  repo: string | null;
+  discussions: GithubDiscussion[];
+}
+
+export const adminLibraryDiscussions = async (): Promise<DiscussionsPanelData> =>
+  (await authed("/api/admin/library/discussions")).json();
 
 export interface AiFeaturesView {
   features: { feature: AiFeature; on: boolean }[];

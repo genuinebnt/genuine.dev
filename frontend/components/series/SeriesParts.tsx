@@ -29,7 +29,7 @@ export function SeriesParts({ series }: { series: SeriesRecord }) {
           <PartRow key={p.part.slug} reading={p} current={reading.stage === "reading" && p === reading.next} index={i} />
         ))}
         {series.planned_parts.map((title, i) => (
-          <div className="sr-part soon" key={title} style={{ "--i": written + i } as React.CSSProperties}>
+          <div className="k-part soon" key={title} style={{ "--i": written + i } as React.CSSProperties}>
             <span className="no">{partNumber(written + i + 1)}</span>
             <div>
               <h4>{title}</h4>
@@ -41,7 +41,7 @@ export function SeriesParts({ series }: { series: SeriesRecord }) {
           </div>
         ))}
         {written === 0 && planned === 0 && (
-          <div className="sr-part soon">
+          <div className="k-part soon">
             <span className="no">01</span>
             <div>
               <h4>Part 1, in progress</h4>
@@ -72,7 +72,7 @@ function PartRow({ reading, current, index }: { reading: PartReading; current: b
     );
   return (
     <Link
-      className={`sr-part k-lift${current ? " cur" : state === "done" ? " done" : ""}`}
+      className={`k-part k-lift${current ? " cur" : state === "done" ? " done" : ""}`}
       href={postPath(part.slug)}
       style={{ "--i": index } as React.CSSProperties}
     >
