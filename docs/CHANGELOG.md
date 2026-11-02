@@ -91,6 +91,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Runnable Rust is on nightly, refreshed daily
+
+- Rust blocks now compile with `rustlang/rust:nightly-slim` (was `rust:1.89-slim`), so a post can show
+  `#![feature(...)]` code. Checked under the sandbox's own restrictions (read-only root, no network, uid 65534,
+  512 MB): `rustc 1.101.0-nightly` accepted a nightly-only feature gate and ran the program. The image is also
+  much smaller than the stable one (331 MB against 1.2 GB).
+- It stays current through the existing nightly timer (`ops/sandbox-images.timer`, 03:30), now installed on the
+  production VM. The runner starts containers with `--pull never`, so a host-side pull is the only way a new
+  nightly lands. Nightly can change or drop an unstable feature, so a post that must not drift can pin a dated tag
+  with `RUNNER_IMAGE_RUST` (see `docs/RUNNABLE-CODE.md`).
+- The official `rust` image no longer publishes nightly tags; `rustlang/rust` is the Rust project's repository for
+  them.
+- Verified in production before this change: Python, shell, JavaScript, Go and stable Rust run; a request to the
+  internet fails; code runs as uid 65534 and cannot write outside `/tmp`.
+
 ## 2026-11-02 — Fix: the runner's docker-proxy crash-looped in production
 
 - The socket proxy (N1) was set `read_only: true`, but its entrypoint renders `haproxy.cfg` from a template in the same

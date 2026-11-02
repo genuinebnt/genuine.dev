@@ -53,7 +53,7 @@ impl Language {
     pub fn spec(self) -> LanguageSpec {
         match self {
             Language::Rust => LanguageSpec {
-                default_image: "rust:1.89-slim",
+                default_image: "rustlang/rust:nightly-slim",
                 image_env: "RUNNER_IMAGE_RUST",
                 source_file: "main.rs",
                 command: "rustc --edition 2024 -o /tmp/main /tmp/main.rs && exec /tmp/main",

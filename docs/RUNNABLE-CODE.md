@@ -12,7 +12,7 @@ browser ──POST /api/run {slug, block}──▶ API ──POST /run (bearer t
 ```
 
 - **Authoring.** A fence marked `run="true"` (editor: Block tab → "Readers can run it", or the `run` switch in the
-  block header) is runnable. Languages: Rust, Python, JavaScript, Go, shell (`rs`, `py`, `js`, `golang`, `sh`, `bash`
+  block header) is runnable. Languages: Rust (on the **nightly** toolchain, so `#![feature(...)]` works), Python, JavaScript, Go, shell (`rs`, `py`, `js`, `golang`, `sh`, `bash`
   and the like are accepted). The renderer draws the button, numbering runnable blocks in document order.
 - **What runs.** The client sends only `{slug, block}`. The API looks up the page's *published* Markdown and takes the
   source of that block (`render::runnable_code_blocks`). Nothing a reader types is ever executed, so the sandbox
@@ -43,7 +43,7 @@ Assume a hostile reader with unlimited requests, who can make the published code
 | Someone calls the runner directly | It listens only on the internal `runner` compose network (`internal: true`, no internet, shared with the API only) and requires `Authorization: Bearer RUNNER_TOKEN` (constant-time compare, 16+ characters or it refuses to start). |
 | Compromised API → host | The API holds no Docker access, only the token. A stolen token lets an attacker run the *same* sandboxed containers with their own code (bounded by the limits above), not arbitrary Docker commands. |
 | Compromised runner → host | **Reduced, not removed.** The runner reaches Docker only through `docker-proxy` (tecnativa socket proxy: container and image-inspect calls only; exec, volumes, networks, swarm answer 403). The proxy cannot read request bodies, so a runner that created a privileged container would still succeed; the Docker socket is root on the host. The runner is a small Rust binary that only ever builds the fixed `docker run` shape (user input is the stdin payload and a language enum, never an argument), in a read-only container with no capabilities and no internet. Filtering container-create bodies (refusing privileged, mounts) would need a custom proxy; do it if the site ever hosts other people's code. |
-| Poisoned images | Images are pinned by tag in code and can be pinned by digest in `.env` (`RUNNER_IMAGE_*`); `--pull never` stops a run from fetching anything; `deploy.sh` pulls them in the background. |
+| Poisoned images | Images are pinned by tag in code and can be pinned by digest in `.env` (`RUNNER_IMAGE_*`); Rust deliberately follows `rustlang/rust:nightly-slim`, which the nightly timer re-pulls, and a post that must not drift can pin a dated tag such as `rustlang/rust:nightly-slim-2026-11-02`; `--pull never` stops a run from fetching anything; `deploy.sh` pulls them in the background. |
 | Leftover containers after a crash | Every container is labelled `genuine.runner=1`; the runner removes strays at start. |
 
 ## Verification

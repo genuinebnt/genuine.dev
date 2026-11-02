@@ -58,7 +58,8 @@ Docker container (Rust, Python, JavaScript, Go, shell). The design and threat mo
 1. Add to `~/genuine.dev/.env`: `COMPOSE_PROFILES=runner` and `RUNNER_TOKEN=$(openssl rand -hex 32)`.
 2. Deploy (push to master, or run `deploy.sh latest`). It starts the `runner` service and pulls the five sandbox
    images (about 1.5 GB) in the background; until an image lands, that language answers "still being prepared".
-3. Optional, once: keep the sandbox images fresh with the nightly timer,
+3. Once (enabled on the production VM on 2026-11-02): keep the sandbox images fresh with the nightly timer. It is what
+   makes the Rust nightly toolchain update daily and lets security rebuilds of the other images land,
    `sudo install -m644 ops/sandbox-images.service ops/sandbox-images.timer /etc/systemd/system/` then
    `sudo systemctl daemon-reload && sudo systemctl enable --now sandbox-images.timer` (edit `WorkingDirectory` in the
    service if the repo is not at `/home/deploy/genuine.dev`). The runner has no internet, so the host pulls.
@@ -77,7 +78,8 @@ SSH; an agent without it should push to `master` and leave the deploy to whoever
 `just deploy-manual` on the VM).
 
 To turn it off, remove `COMPOSE_PROFILES=runner` and redeploy; the Run button then answers that running code is
-not set up. Sandbox images are pinned by tag in `backend/crates/runner/src/language.rs`; pin one by digest with
+not set up. Sandbox images are pinned by tag in `backend/crates/runner/src/language.rs`, except Rust, which follows the official
+`rustlang/rust:nightly-slim` (so nightly features work) and relies on the nightly timer below to stay current. Pin one by digest with
 `RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. Sandboxes run
 outside the compose memory limits: at most `RUNNER_MAX_CONCURRENT` (default 2) at once, each capped at 128–512 MB,
 so budget about 1 GB of headroom on the VM. Only the small `docker-proxy` service mounts the Docker socket; it passes
