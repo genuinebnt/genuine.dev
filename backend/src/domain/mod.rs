@@ -80,5 +80,5 @@ pub use site_layout::{PostRails, SiteLayout};
 pub use slug::Slug;
 pub use social::{SocialCard, SocialLayout};
 pub use theme::{FAMILY_KEYS, SiteTheme};
-pub use topic::{Topic, TopicCover, validate_topics};
+pub use topic::{Topic, TopicCover, TopicTone, validate_topics};
 pub use wiki::{Book, shelve};

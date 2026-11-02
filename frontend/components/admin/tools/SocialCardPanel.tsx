@@ -71,7 +71,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
     settings: card,
     title: doc?.title ?? item.title,
     topicLabel: topic?.label ?? topicKey,
-    topicColor: topic?.color ?? null,
+    topicColor: topic ? { tone: topic.tone, color: topic.color } : null,
     readingMin: item.reading_min,
     siteUrl: SITE_URL,
     coverUrl: doc?.cover_image ?? null,

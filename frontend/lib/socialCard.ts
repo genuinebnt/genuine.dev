@@ -47,7 +47,8 @@ export function cardModel(input: {
   settings: SocialSettings;
   title: string;
   topicLabel: string;
-  topicColor: string | null;
+  /** The topic's custom hex, or its theme slot; the image resolves a slot in the genuine palette. */
+  topicColor: { tone: string; color: string | null } | null;
   readingMin: number;
   siteUrl: string;
   coverUrl: string | null;
@@ -61,7 +62,7 @@ export function cardModel(input: {
     layout,
     title: settings.title ?? input.title,
     eyebrow: [input.topicLabel, `${input.readingMin} min`].filter(Boolean).join(" · "),
-    color: input.topicColor && /^#[0-9a-f]{6}$/i.test(input.topicColor) ? input.topicColor : ACCENT,
+    color: cardInk(input.topicColor),
     domain: hostOf(input.siteUrl),
     quote,
     image,
@@ -80,7 +81,23 @@ export const CARD_COLORS = {
   violet: "#9e8fe9",
   blue: "#67b5e1",
   green: "#5abf8d",
+  warn: "#e3b667",
+  bad: "#e2726a",
 } as const;
+
+const TONE_INK: Record<string, string> = {
+  acc: CARD_COLORS.accent,
+  fnc: CARD_COLORS.blue,
+  vio: CARD_COLORS.violet,
+  grn: CARD_COLORS.green,
+  warn: CARD_COLORS.warn,
+  bad: CARD_COLORS.bad,
+};
+
+function cardInk(topic: { tone: string; color: string | null } | null): string {
+  if (!topic) return ACCENT;
+  return topic.color && /^#[0-9a-f]{6}$/i.test(topic.color) ? topic.color : (TONE_INK[topic.tone] ?? ACCENT);
+}
 const ACCENT = CARD_COLORS.accent;
 
 function hostOf(siteUrl: string): string {

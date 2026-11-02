@@ -15,23 +15,6 @@ a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
 .related-post-card:hover { border-color: var(--line); background: var(--raise); }
 .related-post-title { font-size: 13px; }
 
-
-
-.editor-recovery-toast {
-  padding: 8px 14px; background: var(--warn-bg, var(--raise)); border-bottom: 1px solid var(--line2);
-  font-family: var(--mono); font-size: 11px; display: flex; align-items: center; gap: 10px;
-}
-.slug-preview { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 4px; word-break: break-all; }
-.navbar-presets { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
-.ts-override-modal {
-  position: fixed; inset: 0; z-index: 8000; background: rgba(0,0,0,.5);
-  display: flex; align-items: center; justify-content: center; padding: 16px;
-}
-.ts-override-panel {
-  width: min(420px, 100%); background: var(--panel); border: 1px solid var(--line2);
-  border-radius: var(--radius); padding: 18px;
-}
-
 @media print {
   .hdr, .hdr-spacer, .ft2, .rdl, .sp-veil { display: none !important; }
   main.shell, .page, .article-col, .prose { max-width: none !important; padding: 0 !important; }

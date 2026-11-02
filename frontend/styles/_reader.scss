@@ -39,10 +39,10 @@ html.focus-mode {
 }
 // Reader typography — the "Aa" panel in `ReadingTools`. Targets both the
 // rendered article body (`.prose`) and the admin editor's live WYSIWYG
-// surface (`.tt-content .ProseMirror`), since both read from the same
+// surface (`.ed-ws .ProseMirror`), since both read from the same
 // `readingPrefs`/`data-*` attributes on `<html>` — one preference, same
 // typography wherever the owner is reading or writing prose.
-$reader-prose: ".prose, .tt-content .ProseMirror";
+$reader-prose: ".prose, .ed-ws .ProseMirror";
 html[data-font-scale="small"] { #{$reader-prose} { font-size: 0.92rem; } }
 html[data-font-scale="large"] { #{$reader-prose} { font-size: 1.08rem; } }
 html[data-font-scale="xlarge"] { #{$reader-prose} { font-size: 1.24rem; } }

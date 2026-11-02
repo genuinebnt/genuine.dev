@@ -27,8 +27,8 @@ const posts = [
 ];
 
 const topics: Topic[] = [
-  { key: "rust", label: "Rust", color: "#f0703c", description: "Atomics, async, unsafe.", cover: "rust", start_here: [] },
-  { key: "distributed", label: "Distributed systems", color: "#4a90e8", description: "Consensus.", cover: "dist", start_here: [] },
+  { key: "rust", label: "Rust", tone: "acc", color: null, description: "Atomics, async, unsafe.", cover: "rust", start_here: [] },
+  { key: "distributed", label: "Distributed systems", tone: "vio", color: null, description: "Consensus.", cover: "dist", start_here: [] },
 ];
 
 describe("buildTopicRail", () => {

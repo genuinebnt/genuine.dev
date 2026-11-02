@@ -6,7 +6,7 @@
 
 import type { PostItem } from "./api";
 import type { SeriesRecord } from "./series";
-import { deriveTopic, type Topic } from "./topic";
+import { deriveTopic, topicInk, type Topic } from "./topic";
 
 export type FeedRow =
   | { kind: "all"; label: string; path: string }
@@ -19,7 +19,7 @@ export function feedRows(topics: Topic[], posts: PostItem[], series: SeriesRecor
     { kind: "all", label: "Everything", path: "/feed.xml" },
     ...topics
       .filter((topic) => withPosts.has(topic.key))
-      .map((topic): FeedRow => ({ kind: "topic", label: topic.label, path: `/topics/${topic.key}.xml`, colour: topic.color })),
+      .map((topic): FeedRow => ({ kind: "topic", label: topic.label, path: `/topics/${topic.key}.xml`, colour: topicInk(topic) })),
     ...series
       .filter((s) => s.parts.length > 0)
       .map((s): FeedRow => ({ kind: "series", label: `${s.name} (series)`, path: `/series/${s.slug}.xml` })),

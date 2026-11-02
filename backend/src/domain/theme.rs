@@ -12,15 +12,13 @@ use super::DomainError;
 /// Theme families the stylesheet defines, each with a dark and a light variant chosen
 /// at render time by the visitor's system or header setting. Must match
 /// `THEME_FAMILIES` on the frontend.
-pub const FAMILY_KEYS: [&str; 9] = [
+pub const FAMILY_KEYS: [&str; 7] = [
     "genuine",
-    "default",
     "nord",
     "gruvbox",
     "rose",
     "catppuccin",
     "one",
-    "ayu",
     "marginal",
 ];
 
@@ -55,6 +53,21 @@ impl Default for SiteTheme {
 }
 
 impl SiteTheme {
+    /// A stored theme that names a family the site no longer ships (the retired Default and Ayu
+    /// palettes) reads as the default family instead of failing, so the stored value is never
+    /// the reason a page cannot render. The stored blob is left as it is until the owner saves.
+    pub fn without_retired_families(mut self) -> Self {
+        self.reader_families
+            .retain(|family| FAMILY_KEYS.contains(&family.as_str()));
+        if !FAMILY_KEYS.contains(&self.theme.as_str()) {
+            self.theme = Self::default().theme;
+        }
+        if !self.reader_families.contains(&self.theme) {
+            self.reader_families.push(self.theme.clone());
+        }
+        self
+    }
+
     pub fn validate(&self) -> Result<(), DomainError> {
         if !FAMILY_KEYS.contains(&self.theme.as_str()) {
             return Err(DomainError::Validation(format!(
@@ -115,6 +128,19 @@ mod tests {
             ..SiteTheme::default()
         };
         assert!(site.validate().is_err());
+    }
+
+    #[test]
+    fn a_stored_retired_family_reads_as_the_default() {
+        let site = SiteTheme {
+            theme: "ayu".to_owned(),
+            reader_families: vec!["ayu".to_owned(), "default".to_owned(), "nord".to_owned()],
+            accent_words: true,
+        }
+        .without_retired_families();
+        assert_eq!(site.theme, "genuine");
+        assert_eq!(site.reader_families, ["nord", "genuine"]);
+        assert!(site.validate().is_ok());
     }
 
     #[test]

@@ -552,6 +552,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           <i />
           <button type="button" onClick={() => canvasRef.current?.fit()}>Fit</button>
           <button type="button" className="gr-opt" onClick={() => canvasRef.current?.reheat()}>Reheat</button>
+          <button type="button" className="gr-opt" onClick={() => canvasRef.current?.shake()}>Shake</button>
           <i />
           <button type="button" className={`gr-opt${labelsAll ? " on" : ""}`} aria-pressed={labelsAll} onClick={() => setLabelsAll((v) => !v)}>Labels</button>
           <button type="button" className={`gr-opt${clusters ? " on" : ""}`} aria-pressed={clusters} onClick={() => setClusters((v) => !v)}>Clusters</button>
