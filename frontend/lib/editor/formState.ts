@@ -41,6 +41,8 @@ export type EditorFields = {
   topic: string;
   /** `metadata.glyph`: a few short lines of code drawn on the post's cover. */
   glyph: string;
+  /** `metadata.goal`: the word count this document is aiming for, as typed; empty for none. */
+  wordGoal: string;
   seriesName: string;
   seriesPart: string;
   seriesLabel: string;
@@ -80,6 +82,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     tags: csv(md.tags),
     topic: (md.topic as string | undefined) ?? "",
     glyph: (md.glyph as string | undefined) ?? "",
+    wordGoal: typeof md.goal === "number" ? String(md.goal) : "",
     seriesName: doc.series?.name ?? "",
     seriesPart: String(doc.series?.part ?? 1),
     seriesLabel: doc.series?.label ?? "",
@@ -112,11 +115,17 @@ export function seriesFromFields(
   };
 }
 
+/** A goal is a whole number of words above zero; anything else means no goal. */
+export function parseWordGoal(text: string): number | null {
+  const words = Math.trunc(Number(text));
+  return Number.isFinite(words) && words > 0 ? words : null;
+}
+
 export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "featured" | "topic" | "glyph" | "wikiBook" | "wikiParent"
+    | "featured" | "topic" | "glyph" | "wordGoal" | "wikiBook" | "wikiParent"
     | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
@@ -129,6 +138,9 @@ export function buildDocMetadata(
   else delete next.topic;
   if (fields.glyph.trim()) next.glyph = fields.glyph.trim();
   else delete next.glyph;
+  const goal = parseWordGoal(fields.wordGoal);
+  if (goal) next.goal = goal;
+  else delete next.goal;
 
   // The admin wiki-tree page (indent/outdent/reorder buttons) owns `order`
   // going forward; this only sets an initial placement when a chapter is

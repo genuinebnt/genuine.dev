@@ -481,6 +481,11 @@
 }
 
 // ── status bar ──────────────────────────────────────────────────────────────
+.ed-ws .statusb .goal {
+  display: inline-flex; align-items: center; gap: 8px;
+  .ed-prog { width: 64px; height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s linear; &.met { background: var(--grn); } } }
+}
+@media (prefers-reduced-motion: reduce) { .ed-ws .statusb .goal .ed-prog u { transition: none; } }
 .ed-ws .statusb {
   height: 28px; flex: none; display: flex; align-items: center; gap: 18px; padding: 0 14px; border-top: 1px solid var(--line2); background: var(--panel);
   font: 400 11px var(--mono); color: var(--dim); white-space: nowrap; overflow: hidden;

@@ -34,6 +34,10 @@ code changes both go here so the history is complete.
 - Scroll memory (`ScrollMemory`, `lib/scrollMemory.ts`): Back and Forward return to the remembered offset, waiting for client-loaded lists to grow tall enough; new visits and `#heading` links are untouched.
 - `useUrlState` (`lib/urlState.ts`): filter state in the query string, invalid values ignored. Not yet adopted by Writing, Library, Search, Graph and Calendar; each owner switches over in its own package.
 
+## 2026-11-02 — Editor: word goal
+
+- A per-document word goal (Document tab, stored as `metadata.goal`, no migration): the status bar shows `412 / 1,500 words` with a thin progress bar that turns green when met. Empty means no goal.
+
 ## 2026-11-02 — Editor: paste or drop images straight into the page
 
 - Pasting or dropping image files on the canvas uploads them in place: a progress bar holds the spot (it follows edits around it) and becomes the image on completion; refused or failed files toast the reason. Alt text stays empty so the Checks tab asks for it. Before, images only went in through the Media dialog.
