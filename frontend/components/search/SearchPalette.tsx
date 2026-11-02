@@ -5,6 +5,8 @@ import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } 
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
 import { paletteCommands } from "../../lib/search/commands";
+import { fuzzyMatch, highlightRuns } from "../../lib/search/fuzzy";
+import { parseIntent } from "../../lib/search/intent";
 import {
   buildGroups,
   CLOSED,
@@ -14,6 +16,7 @@ import {
   type Scope,
 } from "../../lib/search/palette";
 import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
+import { frecency, readUsage, recordUse, topUsed, type UsageEntry } from "../../lib/search/usage";
 import { TypeaheadIndex, type TypeaheadHit } from "../../lib/search/typeahead";
 import { parseSnippet } from "../../lib/searchSnippet";
 import { deriveTopic, topicColor } from "../../lib/topic";
@@ -53,6 +56,18 @@ function SearchIcon() {
     </svg>
   );
 }
+
+/** A command's label with the characters the query matched marked. */
+function MarkedRuns({ text, at }: { text: string; at: number[] }) {
+  return (
+    <>
+      {highlightRuns(text, at).map((run, i) => (run.hit ? <mark key={i}>{run.text}</mark> : run.text))}
+    </>
+  );
+}
+
+/** How much a command's past use lifts it above others that match the query as well. */
+const FRECENCY_WEIGHT = 40;
 
 /** What a row shows: icon, title, the line under it, the match pill and the meta at the end. */
 function rowOf(item: PaletteItem): { icon: string; color: string; title: string; sub: string; meta: string } {
@@ -167,12 +182,17 @@ export default function SearchPalette() {
   const [index, setIndex] = useState<SearchIndex | null>(null);
   const [server, setServer] = useState<{ query: string; response: SearchResponse } | null>(null);
   const [recent, setRecent] = useState<string[]>([]);
+  // Read when the palette opens, with that moment, so ranking does not shift while it is open.
+  const [usage, setUsage] = useState<{ entries: UsageEntry[]; now: number }>({ entries: [], now: 0 });
   const [question, setQuestion] = useState<AskQuestion | null>(null);
   // The type-ahead runs in the keystroke handler, where it can be timed.
   const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
   const inputRef = useRef<HTMLInputElement>(null);
 
-  const query = state.query.trim();
+  const intent = useMemo(() => parseIntent(state.query), [state.query]);
+  const query = intent.text;
+  // A leading `>` is the commands scope typed from the keyboard.
+  const scope: Scope = intent.commandsOnly ? "cmd" : state.scope;
   const scopes: Scope[] = signedIn ? ["all", "post", "wiki", "code", "cmd", "ask"] : ["all", "post", "wiki", "code", "cmd"];
 
   useEffect(() => {
@@ -195,13 +215,14 @@ export default function SearchPalette() {
   useEffect(() => {
     if (!state.open) return;
     setRecent(readRecentSearches());
+    setUsage({ entries: readUsage(), now: Date.now() });
     setQuestion(null);
     getSearchIndex().then(setIndex, () => undefined);
     inputRef.current?.focus();
   }, [state.open]);
 
   useEffect(() => {
-    if (!state.open || !query || state.scope === "ask" || state.scope === "cmd") return;
+    if (!state.open || !query || scope === "ask" || scope === "cmd") return;
     const controller = new AbortController();
     const timer = window.setTimeout(() => {
       searchSite(query, controller.signal).then(
@@ -213,38 +234,61 @@ export default function SearchPalette() {
       window.clearTimeout(timer);
       controller.abort();
     };
-  }, [state.open, query, state.scope]);
+  }, [state.open, query, scope]);
 
   const documents = useMemo(() => index?.documents ?? [], [index]);
   const typeahead = useMemo(() => new TypeaheadIndex(documents.map((d) => ({ id: d.slug, title: d.title, tags: d.tags }))), [documents]);
   const tags = useMemo(() => tagCounts(documents), [documents]);
   const tagIndex = useMemo(() => new TypeaheadIndex(tags.map((t) => ({ id: t.tag, title: t.tag, tags: [] }))), [tags]);
+  const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);
   const commands = useMemo(
-    () => paletteCommands({ signedIn, pathname, run, navigate: (href) => router.push(href) }),
-    [signedIn, pathname, run, router],
+    () => paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href) }),
+    [signedIn, pathname, topics, run, router],
   );
   const commandIndex = useMemo(
-    () => new TypeaheadIndex(commands.map((c) => ({ id: c.id, title: c.label, tags: c.sub ? [c.sub] : [] }))),
+    () => new TypeaheadIndex(commands.map((c) => ({ id: c.id, title: c.label, tags: [c.sub ?? "", ...(c.keywords ?? [])].filter(Boolean) }))),
     [commands],
   );
 
+  /** Commands the query finds, best first: fuzzy on the label, then its keywords, then typos; past use breaks ties. */
+  const found = useMemo(() => {
+    const { entries, now } = usage;
+    const byId = new Map(entries.map((u) => [u.id, u]));
+    const lift = (id: string) => frecency(byId.get(`cmd:${id}`), now) * FRECENCY_WEIGHT;
+    if (!query) return { commands: commands.filter((c) => !c.typedOnly), marks: new Map<string, number[]>() };
+    const marks = new Map<string, number[]>();
+    const scored = new Map<string, number>();
+    for (const command of commands) {
+      const byLabel = fuzzyMatch(query, command.label);
+      const byWords = byLabel ?? fuzzyMatch(query, [command.sub ?? "", ...(command.keywords ?? [])].join(" "));
+      if (!byWords) continue;
+      if (byLabel) marks.set(command.id, byLabel.at);
+      scored.set(command.id, byWords.score - (byLabel ? 0 : 400) + lift(command.id));
+    }
+    for (const hit of commandIndex.search(query)) if (!scored.has(hit.id)) scored.set(hit.id, hit.score);
+    const byCommandId = new Map(commands.map((c) => [c.id, c]));
+    const ranked = [...scored].sort(([, a], [, b]) => b - a).flatMap(([id]) => byCommandId.get(id) ?? []);
+    return { commands: ranked, marks };
+  }, [query, commands, commandIndex, usage]);
+
   const groups = useMemo(() => {
-    const byId = new Map(commands.map((c) => [c.id, c]));
     const tagById = new Map(tags.map((t) => [t.tag, t]));
+    const { entries, now } = usage;
     const result = buildGroups({
       query,
-      scope: state.scope,
+      scope,
+      filter: { kind: intent.kind, tag: intent.tag, since: intent.since },
+      recentDocs: topUsed(entries, "doc:", now, 4).map((id) => id.slice(4)),
+      recentCommands: topUsed(entries, "cmd:", now, 3).map((id) => id.slice(4)),
       documents,
       // The index can arrive after a keystroke; then the hits are worked out here.
       typeahead: ahead.query === query ? ahead.hits : query ? typeahead.search(query) : [],
       tags: query ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
       server: server?.query === query ? server.response : null,
-      commands: query
-        ? commandIndex.search(query).flatMap((hit) => byId.get(hit.id) ?? [])
-        : commands.filter((c) => !c.typedOnly),
+      commands: found.commands,
     });
     return result;
-  }, [query, state.scope, documents, typeahead, ahead, tags, tagIndex, server, commands, commandIndex]);
+  }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found]);
 
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const selectedIndex = Math.min(state.selected, items.length - 1);
@@ -256,7 +300,7 @@ export default function SearchPalette() {
 
   function typeQuery(value: string) {
     dispatch({ type: "type", query: value });
-    const q = value.trim();
+    const q = parseIntent(value).text;
     const started = performance.now();
     const hits = q ? typeahead.search(q) : [];
     setAhead({ query: q, hits, ms: performance.now() - started });
@@ -268,11 +312,13 @@ export default function SearchPalette() {
 
   function activate(item: PaletteItem, newTab = false) {
     if (item.type === "command") {
+      recordUse(`cmd:${item.command.id}`);
       close();
       item.command.run();
       return;
     }
     rememberSearch(state.query);
+    if (item.type === "doc") recordUse(`doc:${item.doc.slug}`);
     const href =
       item.type === "doc" ? item.doc.href : item.type === "code" ? item.hit.href : `/writing?tag=${encodeURIComponent(item.tag)}`;
     close();
@@ -289,7 +335,7 @@ export default function SearchPalette() {
         break;
       case "Enter":
         e.preventDefault();
-        if (state.scope === "ask") {
+        if (scope === "ask") {
           if (query) {
             setQuestion((q) => ({ id: (q?.id ?? 0) + 1, text: query }));
             typeQuery("");
@@ -327,7 +373,7 @@ export default function SearchPalette() {
     ask: null,
   };
   const scopeLabel: Record<Scope, string> = { all: "All", post: "Posts", wiki: "Wiki", code: "Code", cmd: "Commands", ask: "✦ Ask" };
-  const asking = state.scope === "ask";
+  const asking = scope === "ask";
   const countText = asking ? `answering from ${documents.length} pages` : `${items.length} results`;
   let position = -1;
 
@@ -354,24 +400,30 @@ export default function SearchPalette() {
           <kbd>esc</kbd>
         </div>
         <div className="sp-scope" role="tablist" aria-label="Search in">
-          {scopes.map((scope) => (
+          {scopes.map((tab) => (
             <button
-              key={scope}
+              key={tab}
               type="button"
               role="tab"
-              aria-selected={state.scope === scope}
-              className={`k-chip sm${state.scope === scope ? " on" : ""}`}
-              style={{ "--c": scope === "ask" ? "var(--vio)" : "var(--fg)" } as CSSProperties}
+              aria-selected={scope === tab}
+              className={`k-chip sm${scope === tab ? " on" : ""}`}
+              style={{ "--c": tab === "ask" ? "var(--vio)" : "var(--fg)" } as CSSProperties}
               onClick={() => {
-                dispatch({ type: "scope", scope });
+                dispatch({ type: "scope", scope: tab });
                 inputRef.current?.focus();
               }}
             >
-              {scopeLabel[scope]}
-              {counts[scope] !== null && <em>{counts[scope]}</em>}
+              {scopeLabel[tab]}
+              {counts[tab] !== null && <em>{counts[tab]}</em>}
             </button>
           ))}
         </div>
+        {intent.reading.length > 0 && (
+          <p className="sp-reading">
+            Read as <b>{intent.reading.join(" · ")}</b>
+            {query && <> about “{query}”</>}
+          </p>
+        )}
 
         {asking ? (
           <AskPanel question={question} hrefOf={(slug) => documents.find((d) => d.slug === slug)?.href} onClose={close} />
@@ -405,6 +457,7 @@ export default function SearchPalette() {
                       const at = position;
                       const row = rowOf(item);
                       const [before, match, after] = marked(row.title, query);
+                      const commandMarks = item.type === "command" ? found.marks.get(item.command.id) : undefined;
                       const how = item.type === "doc" ? item.match : null;
                       return (
                         <li key={at} id={`sp-opt-${at}`} role="option" aria-selected={at === selectedIndex}>
@@ -419,9 +472,15 @@ export default function SearchPalette() {
                             <span className="ic">{row.icon}</span>
                             <span className="tx">
                               <span className={item.type === "code" ? "sp-code" : undefined}>
-                                {before}
-                                {match && <mark>{match}</mark>}
-                                {after}
+                                {commandMarks ? (
+                                  <MarkedRuns text={row.title} at={commandMarks} />
+                                ) : (
+                                  <>
+                                    {before}
+                                    {match && <mark>{match}</mark>}
+                                    {after}
+                                  </>
+                                )}
                               </span>
                               {row.sub && <small>{row.sub}</small>}
                             </span>
@@ -463,6 +522,11 @@ export default function SearchPalette() {
           <span>
             <kbd>⇥</kbd> scope
           </span>
+          {!asking && (
+            <span>
+              <kbd>&gt;</kbd> commands · <kbd>#</kbd> tag
+            </span>
+          )}
           {signedIn && !asking && (
             <span>
               <kbd>?</kbd> ask

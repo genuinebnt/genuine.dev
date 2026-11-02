@@ -81,9 +81,23 @@ export function fuse(lists: RankedMatch[][]): RankedMatch[] {
 
 // ── Results ──────────────────────────────────────────────────────────────────
 
+/** Where a command is listed, in display order. */
+export const COMMAND_SECTIONS = [
+  { section: "page", label: "This page" },
+  { section: "go", label: "Go to" },
+  { section: "read", label: "Reading" },
+  { section: "author", label: "Author" },
+  { section: "settings", label: "Settings" },
+  { section: "site", label: "Site" },
+] as const;
+export type CommandSection = (typeof COMMAND_SECTIONS)[number]["section"];
+
 export type Command = {
   id: string;
+  section: CommandSection;
   label: string;
+  /** Other words that find it: "dark" finds "Toggle theme". */
+  keywords?: string[];
   sub?: string;
   /** The keys that do the same thing outside the palette. */
   keys?: string;
@@ -112,8 +126,18 @@ const CAP_IN_SCOPE = 12;
 /** Before anything is typed, each kind shows its latest few. */
 const LATEST_IN_ALL = 3;
 
+export type DocFilter = { kind: string | null; tag: string | null; since: string | null };
+
+export const NO_FILTER: DocFilter = { kind: null, tag: null, since: null };
+
 export type GroupInput = {
+  /** The words to search for, with any recognised prefix or phrase already taken out. */
   query: string;
+  filter?: DocFilter;
+  /** Slugs the reader opened from here before, most frecent first; listed while the box is empty. */
+  recentDocs?: string[];
+  /** Ids of commands run before, most frecent first. */
+  recentCommands?: string[];
   scope: Scope;
   /** The type-ahead index's documents, newest first. */
   documents: IndexDocument[];
@@ -129,18 +153,31 @@ function inScope(scope: Scope, kind: string): boolean {
   return scope === "all" || scope === kind;
 }
 
+function passesFilter(doc: IndexDocument, filter: DocFilter): boolean {
+  if (filter.kind && doc.kind !== filter.kind) return false;
+  if (filter.tag && !doc.tags.some((tag) => tag.toLowerCase() === filter.tag)) return false;
+  return !filter.since || (doc.date !== null && doc.date.slice(0, 10) >= filter.since);
+}
+
+/** At most `limit` of the listed ids, in that order, as the things they name. */
+function pick<T>(ids: string[] | undefined, byId: Map<string, T>, limit: number): T[] {
+  return (ids ?? []).flatMap((id) => byId.get(id) ?? []).slice(0, limit);
+}
+
 /** The palette's result groups, in display order, empty groups left out. */
 export function buildGroups(input: GroupInput): PaletteGroup[] {
   const { scope, server } = input;
+  const filter = input.filter ?? NO_FILTER;
+  const filtered = filter.kind !== null || filter.tag !== null || filter.since !== null;
   const typed = input.query.trim().length > 0;
-  const cap = scope !== "all" ? CAP_IN_SCOPE : typed ? CAP_IN_ALL : LATEST_IN_ALL;
+  const cap = scope !== "all" || filtered ? CAP_IN_SCOPE : typed ? CAP_IN_ALL : LATEST_IN_ALL;
   const bySlug = new Map(input.documents.map((doc) => [doc.slug, doc]));
 
   let docs: PaletteItem[];
   if (!typed) {
     // Newest first already; the per-group cap below keeps each kind's latest.
     docs = input.documents
-      .filter((doc) => inScope(scope, doc.kind))
+      .filter((doc) => inScope(scope, doc.kind) && passesFilter(doc, filter))
       .map((doc) => ({ type: "doc", doc, match: null, snippet: null }));
   } else {
     const snippets = new Map<string, string>();
@@ -153,31 +190,47 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
     ]);
     docs = fused.flatMap(({ slug, match }): PaletteItem[] => {
       const doc = bySlug.get(slug);
-      return doc && inScope(scope, doc.kind) ? [{ type: "doc", doc, match, snippet: snippets.get(slug) ?? null }] : [];
+      return doc && inScope(scope, doc.kind) && passesFilter(doc, filter)
+        ? [{ type: "doc", doc, match, snippet: snippets.get(slug) ?? null }]
+        : [];
     });
   }
 
-  const groups: PaletteGroup[] = KIND_GROUPS.map(({ kind, label }) => ({
+  const groups: PaletteGroup[] = [];
+  if (!typed && !filtered && scope === "all") {
+    const recent: PaletteItem[] = [
+      ...pick(input.recentDocs, bySlug, 4).map((doc): PaletteItem => ({ type: "doc", doc, match: null, snippet: null })),
+      ...pick(input.recentCommands, new Map(input.commands.map((c) => [c.id, c])), 3).map(
+        (command): PaletteItem => ({ type: "command", command }),
+      ),
+    ];
+    groups.push({ key: "recent", label: "Recent", items: recent });
+  }
+  groups.push(...KIND_GROUPS.map(({ kind, label }) => ({
     key: kind,
     label,
     items: docs.filter((item) => item.type === "doc" && item.doc.kind === kind).slice(0, cap),
-  }));
-  if (typed && (scope === "all" || scope === "code")) {
+  })));
+  if (typed && !filtered && (scope === "all" || scope === "code")) {
     groups.push({
       key: "code",
       label: "Code",
       items: (server?.code ?? []).slice(0, cap).map((hit) => ({ type: "code", hit, doc: bySlug.get(hit.slug) })),
     });
   }
-  if (typed && scope === "all") {
+  if (typed && !filtered && scope === "all") {
     groups.push({ key: "tag", label: "Tags", items: input.tags.slice(0, 3).map((t) => ({ type: "tag", ...t })) });
   }
-  if (scope === "all" || scope === "cmd") {
-    groups.push({
-      key: "cmd",
-      label: "Commands",
-      items: input.commands.slice(0, scope === "cmd" ? undefined : cap).map((command) => ({ type: "command", command })),
-    });
+  if ((scope === "all" || scope === "cmd") && !filtered) {
+    const inCommandScope = scope === "cmd";
+    for (const { section, label } of COMMAND_SECTIONS) {
+      const own = input.commands.filter((command) => command.section === section);
+      groups.push({
+        key: `cmd-${section}`,
+        label,
+        items: own.slice(0, inCommandScope ? undefined : cap).map((command): PaletteItem => ({ type: "command", command })),
+      });
+    }
   }
   return groups.filter((group) => group.items.length > 0);
 }

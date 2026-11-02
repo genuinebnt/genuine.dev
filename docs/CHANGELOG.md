@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Smarter ⌘K palette
+
+- **Recent group and frecency** (`lib/search/usage.ts`): documents opened and commands run from the palette are remembered in the browser and lead the empty palette; past use breaks ties in command ranking.
+- **Fuzzy command search with highlighted letters** (`lib/search/fuzzy.ts`), also matching each command's keywords ("dark" finds Toggle theme).
+- **Plain-phrase and prefix filters** (`lib/search/intent.ts`): `>` commands only, `#tag`, and phrases like "posts about rust this month" shown as "Read as…".
+- **Page-aware commands in sections** (`lib/search/commands.ts`): This page, Go to, Reading, Author, Settings, Site; reader actions (contents, reading settings, text size, fonts, Markdown link, RSS) and, signed in, new post, author pages, every settings section, and Publish / Schedule / Unpublish / Preview / Save in the editor (`lib/editor/commands.ts`). Removed the AI commands that no code listened to.
+
 ## 2026-11-02 — Discover histogram without embeddings
 
 - **Discover's right panel now shows the "all pages" histogram on the tag and full-text fallbacks too**: it was only drawn when embeddings exist, so a install with no embedding provider (prod today) never showed it. The fallback plots every page's tag-overlap or full-text score (best on the left, returned results accented); the API's `tags`/`words` internals gained `scores`. With embeddings it is still the true cosine-distance histogram.
