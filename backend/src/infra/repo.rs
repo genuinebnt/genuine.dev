@@ -231,7 +231,7 @@ impl ContentRepository for PgContentRepository {
                reading_min = excluded.reading_min, status = excluded.status, \
                cover_image = excluded.cover_image, metadata = excluded.metadata, \
                published_at = excluded.published_at, scheduled_at = excluded.scheduled_at, \
-               updated_at = now() \
+               origin = 'owner', updated_at = now() \
              returning id",
         )
         .bind(doc.id)

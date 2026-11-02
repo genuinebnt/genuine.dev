@@ -37,6 +37,10 @@ pub async fn run() -> Result<(), BoxError> {
         state.notifications.clone(),
     );
     state.github_publisher.spawn_worker();
+    crate::infra::content_backup::spawn_scheduled_worker(
+        state.pool.clone(),
+        state.notifications.clone(),
+    );
     crate::infra::outbox::spawn_outbox_worker(state.pool.clone());
     crate::infra::health::spawn_health_checks(
         state.pool.clone(),
@@ -248,12 +252,10 @@ fn require_jwt_secret() -> Result<(), BoxError> {
 }
 
 /// Demo content and demo activity, in dev and production alike while the owner
-/// keeps the seed on the live site (ADR-065, ADR-067). It only adds what is
-/// missing and never re-adds what the owner deleted.
+/// keeps the seed on the live site (ADR-065, ADR-067) and has not switched it off in
+/// Settings. It only adds what is missing and never re-adds what the owner deleted.
 async fn seed_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
-    crate::infra::seed::seed_if_empty(pool).await?;
-    crate::infra::seed::seed_missing(pool).await?;
-    crate::infra::seed_demo::seed_demo(pool).await?;
+    crate::infra::seed_control::apply_choice(pool).await?;
     Ok(())
 }
 

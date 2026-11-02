@@ -26,6 +26,7 @@ use crate::infra::repo::PgContentRepository;
 use crate::infra::reviews::PgReviewLinks;
 use crate::infra::seed::{already_seeded, record_seeded};
 use crate::infra::seed_analytics;
+use crate::infra::seed_control;
 
 const LOCKFREE_SLUG: &str = "writing-a-lock-free-queue-from-scratch";
 const DRAFT_SLUG: &str = "pacelc-in-practice";
@@ -142,6 +143,7 @@ async fn create_unpublished(
         updated_at: OffsetDateTime::now_utc(),
     })
     .await?;
+    seed_control::mark_document_as_seed(repo.pool(), slug.as_str()).await?;
     record_seeded(repo.pool(), &ledger_key).await
 }
 
