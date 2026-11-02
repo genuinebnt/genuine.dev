@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Settings unsaved-changes guard
+
+- **Settings warns before losing edits**: any panel whose save control shows unsaved changes now makes the browser warn on tab close or reload, and the section rail asks to confirm (shared confirm dialog) before navigating away. Panels report through `SaveState`, so every section got it without per-page changes.
+
 ## 2026-11-02 — Admin header lockup
 
 - **The admin header's left label is now a lockup**: the logo mark, the `genuine` wordmark and an accent-tinted `ADMIN` scope badge in mono caps, all one link to `/admin` with the shared hover and press motion. The public header is unchanged; the badge and wordmark hide on phones like the old label.
