@@ -1001,7 +1001,7 @@ async fn insert(
         record_seeded(repo.pool(), &ledger_key).await?;
         return backfill_glyph(repo.pool(), &slug, &metadata).await;
     }
-    if skip_existing && already_seeded(repo.pool(), &ledger_key).await? {
+    if skip_existing && existing.is_none() && already_seeded(repo.pool(), &ledger_key).await? {
         tracing::debug!("seed skip '{slug}': seeded before and since removed");
         return Ok(());
     }

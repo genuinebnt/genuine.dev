@@ -154,7 +154,8 @@ fn resolve_wikilinks<'a>(
                 escape_html(&target.href),
                 escape_html(&target_slug),
                 escape_html(&target.title),
-                escape_html(&label),
+                // A link with no label of its own reads as the page's title, not its slug.
+                escape_html(if label == target_slug { &target.title } else { &label }),
             ),
             None => format!(
                 r#"<span class="wikilink is-unresolved" data-wikilink="{}" title="No page with slug “{}” yet">{}</span>"#,
@@ -1406,7 +1407,7 @@ mod wikilink_tests {
     }
 
     #[test]
-    fn a_resolved_wikilink_becomes_an_anchor_to_the_public_path() {
+    fn a_resolved_wikilink_without_a_label_reads_as_the_page_title() {
         let out = render("See [[ownership]] for details.");
         assert!(
             out.html
@@ -1414,7 +1415,7 @@ mod wikilink_tests {
             "{}",
             out.html
         );
-        assert!(out.html.contains(">ownership</a>"), "{}", out.html);
+        assert!(out.html.contains(">Ownership</a>"), "{}", out.html);
         assert!(out.diagnostics.is_empty());
     }
 
