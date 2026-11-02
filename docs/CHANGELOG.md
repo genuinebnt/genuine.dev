@@ -101,9 +101,10 @@ code changes both go here so the history is complete.
   `#![feature(...)]` code. Checked under the sandbox's own restrictions (read-only root, no network, uid 65534,
   512 MB): `rustc 1.101.0-nightly` accepted a nightly-only feature gate and ran the program. The image is also
   much smaller than the stable one (331 MB against 1.2 GB).
-- It stays current through the existing nightly timer (`ops/sandbox-images.timer`, 03:30), now installed on the
-  production VM. The runner starts containers with `--pull never`, so a host-side pull is the only way a new
-  nightly lands. Nightly can change or drop an unstable feature, so a post that must not drift can pin a dated tag
+- It stays current because `deploy/deploy.sh` re-pulls the sandbox images on every deploy. The existing nightly timer
+  (`ops/sandbox-images.timer`, 03:30) would make that daily between deploys, but it is **not installed** on the
+  production VM (installing a systemd unit needs sudo and the owner's approval). The runner starts containers with
+  `--pull never`, so a host-side pull is the only way a new nightly lands. Nightly can change or drop an unstable feature, so a post that must not drift can pin a dated tag
   with `RUNNER_IMAGE_RUST` (see `docs/RUNNABLE-CODE.md`).
 - The official `rust` image no longer publishes nightly tags; `rustlang/rust` is the Rust project's repository for
   them.
