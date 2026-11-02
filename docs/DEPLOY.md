@@ -106,6 +106,23 @@ likes and the rest) once per block (ADR-067); demo rows carry `is_demo`.
 By hand, the pull needs `docker login ghcr.io` once (a token with only `read:packages`), because the packages
 are private. CI passes its own token instead.
 
+## Forgot the passphrase
+
+There is one account, and sign-in asks only for the passphrase. `ADMIN_PASSWORD` in `.env` only seeds that account
+the first time the backend starts on an empty database, so editing it later changes nothing. To set a new
+passphrase, run this on the VM, in `~/genuine.dev`:
+
+```sh
+just prod-reset-password        # or: deploy/reset-password.sh
+```
+
+It asks for the new passphrase twice without echoing it (at least 8 characters) and pipes it to the backend
+container's `reset-password` binary over stdin, so it never appears in a command line, an environment variable or a
+log. Sign in with the new one straight away; no restart is needed.
+
+Sessions that are already signed in stay valid until their token expires. To end them now, change `JWT_SECRET`
+in `.env` and run `just prod-deploy`.
+
 ## One-time setup: continuous deployment (owner only)
 
 **Done on 2026-11-02** for the current VM; keep this as the record and for a replaced VM. Run it on your own

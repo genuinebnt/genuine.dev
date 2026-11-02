@@ -19,6 +19,10 @@ name = "seed"
 path = "src/bin/seed.rs"
 
 [[bin]]
+name = "reset-password"
+path = "src/bin/reset-password.rs"
+
+[[bin]]
 name = "healthcheck"
 path = "src/bin/healthcheck.rs"
 
