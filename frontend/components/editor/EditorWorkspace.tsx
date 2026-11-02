@@ -19,6 +19,7 @@ import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, PublishDialog, ShortcutSheet, Toasts } from "./Dialogs";
 import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
+import { EDITOR_COMMAND_EVENT, type EditorCommand } from "../../lib/editor/commands";
 import { LeftPanel, useRevisions } from "./LeftPanels";
 import { MarkdownView } from "./MarkdownView";
 import { RightPanel } from "./RightPanel";
@@ -222,6 +223,26 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     window.addEventListener("keydown", onKey, true);
     return () => window.removeEventListener("keydown", onKey, true);
   }, [session, persist, dispatchLayout, fields.status, preview]);
+
+  // ⌘K's author commands (lib/search/commands.ts).
+  useEffect(() => {
+    const onCommand = (event: Event) => {
+      switch ((event as CustomEvent<EditorCommand>).detail) {
+        case "save":
+          return void persist();
+        case "preview":
+          return setPreview((on) => !on);
+        case "publish":
+          return fields.status !== "published" ? openPublish("now") : undefined;
+        case "schedule":
+          return openPublish("schedule");
+        case "unpublish":
+          return fields.status === "published" ? void session.unpublish() : undefined;
+      }
+    };
+    window.addEventListener(EDITOR_COMMAND_EVENT, onCommand);
+    return () => window.removeEventListener(EDITOR_COMMAND_EVENT, onCommand);
+  }, [session, persist, fields.status]);
 
   useVisualViewportPin();
   const [widths, setWidths] = useState<PanelWidths>(DEFAULT_WIDTHS);
