@@ -11,6 +11,11 @@ code changes both go here so the history is complete.
 - **State pages (404, 401, 403, 410, 429, 500, 503, offline and the newsletter screens) are full width**: the card was capped at 1000px (newsletter ones 760px) and centred inside the "Index pages" shell, so it read as a small rectangle. It now fills the window with the page gutters and the height under the header, as the Errors board's cards do. The shell around a state page drops its width cap (`main.shell:has(.st-page)`) because a 404 can render at any path.
 - **`parity/bounds.mjs` (`node parity/bounds.mjs`)**: measures each screen's content band at 1280, 1440 and 1800px against its board. Errors is gated; other screens print for review.
 
+## 2026-11-02 — Topic header matches its board
+
+- **The Topics tab shows its count and is current on a topic page**: `NavSummary` gains `topics` (distinct topics across published posts), the Writing and Home tabs show it, and the Topic page names its tab so the pill is drawn as on the board.
+- **The pencil in the header opens topic settings on a topic page**, as the board draws it for the signed-in owner.
+
 ## 2026-11-02 — Parity check, old styles removed, Graph from anneal
 
 - **`frontend/parity` compares every board in `docs/redesign` with its route**: computed font, size, weight, line height, colour, spacing, radius, shadow and motion per class, board keyframes, and the page's HTTP status, in dark and light. It writes a unified diff per screen to `parity/out/` and fails on any deviation not in `parity/baseline.txt`. `just parity` runs it; CI runs it (reporting only until it has passed once there). `parity/legacy.mjs` fails CI on old-design code.
@@ -43,7 +48,6 @@ code changes both go here so the history is complete.
   argument, an env var or a log. `MIN_PASSWORD_LEN` is now shared with the settings page's change-password check.
   Steps are in `docs/DEPLOY.md`, "Forgot the passphrase".
 
-
 ## 2026-11-02 — Redesign: feeds (ReaderPlus board)
 
 - **Per-series feeds:** `/series/{slug}.xml` and `.json` carry a series' published parts, newest first; a series with
@@ -52,6 +56,7 @@ code changes both go here so the history is complete.
   something published, each with a copy button, and RSS / JSON Feed chips. The header's feeds icon opens it instead
   of downloading `feed.xml`.
 - `k-cp` (the board's copy button) joins the kit.
+
 ## 2026-11-02 — Library: Series collection, Read to end, Newsletter panel
 
 - **Series is a Library collection** (`/admin/series`): every series with its parts in order and the posts in no
@@ -67,6 +72,7 @@ code changes both go here so the history is complete.
 - **Newsletter panel** in the Library aside: subscribers, the last send (delivered of emailed; there is no
   open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
   `pending` and `last_issue` too.
+
 ## 2026-11-02 — Redesign: Author tools, import
 
 - **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by
@@ -108,6 +114,7 @@ code changes both go here so the history is complete.
 - **Seed posts that predate card glyphs get their glyph** once, only where `metadata.glyph` is missing.
 - **Not faked:** subscribers (they would be emailed) and AI spend (it counts against the real monthly cap).
 - `seed --analytics` is now `seed --demo`.
+
 ## 2026-11-02 — Redesign: series completion card (ReaderPlus board)
 
 - **Completion card:** once a reader has read every published part, the series page and the last part show
@@ -400,8 +407,6 @@ code changes both go here so the history is complete.
 - `ArticleTable` (only the old tag page used it) is deleted.
 - **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. `/topics` joins AppChrome's frame pages.
 
-
-
 ## 2026-11-01 — Redesign: Analytics and Notifications
 
 - **Analytics is two pages from the board, 1:1.** `/admin/analytics` (Readers) and `/admin/analytics/server`
@@ -439,7 +444,6 @@ code changes both go here so the history is complete.
 - **Outcome cards** (migration 0023, ADR-053): `series.outcomes`, validated by `domain::SeriesOutcome`, returned on `/api/series*`, seeded for the lock-free series as on the board.
 - **Kit:** `k-phase`, `k-segs` (one copy; `.plan` for a planned part), `k-grow`, `k-card` with `.dia/.bx/.ar` in `_reading-kit.scss`; `k-btn.lg` (the board's full-size `.btn`) in `_kit.scss`. `/series` is a frame page in `AppChrome` with no footer, as the board ends.
 - **Removed:** `SeriesList`, `SeriesPartsList`, `SeriesGridCard`, `SeriesPartGridCard`, the `.series-card/.series-part/.series-shell` and `post-table--series*` styles, the `series` list-table and view-mode variants, and the Series page-width setting (the page draws its own frame). The tag pages' leftover `series-page/series-back` classes are renamed `tag-page/tag-back`.
-
 
 ## 2026-11-01 — Remove projects and the About page
 

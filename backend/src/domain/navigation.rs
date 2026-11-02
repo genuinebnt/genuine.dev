@@ -10,7 +10,7 @@ use std::collections::{BTreeMap, HashSet};
 use serde::{Deserialize, Serialize};
 use time::{Duration, OffsetDateTime};
 
-use super::document::Document;
+use super::document::{Document, metadata_topic};
 use super::error::DomainError;
 
 /// Longest label an owner can give an area; the header pill has room for this much.
@@ -128,6 +128,8 @@ pub struct NavSummary {
     pub wiki: Vec<BookSlugs>,
     /// Posts published in the last seven days.
     pub new_this_week: usize,
+    /// Distinct topics the published posts belong to (the Topics tab's count).
+    pub topics: usize,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
@@ -189,6 +191,12 @@ impl NavSummary {
                 })
                 .collect(),
             new_this_week: published_within(posts, now, Duration::days(7)),
+            topics: posts
+                .iter()
+                .map(|d| metadata_topic(&d.metadata))
+                .filter(|topic| !topic.is_empty())
+                .collect::<HashSet<_>>()
+                .len(),
         }
     }
 }
@@ -269,6 +277,19 @@ mod tests {
         let mut settings = NavigationSettings::default();
         settings.areas[0].label = "x".repeat(MAX_AREA_LABEL_CHARS + 1);
         assert!(settings.validate().is_err());
+    }
+
+    #[test]
+    fn counts_each_topic_once_and_ignores_untopiced_posts() {
+        let mut rust_a = post("a", 1, None);
+        rust_a.metadata = serde_json::json!({ "topic": "rust" });
+        let mut rust_b = post("b", 2, None);
+        rust_b.metadata = serde_json::json!({ "topic": " Rust " });
+        let mut tagged = post("c", 3, None);
+        tagged.metadata = serde_json::json!({ "tags": ["databases"] });
+        let untopiced = post("d", 4, None);
+        let summary = NavSummary::build(&[rust_a, rust_b, tagged, untopiced], &[], now());
+        assert_eq!(summary.topics, 2);
     }
 
     #[test]
