@@ -30,7 +30,7 @@
   @media (prefers-reduced-motion: reduce) { &::after { animation: none; background-position: 30% 0; } }
 }
 .sp-ct { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
-.sp-scope { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line2); flex: none; overflow-x: auto; overscroll-behavior: contain; }
+.sp-scope { display: flex; gap: 6px; padding: 8px 12px; border-bottom: 1px solid var(--line2); flex: none; overflow-x: auto; overscroll-behavior-x: contain; }
 .sp-reading { margin: 0; padding: 7px 18px; border-bottom: 1px solid var(--line2); font: 500 11.5px var(--mono); color: var(--dim); b { color: var(--acc); font-weight: 600; } }
 .sp-main {
   display: grid; grid-template-columns: minmax(0, 1fr) 270px; min-height: 0; flex: 1;

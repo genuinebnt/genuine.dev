@@ -28,7 +28,7 @@
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
   &.wide { width: 100%; }
   // A long set (seven theme families) scrolls inside its own box instead of widening the page on a phone.
-  max-width: 100%; overflow-x: auto; overscroll-behavior: contain;
+  max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
   // Links as well as buttons: a segment that changes the URL (Discover's views) is a link.
   :is(button, a) {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px;
@@ -460,7 +460,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 .k-rail-k { font: 500 11px var(--mono); color: var(--dim); }
 @media (max-width: 1100px) {
   .k-ly-lp.k-rail { height: auto; }
-  .k-rail-list { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; mask-image: none; padding: 4px 0 8px; }
+  .k-rail-list { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; mask-image: none; padding: 4px 0 8px; }
   .k-rail-row { flex: 0 0 240px; margin-bottom: 0; }
   // In a sideways strip the group heading would sit as a card of its own.
   .k-rail-gh { display: none; }

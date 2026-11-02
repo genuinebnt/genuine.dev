@@ -230,7 +230,7 @@ html.focus-mode .hd-prog { opacity: 0; }
 }
 .hd-tabs {
   position: relative; display: flex; align-items: center; height: 100%; gap: 4px; min-width: 0;
-  overflow-x: auto; overscroll-behavior: contain;
+  overflow-x: auto; overscroll-behavior-x: contain;
   a {
     position: relative; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 9px;
     font: 500 12px var(--mono); color: var(--dim); white-space: nowrap;
@@ -296,7 +296,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   // Admin keeps the board's "+ New" and the bell; the page name says where you are.
   .k-logo b, .hd-scope, .hdr-r > .hd-ib[href="/"], .hdr-r > span.k-av { display: none; }
 
-  .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior: contain; }
+  .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior-x: contain; }
   .hdr:not(.phone-tabs) .hd-t2 { display: none; }
 
   .hdr.reading .hd-t1 { display: none; }

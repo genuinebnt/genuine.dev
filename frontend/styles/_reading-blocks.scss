@@ -90,7 +90,7 @@
 
 // ── matrix: the communication table ─────────────────────────────────────────
 .comm-matrix-wrap {
-  margin: 20px 0; overflow-x: auto; overscroll-behavior: contain; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
+  margin: 20px 0; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
   table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
   th { padding: 9px 14px; text-align: left; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line2); }
   td { padding: 10px 14px; color: var(--mut); border-top: 1px solid var(--line2); }

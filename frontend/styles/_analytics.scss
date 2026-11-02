@@ -177,7 +177,7 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
   .ax-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .ax-tbl { overflow-x: auto; overscroll-behavior: contain; }
+  .ax-tbl { overflow-x: auto; overscroll-behavior-x: contain; }
   .ax-tr { min-width: 520px; }
   .an-heat { gap: 2px; }
 }
