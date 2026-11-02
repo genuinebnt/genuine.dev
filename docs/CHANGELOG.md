@@ -19,6 +19,11 @@ code changes both go here so the history is complete.
 
 - The panel toggles (⌘B, ⌥⌘B unchanged) and the Narrow/Standard/Wide switch left the post meta row, which was a distraction beside "min read ♥". Width was already in the Aa panel; the panel toggles are now its "Panels" row. Deleted `WidthSeg` and the header-only CSS; `Post.dc.html` board updated to match.
 
+## 2026-11-02 — Editor zen centred on the screen
+
+- Zen's writing column was ~38px off-centre: the activity bar took 44px on the left and the document padding was 96/64. Zen now mirrors both (44px canvas margin on the right, symmetric padding), so left and right gaps match at desktop and tablet widths. The reader's zen centres the text+notes pair by design (Zen board) and is unchanged.
+
+
 ## 2026-11-02 — What-changed diff and public changelog
 
 - Each change note can now "Show changes": a paragraph diff (word-level inside edited paragraphs) between the note's kept revisions, with a flag on paragraphs the reader highlighted. Notes pin their revisions (migration 0050) so pruning cannot remove them; older notes have no button. ADR-087.

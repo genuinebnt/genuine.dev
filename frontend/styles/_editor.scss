@@ -201,6 +201,13 @@
 // ── the document ────────────────────────────────────────────────────────────
 .ed-ws .ed-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .ed-ws .ed-doc { position: relative; max-width: 780px; margin: 0 auto; padding: 44px 64px 240px 96px; }
+// Zen centres the writing column on the screen, not on the canvas: the activity bar takes 44px on the
+// left, so the canvas gets an equal 44px margin on the right, and the padding is mirrored (the left
+// padding holds the block gutter, the right one balances it).
+.ed-ws.zen .vs > .pane.c { margin-right: 44px; }
+.ed-ws.zen .ed-doc { padding-inline: 96px; }
+@media (max-width: 900px) { .ed-ws.zen .ed-doc { padding-inline: 18px; } }
+@media (max-width: 560px) { .ed-ws.zen .vs > .pane.c { margin-right: 0; } .ed-ws.zen .ed-doc { padding-inline: 16px; } }
 .ed-ws .ed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; .x { margin-left: 2px; color: var(--dim); } }
 .ed-ws .ed-add {
   height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px dashed var(--line); border-radius: 9px;
