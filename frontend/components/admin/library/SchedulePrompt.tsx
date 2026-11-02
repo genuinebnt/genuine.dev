@@ -33,8 +33,8 @@ export default function SchedulePrompt({
       }}
     >
       <span className="k-lab">{label}</span>
-      <DateTimeField className="cal-when" value={value} onChange={setValue} ariaLabel="Publish at" autoFocus />
-      <div className="cal-acts">
+      <DateTimeField className="c-when" value={value} onChange={setValue} ariaLabel="Publish at" autoFocus />
+      <div className="c-acts">
         <button className="k-btn xs go" type="submit" disabled={!iso}>
           Schedule
         </button>

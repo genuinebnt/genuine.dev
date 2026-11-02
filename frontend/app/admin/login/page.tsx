@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_BRAND } from "@/lib/pageTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -26,7 +27,7 @@ function changeVersusWeekAgo(today: number, weekAgo: number): string | null {
 /** Sign-in (docs/redesign Login board): the live site on the left, the passphrase on the right. */
 export default function Login() {
   const router = useRouter();
-  const [brand, setBrand] = useState("genuine.dev");
+  const [brand, setBrand] = useState(DEFAULT_BRAND);
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<SiteStatus | null>(null);
   const [passphrase, setPassphrase] = useState("");
@@ -91,8 +92,8 @@ export default function Login() {
       <section className="lg-art" aria-label="The site right now">
         <span className="lg-orb" style={{ width: 380, height: 380, left: -80, top: 120, background: "var(--acc-bg)" }} />
         <span className="lg-orb" style={{ width: 320, height: 320, right: -60, bottom: 80, background: "var(--vio-bg)" }} />
-        <Link className="hd-logo" href="/" aria-label={`${brand} home`}>
-          <span className="hd-mk" aria-hidden="true">
+        <Link className="k-logo" href="/" aria-label={`${brand} home`}>
+          <span className="k-mk" aria-hidden="true">
             <span style={{ background: "var(--acc)" }} />
             <span style={{ background: "var(--vio)" }} />
             <span style={{ background: "var(--grn)" }} />

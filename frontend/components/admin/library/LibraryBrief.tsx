@@ -77,8 +77,8 @@ export default function LibraryBrief() {
       </div>
       <div className="k-brief-cards">
         {cards.map((card, index) => (
-          <div key={`${card.title}-${index}`} className="k-it" style={{ "--c": TAG_COLOR[card.tag] ?? "var(--vio)" } as CSSProperties}>
-            <div className="k-itt">
+          <div key={`${card.title}-${index}`} className="ly-it" style={{ "--c": TAG_COLOR[card.tag] ?? "var(--vio)" } as CSSProperties}>
+            <div className="ly-itt">
               <h5>{card.title}</h5>
               <span>{card.tag}</span>
             </div>

@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { StatusFrame } from "../components/status/StatusFrame";
 import { describeFailure } from "../lib/apiFailure";
+import { pageTitle } from "../lib/pageTitle";
 import { useServerRecovery } from "../lib/useServerRecovery";
 
 /**
@@ -18,7 +19,7 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   useServerRecovery(unreachable);
 
   useEffect(() => {
-    document.title = `${unreachable ? "Unavailable" : "Something broke"} — genuine.dev`;
+    document.title = pageTitle(unreachable ? "Unavailable" : "Something broke");
     console.error(error);
   }, [error, unreachable]);
 

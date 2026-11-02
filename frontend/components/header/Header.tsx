@@ -233,7 +233,7 @@ export default function Header() {
   return (
     <NavbarProviders>
       <div className="hdr-spacer" aria-hidden="true" />
-      <a className="hdr-skip" href="#main" onClick={skipToContent}>
+      <a className="k-skip" href="#main" onClick={skipToContent}>
         Skip to content
       </a>
       <header className={headerClass}>
@@ -251,8 +251,8 @@ export default function Header() {
         </div>
         <div className="hd-t1">
           <div className="hd-l">
-            <Link className="hd-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
-              <span className="hd-mk" aria-hidden="true">
+            <Link className="k-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
+              <span className="k-mk" aria-hidden="true">
                 <span style={{ background: "var(--acc)" }} />
                 <span style={{ background: "var(--vio)" }} />
                 <span style={{ background: "var(--grn)" }} />
@@ -333,7 +333,7 @@ export default function Header() {
                   </svg>
                   New post<small>N</small>
                 </Link>
-                <span className="hd-av" data-tip="Signed in as admin" aria-label="Signed in as admin">{ADMIN_INITIALS}</span>
+                <span className="k-av" data-tip="Signed in as admin" aria-label="Signed in as admin">{ADMIN_INITIALS}</span>
               </>
             ) : (
               <>
@@ -376,7 +376,7 @@ export default function Header() {
                   </a>
                 )}
                 <Link
-                  className="hd-av"
+                  className="k-av"
                   href={signedIn ? "/admin" : "/admin/login"}
                   data-tip={signedIn ? "Admin: Library, Analytics, Settings" : "Admin sign in"}
                   aria-label={signedIn ? "Open admin" : "Admin sign in"}

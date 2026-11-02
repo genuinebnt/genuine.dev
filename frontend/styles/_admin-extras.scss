@@ -1,6 +1,0 @@
-@use "tokens" as *;
-@use "base" as *;
-
-.media-error { margin: 6px 14px; padding: 7px 10px; border-radius: var(--radius); font-family: var(--mono); font-size: 11px; color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad); }
-.admin-page .pt-title { font-size: 14px; font-weight: 600; }
-.admin-page .pt-slug { margin: 3px 0 8px; }

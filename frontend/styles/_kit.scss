@@ -77,6 +77,12 @@
     &.none { color: var(--dim); cursor: default; }
   }
 }
+// Suggestion list under a search field (components/ui/Typeahead.tsx): the `.k-menu` popover with matched letters marked.
+.k-menu.k-suggest {
+  mark { background: none; color: var(--acc); font-weight: 600; }
+  .k-opt > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .k-suggest-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .k-check {
   display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
   font: 500 12px var(--mono); color: var(--mut);

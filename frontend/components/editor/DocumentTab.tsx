@@ -111,7 +111,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div className="ed-ins">
+    <div className="ed-ins ed-folds">
       <Fold id="address" title="Address" hint={`${prefix}${fields.slug || "…"}`}>
       <div className="k-fld">
         <label htmlFor={fieldId("slug")}>Slug</label>

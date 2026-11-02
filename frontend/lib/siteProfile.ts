@@ -1,5 +1,6 @@
 import { API } from "./api";
 import { authed } from "./admin/client";
+import { DEFAULT_BRAND } from "./pageTitle";
 
 /** Field names match the JSON wire format directly (`domain::SiteProfile` on
  *  the backend), same convention as `SiteTheme`/`FontSettings` — no
@@ -22,7 +23,7 @@ export interface SiteProfile {
 }
 
 export const DEFAULT_SITE_PROFILE: SiteProfile = {
-  brand: "genuine.dev",
+  brand: DEFAULT_BRAND,
   tagline: "I build systems and write about how they break.",
   logo_url: null,
   favicon_url: null,

@@ -23,19 +23,19 @@ export default function LibraryAside({
 }) {
   const queue = upNext(rows).slice(0, 3);
   return (
-    <aside className="k-ly-rp">
-      <section className="k-pn">
-        <h5 className="k-pnh">
+    <aside className="ly-rp">
+      <section className="ly-pn">
+        <h5 className="ly-pnh">
           <span>Up next</span>
           <Link href={CALENDAR_HREF}>calendar</Link>
         </h5>
         {queue.length === 0 ? (
           <p>Nothing scheduled. Pick a draft and choose a time from its ⋯ menu, or drag it onto a day in the calendar.</p>
         ) : (
-          <ol className="k-path" style={{ "--c": "var(--vio)" } as CSSProperties}>
+          <ol className="ly-path" style={{ "--c": "var(--vio)" } as CSSProperties}>
             {queue.map((row, i) => (
               <li key={row.slug}>
-                <Link className={`k-step${i === 0 ? " cur" : ""}`} href={`/admin/edit/${row.slug}`}>
+                <Link className={`ly-ps${i === 0 ? " cur" : ""}`} href={`/admin/edit/${row.slug}`}>
                   <i />
                   <div>
                     <b>{row.title}</b>
@@ -60,12 +60,12 @@ export default function LibraryAside({
 function NewsletterPanel({ stats }: { stats: NewsletterStats }) {
   const issue = stats.last_issue;
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Newsletter</span>
         <Link href="/admin/analytics">stats</Link>
       </h5>
-      <div className="k-kv" style={{ fontSize: 12.5 }}>
+      <div className="ly-kv" style={{ fontSize: 12.5 }}>
         <div>
           <span>Subscribers</span>
           <b>{formatCount(stats.confirmed)}</b>
@@ -92,8 +92,8 @@ function SiteHealthPanel({ report }: { report: HealthReport }) {
   const broken = report.broken_links.length;
   const unindexed = report.unindexed_pages;
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Site health</span>
       </h5>
       <ul className="gr-nb">
@@ -127,8 +127,8 @@ function SiteHealthPanel({ report }: { report: HealthReport }) {
 function DiscussionsPanel({ data, now }: { data: DiscussionsPanelData | "unreachable"; now: Date }) {
   const repo = data === "unreachable" ? null : data.repo;
   return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
         <span>Discussions</span>
         {repo && (
           <a href={`https://github.com/${repo}/discussions`} target="_blank" rel="noreferrer">

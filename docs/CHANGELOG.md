@@ -6,6 +6,21 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Shared Typeahead for search fields (first slice)
+
+- **`components/ui/Typeahead.tsx`**: one search/filter input with live suggestions (the `.k-menu` popover, ARIA combobox + listbox, arrows/Enter/Tab-to-complete/Escape, matched letters marked, per-field recent searches, "no suggestions" and "searching" states). Suggestions come from a stable local `items` list (instant, ranked by the ⌘K `TypeaheadIndex`: prefix, typo and word-order tolerant) and/or a debounced, abortable `fetchSuggestions`. No second search engine and no new endpoint: the browser already holds the published index (`/api/search/index`, titles, tags, topics), and a keystroke ranks 2,000 entries in well under a millisecond.
+- **`lib/search/typeaheadCoverage.test.ts`** fails when a raw `<input>` that looks like a search field (type="search", or placeholder/label saying search, filter, find) is added outside its `PENDING` list. Fields still to convert are listed there; the list only shrinks.
+- Series rail filter converted. `recent.ts` takes an optional scope so each field keeps its own history.
+
+## 2026-11-02 — Coverage audit and old-design purge
+
+- **`docs/redesign/COVERAGE.md`**: app surfaces with no board, and board elements not built, with a recommendation or owner for each.
+- **`/admin/comments` rebuilt from the kit** (page frame, `k-pill`, `k-empty`, `k-btn`); no board draws it, so it follows the Library's pieces.
+- **Deleted unreachable old-design code**: `PageHeader`, `AdminLogout`, `DocArticle`, `PanelDocPage`, `SeriesBanner`, `usePhaseAccordion`, `useScrollSpy`, `lib/pageToc`, `lib/scheduleDateTime` (only imported by its test), plus the selectors they alone used (`admin-page`, `page-header`, `btn*`, `search`, `muted`, `form-error`, `cmt-mod-*`, `ra`, `pt-*`, `post-shell`, `toc-*`, `art-*`, `series-banner*`, `related-post*`).
+## 2026-11-02 — Default site name is "Genuine's blog"
+
+- **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.
+
 ## 2026-11-02 — Anneal port: toasts, connection bar, comfort settings, smoke test
 
 - **Toasts:** `showToast({ text, detail, tone, action })` from `lib/toast.ts`, rendered by `ToastHost` in the root layout with the board's `.k-toast`. Four at a time; four seconds, nine when there is an action (Undo). The editor still has its own list.
@@ -88,6 +103,8 @@ code changes both go here so the history is complete.
 - **Page-aware commands in sections** (`lib/search/commands.ts`): This page, Go to, Reading, Author, Settings, Site; reader actions (contents, reading settings, text size, fonts, Markdown link, RSS) and, signed in, new post, author pages, every settings section, and Publish / Schedule / Unpublish / Preview / Save in the editor (`lib/editor/commands.ts`). Removed the AI commands that no code listened to.
 
 ## 2026-11-02
+- Parity harness: `steps` in `screens.mjs` open a board's several overlays one after another, and EditorParts is now scripted (Insert, Link, Media, Publish, Shortcuts, New document); a step that can't open its dialog is a deviation.
+- Editor inspector: tag box stays inside the panel (long tags truncate), Block and AI tabs keep their spacing.
 - Header: the rightmost pill is now an "Ad" avatar that always links to the admin (`/admin` when signed in, `/admin/login` when not) with hover/press motion; it no longer shows the brand initials. Signed-out visitors previously had no way in.
 - Editor panels: inspector fields grouped into persisted collapsible folds (Address, Describe, Tags and cover, Wiki, CTF, Search engines, Publish) with the closed fold's value as a hint; tags are chips with remove, Enter/comma to add and suggestions filtered as you type; meta description counter.
 - Editor Explorer: groups fold (remembered), show counts, rows carry a title/slug tooltip, arrow/Home/End keys walk the tree, filter empty state names the query.
@@ -126,6 +143,12 @@ code changes both go here so the history is complete.
 - **Series part rows are `.k-part`** (the board's `.part`; was `sr-part`), so the parity check finds them.
 - **The seeded "Crafting a parser" and "Caching algorithms" series have outcome cards** (Series board, "What you'll be able to do"); an existing series the owner edited is not touched.
 - **The cover link on a post card has no underline**, as on the board's `.pc .cv` (parity: two Main deviations removed from the baseline).
+
+## 2026-11-02 — Library, Calendar and header use the board's class names
+
+- **Library and Calendar draw with the reading kit's board names** (`ly-page`, `ly-lay`, `rail*`, `ly-pn`, `ly-ps`, `ly-kv`, `ly-it`): the duplicate `k-ly-*`, `k-pn`, `k-rail*` set is no longer used by them. The Calendar's `cal-*` classes are the board's `c-*`. Bulk bar, row checkbox and chip row take the board names (`k-bulk`, `k-rowck`, `k-chips`).
+- **Header**: logo, mark, avatar and skip link are `k-logo`, `k-mk`, `k-av`, `k-skip`, the names the parity check finds on every screen.
+- **Parity**: the check knows the board's `.tblw` is the kit's `k-tbl`.
 
 ## 2026-11-02 — Library Discussions panel
 
