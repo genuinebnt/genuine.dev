@@ -16,6 +16,7 @@ import { FindInPost } from "./FindInPost";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
+import { PostSubscribe } from "./PostSubscribe";
 import { PostFrame } from "./PostFrame";
 import { PartStepper } from "../series/PartStepper";
 import { ReadAhead } from "./ReadAhead";
@@ -286,6 +287,7 @@ export function PostPage({
           />
           <div className="post-end">
             <PostEndbar title={doc.title} related={related} />
+            <PostSubscribe />
             {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
             <NextUp doc={doc} series={series} />
           </div>

@@ -87,7 +87,7 @@
 	# paths to the blog too, where they 404'd on someone else's page.
 	@blogpaths path /writing /writing/* /blog /blog/* /series /series/* /tags /tags/* /topics /topics/* /wiki /wiki/* /til /til/* \
 	                /discover /discover/* /graph /posts /posts/* /admin /admin/* \
-	                /newsletter/* /feed.xml /feed.json /sitemap.xml /uploads/* /api/*
+	                /newsletter/* /feed.xml /feed.atom /feed.json /sitemap.xml /uploads/* /api/*
 	redir @blogpaths https://blog.{$DOMAIN}{uri} 301
 
 	handle {
@@ -120,7 +120,7 @@ blog.{$DOMAIN} {
 		flush_interval -1
 	}
 
-	@backend path /api/* /uploads/* /feed.xml /feed.json /topics/*.xml /topics/*.json /series/*.xml /series/*.json /til.xml /til.json /changelog.xml /sitemap.xml /healthz
+	@backend path /api/* /uploads/* /feed.xml /feed.atom /feed.json /topics/*.xml /topics/*.atom /topics/*.json /series/*.xml /series/*.atom /series/*.json /til.xml /til.atom /til.json /changelog.xml /sitemap.xml /healthz
 	reverse_proxy @backend backend:3001
 
 	# The editor's preview frames this one page of the site; everything else stays unframeable.

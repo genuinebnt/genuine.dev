@@ -328,6 +328,12 @@ html[data-notes="hover"] .px {
 // ── end of a post ────────────────────────────────────────────────────────────
 // One vertical rhythm for everything under the article; children carry no margins of their own.
 .post-end { display: grid; gap: 14px; margin-top: 44px; }
+// The end-of-post subscribe prompt: a panel in the flow, never a popup.
+.nlp { display: grid; gap: 12px; }
+.nlp-t { margin: 0; color: var(--mut); font-size: 14px; }
+.nlp-seg { justify-self: start; }
+.nlp-form { max-width: none; }
+.nlp-f { margin: 0; font: 500 12px var(--mono); color: var(--dim); a { color: var(--dim); &:hover { color: var(--fg); } } }
 .post-changes + .post-end { margin-top: 14px; }
 .endbar { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 20px 24px; border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); }
 // The actions wrap as one group so Share never strands alone on a line.

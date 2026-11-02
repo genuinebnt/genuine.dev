@@ -36,6 +36,10 @@ pub fn spawn_scheduled_publish_worker(
             if let Err(err) = remind_expiring_review_links(&pool, &hub).await {
                 tracing::warn!("review link reminder tick failed: {err}");
             }
+            if let Err(err) = crate::infra::digest::send_due(&pool, OffsetDateTime::now_utc()).await
+            {
+                tracing::warn!("newsletter digest tick failed: {err}");
+            }
         }
     });
 }

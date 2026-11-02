@@ -549,7 +549,7 @@ export const adminRegenerateLastAiMessage = async (id: string): Promise<AiConver
 export const adminPutNavigation = (settings: import("../navigation").NavigationSettings) =>
   authed("/api/admin/navigation", { method: "PUT", body: JSON.stringify(settings) });
 
-export type EmailTemplate = "new-post" | "confirm";
+export type EmailTemplate = "new-post" | "confirm" | "digest";
 
 /** A newsletter email rendered for the Settings preview, in both mail-client schemes. */
 export interface EmailPreview {
@@ -566,6 +566,24 @@ export const adminEmailPreview = async (template: EmailTemplate): Promise<EmailP
 
 export const adminSendTestEmail = async (template: EmailTemplate): Promise<{ sent_to: string }> =>
   (await authed("/api/admin/newsletter/test", { method: "POST", body: JSON.stringify({ template }) })).json();
+
+/** The owner's digest switch and where it stands. */
+export type DigestSettings = {
+  enabled: boolean;
+  cadence: "weekly" | "monthly";
+  /** ISO 8601, UTC. */
+  next_send: string;
+  /** Confirmed subscribers who chose the digest. */
+  subscribers: number;
+  /** Posts published since the last send time: what the next digest would carry. */
+  posts_so_far: number;
+};
+
+export const adminDigestSettings = async (): Promise<DigestSettings> =>
+  (await authed("/api/admin/newsletter/digest")).json();
+
+export const adminPutDigestSettings = async (settings: Pick<DigestSettings, "enabled" | "cadence">): Promise<DigestSettings> =>
+  (await authed("/api/admin/newsletter/digest", { method: "PUT", body: JSON.stringify(settings) })).json();
 
 /** The list at a glance: confirmed and unconfirmed addresses, and the last new-post email. */
 export type NewsletterStats = {

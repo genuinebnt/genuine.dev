@@ -28,12 +28,24 @@
 .mail .tpc{font:600 11px ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:var(--cl-acc)}
 .mail hr{border:0;border-top:1px solid var(--cl-line);margin:22px 0}
 .mail .more a{display:block;padding:8px 0;color:var(--cl-fg);text-decoration:none;border-bottom:1px solid var(--cl-line)}
+.dg-row{display:flex;flex-wrap:wrap;align-items:center;gap:18px;padding:6px 4px}.dg-next{font:500 12px var(--mono);color:var(--dim);margin-left:auto}.dg-next b{color:var(--fg);font-weight:600}.dg-help{margin:8px 4px 2px;color:var(--mut);font-size:13px;max-width:78ch}
 .mail .foot{font-size:12px;color:var(--cl-dim)}
 .mail .foot a{color:var(--cl-dim)}
 </style>
 </helmet>
 <div class="fx t-dark">
 <div style="padding: 28px 28px 0; display: flex; align-items: flex-end; gap: 16px"><div><div class="ly-crumb"><span>Settings</span><i>/</i><span>Newsletter</span></div><h1 class="ly-h1">What subscribers <em class="rgb">receive.</em></h1></div><span style="flex: 1"></span><div class="seg"><button type="button" class="on">New post</button><button type="button">Confirm</button><button type="button">Digest</button></div><button class="btn xs" type="button">Send test to me</button></div>
+<div style="padding: 20px 28px 0">
+  <section class="ly-pn dg-set">
+    <h5 class="ly-pnh"><span>Digest</span><span>12 of 41 subscribers chose it</span></h5>
+    <div class="dg-row">
+      <span class="sw on"><span class="tr0"></span>Offer a digest in place of one email per post</span>
+      <div class="seg"><button type="button" class="on">Weekly</button><button type="button">Monthly</button></div>
+      <span class="dg-next">Next send <b>Mon 3 Nov, 09:00 UTC</b> · 3 posts so far</span>
+    </div>
+    <p class="dg-help">Subscribers pick it in the sign-up form or from any email's footer. It lists the posts of the period (their topics only, if they narrowed), plus what was most read. A period with no posts sends nothing. Turn the digest off and everyone gets each post as it's published again.</p>
+  </section>
+</div>
 <div class="em">
   <sc-for list="{{clients}}" as="c" hint-placeholder-count="2">
     <div class="{{c.cls}}">
@@ -49,7 +61,7 @@
         <div class="dim" style="margin-bottom: 4px">Also new</div>
         <div class="more"><a href="#">TIL · cargo nextest retries flaky tests</a><a href="#">Updated · Raft leader election (split votes)</a></div>
         <hr>
-        <p class="foot">You get this because you subscribed at genuinebasil.dev. <a href="#">Unsubscribe in one click</a> · <a href="#">Rust posts only</a> · <a href="#">RSS instead</a></p>
+        <p class="foot">You get this because you subscribed at genuinebasil.dev. <a href="#">Unsubscribe in one click</a> · <a href="#">Rust posts only</a> · <a href="#">Weekly digest instead</a> · <a href="#">RSS instead</a></p>
       </div>
     </div>
   </sc-for>
@@ -62,6 +74,36 @@
       <a class="cta" href="States.dc.html">Confirm subscription</a>
       <p class="dim">The link expires in 24 hours. If this wasn't you, ignore this email and nothing happens.</p>
       <hr><p class="foot">About two emails a month. No tracking pixels.</p>
+    </div>
+  </div>
+  <div class="client lt">
+    <div class="inbox"><span class="av2"><span><i style="background: #d99a5b"></i><i style="background: #a58be0"></i><i style="background: #5fc79a"></i><i style="box-shadow: inset 0 0 0 1px #4a5160"></i></span></span><span><b>genuine.dev</b>This week on genuine.dev: 3 new posts <small>— Writing a lock-free queue from scratch, Pin and self-referential structs…</small></span><small>Mon 09:00</small></div>
+    <div class="mail">
+      <div class="mk3"><i style="background: #d99a5b"></i><i style="background: #a58be0"></i><i style="background: #5fc79a"></i><i style="box-shadow: inset 0 0 0 1px var(--cl-line)"></i></div>
+      <div class="tpc">Weekly digest · 27 Oct – 2 Nov</div>
+      <h1>3 new posts this week.</h1>
+      <div class="more"><a href="#"><span class="tpc">Rust · 18 min · part 1 of 3</span><br><b>Writing a lock-free queue from scratch</b><br><span class="dim">The ABA problem, pointer tagging and CAS…</span></a><a href="#"><span class="tpc">Rust · 13 min</span><br><b>Pin and self-referential structs</b><br><span class="dim">Why moving a value can break the pointer inside it.</span></a><a href="#"><span class="tpc">TIL · 2 min</span><br><b>cargo nextest retries flaky tests</b></a></div>
+      <a class="cta" href="Writing.dc.html">Browse all writing →</a>
+      <hr>
+      <div class="dim" style="margin-bottom: 4px">Most read this month</div>
+      <div class="more"><a href="#">Tokio's cooperative scheduler</a><a href="#">Raft leader election, split votes</a></div>
+      <hr>
+      <p class="foot">You get this because you picked the weekly digest at genuinebasil.dev. <a href="#">Unsubscribe in one click</a> · <a href="#">Every post as it's published</a> · <a href="#">Rust posts only</a> · <a href="#">RSS instead</a></p>
+    </div>
+  </div>
+  <div class="client dk">
+    <div class="inbox"><span class="av2"><span><i style="background: #d99a5b"></i><i style="background: #a58be0"></i><i style="background: #5fc79a"></i><i style="box-shadow: inset 0 0 0 1px #4a5160"></i></span></span><span><b>genuine.dev</b>This week on genuine.dev: 3 new posts <small>— Writing a lock-free queue from scratch, Pin and self-referential structs…</small></span><small>Mon 09:00</small></div>
+    <div class="mail">
+      <div class="mk3"><i style="background: #d99a5b"></i><i style="background: #a58be0"></i><i style="background: #5fc79a"></i><i style="box-shadow: inset 0 0 0 1px var(--cl-line)"></i></div>
+      <div class="tpc">Weekly digest · 27 Oct – 2 Nov</div>
+      <h1>3 new posts this week.</h1>
+      <div class="more"><a href="#"><span class="tpc">Rust · 18 min · part 1 of 3</span><br><b>Writing a lock-free queue from scratch</b><br><span class="dim">The ABA problem, pointer tagging and CAS…</span></a><a href="#"><span class="tpc">Rust · 13 min</span><br><b>Pin and self-referential structs</b><br><span class="dim">Why moving a value can break the pointer inside it.</span></a><a href="#"><span class="tpc">TIL · 2 min</span><br><b>cargo nextest retries flaky tests</b></a></div>
+      <a class="cta" href="Writing.dc.html">Browse all writing →</a>
+      <hr>
+      <div class="dim" style="margin-bottom: 4px">Most read this month</div>
+      <div class="more"><a href="#">Tokio's cooperative scheduler</a><a href="#">Raft leader election, split votes</a></div>
+      <hr>
+      <p class="foot">You get this because you picked the weekly digest at genuinebasil.dev. <a href="#">Unsubscribe in one click</a> · <a href="#">Every post as it's published</a> · <a href="#">Rust posts only</a> · <a href="#">RSS instead</a></p>
     </div>
   </div>
 </div>

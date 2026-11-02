@@ -50,6 +50,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: {
       types: {
         "application/rss+xml": "/feed.xml",
+        "application/atom+xml": "/feed.atom",
         "application/feed+json": "/feed.json",
       },
     },

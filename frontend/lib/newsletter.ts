@@ -12,12 +12,12 @@ export type SubscribeResult =
  * Starts a double opt-in subscription (or sends a pending address a fresh link). Never throws.
  * `website` is the honeypot field: real readers leave it empty.
  */
-export async function subscribeToNewsletter(email: string, website: string): Promise<SubscribeResult> {
+export async function subscribeToNewsletter(email: string, website: string, digest = false): Promise<SubscribeResult> {
   try {
     const res = await fetch(`${API}/api/newsletter/subscribe`, {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ email, website }),
+      body: JSON.stringify({ email, website, digest }),
     });
     if (res.status === 429) return { kind: "rate_limited", retryAfter: await retryAfterOf(res) };
     if (!res.ok) return { kind: "invalid" };
@@ -133,6 +133,30 @@ export async function setNewsletterTopics(token: string, topic: string): Promise
       `${API}/api/newsletter/topics/${encodeURIComponent(token)}/${encodeURIComponent(topic)}`,
       { method: "POST" },
     );
+    if (res.ok) return "done";
+    return res.status === 404 || res.status === 400 ? "unknown" : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+export type DigestCadence = "weekly" | "monthly";
+
+/** What a sign-up form can offer: the digest and how often, or `null` while the owner has it off. Never throws. */
+export async function fetchDigestOffer(): Promise<DigestCadence | null> {
+  try {
+    const res = await fetch(`${API}/api/newsletter/options`, { cache: "no-store" });
+    if (!res.ok) return null;
+    return ((await res.json()) as { digest: DigestCadence | null }).digest;
+  } catch {
+    return null;
+  }
+}
+
+/** Switches a subscriber to the digest (`"on"`) or back to one email per post (`"off"`). Never throws. */
+export async function setNewsletterDigest(token: string, mode: "on" | "off"): Promise<TopicsResult> {
+  try {
+    const res = await fetch(`${API}/api/newsletter/digest/${encodeURIComponent(token)}/${mode}`, { method: "POST" });
     if (res.ok) return "done";
     return res.status === 404 || res.status === 400 ? "unknown" : "failed";
   } catch {

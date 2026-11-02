@@ -36,7 +36,13 @@ export async function generateMetadata({
     title: doc.title,
     description,
     ...(seo.noindex ? { robots: { index: false, follow: false } } : {}),
-    alternates: { canonical: seo.canonical || url },
+    alternates: {
+      canonical: seo.canonical || url,
+      // A part of a series points readers' feed apps at the series' own feed.
+      ...(doc.series
+        ? { types: { "application/rss+xml": `/series/${doc.series.slug}.xml`, "application/atom+xml": `/series/${doc.series.slug}.atom` } }
+        : {}),
+    },
     openGraph: {
       title: shareTitle,
       description,

@@ -1,4 +1,4 @@
-//! Machine-facing routes: health, RSS + JSON feeds (site-wide, per topic, per series), sitemap.
+//! Machine-facing routes: health, RSS, Atom + JSON feeds (site-wide, per topic, per series), sitemap.
 
 use std::collections::BTreeSet;
 
@@ -61,6 +61,7 @@ impl FeedScope {
 #[derive(Clone, Copy)]
 enum FeedFormat {
     Rss,
+    Atom,
     Json,
 }
 
@@ -68,6 +69,7 @@ impl FeedFormat {
     fn extension(self) -> &'static str {
         match self {
             FeedFormat::Rss => "xml",
+            FeedFormat::Atom => "atom",
             FeedFormat::Json => "json",
         }
     }
@@ -78,6 +80,7 @@ fn parse_feed_file(file: &str) -> Option<(String, FeedFormat)> {
     let (key, extension) = file.rsplit_once('.')?;
     let format = match extension {
         "xml" => FeedFormat::Rss,
+        "atom" => FeedFormat::Atom,
         "json" => FeedFormat::Json,
         _ => return None,
     };
@@ -127,6 +130,11 @@ fn series_parts(posts: Vec<Document>, slug: &str) -> Vec<Document> {
 pub async fn feed(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
     let posts = published_posts(&content_repo).await;
     render_feed(&FeedScope::All, FeedFormat::Rss, &posts)
+}
+
+pub async fn feed_atom(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+    let posts = published_posts(&content_repo).await;
+    render_feed(&FeedScope::All, FeedFormat::Atom, &posts)
 }
 
 pub async fn feed_json(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
@@ -179,6 +187,18 @@ pub async fn til_feed(State(content_repo): State<SharedContentRepo>) -> impl Int
             Vec::new()
         });
     render_feed(&FeedScope::Til, FeedFormat::Rss, &notes)
+}
+
+/// `GET /til.atom`: the same notes as Atom.
+pub async fn til_feed_atom(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+    let notes = content_repo
+        .list_published_by_kind(Kind::Til.as_str())
+        .await
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load TILs for feed, serving empty: {err}");
+            Vec::new()
+        });
+    render_feed(&FeedScope::Til, FeedFormat::Atom, &notes)
 }
 
 /// `GET /til.json`: the same notes as JSON Feed.
@@ -242,6 +262,11 @@ fn render_feed(scope: &FeedScope, format: FeedFormat, posts: &[Document]) -> Res
             rss(scope, posts),
         )
             .into_response(),
+        FeedFormat::Atom => (
+            [(header::CONTENT_TYPE, "application/atom+xml; charset=utf-8")],
+            atom(scope, posts),
+        )
+            .into_response(),
         FeedFormat::Json => (
             [(header::CONTENT_TYPE, "application/feed+json; charset=utf-8")],
             json_feed(scope, posts),
@@ -274,6 +299,43 @@ fn rss(scope: &FeedScope, posts: &[Document]) -> String {
          <title>{title}</title><link>{base}</link>\
          <description>Writing on Rust, systems, and security.</description>{items}</channel></rss>",
         title = xml_escape(&scope.title())
+    )
+}
+
+/// Atom 1.0 — the same items as the RSS feed. Atom requires an `updated` on the feed and on
+/// every entry, so an item with no publish date falls back to the feed's newest one.
+fn atom(scope: &FeedScope, posts: &[Document]) -> String {
+    let base = site_url();
+    let stamp = |post: &Document| post.published_at().and_then(|d| d.format(&Rfc3339).ok());
+    let feed_updated = posts
+        .iter()
+        .filter_map(stamp)
+        .max()
+        .unwrap_or_else(|| "1970-01-01T00:00:00Z".to_owned());
+    let entries: String = posts
+        .iter()
+        .map(|p| {
+            let url = format!("{base}{}", document_path(p));
+            let summary = p
+                .summary
+                .as_deref()
+                .map(|text| format!("<summary>{}</summary>", xml_escape(text)))
+                .unwrap_or_default();
+            format!(
+                "<entry><title>{title}</title><link href=\"{url}\"/><id>{url}</id>\
+                 <updated>{updated}</updated>{summary}</entry>",
+                title = xml_escape(&p.title),
+                updated = stamp(p).unwrap_or_else(|| feed_updated.clone()),
+            )
+        })
+        .collect();
+    format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><feed xmlns=\"http://www.w3.org/2005/Atom\">\
+         <title>{title}</title><link href=\"{base}\"/>\
+         <link rel=\"self\" href=\"{base}{own}\"/><id>{base}{own}</id>\
+         <updated>{feed_updated}</updated>{entries}</feed>",
+        title = xml_escape(&scope.title()),
+        own = scope.path(FeedFormat::Atom),
     )
 }
 
@@ -371,6 +433,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn atom_feed_gives_every_entry_an_updated_stamp_and_escapes_titles() {
+        let published = Document {
+            id: uuid::Uuid::nil(),
+            slug: "pin".to_owned(),
+            kind: Kind::Post,
+            title: "Pin <and> Unpin".to_owned(),
+            summary: None,
+            body_markdown: String::new(),
+            body_html: String::new(),
+            reading_min: 5,
+            lifecycle: crate::domain::Lifecycle::Published {
+                at: time::OffsetDateTime::UNIX_EPOCH,
+            },
+            cover_image: None,
+            series: None,
+            metadata: json!({}),
+            updated_at: time::OffsetDateTime::UNIX_EPOCH,
+        };
+        let feed = atom(&FeedScope::Topic("rust".to_owned()), &[published]);
+        assert!(feed.contains("<title>Pin &lt;and&gt; Unpin</title>"));
+        assert_eq!(feed.matches("<updated>").count(), 2, "feed plus its entry");
+        assert!(feed.contains("/topics/rust.atom"));
+    }
+
+    #[test]
     fn feed_file_names_its_key_and_format() {
         let (key, format) = parse_feed_file("Rust.json").expect("parses");
         assert_eq!(key, "rust");
@@ -383,7 +470,7 @@ mod tests {
 
     #[test]
     fn feed_file_rejects_other_extensions_and_blank_keys() {
-        assert!(parse_feed_file("rust.atom").is_none());
+        assert!(parse_feed_file("rust.rdf").is_none());
         assert!(parse_feed_file("rust").is_none());
         assert!(parse_feed_file(".xml").is_none());
     }

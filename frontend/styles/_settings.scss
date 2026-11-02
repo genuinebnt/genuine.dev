@@ -109,6 +109,11 @@
 }
 
 // Newsletter (docs/redesign `Email`): each email in a light and a dark mail client.
+.dg-set { margin-bottom: 24px; }
+.dg-row { display: flex; flex-wrap: wrap; align-items: center; gap: 18px; padding: 6px 4px; }
+.dg-next { margin-left: auto; font: 500 12px var(--mono); color: var(--dim); }
+.dg-next b { color: var(--fg); font-weight: 600; }
+.dg-help { margin: 8px 4px 2px; max-width: 78ch; color: var(--mut); font-size: 13px; }
 .set-em { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .set-client {
   border: 1px solid var(--line2); border-radius: 16px; overflow: hidden; background: var(--cl-bg); color: var(--cl-fg);

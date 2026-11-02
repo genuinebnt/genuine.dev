@@ -55,10 +55,12 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/healthz", get(feeds::healthz))
         .route("/feed.xml", get(feeds::feed))
+        .route("/feed.atom", get(feeds::feed_atom))
         .route("/feed.json", get(feeds::feed_json))
         .route("/changelog.xml", get(feeds::changelog_feed))
         .route("/sitemap.xml", get(feeds::sitemap))
         .route("/til.xml", get(feeds::til_feed))
+        .route("/til.atom", get(feeds::til_feed_atom))
         .route("/til.json", get(feeds::til_feed_json))
         .route("/topics/{file}", get(feeds::topic_feed))
         .route("/series/{file}", get(feeds::series_feed))
@@ -276,6 +278,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/newsletter/stats", get(newsletter::stats))
         .route("/admin/newsletter/preview", get(newsletter::preview))
         .route("/admin/newsletter/test", post(newsletter::send_test))
+        .route(
+            "/admin/newsletter/digest",
+            get(newsletter::get_digest).put(newsletter::put_digest),
+        )
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
         .route(
@@ -371,7 +377,12 @@ fn api_routes() -> Router<AppState> {
             get(ai::companion_status).post(ai::ask_companion),
         )
         .route("/newsletter/issues", get(newsletter::issues))
+        .route("/newsletter/options", get(newsletter::options))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
+        .route(
+            "/newsletter/digest/{token}/{mode}",
+            post(newsletter::set_digest),
+        )
         .route("/newsletter/follow", post(newsletter::follow))
         .route("/newsletter/confirm/{token}", post(newsletter::confirm))
         .route(

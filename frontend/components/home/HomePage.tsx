@@ -9,6 +9,8 @@ import { HomeEmpty } from "./HomeEmpty";
 import { HomeIntro } from "./HomeIntro";
 import { LatestPosts } from "./LatestPosts";
 import { Marquee } from "./Marquee";
+import { MostReadMonth } from "./MostReadMonth";
+import type { PopularPost } from "../../lib/popular";
 import { SeriesCards } from "./SeriesCards";
 import { TopicCards } from "./TopicCards";
 import { lookOf, topicLooks } from "./topics";
@@ -26,6 +28,7 @@ export function HomePage({
   series,
   topics,
   leadStats,
+  popular,
   now,
 }: {
   tagline: string;
@@ -37,6 +40,8 @@ export function HomePage({
   series: SeriesRecord[];
   topics: Topic[];
   leadStats: LeadStats | null;
+  /** The month's most-read posts, from real visits; empty hides the section. */
+  popular: PopularPost[];
   now: Date;
 }) {
   const featured = featuredRow(posts, featuredOrder);
@@ -65,6 +70,7 @@ export function HomePage({
           series={series}
         />
         <LatestPosts posts={posts} topics={counts} looks={looks} />
+        <MostReadMonth popular={popular} />
         {series.length > 0 && (
           <section className="k-sec wide">
             <div className="k-sech">

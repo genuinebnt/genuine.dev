@@ -152,6 +152,15 @@ impl SubscriberRepository for PgSubscriberRepository {
         Ok(res.rows_affected() > 0)
     }
 
+    async fn set_digest(&self, token: &str, digest: bool) -> Result<bool, AppError> {
+        let res = sqlx::query("update subscribers set digest = $2 where token = $1")
+            .bind(token)
+            .bind(digest)
+            .execute(&self.pool)
+            .await?;
+        Ok(res.rows_affected() > 0)
+    }
+
     async fn count_confirmed(&self) -> Result<i64, AppError> {
         Ok(
             sqlx::query_scalar("select count(*) from subscribers where status = 'confirmed'")
@@ -172,10 +181,11 @@ impl SubscriberRepository for PgSubscriberRepository {
         &self,
         document_slug: &str,
         topic: Option<&str>,
+        digest_offered: bool,
     ) -> Result<Vec<Subscriber>, AppError> {
         let rows = sqlx::query_as::<_, (String, String)>(
             "select s.email, s.token from subscribers s \
-             where s.status = 'confirmed' and ( \
+             where s.status = 'confirmed' and not (s.digest and $3) and ( \
                (s.all_posts and (s.topics is null or $2::text is null or $2 = any(s.topics))) \
                or exists ( \
                  select 1 from subscriber_series f \
@@ -184,6 +194,7 @@ impl SubscriberRepository for PgSubscriberRepository {
         )
         .bind(document_slug)
         .bind(topic)
+        .bind(digest_offered)
         .fetch_all(&self.pool)
         .await?;
         Ok(rows

@@ -18,7 +18,7 @@ use uuid::Uuid;
 
 use crate::app::ports::{Email, Mailer};
 use crate::error::AppError;
-use crate::infra::email_templates::{self, NewPostMail, Scheme, Site};
+use crate::infra::email_templates::{self, DigestMail, NewPostMail, Scheme, Site};
 
 const TICK_SECS: u64 = 10;
 /// Rows claimed per pass. Small because each one is an SMTP round trip.
@@ -30,6 +30,7 @@ const MAX_ATTEMPTS: i32 = 6;
 
 pub const CONFIRM: &str = "newsletter.confirm";
 pub const NEW_POST: &str = "newsletter.new_post";
+pub const DIGEST: &str = "newsletter.digest";
 
 /// The slug a `NEW_POST` row is about, as SQL over `outbox.payload`: rows carry a post snapshot whose
 /// `path` ends in the slug, and rows queued before the snapshot carry `slug` itself.
@@ -198,9 +199,28 @@ fn compose(site: &Site, event_type: &str, payload: &Value) -> Result<Email, AppE
                     series: None,
                     comments_on: false,
                     also_new: Vec::new(),
+                    digest_offered: None,
                 },
             };
             let rendered = email_templates::new_post(site, &post, &token, Scheme::Auto);
+            Ok(Email {
+                to,
+                subject: rendered.subject,
+                text: rendered.text,
+                html: Some(rendered.html),
+                unsubscribe_url: Some(email_templates::one_click_unsubscribe_url(site, &token)),
+            })
+        }
+        DIGEST => {
+            let mail = payload
+                .get("digest")
+                .cloned()
+                .ok_or_else(|| AppError::Mail("outbox payload missing digest".to_owned()))
+                .and_then(|value| {
+                    serde_json::from_value::<DigestMail>(value)
+                        .map_err(|e| AppError::Mail(format!("outbox digest payload: {e}")))
+                })?;
+            let rendered = email_templates::digest(site, &mail, &token, Scheme::Auto);
             Ok(Email {
                 to,
                 subject: rendered.subject,

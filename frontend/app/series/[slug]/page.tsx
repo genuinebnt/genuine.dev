@@ -24,6 +24,13 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     description: series.description,
     openGraph: { title: series.name, description: series.description, type: "website", images: [image] },
     twitter: { card: "summary_large_image", title: series.name, description: series.description, images: [image.url] },
+    alternates: {
+      types: {
+        "application/rss+xml": `/series/${slug}.xml`,
+        "application/atom+xml": `/series/${slug}.atom`,
+        "application/feed+json": `/series/${slug}.json`,
+      },
+    },
   };
 }
 

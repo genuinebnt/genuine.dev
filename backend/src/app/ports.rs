@@ -396,11 +396,17 @@ pub trait SubscriberRepository {
     /// Who a newly published document is announced to: confirmed subscribers to every
     /// post who haven't narrowed to other topics, and confirmed followers of the
     /// document's series. A post with no topic goes to every subscriber to every post.
+    /// Subscribers who chose the digest are left out while `digest_offered`: their post
+    /// arrives in it instead. Once the digest is switched off they get every post again.
     async fn recipients_for(
         &self,
         document_slug: &str,
         topic: Option<&str>,
+        digest_offered: bool,
     ) -> Result<Vec<Subscriber>, AppError>;
+    /// Switches a subscriber to the digest, or back to one email per post. Returns false
+    /// for an unknown token.
+    async fn set_digest(&self, token: &str, digest: bool) -> Result<bool, AppError>;
     /// Narrows a subscription to one topic, or back to everything with `None`.
     /// Returns false for an unknown token.
     async fn set_topics(&self, token: &str, topic: Option<&str>) -> Result<bool, AppError>;

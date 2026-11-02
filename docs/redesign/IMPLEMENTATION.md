@@ -472,7 +472,8 @@ Decisions:
   switch and how analytics are kept (first party, masked addresses, 90 days); there is no GitHub
   Discussions integration to configure.
 - **Email:** the light client's button text is white, not near-black (the board's pair is under 4:1).
-  The Digest tab is not built: there is no digest send. Each email is shown in a light and a dark client;
+  The Digest tab is built (ADR 105): the panel above the clients switches it on, picks weekly or monthly and
+  shows the next send; the digest is rendered from real posts. Each email is shown in a light and a dark client;
   "Send test to me" goes to the `MAIL_FROM` address.
 - **Analytics, widgets:** fixed where the board draws them, not movable (the board's own note; the
   "Analytics widget layout" plan above is superseded). Header tabs are Readers and Server only.

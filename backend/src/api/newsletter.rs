@@ -10,6 +10,7 @@ use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use sqlx::PgPool;
+use time::OffsetDateTime;
 
 use crate::api::ApiError;
 use crate::api::analytics::IssueOut;
@@ -17,13 +18,14 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{
     AnalyticsRepository, ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository,
 };
+use crate::domain::{DigestCadence, DigestSettings};
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::email_templates::{self, RenderedEmail, Scheme};
 use crate::infra::mailer::{AppMailer, test_recipient};
-use crate::infra::newsletter;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::subscribers::PgSubscriberRepository;
+use crate::infra::{digest, newsletter};
 
 #[derive(Deserialize)]
 pub struct SubscribeReq {
@@ -31,6 +33,9 @@ pub struct SubscribeReq {
     /// Honeypot — hidden in the UI, so a non-empty value means a bot.
     #[serde(default)]
     website: String,
+    /// Wants the digest in place of one email per post; ignored while no digest is offered.
+    #[serde(default)]
+    digest: bool,
 }
 
 /// Where a subscribe request left the address.
@@ -81,12 +86,58 @@ pub async fn subscribe(
     // one transaction; the outbox worker delivers it. Nothing is sent from the
     // request path any more, so a slow or refused mail server no longer blocks
     // this response or strands the subscriber.
-    let (_token, already) = PgSubscriberRepository::new(pool).subscribe(&email).await?;
+    let subscribers = PgSubscriberRepository::new(pool.clone());
+    let (token, already) = subscribers.subscribe(&email).await?;
+    // Only for a new sign-up: the token of a confirmed address is the owner's, and a stranger
+    // typing that address must not be able to change what they receive.
+    if body.digest && !already && digest::load_settings(&pool).await?.enabled {
+        subscribers.set_digest(&token, true).await?;
+    }
     Ok(Json(if already {
         SubscribeOut::AlreadySubscribed
     } else {
         SubscribeOut::CheckEmail
     }))
+}
+
+/// What the sign-up form can offer: the digest and how often, or nothing when it's off.
+#[derive(Serialize)]
+pub struct Options {
+    digest: Option<DigestCadence>,
+}
+
+pub async fn options(State(pool): State<PgPool>) -> Result<Json<Options>, ApiError> {
+    let settings = digest::load_settings(&pool).await?;
+    Ok(Json(Options {
+        digest: settings.enabled.then_some(settings.cadence),
+    }))
+}
+
+/// "Weekly digest instead" and "Every post as it's published", from an email's footer:
+/// switches how this subscriber is mailed. Called by the page the email links to, on the
+/// reader's click, for the same mail-scanner reason as `confirm`.
+pub async fn set_digest(
+    State(pool): State<PgPool>,
+    Path((token, mode)): Path<(String, String)>,
+) -> Result<StatusCode, ApiError> {
+    let on = match mode.as_str() {
+        "on" => true,
+        "off" => false,
+        _ => return Err(ApiError::BadRequest("unknown digest choice".to_owned())),
+    };
+    if on && !digest::load_settings(&pool).await?.enabled {
+        return Err(ApiError::BadRequest(
+            "there is no digest to switch to".to_owned(),
+        ));
+    }
+    if PgSubscriberRepository::new(pool)
+        .set_digest(&token, on)
+        .await?
+    {
+        Ok(StatusCode::NO_CONTENT)
+    } else {
+        Err(ApiError::NotFound)
+    }
 }
 
 #[derive(Deserialize)]
@@ -230,6 +281,7 @@ pub async fn stats(
 pub enum Template {
     NewPost,
     Confirm,
+    Digest,
 }
 
 #[derive(Deserialize)]
@@ -267,6 +319,15 @@ async fn render(
             SAMPLE_TOKEN,
             scheme,
         )),
+        Template::Digest => {
+            let cadence = digest::load_settings(pool).await?.cadence;
+            let mail = digest::preview_mail(pool, cadence, OffsetDateTime::now_utc())
+                .await?
+                .ok_or_else(|| {
+                    ApiError::BadRequest("publish a post to preview this email".to_owned())
+                })?;
+            Ok(email_templates::digest(&site, &mail, SAMPLE_TOKEN, scheme))
+        }
         Template::NewPost => {
             let post = match newsletter::latest_post_slug(pool).await? {
                 Some(slug) => newsletter::post_mail(pool, &slug).await?,
@@ -345,4 +406,50 @@ pub async fn issues(State(pool): State<PgPool>) -> Result<Json<Vec<IssueSummary>
             })
             .collect(),
     ))
+}
+
+#[derive(Serialize)]
+pub struct DigestOut {
+    enabled: bool,
+    cadence: DigestCadence,
+    /// ISO 8601, UTC.
+    next_send: String,
+    /// Confirmed subscribers who chose the digest.
+    subscribers: i64,
+    /// Posts published since the last send time: what the next digest would carry.
+    posts_so_far: i64,
+}
+
+async fn digest_out(pool: &PgPool, settings: DigestSettings) -> Result<DigestOut, ApiError> {
+    let now = OffsetDateTime::now_utc();
+    let standing = digest::standing(pool, settings.cadence, now).await?;
+    Ok(DigestOut {
+        enabled: settings.enabled,
+        cadence: settings.cadence,
+        next_send: settings
+            .cadence
+            .next_slot(now)
+            .format(&time::format_description::well_known::Rfc3339)
+            .map_err(|_| ApiError::BadRequest("could not format the send time".to_owned()))?,
+        subscribers: standing.subscribers,
+        posts_so_far: standing.posts_since_last_slot,
+    })
+}
+
+pub async fn get_digest(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<DigestOut>, ApiError> {
+    Ok(Json(
+        digest_out(&pool, digest::load_settings(&pool).await?).await?,
+    ))
+}
+
+pub async fn put_digest(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(settings): Json<DigestSettings>,
+) -> Result<Json<DigestOut>, ApiError> {
+    digest::save_settings(&pool, settings).await?;
+    Ok(Json(digest_out(&pool, settings).await?))
 }

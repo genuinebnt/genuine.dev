@@ -50,6 +50,9 @@ export function FeedsPage({ rows }: { rows: FeedRow[] }) {
           <a className="k-chip sm" href={`${API}/feed.xml`}>
             RSS
           </a>
+          <a className="k-chip sm" href={`${API}/feed.atom`}>
+            Atom
+          </a>
           <a className="k-chip sm" href={`${API}/feed.json`}>
             JSON Feed
           </a>

@@ -1125,16 +1125,20 @@ async fn a_subscriber_narrowed_to_one_topic_only_gets_that_topic_and_untopiced_p
     };
 
     let for_rust = emails(
-        repo.recipients_for("a-post", Some("rust"))
+        repo.recipients_for("a-post", Some("rust"), false)
             .await
             .expect("rust"),
     );
     let for_ctf = emails(
-        repo.recipients_for("a-post", Some("ctf"))
+        repo.recipients_for("a-post", Some("ctf"), false)
             .await
             .expect("ctf"),
     );
-    let for_none = emails(repo.recipients_for("a-post", None).await.expect("none"));
+    let for_none = emails(
+        repo.recipients_for("a-post", None, false)
+            .await
+            .expect("none"),
+    );
 
     assert_eq!(for_rust, ["all@example.com", "rust@example.com"]);
     assert_eq!(for_ctf, ["all@example.com"]);
@@ -1142,6 +1146,42 @@ async fn a_subscriber_narrowed_to_one_topic_only_gets_that_topic_and_untopiced_p
     assert!(
         !repo
             .set_topics("no-such-token", None)
+            .await
+            .expect("unknown")
+    );
+}
+
+#[tokio::test]
+async fn a_digest_subscriber_skips_per_post_email_only_while_a_digest_is_offered() {
+    use genuine_dev::app::ports::{ConfirmOutcome, SubscriberRepository};
+    use genuine_dev::infra::subscribers::PgSubscriberRepository;
+
+    let pool = fresh_database().await;
+    let repo = PgSubscriberRepository::new(pool.clone());
+    let (token, _) = repo
+        .subscribe("digest@example.com")
+        .await
+        .expect("subscribe");
+    assert_eq!(
+        repo.confirm(&token).await.expect("confirm"),
+        ConfirmOutcome::Confirmed { newly: true }
+    );
+    assert!(repo.set_digest(&token, true).await.expect("choose digest"));
+
+    let while_offered = repo
+        .recipients_for("a-post", None, true)
+        .await
+        .expect("offered");
+    let after_switched_off = repo
+        .recipients_for("a-post", None, false)
+        .await
+        .expect("off");
+
+    assert!(while_offered.is_empty());
+    assert_eq!(after_switched_off.len(), 1);
+    assert!(
+        !repo
+            .set_digest("no-such-token", true)
             .await
             .expect("unknown")
     );
@@ -1314,7 +1354,7 @@ async fn recipient_emails(
 ) -> Vec<String> {
     use genuine_dev::app::ports::SubscriberRepository;
     let mut emails: Vec<_> = repo
-        .recipients_for(post, None)
+        .recipients_for(post, None, false)
         .await
         .expect("recipients")
         .into_iter()

@@ -7,6 +7,7 @@ mod change_note;
 mod color;
 mod connect;
 mod content_planning;
+mod digest;
 mod document;
 mod embedding_settings;
 mod error;
@@ -52,6 +53,7 @@ pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };
 pub use content_planning::{Cadence, IdeaDraft, cadence};
+pub use digest::{DigestCadence, DigestPost, DigestPreferences, DigestSettings};
 pub use document::{
     Document, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers, metadata_tags,
     metadata_topic, post_path, public_path, public_path_in_book, topic_path,

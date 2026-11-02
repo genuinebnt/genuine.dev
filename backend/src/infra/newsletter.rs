@@ -97,7 +97,9 @@ pub async fn post_mail(pool: &PgPool, slug: &str) -> Result<Option<NewPostMail>,
     .fetch_all(pool)
     .await?;
 
+    let digest = crate::infra::digest::load_settings(pool).await?;
     Ok(Some(NewPostMail {
+        digest_offered: digest.enabled.then_some(digest.cadence),
         title,
         summary: summary.filter(|s| !s.trim().is_empty()),
         path: post_path(slug),
@@ -141,7 +143,7 @@ async fn try_enqueue_new_post(pool: &PgPool, slug: &str) -> Result<(), AppError>
         return Ok(());
     };
     let subscribers = PgSubscriberRepository::new(pool.clone())
-        .recipients_for(slug, post.topic.as_deref())
+        .recipients_for(slug, post.topic.as_deref(), post.digest_offered.is_some())
         .await?;
     if subscribers.is_empty() {
         return Ok(());

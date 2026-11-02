@@ -39,10 +39,12 @@ const nextConfig = {
       // Per-topic and per-series feeds are backend routes beside frontend pages
       // (`/topics/[topic]`, `/series/[slug]`); in prod Caddy sends them to the backend,
       // this does the same in dev.
-      { source: "/topics/:file([^/]+\\.(?:xml|json))", destination: `${api}/topics/:file` },
-      { source: "/series/:file([^/]+\\.(?:xml|json))", destination: `${api}/series/:file` },
+      { source: "/topics/:file([^/]+\\.(?:xml|atom|json))", destination: `${api}/topics/:file` },
+      { source: "/series/:file([^/]+\\.(?:xml|atom|json))", destination: `${api}/series/:file` },
       { source: "/til.xml", destination: `${api}/til.xml` },
+      { source: "/til.atom", destination: `${api}/til.atom` },
       { source: "/til.json", destination: `${api}/til.json` },
+      { source: "/feed.atom", destination: `${api}/feed.atom` },
       { source: "/changelog.xml", destination: `${api}/changelog.xml` },
     ];
   },

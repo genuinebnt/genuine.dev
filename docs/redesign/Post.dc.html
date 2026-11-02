@@ -10,7 +10,8 @@
 <x-dc>
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
-<style>body{margin:0;background:#0d1015}</style>
+<style>.nlp{display:grid;gap:12px}.nlp-t{margin:0;color:var(--mut);font-size:14px}.nlp-f{margin:0;font:500 12px var(--mono);color:var(--dim)}.nlp-f a{color:var(--dim)}.nlp-seg{justify-self:start}
+body{margin:0;background:#0d1015}</style>
 </helmet>
 <div class="{{rootCls}}" style="--c: var(--acc)">
 <dc-import name="Header" area="writing" here="Writing a lock-free queue from scratch" progress="38" signedin="{{yes}}" theme="{{theme}}" hint-size="100%,103px"></dc-import>
@@ -172,6 +173,15 @@
       <button class="btn sm" type="button">Share</button>
       <a class="btn sm" href="#">Suggest an edit</a>
     </div>
+
+    <!-- subscribe prompt: in the flow after the end bar, never a popup; "Not now" hides it for good on this browser -->
+    <section class="ly-pn nlp" style="margin-top: 14px">
+      <h5 class="ly-pnh"><span>Get the next one</span><a href="#">Not now</a></h5>
+      <p class="nlp-t">One email when a new post goes up. No tracking pixels, leave in one click.</p>
+      <div class="seg nlp-seg"><button type="button" class="on">Every post</button><button type="button">Weekly digest</button></div>
+      <div class="nl-f"><input class="inp" type="email" placeholder="you@company.com" aria-label="Email"><button class="btn go" type="button">Subscribe</button></div>
+      <p class="nlp-f"><a href="#">RSS instead</a> · <a href="#">Past emails</a></p>
+    </section>
 
     <nav class="pn" style="margin-top: 14px" aria-label="Series">
       <a href="Series.dc.html"><small>↑ Series overview</small><b>Lock-free data structures in Rust</b></a>

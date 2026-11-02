@@ -8,6 +8,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use crate::domain::DigestCadence;
+
 /// Which colours an email renders in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -52,6 +54,9 @@ pub struct NewPostMail {
     pub comments_on: bool,
     #[serde(default)]
     pub also_new: Vec<AlsoNew>,
+    /// Set while the owner offers a digest, so the footer can offer to switch to it.
+    #[serde(default)]
+    pub digest_offered: Option<DigestCadence>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -134,6 +139,13 @@ pub fn new_post(site: &Site, post: &NewPostMail, token: &str, scheme: Scheme) ->
     if let Some((label, href)) = &topic_only {
         links.push(footer_link(palette, href, &format!("{label} posts only")));
     }
+    if let Some(cadence) = post.digest_offered {
+        links.push(footer_link(
+            palette,
+            &digest_url(site, token, true),
+            &format!("{} digest instead", cadence_label(cadence)),
+        ));
+    }
     links.push(footer_link(palette, &rss, "RSS instead"));
     body.push_str(&footer(
         palette,
@@ -170,6 +182,13 @@ pub fn new_post(site: &Site, post: &NewPostMail, token: &str, scheme: Scheme) ->
     if let Some((label, href)) = &topic_only {
         text.push_str(&format!("{label} posts only: {href}\n"));
     }
+    if let Some(cadence) = post.digest_offered {
+        text.push_str(&format!(
+            "{} digest instead: {}\n",
+            cadence_label(cadence),
+            digest_url(site, token, true)
+        ));
+    }
     text.push_str(&format!("RSS instead: {rss}\n"));
 
     let subject = format!("New post: {}", post.title);
@@ -179,6 +198,184 @@ pub fn new_post(site: &Site, post: &NewPostMail, token: &str, scheme: Scheme) ->
         preheader,
         text,
     }
+}
+
+/// One post in a digest.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DigestItem {
+    pub title: String,
+    pub path: String,
+    #[serde(default)]
+    pub summary: Option<String>,
+    #[serde(default)]
+    pub topic: Option<String>,
+    #[serde(default)]
+    pub reading_min: i32,
+}
+
+/// Everything one subscriber's digest says, captured when it is queued so a retried delivery
+/// sends the same email.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct DigestMail {
+    pub cadence: DigestCadence,
+    /// "27 Oct – 2 Nov": the period the posts were published in.
+    pub period_label: String,
+    pub items: Vec<DigestItem>,
+    /// The month's most-read posts; empty until real visits rank any.
+    #[serde(default)]
+    pub most_read: Vec<AlsoNew>,
+    /// The subscriber's topic, when they narrowed to one; offered back as "<Topic> posts only".
+    #[serde(default)]
+    pub topic: Option<String>,
+}
+
+fn cadence_label(cadence: DigestCadence) -> &'static str {
+    match cadence {
+        DigestCadence::Weekly => "Weekly",
+        DigestCadence::Monthly => "Monthly",
+    }
+}
+
+fn plural(count: usize, noun: &str) -> String {
+    format!("{count} {noun}{}", if count == 1 { "" } else { "s" })
+}
+
+/// The digest for one subscriber; `token` makes their unsubscribe and switch links.
+pub fn digest(site: &Site, mail: &DigestMail, token: &str, scheme: Scheme) -> RenderedEmail {
+    let palette = Palette::for_scheme(scheme);
+    let period = mail.cadence.period();
+    let count = plural(mail.items.len(), "new post");
+    let subject = format!("This {period} on {}: {count}", site.name);
+    let preheader = mail
+        .items
+        .iter()
+        .map(|item| item.title.as_str())
+        .collect::<Vec<_>>()
+        .join(", ");
+    let browse = format!("{}/writing", site.base_url);
+    let unsubscribe = unsubscribe_url(site, token);
+    let each_post = digest_url(site, token, false);
+    let rss = format!("{}/feed.xml", site.base_url);
+
+    let mut body = format!(
+        r#"<div class="acc" style="font:600 11px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:{acc}">{label} digest · {period_label}</div>"#,
+        acc = palette.acc,
+        label = cadence_label(mail.cadence),
+        period_label = escape(&mail.period_label),
+    );
+    body.push_str(&heading(palette, &format!("{count} this {period}.")));
+    for item in &mail.items {
+        let kicker = item_kicker(item);
+        body.push_str(&format!(
+            r#"<a class="fg rule" href="{href}" style="display:block;padding:12px 0;color:{fg};text-decoration:none;border-bottom:1px solid {line}"><span class="acc" style="font:600 11px/1.6 ui-monospace,Menlo,monospace;letter-spacing:.12em;text-transform:uppercase;color:{acc}">{kicker}</span><br><b>{title}</b>{summary}</a>"#,
+            href = escape(&format!("{}{}", site.base_url, item.path)),
+            fg = palette.fg,
+            line = palette.line,
+            acc = palette.acc,
+            kicker = escape(&kicker),
+            title = escape(&item.title),
+            summary = item.summary.as_deref().map_or_else(String::new, |summary| format!(
+                r#"<br><span class="dim" style="color:{dim};font-size:14px">{}</span>"#,
+                escape(summary),
+                dim = palette.dim
+            )),
+        ));
+    }
+    body.push_str(&button(palette, &browse, "Browse all writing →"));
+    if !mail.most_read.is_empty() {
+        body.push_str(&rule(palette));
+        body.push_str(&format!(
+            r#"<div class="dim" style="margin-bottom:4px;color:{dim};font-size:13px">Most read this month</div>"#,
+            dim = palette.dim
+        ));
+        for other in &mail.most_read {
+            body.push_str(&format!(
+                r#"<a class="fg rule" href="{href}" style="display:block;padding:8px 0;color:{fg};text-decoration:none;border-bottom:1px solid {line}">{label}</a>"#,
+                href = escape(&format!("{}{}", site.base_url, other.path)),
+                fg = palette.fg,
+                line = palette.line,
+                label = escape(&other.title),
+            ));
+        }
+    }
+    body.push_str(&rule(palette));
+    let mut links = vec![
+        footer_link(palette, &unsubscribe, "Unsubscribe in one click"),
+        footer_link(palette, &each_post, "Every post as it's published"),
+    ];
+    if let Some(topic) = &mail.topic {
+        links.push(footer_link(
+            palette,
+            &topic_only_url(site, token, topic),
+            &format!("{} posts only", topic_label(topic)),
+        ));
+    }
+    links.push(footer_link(palette, &rss, "RSS instead"));
+    body.push_str(&footer(
+        palette,
+        &format!(
+            "You get this because you picked the {} digest at {}. {}",
+            period,
+            escape(site.domain()),
+            links.join(" · ")
+        ),
+    ));
+
+    let mut text = format!(
+        "{} digest · {}\n{count} this {period}.\n",
+        cadence_label(mail.cadence),
+        mail.period_label
+    );
+    for item in &mail.items {
+        text.push_str(&format!("\n{}\n", item_kicker(item)));
+        text.push_str(&format!("{}\n", item.title));
+        if let Some(summary) = &item.summary {
+            text.push_str(&format!("{summary}\n"));
+        }
+        text.push_str(&format!("{}{}\n", site.base_url, item.path));
+    }
+    text.push_str(&format!("\nBrowse all writing: {browse}\n"));
+    if !mail.most_read.is_empty() {
+        text.push_str("\nMost read this month\n");
+        for other in &mail.most_read {
+            text.push_str(&format!(
+                "- {}: {}{}\n",
+                other.title, site.base_url, other.path
+            ));
+        }
+    }
+    text.push_str(&format!(
+        "\n--\nYou get this because you picked the {period} digest at {}.\nUnsubscribe: {unsubscribe}\nEvery post as it's published: {each_post}\nRSS instead: {rss}\n",
+        site.domain()
+    ));
+
+    RenderedEmail {
+        html: document(palette, scheme, &subject, &preheader, &body),
+        subject,
+        preheader,
+        text,
+    }
+}
+
+/// `Rust · 18 min`, leaving out whatever the item doesn't have.
+fn item_kicker(item: &DigestItem) -> String {
+    let mut parts = Vec::new();
+    if let Some(topic) = &item.topic {
+        parts.push(topic_label(topic));
+    }
+    if item.reading_min > 0 {
+        parts.push(format!("{} min", item.reading_min));
+    }
+    parts.join(" · ")
+}
+
+/// The page that switches a subscriber to the digest (`on`) or back to every post.
+fn digest_url(site: &Site, token: &str, on: bool) -> String {
+    format!(
+        "{}/newsletter/digest/{token}/{}",
+        site.base_url,
+        if on { "on" } else { "off" }
+    )
 }
 
 /// The double opt-in email sent to `email`.
@@ -452,7 +649,47 @@ mod tests {
             series: Some(SeriesPart { part: 1, of: 3 }),
             comments_on: true,
             also_new: vec![],
+            digest_offered: None,
         }
+    }
+
+    fn digest_mail() -> DigestMail {
+        DigestMail {
+            cadence: DigestCadence::Weekly,
+            period_label: "27 Oct – 2 Nov".to_owned(),
+            items: vec![DigestItem {
+                title: "Pin <and> Unpin".to_owned(),
+                path: "/writing/pin".to_owned(),
+                summary: None,
+                topic: Some("rust".to_owned()),
+                reading_min: 13,
+            }],
+            most_read: vec![],
+            topic: Some("rust".to_owned()),
+        }
+    }
+
+    #[test]
+    fn digest_names_the_period_escapes_titles_and_links_back_to_each_post_mode() {
+        let mail = digest(&site(), &digest_mail(), "tok", Scheme::Auto);
+        assert_eq!(mail.subject, "This week on genuine.dev: 1 new post");
+        assert!(mail.html.contains("Pin &lt;and&gt; Unpin"));
+        assert!(mail.html.contains("/newsletter/digest/tok/off"));
+        assert!(mail.html.contains("Rust posts only"));
+        assert!(!mail.html.contains("Most read this month"));
+    }
+
+    #[test]
+    fn new_post_offers_the_digest_only_while_one_is_offered() {
+        let without = new_post(&site(), &post(), "tok", Scheme::Auto);
+        assert!(!without.html.contains("/newsletter/digest/"));
+        let offered = NewPostMail {
+            digest_offered: Some(DigestCadence::Monthly),
+            ..post()
+        };
+        let with = new_post(&site(), &offered, "tok", Scheme::Auto);
+        assert!(with.html.contains("Monthly digest instead"));
+        assert!(with.html.contains("/newsletter/digest/tok/on"));
     }
 
     #[test]

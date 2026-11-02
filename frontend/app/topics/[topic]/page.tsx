@@ -65,7 +65,11 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
     twitter: { card: "summary_large_image", title: label, description: summary, images: [image.url] },
     alternates: {
       canonical: `/topics/${key}`,
-      types: { "application/rss+xml": `/topics/${key}.xml`, "application/feed+json": `/topics/${key}.json` },
+      types: {
+        "application/rss+xml": `/topics/${key}.xml`,
+        "application/atom+xml": `/topics/${key}.atom`,
+        "application/feed+json": `/topics/${key}.json`,
+      },
     },
   };
 }

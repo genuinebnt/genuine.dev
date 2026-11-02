@@ -4,6 +4,15 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Reader growth: digest, Atom feeds, most read on Home, end-of-post subscribe (ADR 105)
+- **Newsletter digest** (board `Email`, Digest tab): weekly (Mondays) or monthly (the 1st) at 09:00 UTC, switched on in Settings → Newsletter, which also shows the next send, how many chose it and how many posts it would carry. A subscriber chooses it in the end-of-post prompt or from any email's footer (`/newsletter/digest/{token}/{on|off}`); they then get one email per period instead of one per post, with their topics and followed series respected. A period with no posts, or none for that subscriber, sends nothing. Turning the digest off puts everyone back on every post. Migration `0078`, additive.
+- **Preview and test send** for the digest in Settings, rendered from the real posts (the latest ones if the period has none yet) and the real most-read list.
+- **End-of-post subscribe prompt** (board `Post`): in the flow after the end bar, never a popup; "Not now" or subscribing hides it on that browser; offers the digest only while one is on.
+- **Most read this month on Home** (board `Main`), from real visits, hidden until there are any.
+- **Atom feeds** beside RSS and JSON Feed: `/feed.atom`, `/til.atom`, `/topics/{topic}.atom`, `/series/{series}.atom`; autodiscovery links on every topic and series page, on a post that belongs to a series, and site-wide; Caddy and the dev rewrites route them to the API.
+- Tests: schedule slots across week, month and year boundaries, digest selection per subscriber, digest and new-post email rendering, Atom entries, and a Postgres test that digest subscribers skip per-post mail only while a digest is offered.
+
+---
 ---
 ## 2026-11-02 (parity: every ReaderPlus state reached)
 - Demo seed: `reading-a-queue-diagram` (two pictures, for the image viewer), `demo:change-diff` (a change note whose two kept versions differ — the earlier note swapped text the post never held, so "Show changes" drew nothing), and `forty-five-edited-paragraphs` (more changed paragraphs than the view shows, one added paragraph).
