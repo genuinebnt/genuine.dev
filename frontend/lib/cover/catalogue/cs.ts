@@ -3,6 +3,8 @@ import { variant } from "./types";
 
 const compilers = variant("sys", "Compilers");
 const algorithms = variant("sys", "Algorithms");
+const structures = variant("sys", "Data structures");
+const hashing = variant("sys", "Hashing");
 
 /** Compilers, algorithms, data structures and hashing; drawn in `components/cover/motifs/cs.ts`. */
 export const CS_CATALOGUE: CoverVariant[] = [
@@ -32,4 +34,23 @@ export const CS_CATALOGUE: CoverVariant[] = [
   algorithms("alg-dijkstra", "Dijkstra's shortest path", "Nodes are settled cheapest-first and the final route is traced back through predecessors.", ["dijkstra", "shortest path", "shortest paths", "weighted graph", "priority queue", "a*", "routing algorithm"]),
   algorithms("alg-toposort", "Topological sort", "Whatever has no prerequisite left is taken out, freeing the tasks that depended on it.", ["topological sort", "topological order", "dag", "dependency graph", "kahn's algorithm", "build order", "task scheduling"]),
   algorithms("alg-backtracking", "Backtracking", "Queens go down the board row by row; when a row has no safe square the search steps back and retries.", ["backtracking", "n-queens", "n queens", "constraint satisfaction", "sudoku", "search tree", "pruning"]),
+
+  algorithms("alg-astar", "A* search", "Dijkstra steered by the straight-line distance to the goal, expanding far fewer nodes.", ["a*", "a-star", "a star", "heuristic search", "pathfinding", "admissible heuristic", "best-first"]),
+  algorithms("alg-mst", "Minimum spanning tree", "Kruskal tries edges cheapest first and keeps only those joining two separate groups.", ["minimum spanning tree", "spanning tree", "kruskal", "prim's algorithm", "mst", "greedy algorithm"]),
+  structures("ds-segment-tree", "Segment tree", "A range query is answered by the few nodes whose ranges exactly tile it.", ["segment tree", "range query", "range sum", "fenwick", "binary indexed tree", "interval tree", "lazy propagation"]),
+  structures("ds-bst", "Binary search tree", "Values are inserted one by one, each walking left or right from the root to where it attaches.", ["binary search tree", "bst", "binary tree", "tree insertion", "inorder traversal", "red-black tree", "balanced tree"]),
+  structures("ds-avl-rotation", "AVL rotation", "A right-heavy chain is rotated left: the middle node becomes the root and subtrees re-hang.", ["avl", "avl tree", "tree rotation", "rotation", "self-balancing", "red-black", "rebalancing"]),
+  structures("ds-heap", "Binary heap", "A new value enters at the bottom and swaps upward with larger parents until the smallest is at the root.", ["heap", "binary heap", "priority queue", "min-heap", "max-heap", "heapify", "sift up", "heapsort", "heap sort"]),
+  structures("ds-trie", "Trie", "Words walk down from the root, sharing the branches their prefix already has and growing new ones.", ["trie", "prefix tree", "autocomplete", "radix tree", "prefix search", "dictionary lookup"]),
+  structures("ds-hash-table", "Hash table", "Every key is hashed to a bucket and appended to its chain, so colliding keys queue up.", ["hash table", "hash map", "hashmap", "hash collision", "chaining", "separate chaining", "dictionary", "load factor"]),
+  structures("ds-skip-list", "Skip list", "The search runs along the sparse top level and drops down whenever the next stop would overshoot.", ["skip list", "skiplist", "express lane", "probabilistic data structure", "ordered map"]),
+  structures("ds-bloom-filter", "Bloom filter", "Items set several bits each; any clear bit means certainly absent, all set means probably present.", ["bloom filter", "bloom", "false positive", "probabilistic membership", "membership test", "bit array"]),
+  structures("ds-union-find", "Union-find", "Each union points one set's root at the other's, merging whole groups with one link.", ["union-find", "union find", "disjoint set", "disjoint-set", "path compression", "union by rank", "connected components"]),
+  structures("ds-lru-cache", "LRU list", "Each access moves its item to the front; something new evicts the item at the back.", ["lru", "least recently used", "linked list", "doubly linked list", "eviction", "cache eviction policy"]),
+  hashing("hash-consistent-ring", "Consistent hashing", "A new server on the ring takes over only the keys just before it.", ["consistent hashing", "hash ring", "virtual nodes", "vnodes", "sharding", "dynamo", "key redistribution"]),
+  hashing("hash-avalanche", "Avalanche effect", "Flip one input bit and about half of the output bits change.", ["avalanche effect", "avalanche", "hash function", "diffusion", "murmur", "sha-256", "non-cryptographic hash"]),
+  hashing("hash-linear-probing", "Linear probing", "A key whose slot is taken steps along to the next free one; runs of full slots lengthen later probes.", ["linear probing", "open addressing", "probing", "primary clustering", "robin hood hashing", "tombstone"]),
+  hashing("hash-cuckoo", "Cuckoo hashing", "An insert may evict the resident key, which hops to its other table, until one lands on an empty slot.", ["cuckoo hashing", "cuckoo filter", "two-choice hashing", "eviction chain", "worst-case lookup"]),
+  hashing("hash-rendezvous", "Rendezvous hashing", "Every node scores the key; the highest wins, and when it leaves only its keys move to the runner-up.", ["rendezvous hashing", "highest random weight", "hrw", "weighted hashing", "load balancing hash"]),
+  hashing("hash-perfect", "Perfect hashing", "Keys colliding in one bucket get a private second-level table where every key lands alone.", ["perfect hashing", "minimal perfect hash", "collision-free", "static dictionary", "fks", "gperf"]),
 ];

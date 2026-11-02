@@ -1,6 +1,6 @@
 import { W, range, type MotifDraw } from "./draw";
 import { Script, SCENE_END, SCENE_START, arrivals, choreograph, during, scene, staysFrom, step, travel, type Point, type Stop } from "./script";
-import { breadthFirst, depthFirst, latticeGraph, layoutShape, shortestPaths, type Graph, type Shape } from "./shapes";
+import { aStar, breadthFirst, depthFirst, edgeWeight, latticeGraph, layoutShape, shortestPaths, type Graph, type Shape } from "./shapes";
 
 // ── Sorting ─────────────────────────────────────────────────────────────────
 
@@ -387,6 +387,92 @@ export const algBacktracking: MotifDraw = ({ float }) => {
         });
         return <circle key={row} className="hot a-s" cx={left + cell / 2} cy={top + row * cell + cell / 2} r={6} {...script.play(stops, { rest: 0.88 })} />;
       })}
+    </>
+  );
+};
+
+/** Like Dijkstra but steered by the straight-line distance to the goal, so far fewer nodes are expanded on the way there. */
+export const algAStar: MotifDraw = (draw) => {
+  const script = new Script(draw.float(9, 12));
+  const graph = latticeGraph(draw, 4, 3, 0.75);
+  const goal = graph.points.length - 1;
+  const { order, before } = aStar(graph, 0, goal);
+  const at = (node: number) => step(order.indexOf(node), order.length, 0.1, 0.7);
+  const path: number[] = [];
+  for (let node = goal; node !== -1; node = before[node]) path.unshift(node);
+  return (
+    <>
+      {script.sheet()}
+      {drawGraph(graph)}
+      {order.map((node) => <circle key={node} className="fl lit a-s" cx={graph.points[node].x} cy={graph.points[node].y} r={6.5} {...script.play(staysFrom(at(node)))} />)}
+      {path.slice(1).map((node, i) => <line key={node} className="trace a-s" x1={graph.points[path[i]].x} y1={graph.points[path[i]].y} x2={graph.points[node].x} y2={graph.points[node].y} {...script.play(staysFrom(0.76 + (0.12 * i) / path.length))} />)}
+      <circle className="hot" cx={graph.points[0].x} cy={graph.points[0].y} r={3.5} />
+      <circle className="ln wide" cx={graph.points[goal].x} cy={graph.points[goal].y} r={10} />
+    </>
+  );
+};
+
+/** Kruskal: edges are tried cheapest first and kept only when they join two separate groups, so no cycle ever forms. */
+export const algSpanningTree: MotifDraw = (draw) => {
+  const script = new Script(draw.float(9, 12));
+  const graph = latticeGraph(draw, 4, 3, 0.8);
+  const sorted = graph.edges.map(([a, b]) => ({ a, b, weight: edgeWeight(graph, a, b) })).sort((x, y) => x.weight - y.weight);
+  const group = graph.points.map((_, i) => i);
+  const root = (node: number): number => (group[node] === node ? node : (group[node] = root(group[node])));
+  const verdicts = sorted.map(({ a, b }) => {
+    const [ra, rb] = [root(a), root(b)];
+    if (ra === rb) return false;
+    group[ra] = rb;
+    return true;
+  });
+  const at = (k: number) => step(k, sorted.length, 0.08, 0.84);
+  return (
+    <>
+      {script.sheet()}
+      {drawGraph(graph)}
+      {sorted.map(({ a, b }, k) => verdicts[k]
+        ? <line key={k} className="trace a-s" x1={graph.points[a].x} y1={graph.points[a].y} x2={graph.points[b].x} y2={graph.points[b].y} {...script.play(staysFrom(at(k)))} />
+        : <line key={k} className="ln dash a-s" x1={graph.points[a].x} y1={graph.points[a].y} x2={graph.points[b].x} y2={graph.points[b].y} {...script.play(during(at(k), at(k) + 0.05, 0.01), { rest: 0 })} />)}
+    </>
+  );
+};
+
+/** Each tree node stores the answer for a range; a query is answered by the few nodes whose ranges exactly tile it. */
+export const algSegmentTree: MotifDraw = ({ int, float }) => {
+  const script = new Script(float(9, 12));
+  const leaves = 8;
+  const pitch = 26;
+  const left = (W - leaves * pitch) / 2 + pitch / 2;
+  const node = (level: number, index: number): Point => {
+    const span = 2 ** level;
+    return { x: left + (index * span + (span - 1) / 2) * pitch, y: 116 - level * 27 };
+  };
+  const from = int(0, 4);
+  const to = int(from + 2, leaves - 1);
+  const tiles: { level: number; index: number }[] = [];
+  const cover = (level: number, index: number) => {
+    const span = 2 ** level;
+    const [lo, hi] = [index * span, index * span + span - 1];
+    if (hi < from || lo > to) return;
+    if (lo >= from && hi <= to) tiles.push({ level, index });
+    else {
+      cover(level - 1, index * 2);
+      cover(level - 1, index * 2 + 1);
+    }
+  };
+  cover(3, 0);
+  const levels = range(4);
+  return (
+    <>
+      {script.sheet()}
+      {levels.slice(1).flatMap((level) => range(leaves >> level).flatMap((index) => [0, 1].map((side) => {
+        const parent = node(level, index);
+        const child = node(level - 1, index * 2 + side);
+        return <line key={`${level}-${index}-${side}`} className="ln faint" x1={parent.x} y1={parent.y} x2={child.x} y2={child.y} />;
+      })))}
+      {levels.flatMap((level) => range(leaves >> level).map((index) => <circle key={`${level}-${index}`} className="fl" cx={node(level, index).x} cy={node(level, index).y} r={level === 0 ? 7 : 8.5} />))}
+      <rect className="band a-s" x={left + from * pitch - pitch / 2} y={104} width={(to - from + 1) * pitch} height={26} rx={7} {...script.play(staysFrom(0.1))} />
+      {tiles.map(({ level, index }, k) => <circle key={`${level}-${index}`} className="hot a-s" cx={node(level, index).x} cy={node(level, index).y} r={level === 0 ? 4 : 5} {...script.play(staysFrom(0.3 + k * 0.14))} />)}
     </>
   );
 };

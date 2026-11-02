@@ -1,6 +1,8 @@
 import type { MotifDraw } from "./draw";
 import * as algorithms from "./algorithms";
 import * as compilers from "./compilers";
+import * as hashing from "./hashing";
+import * as structures from "./structures";
 
 /** Drawings for the compilers, algorithms, data-structures and hashing groups (`catalogue/cs.ts`). */
 export const CS_DRAWS: Record<string, MotifDraw> = {
@@ -30,4 +32,24 @@ export const CS_DRAWS: Record<string, MotifDraw> = {
   "alg-dijkstra": algorithms.algDijkstra,
   "alg-toposort": algorithms.algTopologicalSort,
   "alg-backtracking": algorithms.algBacktracking,
+  "alg-astar": algorithms.algAStar,
+  "alg-mst": algorithms.algSpanningTree,
+  "ds-segment-tree": algorithms.algSegmentTree,
+
+  "ds-bst": structures.dsBst,
+  "ds-avl-rotation": structures.dsAvlRotation,
+  "ds-heap": structures.dsHeap,
+  "ds-trie": structures.dsTrie,
+  "ds-hash-table": structures.dsHashTable,
+  "ds-skip-list": structures.dsSkipList,
+  "ds-bloom-filter": structures.dsBloomFilter,
+  "ds-union-find": structures.dsUnionFind,
+  "ds-lru-cache": structures.dsLruCache,
+
+  "hash-consistent-ring": hashing.hashConsistentRing,
+  "hash-avalanche": hashing.hashAvalanche,
+  "hash-linear-probing": hashing.hashLinearProbing,
+  "hash-cuckoo": hashing.hashCuckoo,
+  "hash-rendezvous": hashing.hashRendezvous,
+  "hash-perfect": hashing.hashPerfect,
 };
