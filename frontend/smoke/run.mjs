@@ -64,6 +64,25 @@ const checks = [
       await assertNoSeriousViolations(page);
     },
   ]),
+  ["wheeling over a code block scrolls the page", async (page) => {
+    await page.goto(base + "/writing");
+    const hrefs = await page.locator("main a[href^='/writing/']").evaluateAll((links) => links.map((a) => a.getAttribute("href")));
+    for (const href of [...new Set(hrefs)].slice(0, 12)) {
+      await page.goto(base + href);
+      const block = page.locator("main pre").first();
+      if ((await block.count()) === 0) continue;
+      await block.scrollIntoViewIfNeeded();
+      const box = await block.boundingBox();
+      await page.mouse.move(box.x + box.width / 2, box.y + Math.min(box.height / 2, 20));
+      const before = await page.evaluate(() => window.scrollY);
+      await page.mouse.wheel(0, 300);
+      await page.waitForTimeout(400);
+      const after = await page.evaluate(() => window.scrollY);
+      assert(after > before, `page did not scroll with the pointer over a code block (${before} -> ${after})`);
+      return;
+    }
+    throw new Error("no post with a code block to wheel over");
+  }],
   ["a post page has no serious or critical accessibility violations", async (page) => {
     await page.goto(base + "/writing");
     const href = await page.locator("main a[href^='/writing/']").first().getAttribute("href");
