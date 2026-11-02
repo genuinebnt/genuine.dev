@@ -10,6 +10,7 @@ mod content;
 mod error;
 mod explore;
 mod feeds;
+mod glossary;
 mod grammar;
 mod health;
 mod import;
@@ -80,6 +81,7 @@ fn api_routes() -> Router<AppState> {
         .route("/search", get(search::search))
         .route("/search/index", get(search::index))
         .route("/suggest", get(search::suggest))
+        .route("/search/suggestions", post(search::suggest_topic))
         .route("/graph", get(explore::get_graph))
         .route("/paths/{slug}", get(explore::get_reading_path))
         .route("/connect", get(explore::get_connection))
@@ -184,6 +186,11 @@ fn api_routes() -> Router<AppState> {
             get(changes::list).post(changes::add),
         )
         .route("/admin/docs/{slug}/changes/{id}", delete(changes::remove))
+        .route("/admin/glossary", post(glossary::add))
+        .route(
+            "/admin/glossary/{id}",
+            put(glossary::update).delete(glossary::remove),
+        )
         .route(
             "/admin/review-links/{token}/comments",
             get(reviews::link_comments).post(reviews::reply),
@@ -223,6 +230,7 @@ fn api_routes() -> Router<AppState> {
             post(notifications::mark_all_read_handler),
         )
         .route("/admin/notifications/ws", get(notifications::ws))
+        .route("/glossary", get(glossary::list))
         .route("/newsletter/issues", get(newsletter::issues))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
         .route("/newsletter/follow", post(newsletter::follow))

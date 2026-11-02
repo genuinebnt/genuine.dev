@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../SmoothFill";
 import type { CSSProperties } from "react";
 import { toFix, type Check } from "../../lib/editor/checks";
 import type { RightTab } from "../../lib/editor/layout";
@@ -39,7 +40,7 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
           <b>{summary}</b>
         </div>
         <i>
-          <u style={{ width: `${checks.length ? ready : 100}%` }} />
+          <SmoothFill percent={checks.length ? ready : 100} />
         </i>
       </div>
       {checks.map((check) => (

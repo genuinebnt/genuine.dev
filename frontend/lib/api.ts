@@ -133,6 +133,20 @@ export async function searchSite(q: string, signal?: AbortSignal): Promise<Searc
   return res.json() as Promise<SearchResponse>;
 }
 
+/** Tells the owner a search found nothing; true when it was taken. */
+export async function suggestTopic(query: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${API}/api/search/suggestions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** One published document as the ⌘K type-ahead knows it. */
 export type IndexDocument = {
   slug: string;

@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../../../../components/SmoothFill";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState, Segmented, SecretField, Switch } from "../../../../components/admin/settings/controls";
@@ -322,7 +323,7 @@ function EmbeddingsPanel({ onCall }: { onCall: () => void }) {
             <b>{percent}%</b>
           </div>
           <i>
-            <u style={{ width: `${percent}%` }} />
+            <SmoothFill percent={percent} />
           </i>
         </div>
       )}
@@ -472,7 +473,7 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
             <b>{percent}%</b>
           </div>
           <i>
-            <u style={{ width: `${percent}%` }} />
+            <SmoothFill percent={percent} />
           </i>
         </div>
         <div className="ly-kv" style={{ fontSize: 12.5 }}>
