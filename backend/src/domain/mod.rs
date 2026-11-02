@@ -3,6 +3,7 @@
 mod ai_features;
 mod ai_settings;
 mod analytics;
+mod change_note;
 mod color;
 mod connect;
 mod document;
@@ -36,6 +37,7 @@ pub use analytics::{
     Bucket, DepthCounts, ReadDepth, ReaderRange, ServerRange, average_by_step, best_reading_slot,
     post_topic,
 };
+pub use change_note::ChangeNote;
 pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };

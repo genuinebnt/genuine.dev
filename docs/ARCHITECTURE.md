@@ -150,6 +150,7 @@ erDiagram
     tags ||--o{ document_tags : "labels"
     documents ||--o{ comments : "receives"
     documents ||--o{ document_revisions : "versioned"
+    documents ||--o{ document_changes : "what changed"
     documents ||--o{ reactions : "reacted to"
     documents ||--o{ document_embeddings : "chunked + embedded (RAG, ADR-026)"
     documents ||--o{ document_links : "links out via [[wikilink]] (ADR-032)"
@@ -308,6 +309,13 @@ erDiagram
         text body
         timestamptz created_at
     }
+    document_changes {
+        uuid id PK
+        uuid document_id FK "cascade"
+        date noted_on "the day the note shows under"
+        text note "one line, domain::ChangeNote (ADR-067)"
+        timestamptz created_at
+    }
     document_revisions {
         uuid id PK
         uuid document_id FK
@@ -449,6 +457,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 067 | 2026-11-02 | **"What changed" notes are the author's own lines in their own table, not derived from revisions** | ✅ | The ReaderPlus board shows readers "Updated since you read it", a dated list of changes and an "● updated" badge. Revisions can't supply the wording: autosave fills them, pruning trims them, and `domain::history` can only say "+12 words". So migration 0037 adds `document_changes` (document, day, one line), written from the editor's History panel on a live document (`POST /api/admin/docs/{slug}/changes`) and returned with the page (`changes`) and, as the newest note's time, on each post card (`changed`). `domain::ChangeNote` folds whitespace to one line and caps it at 280 characters. A note carries `code`, ~~removed~~ and ++added++ marks, parsed by `lib/changes.ts` (pure, tested). Whether a page is "updated" for a reader is decided in their browser from the read history they already keep (they read some of it, and the newest note is later than their last progress and last look), so the server learns nothing about who read what. |
 | 066 | 2026-11-02 | **A series' completion sentence is a column the author writes, not built from its outcomes** | ✅ | The ReaderPlus board's completion card reads "48 minutes across three parts. You can now build a queue, reclaim its memory, and pick the weakest correct ordering." The length is counted from the parts, but the outcome cards' labels are noun phrases ("Queue", "Reclaim") that can't be joined into that sentence without guessing grammar, so migration 0035 adds `series.completion` (text, default empty, ≤ 280 characters, `Series::with_completion`). Empty leaves the sentence out. Whether a reader finished is their own read history, so nothing about the card is stored per reader. Parts now carry their tags in the series API for the card's chips. |
 | 065 | 2026-11-02 | **The backend seeds demo content in production too, and never brings back what the owner deleted** | ✅ | The owner keeps the demo seed on the live site for now, but release builds skipped seeding, so seed posts, series and pages added since the site was first filled never reached production. `server::seed_content` now runs `seed_if_empty` and `seed_missing` on every start in every build; fabricated analytics stay dev-only. Skipping existing slugs already protected the owner's edits. Deletions needed more: a re-seed on every start would put back a seed post or series the owner removed. Migration 0034 adds `seeded_items`, a ledger keyed `document:<slug>` / `series:<slug>`: an item is recorded when inserted or first found present, and `seed_missing` skips anything recorded. The whole-corpus link pass runs only when a start actually added documents, so a normal start never re-renders the owner's pages. Supersedes the "dev-only" half of the seed's original design. |
 | 064 | 2026-11-01 | **The editor is one workspace over one session hook; "Email subscribers" is per-document metadata (`metadata.notify`), on unless set false** | ✅ | The Editor and EditorParts boards replace the split editor (`EditorForm.tsx` and its 22 parts are deleted). `components/editor/useEditorSession.ts` owns the TipTap editor, the fields, the layout reducer and the save reducer (`lib/editor/saveState.ts`); the canvas, Markdown view, panels and dialogs read it and never hold copies. The Publish dialog's "Email subscribers" switch needs one bit per document, so it rides in the metadata JSON rather than a column (no migration); the save handler, Library status change and scheduler skip the newsletter when it is false. |

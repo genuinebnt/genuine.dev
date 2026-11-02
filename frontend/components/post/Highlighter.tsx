@@ -207,6 +207,9 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
   }, [selected, noting]);
 
   const noted = noting ? readHighlights().find((h) => h.id === noting.id) : undefined;
+  // Nothing floats until the reader selects or clicks, which also keeps the server render
+  // (where there is no `document`) to nothing.
+  if (!selected && !noted) return null;
 
   return createPortal(
     <>
