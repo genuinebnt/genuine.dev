@@ -180,7 +180,9 @@ It builds the backend and frontend images (and the runner when `COMPOSE_PROFILES
 Dockerfiles and tags CI uses, then runs `deploy/deploy.sh` with `FOLIO_SKIP_PULL=1`, so the registry is not involved.
 That script takes the pre-deploy backup, starts the stack (the backend applies migrations), and rolls back itself if
 the backend never becomes healthy. The smoke test then fetches `/healthz`, `/` and the first post from `SITE_URL`.
-Nothing from `.env` is printed. The first build takes several minutes; later ones reuse Docker's layer cache. The
+Nothing from `.env` is printed. The first build takes several minutes; later ones reuse Docker's layer cache. After a successful deploy the script trims
+that cache to the newest 4 GB (`BUILD_CACHE_KEEP=6GB deploy/deploy-manual.sh` changes it), because each build adds about
+10 GB and two deploys filled the 38 GB disk; images are not touched, so `rollback` still works. The
 release a deploy replaces is kept, which is what `rollback` starts. As with CI, a rollback across a release that
 added a migration needs the backup instead (see "Keeping data safe").
 

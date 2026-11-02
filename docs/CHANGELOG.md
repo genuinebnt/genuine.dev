@@ -189,6 +189,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — deploy-manual trims the Docker build cache itself
+
+- `deploy/deploy-manual.sh` now runs `docker builder prune --keep-storage 4GB` after a deploy that succeeded and logs
+  the free space before and after. Each from-scratch build added about 10 GB of layer cache, and the 38 GB VM went from
+  20 GB free to 8 GB after two deploys, which I had been trimming by hand.
+- Only cache is pruned, never images, so the previous release stays for `just rollback`. A failed trim is logged and
+  ignored; it can't fail a deploy that already worked. `BUILD_CACHE_KEEP` overrides the 4GB.
+
 ## 2026-11-02 — Tab title audit and route-title test
 
 - **Every route's tab title audited**: pages without their own title inherit the root layout default (the brand, "Genuine's blog"); client-side state pages use `pageTitle()`. `titleTemplate()` now builds the root config, and `lib/pageTitle.test.ts` fails if a title hardcodes the hostname or a state page stops using `pageTitle`.
