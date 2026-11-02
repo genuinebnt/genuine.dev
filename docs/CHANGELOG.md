@@ -12,6 +12,12 @@ code changes both go here so the history is complete.
 - `showUndoToast` in `lib/toast.ts`: one shape for reversible actions; a failed undo says so.
 - `RouteFocus` moves focus to `<main>` after a client-side navigation.
 - Smoke script gains axe checks (serious and critical violations on Home, Writing, Wiki) and a focus-after-navigation check; still non-blocking in CI.
+
+## 2026-11-02 — VPS CPU tile showed JSX source
+
+- Admin Server analytics: the VPS CPU KPI built its value as a template string containing `<CountUp …/>`, so the tile printed the markup (with a stray `$`). It is now real JSX. Memory, Load and Requests tiles were checked and are plain strings. `ServerKpis` has a render test.
+
+
 ## 2026-11-02 — CI path filters
 
 - `changes` job now runs on pushes and PRs and outputs backend, frontend, parity and lockfile flags; the backend job runs only for `backend/**`, the frontend job for `frontend/**`, `backend/src/api/**` or boards, parity only on UI PRs. Unknown base commits run everything.

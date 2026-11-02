@@ -312,7 +312,7 @@ function Health({ data }: { data: Server }) {
   );
 }
 
-function ServerKpis({ data }: { data: Server }) {
+export function ServerKpis({ data }: { data: Server }) {
   const { now, series, requests } = data;
   const memNote = now ? `${formatBytes(now.mem_used_bytes)} of ${formatBytes(now.mem_total_bytes)}` : "";
   const numbers = (values: (number | null)[]) => values.map((v) => v ?? 0);
@@ -320,7 +320,7 @@ function ServerKpis({ data }: { data: Server }) {
     <div className="ax-kpis">
       <Kpi
         label="VPS CPU"
-        value={now ? `$<CountUp value={Math.round(now.cpu_pct)} />%` : "–"}
+        value={now ? <><CountUp value={Math.round(now.cpu_pct)} />%</> : "–"}
         spark={numbers(series.cpu_pct)}
         color="var(--grn)"
         note={`${data.host?.cpus ?? "?"} CPUs`}
