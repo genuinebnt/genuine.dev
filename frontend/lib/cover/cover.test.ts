@@ -138,16 +138,3 @@ describe("parseCoverAnswer", () => {
     for (const { id } of COVER_LIBRARY) expect(COVER_INSTRUCTION).toContain(id);
   });
 });
-
-describe("sample post covers", () => {
-  const table = readFileSync(new URL("../../../backend/src/infra/seed_covers.rs", import.meta.url), "utf8");
-  const picks = [...table.matchAll(/\(\s*"([a-z0-9-]+)",\s*"([a-z0-9-]+)",\s*(\d+),?\s*\)/g)].map(([, slug, motif, seed]) => ({ slug, motif, seed: Number(seed) }));
-
-  it("names only animations that exist, with the seed the editor would offer first", () => {
-    expect(picks.length).toBeGreaterThan(20);
-    for (const { slug, motif, seed } of picks) {
-      expect(parseCover({ motif, seed }), slug).toEqual({ motif, seed });
-      expect(seed, slug).toBe(hashText(`${slug}|${motif}|0`));
-    }
-  });
-});

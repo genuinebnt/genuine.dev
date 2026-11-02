@@ -1,19 +1,17 @@
-//! Cover animations for the sample posts.
+//! Withdraws the article covers that earlier starts gave the sample posts.
 //!
-//! Each pick is the catalogue motif that best explains its post (chosen by hand, starting from
-//! the editor's suggestion scores), written into `metadata.cover` as the same `{motif, seed}`
-//! the editor stores. A start applies each pick once per post, and only to a post still
-//! labelled `origin = 'seed'` with no cover, so a post the owner edited or already gave a
-//! cover keeps theirs. New picks are new ledger keys, which is how a deploy reaches posts that
-//! were seeded before the pick existed.
+//! Those covers rendered poorly at card size, and the topic animations are the quality bar, so a
+//! sample post falls back to its topic's animation again. Only a cover that is still exactly the
+//! one that was seeded is removed, and only from a post still labelled `origin = 'seed'`: a cover
+//! the owner picked, or any post they edited, is never touched. Each post is withdrawn once
+//! (ledger key), so a cover the owner chooses later survives every start.
 use sqlx::PgPool;
 
 use crate::error::AppError;
 use crate::infra::seed::{already_seeded, record_seeded};
 
-/// `(slug, motif id, seed)`; the seed is `hashText("slug|motif|0")` from the frontend, the
-/// value the editor would offer as its first suggestion for that motif.
-const SEED_COVERS: &[(&str, &str, u32)] = &[
+/// `(slug, motif id, seed)` of the article covers #154 gave the sample posts.
+const WITHDRAWN_COVERS: &[(&str, &str, u32)] = &[
     (
         "writing-a-lock-free-queue-from-scratch",
         "rust-cas",
@@ -97,29 +95,21 @@ const SEED_COVERS: &[(&str, &str, u32)] = &[
     ("lru-cache-arena-not-rc-refcell", "cache-lru", 688028747),
 ];
 
-/// Gives every sample post without a cover its animation. Safe to run on every start.
-pub(crate) async fn seed_covers(pool: &PgPool) -> Result<(), AppError> {
-    for &(slug, motif, seed) in SEED_COVERS {
-        let ledger_key = format!("cover:{slug}");
+/// Removes each sample post's seeded cover. Safe to run on every start.
+pub(crate) async fn withdraw_seed_covers(pool: &PgPool) -> Result<(), AppError> {
+    for &(slug, motif, seed) in WITHDRAWN_COVERS {
+        let ledger_key = format!("cover-withdrawn:{slug}");
         if already_seeded(pool, &ledger_key).await? {
             continue;
         }
-        let exists: Option<bool> = sqlx::query_scalar("select true from documents where slug = $1")
-            .bind(slug)
-            .fetch_optional(pool)
-            .await?;
-        // A hidden sample has no row to dress; showing it again clears the ledger and re-seeds.
-        if exists.is_none() {
-            continue;
-        }
         sqlx::query(
-            "update documents \
-             set metadata = metadata || jsonb_build_object('cover', jsonb_build_object('motif', $1::text, 'seed', $2::bigint)) \
-             where slug = $3 and origin = 'seed' and not metadata ? 'cover'",
+            "update documents set metadata = metadata - 'cover' \
+             where slug = $1 and origin = 'seed' \
+               and metadata #>> '{cover,motif}' = $2 and (metadata #>> '{cover,seed}')::bigint = $3",
         )
+        .bind(slug)
         .bind(motif)
         .bind(i64::from(seed))
-        .bind(slug)
         .execute(pool)
         .await?;
         record_seeded(pool, &ledger_key).await?;

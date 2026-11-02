@@ -769,7 +769,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
 
     seed_series(pool, mode).await?;
     seed_home_featured(pool).await?;
-    crate::infra::seed_covers::seed_covers(pool).await?;
+    crate::infra::seed_covers::withdraw_seed_covers(pool).await?;
     // The link pass re-renders the whole corpus, the owner's pages included, so
     // a start that added nothing must not run it.
     if !skip_existing || repo.count().await? > documents_before {
@@ -1139,8 +1139,7 @@ async fn insert(
 
 /// Whether the seed's body should replace the stored document's: the seed has changed since it last wrote this
 /// document and the owner has not edited it since. An owner's edit always wins; a stale seed never does.
-/// A refresh replaces a seed post's metadata, which must not drop the cover `seed_covers`
-/// (or the owner's editor) already set.
+/// A refresh replaces a seed post's metadata, which must not drop a cover the owner's editor already set.
 fn keep_existing_cover(
     mut metadata: serde_json::Value,
     existing: Option<&Document>,
