@@ -5,6 +5,13 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — ReaderPlus and Extras: code block, selection toolbar, change dates
+- **Code blocks are the board's `.cb`** (ADR-100): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
+- **Selection toolbar, note popover and definition are the editor's popover**: `ed-pop ed-bub`, `ed-pop note-pop` and `sel-def`, as ReaderPlus draws them; `.hl-pop/.hl-bub/.hl-note/.hl-def/.hl-sw` are deleted. `.ed-pop` gets the board's entry animation.
+- **Fixed a server crash on any post with change notes**: `changeDay` lived in a `"use client"` module and the server-rendered post page called it. It is a plain helper in `lib/changes.ts` now.
+- **Demo seed**: two change notes (one with a kept diff) on the lock-free post and a TIL note, so the post's "What changed", "Show changes", `/changelog` and `/til` have rows to show.
+- **Parity harness**: `hover`, `select` and seeded `storage` steps; the Extras sheet visits a hover card, `/til` and `/newsletter`; ReaderPlus opens the highlights panel, selection toolbar, note popover, Listen and reading settings and visits `/changelog`, `/feeds`, `/glossary`, `/til` and `/writing`. Both boards run against the post that has change notes.
+
 ## 2026-11-02 — Post end spacing
 - Everything under the article (reactions bar, series completion card, up-next nav) sits in one `.post-end` grid with a single 14px gap; the completion card used to touch Keep reading because a sibling-margin rule never matched.
 - Copy link and Share wrap together so Share no longer strands alone; Keep reading shows 3 cards so the grid fills evenly.

@@ -56,45 +56,45 @@ export function ThemePreview({ family, light, accent }: Props) {
                 </div>
               </div>
             </div>
-            <figure className="code">
-              <div className="chead">
-                <span className="cfile">src/queue.rs</span>
-                <span className="clang">rust</span>
+            <figure className="cb">
+              <div className="cb-h">
+                <span className="fn">src/queue.rs</span>
+                <span className="lang">rust</span>
               </div>
               <pre>
-                <span className="code-line">
-                  <span className="ln">1</span>
-                  <span className="code-txt">
-                    <span className="keyword">struct</span> <span className="entity">Node</span>
+                <span className="ln">
+                  <span className="g">1</span>
+                  <span className="tx">
+                    <span className="k-kw">struct</span> <span className="k-ty">Node</span>
                     {"<"}
-                    <span className="entity">T</span>
+                    <span className="k-ty">T</span>
                     {"> { value: "}
-                    <span className="entity">Option</span>
+                    <span className="k-ty">Option</span>
                     {"<"}
-                    <span className="entity">T</span>
+                    <span className="k-ty">T</span>
                     {">, next: "}
-                    <span className="entity">AtomicPtr</span>
+                    <span className="k-ty">AtomicPtr</span>
                     {"<"}
-                    <span className="entity">Node</span>
+                    <span className="k-ty">Node</span>
                     {"<"}
-                    <span className="entity">T</span>
+                    <span className="k-ty">T</span>
                     {">> }"}
                   </span>
                 </span>
-                <span className="code-line hl">
-                  <span className="ln">2</span>
-                  <span className="code-txt">
-                    <span className="keyword">let</span> ok = tail.<span className="entity">compare_exchange</span>
+                <span className="ln hl">
+                  <span className="g">2</span>
+                  <span className="tx">
+                    <span className="k-kw">let</span> ok = tail.<span className="k-fn">compare_exchange</span>
                     {"("}
-                    <span className="entity">null_mut</span>
+                    <span className="k-fn">null_mut</span>
                     {"(), node, "}
-                    <span className="entity">Release</span>
+                    <span className="k-ty">Release</span>
                     {", "}
-                    <span className="entity">Relaxed</span>
+                    <span className="k-ty">Relaxed</span>
                     {")."}
-                    <span className="entity">is_ok</span>
+                    <span className="k-fn">is_ok</span>
                     {"(); "}
-                    <span className="comment">{"// != Err"}</span>
+                    <span className="k-com">{"// != Err"}</span>
                   </span>
                 </span>
               </pre>

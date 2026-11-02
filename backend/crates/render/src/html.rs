@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 4;
+pub const RENDERER_VERSION: i64 = 5;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -1176,7 +1176,7 @@ impl MarkdownRenderer {
                 ""
             };
             pre.push_str(&format!(
-                r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">{classed}</span></span>"#
+                r#"<span class="ln{hl}" data-line="{line_no}"><span class="g">{line_no}</span><span class="tx">{classed}</span></span>"#
             ));
         }
         let pre = pre.trim_end_matches('\n');
@@ -1247,7 +1247,7 @@ fn render_ansi_block(
             converted
         };
         pre.push_str(&format!(
-            r#"<span class="code-line{hl}" data-line="{line_no}"><span class="ln">{line_no}</span><span class="code-txt">{body}</span></span>"#
+            r#"<span class="ln{hl}" data-line="{line_no}"><span class="g">{line_no}</span><span class="tx">{body}</span></span>"#
         ));
     }
 
@@ -1285,7 +1285,7 @@ struct CodeShell<'a> {
 /// Presentation flags carried by the fence attrs (`wrap`, `linenos`) become classes the
 /// frontend CSS reacts to: `.wrap` soft-wraps long lines, `.nolines` hides the gutter.
 fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String {
-    let mut classes = String::from("code");
+    let mut classes = String::from("cb");
     if shell.wrap {
         classes.push_str(" wrap");
     }
@@ -1296,27 +1296,27 @@ fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String 
         Some(index) => {
             classes.push_str(" runnable");
             format!(
-                r#"<button type="button" class="crun k-btn go xs" data-run="{index}">▶ Run</button>"#
+                r#"<button type="button" class="k-btn go xs" data-run="{index}">▶ Run</button>"#
             )
         }
         None => String::new(),
     };
     let file = shell
         .filename
-        .map(|name| format!(r#"<span class="cfile">{}</span>"#, escape_html(name)))
+        .map(|name| format!(r#"<span class="fn">{}</span>"#, escape_html(name)))
         .unwrap_or_default();
     let language = if shell.language.is_empty() {
         String::new()
     } else {
         format!(
-            r#"<span class="clang">{}</span>"#,
+            r#"<span class="lang">{}</span>"#,
             escape_html(shell.language)
         )
     };
     // Raw source lives in `data-copy` so the copy button never grabs line numbers.
     // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
     format!(
-        r#"<div class="{classes}"><div class="chead">{file}{language}<span class="csp"></span>{run_button}<button type="button" class="ccopy" data-copy="{copy}">Copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+        r#"<figure class="{classes}"><div class="cb-h">{file}{language}<span class="sp"></span>{run_button}<button type="button" class="cb-cp" data-copy="{copy}">Copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></figure>"#,
         copy = encode_attr_value(copy_text),
         ln_width = shell.ln_width,
     )
@@ -1560,13 +1560,18 @@ mod tests {
     #[cfg(feature = "highlight")]
     fn highlights_fenced_code() {
         let out = MarkdownRenderer::new().render("```rust\nlet x = 1;\n```", &NoLinkTargets);
-        // syntect emits classed spans (themed via CSS, not inline colors); our wrapper
-        // adds `.code` chrome around them.
-        assert!(out.html.contains("class=\"code\""));
-        assert!(out.html.contains("class=\"ccopy\""));
+        // Tokens carry the kit's classes (themed via CSS, not inline colors); our wrapper
+        // adds the `.cb` frame around them.
+        assert!(out.html.contains("class=\"cb\""));
+        assert!(out.html.contains("class=\"cb-cp\""));
         assert!(out.html.contains("class=\"ln\""));
         assert!(
-            out.html.contains("class=\"storage type rust\""),
+            out.html.contains(r#"<span class="k-kw">let</span>"#),
+            "{}",
+            out.html
+        );
+        assert!(
+            out.html.contains(r#"<span class="k-num">1</span>"#),
             "{}",
             out.html
         );
@@ -1594,11 +1599,8 @@ mod tests {
     fn ansi_fence_reuses_the_same_chrome_as_a_regular_code_block() {
         let md = "```ansi filename=\"cargo build\"\nplain line\n```";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(
-            out.html
-                .contains(r#"<span class="cfile">cargo build</span>"#)
-        );
-        assert!(out.html.contains("class=\"ccopy\""));
+        assert!(out.html.contains(r#"<span class="fn">cargo build</span>"#));
+        assert!(out.html.contains("class=\"cb-cp\""));
         assert!(out.html.contains("class=\"ln\""));
     }
 
@@ -1624,7 +1626,7 @@ mod tests {
     fn ansi_fence_highlight_attr_still_marks_the_line() {
         let md = "```ansi highlight=\"2\"\nfirst\nsecond\n```";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains(r#"class="code-line hl""#), "{}", out.html);
+        assert!(out.html.contains(r#"class="ln hl""#), "{}", out.html);
     }
 
     #[test]
@@ -1650,9 +1652,9 @@ mod tests {
     fn code_fence_attrs_set_filename_and_highlight() {
         let md = "```rust filename=\"queue.rs\" highlight=\"2\"\nlet a = 1;\nlet b = 2;\n```";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains(r#"<span class="cfile">queue.rs</span>"#));
-        assert!(out.html.contains(r#"class="code-line hl""#));
-        assert!(out.html.contains(r#"class="code-txt""#));
+        assert!(out.html.contains(r#"<span class="fn">queue.rs</span>"#));
+        assert!(out.html.contains(r#"class="ln hl""#));
+        assert!(out.html.contains(r#"class="tx""#));
         assert!(!out.html.contains("</div></p>"));
         assert!(
             out.html
@@ -1674,43 +1676,53 @@ if ready.load(Ordering::Acquire) {
         assert!(!out.html.contains("<p>if"));
         assert!(!out.html.contains("</div></p>"));
         assert!(out.html.contains("Ordering::Acquire"));
-        assert!(out.html.contains("code-line hl"));
+        assert!(out.html.contains("ln hl"));
     }
 
     #[test]
+    #[cfg(feature = "highlight")]
     fn code_fence_scope_spanning_multiple_lines_stays_balanced() {
-        // A `{ }` block is one continuous syntect scope across several source lines.
-        // `line_tokens_to_classed_spans` is designed for one continuous HTML string, so
-        // naively concatenating its per-line output (each wrapped in its own `.code-txt`)
-        // used to leak an unclosed `<span>` past that wrapper on the opening line, and an
-        // unmatched `</span>` with nothing to close on the line that closes the brace.
+        // A `{ }` block is one syntect scope across several source lines. Tokens are flat
+        // spans, so every line must open exactly as many spans as it closes and stand alone.
         let md = r#"```rust
 if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     break;
 }
 ```"#;
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        // Every `.code-line` fragment must be independently well-formed: each opens exactly
-        // as many spans as it closes, since it's meant to stand alone inside its own
-        // `.code-txt`/`.code-line` wrapper rather than as part of one continuous HTML blob.
-        for segment in out.html.split("<span class=\"code-line").skip(1) {
-            let opens = segment.matches("<span").count() + 1; // +1 for the split delimiter itself
-            let closes = segment.matches("</span>").count();
+        for line in out.html.split("<span class=\"ln").skip(1) {
             assert_eq!(
-                opens, closes,
-                "unbalanced spans in a code-line fragment: <span class=\"code-line{segment}"
+                line.matches("<span").count() + 1,
+                line.matches("</span>").count(),
+                "unbalanced spans in a code line: {line}"
             );
         }
+    }
+
+    #[test]
+    #[cfg(feature = "highlight")]
+    fn highlighting_classifies_keywords_types_functions_macros_and_numbers() {
+        let md = "```rust\nlet a: Vec<u8> = 0;\nprintln!(\"{}\", a.load(Relaxed));\n```";
+        let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
+        for expected in [
+            r#"<span class="k-kw">let</span>"#,
+            r#"<span class="k-ty">Vec</span>"#,
+            r#"<span class="k-fn">load</span>"#,
+            r#"<span class="k-num">0</span>"#,
+        ] {
+            assert!(html.contains(expected), "missing {expected} in {html}");
+        }
+        assert!(html.contains("k-mac"), "no macro token in {html}");
     }
 
     #[test]
     fn code_fence_wrap_and_nolines_flags_set_classes() {
         let md = "```rust wrap=\"true\" linenos=\"false\"\nlet a = 1;\n```";
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
-        assert!(out.html.contains(r#"class="code wrap nolines""#));
-        // Defaults: neither flag → plain `.code`.
+        assert!(out.html.contains(r#"class="cb wrap nolines""#));
+        // Defaults: neither flag → plain `.cb`.
         let plain = MarkdownRenderer::new().render("```rust\nlet a = 1;\n```", &NoLinkTargets);
-        assert!(plain.html.contains(r#"class="code""#));
+        assert!(plain.html.contains(r#"class="cb""#));
         assert!(!plain.html.contains("nolines"));
     }
 
@@ -1718,9 +1730,9 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     fn only_run_fences_get_a_button_numbered_among_the_runnable_ones() {
         let md = "```python\nprint(0)\n```\n\n```python run=\"true\"\nprint(1)\n```\n\n```go run=\"true\"\nprint(2)\n```";
         let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
-        assert_eq!(html.matches(r#"class="crun k-btn go xs""#).count(), 2);
+        assert_eq!(html.matches(r#"class="k-btn go xs""#).count(), 2);
         assert!(html.contains(r#"data-run="0""#) && html.contains(r#"data-run="1""#));
-        assert!(html.contains(r#"class="code runnable""#));
+        assert!(html.contains(r#"class="cb runnable""#));
     }
 
     #[test]

@@ -89,3 +89,8 @@ export function changedSinceRead(changedAt: string | null | undefined, read: Rea
   if (!changedAt || !read || read.percent <= 0) return false;
   return Date.parse(changedAt) > Math.max(read.updatedAt, seenAt ?? 0);
 }
+
+/** "Oct 31", as the board dates changes; `day` is `YYYY-MM-DD`. Plain, so server components can call it too. */
+export function changeDay(day: string): string {
+  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}

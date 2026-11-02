@@ -144,6 +144,16 @@ $themes: (
   --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
   --bad: #e2726a;
   --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
+  // Syntax colours (`.k-kw` and friends, the boards' code tokens), derived from the theme's own hues
+  // so every theme family gets a matching code palette.
+  --kw: var(--vio);
+  --ty: var(--warn);
+  --fn: var(--fnc);
+  --str: var(--grn);
+  --num: var(--acc-base);
+  --mac: color-mix(in oklab, var(--fnc) 55%, var(--grn));
+  --lt: var(--pink);
+  --com: var(--dim);
 }
 
 :root {

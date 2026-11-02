@@ -14,9 +14,11 @@ pub(crate) use plain::Highlighter;
 
 #[cfg(feature = "highlight")]
 mod syntect_highlighter {
-    use syntect::html::{ClassStyle, line_tokens_to_classed_spans};
-    use syntect::parsing::{ParseState, ScopeStack, SyntaxSet};
+    use syntect::easy::ScopeRegionIterator;
+    use syntect::parsing::{ParseState, Scope, ScopeStack, SyntaxSet};
     use syntect::util::LinesWithEndings;
+
+    use crate::html::escape_html;
 
     pub(crate) struct Highlighter {
         syntax_set: SyntaxSet,
@@ -36,9 +38,9 @@ mod syntect_highlighter {
             }
         }
 
-        /// Highlight `code` as `language` (a fence token), one string of classed spans per
-        /// line. Each line's HTML is well-formed on its own, so lines can be wrapped however
-        /// the page needs.
+        /// Highlight `code` as `language` (a fence token), one string of token spans per
+        /// line. Spans are flat (`<span class="k-kw">`), never nested, so each line's HTML is
+        /// well-formed on its own and lines can be wrapped however the page needs.
         pub(crate) fn lines(&self, code: &str, language: &str) -> Vec<String> {
             let syntax = self
                 .syntax_set
@@ -46,83 +48,97 @@ mod syntect_highlighter {
                 .unwrap_or_else(|| self.syntax_set.find_syntax_plain_text());
             let mut parse_state = ParseState::new(syntax);
             let mut scope_stack = ScopeStack::new();
-            // `line_tokens_to_classed_spans` is designed for one continuous HTML string across
-            // all lines — a scope spanning several source lines (e.g. a `{ }` block) opens a
-            // `<span>` on one line's output and only closes it on a later line's. Each line here
-            // must be independently well-formed, so we track the exact opening-tag text still
-            // open at each line boundary (carry_open) and replay it: reopen at the start of the
-            // next line, close out at the end of this one.
-            let mut carry_open: Vec<String> = Vec::new();
             let mut lines = Vec::new();
             for raw_line in LinesWithEndings::from(code) {
-                let mut line_html: String = carry_open.concat();
                 let ops = parse_state
                     .parse_line(raw_line, &self.syntax_set)
                     .unwrap_or_default();
-                let (classed, _depth) = line_tokens_to_classed_spans(
-                    raw_line,
-                    &ops,
-                    ClassStyle::Spaced,
-                    &mut scope_stack,
-                )
-                .unwrap_or_default();
-                if classed.trim().is_empty() && carry_open.is_empty() {
-                    line_html.push_str("<span>&nbsp;</span>");
-                } else {
-                    // `carry_open` mirrors exactly what's open at any scanning point: every `<span
-                    // class="...">` pushes, every `</span>` pops. Scanning for these substrings is
-                    // reliable because syntect HTML-escapes real `<`/`>` in the source, so a
-                    // literal `<span`/`</span>` in the string can only be a tag it emitted.
-                    let mut rest = classed.as_str();
-                    while let Some(next) = find_next_span_tag(rest) {
-                        match next {
-                            SpanTag::Open(tag, after) => {
-                                carry_open.push(tag.to_owned());
-                                rest = after;
-                            }
-                            SpanTag::Close(after) => {
-                                carry_open.pop();
-                                rest = after;
-                            }
-                        }
+                let mut tokens: Vec<(Option<&'static str>, String)> = Vec::new();
+                for (text, op) in ScopeRegionIterator::new(&ops, raw_line) {
+                    // A scope stack that cannot apply an op only loses colour for the rest
+                    // of the line; the text itself is still emitted.
+                    let _ = scope_stack.apply(op);
+                    let text = text.trim_end_matches(['\n', '\r']);
+                    if text.is_empty() {
+                        continue;
                     }
-                    line_html.push_str(&classed.replace(['\n', '\r'], ""));
-                    line_html.push_str(&"</span>".repeat(carry_open.len()));
+                    let class = token_class(scope_stack.as_slice());
+                    match tokens.last_mut() {
+                        // A string's quotes and body are separate scopes but one token to the eye.
+                        Some((last, merged)) if *last == class => merged.push_str(text),
+                        _ => tokens.push((class, text.to_owned())),
+                    }
                 }
-                lines.push(line_html);
+                let line_html: String = tokens
+                    .iter()
+                    .map(|(class, text)| match class {
+                        Some(class) => {
+                            format!(r#"<span class="{class}">{}</span>"#, escape_html(text))
+                        }
+                        None => escape_html(text),
+                    })
+                    .collect();
+                lines.push(if line_html.trim().is_empty() {
+                    "<span>&nbsp;</span>".to_owned()
+                } else {
+                    line_html
+                });
             }
             lines
         }
     }
 
-    /// One `<span class="...">` or `</span>` tag found while scanning a classed-spans string,
-    /// used to track scope nesting across the artificial per-line boundaries `render_code_block`
-    /// wraps around syntect's naturally-continuous output. See its call site for why.
-    enum SpanTag<'a> {
-        Open(&'a str, &'a str),
-        Close(&'a str),
+    /// The kit's token class for the innermost scope that has one (`k-kw`, `k-ty`, `k-fn`,
+    /// `k-str`, `k-num`, `k-mac`, `k-lt`, `k-com`); `None` leaves the text in the code colour.
+    fn token_class(stack: &[Scope]) -> Option<&'static str> {
+        stack
+            .iter()
+            .rev()
+            .find_map(|scope| class_for_scope(&scope.build_string()))
     }
 
-    /// Finds the next `<span class="...">` or `</span>` in `s`, returning the matched tag (for
-    /// `Open`, the exact tag text to replay verbatim) and the remaining unscanned string. `None`
-    /// once no more tags are found. Safe to scan for these substrings literally: syntect
-    /// HTML-escapes real `<`/`>` characters from the source, so any literal `<span`/`</span>` in
-    /// the string can only be a tag it emitted, never source text.
-    fn find_next_span_tag(s: &str) -> Option<SpanTag<'_>> {
-        let open_pos = s.find("<span");
-        let close_pos = s.find("</span>");
-        match (open_pos, close_pos) {
-            (Some(o), Some(c)) if o < c => find_open_tag_at(s, o),
-            (Some(_), Some(c)) => Some(SpanTag::Close(&s[c + "</span>".len()..])),
-            (Some(o), None) => find_open_tag_at(s, o),
-            (None, Some(c)) => Some(SpanTag::Close(&s[c + "</span>".len()..])),
-            (None, None) => None,
+    fn class_for_scope(scope: &str) -> Option<&'static str> {
+        let starts = |prefix: &str| scope.starts_with(prefix);
+        // Order matters: the narrow prefixes (macros, numbers) must win over their parents.
+        if starts("comment") {
+            Some("k-com")
+        } else if starts("string") {
+            Some("k-str")
+        } else if starts("constant.numeric") {
+            Some("k-num")
+        } else if starts("constant.language") || starts("constant.character") {
+            Some("k-lt")
+        } else if starts("entity.name.function.macro")
+            || starts("support.macro")
+            || starts("meta.annotation")
+            || starts("variable.annotation")
+            || starts("entity.other.attribute-name")
+        {
+            Some("k-mac")
+        } else if starts("entity.name.function")
+            || starts("support.function")
+            || starts("variable.function")
+        {
+            Some("k-fn")
+        } else if starts("storage.type.numeric")
+            || starts("storage.type.primitive")
+            || starts("entity.name.type")
+            || starts("entity.name.class")
+            || starts("entity.name.struct")
+            || starts("entity.name.enum")
+            || starts("entity.name.trait")
+            || starts("entity.other.inherited-class")
+            || starts("support.type")
+            || starts("support.class")
+        {
+            Some("k-ty")
+        } else if starts("keyword.operator") {
+            None
+        } else if starts("keyword") || starts("storage") {
+            Some("k-kw")
+        } else {
+            None
         }
-    }
-
-    fn find_open_tag_at(s: &str, start: usize) -> Option<SpanTag<'_>> {
-        let end = s[start..].find('>')? + start + 1;
-        Some(SpanTag::Open(&s[start..end], &s[end..]))
     }
 }
 

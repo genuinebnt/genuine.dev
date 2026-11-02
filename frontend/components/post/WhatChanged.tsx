@@ -3,7 +3,8 @@
 import { Fragment, useEffect, useState } from "react";
 import type { ChangeEntry } from "../../lib/changes";
 import { markChangesSeen, unseenChanges } from "../../lib/changesSeen";
-import { ChangeNoteText, changeDay } from "./ChangeNotes";
+import { changeDay } from "../../lib/changes";
+import { ChangeNoteText } from "./ChangeNotes";
 
 /**
  * The board's "Updated since you read it" callout: the notes written since this reader was

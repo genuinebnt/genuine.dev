@@ -80,8 +80,8 @@ const KIT_NAMES = { tblw: "k-tbl" };
  * reported in the diff, so a renamed class is compared instead of counted missing, and the rename itself is a
  * naming-rule deviation to fix per screen.
  */
-function appClass(appClasses, boardClass, prefixes = []) {
-  const direct = appClasses[boardClass] ?? appClasses[`k-${boardClass}`] ?? appClasses[KIT_NAMES[boardClass]];
+function appClass(appClasses, boardClass, prefixes = [], aliases = {}) {
+  const direct = appClasses[boardClass] ?? appClasses[`k-${boardClass}`] ?? appClasses[KIT_NAMES[boardClass]] ?? appClasses[aliases[boardClass]];
   if (direct || !prefixes.length) return direct;
   const rest = boardClass.includes("-") ? boardClass.slice(boardClass.indexOf("-") + 1) : boardClass;
   for (const appPrefix of prefixes) {
@@ -108,14 +108,14 @@ function closestPair(boardVariants, appVariants) {
 }
 
 /** Compares one extraction pair; returns the deviation keys and the two texts for the unified diff. */
-function compare(prefix, boardData, appData, prefixes) {
+function compare(prefix, boardData, appData, prefixes, aliases) {
   const deviations = [];
   const details = [];
   const boardLines = [];
   const appLines = [];
   for (const [name, boardRecord] of Object.entries(boardData.classes).sort(([a], [b]) => a.localeCompare(b))) {
     if (IGNORED_CLASSES.has(name)) continue;
-    const appEntry = appClass(appData.classes, name, prefixes);
+    const appEntry = appClass(appData.classes, name, prefixes, aliases);
     boardLines.push(`.${name} <${boardRecord.tag}>`);
     if (!appEntry) {
       deviations.push(`${prefix}|missing|.${name}`);
@@ -149,7 +149,9 @@ function compare(prefix, boardData, appData, prefixes) {
 async function resolveRoutes() {
   const posts = await (await fetch(`${api}/api/posts`)).json();
   const slug = posts[0]?.slug;
-  return { slug };
+  // The post the demo seed gives change notes and internal links, which the reader-feature sheets need.
+  const featured = posts.find((post) => post.slug === "writing-a-lock-free-queue-from-scratch") ?? posts[0];
+  return { slug, featured: featured?.slug, featuredTitle: featured?.title ?? featured?.slug };
 }
 
 /** Reports one browser crash so the Errors list has a group to draw; the parity database is a throwaway one. */
@@ -175,6 +177,20 @@ async function login() {
   return response.ok ? (await response.json()).token : null;
 }
 
+/** Selects the first words of the first element matching `selector`, as a reader dragging across a sentence does. */
+function selectWords(selector) {
+  const element = document.querySelector(selector);
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const node = walker.nextNode();
+  const range = document.createRange();
+  range.setStart(node, 0);
+  range.setEnd(node, Math.min(node.textContent.length, 40));
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  document.dispatchEvent(new Event("selectionchange"));
+}
+
 /** Opens each overlay in turn (a step can also move to another page of the app), records what it shows and closes it; the first element seen for a class wins. */
 async function collectSteps(page, steps) {
   const merged = { classes: {}, keyframes: {}, failed: [] };
@@ -191,6 +207,9 @@ async function collectSteps(page, steps) {
       }
       if (step.focusCanvas) await page.locator(".ProseMirror").first().click();
       if (step.click) await page.getByRole(step.click.role, { name: step.click.name }).first().click({ timeout: 4000 });
+      if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
+      if (step.select) await page.evaluate(selectWords, step.select);
+      if (step.then) await page.getByRole(step.then.role, { name: step.then.name }).first().click({ timeout: 4000 });
       if (step.press) await page.keyboard.press(step.press);
       await page.waitForTimeout(700);
       record(await page.evaluate(extractInPage));
@@ -203,14 +222,15 @@ async function collectSteps(page, steps) {
   return merged;
 }
 
-async function collect(browser, { url, theme, viewport, token, press, type, steps }) {
+async function collect(browser, { url, theme, viewport, token, press, type, steps, storage = {} }) {
   const context = await browser.newContext({ viewport, colorScheme: theme });
-  await context.addInitScript(([mode, jwt]) => {
+  await context.addInitScript(([mode, jwt, extra]) => {
     try {
       localStorage.setItem("folio-mode", mode);
       if (jwt) localStorage.setItem("folio_token", jwt);
+      for (const [key, value] of Object.entries(extra)) localStorage.setItem(key, value);
     } catch { /* storage unavailable: the page renders without it */ }
-  }, [theme, token]);
+  }, [theme, token, storage]);
   const page = await context.newPage();
   const response = await page.goto(url, { waitUntil: "networkidle" }).catch(() => null);
   const status = response?.status() ?? 0;
@@ -316,9 +336,9 @@ for (const screen of SCREENS) {
       const prefix = `${screen.board}|${theme}|${appViewport.width}`;
       const [board, app] = await Promise.all([
         boardSide(browser, screen, theme, boardViewport),
-        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, steps: screen.steps }),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, steps: screen.steps, storage: screen.storage?.(routeData) }),
       ]);
-      const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes);
+      const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes, screen.aliases);
       // A page that errors is the worst deviation: the board shows a working screen.
       const expected = screen.expectStatus ?? 200;
       for (const step of app.data.failed ?? []) deviations.push(`${prefix}|step|${step}`);

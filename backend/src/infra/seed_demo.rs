@@ -46,6 +46,8 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     )
     .await?;
     once(pool, "demo:notifications", seed_notifications(pool)).await?;
+    once(pool, "demo:change-notes", seed_change_notes(pool)).await?;
+    once(pool, "demo:til", seed_til(pool)).await?;
     Ok(())
 }
 
@@ -488,3 +490,105 @@ one to the browser.
 Register exact redirect URIs and compare them **byte for byte**, after no
 normalisation at all. Anything looser is a parser you now have to defend.
 "#;
+
+/// Two "what changed" notes on the lock-free post, the newer one with a kept diff, so the post's
+/// change list, "Show changes" and the public changelog have something to show.
+async fn seed_change_notes(pool: &PgPool) -> Result<(), AppError> {
+    let Some(post_id) = document_id(pool, LOCKFREE_SLUG).await? else {
+        return Ok(());
+    };
+    let now = OffsetDateTime::now_utc();
+    let before = insert_pinned_revision(
+        pool,
+        post_id,
+        now - Duration::days(3),
+        Some(("Release", "Relaxed")),
+    )
+    .await?;
+    let after = insert_pinned_revision(pool, post_id, now - Duration::days(2), None).await?;
+    let notes = [
+        (
+            now - Duration::days(2),
+            "Fixed the ordering on line 8: ~~Relaxed~~ ++Release++.",
+            Some((before, after)),
+        ),
+        (
+            now - Duration::days(1),
+            "Added a note on `compare_exchange_weak` in the retry loop.",
+            None,
+        ),
+    ];
+    for (at, note, revisions) in notes {
+        sqlx::query(
+            "insert into document_changes (id, document_id, noted_on, note, created_at, revision_id, base_revision_id) \
+             values ($1, $2, $3, $4, $5, $6, $7)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(post_id)
+        .bind(at.date())
+        .bind(note)
+        .bind(at)
+        .bind(revisions.map(|(_, revision)| revision))
+        .bind(revisions.map(|(base, _)| base))
+        .execute(pool)
+        .await?;
+    }
+    Ok(())
+}
+
+/// A copy of the post's current text as a kept revision; `swap` replaces one word, so two copies differ.
+async fn insert_pinned_revision(
+    pool: &PgPool,
+    post_id: Uuid,
+    at: OffsetDateTime,
+    swap: Option<(&str, &str)>,
+) -> Result<Uuid, AppError> {
+    let id = Uuid::now_v7();
+    let (from, to) = swap.unwrap_or(("", ""));
+    sqlx::query(
+        "insert into document_revisions \
+           (id, document_id, title, summary, body_markdown, cover_image, status, metadata, created_at, pinned) \
+         select $1, id, title, summary, \
+                case when $3 = '' then body_markdown else replace(body_markdown, $3, $4) end, \
+                cover_image, 'published', metadata, $2, true \
+         from documents where id = $5",
+    )
+    .bind(id)
+    .bind(at)
+    .bind(from)
+    .bind(to)
+    .bind(post_id)
+    .execute(pool)
+    .await?;
+    Ok(id)
+}
+
+/// A short note for the TIL feed (Extras board).
+async fn seed_til(pool: &PgPool) -> Result<(), AppError> {
+    let repo = PgContentRepository::new(pool.clone());
+    let slug = Slug::parse("cargo-nextest-retries-flaky-tests").expect("demo slug is valid");
+    if repo.get_by_slug(&slug).await?.is_some() {
+        return Ok(());
+    }
+    let markdown = "`cargo nextest run --retries 2` reruns a failing test before it reports a failure, and marks it flaky when it passes the second time.";
+    let rendered = MarkdownRenderer::new().render(markdown, &NoLinkTargets);
+    repo.create(&Document {
+        id: Uuid::now_v7(),
+        slug: slug.as_str().to_owned(),
+        kind: Kind::Til,
+        title: "cargo nextest retries flaky tests".to_owned(),
+        summary: Some("--retries 2".to_owned()),
+        body_markdown: markdown.to_owned(),
+        body_html: rendered.html,
+        reading_min: rendered.reading_min,
+        lifecycle: Lifecycle::Published {
+            at: OffsetDateTime::now_utc() - Duration::days(3),
+        },
+        cover_image: None,
+        series: None,
+        metadata: json!({ "topic": "rust", "tags": ["rust"] }),
+        updated_at: OffsetDateTime::now_utc(),
+    })
+    .await?;
+    Ok(())
+}
