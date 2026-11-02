@@ -98,7 +98,7 @@ function AppearancePanel() {
                 style={on ? GREEN : undefined}
                 aria-pressed={on}
                 disabled={family.key === look.theme.theme}
-                title={family.key === look.theme.theme ? "The default theme is always offered" : undefined}
+                data-tip={family.key === look.theme.theme ? "The default theme is always offered" : undefined}
                 onClick={() => toggleReaderFamily(family.key)}
               >
                 {on && "✓ "}

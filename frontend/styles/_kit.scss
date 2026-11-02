@@ -77,6 +77,13 @@
     &.none { color: var(--dim); cursor: default; }
   }
 }
+.k-tip {
+  position: fixed; z-index: 1100; max-width: 260px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--panel); color: var(--fg); box-shadow: 0 10px 30px -12px var(--shadow); pointer-events: none; white-space: pre-line;
+  font: 500 12px/1.45 var(--sans); animation: k-tip-in 0.16s var(--ease) both;
+}
+@keyframes k-tip-in { from { opacity: 0; transform: translateY(3px); } }
+@media (prefers-reduced-motion: reduce) { .k-tip { animation: none; } }
 @keyframes k-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
 @media (prefers-reduced-motion: reduce) { .k-menu { animation: none; } .k-select svg { transition: none; } }
 html[data-motion="reduce"] .k-menu { animation: none; }

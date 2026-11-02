@@ -18,7 +18,7 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | Live ping, marquee, lift, grow | `.k-ping`, `.k-marq`, `.k-lift`, `.k-grow` | `_reading-kit.scss` |
 | Press ripple (`installPressEffects`) | `lib/pressEffects.ts`, installed by `SiteEnhancements`; hosts: `.k-btn`, `.k-cta`, `.k-shine`, `[data-ripple]` | `lib/`, `_motion.scss` |
 | Count-up (`CountUp`, 900ms ease-out cubic) | `components/ui/CountUp.tsx`, `countUpValue` in `lib/motion.ts`; first user: Analytics server tiles | `lib/motion.ts` |
-| Tooltip `hinted` | `.k-hinted[data-tip]` | `_motion.scss` |
+| Tooltip `hinted` | `data-tip` on any element, drawn by `components/ui/TooltipLayer.tsx` (`.k-tip`); never the native `title` | `_kit.scss` |
 | RGB accent words | `.rgb` | `_motion.scss` |
 | Toast entrance, popover/palette `nt-in`/`hd-pop-in`, view transitions | already ported | `_kit`, `_notifications`, `_header`, `_post` |
 | Skeleton shimmer | `k-shim` | `_kit.scss` |

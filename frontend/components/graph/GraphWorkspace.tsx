@@ -491,7 +491,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
 
         <div className="gtop">
           <div className="k-lay">
-            <button type="button" className={left ? "on" : ""} onClick={() => showPanel("left", !left)} aria-label="Toggle left panel" title="Toggle left panel ⌘B">
+            <button type="button" className={left ? "on" : ""} onClick={() => showPanel("left", !left)} aria-label="Toggle left panel" data-tip="Toggle left panel ⌘B">
               <PanelIcon side="left" />
             </button>
           </div>
@@ -504,7 +504,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <kbd>/</kbd>
           </label>
           <div className="k-lay">
-            <button type="button" className={right ? "on" : ""} onClick={() => showPanel("right", !right)} aria-label="Toggle right panel" title="Toggle right panel ⌥⌘B">
+            <button type="button" className={right ? "on" : ""} onClick={() => showPanel("right", !right)} aria-label="Toggle right panel" data-tip="Toggle right panel ⌥⌘B">
               <PanelIcon side="right" />
             </button>
             <button
@@ -515,7 +515,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                 if (!narrowRef.current) showPanel("right", canvasOnly);
               }}
               aria-label="Canvas only"
-              title="Canvas only"
+              data-tip="Canvas only"
             >
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
                 <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
@@ -535,7 +535,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           }}
         >
           <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.25)}>−</button>
-          <button type="button" onClick={() => canvasRef.current?.fit()} title="Fit all">{Math.round(zoom * 100)}%</button>
+          <button type="button" aria-label="Fit all pages" onClick={() => canvasRef.current?.fit()} data-tip="Fit all">{Math.round(zoom * 100)}%</button>
           <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.25)}>+</button>
           <i />
           <button type="button" onClick={() => canvasRef.current?.fit()}>Fit</button>
@@ -579,7 +579,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   <div className="k-lab">Neighbours by topic</div>
                   <div className="gr-mix">
                     {mix.map((m) => (
-                      <span key={m.topic} title={`${m.topic} · ${m.count}`} style={{ flex: m.count, background: topicColor(m.topic === "untagged" ? undefined : m.topic) }} />
+                      <span key={m.topic} data-tip={`${m.topic} · ${m.count}`} style={{ flex: m.count, background: topicColor(m.topic === "untagged" ? undefined : m.topic) }} />
                     ))}
                   </div>
                 </>
