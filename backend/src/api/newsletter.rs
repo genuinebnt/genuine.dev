@@ -17,6 +17,7 @@ use crate::api::auth::AuthUser;
 use crate::app::ports::{
     AnalyticsRepository, ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository,
 };
+use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::email_templates::{self, RenderedEmail, Scheme};
 use crate::infra::mailer::{AppMailer, test_recipient};
@@ -140,11 +141,17 @@ pub enum ConfirmOut {
 /// click rather than on load, so a mail scanner opening the link confirms nothing.
 pub async fn confirm(
     State(pool): State<PgPool>,
+    State(live): State<LiveHub>,
     Path(token): Path<String>,
 ) -> Result<Json<ConfirmOut>, ApiError> {
     Ok(Json(
         match PgSubscriberRepository::new(pool).confirm(&token).await? {
-            ConfirmOutcome::Confirmed => ConfirmOut::Confirmed,
+            ConfirmOutcome::Confirmed { newly } => {
+                if newly {
+                    live.emit(LiveEvent::Subscribed);
+                }
+                ConfirmOut::Confirmed
+            }
             ConfirmOutcome::Expired { email } => ConfirmOut::Expired { email },
             ConfirmOutcome::Unknown => ConfirmOut::Unknown,
         },

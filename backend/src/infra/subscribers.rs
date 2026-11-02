@@ -118,7 +118,7 @@ impl SubscriberRepository for PgSubscriberRepository {
             return Ok(ConfirmOutcome::Unknown);
         };
         if status == "confirmed" {
-            return Ok(ConfirmOutcome::Confirmed);
+            return Ok(ConfirmOutcome::Confirmed { newly: false });
         }
         if expired {
             return Ok(ConfirmOutcome::Expired { email });
@@ -129,7 +129,7 @@ impl SubscriberRepository for PgSubscriberRepository {
         .bind(token)
         .execute(&self.pool)
         .await?;
-        Ok(ConfirmOutcome::Confirmed)
+        Ok(ConfirmOutcome::Confirmed { newly: true })
     }
 
     async fn unsubscribe(&self, token: &str) -> Result<bool, AppError> {
