@@ -4,10 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
-## 2026-11-02 — Story-helper covers on the wide canvas
-- **112 more covers now draw on the wide canvas** with no per-motif edits: every motif built from the `story.tsx` helpers (the compilers, Rust, hashing, data-structure, concurrency and testing "more" passes, listed in `more.ts`) has its x positions, widths, paths and horizontal travel spread by `SPREAD` (1.5) around the centre, while heights, radii and strokes stay put so circles stay circles. One constant replaces hand re-layout.
-- The cover frame leaves a little more room under the badge row (32px) so the widened drawings clear the read chip at phone width. Home Latest and Library grid both render `PostCover` in the same `.k-pc .cv` frame, so one fit rule covers both; `cards.mjs` passes at 393 (desktop three-up), 330 (phone) and light.
-- Still on the narrow canvas: the motifs written with raw coordinates (the first-pass Rust, Distributed, Security, Databases, Systems, Cloud, Web and Algorithms families), about 230.
+## 2026-11-02 — Every cover drawn on the wide canvas (`widen`)
+- **One rule for all covers**: `motifs/wide.tsx` `widen()` post-processes any motif authored on the narrow 240 canvas: x/cx/x1/x2/width, path and polygon x coordinates (absolute re-centred, relative scaled), `--dx` travel, scripted-keyframe `translate` and rotate pivots are spread by `SPREAD` (1.5) around the centre; heights, radii and strokes stay, so circles stay circles. Function components (`Hop`, `Link`, the keyframe sheet) are expanded first. `CoverArt` always uses the 360-wide viewBox. This replaces the per-helper spread added a commit earlier (removed from `story.tsx`). Only the 12 hand-laid-out compilers motifs (`NATIVE_WIDE_MOTIFS`) skip it.
+- Hard-coded CSS travel was widened to match (`cva-flow`, `cva-sweepx`, spin pivot). The cover frame clears the badge row (36px) and the caption (26px) so the wider drawings stay out from under them.
+- `cards.mjs`: overlaps need a real intrusion (4px slop for strokes), sweeping overlays (`.band`, `.a-scan`) are ignored, and it prints `medianFillPercent`. Passes on all 349 at 393px, 330px, 300px, dark and light, 1x-3x.
 
 ## 2026-11-02 — Wide canvas pilot: compilers covers fill the card
 - **Covers can now be authored on a wide canvas** (`WIDE = 360` in `motifs/draw.tsx`, about 3:1 against the visible rows, the proportion of a card's cover frame) instead of the narrow 240-wide one every motif shared. `CoverArt` sizes the viewBox from `WIDE_MOTIFS`, so a wide motif is fitted whole like any other.

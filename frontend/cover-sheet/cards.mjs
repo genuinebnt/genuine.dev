@@ -58,14 +58,16 @@ const failures = await tab.evaluate((busiestShapes) => {
         const problems = [];
         let spill = 0;
         let covered = 0;
-        const shapes = [...card.querySelectorAll("svg *")].filter((el) => el instanceof SVGGraphicsElement && el.tagName !== "g" && !el.classList.contains("band") && +getComputedStyle(el).opacity >= 0.15 && !el.closest("defs"));
+        const shapes = [...card.querySelectorAll("svg *")].filter((el) => el instanceof SVGGraphicsElement && el.tagName !== "g" && !el.matches(".band, .a-scan") && +getComputedStyle(el).opacity >= 0.15 && !el.closest("defs"));
         for (const el of shapes) {
             const r = el.getBoundingClientRect();
             if (!r.width && !r.height) continue;
             spill = Math.max(spill, frame.left - r.left, r.right - frame.right, frame.top - r.top, r.bottom - frame.bottom);
             for (const [name, o] of overlays) {
                 if (name === "bdg k-tp" || name === "rd" || name === "EM") {
-                    const overlap = r.left < o.right && r.right > o.left && r.top < o.bottom && r.bottom > o.top;
+                    // A stroke's width or antialiasing may touch a chip's edge; only a real intrusion counts.
+                    const slop = 4;
+                    const overlap = r.left < o.right - slop && r.right > o.left + slop && r.top < o.bottom - slop && r.bottom > o.top + slop;
                     if (overlap && (el.getAttribute("class") || "").match(/fl|hot|trace|ln|band/) && r.width * r.height > 40) covered += 1;
                 }
             }
@@ -83,7 +85,7 @@ const failures = await tab.evaluate((busiestShapes) => {
 // Width the drawing spans across the frame, at the busiest of several moments (the topic animations reach about 85%).
 const fill = await tab.evaluate(() => Object.fromEntries([...document.querySelectorAll("article.k-pc:not([data-id^=topic-])")].map((card) => {
     const frame = card.querySelector(".cv").getBoundingClientRect();
-    const boxes = [...card.querySelectorAll("svg *")].filter((el) => el instanceof SVGGraphicsElement && el.tagName !== "g" && !el.classList.contains("band") && +getComputedStyle(el).opacity >= 0.15).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+    const boxes = [...card.querySelectorAll("svg *")].filter((el) => el instanceof SVGGraphicsElement && el.tagName !== "g" && !el.matches(".band, .a-scan") && +getComputedStyle(el).opacity >= 0.15).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
     const span = boxes.length ? Math.max(...boxes.map((r) => r.right)) - Math.min(...boxes.map((r) => r.left)) : 0;
     return [card.dataset.id, Math.round((100 * span) / frame.width)];
 })));

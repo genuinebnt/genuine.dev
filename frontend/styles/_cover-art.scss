@@ -4,8 +4,8 @@
 .cva {
   contain: layout paint style;
   // The top inset clears the card's category badge and read chip; with a caption the bottom one clears it too.
-  svg { position: absolute; inset: 32px 0 3px; width: 100%; height: calc(100% - 35px); overflow: visible; }
-  &.has-cap svg { bottom: 19px; height: calc(100% - 51px); }
+  svg { position: absolute; inset: 36px 0 3px; width: 100%; height: calc(100% - 39px); overflow: visible; }
+  &.has-cap svg { bottom: 26px; height: calc(100% - 62px); }
   background-image: radial-gradient(color-mix(in oklab, var(--c) 16%, transparent) 1px, transparent 1.4px); background-size: 16px 16px;
   .ln { fill: none; stroke: color-mix(in oklab, var(--c) 60%, var(--line)); stroke-width: 1.5; stroke-linecap: round; &.faint { stroke: color-mix(in oklab, var(--c) 28%, transparent); } &.wide { stroke-width: 2; } &.dash { stroke-dasharray: 3 5; } }
   .fl { fill: color-mix(in oklab, var(--c) 8%, transparent); stroke: color-mix(in oklab, var(--c) 65%, var(--line)); stroke-width: 1.5; &.lit { fill: color-mix(in oklab, var(--c) 28%, transparent); } }
@@ -17,7 +17,7 @@
   .gate { fill: color-mix(in oklab, var(--c) 55%, transparent); }
 
   [class*="a-"] { transform-box: fill-box; transform-origin: center; animation-duration: var(--t, 3s); animation-delay: var(--d, 0s); animation-iteration-count: infinite; animation-timing-function: var(--ease, ease-in-out); }
-  .a-spin { transform-box: view-box; transform-origin: 120px 75px; animation-name: cva-spin; animation-timing-function: linear; &.rev { animation-direction: reverse; } }
+  .a-spin { transform-box: view-box; transform-origin: 180px 75px; animation-name: cva-spin; animation-timing-function: linear; &.rev { animation-direction: reverse; } }
   .a-ping { animation-name: cva-ping; }
   .a-head { animation-name: cva-head; animation-direction: alternate; }
   .a-scan { animation-name: cva-scan; }
@@ -55,7 +55,7 @@
 @keyframes cva-wave { to { transform: translateX(var(--dx)); } }
 @keyframes cva-pulse { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1.5); } }
 @keyframes cva-slide { from { transform: translateX(calc(var(--dx) * -1)); } to { transform: translateX(var(--dx)); } }
-@keyframes cva-flow { from { transform: translateX(0); } to { transform: translateX(280px); } }
+@keyframes cva-flow { from { transform: translateX(0); } to { transform: translateX(420px); } }
 @keyframes cva-flip { 0%, 40% { opacity: 0.08; } 60%, 100% { opacity: 0.85; } }
 
 @keyframes cva-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
@@ -64,7 +64,7 @@
 @keyframes cva-grow { 0% { transform: scaleX(0); } 60%, 100% { transform: scaleX(1); } }
 @keyframes cva-appear { 0%, 5% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cva-infect { 0%, 8% { opacity: 0.1; } 30%, 85% { opacity: 1; } 100% { opacity: 0.1; } }
-@keyframes cva-sweepx { from { transform: translateX(0); } to { transform: translateX(215px); } }
+@keyframes cva-sweepx { from { transform: translateX(0); } to { transform: translateX(322px); } }
 @keyframes cva-ripple { from { opacity: 0.8; transform: scale(0.4); } to { opacity: 0; transform: scale(3.2); } }
 @keyframes cva-wrap { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 80% { opacity: 0.25; } 90% { opacity: 1; } 100% { transform: scaleX(0); } }
 @keyframes cva-fadein { 0%, 45% { opacity: 0; } 60%, 100% { opacity: 1; } }

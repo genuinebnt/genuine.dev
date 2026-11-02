@@ -6,8 +6,8 @@ import * as dp from "./dp";
 import * as hashing from "./hashing";
 import * as structures from "./structures";
 
-/** Motifs authored on the wide canvas (`WIDE` in `draw.tsx`) so they fill a card's cover frame; every other motif uses the narrow one. */
-export const WIDE_CS_MOTIFS: ReadonlySet<string> = new Set(["cmp-lexer", "cmp-parser", "cmp-const-fold", "cmp-dead-code", "cmp-inline", "cmp-cfg", "cmp-regalloc", "cmp-isel", "cmp-mark-sweep", "cmp-copying-gc", "cmp-jit", "cmp-pipeline"]);
+/** Motifs laid out by hand on the wide canvas (`WIDE` in `draw.tsx`); every other motif is authored narrow and spread by `widen`. */
+export const NATIVE_WIDE_MOTIFS: ReadonlySet<string> = new Set(["cmp-lexer", "cmp-parser", "cmp-const-fold", "cmp-dead-code", "cmp-inline", "cmp-cfg", "cmp-regalloc", "cmp-isel", "cmp-mark-sweep", "cmp-copying-gc", "cmp-jit", "cmp-pipeline"]);
 
 /** Drawings for the compilers, algorithms, data-structures and hashing groups (`catalogue/cs.ts`). */
 export const CS_DRAWS: Record<string, MotifDraw> = {
