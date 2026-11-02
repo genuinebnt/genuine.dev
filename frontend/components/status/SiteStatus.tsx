@@ -83,7 +83,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
               key={entry.day}
               className={entry.uptime !== null && entry.uptime < 100 ? "bad" : entry.uptime === null ? "none" : undefined}
               style={{ "--h": `${dayBarHeight(entry.uptime)}%` } as CSSProperties}
-              title={`${entry.day} · ${entry.uptime === null ? "no checks" : formatUptime(entry.uptime)}`}
+              data-tip={`${entry.day} · ${entry.uptime === null ? "no checks" : formatUptime(entry.uptime)}`}
             />
           ))}
         </div>
