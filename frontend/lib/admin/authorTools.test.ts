@@ -1,5 +1,15 @@
 import { describe, expect, it } from "vitest";
-import { compactCount, currentLink, goalHeading, healthRows, nextSlotLabel, titleList, type ReviewLink } from "./authorTools";
+import {
+  compactCount,
+  currentLink,
+  goalHeading,
+  healthRows,
+  importKindOf,
+  importSummary,
+  nextSlotLabel,
+  titleList,
+  type ReviewLink,
+} from "./authorTools";
 
 const link = (token: string, state: ReviewLink["state"]): ReviewLink => ({
   token,
@@ -82,5 +92,30 @@ describe("titleList", () => {
   it("caps at three and counts the rest", () => {
     const docs = ["A", "B", "C", "D"].map((t) => ({ slug: t, title: t }));
     expect(titleList(docs)).toBe("A · B · C · +1");
+  });
+});
+
+describe("importKindOf", () => {
+  it("knows notebooks and Markdown by extension and refuses the rest", () => {
+    expect(importKindOf("Latency.IPYNB")).toBe("notebook");
+    expect(importKindOf("ms-queue.md")).toBe("markdown");
+    expect(importKindOf("notes.mdx")).toBe("markdown");
+    expect(importKindOf("queue.rs")).toBeNull();
+  });
+});
+
+describe("importSummary", () => {
+  const result = { slug: "s", title: "t", headings: 1, code_blocks: 3, paragraphs: 2, figures: 0 };
+
+  it("reads like the board's toast and leaves out what the draft has none of", () => {
+    expect(importSummary(result)).toBe("1 heading, 3 code blocks, 2 paragraphs");
+  });
+
+  it("names figures when a notebook brought some", () => {
+    expect(importSummary({ ...result, headings: 0, figures: 1 })).toBe("3 code blocks, 2 paragraphs, 1 figure");
+  });
+
+  it("says so when nothing came across", () => {
+    expect(importSummary({ ...result, headings: 0, code_blocks: 0, paragraphs: 0 })).toBe("an empty draft");
   });
 });

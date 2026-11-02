@@ -474,7 +474,7 @@ Decisions:
 - **Author tools, where it lives:** `/admin/tools`, a Library header tab ("Author tools") drawn on the
   Calendar's frame (crumb, title, Library link). The board is the cards alone.
 - **Author tools, built in stages:** review links and writing goals first, then content health, then the
-  social card; import follows in its own change.
+  social card, then import.
 - **Author tools, document picker:** one "Working on" picker above the cards serves review links and the
   social card (the board shows each card already on a draft).
 - **Author tools, social card:** a Quote field appears for the Quote layout (offered from the post's first
@@ -482,6 +482,10 @@ Decisions:
   "fits X / fits LinkedIn" check the shared title's length against where each cuts it (about 70 and 119
   characters); the image itself is always 1200×630, which both accept. The card is always drawn dark.
   Pages and wiki pages get no card.
+- **Author tools, import:** the gist button opens an address field under the three buttons (the board shows
+  no field); the notebook and Markdown buttons open a file picker. Errors show under the buttons. The toast
+  names the source and the draft's title and leaves out counts that are zero; a notebook's figures are
+  counted too. An import is always a new draft post beside anything with the same title (`-2`, `-3`…).
 - **Author tools, content health:** rows appear only for problems found (with a line saying so when there
   are none) and each opens its list. Several orphans share one row ("N posts have no links in"); one orphan
   is named as on the board. "✦ suggest" lists posts that share a tag with the orphan rather than asking
