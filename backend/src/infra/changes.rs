@@ -1,4 +1,4 @@
-//! "What changed" notes on documents (migration 0036).
+//! "What changed" notes on documents (migration 0037).
 
 use std::collections::HashMap;
 

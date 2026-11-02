@@ -1,21 +1,15 @@
-//! Dev-only seed of representative analytics data so the dashboard looks alive
-//! before real traffic exists. Deterministic (fixed-seed LCG) and idempotent —
-//! it only runs when `page_views` is empty. Never compiled into release builds.
+//! Demo analytics: about two months of page views and request logs, so the
+//! Analytics board and "most read" look alive before real traffic exists.
+//! Deterministic (fixed-seed LCG). Every row is written with `is_demo`, so real
+//! traffic can always be told apart (ADR-067); `seed_demo` runs it once.
 
 use sqlx::{PgPool, QueryBuilder};
 use time::{Duration, OffsetDateTime};
 
 use crate::error::AppError;
 
-/// Seed ~30 days of page views + request logs if none exist yet.
-pub async fn seed_if_empty(pool: &PgPool) -> Result<(), AppError> {
-    let existing: i64 = sqlx::query_scalar("select count(*) from page_views")
-        .fetch_one(pool)
-        .await?;
-    if existing > 0 {
-        return Ok(());
-    }
-
+/// Writes the demo page views and request logs, dated back from now.
+pub async fn seed(pool: &PgPool) -> Result<(), AppError> {
     let content_paths = content_paths(pool).await?;
     let mut rng = Rng(0x9E37_79B9_7F4A_7C15);
     seed_page_views(pool, &content_paths, &mut rng).await?;
@@ -121,7 +115,7 @@ async fn seed_page_views(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Resu
 
     for chunk in rows.chunks(400) {
         let mut qb = QueryBuilder::new(
-            "insert into page_views (occurred_at, path, referrer_class, referrer_host, device, country, visitor_hash, read_ms, depth) ",
+            "insert into page_views (occurred_at, path, referrer_class, referrer_host, device, country, visitor_hash, read_ms, depth, is_demo) ",
         );
         qb.push_values(chunk, |mut b, row| {
             b.push_bind(row.occurred_at)
@@ -132,7 +126,8 @@ async fn seed_page_views(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Resu
                 .push_bind(&row.country)
                 .push_bind(&row.visitor_hash)
                 .push_bind(row.read_ms)
-                .push_bind(row.depth);
+                .push_bind(row.depth)
+                .push_bind(true);
         });
         qb.build().execute(pool).await?;
     }
@@ -169,7 +164,7 @@ async fn seed_request_logs(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Re
 
     for chunk in rows.chunks(400) {
         let mut qb = QueryBuilder::new(
-            "insert into request_logs (occurred_at, method, path, status, latency_ms, ip_masked) ",
+            "insert into request_logs (occurred_at, method, path, status, latency_ms, ip_masked, is_demo) ",
         );
         qb.push_values(chunk, |mut b, row| {
             b.push_bind(row.occurred_at)
@@ -177,7 +172,8 @@ async fn seed_request_logs(pool: &PgPool, paths: &[String], rng: &mut Rng) -> Re
                 .push_bind(&row.path)
                 .push_bind(row.status)
                 .push_bind(row.latency_ms)
-                .push_bind(&row.ip_masked);
+                .push_bind(&row.ip_masked)
+                .push_bind(true);
         });
         qb.build().execute(pool).await?;
     }

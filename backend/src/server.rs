@@ -219,23 +219,13 @@ fn require_jwt_secret() -> Result<(), BoxError> {
     Ok(())
 }
 
-/// Demo content, in dev and production alike while the owner keeps the seed on
-/// the live site (ADR-065). It only adds what is missing and never re-adds what
-/// the owner deleted. Fabricated analytics stay dev-only.
+/// Demo content and demo activity, in dev and production alike while the owner
+/// keeps the seed on the live site (ADR-065, ADR-067). It only adds what is
+/// missing and never re-adds what the owner deleted.
 async fn seed_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
     crate::infra::seed::seed_if_empty(pool).await?;
     crate::infra::seed::seed_missing(pool).await?;
-    seed_dev_analytics(pool).await
-}
-
-#[cfg(debug_assertions)]
-async fn seed_dev_analytics(pool: &sqlx::PgPool) -> Result<(), BoxError> {
-    crate::infra::seed_analytics::seed_if_empty(pool).await?;
-    Ok(())
-}
-
-#[cfg(not(debug_assertions))]
-async fn seed_dev_analytics(_pool: &sqlx::PgPool) -> Result<(), BoxError> {
+    crate::infra::seed_demo::seed_demo(pool).await?;
     Ok(())
 }
 
