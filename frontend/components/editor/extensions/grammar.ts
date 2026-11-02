@@ -2,7 +2,12 @@ import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
 import { adminGrammarCheck } from "../../../lib/admin/client";
-import { codepointOffsetsToUtf16, extractProseWithMap, mapTextOffsetToPos } from "../../../lib/editor/grammarMap";
+import {
+  codepointOffsetsToUtf16,
+  extractProseWithMap,
+  isPlaceholderArtefact,
+  mapTextOffsetToPos,
+} from "../../../lib/editor/grammarMap";
 
 export type GrammarOptions = {
   /** How many issues the latest check found, or null while it's off. */
@@ -87,7 +92,7 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
         options.onIssues(null);
         return;
       }
-      const { text, segments } = extractProseWithMap(view.state.doc);
+      const { text, segments, placeholders } = extractProseWithMap(view.state.doc);
       if (!text.trim()) {
         view.dispatch(view.state.tr.setMeta(key, DecorationSet.empty));
         options.onIssues(0);
@@ -99,8 +104,11 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
           const utf16 = codepointOffsetsToUtf16(text);
           const decorations: Decoration[] = [];
           for (const issue of issues) {
-            const from = mapTextOffsetToPos(segments, utf16[issue.start] ?? issue.start);
-            const to = mapTextOffsetToPos(segments, utf16[issue.end] ?? issue.end);
+            const textFrom = utf16[issue.start] ?? issue.start;
+            const textTo = utf16[issue.end] ?? issue.end;
+            if (isPlaceholderArtefact({ from: textFrom, to: textTo, kind: issue.kind }, placeholders)) continue;
+            const from = mapTextOffsetToPos(segments, textFrom);
+            const to = mapTextOffsetToPos(segments, textTo);
             if (from === null || to === null || to <= from) continue;
             decorations.push(
               Decoration.inline(from, to, {

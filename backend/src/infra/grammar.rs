@@ -1,6 +1,8 @@
 //! Local grammar/spell checking via `harper-core` — runs entirely in-process,
 //! no network call and no AI spend, so it can stay always-on in the editor.
 
+use std::sync::{Mutex, OnceLock};
+
 use harper_core::linting::{LintGroup, LintKind, Linter, Suggestion};
 use harper_core::spell::FstDictionary;
 use harper_core::{Dialect, Document};
@@ -23,16 +25,29 @@ pub struct GrammarIssue {
     pub fix: Option<String>,
 }
 
+/// Building the curated lint group parses the whole dictionary, which is far
+/// more work than linting one paragraph, so it is built once. `Linter::lint`
+/// needs `&mut`, hence the mutex.
+fn shared_lint_group() -> &'static Mutex<LintGroup> {
+    static GROUP: OnceLock<Mutex<LintGroup>> = OnceLock::new();
+    GROUP.get_or_init(|| {
+        Mutex::new(LintGroup::new_curated(
+            FstDictionary::curated(),
+            Dialect::American,
+        ))
+    })
+}
+
 /// Checks English prose for grammar and spelling issues using harper-core's
-/// curated rule set. Stateless and cheap enough to construct per request; if
-/// profiling ever shows dictionary/lint-group construction as a hot path,
-/// this can be cached behind a `OnceLock` without changing the public surface.
+/// curated rule set. The caller sends prose only: the editor has already
+/// replaced code and other embeds with placeholders (see `grammarMap.ts`).
 pub struct HarperChecker;
 
 impl HarperChecker {
     pub fn check(text: &str) -> Vec<GrammarIssue> {
-        let dictionary = FstDictionary::curated();
-        let mut lints = LintGroup::new_curated(dictionary, Dialect::American);
+        let mut lints = shared_lint_group()
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         let document = Document::new_plain_english_curated(text);
 
         lints
@@ -128,6 +143,25 @@ mod tests {
                 .all(|i| !matches!(i.kind.as_str(), "Spelling")),
             "expected no spelling flags on acronyms/identifiers, got: {flagged:?}"
         );
+    }
+
+    /// The editor turns each inline code span into the word `thing`
+    /// (`grammarMap.ts`); sentences the author wrote correctly must stay clean.
+    #[test]
+    fn sentences_with_code_placeholders_stay_clean() {
+        let sentences = [
+            "Use thing to run the suite.",
+            "Run thing, then thing, and thing.",
+            "The result of thing is a list.",
+            "We call thing before the loop starts.",
+            "Pass thing to the builder (thing is optional).",
+            "It returns thing.",
+            "Where thing is the size of the buffer.",
+        ];
+        for sentence in sentences {
+            let issues = HarperChecker::check(sentence);
+            assert!(issues.is_empty(), "{sentence:?} flagged: {issues:?}");
+        }
     }
 
     #[test]

@@ -16,6 +16,22 @@ export interface TextSegment {
 const BLOCK_SEPARATOR = "\n\n";
 
 /**
+ * Stands in for an inline span that is not prose (inline code, raw inline/math). Deleting the
+ * span leaves "Use  to run it", which harper reports as a double space and a missing object;
+ * a plain noun keeps the sentence shaped the way the author wrote it. It starts with a
+ * consonant so "a `x`" is not flipped to "an", and issues that touch it are dropped anyway.
+ */
+export const PLACEHOLDER = "thing";
+
+/** A UTF-16 range of the extracted text that is a placeholder, not something the author typed. */
+export interface PlaceholderRange {
+  from: number;
+  to: number;
+}
+
+const CLOSING_PUNCTUATION = /^[\s.,;:!?)\]}]/;
+
+/**
  * Walks the document once, building both the plain text to send for grammar
  * checking and a map back from text offsets to ProseMirror positions.
  *
@@ -23,11 +39,44 @@ const BLOCK_SEPARATOR = "\n\n";
  * map, and reconstructing one by re-walking the doc separately risks the two
  * traversals drifting apart. Building both together from one walk keeps them
  * correct by construction. Directive and raw blocks are atoms holding source,
- * not prose, so they contribute nothing.
+ * not prose, so they contribute nothing. Inline code and raw inline spans become
+ * one {@link PLACEHOLDER} (adjacent ones collapse to a single placeholder so no
+ * repeated word appears); footnote references and images are removed together with
+ * the space before them.
  */
-export function extractProseWithMap(doc: ProseMirrorNode): { text: string; segments: TextSegment[] } {
+export function extractProseWithMap(doc: ProseMirrorNode): {
+  text: string;
+  segments: TextSegment[];
+  placeholders: PlaceholderRange[];
+} {
   let text = "";
   const segments: TextSegment[] = [];
+  const placeholders: PlaceholderRange[] = [];
+  let endsWithPlaceholder = false;
+  let removedAfterSpace = false;
+
+  const appendPlaceholder = () => {
+    if (endsWithPlaceholder) return;
+    const from = text.length;
+    text += PLACEHOLDER;
+    placeholders.push({ from, to: text.length });
+    endsWithPlaceholder = true;
+    removedAfterSpace = false;
+  };
+
+  const appendProse = (value: string, pmFrom: number) => {
+    // "word [^1]." must not become "word ." once the reference is gone.
+    if (removedAfterSpace && CLOSING_PUNCTUATION.test(value) && text.endsWith(" ")) {
+      text = text.slice(0, -1);
+      const last = segments[segments.length - 1];
+      if (last && last.textTo > text.length) last.textTo = text.length;
+    }
+    const textFrom = text.length;
+    text += value;
+    segments.push({ textFrom, textTo: text.length, pmFrom });
+    endsWithPlaceholder = false;
+    removedAfterSpace = false;
+  };
 
   doc.nodesBetween(0, doc.content.size, (node, pos) => {
     // Code isn't prose — grammar rules (article/verb agreement, spelling)
@@ -36,15 +85,18 @@ export function extractProseWithMap(doc: ProseMirrorNode): { text: string; segme
     if (node.type.name === "codeBlock") return false;
     if (node.isBlock && pos > 0 && text.length > 0) {
       text += BLOCK_SEPARATOR;
+      endsWithPlaceholder = false;
+      removedAfterSpace = false;
     }
-    // Inline code (single backticks) is a mark on regular text, not a
-    // separate node like a fenced code block — same "not prose" reasoning,
-    // just checked a different way since there's no node to skip descending into.
-    const hasCodeMark = node.marks?.some((m) => m.type.name === "code");
-    if (node.isText && node.text && !hasCodeMark) {
-      const textFrom = text.length;
-      text += node.text;
-      segments.push({ textFrom, textTo: text.length, pmFrom: pos });
+    if (node.isText && node.text) {
+      // Inline code (single backticks) is a mark on regular text, not a separate node.
+      if (node.marks?.some((m) => m.type.name === "code")) appendPlaceholder();
+      else appendProse(node.text, pos);
+      return true;
+    }
+    if (node.isInline && node.isAtom) {
+      if (node.type.name === "rawInline") appendPlaceholder();
+      else removedAfterSpace = text.endsWith(" ");
     }
     return true;
   });
@@ -53,7 +105,24 @@ export function extractProseWithMap(doc: ProseMirrorNode): { text: string; segme
   // empty paragraph) still opens with a separator — trimming it here is just
   // removing dead whitespace, never a real text offset, so `segments` (built
   // only from actual text nodes) stays correct without adjustment.
-  return { text: text.trimEnd(), segments };
+  const trimmed = text.trimEnd();
+  return { text: trimmed, segments, placeholders: placeholders.filter((p) => p.to <= trimmed.length) };
+}
+
+/**
+ * Whether an issue is an artefact of a placeholder rather than something the author wrote:
+ * anything overlapping one, and any non-spelling issue on the word right before or after it
+ * (article choice, agreement and capitalisation all depend on what the code stands for).
+ */
+export function isPlaceholderArtefact(
+  issue: { from: number; to: number; kind: string },
+  placeholders: PlaceholderRange[],
+): boolean {
+  return placeholders.some((p) => {
+    if (issue.from < p.to && issue.to > p.from) return true;
+    if (issue.kind.toLowerCase() === "spelling") return false;
+    return issue.to >= p.from - 1 && issue.from <= p.to + 1;
+  });
 }
 
 /** Maps a UTF-16 text offset back to a ProseMirror doc position, or `null` if out of range. */

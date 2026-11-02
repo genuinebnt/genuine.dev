@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Grammar check: no false warnings around inline code
+
+- Inline code and inline raw/math spans are now replaced by the noun `thing` in the text sent to harper (adjacent spans collapse to one), instead of being deleted, which left "Use  to run it" and made harper flag a double space and a missing object. Footnote references and images are removed together with the space before them. Issues overlapping a placeholder, and non-spelling issues on the word next to one (a/an, agreement, capitalisation), are dropped in `grammarMap.ts`; misspellings next to code are still shown.
+- Backend builds the curated lint group once (`OnceLock`) instead of per request.
+- Spike: harper-core 3 has a Markdown parser but does not know wikilinks, directives, math or footnotes, so the WYSIWYG tab keeps extracting prose from the editor tree (ADR-084 accepted). Still open under H1: WASM move, personal dictionary, per-rule switches, ignore-once.
+
 ## 2026-11-02 — Editor menus stay clear of the active block
 
 - `Popover` takes `keepClear`: the slash and `[[` menus open past the edge of the block being typed in (a code block, callout) instead of over its next lines, flipping above when there's no room below, and capping `max-height` to the space left when neither side fits.

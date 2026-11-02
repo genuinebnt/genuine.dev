@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codepointOffsetsToUtf16, extractProseWithMap, mapTextOffsetToPos } from "./grammarMap";
+import { codepointOffsetsToUtf16, extractProseWithMap, isPlaceholderArtefact, mapTextOffsetToPos } from "./grammarMap";
 import { testSchema } from "./testing";
 
 const schema = testSchema;
@@ -52,7 +52,7 @@ describe("extractProseWithMap", () => {
     expect(text).toBe("Before.\n\nAfter.");
   });
 
-  it("skips inline code marks — a code span isn't prose either, just not a separate node", () => {
+  it("replaces an inline code span with a noun placeholder instead of leaving a gap", () => {
     const doc = docWith([
       {
         type: "paragraph",
@@ -63,9 +63,68 @@ describe("extractProseWithMap", () => {
         ],
       },
     ]);
-    const { text } = extractProseWithMap(doc);
-    expect(text).not.toContain("getUserByld");
-    expect(text).toBe("Call  to fetch it.");
+    const { text, placeholders } = extractProseWithMap(doc);
+    expect(text).toBe("Call thing to fetch it.");
+    expect(placeholders).toEqual([{ from: 5, to: 10 }]);
+  });
+
+  it("collapses adjacent code spans into one placeholder", () => {
+    const doc = docWith([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "a", marks: [{ type: "code" }] },
+          { type: "text", text: " " },
+          { type: "text", text: "b", marks: [{ type: "code" }] },
+        ],
+      },
+    ]);
+    // The space between them is prose, so they are two placeholders joined by that space.
+    expect(extractProseWithMap(doc).text).toBe("thing thing");
+    const merged = docWith([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "a", marks: [{ type: "code" }] },
+          { type: "text", text: "b", marks: [{ type: "code" }, { type: "bold" }] },
+        ],
+      },
+    ]);
+    expect(extractProseWithMap(merged).text).toBe("thing");
+  });
+
+  it("removes a footnote reference together with the space before it", () => {
+    const doc = docWith([
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Done " },
+          { type: "footnoteReference", attrs: { label: "1" } },
+          { type: "text", text: "." },
+        ],
+      },
+    ]);
+    expect(extractProseWithMap(doc).text).toBe("Done.");
+  });
+});
+
+describe("isPlaceholderArtefact", () => {
+  const placeholders = [{ from: 8, to: 13 }];
+
+  it("drops an issue overlapping the placeholder", () => {
+    expect(isPlaceholderArtefact({ from: 8, to: 13, kind: "Capitalization" }, placeholders)).toBe(true);
+  });
+
+  it("drops an article lint on the word before the placeholder", () => {
+    expect(isPlaceholderArtefact({ from: 5, to: 7, kind: "Miscellaneous" }, placeholders)).toBe(true);
+  });
+
+  it("keeps a misspelling right next to the placeholder", () => {
+    expect(isPlaceholderArtefact({ from: 0, to: 7, kind: "Spelling" }, placeholders)).toBe(false);
+  });
+
+  it("keeps an issue far from any placeholder", () => {
+    expect(isPlaceholderArtefact({ from: 20, to: 25, kind: "Agreement" }, placeholders)).toBe(false);
   });
 });
 
