@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -47,6 +48,7 @@ import LibraryFirstRun from "./LibraryFirstRun";
 import WikiChapters from "./WikiChapters";
 import SeriesCollection from "./SeriesCollection";
 import SchedulePrompt from "./SchedulePrompt";
+import { Select } from "@/components/ui/Select";
 
 const PAGE_SIZE = 10;
 
@@ -65,6 +67,7 @@ type View = "list" | "board";
  * has its own route so the header tabs and the rail link to it.
  */
 export default function LibraryBoard({ collection }: { collection: Collection }) {
+  const confirm = useConfirm();
   const router = useRouter();
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [views, setViews] = useState<DocumentViews | null>(null);
@@ -131,7 +134,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
 
   async function remove(slugs: string[]) {
     const what = slugs.length === 1 ? `"${slugs[0]}"` : `${slugs.length} documents`;
-    if (!confirm(`Delete ${what}? This cannot be undone.`)) return;
+    if (!(await confirm({ title: `Delete ${what}?`, body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     await act(async () => {
       for (const slug of slugs) await adminDelete(slug);
     });
@@ -255,18 +258,13 @@ export default function LibraryBoard({ collection }: { collection: Collection })
               ))}
             </div>
             <span style={{ flex: 1 }} />
-            <select
-              className="k-select lb-sort"
+            <Select
+              className="lb-sort"
+              ariaLabel="Sort by"
               value={sort}
-              onChange={(e) => setSort(e.target.value as SortKey)}
-              aria-label="Sort by"
-            >
-              {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                <option key={key} value={key}>
-                  {SORT_LABELS[key]}
-                </option>
-              ))}
-            </select>
+              onChange={(key) => setSort(key as SortKey)}
+              options={(Object.keys(SORT_LABELS) as SortKey[]).map((key) => ({ value: key, label: SORT_LABELS[key] }))}
+            />
             <div className="k-seg">
               {(["list", "board"] as View[]).map((v) => (
                 <button key={v} type="button" className={view === v ? "on" : ""} onClick={() => setView(v)}>

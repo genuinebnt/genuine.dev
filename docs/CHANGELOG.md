@@ -16,6 +16,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Custom dropdowns and confirm dialog replace browser defaults
+
+- **`components/ui/Select.tsx`** (logic in `lib/select.ts`, tested): listbox popover with arrow/Home/End/PageUp/PageDown, type-ahead, Escape returning focus, filter field past 8 options, collision-aware flip, accent highlight. Replaces every native `<select>` and both `<datalist>`s (CTF category, Library "Find a document"), and the `label.k-selbtn` select wrapper CSS.
+- **`components/ui/ConfirmDialog.tsx`** (`useConfirm`, provider in `app/layout.tsx`): replaces `window.confirm` in comments, Library and Series deletes; Cancel takes focus.
+- **`lib/nativeControls.test.ts`** fails on new `<select>`, `<datalist>`, `alert`/`prompt`/`confirm`. Still to convert: date/time/color/range/file/checkbox inputs, `title=` tooltips.
+
 ## 2026-11-02 — Smarter ⌘K palette
 
 - **Recent group and frecency** (`lib/search/usage.ts`): documents opened and commands run from the palette are remembered in the browser and lead the empty palette; past use breaks ties in command ranking.

@@ -11,6 +11,7 @@ import ImportCard from "./ImportCard";
 import ReviewLinksCard from "./ReviewLinksCard";
 import SocialCardPanel from "./SocialCardPanel";
 import WritingGoalsCard from "./WritingGoalsCard";
+import { Select } from "@/components/ui/Select";
 
 /**
  * Author tools (docs/redesign AuthorTools): the owner's cards for getting a draft out
@@ -71,19 +72,13 @@ export default function AuthorTools() {
 
         <div className="at-pick k-fld">
           <label htmlFor="at-doc">Working on</label>
-          <select
+          <Select
             id="at-doc"
-            className="k-select"
             value={slug ?? ""}
             disabled={!docs || docs.length === 0}
-            onChange={(e) => pick(e.target.value)}
-          >
-            {(docs ?? []).map((d) => (
-              <option key={d.slug} value={d.slug}>
-                {d.title || d.slug} · {d.kind} · {d.status}
-              </option>
-            ))}
-          </select>
+            onChange={pick}
+            options={(docs ?? []).map((d) => ({ value: d.slug, label: d.title || d.slug, detail: `${d.kind} · ${d.status}` }))}
+          />
         </div>
 
         <div className="at">

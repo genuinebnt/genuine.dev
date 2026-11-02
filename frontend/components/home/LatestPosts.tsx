@@ -11,6 +11,7 @@ import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
 import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
 import { Cover } from "./Cover";
 import { lookOf, topicStyle, type TopicLooks } from "./topics";
+import { Select } from "@/components/ui/Select";
 
 /** How many posts the section shows before "Show all". */
 const SHOWN = 9;
@@ -115,18 +116,12 @@ export function LatestPosts({
           })}
         </div>
         <span className="k-vr" />
-        <label className="k-selbtn">
-          <select value={sort} onChange={(e) => setSort(e.target.value as PostSort)} aria-label="Sort">
-            {POST_SORTS.map((s) => (
-              <option key={s} value={s}>
-                {SORT_LABELS[s]}
-              </option>
-            ))}
-          </select>
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-            <path d="m3 4.5 3 3 3-3" />
-          </svg>
-        </label>
+        <Select
+          ariaLabel="Sort"
+          value={sort}
+          onChange={(next) => setSort(next as PostSort)}
+          options={POST_SORTS.map((s) => ({ value: s, label: SORT_LABELS[s] }))}
+        />
         <div className="k-vw" role="group" aria-label="View">
           <button className={view === "grid" ? "on" : ""} type="button" aria-label="Grid" aria-pressed={view === "grid"} onClick={() => changeView("grid")}>
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">

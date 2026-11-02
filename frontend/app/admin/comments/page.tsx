@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -9,6 +10,7 @@ import AdminLogout from "../../../components/AdminLogout";
 import { postPath } from "../../../lib/cmsPages";
 
 export default function AdminCommentsPage() {
+  const confirm = useConfirm();
   const router = useRouter();
   const [rows, setRows] = useState<AdminComment[] | null>(null);
   const [err, setErr] = useState("");
@@ -29,7 +31,7 @@ export default function AdminCommentsPage() {
   }, []);
 
   async function remove(id: string) {
-    if (!confirm("Delete this comment? This cannot be undone.")) return;
+    if (!(await confirm({ title: "Delete this comment?", body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     try {
       await adminDeleteComment(id);
       setRows((prev) => prev?.filter((c) => c.id !== id) ?? null);

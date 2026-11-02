@@ -41,12 +41,45 @@
   }
   &.mono :is(button, a) { font: 600 11.5px var(--mono); }
 }
+// Dropdown trigger (components/ui/Select.tsx); the menu is `.k-menu`, portalled to <body>.
 .k-select {
-  height: 40px; width: 100%; padding: 0 32px 0 12px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23888' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 12px center / 12px;
-  font: 400 13.5px var(--sans); color: var(--fg); appearance: none; cursor: pointer;
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
+  font: 400 13.5px var(--sans); color: var(--fg); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+  &.mono { font-family: var(--mono); }
+  &:hover:not(:disabled) { border-color: var(--dim); }
+  &[aria-expanded="true"] { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+  .k-select-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; &.ph { color: var(--dim); } }
+  svg { width: 12px; height: 12px; flex: none; color: var(--dim); transition: transform 0.2s var(--ease); }
+  &[aria-expanded="true"] svg { transform: rotate(180deg); }
 }
+.k-menu {
+  position: fixed; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; padding: 4px;
+  border: 1px solid var(--line); border-radius: 10px; background: color-mix(in oklab, var(--panel) 96%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 24px 60px -20px var(--shadow); transform-origin: top center;
+  animation: k-menu-in 0.16s var(--ease) both;
+  &.up { transform-origin: bottom center; }
+  .k-menu-q {
+    position: sticky; top: 0; z-index: 1; width: 100%; height: 34px; margin-bottom: 4px; padding: 0 10px; border: 1px solid var(--line2);
+    border-radius: 7px; background: var(--bg); color: var(--fg); font: 500 12.5px var(--mono); outline: 0;
+    &:focus { border-color: var(--acc); }
+    &::placeholder { color: var(--dim); }
+  }
+  .k-opt {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 7px;
+    font: 400 13.5px var(--sans); color: var(--mut); cursor: pointer;
+    &.mono { font-family: var(--mono); font-size: 12.5px; }
+    small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
+    &.on { background: color-mix(in oklab, var(--acc) 12%, transparent); color: var(--fg); }
+    &[aria-selected="true"] { color: var(--acc); font-weight: 600; }
+    &.none { color: var(--dim); cursor: default; }
+  }
+}
+@keyframes k-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .k-menu { animation: none; } .k-select svg { transition: none; } }
+html[data-motion="reduce"] .k-menu { animation: none; }
 .k-switch {
   display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; font: 400 13px var(--sans); color: var(--mut);
   background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
@@ -313,7 +346,7 @@
 .k-rail-head { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 14px 0 10px; }
 .k-rail-h { font: 500 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
 .k-rail-in {
-  padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; outline: none; background: var(--panel); color: var(--fg);
+  height: auto; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; outline: none; background: var(--panel); color: var(--fg);
   font: 400 12.5px var(--sans); transition: border-color 0.15s;
   &:focus { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); }
 }
