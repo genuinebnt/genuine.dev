@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { StatusFrame } from "../components/status/StatusFrame";
 import { describeFailure } from "../lib/apiFailure";
+import { useServerRecovery } from "../lib/useServerRecovery";
 
 /**
  * Next's App Router error boundary: catches render errors anywhere under the root layout
@@ -13,6 +14,8 @@ import { describeFailure } from "../lib/apiFailure";
 export default function Error({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   const failure = describeFailure(error);
   const unreachable = failure.kind === "unreachable";
+
+  useServerRecovery(unreachable);
 
   useEffect(() => {
     document.title = `${unreachable ? "Unavailable" : "Something broke"} — genuine.dev`;
