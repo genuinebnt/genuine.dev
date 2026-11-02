@@ -2,13 +2,24 @@
 
 import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
+import { Highlighter, type HighlightPage } from "./Highlighter";
 import { LinkPreview } from "./LinkPreview";
 
 /**
  * The rendered article in the reading column, with its interactive parts switched on:
- * code copy, players, notes, heading anchors, diagrams, math and link previews.
+ * code copy, players, notes, heading anchors, diagrams, math, link previews and the
+ * reader's highlights.
  */
-export function PostBody({ lede, html }: { lede: string | null; html: string }) {
+export function PostBody({
+  lede,
+  html,
+  page,
+}: {
+  lede: string | null;
+  html: string;
+  /** The published page, for highlights. A draft under review has none: selecting there starts a comment. */
+  page?: HighlightPage;
+}) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -29,6 +40,7 @@ export function PostBody({ lede, html }: { lede: string | null; html: string }) 
       {lede && <p className="px-lede">{lede}</p>}
       <div ref={ref} className="px-body" dangerouslySetInnerHTML={{ __html: html }} />
       <LinkPreview rootRef={ref} />
+      {page && <Highlighter rootRef={ref} page={page} />}
     </div>
   );
 }

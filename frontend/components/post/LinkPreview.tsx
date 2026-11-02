@@ -3,7 +3,8 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { getSearchIndex, type IndexDocument } from "../../lib/api";
-import { placeCard, previewTarget } from "../../lib/linkPreview";
+import { previewTarget } from "../../lib/linkPreview";
+import { placeCard } from "../../lib/placement";
 import { readProgress } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
 

@@ -10,6 +10,7 @@ import { useCurrentSection } from "../lib/useReadingPosition";
 import { useRails } from "./post/PostFrame";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { WIDTH_LABELS } from "./post/WidthSeg";
+import { HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
 
 const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face?: string }[] = [
@@ -217,15 +218,17 @@ function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; pref
 
 /**
  * The reading pill (Post board): a button that opens a column of reading tools —
- * contents, copy link, print, zen — and the Aa
+ * contents, copy link, print, zen, the reader's highlights — and the Aa
  * reading settings. It docks beside the side rail while that rail is open.
  * `title` and `readingMin` feed zen's bar.
  */
 export function ReadingTools({
+  slug,
   headings,
   title,
   readingMin,
 }: {
+  slug: string;
   headings: Heading[];
   title?: string;
   readingMin?: number;
@@ -233,7 +236,8 @@ export function ReadingTools({
   const prefs = useReadingPrefs();
   const { right } = useRails();
   const [open, setOpen] = useState(true);
-  const [settings, setSettings] = useState(false);
+  // At most one of the pill's panels is open.
+  const [panel, setPanel] = useState<"settings" | "highlights" | null>(null);
   const [outline, setOutline] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -246,7 +250,7 @@ export function ReadingTools({
   useEffect(() => {
     const openSettings = () => {
       setOpen(true);
-      setSettings(true);
+      setPanel("settings");
     };
     window.addEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
     return () => window.removeEventListener(OPEN_READING_SETTINGS_EVENT, openSettings);
@@ -263,8 +267,8 @@ export function ReadingTools({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      if (settings || outline) {
-        setSettings(false);
+      if (panel || outline) {
+        setPanel(null);
         setOutline(false);
       } else if (readReadingPrefs().focusMode) {
         leaveZen();
@@ -272,16 +276,16 @@ export function ReadingTools({
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [settings, outline]);
+  }, [panel, outline]);
 
   useEffect(() => {
-    if (!settings) return;
+    if (!panel) return;
     const onPointer = (e: MouseEvent) => {
-      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setSettings(false);
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setPanel(null);
     };
     document.addEventListener("mousedown", onPointer);
     return () => document.removeEventListener("mousedown", onPointer);
-  }, [settings]);
+  }, [panel]);
 
   async function copyLink() {
     await navigator.clipboard.writeText(window.location.href.split("#")[0]);
@@ -329,19 +333,32 @@ export function ReadingTools({
               </svg>
               <span className="tl">Zen · Z</span>
             </button>
+            <button
+              className={`rdl-b${panel === "highlights" ? " on" : ""}`}
+              type="button"
+              aria-label="My highlights"
+              aria-expanded={panel === "highlights"}
+              onClick={() => setPanel((p) => (p === "highlights" ? null : "highlights"))}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="m9.5 3 3.5 3.5-5.5 5.5H4v-3.5zM3 14h10" />
+              </svg>
+              <span className="tl">Highlights · H</span>
+            </button>
             <span className="rdl-sep" />
             <button
-              className={`rdl-b${settings ? " on" : ""}`}
+              className={`rdl-b${panel === "settings" ? " on" : ""}`}
               type="button"
               aria-label="Reading settings"
-              aria-expanded={settings}
-              onClick={() => setSettings((s) => !s)}
+              aria-expanded={panel === "settings"}
+              onClick={() => setPanel((p) => (p === "settings" ? null : "settings"))}
             >
               Aa<span className="tl">Reading settings</span>
             </button>
           </div>
         )}
-        {open && settings && <ReadingSettings prefs={prefs} />}
+        {open && panel === "settings" && <ReadingSettings prefs={prefs} />}
+        {open && panel === "highlights" && <HighlightsPanel slug={slug} onPick={() => setPanel(null)} />}
         <button
           className={`rdl-fab${open ? " open" : ""}`}
           type="button"
@@ -349,7 +366,7 @@ export function ReadingTools({
           aria-expanded={open}
           onClick={() => {
             setOpen((o) => !o);
-            setSettings(false);
+            setPanel(null);
           }}
         >
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" aria-hidden="true">
