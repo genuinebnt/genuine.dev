@@ -6,6 +6,11 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Coverage audit and old-design purge
+
+- **`docs/redesign/COVERAGE.md`**: app surfaces with no board, and board elements not built, with a recommendation or owner for each.
+- **`/admin/comments` rebuilt from the kit** (page frame, `k-pill`, `k-empty`, `k-btn`); no board draws it, so it follows the Library's pieces.
+- **Deleted unreachable old-design code**: `PageHeader`, `AdminLogout`, `DocArticle`, `PanelDocPage`, `SeriesBanner`, `usePhaseAccordion`, `useScrollSpy`, `lib/pageToc`, `lib/scheduleDateTime` (only imported by its test), plus the selectors they alone used (`admin-page`, `page-header`, `btn*`, `search`, `muted`, `form-error`, `cmt-mod-*`, `ra`, `pt-*`, `post-shell`, `toc-*`, `art-*`, `series-banner*`, `related-post*`).
 ## 2026-11-02 — Default site name is "Genuine's blog"
 
 - **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.
