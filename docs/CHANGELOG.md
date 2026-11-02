@@ -5,6 +5,13 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Sample-content switch and GitHub content backup (ADR 103, 104)
+- **Sample content on or off** (Settings → Sample content, board `SampleContent`): `documents.origin` / `series.origin` mark what the seed wrote (migration `0077`); hiding previews counts, keeps anything a reader reacted to or the owner edited, removes the rest with its demo activity in one transaction, and showing it again re-seeds without touching the owner's slugs. `GET/PUT /api/admin/sample-content`, `GET .../preview`. Unset still means on; Settings asks once.
+- **Backup to a private GitHub repository** (Settings → Backup, board `Backup`): "Back up now" and a daily or weekly schedule export all writing as Markdown with front matter plus JSON collections and push one commit only when something changed. Token sealed with `secret_box`, public repositories refused, runs in `content_backup_runs`, failures notify and are audited. Import (preview, apply) adds what is missing and never overwrites. See `docs/CONTENT-BACKUP.md`.
+- New shared modules `infra::github_repo` (one-commit client) and `infra::secret_box` (sealed credentials), reused by Publish.
+- Tests: front matter round trip, slot scheduling, import verdicts, secret box; Postgres tests for hide/show without clashes, export → import → export identity, and import never overwriting (`tests/sample_content_and_backup.rs`, set `TEST_DATABASE_SERVER_URL` to run without Docker).
+
+---
 ## 2026-11-02 — ReaderPlus and Extras: code block, selection toolbar, change dates
 - **Code blocks are the board's `.cb`** (ADR-102): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
 - **Selection toolbar, note popover and definition are the editor's popover**: `ed-pop ed-bub`, `ed-pop note-pop` and `sel-def`, as ReaderPlus draws them; `.hl-pop/.hl-bub/.hl-note/.hl-def/.hl-sw` are deleted. `.ed-pop` gets the board's entry animation.
