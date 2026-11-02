@@ -47,6 +47,15 @@ code changes both go here so the history is complete.
 
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
 - **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+## 2026-11-02 — Redesign: newsletter archive (Extras board)
+
+- **`/newsletter`:** "Every issue, on the web": each email sent as a card (`#N · title`, date, "1 post · N min read")
+  linking to its post, newest first; linked from the feeds page. `GET /api/newsletter/issues` is public and reads the
+  outbox, so there is no new table or migration (ADR-077).
+- **Library's "last issue" fixed:** it grouped on the old outbox payload shape only, so an email queued since posts
+  were snapshotted had no title. Both shapes now go through one SQL fragment (`outbox::new_post_slug_sql!`).
+- Left out: "61% opened" (nothing tracks opens) and "2 TILs" (no TILs yet).
+
 
 ## 2026-11-02 — Redesign: Take it with you (Extras board)
 
