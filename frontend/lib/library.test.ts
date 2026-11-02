@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { AdminItem } from "./admin/types";
 import {
+  collectionCounts,
   filterRows,
   formatCount,
   libraryTiles,
   relativeTime,
+  seriesMatches,
   sortRows,
   trendPercent,
   upNext,
@@ -73,8 +75,8 @@ describe("filter and sort", () => {
     ],
     {
       documents: [
-        { slug: "raft", views: 2914, views_30d: 300 },
-        { slug: "queue", views: 1874, views_30d: 120 },
+        { slug: "raft", views: 2914, views_30d: 300, read_to_end: 41 },
+        { slug: "queue", views: 1874, views_30d: 120, read_to_end: null },
       ],
       views_30d: 420,
       views_previous_30d: 380,
@@ -105,4 +107,26 @@ it("formats counts and trends", () => {
   expect(formatCount(1874)).toBe("1,874");
   expect(trendPercent(111, 100)).toBe(11);
   expect(trendPercent(5, 0)).toBeNull();
+});
+
+describe("series in the Library", () => {
+  const raft = (part: number) => ({ slug: "raft", name: "Raft", part, label: null });
+
+  it("counts series, not the posts in them", () => {
+    const counts = collectionCounts([
+      item({ slug: "a", series: raft(1) }),
+      item({ slug: "b", series: raft(2) }),
+      item({ slug: "c" }),
+    ]);
+    expect(counts.series).toBe(1);
+    expect(counts.posts).toBe(3);
+  });
+
+  it("matches a series by its name, or by a part passing both search and status", () => {
+    const parts = withViews([item({ slug: "elect", title: "Leader election", status: "draft", series: raft(1) })], null);
+    expect(seriesMatches("Raft", parts, "all", "raft")).toBe(true);
+    expect(seriesMatches("Raft", parts, "draft", "leader")).toBe(true);
+    expect(seriesMatches("Raft", parts, "published", "")).toBe(false);
+    expect(seriesMatches("Raft", parts, "draft", "raft")).toBe(false);
+  });
 });

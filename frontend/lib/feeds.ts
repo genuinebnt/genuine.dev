@@ -1,0 +1,27 @@
+/**
+ * The feeds a reader can subscribe to (ReaderPlus board, "Feeds for exactly what you
+ * read"): everything, each topic that has posts, each series that has parts. The backend
+ * answers 404 for an empty topic or series, so only ones with something published are listed.
+ */
+
+import type { PostItem } from "./api";
+import type { SeriesRecord } from "./series";
+import { deriveTopic, type Topic } from "./topic";
+
+export type FeedRow =
+  | { kind: "all"; label: string; path: string }
+  | { kind: "topic"; label: string; path: string; colour: string }
+  | { kind: "series"; label: string; path: string };
+
+export function feedRows(topics: Topic[], posts: PostItem[], series: SeriesRecord[]): FeedRow[] {
+  const withPosts = new Set(posts.map((post) => deriveTopic(post.metadata)));
+  return [
+    { kind: "all", label: "Everything", path: "/feed.xml" },
+    ...topics
+      .filter((topic) => withPosts.has(topic.key))
+      .map((topic): FeedRow => ({ kind: "topic", label: topic.label, path: `/topics/${topic.key}.xml`, colour: topic.color })),
+    ...series
+      .filter((s) => s.parts.length > 0)
+      .map((s): FeedRow => ({ kind: "series", label: `${s.name} (series)`, path: `/series/${s.slug}.xml` })),
+  ];
+}

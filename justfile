@@ -127,6 +127,10 @@ prod-import bundle:
 prod-seed *flags:
     docker compose -f docker-compose.prod.yml exec backend /app/seed {{flags}}
 
+# Set the owner's passphrase on the running prod stack (prompts without echo; run on the VM)
+prod-reset-password:
+    deploy/reset-password.sh
+
 # ESLint (Next.js app router rules)
 lint-frontend:
     cd frontend && npm run lint

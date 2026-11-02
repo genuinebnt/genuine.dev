@@ -304,8 +304,9 @@ export const adminPublishingSlots = async (): Promise<PublishingSlot[]> =>
 export const adminListSeries = async (): Promise<SeriesRecord[]> =>
   (await authed("/api/admin/series")).json();
 
-/** What the owner edits on a series; the slug follows the name. */
-export type SeriesFields = Pick<SeriesRecord, "name" | "description" | "status" | "planned_parts">;
+/** What the owner edits on a series; the slug follows the name. An update
+ *  replaces every field, outcomes included. */
+export type SeriesFields = Pick<SeriesRecord, "name" | "description" | "status" | "planned_parts" | "outcomes" | "completion">;
 
 export const adminCreateSeries = async (fields: SeriesFields): Promise<SeriesRecord> =>
   (await authed("/api/admin/series", { method: "POST", body: JSON.stringify(fields) })).json();
@@ -489,5 +490,12 @@ export const adminEmailPreview = async (template: EmailTemplate): Promise<EmailP
 export const adminSendTestEmail = async (template: EmailTemplate): Promise<{ sent_to: string }> =>
   (await authed("/api/admin/newsletter/test", { method: "POST", body: JSON.stringify({ template }) })).json();
 
-export const adminNewsletterStats = async (): Promise<{ confirmed: number }> =>
+/** The list at a glance: confirmed and unconfirmed addresses, and the last new-post email. */
+export type NewsletterStats = {
+  confirmed: number;
+  pending: number;
+  last_issue: { title: string; queued_at: string; recipients: number; delivered: number } | null;
+};
+
+export const adminNewsletterStats = async (): Promise<NewsletterStats> =>
   (await authed("/api/admin/newsletter/stats")).json();

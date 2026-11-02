@@ -16,7 +16,7 @@ COPY . .
 # Server binary runs the app; `seed` is an operator-triggered CLI for demo/
 # placeholder content (see backend/src/bin/seed.rs) — not run automatically;
 # `healthcheck` is the compose health probe (the runtime image has no curl).
-RUN cargo build --release --locked --bin genuine-dev --bin seed --bin healthcheck
+RUN cargo build --release --locked --bin genuine-dev --bin seed --bin reset-password --bin healthcheck
 # The admin editor's renderer: the same crate, as WASM, served by the API (/api/editor/render.wasm).
 # `gzip -c` because cargo hard-links the artifact into deps/, and gzip refuses to compress a file with links.
 RUN cargo build --profile wasm --locked -p genuine-render-wasm --target wasm32-unknown-unknown \
@@ -31,6 +31,7 @@ FROM gcr.io/distroless/cc-debian12:nonroot AS runtime
 WORKDIR /app
 COPY --from=builder /app/target/release/genuine-dev /app/genuine-dev
 COPY --from=builder /app/target/release/seed /app/seed
+COPY --from=builder /app/target/release/reset-password /app/reset-password
 COPY --from=builder /app/target/release/healthcheck /app/healthcheck
 COPY --from=builder /app/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm /app/render.wasm
 COPY --from=builder /app/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm.gz /app/render.wasm.gz

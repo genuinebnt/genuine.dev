@@ -25,7 +25,43 @@ code changes both go here so the history is complete.
   code font is Fira Code (ADR-069).
 - **Inter loads weights 400-800** (it loaded 400 and 500, so the boards' 600/700/800 headlines were synthesized
   bold), and JetBrains Mono 400-700 always loads.
+- **Topic colour follows the theme** (ADR-072): a topic takes one of the theme's slots (accent, function, violet, green, warn, bad), or a custom colour when it needs one. Settings shows the slot swatches with a Custom toggle; an unknown topic draws in the neutral colour. Migration 0038 adds `topics.tone`; no data is dropped.
+- **The seed refreshes stale seed pages** (ADR-073): a seeded page the owner has not edited is replaced when the seed text changes, which clears retired directives still stored on production. An edited page is never touched. Migration 0039 adds `seeded_items.content_sha`.
+- **Post page**: the rails use the board's 236 and 268 px tracks instead of the site's Library rail widths, and the reading pill has its own room beside the right rail. A `[[wikilink]]` with no label reads as the page's title.
+- **`just parity [screen…]` is fast**: pages are compared in parallel, the board side is cached by file hash, and screenshots are opt-in (`--shots`). A full run takes about 40 seconds; one screen about 4.
 
+## 2026-11-02 — Reset the owner's passphrase
+
+- **`just prod-reset-password`** (`deploy/reset-password.sh`) sets a new passphrase on the running stack. Changing
+  `ADMIN_PASSWORD` never did: it only seeds the account on an empty database. The script prompts twice without echo
+  and pipes the passphrase over stdin to the new `reset-password` binary in the backend image, so it never reaches an
+  argument, an env var or a log. `MIN_PASSWORD_LEN` is now shared with the settings page's change-password check.
+  Steps are in `docs/DEPLOY.md`, "Forgot the passphrase".
+
+
+## 2026-11-02 — Redesign: feeds (ReaderPlus board)
+
+- **Per-series feeds:** `/series/{slug}.xml` and `.json` carry a series' published parts, newest first; a series with
+  none is a 404, like a topic with none. Caddy and the dev proxy send them to the backend.
+- **`/feeds` page:** the board's "Feeds for exactly what you read": everything, each topic and series that has
+  something published, each with a copy button, and RSS / JSON Feed chips. The header's feeds icon opens it instead
+  of downloading `feed.xml`.
+- `k-cp` (the board's copy button) joins the kit.
+## 2026-11-02 — Library: Series collection, Read to end, Newsletter panel
+
+- **Series is a Library collection** (`/admin/series`): every series with its parts in order and the posts in no
+  series; drag a post onto a part, onto a series' heading or out to "Not in a series", or move a part with
+  Alt+↑/↓. Each move is one write. "Edit" opens name, description, status, planned parts, the completion
+  sentence and the outcome cards (label, part, text, a diagram of up to seven boxes and arrows), with a live
+  preview. "New series" creates one; "Delete series" leaves its parts as standalone posts (ADR-070).
+- **Deleted**: the old series page, its `series-mod-*` styles, the `@dnd-kit/*` packages (nothing else used
+  them) and the old series container helpers.
+- **Read to end column**: the share of a document's depth-measured views that reached the end, from
+  `GET /api/admin/docs/views` (`read_to_end`). Narrower than the board's centre, Topic, then Updated, then
+  Read to end give way so the title keeps room.
+- **Newsletter panel** in the Library aside: subscribers, the last send (delivered of emailed; there is no
+  open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
+  `pending` and `last_issue` too.
 ## 2026-11-02 — Redesign: Author tools, import
 
 - **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by

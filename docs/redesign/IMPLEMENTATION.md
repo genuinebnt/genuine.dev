@@ -318,11 +318,16 @@ Decisions:
 - **Library, board columns:** Draft, Scheduled and Published, one per lifecycle state.
 - **Library, bulk actions:** publish, schedule and unpublish. Tagging and moving between collections stay in
   the editor, where the fields live.
-- **Library, rail:** Everything, Posts, Wiki and Pages. There is no Projects collection (the owner dropped
-  the Projects page). Media is not in the rail until there is a media library. Series joins when the series record
-  lands. Discussions and Site health are left out: comments move to GitHub, and health is Analytics → Server.
-- **Library, Read to end and Newsletter:** pending the analytics read-depth data (migration 0021) and the
-  readers endpoint; the column and the panel are added then rather than shown empty.
+- **Library, rail:** Everything, Posts, Series, Wiki and Pages. There is no Projects collection (the owner
+  dropped the Projects page). Media is not in the rail until there is a media library. Discussions and Site
+  health are left out: comments move to GitHub, and health is Analytics → Server.
+- **Library, Series:** the board draws only the rail card. The centre lists each series with its parts in order
+  and the posts in no series, with an inline form for the series record (outcomes and completion sentence
+  included); the boards have nowhere else to edit them.
+- **Library, Read to end:** below the board's 840 px centre, Topic, then Updated, then Read to end are hidden in
+  that order, so the title keeps room.
+- **Library, Newsletter:** the last send shows delivered of emailed, not the board's open rate, which needs open
+  tracking (a pixel) the site doesn't do.
 - **Library, page size:** ten rows a page.
 - **Library, first run:** the checklist leaves out the Discussions and Newsletter steps for the same reasons.
 - **Library and Calendar, phones:** the rail and the aside stack above and below the table; the month grid
@@ -390,6 +395,9 @@ Decisions:
   "thanks, mrkline" and "line 8" are just the author's words. "Updated" means: the reader read some of the page,
   and the newest note is later than their last progress and last look at the notes; it is worked out in the
   browser. The archive shows the badge in the list and the grid.
+- **ReaderPlus, feeds:** the board draws a section, not a page or popover, so it is `/feeds`, opened by the
+  header's feeds icon. Left out for now: the TIL row (there are no TIL notes yet; it comes with them) and the
+  "Email" chip (subscribing is the header's Subscribe button; a chip that only pointed at it would add nothing).
 - **Extras, hover previews:** links and wikilinks get the card. Footnotes keep the reading pill's Notes
   setting (Side, Hover, End), which already shows a footnote on hover, so they don't get a second card. The
   topic line shows the topic's key, as the topic chips do until the topic record lands.

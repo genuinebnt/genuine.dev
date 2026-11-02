@@ -8,6 +8,9 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 
+/// The shortest passphrase the owner can set, in the settings page and in the reset CLI alike.
+pub const MIN_PASSWORD_LEN: usize = 8;
+
 pub fn hash_password(password: &str) -> Result<String, AppError> {
     Argon2::default()
         .hash_password(password.as_bytes())

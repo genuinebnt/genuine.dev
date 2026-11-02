@@ -12,8 +12,12 @@ use serde_json::{Value, json};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
+use crate::api::analytics::IssueOut;
 use crate::api::auth::AuthUser;
-use crate::app::ports::{ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository};
+use crate::app::ports::{
+    AnalyticsRepository, ConfirmOutcome, Email, FollowOutcome, Mailer, SubscriberRepository,
+};
+use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::email_templates::{self, RenderedEmail, Scheme};
 use crate::infra::mailer::{AppMailer, test_recipient};
 use crate::infra::newsletter;
@@ -187,10 +191,31 @@ pub async fn set_topics(
     }
 }
 
-/// Confirmed subscribers, for the Settings rail and the Newsletter section.
-pub async fn stats(_user: AuthUser, State(pool): State<PgPool>) -> Result<Json<Value>, ApiError> {
-    let confirmed = PgSubscriberRepository::new(pool).count_confirmed().await?;
-    Ok(Json(json!({ "confirmed": confirmed })))
+#[derive(Serialize)]
+pub struct StatsOut {
+    confirmed: i64,
+    pending: i64,
+    last_issue: Option<IssueOut>,
+}
+
+/// The list at a glance, for the Settings rail, the Newsletter section and the
+/// Library's Newsletter panel.
+pub async fn stats(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<StatsOut>, ApiError> {
+    let subscribers = PgSubscriberRepository::new(pool.clone());
+    let analytics = PgAnalyticsRepository::new(pool);
+    let (confirmed, pending, last_issue) = tokio::try_join!(
+        subscribers.count_confirmed(),
+        subscribers.count_pending(),
+        analytics.last_newsletter_issue(),
+    )?;
+    Ok(Json(StatsOut {
+        confirmed,
+        pending,
+        last_issue: last_issue.map(IssueOut::from),
+    }))
 }
 
 #[derive(Deserialize, Clone, Copy, PartialEq, Eq)]

@@ -42,6 +42,7 @@ pub fn router() -> Router<AppState> {
         .route("/feed.json", get(feeds::feed_json))
         .route("/sitemap.xml", get(feeds::sitemap))
         .route("/topics/{file}", get(feeds::topic_feed))
+        .route("/series/{file}", get(feeds::series_feed))
         .nest("/api", api_routes())
 }
 
