@@ -1635,8 +1635,8 @@ async fn reseeding_keeps_owner_edits_and_deletions() {
         .execute(&pool)
         .await
         .unwrap();
-    sqlx::query("delete from series where slug = 'lock-free-data-structures-in-rust'")
-        .execute(&pool)
+    PgSeriesRepository::new(pool.clone())
+        .delete(&slug("lock-free-data-structures-in-rust"))
         .await
         .unwrap();
 
