@@ -184,6 +184,63 @@ Nothing from `.env` is printed. The first build takes several minutes; later one
 release a deploy replaces is kept, which is what `rollback` starts. As with CI, a rollback across a release that
 added a migration needs the backup instead (see "Keeping data safe").
 
+## Deploy from the admin UI
+
+Settings → Deploy shows the release that is live, the commits on master that are not, and has **Deploy latest** and
+**Roll back** buttons with a live log and the last 10 deploys. It exists because GitHub Actions can be unavailable
+(billing, an outage) and the VM can ship master itself.
+
+How it is built (ADR-106): a small **deploy agent** (`deploy/agent/deploy_agent.py`, Python 3 standard library only)
+runs on the VM as the deploy user under systemd and runs `deploy/deploy-manual.sh` (build here, back up, deploy, smoke
+test, roll back on failure). The API container talks to it over a unix socket and has **no Docker access**. The agent
+answers one deploy at a time, only deploys commits that are on `origin/master` of this checkout, and keeps each
+deploy's log and result on disk, so the log survives the API restarting during a deploy.
+
+Every start needs your passphrase again, is limited to 6 per hour, and appears in Settings → Security → Audit log
+(`POST /admin/deploys/<latest|sha|rollback>`). The admin API authenticates with a bearer token, not a cookie, so there
+is no cross-site request to forge. The agent's token is never written to the log.
+
+### One-time setup on the VM (as the deploy user, in `~/genuine.dev`)
+
+1. Get the new files onto the box: `just deploy-manual` (or any deploy). Python 3.8+ and git are needed; the deploy
+   user must already be able to run `docker` and `git fetch` (deploys need both).
+2. Create the agent's secret and keep a copy for the app:
+   ```sh
+   TOKEN=$(openssl rand -hex 32)
+   echo "DEPLOY_AGENT_TOKEN=$TOKEN" | sudo tee /etc/genuine-deploy-agent.env >/dev/null
+   sudo chmod 600 /etc/genuine-deploy-agent.env
+   echo "DEPLOY_AGENT_TOKEN=$TOKEN" >> .env
+   ```
+3. Install and start the service:
+   ```sh
+   sudo cp ops/deploy-agent.service /etc/systemd/system/genuine-deploy-agent.service
+   sudo systemctl daemon-reload
+   sudo systemctl enable --now genuine-deploy-agent
+   ```
+   Check it: `sudo systemctl status genuine-deploy-agent`, and
+   `curl --unix-socket /run/genuine-deploy-agent/agent.sock -H "Authorization: Bearer $TOKEN" http://agent/v1/state`
+   should print JSON.
+4. Give the API the token and the socket: `just deploy-manual` once more (it recreates the backend with
+   `DEPLOY_AGENT_TOKEN` and the socket mounted, both already in `docker-compose.prod.yml`).
+5. Open Settings → Deploy. The pill says "agent ready".
+
+Unit paths assume the checkout is `/home/deploy/genuine.dev`; edit `ops/deploy-agent.service` if it is elsewhere.
+After a change under `deploy/agent/`, run `sudo systemctl restart genuine-deploy-agent` when no deploy is running (a
+restart does not kill a deploy in flight).
+
+If the panel says the agent is not answering: `sudo systemctl status genuine-deploy-agent` and
+`journalctl -u genuine-deploy-agent`. `just deploy-manual` always works without it.
+
+### Optional: deploy through GitHub Actions
+
+When Actions is working you can also let the panel start the CI workflow on master (its deploy job then ships). Create
+a fine-grained token on `genuinebnt/genuine.dev` with **Actions: read and write**, put it in `.env` as
+`GITHUB_DEPLOY_TOKEN`, and `docker compose -f docker-compose.prod.yml up -d backend`. A "Deploy through GitHub"
+button appears. It can only deploy the latest master and shows no log here; use the agent for a specific commit or a
+rollback.
+
+Tests: `python3 -m unittest discover deploy/agent` (agent protocol) and `cargo test deploy` (API and client).
+
 ## Forgot the passphrase
 
 There is one account, and sign-in asks only for the passphrase. `ADMIN_PASSWORD` in `.env` only seeds that account

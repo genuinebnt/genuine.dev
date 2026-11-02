@@ -20,6 +20,8 @@ pub enum ApiError {
     },
     /// The page exists but isn't public: a draft or an unreleased post.
     Forbidden,
+    /// The request is fine but clashes with what is happening now, e.g. a deploy is already running.
+    Conflict(String),
     /// The page was retired on purpose; says when, and where to go instead.
     Gone(GoneNotice),
     /// A wrong passphrase; the form shows how many tries remain.
@@ -63,6 +65,7 @@ impl IntoResponse for ApiError {
             ApiError::NotFound => message(StatusCode::NOT_FOUND, "not found"),
             ApiError::Unauthorized => message(StatusCode::UNAUTHORIZED, "unauthorized"),
             ApiError::Forbidden => message(StatusCode::FORBIDDEN, "forbidden"),
+            ApiError::Conflict(m) => message(StatusCode::CONFLICT, &m),
             ApiError::BadRequest(m) => message(StatusCode::BAD_REQUEST, &m),
             ApiError::AiProvider(m) => message(StatusCode::BAD_GATEWAY, &m),
             ApiError::AiRateLimited(m) => message(StatusCode::TOO_MANY_REQUESTS, &m),

@@ -86,6 +86,31 @@ pub fn runner_endpoint() -> Option<(String, String)> {
     Some((url.trim_end_matches('/').to_owned(), token))
 }
 
+/// Where the host-side deploy agent listens and the secret it expects. Without the token the Deploy panel says the
+/// agent is not set up.
+pub fn deploy_agent_endpoint() -> Option<(std::path::PathBuf, String)> {
+    let token = std::env::var("DEPLOY_AGENT_TOKEN")
+        .ok()
+        .filter(|token| token.trim().len() >= 32)?;
+    let socket = std::env::var("DEPLOY_AGENT_SOCKET")
+        .ok()
+        .filter(|path| !path.trim().is_empty())
+        .unwrap_or_else(|| "/run/genuine-deploy-agent/agent.sock".to_owned());
+    Some((socket.into(), token.trim().to_owned()))
+}
+
+/// A GitHub token allowed to run workflows, and the repository to run them in (`owner/name`). Optional.
+pub fn github_deploy_target() -> Option<(String, String)> {
+    let token = std::env::var("GITHUB_DEPLOY_TOKEN")
+        .ok()
+        .filter(|token| !token.trim().is_empty())?;
+    let repository = std::env::var("GITHUB_DEPLOY_REPO")
+        .ok()
+        .filter(|name| !name.trim().is_empty())
+        .unwrap_or_else(|| "genuinebnt/genuine.dev".to_owned());
+    Some((token.trim().to_owned(), repository.trim().to_owned()))
+}
+
 /// Shared secret the host's backup scripts present to `/api/ops/*`. Unset disables those endpoints.
 pub fn ops_token() -> Option<String> {
     std::env::var("OPS_TOKEN")

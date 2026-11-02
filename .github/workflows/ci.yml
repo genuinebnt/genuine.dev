@@ -12,6 +12,7 @@ on:
     paths-ignore: ["**.md"]
   pull_request:
     paths-ignore: ["**.md"]
+  # Also how the admin Deploy panel ships master through GitHub Actions (GITHUB_DEPLOY_TOKEN); run on master it deploys.
   workflow_dispatch:
   # Weekly advisory scan: new advisories land without any commit touching Cargo.lock.
   schedule:
@@ -256,7 +257,7 @@ jobs:
 
   images:
     name: Build the images (${{ matrix.name }})
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -307,7 +308,8 @@ jobs:
     # A job skipped by the path filter counts as passed; a failed or cancelled one does not.
     needs: [backend, frontend, audit, images]
     if: >-
-      always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+      always() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      && github.ref == 'refs/heads/master'
       && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     # One deploy at a time; a newer commit waits and then ships.

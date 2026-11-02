@@ -12,6 +12,8 @@ use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
     SharedSiteSettingsRepo,
 };
+use crate::infra::deploy_agent::DeployAgentClient;
+use crate::infra::deploy_dispatch::GithubDeployTrigger;
 use crate::infra::github_publish::GithubPublisher;
 use crate::infra::linkcheck::LinkChecker;
 use crate::infra::login_guard::LoginGuard;
@@ -37,6 +39,9 @@ pub struct AppState {
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
     pub github_publisher: GithubPublisher,
+    /// `None` when `DEPLOY_AGENT_TOKEN` is unset: the Deploy panel then says the agent is not set up.
+    pub deploy_agent: Option<DeployAgentClient>,
+    pub deploy_dispatch: Option<GithubDeployTrigger>,
 }
 
 impl AppState {
@@ -63,6 +68,8 @@ impl AppState {
             link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
             github_publisher,
+            deploy_agent: DeployAgentClient::from_env(),
+            deploy_dispatch: GithubDeployTrigger::from_env(),
         }
     }
 }
@@ -142,5 +149,17 @@ impl FromRef<AppState> for Reindexer {
 impl FromRef<AppState> for GithubPublisher {
     fn from_ref(state: &AppState) -> GithubPublisher {
         state.github_publisher.clone()
+    }
+}
+
+impl FromRef<AppState> for Option<DeployAgentClient> {
+    fn from_ref(state: &AppState) -> Option<DeployAgentClient> {
+        state.deploy_agent.clone()
+    }
+}
+
+impl FromRef<AppState> for Option<GithubDeployTrigger> {
+    fn from_ref(state: &AppState) -> Option<GithubDeployTrigger> {
+        state.deploy_dispatch.clone()
     }
 }

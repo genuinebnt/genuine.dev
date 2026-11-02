@@ -1,0 +1,308 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
+import { DeployConfirm, type DeployConfirmRequest } from "../../../../components/admin/settings/DeployConfirm";
+import { relativeTime } from "../../../../lib/library";
+import {
+  appendLog,
+  controlsFor,
+  durationLabel,
+  fetchDeployLog,
+  fetchDeployOverview,
+  resultLabel,
+  shortSha,
+  startDeploy,
+  type DeployOverview,
+  type DeployRecord,
+} from "../../../../lib/admin/deploy";
+
+const IDLE_REFRESH_MS = 15_000;
+const BUSY_REFRESH_MS = 3_000;
+const LOG_POLL_MS = 1_200;
+/** While the API restarts for the new release its requests fail; keep asking rather than give up. */
+const LOG_RETRY_MS = 2_500;
+
+const STATUS_CLASS: Record<DeployRecord["status"], string> = { running: "running", succeeded: "running", failed: "exited", interrupted: "exited" };
+
+type LogView = { lines: string[]; tail: string };
+
+/** Settings → Deploy (docs/redesign `Deploy`): ship master, roll back, and watch the log. */
+export default function DeploySettingsPage() {
+  const [overview, setOverview] = useState<DeployOverview | null>(null);
+  const [unreachable, setUnreachable] = useState(false);
+  const [now, setNow] = useState(() => new Date());
+  const [log, setLog] = useState<LogView>({ lines: [], tail: "" });
+  const [asking, setAsking] = useState<DeployConfirmRequest | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const logRef = useRef<HTMLDivElement>(null);
+
+  const refresh = useCallback(async () => {
+    try {
+      setOverview(await fetchDeployOverview());
+      setUnreachable(false);
+    } catch {
+      setUnreachable(true);
+    }
+    setNow(new Date());
+  }, []);
+
+  const busy = overview?.state?.busy ?? false;
+  useEffect(() => {
+    void refresh();
+    const timer = setInterval(() => void refresh(), busy ? BUSY_REFRESH_MS : IDLE_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [refresh, busy]);
+
+  // The log shown is the running deploy's, else the newest one's.
+  const shown = overview?.state?.current ?? overview?.state?.history[0] ?? null;
+  const shownId = shown?.id ?? null;
+  useEffect(() => {
+    if (!shownId) return;
+    let cancelled = false;
+    let offset = 0;
+    let view: LogView = { lines: [], tail: "" };
+    setLog(view);
+    (async () => {
+      while (!cancelled) {
+        try {
+          const chunk = await fetchDeployLog(shownId, offset);
+          if (cancelled) return;
+          offset = chunk.offset;
+          view = appendLog(view.lines, view.tail, chunk.text);
+          setLog(view);
+          if (chunk.finished) {
+            void refresh();
+            return;
+          }
+          await new Promise((resolve) => setTimeout(resolve, LOG_POLL_MS));
+        } catch {
+          await new Promise((resolve) => setTimeout(resolve, LOG_RETRY_MS));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [shownId, refresh]);
+
+  useEffect(() => {
+    const element = logRef.current;
+    if (element) element.scrollTop = element.scrollHeight;
+  }, [log]);
+
+  const state = overview?.state ?? null;
+  const upstream = overview?.upstream ?? null;
+  const controls = controlsFor(overview);
+  const behind = upstream?.behind ?? 0;
+  const latest = upstream?.latest ?? null;
+  const live = shortSha(state?.head ?? null);
+
+  function ask(target: string, request: Omit<DeployConfirmRequest, "run">, via: "agent" | "github" = "agent") {
+    setNotice(null);
+    setAsking({
+      ...request,
+      run: async (passphrase) => {
+        await startDeploy(target, passphrase, via);
+        setNotice(via === "github" ? "GitHub is running the checks and will deploy when they pass." : "Deploy started.");
+        await refresh();
+      },
+    });
+  }
+
+  const deployLatest = () =>
+    ask("latest", {
+      title: `Deploy ${shortSha(latest)} to production`,
+      pill: behind > 0 ? `${behind} commit${behind === 1 ? "" : "s"}` : undefined,
+      body: "The site can be unavailable for a few seconds while the new release starts. The database is backed up first, and the deploy rolls back by itself if the new release does not come up.",
+      confirmLabel: "Deploy now",
+    });
+  const rollBack = () =>
+    ask("rollback", {
+      title: `Roll back to ${shortSha(state?.previous_release ?? null)}`,
+      body: "Starts the release before this one from the images still on the server. If this release added a database migration the older one will not start; restore the backup instead (docs/DEPLOY.md).",
+      confirmLabel: "Roll back",
+      danger: true,
+    });
+  const deployViaGithub = () =>
+    ask(
+      "latest",
+      {
+        title: "Deploy through GitHub Actions",
+        body: `Runs the checks for master on ${overview?.github_repository} and deploys when they pass. This can take several minutes and does not show a log here.`,
+        confirmLabel: "Run on GitHub",
+      },
+      "github",
+    );
+
+  return (
+    <SettingsFrame
+      section="deploy"
+      tiles={[
+        busy && state?.current
+          ? { label: "Deploying", value: shortSha(state.current.sha), small: durationLabel(state.current.started_at, null, now), hot: true, color: "var(--warn)" }
+          : { label: "Live", value: live, small: state?.history[0] ? relativeTime(state.history[0].started_at, now) : "not deployed from here yet", hot: Boolean(state?.head), color: "var(--grn)" },
+        { label: "Behind master", value: upstream ? behind : "–", small: behind === 1 ? "commit" : "commits" },
+      ]}
+      aside={
+        <>
+          <section className="ly-pn">
+            <h5 className="ly-pnh"><span>How it works</span></h5>
+            <p className="k-help" style={{ margin: 0 }}>
+              A small agent on the server runs the deploy script: it builds the images there, backs up the database, starts the new release and checks the site answers. It rolls back by itself if the site does not come up. Only commits on master can be deployed.
+            </p>
+          </section>
+          <section className="ly-pn">
+            <h5 className="ly-pnh"><span>Rollback</span></h5>
+            <p className="k-help" style={{ margin: 0 }}>
+              Goes back to the release before this one, from the images still on the server. If the newer release added a database migration the older one will not start; restore the backup instead.
+            </p>
+          </section>
+        </>
+      }
+    >
+      <ReleasePanel
+        overview={overview}
+        unreachable={unreachable}
+        controls={controls}
+        notice={notice}
+        live={live}
+        latestSha={shortSha(latest)}
+        previousSha={shortSha(state?.previous_release ?? null)}
+        behind={behind}
+        onDeploy={deployLatest}
+        onRollBack={rollBack}
+        onGithub={deployViaGithub}
+        onCheck={() => void refresh()}
+      />
+      {upstream && (
+        <section className="ly-pn set-pn">
+          <h5 className="ly-pnh">
+            <span>Not live yet</span>
+            <span className="ax-leg">{behind === 0 ? "up to date" : `${behind} commit${behind === 1 ? "" : "s"} behind`}</span>
+          </h5>
+          {upstream.commits.length === 0 ? (
+            <div className="empty dp-none"><h4>Nothing waiting</h4><p>The server is running the newest commit on master.</p></div>
+          ) : (
+            <div className="dp-cs">
+              {upstream.commits.map((commit) => (
+                <div className="dp-c" key={commit.sha}>
+                  <b className="mono">{shortSha(commit.sha)}</b>
+                  <span>{commit.subject}</span>
+                  <small>{commit.author} · {relativeTime(commit.committed_at, now)}</small>
+                </div>
+              ))}
+            </div>
+          )}
+          {upstream.fetch_error && <span className="k-help">The server could not ask GitHub for new commits: {upstream.fetch_error}</span>}
+        </section>
+      )}
+      {shown && (
+        <section className="ly-pn set-pn">
+          <h5 className="ly-pnh">
+            <span>{shown.status === "running" ? `Deploying ${shortSha(shown.sha)}` : `Last deploy · ${shortSha(shown.sha)}`}</span>
+            {shown.status === "running" ? (
+              <span className="ax-live"><i></i>running · {durationLabel(shown.started_at, null, now)}</span>
+            ) : (
+              <em className={`ax-st ${STATUS_CLASS[shown.status]}`}>{resultLabel(shown)}</em>
+            )}
+          </h5>
+          <div ref={logRef} className="dp-log" role="log" aria-live="polite" tabIndex={0} aria-label="Deploy output">
+            {[...log.lines, ...(log.tail ? [log.tail] : [])].map((line, index) => (
+              <div key={index}><span>{line}</span></div>
+            ))}
+          </div>
+          {shown.status === "running" && (
+            <span className="k-help">The site can be unavailable for a few seconds when the new release starts; this page reconnects by itself.</span>
+          )}
+        </section>
+      )}
+      {state && (
+        <section className="ly-pn set-pn">
+          <h5 className="ly-pnh"><span>Recent deploys</span><span className="ax-leg">last 10</span></h5>
+          {state.history.length === 0 ? (
+            <div className="empty dp-none"><h4>No deploys from here yet</h4><p>Deploys started by CI or by hand are on the public status page.</p></div>
+          ) : (
+            <div className="ax-tbl" role="table" aria-label="Recent deploys">
+              <div className="ax-tr th dp-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span><span>By</span></div>
+              {state.history.map((record) => (
+                <div className="ax-tr dp-tr" role="row" key={record.id}>
+                  <b>{shortSha(record.sha)}</b>
+                  <span className="ax-mono">{relativeTime(record.started_at, now)}</span>
+                  <span><em className={`ax-st ${STATUS_CLASS[record.status]}`}>{resultLabel(record)}</em></span>
+                  <span className="ax-mono ax-dim">{durationLabel(record.started_at, record.finished_at, now)}</span>
+                  <span className="ax-dim">{record.requested_by}</span>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
+      {asking && <DeployConfirm request={asking} onClose={() => setAsking(null)} />}
+    </SettingsFrame>
+  );
+}
+
+function ReleasePanel(props: {
+  overview: DeployOverview | null;
+  unreachable: boolean;
+  controls: ReturnType<typeof controlsFor>;
+  notice: string | null;
+  live: string;
+  latestSha: string;
+  previousSha: string;
+  behind: number;
+  onDeploy: () => void;
+  onRollBack: () => void;
+  onGithub: () => void;
+  onCheck: () => void;
+}) {
+  const { overview, controls } = props;
+  const agent = overview?.agent;
+  const pill =
+    agent?.status === "ready" ? <span className="k-pill c k-st-pub">agent ready</span>
+    : agent?.status === "unreachable" ? <span className="k-pill c k-st-draft">agent not answering</span>
+    : agent?.status === "not_configured" ? <span className="k-pill c k-st-draft">no agent</span>
+    : null;
+
+  return (
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh"><span>Release</span>{pill}</h5>
+      {agent?.status === "unreachable" && (
+        <div className="empty dp-none">
+          <h4>The deploy agent is not answering</h4>
+          <p>The service on the server may be stopped. On the server run <code>sudo systemctl status genuine-deploy-agent</code>. You can still deploy by hand with <code>just deploy-manual</code>.</p>
+        </div>
+      )}
+      {agent?.status === "not_configured" && (
+        <div className="empty dp-none">
+          <h4>The deploy agent is not installed</h4>
+          <p>Nothing here can start a deploy until it is. The steps are in docs/DEPLOY.md, “Deploy from the admin UI”.</p>
+        </div>
+      )}
+      {agent?.status === "ready" && overview?.state && (
+        <div className="ly-kv" style={{ fontSize: 12.5 }}>
+          <div><span>Live now</span><b>{props.live}</b></div>
+          <div><span>Latest on master</span><b>{props.latestSha}</b></div>
+          <div><span>Previous release</span><b>{props.previousSha}</b></div>
+        </div>
+      )}
+      <div className="dp-acts">
+        <button type="button" className="k-btn xs go" disabled={!controls.canDeploy} onClick={props.onDeploy}>
+          {props.behind > 0 ? `Deploy latest · ${props.behind} commit${props.behind === 1 ? "" : "s"}` : "Redeploy current"}
+        </button>
+        <button type="button" className="k-btn xs" disabled={!controls.canRollBack} onClick={props.onRollBack}>
+          {props.previousSha === "unknown" ? "Roll back" : `Roll back to ${props.previousSha}`}
+        </button>
+        {overview?.github_repository && (
+          <button type="button" className="k-btn xs ghost" onClick={props.onGithub}>Deploy through GitHub</button>
+        )}
+        <button type="button" className="k-btn xs ghost" onClick={props.onCheck}>Check for new commits</button>
+      </div>
+      {controls.reason && <span className="k-help">{controls.reason}</span>}
+      {!controls.reason && !controls.canRollBack && <span className="k-help">Roll back is off: no earlier release is recorded on the server.</span>}
+      {props.notice && <span className="k-help" role="status">{props.notice}</span>}
+      {props.unreachable && <span className="k-help" role="status">Can’t reach the site right now. This is expected for a moment while a new release starts; retrying.</span>}
+    </section>
+  );
+}

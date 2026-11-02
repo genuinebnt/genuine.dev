@@ -7,3 +7,4 @@ node_modules
 # Database dumps written on the server by scripts/backup.sh
 /backups/
 .next/
+__pycache__/

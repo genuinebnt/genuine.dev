@@ -15,6 +15,8 @@ pub mod connect;
 pub mod content_backup;
 pub mod csp;
 pub mod db;
+pub mod deploy_agent;
+pub mod deploy_dispatch;
 pub mod discover;
 pub mod discussions;
 pub mod document_index;
