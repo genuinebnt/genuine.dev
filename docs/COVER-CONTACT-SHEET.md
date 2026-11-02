@@ -17,5 +17,5 @@ seeded, so `--seed n` shows another arrangement.
 Notes when reading the results:
 - Scripted covers (sorts, graphs, CRDTs, compilers) run 7–14 s and fade out at the end of a cycle, so one frame can be blank. Compare several frames before calling a cover broken.
 - `analyze` flags intentional overshoots too (scanner sweeps, ray lines, ripples); only investigate a cover whose own drawing sits outside the frame.
-- `perf` runs in software-rendered headless Chromium: compare covers to each other, not to a phone. Last run, all 237 stayed near the 60 fps cap except the dynamic-programming tables (`alg-knapsack` ~33, `alg-lcs` ~39), whose per-cell reveals are the remaining heavy ones.
+- `perf` runs in software-rendered headless Chromium: compare covers to each other, not to a phone. Last run, all 349 stayed near the 60 fps cap (the 112 added later: 54–61, slowest `conc-cancellation`) except the dynamic-programming tables (`alg-knapsack` ~33, `alg-lcs` ~39), whose per-cell reveals are the remaining heavy ones.
 - Retired ids live in `RETIRED_MOTIFS` (`lib/cover/library.ts`) and resolve to their replacement, so pinned covers never break.
