@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Post end spacing
+- Everything under the article (reactions bar, series completion card, up-next nav) sits in one `.post-end` grid with a single 14px gap; the completion card used to touch Keep reading because a sibling-margin rule never matched.
+- Copy link and Share wrap together so Share no longer strands alone; Keep reading shows 3 cards so the grid fills evenly.
+
+---
 ## 2026-11-02 — Saved views on the server; legacy check green
 - Library saved views are stored per owner (migration `0075_library_saved_views`, `GET/POST /api/admin/library/views`, ADR-099) so they follow the owner across browsers; views left in the browser are moved over once. Additive only.
 - Removed the unrendered `.rail-tab` from `_kit.scss`'s touch-target list, which made `npm run parity:legacy` fail on master.

@@ -25,7 +25,7 @@ export function PostEndbar({ title, related }: { title: string; related: Related
     <div className="endbar">
       <LikeButton />
       <ReactionPicks />
-      <span className="endbar-sp" />
+      <div className="endbar-acts">
       <button className="k-btn" type="button" onClick={copyLink}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
           <path d="M6.5 9.5 9.5 6.5M7 4.5l1-1a2.5 2.5 0 0 1 3.5 3.5l-1 1M9 11.5l-1 1A2.5 2.5 0 0 1 4.5 9l1-1" />
@@ -41,12 +41,13 @@ export function PostEndbar({ title, related }: { title: string; related: Related
           Share
         </button>
       )}
+      </div>
     </div>
     {related.length > 0 && (
       <nav className="keep-reading" aria-label="Keep reading">
         <h5>Keep reading</h5>
         <ul>
-          {related.slice(0, 4).map(({ post, reason }) => (
+          {related.slice(0, 3).map(({ post, reason }) => (
             <li key={post.slug} style={{ "--c": topicColor(deriveTopic(post.metadata)) } as React.CSSProperties}>
               <Link href={postPath(post.slug)}>
                 <b>{post.title}</b>
