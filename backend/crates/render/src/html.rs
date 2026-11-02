@@ -283,17 +283,14 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
             escape_html(body.trim())
         ),
         _ => {
-            // Unknown directive — pass through as a blockquote so nothing is lost, but
-            // say so: a typo like `:::callou` otherwise renders as a silent blockquote.
+            // Unknown directive: the name is markup, not content, so only the body is kept (as
+            // ordinary markdown) and the diagnostic tells the editor what was dropped. A retired
+            // directive such as `:::home-divider` therefore leaves nothing on the page.
             diagnostics.push(Diagnostic {
                 line,
-                message: format!("unknown directive `:::{name}` — rendered as a blockquote"),
+                message: format!("unknown directive `:::{name}` — only its body is rendered"),
             });
-            format!(
-                "<blockquote><p><strong>{}</strong>: {}</p></blockquote>",
-                escape_html(name),
-                escape_html(body)
-            )
+            body.to_owned()
         }
     }
 }
@@ -2051,6 +2048,19 @@ mod diagnostic_tests {
                 .message
                 .contains("unknown directive `:::callou`")
         );
+    }
+
+    #[test]
+    fn an_unknown_directive_never_prints_its_name() {
+        let html = MarkdownRenderer::new()
+            .render(
+                "before\n\n:::home-divider\n:::\n\n:::callou\nheads up\n:::\n",
+                &NoLinkTargets,
+            )
+            .html;
+        assert!(!html.contains("home-divider"));
+        assert!(!html.contains("callou"));
+        assert!(html.contains("heads up"));
     }
 
     #[test]
