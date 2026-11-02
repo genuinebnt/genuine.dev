@@ -1007,6 +1007,7 @@ async fn code_search_finds_the_matching_line_in_published_code_only() {
         language: "rust".to_owned(),
         filename: Some("src/queue.rs".to_owned()),
         code: code.to_owned(),
+        runnable: false,
     };
     index
         .replace_code_blocks(

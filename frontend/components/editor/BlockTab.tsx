@@ -6,6 +6,7 @@ import type { Node } from "@tiptap/pm/model";
 import { describeBlock, soleImage } from "../../lib/editor/blocks";
 import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { selectedBlock } from "./extensions/blockFocus";
+import { isRunnableLanguage } from "../../lib/runCode";
 import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
 import { draftAlt, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
@@ -215,6 +216,9 @@ export function BlockTab({ session }: { session: EditorSession }) {
             <span className="k-fld-l">Behaviour</span>
             <Switch on={attrs.lineNumbers !== false} label="Line numbers" onChange={(on) => setAttrs(pos, { lineNumbers: on })} />
             <Switch on={attrs.wrap === true} label="Wrap long lines" onChange={(on) => setAttrs(pos, { wrap: on })} />
+            {isRunnableLanguage(String(attrs.language ?? "")) && (
+              <Switch on={attrs.runnable === true} label="Readers can run it" onChange={(on) => setAttrs(pos, { runnable: on })} />
+            )}
           </div>
         </>
       )}

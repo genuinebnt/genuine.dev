@@ -48,6 +48,10 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD}
       # Library Discussions panel: a read-only GitHub token; blank leaves the panel unconfigured.
       GITHUB_DISCUSSIONS_TOKEN: ${GITHUB_DISCUSSIONS_TOKEN:-}
+      # Runnable code blocks: both must be set (and the `runner` profile enabled) for the Run
+      # button to work; unset, it answers that running code isn't set up.
+      RUNNER_URL: http://runner:3002
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
       BIND_ADDR: 0.0.0.0:3001
       RUST_LOG: info
       UPLOAD_DIR: /app/uploads
@@ -74,6 +78,50 @@ services:
       postgres:
         condition: service_healthy
     mem_limit: 256m
+    logging: *logging
+    restart: unless-stopped
+    networks:
+      - default
+      - runner
+
+  # Optional: starts only with COMPOSE_PROFILES=runner in `.env` (docs/DEPLOY.md, "Runnable code").
+  # The only container with the Docker socket, which is root on the host, so it is boxed in:
+  # no internet (internal network), read-only, no capabilities, and it only ever runs the fixed
+  # `docker run` shape in crates/runner/src/sandbox.rs.
+  runner:
+    profiles: ["runner"]
+    image: ghcr.io/genuinebnt/genuine.dev-runner:${FOLIO_TAG:-latest}
+    environment:
+      # Compose reads this file whole even when the profile is off, so it cannot be `:?`-required;
+      # the runner itself refuses to start without a token.
+      RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+      RUNNER_MAX_CONCURRENT: ${RUNNER_MAX_CONCURRENT:-2}
+      # Pin a sandbox image by digest here without a release; blank uses the tag in the code.
+      RUNNER_IMAGE_RUST: ${RUNNER_IMAGE_RUST:-}
+      RUNNER_IMAGE_PYTHON: ${RUNNER_IMAGE_PYTHON:-}
+      RUNNER_IMAGE_JAVASCRIPT: ${RUNNER_IMAGE_JAVASCRIPT:-}
+      RUNNER_IMAGE_GO: ${RUNNER_IMAGE_GO:-}
+      RUNNER_IMAGE_SHELL: ${RUNNER_IMAGE_SHELL:-}
+      RUST_LOG: info
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    # The socket's group on the host: `stat -c %g /var/run/docker.sock`, set as DOCKER_GID in `.env`.
+    group_add:
+      - "${DOCKER_GID:-999}"
+    networks:
+      - runner
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "runner", "healthcheck"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 5s
+    mem_limit: 64m
     logging: *logging
     restart: unless-stopped
 
@@ -127,6 +175,9 @@ volumes:
   caddy_config:
 
 networks:
+  # API <-> runner only. `internal` means no route to the internet.
+  runner:
+    internal: true
   # Shared with the marginal stack, which attaches only the three services the
   # gateway proxies to. Created out of band so neither compose project owns it:
   #   docker network create edge

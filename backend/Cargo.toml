@@ -7,9 +7,9 @@ default-run = "genuine-dev"
 [workspace]
 # The renderer is its own crate so the editor can run it as WASM (crates/render-wasm); the
 # API links the same crate natively.
-members = [".", "crates/render", "crates/render-wasm"]
+members = [".", "crates/render", "crates/render-wasm", "crates/runner"]
 # The WASM crate is built for wasm32 only (`just render-wasm`); a plain `cargo build` skips it.
-default-members = [".", "crates/render"]
+default-members = [".", "crates/render", "crates/runner"]
 
 [lib]
 path = "src/lib.rs"
@@ -28,6 +28,7 @@ path = "src/bin/healthcheck.rs"
 
 [dependencies]
 genuine-render = { path = "crates/render" }
+genuine-runner = { path = "crates/runner" }
 axum = { version = "0.8", features = ["multipart", "ws"] }
 moka = { version = "0.12", features = ["future"] }
 tokio = { version = "1", features = [
@@ -87,7 +88,7 @@ opentelemetry-otlp = { version = "0.33.1", default-features = false, features = 
 harper-core = "3"
 scraper = { version = "0.29", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }
-reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls", "stream"] }
 url = "2"
 base64 = "0.22"
 rig-core = { version = "0.46", features = ["reqwest"] }

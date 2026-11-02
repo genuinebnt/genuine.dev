@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Runnable code blocks in a Docker sandbox
+
+- A code fence marked `run="true"` gets a **▶ Run** button (Extras board) that shows the program's status line and output under the block, streamed as it prints, with **■ Stop**. Rust, Python, JavaScript, Go and shell. The editor's Block tab and block header have the switch (only for those languages); the flag round-trips through Markdown.
+- **Runner service** (`backend/crates/runner`, own image and `runner` compose profile): the only holder of the Docker socket. One container per run with no network, read-only root, all capabilities dropped, default seccomp, non-root, and memory, CPU, pids, time and output limits; at most two at once. The API (`POST /api/run`) runs only the published source of the numbered block, rate-limited per IP and site-wide.
+- Deploy: `runner` image built and pushed by CI; `deploy.sh` starts it and pulls sandbox images in the background when `COMPOSE_PROFILES=runner` is in `.env`; Caddy flushes `/api/run`. CI runs the sandbox tests against real containers.
+- Docs: ADR-080, [RUNNABLE-CODE.md](RUNNABLE-CODE.md) (design, threat model, what is not built), DEPLOY.md setup steps.
+
+---
+
 ## 2026-11-02 — Search index carries series and headings; tag input suggests
 
 - **`GET /api/search/index`** documents now include `series` (name) and `headings` (h2/h3 text, parsed from the stored HTML on a blocking thread). ⌘K's typeahead ranks them with the tags, so a section or series is found by name.

@@ -62,6 +62,7 @@ export const EditorCodeBlock = CodeBlockLowlight.extend({
       highlight: { default: null, rendered: false },
       wrap: { default: false, rendered: false },
       lineNumbers: { default: true, rendered: false },
+      runnable: { default: false, rendered: false },
     };
   },
 }).configure({ lowlight: createLowlight(common), defaultLanguage: "plaintext" });

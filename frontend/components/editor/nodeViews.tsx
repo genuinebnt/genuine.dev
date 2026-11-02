@@ -6,6 +6,7 @@ import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
 import { parseLineRanges } from "../../lib/editor/blocks";
 import { loadedRenderer } from "../../lib/editor/renderWasm";
 import { describeBlock } from "../../lib/editor/blocks";
+import { isRunnableLanguage } from "../../lib/runCode";
 import { activateRenderedDoc } from "../DocInteractive";
 import { Popover } from "./Popover";
 
@@ -165,6 +166,18 @@ export function CodeBlockView({ node, updateAttributes, editor }: NodeViewProps)
           <span className="k-track" />
           <span className="cap">lines</span>
         </button>
+        {isRunnableLanguage(language) && (
+          <button
+            type="button"
+            role="switch"
+            aria-checked={node.attrs.runnable === true}
+            className="k-switch"
+            onClick={() => updateAttributes({ runnable: node.attrs.runnable !== true })}
+          >
+            <span className="k-track" />
+            <span className="cap">run</span>
+          </button>
+        )}
         <button type="button" className="cb-cp" onClick={() => editor.storage.bridge.explainCode(node.textContent, language)}>
           ✦ explain
         </button>

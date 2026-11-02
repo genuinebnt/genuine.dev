@@ -21,6 +21,10 @@ main() {
   log() { echo "deploy: $*"; }
   compose() { FOLIO_TAG=$1 docker compose -f docker-compose.prod.yml "${@:2}"; }
 
+  # The runner (runnable code blocks) is opt-in: the owner adds COMPOSE_PROFILES=runner to `.env`.
+  local services="backend frontend"
+  if grep -qE '^COMPOSE_PROFILES=.*\brunner\b' .env 2>/dev/null; then services="$services runner"; fi
+
   local previous_commit previous_tag
   previous_commit=$(git rev-parse HEAD)
   previous_tag=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' \
@@ -51,16 +55,17 @@ main() {
   fi
 
   log "pulling images"
-  compose "$tag" pull --quiet backend frontend
+  compose "$tag" pull --quiet $services
 
   compose "$tag" up -d --wait postgres
   scripts/backup.sh "pre-${tag:0:12}"
 
   log "starting"
-  if ! compose "$tag" up -d --remove-orphans --wait --wait-timeout 180 backend frontend; then
+  if ! compose "$tag" up -d --remove-orphans --wait --wait-timeout 180 $services; then
     roll_back "$previous_commit" "$previous_tag"
     exit 1
   fi
+  case "$services" in *runner*) pull_sandbox_images "$tag" ;; esac
 
   # A single-file bind mount keeps pointing at the old inode after `git reset` replaces the file, so a reload would
   # not see the change; recreating the container re-resolves the mount.
@@ -73,6 +78,15 @@ main() {
 
   prune_images "$tag"
   log "done: $(compose "$tag" ps --format '{{.Service}} {{.Status}}' | tr '\n' ' ')"
+}
+
+# Sandbox images are large (Rust and Go are several hundred MB), so they download in the background
+# and a deploy never waits on them. Until one lands, the runner tells readers it is still being prepared.
+pull_sandbox_images() {
+  local tag=$1
+  log "pulling sandbox images in the background"
+  FOLIO_TAG=$tag docker compose -f docker-compose.prod.yml run --rm --no-deps -T runner images |
+    nohup xargs -r -n1 docker pull -q >/dev/null 2>&1 &
 }
 
 # The backend applies migrations on start, and an older binary refuses to start against a database that has a
@@ -97,7 +111,7 @@ roll_back() {
 prune_images() {
   local keep=$1
   docker image prune -f >/dev/null
-  for repo in ghcr.io/genuinebnt/genuine.dev-backend ghcr.io/genuinebnt/genuine.dev-frontend; do
+  for repo in ghcr.io/genuinebnt/genuine.dev-backend ghcr.io/genuinebnt/genuine.dev-frontend ghcr.io/genuinebnt/genuine.dev-runner; do
     docker images "$repo" --format '{{.Tag}} {{.ID}}' | awk -v keep="$keep" '$1 != keep && $1 != "latest" {print $2}' |
       xargs -r docker rmi >/dev/null 2>&1 || true
   done

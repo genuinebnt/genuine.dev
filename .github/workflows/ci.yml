@@ -61,6 +61,12 @@ jobs:
       - run: cargo test --locked -p genuine-render --no-default-features
       # Integration tests start Postgres through testcontainers, which uses the runner's Docker.
       - run: cargo test --workspace --locked
+      # The sandbox's guarantees (no network, read-only root, limits) only mean something against a
+      # real Docker daemon, so these tests are `#[ignore]`d locally and run here.
+      - name: Sandbox tests (real containers)
+        run: |
+          docker pull -q python:3.13-slim bash:5.2
+          cargo test --locked -p genuine-runner --test docker -- --ignored --test-threads=1
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit
@@ -178,8 +184,16 @@ jobs:
       matrix:
         include:
           - name: backend
+            context: backend
+            file: backend/Dockerfile
+            build-args: BUILD_SHA=${{ github.sha }}
+          - name: runner
+            context: backend
+            file: backend/Dockerfile.runner
             build-args: BUILD_SHA=${{ github.sha }}
           - name: frontend
+            context: frontend
+            file: frontend/Dockerfile
             # NEXT_PUBLIC_* are inlined at build time; the Dockerfile refuses to build without it.
             # BUILD_SHA is the commit the footer shows.
             build-args: |
@@ -195,7 +209,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v7
         with:
-          context: ./${{ matrix.name }}
+          context: ./${{ matrix.context }}
+          file: ./${{ matrix.file }}
           push: true
           build-args: ${{ matrix.build-args }}
           tags: ${{ env.IMAGE_PREFIX }}-${{ matrix.name }}:${{ github.sha }}
@@ -230,7 +245,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Tag the tested images latest
         run: |
-          for name in backend frontend; do
+          for name in backend frontend runner; do
             docker buildx imagetools create -t "$IMAGE_PREFIX-$name:latest" "$IMAGE_PREFIX-$name:${{ github.sha }}"
           done
       - name: Deploy

@@ -43,7 +43,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 
 | Board | Element | Status | Owner thread |
 |---|---|---|---|
-| Extras | Runnable code blocks (Run button, sandboxed runner output) | not built | Extras/ReaderPlus |
+| Extras | Runnable code blocks (Run button, sandboxed runner output) | built (`lib/runnableBlocks.ts`, `crates/runner`; editing before re-run not built, see RUNNABLE-CODE.md) | n/a |
 | Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`) | n/a |
 | Extras | Glossary (A–Z page, hovercards) | not built | Extras/ReaderPlus |
 | Extras | TIL notes feed (and `/til.xml`) | not built | Extras/ReaderPlus |
