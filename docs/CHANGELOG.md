@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Editor: paste or drop images straight into the page
+
+- Pasting or dropping image files on the canvas uploads them in place: a progress bar holds the spot (it follows edits around it) and becomes the image on completion; refused or failed files toast the reason. Alt text stays empty so the Checks tab asks for it. Before, images only went in through the Media dialog.
+
 ## 2026-11-02 — Grammar check: no false warnings around inline code
 
 - Inline code and inline raw/math spans are now replaced by the noun `thing` in the text sent to harper (adjacent spans collapse to one), instead of being deleted, which left "Use  to run it" and made harper flag a double space and a missing object. Footnote references and images are removed together with the space before them. Issues overlapping a placeholder, and non-spelling issues on the word next to one (a/an, agreement, capitalisation), are dropped in `grammarMap.ts`; misspellings next to code are still shown.
