@@ -21,6 +21,12 @@ code changes both go here so the history is complete.
 - **Newsletter panel** in the Library aside: subscribers, the last send (delivered of emailed; there is no
   open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
   `pending` and `last_issue` too.
+## 2026-11-02 — Deploy smoke test opens a post page
+
+- **The smoke test now also fetches a post** (the first one the `/writing` archive links to) after `/healthz` and `/`.
+  Post pages returned 500 in production builds for a while while those two passed. A site with no posts skips the
+  check rather than failing.
+
 ## 2026-11-02 — Redesign: what changed (ReaderPlus board)
 
 - **Notes for readers:** a live document's History panel in the editor gets a "Notes for readers" list: one line
