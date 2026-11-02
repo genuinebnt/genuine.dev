@@ -10,6 +10,14 @@ code changes both go here so the history is complete.
 
 - **Wiki rail and shelf, Topic rail, Discover rail, Home Latest, Writing rail and the Graph find box** use `<Typeahead>` with suggestions from the data each page already holds (`lib/search/suggestSources.ts`: post titles + tags, book and page titles, topics and `#tags`, graph pages). Typeahead takes a `ref`, so the `/` shortcut still focuses Home's and the Graph's field.
 
+## 2026-11-02 — Graph panel matches anneal's
+
+- The graph's side panels, legend and controls now follow anneal's graph page (owner: keep it the same as anneal; this overrides the Graph board where they differ). Modes are Start / Looks like / Path with L, S, P keys; Start shows ranked list cards with an explanation; Looks like compares by shared tags, surroundings (neighbour overlap) or meaning (Discover); Path is one "Pick two pages" button and a stepped path. Right panel is "Selected" (kind, links/state/tags, topics around it, neighbours, Open / Looks like / Path from here) plus a "What the graph holds" fact box. Topics and Links legend sits top-left, a pages-and-links badge top-right, and the bottom bar is + − | Arrange Shake Fit view with anneal's keys line.
+- Removed what anneal does not have: the minimap, zoom percentage, full screen, Labels/Clusters toggles, Hide read, Depth, From/To selects, Shapes legend, and "What looks off" with its helpers (`looksOff`, `neighbourhood`, `edgeKindsFor`). Colour by moved to the top bar.
+- Added `.ly-how`/`.ly-dl` (anneal's fact box) to the reading kit; new tests for the two similarity rankings.
+
+---
+
 ## 2026-11-02 — Shared Typeahead for search fields (first slice)
 
 - **`components/ui/Typeahead.tsx`**: one search/filter input with live suggestions (the `.k-menu` popover, ARIA combobox + listbox, arrows/Enter/Tab-to-complete/Escape, matched letters marked, per-field recent searches, "no suggestions" and "searching" states). Suggestions come from a stable local `items` list (instant, ranked by the ⌘K `TypeaheadIndex`: prefix, typo and word-order tolerant) and/or a debounced, abortable `fetchSuggestions`. No second search engine and no new endpoint: the browser already holds the published index (`/api/search/index`, titles, tags, topics), and a keystroke ranks 2,000 entries in well under a millisecond.
@@ -21,9 +29,18 @@ code changes both go here so the history is complete.
 - **`docs/redesign/COVERAGE.md`**: app surfaces with no board, and board elements not built, with a recommendation or owner for each.
 - **`/admin/comments` rebuilt from the kit** (page frame, `k-pill`, `k-empty`, `k-btn`); no board draws it, so it follows the Library's pieces.
 - **Deleted unreachable old-design code**: `PageHeader`, `AdminLogout`, `DocArticle`, `PanelDocPage`, `SeriesBanner`, `usePhaseAccordion`, `useScrollSpy`, `lib/pageToc`, `lib/scheduleDateTime` (only imported by its test), plus the selectors they alone used (`admin-page`, `page-header`, `btn*`, `search`, `muted`, `form-error`, `cmt-mod-*`, `ra`, `pt-*`, `post-shell`, `toc-*`, `art-*`, `series-banner*`, `related-post*`).
+
 ## 2026-11-02 — Default site name is "Genuine's blog"
 
 - **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.
+
+## 2026-11-02 — Anneal port: toasts, connection bar, comfort settings, smoke test
+
+- **Toasts:** `showToast({ text, detail, tone, action })` from `lib/toast.ts`, rendered by `ToastHost` in the root layout with the board's `.k-toast`. Four at a time; four seconds, nine when there is an action (Undo). The editor still has its own list.
+- **Connection bar:** the admin shows a bar when the browser goes offline or a save fails without an answer, and clears it when `/healthz` answers.
+- **Comfort settings:** page size (100/110/125%) and high contrast in the Appearance popover, kept in this browser and applied before first paint (`lib/comfort.ts`, `_comfort.scss`). Compact density was not ported: nothing here has optional lines to hide.
+- **Smoke test:** `npm run smoke` drives a running site (pages load, 404, ⌘K, comfort settings persist); a non-blocking step in the parity CI job.
+
 ## 2026-11-02 — Typed CTF categories, LiveReading lint fix
 
 - **`Select` `creatable`**: typing text no option matches offers `Create "text"`; the CTF category field uses it, so custom categories work again.
@@ -34,8 +51,19 @@ code changes both go here so the history is complete.
 
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
 - **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+## 2026-11-02 — Redesign: newsletter archive (Extras board)
+
+- **`/newsletter`:** "Every issue, on the web": each email sent as a card (`#N · title`, date, "1 post · N min read")
+  linking to its post, newest first; linked from the feeds page. `GET /api/newsletter/issues` is public and reads the
+  outbox, so there is no new table or migration (ADR-077).
+- **Library's "last issue" fixed:** it grouped on the old outbox payload shape only, so an email queued since posts
+  were snapshotted had no title. Both shapes now go through one SQL fragment (`outbox::new_post_slug_sql!`).
+- Left out: "61% opened" (nothing tracks opens) and "2 TILs" (no TILs yet).
+
+
 ## 2026-11-02 — Redesign: Take it with you (Extras board)
 
+- **Timeline directive entries render inline markdown** (renderer v3). Seeded timelines showed `**bold**` and `[text](/link)` as literal text; `parity/leaks.mjs` (`npm run parity:leaks`, a CI step) now fails on raw markdown, wikilink or directive source in the visible text of any public page or seeded post, which is how this was found.
 - **EPUB:** `GET /api/series/{slug}/epub` builds the published parts as one EPUB 3 book (`infra/epub.rs`, the `zip`
   crate): a stored `mimetype` first, a navigation document, one chapter per part. Each part's rendered HTML is
   re-serialised as XHTML through `scraper`, dropping what needs a browser (scripts, buttons, images, inline styles).
@@ -79,6 +107,7 @@ code changes both go here so the history is complete.
 
 - **An unknown `:::directive` renders only its body**, never its name: the old output was a blockquote reading `home-divider: …`, which is what the Home intro showed. The editor still gets the "unknown directive" diagnostic.
 - **A stored `home` page that still uses `:::home-divider`, `:::featured-articles` or `:::featured-projects` is replaced by the seed's intro** on a seed run, even if the owner saved it in the editor (those directives no longer exist, so there is nothing to keep). Other pages keep the owner-edit rule (ADR 073).
+
 ## 2026-11-02 — Graph mode tabs no longer overflow
 
 - The Start / Neighbours / Path tabs used `1fr` columns, which grow to their content, so "Neighbours" was 92px against 80px for the others and its pill crowded the track. Columns are now `minmax(0, 1fr)` (equal, 84px at the 288px panel), the tab font is 12px, and the key hints are plain text instead of a third nested box. Measured at 1280, 1440 and 1800px: no button content wider than its box and no horizontal scroll in the panel.
@@ -114,6 +143,7 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Discover histogram without embeddings
 
 - **Discover's right panel now shows the "all pages" histogram on the tag and full-text fallbacks too**: it was only drawn when embeddings exist, so a install with no embedding provider (prod today) never showed it. The fallback plots every page's tag-overlap or full-text score (best on the left, returned results accented); the API's `tags`/`words` internals gained `scores`. With embeddings it is still the true cosine-distance histogram.
+
 ## 2026-11-02 — anneal effects and accent ported site-wide
 
 - **Shared motion layer** (`_motion.scss`, `lib/motion.ts`, `lib/pressEffects.ts`, `components/ui/CountUp.tsx`): route fade, `.k-stag`, `.k-shine`, `.k-sheen`, `.k-bump`, `.k-halo`, `.k-hinted`, the press ripple and a time-based count-up, all from anneal and the folio motion block. Table in `docs/redesign/MOTION.md`.

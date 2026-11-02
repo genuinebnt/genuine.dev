@@ -49,9 +49,8 @@ export function interact(state: Interaction, event: InteractionEvent): Interacti
   }
 }
 
-/** Choosing a page from the starting points explores around it. */
 function selectPage(state: Interaction, slug: string | null): Interaction {
-  return { ...state, selected: slug, mode: slug && state.mode === "start" ? "neighbours" : state.mode };
+  return { ...state, selected: slug };
 }
 
 function pickOnCanvas(state: Interaction, slug: string | null): Interaction {

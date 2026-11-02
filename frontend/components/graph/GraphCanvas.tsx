@@ -21,8 +21,6 @@ export type GraphPaint = {
   semantic: [string, string][];
   /** Pages marked with a pulsing halo (the "where to start" picks). */
   halos: Set<string>;
-  labelsAll: boolean;
-  clusters: boolean;
 };
 
 /** Screen space covered by floating panels, which a fit should frame around. */
@@ -81,23 +79,6 @@ const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("
 
 const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
 
-/** Convex hull (Andrew's monotone chain), for the cluster outlines. */
-function convexHull(points: { x: number; y: number }[]): { x: number; y: number }[] {
-  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
-  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) =>
-    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
-  const build = (list: { x: number; y: number }[]) => {
-    const out: { x: number; y: number }[] = [];
-    for (const p of list) {
-      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
-      out.push(p);
-    }
-    out.pop();
-    return out;
-  };
-  return [...build(sorted), ...build(sorted.reverse())];
-}
-
 function traceShape(ctx: CanvasRenderingContext2D, shape: NodeShape, x: number, y: number, r: number) {
   ctx.beginPath();
   if (shape === "circle") {
@@ -119,11 +100,9 @@ export const GraphCanvas = forwardRef<
     graph: CorpusGraph;
     paint: GraphPaint;
     onSelect: (slug: string | null) => void;
-    onZoom: (zoom: number) => void;
-    minimapRef: React.RefObject<HTMLCanvasElement | null>;
     insets: Insets;
   }
->(function GraphCanvas({ graph, paint, onSelect, onZoom, minimapRef, insets }, handle) {
+>(function GraphCanvas({ graph, paint, onSelect, insets }, handle) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Everything a frame touches lives in refs: a React render per frame would be sixty
@@ -142,7 +121,6 @@ export const GraphCanvas = forwardRef<
   const frameAtRef = useRef<number | null>(null);
   // Positions before the latest physics step, so a frame between two steps can draw in between.
   const previousRef = useRef<Float64Array | null>(null);
-  const lastZoomPercentRef = useRef(-1);
   const hoverAmountRef = useRef(new Map<string, number>());
   const tooltipRef = useRef<HTMLDivElement>(null);
   const paintRef = useRef(paint);
@@ -198,51 +176,6 @@ export const GraphCanvas = forwardRef<
     });
   }, [graph.edges]);
 
-  const drawMinimap = useCallback(
-    (colour: (v: string) => string) => {
-      const mini = minimapRef.current;
-      const ctx = mini?.getContext("2d");
-      const bodies = bodiesRef.current.filter((b) => !paintRef.current.hidden(b));
-      if (!mini || !ctx || bodies.length === 0) return;
-      const ratio = window.devicePixelRatio || 1;
-      const mw = mini.clientWidth;
-      const mh = mini.clientHeight;
-      if (mini.width !== mw * ratio) {
-        mini.width = mw * ratio;
-        mini.height = mh * ratio;
-      }
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.clearRect(0, 0, mw, mh);
-      const xs = bodies.map((b) => b.x);
-      const ys = bodies.map((b) => b.y);
-      const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-      const scale = Math.min((mw - 16) / Math.max(maxX - minX, 1), (mh - 16) / Math.max(maxY - minY, 1));
-      const ox = (mw - (maxX - minX) * scale) / 2 - minX * scale;
-      const oy = (mh - (maxY - minY) * scale) / 2 - minY * scale;
-      for (const body of bodies) {
-        ctx.fillStyle = colour(paintRef.current.colourOf(body));
-        ctx.beginPath();
-        ctx.arc(body.x * scale + ox, body.y * scale + oy, 2, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      // The part of the world the main canvas shows right now.
-      const { w, h } = size();
-      const tl = toWorld(0, 0);
-      const br = toWorld(w, h);
-      const fnc = colour("var(--fnc)");
-      ctx.strokeStyle = fnc;
-      ctx.lineWidth = 1.5;
-      ctx.fillStyle = `color-mix(in oklab, ${fnc} 8%, transparent)`;
-      ctx.beginPath();
-      ctx.roundRect(tl.x * scale + ox, tl.y * scale + oy, (br.x - tl.x) * scale, (br.y - tl.y) * scale, 4);
-      ctx.fill();
-      ctx.stroke();
-    },
-    // `size`/`toWorld` read refs only.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [minimapRef],
-  );
-
   const draw = useCallback(
     (now: number) => {
       const canvas = canvasRef.current;
@@ -268,33 +201,6 @@ export const GraphCanvas = forwardRef<
       const focus = p.selected && !p.lit && !p.path ? neighboursOf.get(p.selected) : undefined;
       const isLit = (slug: string) => (p.lit ? p.lit.has(slug) : !focus || slug === p.selected || focus.has(slug));
       const born = (index: number) => (motion ? easeOutCubic(Math.min(1, Math.max(0, (now - bornRef.current - index * 14) / 650))) : 1);
-
-      if (p.clusters) {
-        const groups = new Map<string, Body[]>();
-        for (const b of bodies) groups.set(b.topic || "untagged", [...(groups.get(b.topic || "untagged") ?? []), b]);
-        ctx.lineJoin = "round";
-        for (const members of groups.values()) {
-          if (members.length < 2) continue;
-          const c = colour(p.colourOf(members[0]));
-          const hull = members.length > 2 ? convexHull(members) : members;
-          ctx.beginPath();
-          hull.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
-          ctx.closePath();
-          // A wide round-joined stroke inflates the hull into a soft territory around its pages.
-          ctx.globalAlpha = 0.07;
-          ctx.fillStyle = c;
-          ctx.strokeStyle = c;
-          ctx.lineWidth = 44 * px;
-          ctx.fill();
-          ctx.stroke();
-          ctx.globalAlpha = 0.16;
-          ctx.setLineDash([2 * px, 5 * px]);
-          ctx.lineWidth = 1.2 * px;
-          ctx.stroke();
-          ctx.setLineDash([]);
-        }
-        ctx.globalAlpha = 1;
-      }
 
       for (const edge of graph.edges) {
         if (!p.visibleKinds.has(edge.kind)) continue;
@@ -421,7 +327,7 @@ export const GraphCanvas = forwardRef<
       for (const body of order) {
         const always = body.slug === p.selected || body === hoveredRef.current;
         const dim = p.path ? !p.path.nodes.has(body.slug) : !isLit(body.slug);
-        if (!always && (dim || (!p.labelsAll && body.degree < 2 && v.k < 1.4))) continue;
+        if (!always && (dim || (body.degree < 2 && v.k < 1.4))) continue;
         const selected = body.slug === p.selected;
         const big = body.rank >= bigCutoff;
         ctx.font = `${selected ? 700 : big ? 600 : 500} ${fontSize}px Inter, system-ui, sans-serif`;
@@ -444,11 +350,10 @@ export const GraphCanvas = forwardRef<
         ctx.fillText(text, body.x, cy);
       }
 
-      drawMinimap(colour);
     },
     // `size` reads a ref only.
      
-    [graph.edges, neighboursOf, drawMinimap],
+    [graph.edges, neighboursOf],
   );
 
   /** Moves the camera and each node's hover amount a step toward where they are headed; true while any still travels. */
@@ -461,12 +366,6 @@ export const GraphCanvas = forwardRef<
       const ease = (from: number, to: number) => (quick ? to : easeToward(from, to, elapsedMs, CAMERA_EASE_MS));
       viewRef.current = { k: ease(v.k, t.k), x: ease(v.x, t.x), y: ease(v.y, t.y) };
       moving = !quick;
-      // The workspace shows a rounded percentage; telling it only when that changes keeps React out of the frame.
-      const percent = Math.round(viewRef.current.k * 100);
-      if (percent !== lastZoomPercentRef.current) {
-        lastZoomPercentRef.current = percent;
-        onZoomRef.current(viewRef.current.k);
-      }
     } else if (v !== t && (v.k !== t.k || v.x !== t.x || v.y !== t.y)) {
       viewRef.current = { ...t };
     }
@@ -547,11 +446,6 @@ export const GraphCanvas = forwardRef<
     [wake],
   );
 
-  const onZoomRef = useRef(onZoom);
-  useEffect(() => {
-    onZoomRef.current = onZoom;
-  }, [onZoom]);
-
   const insetsRef = useRef(insets);
   useEffect(() => {
     insetsRef.current = insets;
@@ -568,7 +462,7 @@ export const GraphCanvas = forwardRef<
       const ys = bodies.map((b) => b.y);
       const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
       const free = Math.max(w - left - right, 200);
-      // The find bar and the bottom row (controls, minimap) cover strips too.
+      // The find bar and the bottom row (controls, keys line) cover strips too.
       const top = 56;
       const bottom = 140;
       const k = Math.min(
