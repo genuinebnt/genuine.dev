@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ask AI control</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0d1015}
+.aa{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:28px}
+.aa section{border:1px solid var(--line2);border-radius:14px;background:var(--panel);padding:20px;display:grid;gap:12px;align-content:start}
+.aa h4{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.aa .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.aa .ask-ai{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 10px;border:1px solid var(--line);border-radius:7px;background:none;font:600 11.5px var(--sans);color:var(--fg)}
+.aa .ask-ai[disabled]{opacity:.45;cursor:not-allowed}
+.aa .ask-ai i{color:var(--vio);font-style:normal}
+.aa small{font:500 11px var(--mono);color:var(--dim)}
+.aa .card{border:1px solid color-mix(in oklab,var(--vio) 35%,var(--line2));border-radius:12px;background:color-mix(in oklab,var(--vio) 6%,var(--panel));padding:12px 14px;display:grid;gap:8px}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="aa">
+  <section><h4>Ready</h4><div class="row"><button class="ask-ai"><i>✦</i> Draft a reply</button></div><small>Tooltip: Uses your AI provider · $1.20 of $10 used this month</small></section>
+  <section><h4>No key</h4><div class="row"><button class="ask-ai" disabled><i>✦</i> Draft a reply</button></div><small>Disabled. Tooltip: No AI provider is set up. Add a key in Settings → AI.</small></section>
+  <section><h4>Switched off or cap reached</h4><div class="row"><button class="ask-ai" disabled><i>✦</i> Explain the trend</button></div><small>Disabled. Tooltip names the switch or the spent budget.</small></section>
+  <section><h4>Draft reply (comments, guestbook)</h4><div class="card"><div class="eyebrow">Draft reply</div><p>Thanks for reading. Good catch on the lifetimes example, I'll fix it.</p><div class="row"><button class="ask-ai"><i>✦</i> Copy</button><button class="ask-ai">Another draft</button><button class="ask-ai">Discard</button></div></div></section>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

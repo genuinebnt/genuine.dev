@@ -5,6 +5,13 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Ask AI everywhere it helps, only when it can work (ADR 098)
+- One availability answer: `GET /api/admin/ai/availability` says per feature whether it is ready, has no key, is switched off or is over the monthly cap (`AiFeatures::availability`, unit-tested); the public reading companion status uses the same rule.
+- One frontend gate (`useAiGate`) and one control (`AskAiButton`, disabled with the reason and a cost hint). Migrated to it: the editor's AI state, ⌘K Ask tab and `?` shortcut, Library "This week", Ask your analytics. Settings → AI refreshes it on save and test.
+- New: reply drafts for comments and guestbook notes (`AiFeature::Reply`, `POST /api/admin/ai/reply-draft`; only that message and the post title are sent; nothing is posted), "Explain the trend" in Analytics, "Suggest an outline" in the editor's AI tab. Settings → AI gets a "Draft replies" switch.
+- Settings → AI: "Test connection" shows the failure reason under the key field and a confirmation when it works.
+- Added `AskAi.dc.html` board and `AI-PROD-CHECKLIST.md`.
+
 ## 2026-11-02 — Mobile: Settings → Appearance no longer widens the page
 - `.k-seg` scrolls inside its own box (and contains overscroll) when its segments are wider than the screen: the seven theme families made Appearance 199px wider than a phone.
 

@@ -28,6 +28,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
 | [DOCUMENT-GRAMMAR.md](DOCUMENT-GRAMMAR.md) | **Logical document grammar (v3, EBNF)** for the CRDT WYSIWYG editor — every block directive folded into a Notion-style block model, plus the CRDT-primitive mapping and semantic invariants. |
 | [RUNNABLE-CODE.md](RUNNABLE-CODE.md) | Runnable code blocks: how Run works, the sandbox runner, threat model, what is not built. |
+| [AI-PROD-CHECKLIST.md](AI-PROD-CHECKLIST.md) | Manual AI checks to run on production after a deploy. |
 | [COMPANION.md](COMPANION.md) | The movable reading pill and its Companion panel: AI helpers, reader tools, privacy, the public AI endpoint. |
 | [BLOG-PAGES-PLAN.md](BLOG-PAGES-PLAN.md) | **Planned, not built.** Six pages from the v5 mockup (series, archive, newsletter, topic page, like + GitHub-Discussions comments), preceded by aligning the blog with the genuinebasil.dev family look. Visual target: [mockups/blog-mockups-v6/](mockups/blog-mockups-v6/). |
 | [redesign/PROGRESS.md](redesign/PROGRESS.md) | **Start here when resuming the redesign build:** what's done, what's in progress (CI/CD), the next steps and the owner's standing rules. |
