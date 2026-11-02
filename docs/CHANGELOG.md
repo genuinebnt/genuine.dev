@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Discover histogram without embeddings
+
+- **Discover's right panel now shows the "all pages" histogram on the tag and full-text fallbacks too**: it was only drawn when embeddings exist, so a install with no embedding provider (prod today) never showed it. The fallback plots every page's tag-overlap or full-text score (best on the left, returned results accented); the API's `tags`/`words` internals gained `scores`. With embeddings it is still the true cosine-distance histogram.
+
 ## 2026-11-02 — Error and state pages fill the window
 
 - **State pages (404, 401, 403, 410, 429, 500, 503, offline and the newsletter screens) are full width**: the card was capped at 1000px (newsletter ones 760px) and centred inside the "Index pages" shell, so it read as a small rectangle. It now fills the window with the page gutters and the height under the header, as the Errors board's cards do. The shell around a state page drops its width cap (`main.shell:has(.st-page)`) because a 404 can render at any path.

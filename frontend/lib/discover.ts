@@ -87,6 +87,18 @@ export function distanceBins(distances: number[], returned: number[], count = 24
   return totals.map((total, index) => ({ height: total / tallest, returned: marked.has(index) }));
 }
 
+/**
+ * The fallback's histogram: no vectors, so no distance, but every page still has a
+ * relevance score. Plotted the same way (best match on the left) with the bins of the
+ * `returned` best-scoring pages marked.
+ */
+export function scoreBins(scores: number[], returned: number, count = 24): DistanceBin[] {
+  const best = Math.max(0, ...scores);
+  const distances = scores.map((score) => best - score);
+  const topDistances = [...distances].sort((a, b) => a - b).slice(0, returned);
+  return distanceBins(distances, topDistances, count);
+}
+
 /** A topic's patch of the map: where its pages sit and how far they spread. */
 export type TopicRegion = {
   topic: string;
