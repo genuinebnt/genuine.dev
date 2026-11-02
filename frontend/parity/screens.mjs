@@ -76,7 +76,12 @@ export const SCREENS = [
   { board: "LibraryToday", route: "/admin", auth: true },
   { board: "OpsExtras", route: "/admin/settings/site", auth: true },
   { board: "Extras", route: ({ slug }) => `/writing/${slug}` },
-  { board: "ReaderPlus", route: ({ slug }) => `/writing/${slug}` },
+  {
+    board: "ReaderPlus",
+    route: ({ slug }) => `/writing/${slug}`,
+    // The board is one sheet for features that live on different pages of the app.
+    steps: [{ name: "changelog", goto: "/changelog" }, { name: "feeds", goto: "/feeds" }, { name: "glossary", goto: "/glossary" }, { name: "til", goto: "/til" }],
+  },
   { board: "Errors", route: "/this-page-does-not-exist", expectStatus: 404 },
   { board: "States", route: "/offline" },
   { board: "Mobile", route: "/", viewport: { width: 390, height: 844 }, phoneFrame: true },

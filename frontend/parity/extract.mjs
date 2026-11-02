@@ -32,20 +32,31 @@ export function extractInPage() {
     return /^(JetBrains Mono|Fira Code|Lilex)$/.test(first) ? first : first;
   };
   const classes = {};
+  const MAX_VARIANTS = 8;
   for (const el of document.querySelectorAll("[class]")) {
     const rect = el.getBoundingClientRect();
     if (!rect.width || !rect.height) continue;
     const style = getComputedStyle(el);
     if (style.visibility === "hidden") continue;
     const tokens = typeof el.className === "string" ? el.className.split(/\s+/).filter(Boolean) : [];
+    let record = null;
     for (const token of tokens) {
-      if (classes[token]) continue;
-      const record = { tag: el.tagName.toLowerCase(), text: (el.textContent || "").trim().slice(0, 30) };
-      for (const prop of PROPS) {
-        const raw = style[prop];
-        record[prop] = prop === "fontFamily" ? family(raw) : COLOURS.has(prop) ? toRgba(raw) : raw;
+      const known = classes[token];
+      if (known && known.variants.length >= MAX_VARIANTS) continue;
+      if (!record) {
+        record = { tag: el.tagName.toLowerCase(), text: (el.textContent || "").trim().slice(0, 30) };
+        for (const prop of PROPS) {
+          const raw = style[prop];
+          record[prop] = prop === "fontFamily" ? family(raw) : COLOURS.has(prop) ? toRgba(raw) : raw;
+        }
       }
-      classes[token] = record;
+      if (!known) {
+        // The first element stays the class's record; later elements that look different are kept as variants so the
+        // comparison can match the board's element with the app's closest one instead of whichever came first.
+        classes[token] = { ...record, variants: [record] };
+      } else if (!known.variants.some((seen) => PROPS.every((prop) => seen[prop] === record[prop]) && seen.tag === record.tag)) {
+        known.variants.push(record);
+      }
     }
   }
   const keyframes = {};

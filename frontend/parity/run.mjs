@@ -91,6 +91,22 @@ function appClass(appClasses, boardClass, prefixes = []) {
   return undefined;
 }
 
+const NOT_STYLE = new Set(["tag", "text", "variants"]);
+
+/** The board element and app element, among a class's variants, with the fewest differing properties. */
+function closestPair(boardVariants, appVariants) {
+  let best = null;
+  for (const board of boardVariants) {
+    for (const app of appVariants) {
+      const all = Object.keys(board).filter((prop) => !NOT_STYLE.has(prop));
+      const props = new Set(all.filter((prop) => !sameValue(prop, board[prop], app[prop])));
+      const score = props.size + (board.tag === app.tag ? 0 : 1);
+      if (!best || score < best.score) best = { board, app, score, mismatched: { all, props } };
+    }
+  }
+  return [best.board, best.app, best.mismatched];
+}
+
 /** Compares one extraction pair; returns the deviation keys and the two texts for the unified diff. */
 function compare(prefix, boardData, appData, prefixes) {
   const deviations = [];
@@ -99,21 +115,23 @@ function compare(prefix, boardData, appData, prefixes) {
   const appLines = [];
   for (const [name, boardRecord] of Object.entries(boardData.classes).sort(([a], [b]) => a.localeCompare(b))) {
     if (IGNORED_CLASSES.has(name)) continue;
-    const appRecord = appClass(appData.classes, name, prefixes);
+    const appEntry = appClass(appData.classes, name, prefixes);
     boardLines.push(`.${name} <${boardRecord.tag}>`);
-    if (!appRecord) {
+    if (!appEntry) {
       deviations.push(`${prefix}|missing|.${name}`);
-      for (const prop of Object.keys(boardRecord)) if (prop !== "tag" && prop !== "text") boardLines.push(`  ${prop}: ${boardRecord[prop]}`);
+      for (const prop of Object.keys(boardRecord)) if (prop !== "tag" && prop !== "text" && prop !== "variants") boardLines.push(`  ${prop}: ${boardRecord[prop]}`);
       continue;
     }
+    // A class can sit on different elements (a warning callout on the board, an info callout in the app); the pair
+    // of board and app elements that differ least is the fair comparison.
+    const [boardPick, appRecord, mismatched] = closestPair(boardRecord.variants ?? [boardRecord], appEntry.variants ?? [appEntry]);
     appLines.push(`.${name} <${appRecord.tag}>`);
-    if (appRecord.tag !== boardRecord.tag) deviations.push(`${prefix}|tag|.${name}`);
-    for (const prop of Object.keys(boardRecord)) {
-      if (prop === "tag" || prop === "text") continue;
-      const board = boardRecord[prop];
+    if (appRecord.tag !== boardPick.tag) deviations.push(`${prefix}|tag|.${name}`);
+    for (const prop of mismatched.all) {
+      const board = boardPick[prop];
       const app = appRecord[prop];
       boardLines.push(`  ${prop}: ${board}`);
-      const equal = sameValue(prop, board, app);
+      const equal = !mismatched.props.has(prop);
       appLines.push(`  ${prop}: ${equal ? board : app}`);
       if (!equal) {
         deviations.push(`${prefix}|style|.${name}|${prop}`);
