@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Home intro no longer shows raw directive text
+
+- **An unknown `:::directive` renders only its body**, never its name: the old output was a blockquote reading `home-divider: …`, which is what the Home intro showed. The editor still gets the "unknown directive" diagnostic.
+- **A stored `home` page that still uses `:::home-divider`, `:::featured-articles` or `:::featured-projects` is replaced by the seed's intro** on a seed run, even if the owner saved it in the editor (those directives no longer exist, so there is nothing to keep). Other pages keep the owner-edit rule (ADR 073).
 ## 2026-11-02 — Smarter ⌘K palette
 
 - **Recent group and frecency** (`lib/search/usage.ts`): documents opened and commands run from the palette are remembered in the browser and lead the empty palette; past use breaks ties in command ranking.
