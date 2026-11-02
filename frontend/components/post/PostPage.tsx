@@ -14,6 +14,7 @@ import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
 import { PostFrame, RailToggles } from "./PostFrame";
+import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
 import { WidthSeg } from "./WidthSeg";
 
@@ -161,6 +162,7 @@ export function PostPage({
   doc,
   posts,
   series,
+  seriesList,
   commentsEnabled,
 }: {
   doc: PostDetail;
@@ -168,6 +170,8 @@ export function PostPage({
   posts: PostItem[];
   /** The series this post is a part of, published parts only. */
   series: SeriesRecord | null;
+  /** Every series, for what to read after finishing this one. */
+  seriesList: SeriesRecord[];
   commentsEnabled: boolean;
 }) {
   const topic = deriveTopic(doc.metadata);
@@ -231,6 +235,7 @@ export function PostPage({
           </div>
 
           <PostEndbar title={doc.title} />
+          {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
           <NextUp doc={doc} series={series} />
           {commentsEnabled && (
             <PostCommentsProvider slug={doc.slug}>

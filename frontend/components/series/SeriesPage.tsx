@@ -1,5 +1,6 @@
 import { seriesTopic, type SeriesRecord } from "../../lib/series";
 import { labelFor, type TopicLabel } from "./topicLabel";
+import { SeriesDone } from "./SeriesDone";
 import { SeriesHero } from "./SeriesHero";
 import { SeriesOutcomes } from "./SeriesOutcomes";
 import { SeriesParts } from "./SeriesParts";
@@ -23,6 +24,7 @@ export function SeriesPage({
           {current ? (
             <>
               <SeriesHero series={current} topic={seriesTopic(current) ? labelFor(topics, seriesTopic(current)) : null} />
+              <SeriesDone series={current} list={list} />
               <SeriesParts series={current} />
               <SeriesOutcomes outcomes={current.outcomes} />
             </>

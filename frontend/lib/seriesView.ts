@@ -87,3 +87,33 @@ export function plannedLabel(series: SeriesRecord): string | null {
 export function partNumber(n: number): string {
   return String(n).padStart(2, "0");
 }
+
+const NUMBER_WORDS = ["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten"];
+
+/** The completion card's line: "48 minutes across three parts." then the author's sentence, if any. */
+export function completionSummary(series: Pick<SeriesRecord, "parts" | "completion">): string {
+  const minutes = series.parts.reduce((sum, p) => sum + p.reading_min, 0);
+  const count = series.parts.length;
+  const parts = count === 1 ? "in one part" : `across ${NUMBER_WORDS[count] ?? count} parts`;
+  const length = `${minutes} ${minutes === 1 ? "minute" : "minutes"} ${parts}.`;
+  return series.completion ? `${length} ${series.completion}` : length;
+}
+
+/** Every tag the series' parts carry, once each, in reading order. */
+export function seriesTags(series: Pick<SeriesRecord, "parts">): string[] {
+  return [...new Set(series.parts.flatMap((p) => p.tags))];
+}
+
+/**
+ * The series to suggest after finishing `current`: the next one in the list this reader
+ * hasn't finished, wrapping round; null when every other series is finished too.
+ */
+export function seriesAfter(
+  list: SeriesRecord[],
+  current: string,
+  finished: (series: SeriesRecord) => boolean,
+): SeriesRecord | null {
+  const at = list.findIndex((s) => s.slug === current);
+  const others = [...list.slice(at + 1), ...list.slice(0, Math.max(at, 0))].filter((s) => s.slug !== current);
+  return others.find((s) => s.parts.length > 0 && !finished(s)) ?? null;
+}
