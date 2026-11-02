@@ -151,3 +151,22 @@ export function codepointOffsetsToUtf16(text: string): number[] {
   }
   return offsets;
 }
+
+/** The sentence of `text` containing `offset`, split on `.`, `?`, `!` and paragraph breaks. */
+export function sentenceAround(text: string, offset: number): string {
+  const before = text.slice(0, offset);
+  const lastBreak = before.search(/[.?!]\s[^.?!]*$/);
+  const lastParagraph = before.lastIndexOf("\n\n");
+  const start = Math.max(lastParagraph === -1 ? 0 : lastParagraph + 2, lastBreak === -1 ? 0 : lastBreak + 2);
+  const rest = text.slice(offset);
+  const end = rest.search(/[.?!](\s|$)|\n\n/);
+  return text.slice(start, end === -1 ? text.length : offset + end + 1).trim();
+}
+
+/**
+ * Identity of one warning for "Ignore once": the rule, the words it covers and their sentence.
+ * It stops matching as soon as the sentence is edited, which is when a fresh look is wanted.
+ */
+export function ignoreKey(rule: string, spanText: string, sentence: string): string {
+  return `${rule}\u0000${spanText}\u0000${sentence}`;
+}

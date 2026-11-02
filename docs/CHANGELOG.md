@@ -81,6 +81,15 @@ code changes both go here so the history is complete.
 
 - KPI sparklines, row sparklines and the Server line charts wipe in (clip-path, time-based); bar tracks, disk bar and request bars grow in and ease to new values; the visitors area fades in. Charts re-key on range change so the draw replays. Every KPI figure counts up (`CountUp`), not just Page views. Reduced motion is covered by the global `_motion.scss` rule.
 
+## 2026-11-02 — Grammar check: personal dictionary, rule switches, ignore
+
+- Migrations 0058 `grammar_dictionary` (seeded with the stack's names) and 0059 `grammar_disabled_rules`. Endpoints: `GET /admin/grammar/settings`, `POST /admin/grammar/words`, `DELETE /admin/grammar/words/{word}`, `PUT /admin/grammar/rules/{rule}`. A check now includes the owner's words plus every topic and tag name, and skips switched-off rules; each issue carries harper's rule name.
+- The lint group is rebuilt only when the word list changes; the document is tokenized with the same merged dictionary (otherwise harper flags added words anyway).
+- Style-kind lints (Oxford comma, "config" → "configuration") are dropped: taste, and they fired on technical prose.
+- Editor popover: Ignore (remembered in this browser per rule + words + sentence, so it returns once the sentence is edited), Add to dictionary (spelling), Turn off this rule.
+- Corpus: `backend/tests/grammar_corpus/embeds.txt` (58 correct sentences with code spans at start, middle, end, adjacent, after articles) must give zero issues; the fixture article gives only one genuine hit (a British spelling).
+- Not done: WASM move (no wasm target in the build environment to measure bundle size and speed; backend path is cached), a Checks list UI to re-enable rules (the editor strip belongs to U4; `adminGrammarSettings` and `adminGrammarSetRule` in `lib/admin/client.ts` are ready), and the false-positive rate on the owner's real posts (they live in the production database).
+
 ## 2026-11-02 — Editor menus stay clear of the active block
 
 - `Popover` takes `keepClear`: the slash and `[[` menus open past the edge of the block being typed in (a code block, callout) instead of over its next lines, flipping above when there's no room below, and capping `max-height` to the space left when neither side fits.

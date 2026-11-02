@@ -21,6 +21,7 @@ pub mod epub;
 pub mod gist;
 pub mod glossary;
 pub mod grammar;
+pub mod grammar_settings;
 pub mod graph;
 pub mod health;
 pub mod links;

@@ -1,0 +1,62 @@
+# One correct sentence per line; `thing` is what the editor substitutes for an inline code span.
+Use thing to run the suite.
+Thing is the entry point of the crate.
+The entry point is thing.
+Call thing, then thing, and finally thing.
+Call thing and thing before the loop.
+Wrap the value in thing (or thing if you prefer).
+We call thing once per request.
+Pass thing to the builder.
+Pass it thing.
+The type of thing is a slice.
+The result of thing is a list of rows.
+Where thing is the length of the buffer, we reserve that many slots.
+After thing returns, the guard is dropped.
+Before thing runs, the pool is warmed up.
+Run thing, wait a minute, and run thing again.
+The flag thing turns the feature on.
+Set thing to true in the config.
+Both thing and thing are optional.
+Neither thing nor thing is required.
+It is a thing.
+See thing for details.
+That is why thing exists.
+When thing fails, the error bubbles up.
+If thing is empty, return early.
+The handler returns thing on success.
+Add thing to your dependencies.
+Rename thing to something clearer.
+We keep thing in a separate module.
+A call to thing blocks the thread.
+The macro thing expands to a loop.
+Read the docs for thing before you start.
+Each worker owns its own thing.
+Open thing in your editor and look at the first function.
+The method thing takes a closure.
+You can also use thing from a script.
+Every thing in the list is checked once.
+The producer writes to thing while the consumer reads from thing.
+Our tests exercise thing under load.
+This works because thing never moves.
+Notice that thing is read only once.
+Compare thing with the naive version.
+Without thing the queue would spin forever.
+With thing in place, the numbers improve.
+The output ends with thing.
+Finally, delete thing from the config.
+Is thing really needed?
+Why does thing matter here?
+Never call thing while holding the lock.
+Always check thing before you write.
+The default for thing is off.
+Under the hood, thing uses a ring buffer.
+In short, thing keeps the ordering honest.
+This is the point of thing: it makes the edge explicit.
+The tool (thing) ships with every release.
+Our own helper, thing, wraps the call.
+So we run thing, and the build passes.
+The first step is thing; the second is thing.
+Here, thing means the slot is free.
+Remember that thing is not thread safe.
+A sentence can end with thing.
+Some people prefer thing over thing.

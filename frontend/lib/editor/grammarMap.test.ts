@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codepointOffsetsToUtf16, extractProseWithMap, isPlaceholderArtefact, mapTextOffsetToPos } from "./grammarMap";
+import { codepointOffsetsToUtf16, extractProseWithMap, isPlaceholderArtefact, mapTextOffsetToPos, sentenceAround } from "./grammarMap";
 import { testSchema } from "./testing";
 
 const schema = testSchema;
@@ -160,3 +160,19 @@ describe("codepointOffsetsToUtf16", () => {
   });
 });
 
+
+describe("sentenceAround", () => {
+  const text = "First one. Second one is here! Third.\n\nNew paragraph.";
+
+  it("returns the sentence holding the offset", () => {
+    expect(sentenceAround(text, text.indexOf("here"))).toBe("Second one is here!");
+  });
+
+  it("does not run into the next paragraph", () => {
+    expect(sentenceAround(text, text.indexOf("Third"))).toBe("Third.");
+  });
+
+  it("returns the first sentence from the start of the text", () => {
+    expect(sentenceAround(text, 2)).toBe("First one.");
+  });
+});

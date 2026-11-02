@@ -113,6 +113,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/docs", get(admin::list).post(admin::save))
         .route("/admin/preview", post(admin::preview))
         .route("/admin/grammar-check", post(grammar::check))
+        .route("/admin/grammar/settings", get(grammar::settings))
+        .route("/admin/grammar/words", post(grammar::add_word))
+        .route("/admin/grammar/words/{word}", delete(grammar::remove_word))
+        .route("/admin/grammar/rules/{rule}", put(grammar::set_rule))
         .route(
             "/admin/ai/settings",
             get(ai::get_settings).put(ai::put_settings),

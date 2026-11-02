@@ -1,12 +1,14 @@
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { adminGrammarCheck } from "../../../lib/admin/client";
+import { adminGrammarAddWord, adminGrammarCheck, adminGrammarSetRule } from "../../../lib/admin/client";
 import {
   codepointOffsetsToUtf16,
   extractProseWithMap,
   isPlaceholderArtefact,
+  ignoreKey,
   mapTextOffsetToPos,
+  sentenceAround,
 } from "../../../lib/editor/grammarMap";
 
 export type GrammarOptions = {
@@ -28,6 +30,24 @@ declare module "@tiptap/core" {
 
 const key = new PluginKey<DecorationSet>("grammar");
 const DEBOUNCE_MS = 800;
+const IGNORED_STORAGE_KEY = "grammar-ignored";
+
+/** Warnings the author dismissed with "Ignore", kept in this browser (see `ignoreKey`). */
+function readIgnored(): Set<string> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(IGNORED_STORAGE_KEY) ?? "[]") as string[]);
+  } catch {
+    return new Set();
+  }
+}
+
+function rememberIgnored(ignored: Set<string>) {
+  try {
+    localStorage.setItem(IGNORED_STORAGE_KEY, JSON.stringify([...ignored].slice(-500)));
+  } catch {
+    // Private mode: the dismissal lasts until the next check, which is acceptable.
+  }
+}
 
 /**
  * Local grammar and spelling (harper-core, through `/admin/grammar-check`): wavy underlines
@@ -71,6 +91,18 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
       message.textContent = target.dataset.message ?? "";
       popover.appendChild(message);
       const fix = target.dataset.fix;
+      const spanText = target.textContent ?? "";
+      const addAction = (label: string, run: () => Promise<void> | void) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.onmousedown = (event) => event.preventDefault();
+        button.onclick = () => {
+          closePopover();
+          void Promise.resolve(run()).then(() => storage.recheck());
+        };
+        popover?.appendChild(button);
+      };
       if (fix) {
         const button = document.createElement("button");
         button.type = "button";
@@ -82,6 +114,16 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
         };
         popover.appendChild(button);
       }
+      addAction("Ignore", () => {
+        const ignored = readIgnored();
+        ignored.add(target.dataset.ignoreKey ?? "");
+        rememberIgnored(ignored);
+      });
+      if (target.dataset.kind === "spelling") {
+        addAction("Add to dictionary", () => adminGrammarAddWord(spanText.trim()));
+      }
+      const rule = target.dataset.rule;
+      if (rule) addAction("Turn off this rule", () => adminGrammarSetRule(rule, false));
       document.body.appendChild(popover);
     };
 
@@ -102,11 +144,14 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
         .then((issues) => {
           if (mine !== request || view.isDestroyed) return;
           const utf16 = codepointOffsetsToUtf16(text);
+          const ignored = readIgnored();
           const decorations: Decoration[] = [];
           for (const issue of issues) {
             const textFrom = utf16[issue.start] ?? issue.start;
             const textTo = utf16[issue.end] ?? issue.end;
             if (isPlaceholderArtefact({ from: textFrom, to: textTo, kind: issue.kind }, placeholders)) continue;
+            const key = ignoreKey(issue.rule, text.slice(textFrom, textTo), sentenceAround(text, textFrom));
+            if (ignored.has(key)) continue;
             const from = mapTextOffsetToPos(segments, textFrom);
             const to = mapTextOffsetToPos(segments, textTo);
             if (from === null || to === null || to <= from) continue;
@@ -115,6 +160,9 @@ export const Grammar = Extension.create<GrammarOptions, GrammarStorage>({
                 class: `grammar-issue grammar-${issue.kind.toLowerCase()}`,
                 "data-message": issue.message,
                 "data-fix": issue.fix ?? "",
+                "data-kind": issue.kind.toLowerCase(),
+                "data-rule": issue.rule,
+                "data-ignore-key": key,
               }),
             );
           }

@@ -120,6 +120,8 @@ export interface GrammarIssue {
   start: number;
   end: number;
   kind: string;
+  /** Harper's rule name, what "Turn off this rule" stores. */
+  rule: string;
   message: string;
   fix: string | null;
 }
@@ -130,6 +132,32 @@ export async function adminGrammarCheck(text: string): Promise<GrammarIssue[]> {
     body: JSON.stringify({ text }),
   });
   return res.json();
+}
+
+export interface GrammarRule {
+  name: string;
+  description: string;
+  enabled: boolean;
+}
+
+/** The personal dictionary and every harper rule with its on/off state. */
+export async function adminGrammarSettings(): Promise<{ words: string[]; rules: GrammarRule[] }> {
+  return (await authed("/api/admin/grammar/settings")).json();
+}
+
+export async function adminGrammarAddWord(word: string): Promise<void> {
+  await authed("/api/admin/grammar/words", { method: "POST", body: JSON.stringify({ word }) });
+}
+
+export async function adminGrammarRemoveWord(word: string): Promise<void> {
+  await authed(`/api/admin/grammar/words/${encodeURIComponent(word)}`, { method: "DELETE" });
+}
+
+export async function adminGrammarSetRule(rule: string, enabled: boolean): Promise<void> {
+  await authed(`/api/admin/grammar/rules/${encodeURIComponent(rule)}`, {
+    method: "PUT",
+    body: JSON.stringify({ enabled }),
+  });
 }
 
 export type AiProviderKind = "anthropic" | "openai" | "openai-compatible";
