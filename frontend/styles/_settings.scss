@@ -179,6 +179,8 @@
     color: var(--mut); cursor: pointer; &:disabled { opacity: 0.3; cursor: default; }
   }
 }
+// The preview sits in a narrow rail, so it lays out by its own width, not the viewport's.
+.fpw { container-type: inline-size; }
 .fpg { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; }
 .fps { display: grid; gap: 8px; align-content: start; }
 .fpc {
@@ -186,8 +188,15 @@
   border-left: 3px solid var(--c); background: var(--panel); min-width: 0;
   b { font-size: 12.5px; line-height: 1.3; }
   .sl { font: 600 9.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); }
-  &.lead { min-height: 130px; justify-content: flex-end; b { font-size: 15px; } }
+  .sl { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  &.lead { justify-content: flex-end; b { font-size: 15px; } }
+  .fp-art { position: relative; display: block; flex: 1 1 auto; min-height: 72px; margin-bottom: 4px; overflow: hidden; border-radius: 6px; }
   &.auto { border-style: dashed; border-left-style: solid; opacity: 0.75; }
+}
+
+@container (max-width: 420px) {
+  .fpg { grid-template-columns: minmax(0, 1fr); }
+  .fpc.lead .fp-art { flex: none; height: 84px; }
 }
 
 // Phones: the preview stacks, and rows lose the drag handle for explicit move buttons. After the base rules so they win.
