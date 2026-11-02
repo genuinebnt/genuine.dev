@@ -81,6 +81,8 @@ code changes both go here so the history is complete.
 - **Page-aware commands in sections** (`lib/search/commands.ts`): This page, Go to, Reading, Author, Settings, Site; reader actions (contents, reading settings, text size, fonts, Markdown link, RSS) and, signed in, new post, author pages, every settings section, and Publish / Schedule / Unpublish / Preview / Save in the editor (`lib/editor/commands.ts`). Removed the AI commands that no code listened to.
 
 ## 2026-11-02
+- Parity harness: `steps` in `screens.mjs` open a board's several overlays one after another, and EditorParts is now scripted (Insert, Link, Media, Publish, Shortcuts, New document); a step that can't open its dialog is a deviation.
+- Editor inspector: tag box stays inside the panel (long tags truncate), Block and AI tabs keep their spacing.
 - Header: the rightmost pill is now an "Ad" avatar that always links to the admin (`/admin` when signed in, `/admin/login` when not) with hover/press motion; it no longer shows the brand initials. Signed-out visitors previously had no way in.
 - Editor panels: inspector fields grouped into persisted collapsible folds (Address, Describe, Tags and cover, Wiki, CTF, Search engines, Publish) with the closed fold's value as a hint; tags are chips with remove, Enter/comma to add and suggestions filtered as you type; meta description counter.
 - Editor Explorer: groups fold (remembered), show counts, rows carry a title/slug tooltip, arrow/Home/End keys walk the tree, filter empty state names the query.
