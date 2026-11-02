@@ -27,8 +27,8 @@ export type CoverContext = {
 
 export type CoverSuggestion = { spec: CoverSpec; reason: string };
 
-const LANGUAGE_HINTS: Record<string, CoverMotif> = {
-  sql: "db-join", asm: "sys-pipeline", c: "sys-memory", bash: "sys-queue", sh: "sys-queue", shell: "sys-queue", http: "sys-wave", diff: "rust-branch", wasm: "sec-cipher",
+export const LANGUAGE_HINTS: Record<string, CoverMotif> = {
+  sql: "db-planner", asm: "sys-pipeline", c: "sys-malloc", bash: "sys-pipeline", sh: "sys-pipeline", shell: "sys-pipeline", http: "sys-http-multiplexing", diff: "rust-branch",
 };
 
 /** Weight of a match by where it was found: the title says more than a body mention. */
@@ -36,11 +36,23 @@ const FIELD_WEIGHT = { title: 4, heading: 2.5, tag: 2.5, summary: 1.5, language:
 const BODY_MENTION_CAP = 3;
 const TOPIC_HINT = 0.6;
 
-function countMentions(haystack: string, term: string): number {
-  let count = 0;
-  for (let at = haystack.indexOf(term); at !== -1; at = haystack.indexOf(term, at + term.length)) count += 1;
-  return count;
+const termPatterns = new Map<string, RegExp>();
+
+/**
+ * A term matches from a word start; short terms (up to four characters) must also end a word, so
+ * "des" does not match "decides" and "ssr" does not match "ssrf". Longer terms act as stems.
+ */
+function patternFor(term: string): RegExp {
+  let pattern = termPatterns.get(term);
+  if (!pattern) {
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    pattern = new RegExp(`(?<![a-z0-9])${escaped}${term.length <= 4 ? "(?![a-z0-9])" : ""}`, "g");
+    termPatterns.set(term, pattern);
+  }
+  return pattern;
 }
+
+const countMentions = (haystack: string, term: string) => haystack.match(patternFor(term))?.length ?? 0;
 
 type Scored = { motif: CoverMotif; score: number; matched: string[] };
 
@@ -58,7 +70,7 @@ export function scoreMotifs(context: CoverContext): Scored[] {
     const matched: string[] = [];
     for (const term of terms) {
       let termScore = 0;
-      for (const [text, weight] of fields) if (text.includes(term)) termScore += weight;
+      for (const [text, weight] of fields) if (countMentions(text, term) > 0) termScore += weight;
       termScore += Math.min(countMentions(body, term), BODY_MENTION_CAP) * FIELD_WEIGHT.body;
       if (termScore > 0) matched.push(term);
       score += termScore;

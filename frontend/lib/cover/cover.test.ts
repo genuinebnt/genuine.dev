@@ -6,7 +6,7 @@ import { MOTIF_DRAWS } from "../../components/cover/motifs";
 import { COVER_INSTRUCTION, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
 import { parseCover } from "./schema";
-import { readMarkdown, suggestCovers, type CoverContext } from "./suggest";
+import { LANGUAGE_HINTS, readMarkdown, suggestCovers, type CoverContext } from "./suggest";
 
 const post = (overrides: Partial<CoverContext>): CoverContext => ({
   slug: "a-post", title: "", summary: "", headings: [], tags: [], codeLanguages: [], body: "", topic: "", ...overrides,
@@ -15,6 +15,11 @@ const post = (overrides: Partial<CoverContext>): CoverContext => ({
 describe("cover catalogue", () => {
   it("has a drawing for every catalogue entry and none without one", () => {
     expect(COVER_LIBRARY.map((entry) => entry.id).sort()).toEqual(Object.keys(MOTIF_DRAWS).sort());
+  });
+
+  it("only hints at animations that exist for a code language", () => {
+    const ids = new Set(COVER_LIBRARY.map((entry) => entry.id));
+    for (const id of Object.values(LANGUAGE_HINTS)) expect(ids.has(id)).toBe(true);
   });
 
   it("draws every animation to markup without throwing, for several seeds", () => {

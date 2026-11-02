@@ -10,6 +10,13 @@ const networking = variant("sys", "Networking");
 
 /** Terms are substrings matched against an article, so each is long enough not to hit unrelated words. */
 export const SYSTEMS_CATALOGUE: CoverVariant[] = [
+  os("sys-inode", "Inode", "a directory entry leading to an inode whose pointers reach data blocks, one through an indirect block", ["inode", "filesystem", "file system", "ext4", "directory entry", "block pointer", "indirect block", "vfs", "hard link", "superblock"]),
+  os("sys-clock-replacement", "Clock page replacement", "a clock hand sweeping a ring of frames, clearing reference bits until it finds a victim", ["clock algorithm", "second chance", "page replacement", "reference bit", "clock hand", "eviction policy", "working set"]),
+  graphics("sys-mipmap", "Mipmaps", "a texture's half-size levels, the level in use changing as the surface recedes", ["mipmap", "mip level", "texture filtering", "trilinear", "anisotropic", "texture sampling", "level of detail"]),
+  graphics("sys-double-buffer", "Double buffering", "one frame buffer shown while the other is drawn, then they swap", ["double buffering", "frame buffer", "framebuffer", "vsync", "page flip", "tearing", "swap chain", "back buffer"]),
+  lowLevel("sys-linker", "Linker", "object files with unresolved symbols merging into one executable", ["linker", "linking", "symbol resolution", "relocation", "object file", "static library", "dynamic linking", "undefined reference"]),
+  networking("sys-packet-loss", "Packet loss", "a packet dropped in transit, a gap at the receiver, then a retransmit", ["packet loss", "retransmit", "retransmission", "dropped packet", "lossy network", "selective ack", "forward error correction"]),
+
   os("sys-scheduler", "Scheduler", "ready processes taking turns on the CPU in time slices", ["scheduler", "scheduling", "round robin", "time slice", "context switch", "preempt", "cfs", "run queue"]),
   os("sys-paging", "Paging", "virtual pages mapped onto scattered physical frames, one page absent", ["paging", "virtual memory", "page table", "page fault", "address translation", "swap", "mmu"]),
   os("sys-page-walk", "Page-table walk", "a virtual address resolved through levels of page tables", ["page walk", "multi-level page", "radix tree", "tlb", "translation lookaside", "page directory"]),

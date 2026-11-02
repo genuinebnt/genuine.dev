@@ -5,6 +5,13 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Cover catalogue review and six more animations
+
+- Checked every catalogue animation in a browser: none renders blank or static; the only elements reaching past the frame are intended (scanner band, rays, hyperplane lines). Suggestions now match whole words (short terms such as "des", "ssr" or "syn" no longer hit "decides", "SSRF" or "syntax"), and every code-language hint points at an animation that exists (test added).
+- New in Systems: **inode**, **mipmaps**, **double buffering**, **clock page replacement**, **linker**, **packet loss** (`motifs/systems-extra.tsx`).
+- Fixed `formState.test.ts` fixtures for the `cover` field (typecheck was red on master) and added a cover round-trip test.
+
+---
 ## 2026-11-02 — Performance: image pipeline, read-ahead, fonts, budget (P1)
 
 - **Image pipeline (ADR-095):** uploads are decoded, measured and given WebP copies at 480/960/1600 px; the original's file name carries its size. Rendered `<img>`s get `width`/`height`, `srcset`/`sizes` and lazy loading (no layout shift, a phone fetches the 480 px copy). Deleting an upload removes its copies. Renderer version 4 re-renders stored posts once on start. A synthetic 2400×1500 JPEG of 425 KB is served to a phone as a 2.5 KB copy; real photographs shrink far less, so measure on real uploads.

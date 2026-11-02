@@ -1,4 +1,5 @@
 import type { MotifDraw } from "./draw";
+import * as extra from "./systems-extra";
 import * as hardware from "./systems-hw";
 import * as net from "./systems-net";
 import * as os from "./systems-os";
@@ -6,6 +7,13 @@ import * as perf from "./systems-perf";
 
 /** Drawing code for the systems batch: OS, architecture, hardware, graphics, performance, low-level and networking. */
 export const SYSTEMS_DRAWS: Record<string, MotifDraw> = {
+  "sys-inode": extra.sysInode,
+  "sys-mipmap": extra.sysMipmap,
+  "sys-double-buffer": extra.sysDoubleBuffer,
+  "sys-clock-replacement": extra.sysClockReplacement,
+  "sys-linker": extra.sysLinker,
+  "sys-packet-loss": extra.sysPacketLoss,
+
   "sys-scheduler": os.sysScheduler,
   "sys-paging": os.sysPaging,
   "sys-page-walk": os.sysPageWalk,
