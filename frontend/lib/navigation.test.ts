@@ -5,6 +5,7 @@ import {
   areaProgress,
   defaultNavigation,
   editHref,
+  isSeriesPrintPath,
   parseNavigation,
   readableSlug,
   tabsFor,
@@ -106,5 +107,13 @@ describe("document routes", () => {
     expect(editHref("/series/db")).toBeNull();
     expect(editHref("/topics/rust")).toBe("/admin/settings/topics");
     expect(editHref("/topics")).toBeNull();
+  });
+});
+
+describe("isSeriesPrintPath", () => {
+  it("matches a series' print view and nothing else under /series", () => {
+    expect(isSeriesPrintPath("/series/lock-free/print")).toBe(true);
+    expect(isSeriesPrintPath("/series/lock-free")).toBe(false);
+    expect(isSeriesPrintPath("/series/print")).toBe(false);
   });
 });

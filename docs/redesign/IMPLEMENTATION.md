@@ -398,6 +398,10 @@ Decisions:
 - **ReaderPlus, feeds:** the board draws a section, not a page or popover, so it is `/feeds`, opened by the
   header's feeds icon. Left out for now: the TIL row (there are no TIL notes yet; it comes with them) and the
   "Email" chip (subscribing is the header's Subscribe button; a chip that only pointed at it would add nothing).
+- **Extras, take it with you:** the card sits under the series' parts. EPUB is built by the backend; PDF and Print
+  are the same print view (`/series/{slug}/print`), which opens the print dialog, and the browser's Save as PDF makes
+  the file (owner's choice, no PDF library). Left out: the board's "62 pages" (only a printer knows the page count)
+  and side notes becoming footnotes.
 - **Extras, hover previews:** links and wikilinks get the card. Footnotes keep the reading pill's Notes
   setting (Side, Hover, End), which already shows a footnote on hover, so they don't get a second card. The
   topic line shows the topic's key, as the topic chips do until the topic record lands.

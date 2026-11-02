@@ -2,12 +2,12 @@
 
 import { usePathname } from "next/navigation";
 import { isLibraryRoute } from "../lib/library";
-import { isEditorPath } from "../lib/navigation";
+import { isEditorPath, isSeriesPrintPath } from "../lib/navigation";
 import { HeaderPlaceProvider } from "./header/HeaderPlace";
 
 const SIGN_IN_PATH = "/admin/login";
 
-/** The header and per-route page shell; sign-in is its own full screen (the Login board), with neither. */
+/** The header and per-route page shell; sign-in is its own full screen (the Login board), and the series print view is a bare book page, each with neither. */
 export default function AppChrome({
   children,
   header,
@@ -18,7 +18,7 @@ export default function AppChrome({
   footer: React.ReactNode;
 }) {
   const path = usePathname();
-  if (path === SIGN_IN_PATH) return <main id="main">{children}</main>;
+  if (path === SIGN_IN_PATH || isSeriesPrintPath(path)) return <main id="main">{children}</main>;
   return (
     <HeaderPlaceProvider>
       {header}
