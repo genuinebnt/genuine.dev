@@ -1,5 +1,6 @@
 import { Extension, type JSONContent } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { singleUrl } from "../../../lib/editor/clipboard";
 import { loadedRenderer } from "../../../lib/editor/renderWasm";
 
 export type MarkdownPasteOptions = {
@@ -31,7 +32,14 @@ export const MarkdownPaste = Extension.create<MarkdownPasteOptions>({
         props: {
           handlePaste(view, event) {
             const data = event.clipboardData;
-            if (!data || data.types.includes("text/html")) return false;
+            if (!data) return false;
+            // A URL pasted over selected text links that text, whatever else the clipboard holds.
+            const url = singleUrl(data.getData("text/plain"));
+            if (url && !view.state.selection.empty && !view.state.selection.$from.parent.type.spec.code) {
+              editor.chain().focus().setLink({ href: url }).run();
+              return true;
+            }
+            if (data.types.includes("text/html")) return false;
             const markdown = data.getData("text/plain");
             if (!LOOKS_LIKE_MARKDOWN.test(markdown)) return false;
             // Inside code, text is code.
