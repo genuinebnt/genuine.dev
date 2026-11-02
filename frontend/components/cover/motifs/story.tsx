@@ -1,5 +1,25 @@
 import type { ReactNode } from "react";
+import { CX, WIDE_CX } from "./draw";
 import type { Playback, Stop } from "./script";
+
+/**
+ * The motifs built from these helpers are authored on the narrow 240-wide canvas and drawn on the wide
+ * one: every x position, width and horizontal travel is spread by `SPREAD` around the centre while
+ * heights, radii and strokes stay put, so shapes widen and spread out without turning into ellipses.
+ */
+export const SPREAD = 1.5;
+const wideX = (x: number) => WIDE_CX + (x - CX) * SPREAD;
+const wideWidth = (width: number) => width * SPREAD;
+/** Horizontal travel (a stop's `x`) on the wide canvas. */
+export const wideTravel = (dx: number) => dx * SPREAD;
+
+/** Spreads the x coordinates of an absolute `M`/`L`/`Q`/`C` path; each command's numbers alternate x, y. */
+function widePath(d: string): string {
+  return d.replace(/([MLQCZ])([^MLQCZ]*)/g, (_, command: string, numbers: string) => {
+    const values = numbers.match(/-?\d*\.?\d+/g) ?? [];
+    return command + values.map((value, i) => (i % 2 === 0 ? String(+wideX(+value).toFixed(2)) : value)).join(" ");
+  });
+}
 
 /** A waypoint: where an actor is (x, y) and the share of the cycle (0 to 1) at which it gets there. */
 export type Way = [x: number, y: number, at: number];
@@ -11,10 +31,10 @@ export type Way = [x: number, y: number, at: number];
 export function way(points: Way[], leaves?: number): Stop[] {
   const [x0, y0, t0] = points[0];
   const stops: Stop[] = [{ at: 0, o: 0 }, { at: Math.max(0.0001, t0 - 0.02), o: 0 }];
-  points.forEach(([x, y, at]) => stops.push({ at, x: x - x0, y: y - y0, o: 1 }));
+  points.forEach(([x, y, at]) => stops.push({ at, x: wideTravel(x - x0), y: y - y0, o: 1 }));
   const [lx, ly, lt] = points[points.length - 1];
   const end = leaves ?? 0.93;
-  stops.push({ at: Math.max(end, lt + 0.001), x: lx - x0, y: ly - y0, o: 1 }, { at: Math.max(end, lt + 0.001) + 0.03, x: lx - x0, y: ly - y0, o: 0 });
+  stops.push({ at: Math.max(end, lt + 0.001), x: wideTravel(lx - x0), y: ly - y0, o: 1 }, { at: Math.max(end, lt + 0.001) + 0.03, x: wideTravel(lx - x0), y: ly - y0, o: 0 });
   return stops;
 }
 
@@ -34,22 +54,22 @@ type Look = { cls?: string; play?: Playback; key?: string | number };
 const withPlay = (cls: string, play?: Playback) => (play ? `${cls} a-s` : cls);
 
 export const box = (x: number, y: number, w: number, h: number, { cls = "fl", play, key }: Look = {}): ReactNode => (
-  <rect key={key} className={withPlay(cls, play)} x={x} y={y} width={w} height={h} rx={Math.min(5, h / 3, w / 3)} {...play} />
+  <rect key={key} className={withPlay(cls, play)} x={wideX(x)} y={y} width={wideWidth(w)} height={h} rx={Math.min(5, h / 3, wideWidth(w) / 3)} {...play} />
 );
 
 export const disc = (x: number, y: number, r: number, { cls = "fl", play, key }: Look = {}): ReactNode => (
-  <circle key={key} className={withPlay(cls, play)} cx={x} cy={y} r={r} {...play} />
+  <circle key={key} className={withPlay(cls, play)} cx={wideX(x)} cy={y} r={r} {...play} />
 );
 
 export const line = (x1: number, y1: number, x2: number, y2: number, { cls = "ln", play, key }: Look = {}): ReactNode => (
-  <line key={key} className={withPlay(cls, play)} x1={x1} y1={y1} x2={x2} y2={y2} {...play} />
+  <line key={key} className={withPlay(cls, play)} x1={wideX(x1)} y1={y1} x2={wideX(x2)} y2={y2} {...play} />
 );
 
-export const outline = (d: string, { cls = "ln", play, key }: Look = {}): ReactNode => <path key={key} className={withPlay(cls, play)} d={d} {...play} />;
+export const outline = (d: string, { cls = "ln", play, key }: Look = {}): ReactNode => <path key={key} className={withPlay(cls, play)} d={widePath(d)} {...play} />;
 
 /** A downward arrow head with its tip at (x, y); `turn` rotates it in degrees. */
 export const arrow = (x: number, y: number, turn = 0, { cls = "hot", play, key }: Look = {}): ReactNode => (
-  <path key={key} className={withPlay(cls, play)} d={`M${x - 4} ${y - 7} L${x + 4} ${y - 7} L${x} ${y} Z`} transform={turn ? `rotate(${turn} ${x} ${y})` : undefined} {...(play && !turn ? play : {})} />
+  <path key={key} className={withPlay(cls, play)} d={`M${wideX(x) - 4} ${y - 7} L${wideX(x) + 4} ${y - 7} L${wideX(x)} ${y} Z`} transform={turn ? `rotate(${turn} ${wideX(x)} ${y})` : undefined} {...(play && !turn ? play : {})} />
 );
 
 /** Centres of `count` evenly spaced items across [left, right]. */

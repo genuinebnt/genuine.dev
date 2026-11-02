@@ -1,6 +1,6 @@
 import { range, type MotifDraw } from "./draw";
 import { Script, choreograph, during, staysFrom, type Placement, type Stop } from "./script";
-import { beat, box, disc, glow, line, outline, pop, spread, until, way, type Way } from "./story";
+import { beat, box, disc, glow, line, outline, pop, spread, until, wideTravel, way, type Way } from "./story";
 
 type LaneOp = "pushBack" | "pushFront" | "popBack" | "popFront";
 
@@ -513,7 +513,7 @@ export const dsBitset: MotifDraw = ({ int, float }) => {
       {row(100, range(bits).map(() => false), "r")}
       {result((p, q) => p || q, 0.1, flip, "or")}
       {result((p, q) => p && q, flip + 0.04, 0.93, "and")}
-      {box(x(0), 24, pitch, 98, { cls: "band", play: script.play([{ at: 0, o: 0 }, { at: 0.1, o: 1, x: 0 }, { at: 0.3, o: 1, x: (bits - 1) * pitch }, { at: 0.33, o: 0, x: (bits - 1) * pitch }, { at: flip + 0.04, o: 0 }, { at: flip + 0.06, o: 1, x: 0 }, { at: flip + 0.26, o: 1, x: (bits - 1) * pitch }, { at: flip + 0.29, o: 0, x: (bits - 1) * pitch }], { rest: 0.1 }) })}
+      {box(x(0), 24, pitch, 98, { cls: "band", play: script.play([{ at: 0, o: 0 }, { at: 0.1, o: 1, x: 0 }, { at: 0.3, o: 1, x: wideTravel((bits - 1) * pitch) }, { at: 0.33, o: 0, x: wideTravel((bits - 1) * pitch) }, { at: flip + 0.04, o: 0 }, { at: flip + 0.06, o: 1, x: 0 }, { at: flip + 0.26, o: 1, x: wideTravel((bits - 1) * pitch) }, { at: flip + 0.29, o: 0, x: wideTravel((bits - 1) * pitch) }], { rest: 0.1 }) })}
     </>
   );
 };

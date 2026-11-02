@@ -17,7 +17,7 @@ import * as web from "./web";
 
 /** Drawing code by catalogue id. A catalogue row without an entry here fails `cover.test.ts`. */
 /** Motifs drawn on the wide canvas; `CoverArt` sizes the viewBox to match. */
-export const WIDE_MOTIFS: ReadonlySet<string> = WIDE_CS_MOTIFS;
+export const WIDE_MOTIFS: ReadonlySet<string> = new Set([...WIDE_CS_MOTIFS, ...Object.keys(MORE_DRAWS)]);
 
 export const MOTIF_DRAWS: Record<string, MotifDraw> = {
   "rust-tape": rust.rustTape,
