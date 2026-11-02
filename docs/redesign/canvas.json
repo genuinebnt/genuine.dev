@@ -268,6 +268,24 @@
       "page": "author",
       "expand": "fill"
     },
+    "SampleContent.dc.html": {
+      "x": 0,
+      "y": 5900,
+      "w": 1440,
+      "h": 1000,
+      "title": "Admin · Sample content",
+      "page": "author",
+      "expand": "fill"
+    },
+    "Backup.dc.html": {
+      "x": 0,
+      "y": 7000,
+      "w": 1440,
+      "h": 1250,
+      "title": "Admin · Backup",
+      "page": "author",
+      "expand": "fill"
+    },
     "Kit.dc.html": {
       "x": 0,
       "y": 0,
@@ -448,6 +466,8 @@
     "Settings.dc.html",
     "SettingsMore.dc.html",
     "Publish.dc.html",
+    "SampleContent.dc.html",
+    "Backup.dc.html",
     "Featured.dc.html",
     "Kit.dc.html",
     "States.dc.html",

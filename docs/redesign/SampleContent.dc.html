@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings · Sample content</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line2)}
+.srow:first-of-type{border-top:0}
+.srow b{display:block;font-size:14px;font-weight:600;color:var(--fg)}
+.srow small{display:block;margin-top:2px;font-size:12.5px;color:var(--dim)}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:12px;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}
+.cnt:first-of-type{border-top:0}
+.cnt b{font:600 13px var(--mono);text-align:right}
+.run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line2);font-size:13px}
+.run small{grid-column:1/-1;color:var(--dim);font-size:12px}
+.run:first-of-type{border-top:0}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="settings" tab="Sample content" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Settings</span><i>/</i><span>Sample content</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl hot"><em>Sample</em><strong>Shown</strong><small>9 posts · 2 series</small></div><div class="ly-tl"><em>Yours</em><strong>3</strong><small>posts</small></div></div>
+  </div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Site</span><span>8</span></div>
+          <button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Profile and SEO</span><span class="rail-m">site</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Name, tagline, canonical domain, social card.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Appearance</span><span class="rail-m">7 themes</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Default theme family, accents readers can pick, fonts.</span></button>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Content</span><span>2</span></div>
+          <button type="button" class="rail-row on" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Sample content</span><span class="rail-m">shown</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Show or hide the demo posts, wiki and activity.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Backup</span><span class="rail-m">daily</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Copy all writing to a private GitHub repository.</span></button>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>4</span></div>
+          <button type="button" class="rail-row" style="--c: var(--vio)"><span class="rail-top"><span class="rail-t">AI</span><span class="rail-m">on</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Provider, embeddings and where AI shows up.</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Sample content</span><span class="pill c st-pub">shown</span></h5>
+        <div class="srow"><div><b>Show the sample posts, wiki and activity</b><small>The demo writing, wiki books, series, glossary and fake traffic the site ships with. Turn it off to see only your own work; turn it back on any time. Your posts are never touched.</small></div><span class="sw on" role="switch" aria-checked="true" aria-label="Show sample content"><span class="tr0"></span></span></div>
+        <div class="callout info" style="margin: 14px 0 0"><div class="ctitle">choose once</div>You have not chosen yet, so the sample stays on. Pick on or off to dismiss this note.</div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Hide sample content?</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">preview · nothing changed yet</span></h5>
+        <div>
+          <div class="cnt"><span>Posts</span><b>9</b></div>
+          <div class="cnt"><span>Wiki chapters</span><b>16</b></div>
+          <div class="cnt"><span>Pages, TIL and glossary</span><b>11</b></div>
+          <div class="cnt"><span>Series</span><b>2</b></div>
+          <div class="cnt"><span>Demo views, comments, likes, alerts</span><b>4,812</b></div>
+        </div>
+        <div class="callout tip" style="margin: 14px 0 0"><div class="ctitle">kept</div>3 sample posts you edited and 1 with a real comment stay, and become yours. Slugs you use yourself always win.</div>
+        <div class="callout note" style="margin: 10px 0 0"><div class="ctitle">also</div>Removed from Home's featured list and from series. Turning sample content back on restores them, without duplicates.</div>
+        <div class="btns" style="margin-top: 14px"><button class="btn sm" type="button">Cancel</button><button class="btn go sm" type="button">Hide sample content</button></div>
+      </section>
+    </div>
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>What counts as sample</span></h5>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Marked sample</span><b>9 posts</b></div><div><span>Yours</span><b>3</b></div><div><span>Edited sample</span><b>3 · kept</b></div></div>
+        <span class="help">A sample item turns into yours the moment you edit it.</span>
+      </section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>
