@@ -144,6 +144,10 @@ export type IndexDocument = {
   date: string | null;
   topic: string | null;
   tags: string[];
+  /** Name of the series it belongs to, if any. */
+  series?: string | null;
+  /** Its h2/h3 heading texts, so a section can be found by name. */
+  headings?: string[];
 };
 
 export type SearchIndex = { documents: IndexDocument[]; code_blocks: number };

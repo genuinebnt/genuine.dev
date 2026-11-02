@@ -189,6 +189,9 @@ struct IndexDocument {
     date: Option<String>,
     topic: Option<String>,
     tags: Vec<String>,
+    series: Option<String>,
+    /// Text of the page's `h2`/`h3` headings, so a typeahead can find a section by name.
+    headings: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -202,7 +205,41 @@ struct SearchIndex {
 /// revalidated by ETag; a publish changes the body and so the tag.
 pub async fn index(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Response, ApiError> {
     let (entries, code_blocks) = search::index(&pool).await?;
-    let documents = entries
+    // Parsing every page's HTML is CPU work; keep it off the async workers.
+    let documents = tokio::task::spawn_blocking(move || index_documents(entries))
+        .await
+        .map_err(|_| ApiError::Internal)?;
+    let body = serde_json::to_vec(&SearchIndex {
+        documents,
+        code_blocks,
+    })
+    .map_err(|_| ApiError::Internal)?;
+
+    let mut hasher = DefaultHasher::new();
+    body.hash(&mut hasher);
+    let etag = format!("\"{:016x}\"", hasher.finish());
+    let cache = [
+        (header::CACHE_CONTROL, "no-cache".to_owned()),
+        (header::ETAG, etag.clone()),
+    ];
+    let unchanged = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value == etag);
+    if unchanged {
+        return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
+    }
+    Ok((
+        cache,
+        [(header::CONTENT_TYPE, "application/json".to_owned())],
+        body,
+    )
+        .into_response())
+}
+
+/// The index's documents; a page of another kind or without a public address is left out.
+fn index_documents(entries: Vec<search::IndexEntry>) -> Vec<IndexDocument> {
+    entries
         .into_iter()
         .filter_map(|entry| {
             let kind = Kind::parse(&entry.kind)?;
@@ -232,35 +269,14 @@ pub async fn index(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Res
                 summary: entry.summary,
                 reading_min: entry.reading_min,
                 date: entry.published_at.map(|t| t.date().to_string()),
+                series: entry.series_name,
+                headings: crate::infra::outline::headings(&entry.body_html)
+                    .into_iter()
+                    .map(|heading| heading.text)
+                    .collect(),
             })
         })
-        .collect();
-    let body = serde_json::to_vec(&SearchIndex {
-        documents,
-        code_blocks,
-    })
-    .map_err(|_| ApiError::Internal)?;
-
-    let mut hasher = DefaultHasher::new();
-    body.hash(&mut hasher);
-    let etag = format!("\"{:016x}\"", hasher.finish());
-    let cache = [
-        (header::CACHE_CONTROL, "no-cache".to_owned()),
-        (header::ETAG, etag.clone()),
-    ];
-    let unchanged = headers
-        .get(header::IF_NONE_MATCH)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value == etag);
-    if unchanged {
-        return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
-    }
-    Ok((
-        cache,
-        [(header::CONTENT_TYPE, "application/json".to_owned())],
-        body,
-    )
-        .into_response())
+        .collect()
 }
 
 #[derive(Deserialize)]

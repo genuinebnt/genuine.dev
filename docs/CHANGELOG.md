@@ -6,6 +6,11 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Search index carries series and headings; tag input suggests
+
+- **`GET /api/search/index`** documents now include `series` (name) and `headings` (h2/h3 text, parsed from the stored HTML on a blocking thread). ⌘K's typeahead ranks them with the tags, so a section or series is found by name.
+- **The editor's tag field** is a `<Typeahead>` over the known tags not yet used; Enter, a click or a comma still adds a chip, Tab completes.
+
 ## 2026-11-02 — Native comments paused
 
 - **Comment boxes under posts are off** (`NATIVE_COMMENTS_ON` in `PostPage.tsx`) until GitHub Discussions replace them, at the owner's request. The queue page, API, table and the Settings switch stay; the queue's Library link and palette entry are hidden.
