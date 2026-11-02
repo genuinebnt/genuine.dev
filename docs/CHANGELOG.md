@@ -5,6 +5,14 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Performance: image pipeline, read-ahead, fonts, budget (P1)
+
+- **Image pipeline (ADR-095):** uploads are decoded, measured and given WebP copies at 480/960/1600 px; the original's file name carries its size. Rendered `<img>`s get `width`/`height`, `srcset`/`sizes` and lazy loading (no layout shift, a phone fetches the 480 px copy). Deleting an upload removes its copies. Renderer version 4 re-renders stored posts once on start. A synthetic 2400×1500 JPEG of 425 KB is served to a phone as a 2.5 KB copy; real photographs shrink far less, so measure on real uploads.
+- **Read-ahead:** past 70% of an article the next series part and the top related post are prefetched, skipped on Save-Data or a slow connection (`lib/readAhead.ts`).
+- **Fonts:** `preconnect` to `fonts.gstatic.com`, and Inter gets a size-adjusted Arial fallback so text does not jump when the web font swaps in.
+- **Checks:** `npm run perf` (LCP, CLS and script KB per page against `frontend/perf-budget.json`) and `npm run parity:shots` (board routes at 1440/820/390 in both themes against committed baselines) run as steps of the existing parity job, so they cost no extra build. The first run writes missing baselines; commit them from the job's output.
+- Not done: view transitions (the route fade in `_motion.scss` already covers page changes and shared-element morphs have no board), AVIF, blur-up placeholders, subsetting the Google fonts, a weekly run on master.
+
 ## 2026-11-02 — Ops extras: link checker, error tracking, monthly dependency PRs (X1)
 
 - **Link checker rebuilt** (`infra/linkcheck.rs`, ADR-094): never fetches a loopback, private or link-local address (also after a redirect or through DNS), honours robots.txt, one request a second per host, five at once, 10 s timeout. A timeout, an unreachable host, a refused address and a 404 are now stored and shown as different things (migration 0071). Links are rechecked daily instead of weekly. A newly gone link rings the bell once per run.
