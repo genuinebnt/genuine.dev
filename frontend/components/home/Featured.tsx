@@ -4,7 +4,7 @@ import { postPath } from "../../lib/cmsPages";
 import { plural, shortDate, type LeadStats } from "../../lib/home";
 import { postGlyph } from "../../lib/metadata";
 import type { SeriesRecord } from "../../lib/series";
-import { Cover } from "./Cover";
+import { PostCover } from "../cover/PostCover";
 import { lookOf, topicStyle, type TopicLooks } from "./topics";
 
 /** The lead art's code lines take the board's chip colours in turn: violet, green, red. */
@@ -52,7 +52,7 @@ export function Featured({
         </div>
         <div className="ft-art">
           <span className="ft-dia">
-            <Cover cover={look.cover} />
+            <PostCover metadata={lead.metadata} topicCover={look.cover} />
           </span>
           {glyph?.split("\n").map((line, i) => (
             <code key={i} className={`ft-chip ${CHIP_TONES[i % CHIP_TONES.length]}`}>

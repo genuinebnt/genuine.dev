@@ -1,0 +1,28 @@
+/**
+ * The catalogue of pre-built cover animations. Each topic family has its own file in
+ * `catalogue/`, listing its animations by sub-group with the concept keywords that suggestions
+ * match against an article's own words. Drawing code lives beside the renderer, in
+ * `components/cover/motifs/`, keyed by the same ids.
+ */
+import { DB_CATALOGUE } from "./catalogue/db";
+import { DIST_CATALOGUE } from "./catalogue/dist";
+import { RUST_CATALOGUE } from "./catalogue/rust";
+import { SEC_CATALOGUE } from "./catalogue/sec";
+import { SYS_CATALOGUE } from "./catalogue/sys";
+import type { CoverFamily, CoverVariant } from "./catalogue/types";
+
+export type { CoverFamily, CoverVariant } from "./catalogue/types";
+export { COVER_FAMILIES, FAMILY_LABELS, variant } from "./catalogue/types";
+
+export const COVER_LIBRARY: CoverVariant[] = [...RUST_CATALOGUE, ...DIST_CATALOGUE, ...SEC_CATALOGUE, ...DB_CATALOGUE, ...SYS_CATALOGUE];
+
+/** An animation id from the catalogue; checked at runtime by `parseCover`. */
+export type CoverMotif = string;
+
+export const COVER_MOTIFS: CoverMotif[] = COVER_LIBRARY.map((entry) => entry.id);
+
+export const variantsOf = (family: CoverFamily): CoverVariant[] => COVER_LIBRARY.filter((entry) => entry.family === family);
+
+export const groupsOf = (family: CoverFamily): string[] => [...new Set(variantsOf(family).map((entry) => entry.group))];
+
+export const familyOf = (motif: CoverMotif): CoverFamily => COVER_LIBRARY.find((entry) => entry.id === motif)?.family ?? "sys";

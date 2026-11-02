@@ -9,7 +9,7 @@ import { glyphCaption, postGlyph } from "../../lib/metadata";
 import { READ_PERCENT, useReadHistory } from "../../lib/readHistory";
 import { toggleSaved, useSavedPosts } from "../../lib/savedPosts";
 import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
-import { Cover } from "./Cover";
+import { PostCover } from "../cover/PostCover";
 import { lookOf, topicStyle, type TopicLooks } from "./topics";
 import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
@@ -155,7 +155,7 @@ export function LatestPosts({
                 <Link className="cv" href={postPath(post.slug)} aria-label={post.title} tabIndex={-1}>
                   <span className="bdg k-tp">{look.label}</span>
                   {percent >= READ_PERCENT && <span className="rd">✓ read</span>}
-                  <Cover cover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
+                  <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />
                 </Link>
                 <h3>
                   <Link href={postPath(post.slug)}>{post.title}</Link>

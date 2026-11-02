@@ -5,6 +5,7 @@
  * the save payload. Whether anything changed is the save state machine's (`saveState.ts`).
  */
 import type { DocMetadata, EditDoc, SaveReq } from "../admin/types";
+import { parseCover, type CoverSpec } from "../cover/schema";
 import { docWiki, postCtf } from "../metadata";
 import { localInputFromIso, type DocStatus } from "../lifecycle";
 
@@ -42,6 +43,8 @@ export type EditorFields = {
   topic: string;
   /** `metadata.glyph`: a few short lines of code drawn on the post's cover. */
   glyph: string;
+  /** `metadata.cover`: the chosen cover animation; `null` leaves the topic's animation. */
+  cover: CoverSpec | null;
   /** `metadata.goal`: the word count this document is aiming for, as typed; empty for none. */
   wordGoal: string;
   seriesName: string;
@@ -83,6 +86,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     tags: csv(md.tags),
     topic: (md.topic as string | undefined) ?? "",
     glyph: (md.glyph as string | undefined) ?? "",
+    cover: parseCover(md.cover) ?? null,
     wordGoal: typeof md.goal === "number" ? String(md.goal) : "",
     seriesName: doc.series?.name ?? "",
     seriesPart: String(doc.series?.part ?? 1),
@@ -126,7 +130,7 @@ export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "topic" | "glyph" | "wordGoal" | "wikiBook" | "wikiParent"
+    | "topic" | "glyph" | "cover" | "wordGoal" | "wikiBook" | "wikiParent"
     | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
@@ -140,6 +144,8 @@ export function buildDocMetadata(
   else delete next.topic;
   if (fields.glyph.trim()) next.glyph = fields.glyph.trim();
   else delete next.glyph;
+  if (fields.cover) next.cover = { motif: fields.cover.motif, seed: fields.cover.seed };
+  else delete next.cover;
   const goal = parseWordGoal(fields.wordGoal);
   if (goal) next.goal = goal;
   else delete next.goal;

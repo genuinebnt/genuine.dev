@@ -85,6 +85,7 @@ describe("runChecks", () => {
     slug: "t",
     summary: "S",
     topic: "rust",
+    hasCoverAnimation: true,
     kind: "post",
     slugTaken: false,
     rendered: { html: "", reading_min: 1, diagnostics: [], links: [] },
@@ -94,6 +95,11 @@ describe("runChecks", () => {
     const checks = runChecks(base);
     expect(checks).toEqual([]);
     expect(publishChecklist(checks, documentStats(base.doc, base.rendered)).every((row) => row.ok)).toBe(true);
+  });
+
+  it("notes, without blocking, that a post falls back to its topic's cover animation", () => {
+    const checks = runChecks({ ...base, hasCoverAnimation: false });
+    expect(checks.map((check) => [check.id, check.severity])).toEqual([["cover-animation", "note"]]);
   });
 
   it("notes a wall of text, a vague link and warns on an http link", () => {
