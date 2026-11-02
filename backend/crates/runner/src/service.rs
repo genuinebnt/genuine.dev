@@ -13,6 +13,7 @@ use tokio::sync::{Semaphore, mpsc};
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::ReceiverStream;
 
+use crate::budget::DailyBudget;
 use crate::event::RunRequest;
 use crate::execute::Executor;
 
@@ -23,6 +24,7 @@ pub struct RunnerState<E> {
     /// One permit per container that may run at once; the rest are turned away, not queued.
     pub slots: Arc<Semaphore>,
     pub max_code_bytes: usize,
+    pub daily_budget: DailyBudget,
 }
 
 pub fn router<E: Executor>(state: Arc<RunnerState<E>>) -> Router {
@@ -49,6 +51,13 @@ async fn run<E: Executor>(
             "the sandbox is busy, try again in a moment",
         );
     };
+
+    if !state.daily_budget.try_spend() {
+        return refuse(
+            StatusCode::TOO_MANY_REQUESTS,
+            "today's run allowance is used up, try again tomorrow",
+        );
+    }
 
     let (events, received) = mpsc::channel(32);
     tokio::spawn(async move {
@@ -113,11 +122,16 @@ mod tests {
     }
 
     fn app(slots: usize) -> Router {
+        app_with_daily_runs(slots, 100)
+    }
+
+    fn app_with_daily_runs(slots: usize, daily_runs: u32) -> Router {
         router(Arc::new(RunnerState {
             executor: Echo,
             token: "secret".into(),
             slots: Arc::new(Semaphore::new(slots)),
             max_code_bytes: 32,
+            daily_budget: DailyBudget::new(daily_runs),
         }))
     }
 
@@ -166,6 +180,22 @@ mod tests {
             .await
             .expect("response");
         assert_eq!(response.status(), StatusCode::SERVICE_UNAVAILABLE);
+    }
+
+    #[tokio::test]
+    async fn refuses_with_429_once_the_daily_budget_is_spent() {
+        let app = app_with_daily_runs(2, 1);
+        let first = app
+            .clone()
+            .oneshot(post_run(Some("secret"), "print(1)"))
+            .await
+            .expect("response");
+        assert_eq!(first.status(), StatusCode::OK);
+        let second = app
+            .oneshot(post_run(Some("secret"), "print(1)"))
+            .await
+            .expect("response");
+        assert_eq!(second.status(), StatusCode::TOO_MANY_REQUESTS);
     }
 
     #[tokio::test]

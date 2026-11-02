@@ -39,7 +39,7 @@ Assume a hostile reader with unlimited requests, who can make the published code
 | Memory exhaustion | `--memory` = `--memory-swap` (128–512 MB by language), so an over-limit program is OOM-killed, never swapped. |
 | Disk fill | Read-only root; `/tmp` is a 128 MB tmpfs gone with the container; `--log-driver none` so output is not also logged to disk. |
 | Output flood | The runner relays at most 64 KB across stdout and stderr, then kills the program. |
-| Many requests | API: 10 runs per minute per IP and 60 per minute site-wide (existing `RateLimiter`, keyed on Caddy's last `X-Forwarded-For` entry). Runner: at most `RUNNER_MAX_CONCURRENT` (2) containers; the rest get 503 "busy", never queue. Disconnects free the slot at once. |
+| Many requests | API: 10 runs per minute per IP and 60 per minute site-wide (existing `RateLimiter`, keyed on Caddy's last `X-Forwarded-For` entry). Runner: at most `RUNNER_MAX_CONCURRENT` (2) containers; the rest get 503 "busy", never queue. Disconnects free the slot at once. Backstop: `RUNNER_DAILY_RUNS` (default 500) runs per UTC day across all visitors, then 429 until midnight, so many addresses cannot spend unbounded CPU. |
 | Someone calls the runner directly | It listens only on the internal `runner` compose network (`internal: true`, no internet, shared with the API only) and requires `Authorization: Bearer RUNNER_TOKEN` (constant-time compare, 16+ characters or it refuses to start). |
 | Compromised API → host | The API holds no Docker access, only the token. A stolen token lets an attacker run the *same* sandboxed containers with their own code (bounded by the limits above), not arbitrary Docker commands. |
 | Compromised runner → host | **Accepted residual risk.** The Docker socket is root on the host. The runner is a small Rust binary that only ever builds the fixed `docker run` shape (user input is the stdin payload and a language enum, never an argument), in a read-only container with no capabilities and no internet. A socket proxy that only allows `containers/create|start|kill|delete` would shrink this further; it is the next step if the site ever hosts other people's code. |
@@ -56,6 +56,15 @@ Assume a hostile reader with unlimited requests, who can make the published code
   (`cargo test -p genuine-runner --test docker -- --ignored --test-threads=1`).
 
 ## Not built (decisions for the owner)
+
+- **Socket proxy** in front of the Docker socket (allowing only container create/start/kill/delete). Needs a new compose
+  service, so it is a deploy-file change, not a runner change; worth doing before hosting anyone else's code.
+- **Nightly image refresh.** The runner has no internet by design, so pulling must run on the host:
+  `deploy/deploy.sh` already pulls `runner images` on every deploy; a nightly cron calling the same two lines is the
+  remaining step.
+- **Per-IP daily quota** belongs in the API (it sees the client address); the per-minute limit and the runner's daily
+  total above cover it for now.
+- **"Copy as gist" link** is a frontend feature on the Run button; not started.
 
 - **Editing before re-running** (the board's caption). It means running reader-supplied code, which turns the sandbox
   from "executes what the author published" into "free code execution for anyone", with the abuse and cost that

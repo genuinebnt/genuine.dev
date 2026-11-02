@@ -4,6 +4,7 @@
 use std::sync::Arc;
 
 use runner::Language;
+use runner::budget::DailyBudget;
 use runner::execute::DockerSandbox;
 use runner::sandbox::Limits;
 use runner::service::{RunnerState, router};
@@ -11,6 +12,7 @@ use tokio::sync::Semaphore;
 
 const DEFAULT_ADDRESS: &str = "0.0.0.0:3002";
 const DEFAULT_CONCURRENT_RUNS: usize = 2;
+const DEFAULT_DAILY_RUNS: u32 = 500;
 
 #[tokio::main]
 async fn main() -> std::process::ExitCode {
@@ -45,6 +47,11 @@ async fn main() -> std::process::ExitCode {
         .and_then(|value| value.parse().ok())
         .unwrap_or(DEFAULT_CONCURRENT_RUNS);
 
+    let daily_runs = std::env::var("RUNNER_DAILY_RUNS")
+        .ok()
+        .and_then(|value| value.parse().ok())
+        .unwrap_or(DEFAULT_DAILY_RUNS);
+
     DockerSandbox::remove_leftovers().await;
     let limits = Limits::default();
     let state = Arc::new(RunnerState {
@@ -52,6 +59,7 @@ async fn main() -> std::process::ExitCode {
         token,
         slots: Arc::new(Semaphore::new(concurrent_runs)),
         max_code_bytes: limits.max_code_bytes,
+        daily_budget: DailyBudget::new(daily_runs),
     });
 
     let listener = match tokio::net::TcpListener::bind(&address).await {
@@ -61,7 +69,7 @@ async fn main() -> std::process::ExitCode {
             return std::process::ExitCode::FAILURE;
         }
     };
-    tracing::info!(%address, concurrent_runs, "runner listening");
+    tracing::info!(%address, concurrent_runs, daily_runs, "runner listening");
     let served = axum::serve(listener, router(state))
         .with_graceful_shutdown(shutdown_signal())
         .await;

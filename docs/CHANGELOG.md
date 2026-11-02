@@ -5,6 +5,10 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Runner daily run budget (N1)
+
+- **`RUNNER_DAILY_RUNS`** (default 500): the runner refuses with 429 after that many runs per UTC day, a backstop behind the API's per-IP limits. Remaining N1 items (socket proxy, nightly pull, gist link) are listed in `docs/RUNNABLE-CODE.md`.
+
 ## 2026-11-02 — Choose and order the featured articles on Home
 
 ## 2026-11-02 — Public status page, uptime probe, deploy history (R2)
