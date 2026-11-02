@@ -9,12 +9,14 @@
 //! directive-syntax reference every system prompt teaches the model.
 
 mod analytics;
+mod brief;
 mod budget;
 mod chat;
 mod settings;
 mod suggest;
 
 pub use analytics::ask as ask_analytics;
+pub use brief::brief;
 pub use budget::{get_features, put_features, test_connection, usage};
 pub use chat::{
     add_message, create_conversation, delete_conversation, get_conversation, list_conversations,

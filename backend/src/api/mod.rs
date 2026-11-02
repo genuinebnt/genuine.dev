@@ -109,6 +109,7 @@ fn api_routes() -> Router<AppState> {
             get(ai::get_features).put(ai::put_features),
         )
         .route("/admin/ai/usage", get(ai::usage))
+        .route("/admin/library/brief", post(ai::brief))
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route(
