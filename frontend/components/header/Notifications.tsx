@@ -4,6 +4,8 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import {
+  adminGetAiFeatures,
+  adminGetAiUsage,
   adminListNotifications,
   adminMarkAllNotificationsRead,
   adminMarkNotificationsRead,
@@ -27,6 +29,17 @@ const CloseGlyph = () => (
 );
 
 /** The owner's bell and the Notifications board's panel under it. */
+/** Share of the monthly AI cap spent, or null when AI has no cap to measure against. */
+async function loadBudgetUsed(): Promise<number | null> {
+  try {
+    const [features, usage] = await Promise.all([adminGetAiFeatures(), adminGetAiUsage()]);
+    const capUsd = features.monthly_cap_cents / 100;
+    return capUsd > 0 ? Math.min(100, Math.round((usage.month_spend_usd / capUsd) * 100)) : null;
+  } catch {
+    return null;
+  }
+}
+
 export default function Notifications() {
   const wrapRef = useRef<HTMLDivElement>(null);
   const popRef = useRef<HTMLDivElement>(null);
@@ -35,6 +48,7 @@ export default function Notifications() {
   const [socketUp, setSocketUp] = useState(false);
   const [leaving, setLeaving] = useState<Set<string>>(new Set());
   const [retrying, setRetrying] = useState<string | null>(null);
+  const [budgetUsed, setBudgetUsed] = useState<number | null>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -58,6 +72,7 @@ export default function Notifications() {
   useEffect(() => {
     if (!open) return;
     void refresh();
+    void loadBudgetUsed().then(setBudgetUsed);
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     const onClick = (e: MouseEvent) => {
       const target = e.target as Node;
@@ -156,6 +171,12 @@ export default function Notifications() {
                 <b>{list?.comments_this_week ?? 0}</b>
                 <span>comments</span>
               </div>
+              {budgetUsed !== null && (
+                <div style={{ "--i": 3 } as CSSProperties}>
+                  <b>{budgetUsed}%</b>
+                  <span>AI budget</span>
+                </div>
+              )}
             </div>
             <div className="nt-lab">
               <span>Needs you</span>

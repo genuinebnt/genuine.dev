@@ -1,5 +1,6 @@
 import type { ReadingPath } from "../../lib/api";
 import { ReadStep } from "./ReadFilter";
+import { SaveReadingList } from "./SaveReadingList";
 
 /**
  * "Read first": the pages to read before the source, in order, ending at it.
@@ -21,8 +22,8 @@ export function ReadingPathView({ path }: { path: ReadingPath | null }) {
   return (
     <section className="ly-pn dsc-path">
       <h5 className="ly-pnh">
-        <span>Read first</span>
-        <span>{path.total_min} min</span>
+        <span>Read first · {path.total_min} min</span>
+        <SaveReadingList slugs={path.steps.map((step) => step.slug)} />
       </h5>
       <ol className="ly-path" style={{ "--c": "var(--fnc)" } as React.CSSProperties}>
         {path.steps.map((step, index) => (

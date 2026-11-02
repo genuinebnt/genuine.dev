@@ -6,6 +6,11 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Board gaps: AI budget tile, save as reading list
+
+- **Notifications panel** shows the Notifications board's fourth tile, the share of the monthly AI cap spent, when a cap is set.
+- **Discover "Read first"** gets the board's "save as reading list": it bookmarks every step, which the Writing page lists under Saved (`saveAll` in `lib/savedPosts.ts`).
+- The Shortcuts board's highlight key (H) was already built; COVERAGE.md was wrong and is corrected.
 ## 2026-11-02 — Typeahead on the reader-side search bars
 
 - **Wiki rail and shelf, Topic rail, Discover rail, Home Latest, Writing rail and the Graph find box** use `<Typeahead>` with suggestions from the data each page already holds (`lib/search/suggestSources.ts`: post titles + tags, book and page titles, topics and `#tags`, graph pages). Typeahead takes a `ref`, so the `/` shortcut still focuses Home's and the Graph's field.
