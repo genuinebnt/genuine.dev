@@ -139,10 +139,11 @@ pub async fn change_password(
     State(pool): State<PgPool>,
     Json(body): Json<ChangePasswordReq>,
 ) -> Result<axum::http::StatusCode, ApiError> {
-    if body.new_password.len() < 8 {
-        return Err(ApiError::BadRequest(
-            "new password must be at least 8 characters".to_owned(),
-        ));
+    if body.new_password.len() < crate::infra::auth::MIN_PASSWORD_LEN {
+        return Err(ApiError::BadRequest(format!(
+            "new password must be at least {} characters",
+            crate::infra::auth::MIN_PASSWORD_LEN
+        )));
     }
     let hash = crate::infra::auth::find_password_hash(&pool, user.user_id)
         .await?
