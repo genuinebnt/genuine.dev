@@ -1,13 +1,17 @@
 import { describe, expect, it } from "vitest";
 import { topicColor, topicsCss, type Topic } from "./topic";
 
-const rust: Topic = { key: "rust", label: "Rust", color: "#f0703c", description: "", cover: "rust", start_here: [] };
+const rust: Topic = { key: "rust", label: "Rust", tone: "acc", color: null, description: "", cover: "rust", start_here: [] };
 
 describe("topicsCss", () => {
-  it("defines a variable and an accent scope per topic", () => {
-    const css = topicsCss([rust]);
-    expect(css).toContain(":root{--t-rust:#f0703c}");
+  it("defines a variable and an accent scope per topic, in its theme slot", () => {
+    const css = topicsCss([{ ...rust, tone: "vio" }]);
+    expect(css).toContain(":root{--t-rust:var(--vio)}");
     expect(css).toContain('[data-topic="rust"]{--acc:var(--t-rust);');
+  });
+
+  it("uses a custom colour instead of the slot when the topic has one", () => {
+    expect(topicsCss([{ ...rust, color: "#6f6a12" }])).toContain(":root{--t-rust:#6f6a12}");
   });
 
   it("drops a topic whose key or colour could break out of the stylesheet", () => {
@@ -18,13 +22,13 @@ describe("topicsCss", () => {
 });
 
 describe("topicColor", () => {
-  it("reads the topic's variable, falling back to a stable derived hue", () => {
-    expect(topicColor("Rust")).toMatch(/^var\(--t-rust, hsl\(\d+ 68% 62%\)\)$/);
+  it("reads the topic's variable, falling back to the neutral colour", () => {
+    expect(topicColor("Rust")).toBe("var(--t-rust, var(--dim))");
     expect(topicColor("rust")).toBe(topicColor("RUST"));
   });
 
-  it("uses the derived hue alone for a key that isn't a valid variable name", () => {
-    expect(topicColor("web security")).toMatch(/^hsl\(/);
+  it("uses the neutral colour alone for a key that isn't a valid variable name", () => {
+    expect(topicColor("web security")).toBe("var(--dim)");
     expect(topicColor("")).toBe("var(--acc)");
   });
 });
