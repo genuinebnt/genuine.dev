@@ -158,11 +158,12 @@ jobs:
           printf 'backend=%s\nfrontend=%s\nparity=%s\nlock=%s\n' "$backend" "$frontend" "$parity" "$lock" | tee -a "$GITHUB_OUTPUT"
 
   # The parity job builds the backend and the frontend and drives a browser, the most expensive thing here, so it
-  # runs only on pull requests that touch what it measures. Master merges are not re-measured: the job only reports.
+  # runs only on pull requests that touch what it measures, and weekly on master. The job only reports.
   parity:
     name: Parity with the boards (docs/redesign)
     needs: changes
-    if: github.event_name == 'pull_request' && needs.changes.outputs.parity == 'true'
+    # The weekly run (Monday, with the advisory scan) measures master too, since the owner merges straight to it.
+    if: always() && (github.event_name == 'schedule' || (github.event_name == 'pull_request' && needs.changes.outputs.parity == 'true'))
     runs-on: ubuntu-latest
     # Reports until it has run green once on CI; then remove this line so a new deviation blocks the merge.
     continue-on-error: true

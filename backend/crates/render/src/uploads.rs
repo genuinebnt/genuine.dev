@@ -1,12 +1,37 @@
 //! The naming convention for uploaded images, shared by the upload pipeline and the renderer.
 //!
-//! An upload is stored as `<id>-<width>x<height>.<ext>` and its resized WebP copies as
-//! `<id>-<width>x<height>-<variant>w.webp`. Encoding the dimensions in the name lets the
+//! An upload is stored as `<id>-<width>x<height>.<ext>` and its resized copies as
+//! `<id>-<width>x<height>-<variant>w.webp` and `….avif`. Encoding the dimensions in the name lets the
 //! renderer emit `width`/`height`/`srcset` from the URL alone, with no database lookup, so the
 //! editor preview (WASM) and the site agree and layout never shifts while images load.
 
 /// Widths of the resized copies made for an upload; an image is never upscaled.
 pub const VARIANT_WIDTHS: [u32; 3] = [480, 960, 1600];
+
+/// The formats a resized copy is made in, best compression first.
+pub const VARIANT_FORMATS: [VariantFormat; 2] = [VariantFormat::Avif, VariantFormat::Webp];
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum VariantFormat {
+    Avif,
+    Webp,
+}
+
+impl VariantFormat {
+    pub fn extension(self) -> &'static str {
+        match self {
+            Self::Avif => "avif",
+            Self::Webp => "webp",
+        }
+    }
+
+    pub fn mime(self) -> &'static str {
+        match self {
+            Self::Avif => "image/avif",
+            Self::Webp => "image/webp",
+        }
+    }
+}
 
 /// A parsed upload file name (no directory part).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -48,18 +73,39 @@ impl<'a> UploadImage<'a> {
             .filter(move |variant| *variant < width)
     }
 
-    pub fn variant_file_name(&self, variant_width: u32) -> String {
+    pub fn variant_file_name(&self, variant_width: u32, format: VariantFormat) -> String {
         format!(
-            "{}-{}x{}-{variant_width}w.webp",
-            self.id, self.width, self.height
+            "{}-{}x{}-{variant_width}w.{}",
+            self.id,
+            self.width,
+            self.height,
+            format.extension()
         )
+    }
+
+    /// The tiny copy shown blurred while the real image loads.
+    pub fn placeholder_file_name(&self) -> String {
+        format!("{}-{}x{}-lqip.webp", self.id, self.width, self.height)
+    }
+
+    /// A `srcset` of this image's copies in `format`.
+    fn srcset(&self, variants: &[u32], format: VariantFormat) -> String {
+        variants
+            .iter()
+            .map(|width| {
+                format!(
+                    "/uploads/{} {width}w",
+                    self.variant_file_name(*width, format)
+                )
+            })
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 }
 
-/// Adds intrinsic size, lazy loading and a `srcset` to every `<img>` that points at a
-/// pipeline-processed upload; other images only gain lazy loading.
+/// Adds intrinsic size, lazy loading, a blurred placeholder and AVIF/WebP `<picture>` sources to every
+/// `<img>` that points at a pipeline-processed upload; other uploaded images only gain lazy loading.
 pub fn enhance_upload_images(html: &str) -> String {
-    const OPENING: &str = "<img src=\"/uploads/";
     let mut out = String::with_capacity(html.len());
     let mut rest = html;
     while let Some(start) = rest.find(OPENING) {
@@ -70,48 +116,66 @@ pub fn enhance_upload_images(html: &str) -> String {
             return out;
         };
         out.push_str(&enhanced_tag(&tag_and_rest[..tag_end]));
-        rest = &tag_and_rest[tag_end..];
+        rest = &tag_and_rest[tag_end + 1..];
     }
     out.push_str(rest);
     out
 }
 
+const OPENING: &str = "<img src=\"/uploads/";
+
 /// `tag` is an `<img src="/uploads/…"` opening up to, not including, its closing `>` or `/>`.
+/// Returns the complete replacement markup, closing `>` included.
 fn enhanced_tag(tag: &str) -> String {
-    let after_src = &tag[OPENING_LEN..];
+    let after_src = &tag[OPENING.len()..];
     let Some(quote_end) = after_src.find('"') else {
-        return tag.to_owned();
+        return format!("{tag}>");
     };
     let file_name = &after_src[..quote_end];
-    let mut extras = String::from(" loading=\"lazy\" decoding=\"async\"");
-    if let Some(image) = UploadImage::parse(file_name) {
-        extras.push_str(&format!(
-            " width=\"{}\" height=\"{}\"",
-            image.width, image.height
-        ));
-        let variants: Vec<u32> = image.variant_widths().collect();
-        if !variants.is_empty() {
-            let mut candidates: Vec<String> = variants
-                .iter()
-                .map(|width| format!("/uploads/{} {width}w", image.variant_file_name(*width)))
-                .collect();
-            candidates.push(format!("/uploads/{file_name} {}w", image.width));
-            extras.push_str(&format!(
-                " srcset=\"{}\" sizes=\"(min-width: 760px) 720px, 100vw\"",
-                candidates.join(", ")
-            ));
-        }
-    }
     let self_closing = tag.ends_with('/');
     let body = if self_closing {
         tag.trim_end_matches('/').trim_end()
     } else {
         tag
     };
-    format!("{body}{extras}{}", if self_closing { " /" } else { "" })
+    let mut extras = String::from(" loading=\"lazy\" decoding=\"async\"");
+    let closing = if self_closing { " />" } else { ">" };
+    let Some(image) = UploadImage::parse(file_name) else {
+        return format!("{body}{extras}{closing}");
+    };
+    extras.push_str(&format!(
+        " width=\"{}\" height=\"{}\" style=\"background:url(/uploads/{}) center/cover no-repeat\"",
+        image.width,
+        image.height,
+        image.placeholder_file_name()
+    ));
+    let variants: Vec<u32> = image.variant_widths().collect();
+    if variants.is_empty() {
+        return format!("{body}{extras}{closing}");
+    }
+    let sources: String = VARIANT_FORMATS
+        .iter()
+        .map(|format| {
+            format!(
+                "<source type=\"{}\" srcset=\"{}\" sizes=\"{SIZES}\">",
+                format.mime(),
+                image.srcset(&variants, *format)
+            )
+        })
+        .collect();
+    // The original stays the `<img>` fallback and joins the WebP candidates, so a browser that
+    // understands neither source format still gets a correctly sized picture.
+    let fallback_srcset = format!(
+        "{}, /uploads/{file_name} {}w",
+        image.srcset(&variants, VariantFormat::Webp),
+        image.width
+    );
+    format!(
+        "<picture>{sources}{body}{extras} srcset=\"{fallback_srcset}\" sizes=\"{SIZES}\"{closing}</picture>"
+    )
 }
 
-const OPENING_LEN: usize = "<img src=\"/uploads/".len();
+const SIZES: &str = "(min-width: 760px) 720px, 100vw";
 
 #[cfg(test)]
 mod tests {
@@ -142,13 +206,24 @@ mod tests {
     }
 
     #[test]
-    fn processed_upload_gets_size_srcset_and_lazy_loading() {
-        let html = "<p><img src=\"/uploads/a-1000x500.jpg\" alt=\"x\" /></p>";
-        let out = enhance_upload_images(html);
+    fn processed_upload_becomes_a_picture_with_avif_and_webp_sources() {
+        let out = enhance_upload_images("<p><img src=\"/uploads/a-1000x500.jpg\" alt=\"x\" /></p>");
+        assert!(out.starts_with("<p><picture><source type=\"image/avif\" srcset=\"/uploads/a-1000x500-480w.avif 480w, /uploads/a-1000x500-960w.avif 960w\""));
+        assert!(
+            out.contains("<source type=\"image/webp\" srcset=\"/uploads/a-1000x500-480w.webp 480w")
+        );
         assert!(out.contains("width=\"1000\" height=\"500\""));
-        assert!(out.contains("/uploads/a-1000x500-480w.webp 480w, /uploads/a-1000x500-960w.webp 960w, /uploads/a-1000x500.jpg 1000w"));
-        assert!(out.contains("loading=\"lazy\""));
-        assert!(out.ends_with("/></p>"));
+        assert!(out.contains("/uploads/a-1000x500.jpg 1000w\""));
+        assert!(out.contains("a-1000x500-lqip.webp"));
+        assert!(out.ends_with(" /></picture></p>"));
+    }
+
+    #[test]
+    fn small_processed_upload_keeps_its_size_without_a_picture() {
+        let out = enhance_upload_images("<img src=\"/uploads/a-400x300.png\" alt=\"\">");
+        assert!(!out.contains("<picture>"));
+        assert!(out.contains("width=\"400\" height=\"300\""));
+        assert!(out.ends_with(">"));
     }
 
     #[test]

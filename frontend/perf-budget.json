@@ -1,8 +1,8 @@
 {
   "comment": "Per-page limits checked by `npm run perf` on a production build. Lower a number when a change makes the page leaner; raise it only with a reason in the PR.",
   "pages": {
-    "home": { "path": "/", "lcpMs": 2500, "cls": 0.02, "scriptKb": 260 },
-    "writing": { "path": "/writing", "lcpMs": 2500, "cls": 0.02, "scriptKb": 260 },
-    "post": { "path": "/writing/:firstPost", "lcpMs": 2800, "cls": 0.02, "scriptKb": 320 }
+    "home": { "path": "/", "lcpMs": 2500, "cls": 0.01, "scriptKb": 240 },
+    "writing": { "path": "/writing", "lcpMs": 2500, "cls": 0.01, "scriptKb": 240 },
+    "post": { "path": "/writing/:firstPost", "lcpMs": 2800, "cls": 0.01, "scriptKb": 250 }
   }
 }

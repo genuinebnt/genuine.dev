@@ -235,7 +235,7 @@ function WritingHead({ posts, reader }: { posts: PostItem[]; reader: ReaderState
         <div className="ly-tl">
           <em>This year</em>
           <strong>{today ? tiles.thisYear : "–"}</strong>
-          {today && <small>about {Math.round(tiles.perMonth)} a month</small>}
+          <small>{today ? `about ${Math.round(tiles.perMonth)} a month` : "\u00a0"}</small>
         </div>
       </div>
     </div>
@@ -696,11 +696,11 @@ function RecentlyRevised({ posts }: { posts: PostItem[] }) {
 
 /** A year of publishing at a glance: one cell per day, shaded by how many posts went out. */
 function ActivityHeatmap({ posts }: { posts: PostItem[] }) {
-  // Built after mount: the grid ends on the visitor's today, which the server can't know.
+  // Filled in after mount: the grid ends on the visitor's today, which the server can't know. Until then an
+  // empty grid of the same shape holds the space, so the page below does not jump when the real one arrives.
   const [today, setToday] = useState<Date | null>(null);
   useEffect(() => setToday(new Date()), []);
-  if (!today) return null;
-  const grid = activityGrid(posts, today);
+  const grid = activityGrid(posts, today ?? new Date(0));
   const total = activityTotal(grid);
   const monthStarts = grid.map((week, i) => (i === 0 || week[0].date.slice(5, 7) !== grid[i - 1][0].date.slice(5, 7) ? week[0].date : ""));
   return (
@@ -708,7 +708,7 @@ function ActivityHeatmap({ posts }: { posts: PostItem[] }) {
       <h5 className="ly-pnh">
         <span>Publishing activity</span>
         <span className="wri-cap">
-          {total} {total === 1 ? "post" : "posts"} in the last year
+          {today ? `${total} ${total === 1 ? "post" : "posts"} in the last year` : "\u00a0"}
         </span>
       </h5>
       <div className="wri-heat-grid">

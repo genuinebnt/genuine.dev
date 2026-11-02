@@ -1,11 +1,13 @@
-//! The upload image pipeline: reads dimensions and makes the resized WebP copies that the
-//! renderer's `srcset` points at (naming convention: `render::uploads`).
+//! The upload image pipeline: reads dimensions and makes the resized AVIF and WebP copies and the
+//! blur-up placeholder that the renderer's `<picture>` points at (naming convention: `render::uploads`).
 //!
 //! The decode and encode work is CPU-bound, so `process` is synchronous and callers run it on
 //! the blocking pool.
 
+use image::codecs::avif::AvifEncoder;
 use image::{DynamicImage, ImageDecoder, ImageReader, Limits, imageops::FilterType};
-use render::uploads::VARIANT_WIDTHS;
+use image::{ExtendedColorType, ImageEncoder};
+use render::uploads::{VARIANT_WIDTHS, VariantFormat};
 
 use crate::error::AppError;
 
@@ -13,14 +15,29 @@ use crate::error::AppError;
 const MAX_SIDE_PIXELS: u32 = 12_000;
 const MAX_DECODE_BYTES: u64 = 256 * 1024 * 1024;
 const WEBP_QUALITY: f32 = 80.0;
+/// AVIF at speed 10 (the fastest) is several times faster than the default for a small size cost; uploads are rare but
+/// should not stall the single-core VM.
+const AVIF_SPEED: u8 = 10;
+const AVIF_QUALITY: u8 = 60;
+/// Width of the blur-up placeholder; it is stretched to the full image while the real one loads.
+const PLACEHOLDER_WIDTH: u32 = 24;
+const PLACEHOLDER_QUALITY: f32 = 30.0;
 
 /// What the pipeline learned about an upload.
 pub struct ProcessedImage {
     /// Size as displayed, after applying any EXIF rotation (browsers apply it to the original too).
     pub width: u32,
     pub height: u32,
-    /// `(width, WebP bytes)` for every variant narrower than the original.
-    pub variants: Vec<(u32, Vec<u8>)>,
+    /// A copy for every width narrower than the original, in every format.
+    pub variants: Vec<Variant>,
+    /// A tiny WebP shown blurred while the image loads.
+    pub placeholder: Vec<u8>,
+}
+
+pub struct Variant {
+    pub width: u32,
+    pub format: VariantFormat,
+    pub bytes: Vec<u8>,
 }
 
 /// Whether the pipeline can handle this sniffed extension; GIF and SVG are stored untouched.
@@ -48,28 +65,62 @@ pub fn process(bytes: &[u8]) -> Result<ProcessedImage, AppError> {
     decoded.apply_orientation(orientation);
 
     let (width, height) = (decoded.width(), decoded.height());
-    let variants = VARIANT_WIDTHS
+    let mut variants = Vec::new();
+    for variant_width in VARIANT_WIDTHS
         .into_iter()
         .filter(|variant| *variant < width)
-        .map(|variant| encode_variant(&decoded, variant).map(|bytes| (variant, bytes)))
-        .collect::<Result<Vec<_>, _>>()?;
+    {
+        let resized = resize(&decoded, variant_width);
+        for format in render::uploads::VARIANT_FORMATS {
+            let bytes = match format {
+                VariantFormat::Avif => encode_avif(&resized)?,
+                VariantFormat::Webp => encode_webp(&resized, WEBP_QUALITY),
+            };
+            variants.push(Variant {
+                width: variant_width,
+                format,
+                bytes,
+            });
+        }
+    }
+    let placeholder = encode_webp(
+        &resize(&decoded, PLACEHOLDER_WIDTH.min(width)),
+        PLACEHOLDER_QUALITY,
+    );
     Ok(ProcessedImage {
         width,
         height,
         variants,
+        placeholder,
     })
 }
 
-fn encode_variant(source: &DynamicImage, target_width: u32) -> Result<Vec<u8>, AppError> {
+fn resize(source: &DynamicImage, target_width: u32) -> image::RgbaImage {
     let target_height = ((u64::from(source.height()) * u64::from(target_width))
         / u64::from(source.width()))
     .max(1) as u32;
-    let resized = source
+    source
         .resize_exact(target_width, target_height, FilterType::Lanczos3)
-        .to_rgba8();
-    let encoded = webp::Encoder::from_rgba(resized.as_raw(), target_width, target_height)
-        .encode(WEBP_QUALITY);
-    Ok(encoded.to_vec())
+        .to_rgba8()
+}
+
+fn encode_webp(image: &image::RgbaImage, quality: f32) -> Vec<u8> {
+    webp::Encoder::from_rgba(image.as_raw(), image.width(), image.height())
+        .encode(quality)
+        .to_vec()
+}
+
+fn encode_avif(image: &image::RgbaImage) -> Result<Vec<u8>, AppError> {
+    let mut bytes = Vec::new();
+    AvifEncoder::new_with_speed_quality(&mut bytes, AVIF_SPEED, AVIF_QUALITY)
+        .write_image(
+            image.as_raw(),
+            image.width(),
+            image.height(),
+            ExtendedColorType::Rgba8,
+        )
+        .map_err(|_| AppError::Validation("image could not be encoded".to_owned()))?;
+    Ok(bytes)
 }
 
 #[cfg(test)]
@@ -87,24 +138,53 @@ mod tests {
     }
 
     #[test]
-    fn wide_image_gets_only_the_variants_narrower_than_it() {
+    fn wide_image_gets_each_narrower_width_in_both_formats() {
         let processed = process(&png_of_size(1000, 500)).unwrap();
-        let widths: Vec<u32> = processed.variants.iter().map(|(w, _)| *w).collect();
+        let made: Vec<(u32, VariantFormat)> = processed
+            .variants
+            .iter()
+            .map(|v| (v.width, v.format))
+            .collect();
         assert_eq!((processed.width, processed.height), (1000, 500));
-        assert_eq!(widths, vec![480, 960]);
+        assert_eq!(
+            made,
+            vec![
+                (480, VariantFormat::Avif),
+                (480, VariantFormat::Webp),
+                (960, VariantFormat::Avif),
+                (960, VariantFormat::Webp),
+            ]
+        );
     }
 
     #[test]
-    fn small_image_gets_no_variants() {
-        assert!(process(&png_of_size(300, 200)).unwrap().variants.is_empty());
+    fn small_image_gets_no_variants_but_still_a_placeholder() {
+        let processed = process(&png_of_size(300, 200)).unwrap();
+        assert!(processed.variants.is_empty());
+        assert!(!processed.placeholder.is_empty());
     }
 
     #[test]
-    fn variants_are_webp_and_keep_the_aspect_ratio() {
-        let processed = process(&png_of_size(1000, 500)).unwrap();
-        let (_, bytes) = &processed.variants[0];
-        let decoded = image::load_from_memory_with_format(bytes, ImageFormat::WebP).unwrap();
+    fn webp_variant_keeps_the_aspect_ratio() {
+        let processed = process(&png_of_size(600, 300)).unwrap();
+        let webp = processed
+            .variants
+            .iter()
+            .find(|v| v.format == VariantFormat::Webp)
+            .unwrap();
+        let decoded = image::load_from_memory_with_format(&webp.bytes, ImageFormat::WebP).unwrap();
         assert_eq!((decoded.width(), decoded.height()), (480, 240));
+    }
+
+    #[test]
+    fn avif_variant_is_an_avif_file() {
+        let processed = process(&png_of_size(600, 300)).unwrap();
+        let avif = processed
+            .variants
+            .iter()
+            .find(|v| v.format == VariantFormat::Avif)
+            .unwrap();
+        assert_eq!(&avif.bytes[4..12], b"ftypavif");
     }
 
     #[test]
