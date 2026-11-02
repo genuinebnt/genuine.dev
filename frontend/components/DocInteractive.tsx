@@ -3,6 +3,8 @@
 import { useEffect } from "react";
 import type { default as Mermaid } from "mermaid";
 import "katex/dist/katex.min.css";
+import { attachNoteHovercardControls } from "../lib/noteHovercards";
+import { openImageLightbox } from "../lib/imageLightbox";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
 import { activateRunnableBlocks } from "../lib/runnableBlocks";
 
@@ -218,17 +220,19 @@ function attachHeadingAnchors(proseRoot: HTMLElement) {
 }
 
 function attachImageLightbox(proseRoot: HTMLElement) {
-  proseRoot.querySelectorAll<HTMLImageElement>(".px img, .prose img, .panel-prose img").forEach((img) => {
-    if (img.closest(".code, .mermaid-wrap")) return;
+  const images = Array.from(proseRoot.querySelectorAll<HTMLImageElement>(".px img, .prose img, .panel-prose img")).filter(
+    (img) => !img.closest(".code, .mermaid-wrap"),
+  );
+  images.forEach((img, at) => {
     img.style.cursor = "zoom-in";
-    img.addEventListener("click", () => {
-      const overlay = document.createElement("div");
-      overlay.className = "img-lightbox";
-      overlay.innerHTML = `<img src="${img.src}" alt="${img.alt || ""}" />`;
-      overlay.addEventListener("click", () => overlay.remove());
-      document.body.appendChild(overlay);
-      document.body.classList.add("lightbox-open");
-      overlay.addEventListener("click", () => document.body.classList.remove("lightbox-open"), { once: true });
+    img.tabIndex = 0;
+    img.setAttribute("role", "button");
+    const open = () => openImageLightbox(images, at);
+    img.addEventListener("click", open);
+    img.addEventListener("keydown", (e) => {
+      if (e.key !== "Enter" && e.key !== " ") return;
+      e.preventDefault();
+      open();
     });
   });
 }
@@ -411,6 +415,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   root.addEventListener("keydown", handleDirectiveKeydown);
 
   attachNoteBodies(root);
+  const detachNoteControls = attachNoteHovercardControls(root);
   attachHeadingAnchors(root);
   attachImageLightbox(root);
   void renderMermaidBlocks(root);
@@ -419,6 +424,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   return () => {
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
     deactivateRunnable();
+    detachNoteControls();
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);
     players.stopAll();

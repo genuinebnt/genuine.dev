@@ -3,17 +3,13 @@
 import Link from "next/link";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { fetchGlossary, splitByTerms, termMatcher, usedInLabel, type GlossaryTerm } from "../../lib/glossary";
+import { loadGlossary, splitByTerms, termMatcher, usedInLabel, type GlossaryTerm } from "../../lib/glossary";
 import { placeCard } from "../../lib/placement";
 
 const OPEN_DELAY_MS = 280;
 const CLOSE_DELAY_MS = 160;
 /** Prose only: code, links, headings and the reader's own marks are left as they are. */
 const SKIP = "a, code, pre, button, script, style, h1, h2, h3, h4, h5, h6, .hl, .gl-term, svg, math";
-
-// One copy per visit: the glossary only changes when the owner edits it.
-let glossary: Promise<GlossaryTerm[]> | null = null;
-const loadGlossary = () => (glossary ??= fetchGlossary());
 
 /** Wraps the first appearance of each term in `root` in a `.gl-term` span; returns how to undo it. */
 function markTerms(root: HTMLElement, terms: GlossaryTerm[]): () => void {
@@ -115,15 +111,36 @@ export function GlossaryTerms({ rootRef, html }: { rootRef: RefObject<HTMLElemen
       setShown(null);
     };
 
-    root.addEventListener("pointerover", onOver);
-    root.addEventListener("pointerout", onOut);
-    root.addEventListener("focusin", onOver);
-    root.addEventListener("focusout", onOut);
+    // Without hover, a tap opens the card and a tap anywhere else (or Esc) closes it.
+    const touch = window.matchMedia("(hover: none)").matches;
+    const onTap = (e: MouseEvent) => {
+      const mark = markOf(e.target);
+      const entry = mark && byKey.get(mark.dataset.term ?? "");
+      if (!mark || !entry) return;
+      setPlace(null);
+      setShown((current) => (current?.mark === mark ? null : { entry, mark }));
+    };
+    const onOutsideTap = (e: PointerEvent) => {
+      const target = e.target as Element | null;
+      if (!markOf(target) && !target?.closest(".hc")) setShown(null);
+    };
+
+    if (touch) {
+      root.addEventListener("click", onTap);
+      document.addEventListener("pointerdown", onOutsideTap);
+    } else {
+      root.addEventListener("pointerover", onOver);
+      root.addEventListener("pointerout", onOut);
+      root.addEventListener("focusin", onOver);
+      root.addEventListener("focusout", onOut);
+      window.addEventListener("scroll", close, { passive: true });
+    }
     window.addEventListener("keydown", onKey);
-    window.addEventListener("scroll", close, { passive: true });
     return () => {
       cancel();
       unmark();
+      root.removeEventListener("click", onTap);
+      document.removeEventListener("pointerdown", onOutsideTap);
       root.removeEventListener("pointerover", onOver);
       root.removeEventListener("pointerout", onOut);
       root.removeEventListener("focusin", onOver);

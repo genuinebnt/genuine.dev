@@ -71,3 +71,13 @@ export function splitByTerms(text: string, matcher: RegExp, seen: Set<string>): 
   if (from < text.length) parts.push({ text: text.slice(from) });
   return parts;
 }
+
+// One copy per visit: the glossary only changes when the owner edits it.
+let glossaryOnce: Promise<GlossaryTerm[]> | null = null;
+export const loadGlossary = () => (glossaryOnce ??= fetchGlossary());
+
+/** The glossary entry a selected stretch of text names exactly, ignoring case and surrounding space. */
+export function termForSelection(terms: GlossaryTerm[], selection: string): GlossaryTerm | null {
+  const wanted = selection.trim().toLowerCase();
+  return wanted ? (terms.find((entry) => entry.term.toLowerCase() === wanted) ?? null) : null;
+}

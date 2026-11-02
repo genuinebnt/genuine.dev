@@ -785,7 +785,7 @@ R1 → R2, S1. R3 → P1, X1. D1, D2 → U3. D2 → U4 (compare view). U1 → U2
 
 ### Status (tick in the PR that finishes the package)
 - [ ] R1 · [ ] R2 · [ ] R3 · [ ] D1 · [ ] D2 · [x] A1 · [x] A2
-- [ ] U1 · [x] U2 · [ ] U3 · [ ] U4 · [ ] U5 · [~] H1 (placeholders, dictionary, rule switches, ignore done; WASM move and Checks list UI open)
+- [ ] U1 · [x] U2 · [x] U3 · [ ] U4 · [ ] U5 · [~] H1 (placeholders, dictionary, rule switches, ignore done; WASM move and Checks list UI open)
 - [ ] V1 · [x] V2 · [ ] P1 · [ ] C1 · [ ] S1 · [ ] X1 · [x] E1 · [~] Q1 (readable font, print, axe coverage done; microcopy audit, RTL pass open) · [ ] K1 · [x] N1 (gist/playground link waits on a board)
 - [ ] G1 (gated) · [ ] M1 (gated) · [ ] B1 (gated)
 

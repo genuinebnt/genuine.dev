@@ -21,6 +21,8 @@ export type ReadingPrefs = {
   focusParagraph: boolean;
   /** Zen leaves images and figures out. */
   hideImages: boolean;
+  /** Ambient reading: the page chrome dims, and fades further while scrolling down. Zen hides it altogether. */
+  ambient: boolean;
 };
 
 export const PROSE_WIDTHS = ["narrow", "standard", "wide"] as const;
@@ -41,6 +43,7 @@ export const DEFAULT_READING_PREFS: ReadingPrefs = {
   zenPage: "site",
   focusParagraph: true,
   hideImages: false,
+  ambient: false,
 };
 
 function oneOf<T extends string>(options: readonly T[], value: unknown, fallback: T): T {
@@ -68,6 +71,7 @@ export function parseReadingPrefs(raw: string | null): ReadingPrefs {
     zenPage: oneOf(ZEN_PAGES, stored.zenPage, d.zenPage),
     focusParagraph: typeof stored.focusParagraph === "boolean" ? stored.focusParagraph : d.focusParagraph,
     hideImages: typeof stored.hideImages === "boolean" ? stored.hideImages : d.hideImages,
+    ambient: typeof stored.ambient === "boolean" ? stored.ambient : d.ambient,
   };
 }
 
@@ -121,6 +125,7 @@ export function applyReadingPrefs(prefs = readReadingPrefs()) {
   root.classList.toggle("focus-mode", prefs.focusMode);
   root.classList.toggle("focus-para", prefs.focusParagraph);
   root.classList.toggle("hide-images", prefs.hideImages);
+  root.classList.toggle("ambient", prefs.ambient);
 }
 
 export type EditorAutosavePayload = {

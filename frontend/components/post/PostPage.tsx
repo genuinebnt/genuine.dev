@@ -10,10 +10,12 @@ import { HeaderPlace } from "../header/HeaderPlace";
 import { Comments, PostCommentsProvider } from "../PostComments";
 import { ReadingTools } from "../ReadingTools";
 import { LikeCount, LikeProvider } from "./Like";
+import { AmbientReading } from "./AmbientReading";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
 import { PostFrame } from "./PostFrame";
+import { PartStepper } from "../series/PartStepper";
 import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
 import { ChangesList, changeDay } from "./ChangeNotes";
@@ -135,16 +137,19 @@ export type RelatedPost = { post: PostItem; reason: string };
 /** Where to go after the last line: the series overview and the next part, or the neighbouring posts. */
 function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null }) {
   if (series) {
-    const next = doc.series_next;
+    const position = series.parts.findIndex((p) => p.slug === doc.slug) + 1;
+    const next = series.parts[position] ?? null;
     return (
-      <nav className="k-pnav post-pnav" aria-label="Series">
+      <nav id="up-next" className="k-pnav post-pnav" aria-label="Series">
         <Link href={`/series/${series.slug}`}>
           <small>↑ Series overview</small>
           <b>{series.name}</b>
         </Link>
         {next && (
           <Link href={postPath(next.slug)}>
-            <small>Part {series.parts.findIndex((p) => p.slug === next.slug) + 1} →</small>
+            <small>
+              Up next · Part {next.part} of {series.parts.length} · {next.reading_min} min →
+            </small>
             <b>{next.title}</b>
           </Link>
         )}
@@ -221,6 +226,7 @@ export function PostPage({
         ]}
       />
       <PostTopicAccent topic={topic} />
+      <AmbientReading />
       <PostFrame left={<MetaRail doc={doc} topic={topic} topicClr={topicClr} tags={tags} />} right={rightRail}>
         <article id="reading-target" className="post-main">
           {series && (
@@ -269,6 +275,7 @@ export function PostPage({
             </PostCommentsProvider>
           )}
         </article>
+        {series && <PartStepper previous={series.parts[position - 2] ?? null} next={series.parts[position] ?? null} position={position} total={series.parts.length} />}
         <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} />
       </PostFrame>
     </LikeProvider>

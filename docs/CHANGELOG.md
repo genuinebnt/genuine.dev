@@ -5,6 +5,15 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Reader polish (U3)
+
+- **Image viewer** (`lib/imageLightbox.ts`, `lib/lightboxMath.ts`): replaces the one-picture overlay. ←/→ or a sideways swipe move between the article's pictures, pinch / wheel / `+` `-` / double tap zoom, drag pans when zoomed, caption from the figure (else alt text), counter, Esc closes and focus returns to the picture; focus is trapped while open. Captions are set as text, not parsed as HTML (the old overlay interpolated `alt` into `innerHTML`). Pictures are keyboard-openable.
+- **Series up next**: the end-of-post card now says "Up next · Part 3 of 3 · 6 min"; on phones a slim bar above the reading pill (`series/PartStepper.tsx`) shows the same and steps aside when the end card is on screen. Edge swipe (`lib/swipe.ts`) changes part; the bar is its visible hint (shown once, dropped under reduced motion) and its non-gesture fallback.
+- **Selection toolbar**: a "Define" button appears when the selection is exactly a glossary term and opens its definition beside the bubble (`termForSelection`, glossary now loaded once in `lib/glossary.ts`).
+- **Ambient reading**: a switch in the Aa panel dims header, rails and pill to 30%, 8% while scrolling down (`lib/scrollDirection.ts`), back on scroll up, hover or focus; off under high contrast, not offered in Zen. Stored as `ambient` in `readingPrefs`, applied before paint.
+- **Hovercards on touch**: a tap opens a footnote or glossary card and a tap elsewhere or Esc closes it (`lib/noteHovercards.ts`, `GlossaryTerms`); Esc now also dismisses hover/focus footnote cards.
+- Board: `ReaderPlus.dc.html` gains the selection toolbar, up-next bar, image viewer and ambient sections.
+- Already shipped, so unchanged: text size (4 steps) and line spacing (3 steps) in the Aa panel, remembered per device. Not built: the quote card (image export); the plan lists it, no board draws it.
 ## 2026-11-02 — Timer in the tab title, custom accent colour (V2)
 
 - **Tab title** (`lib/tabTitle.ts`): while the focus timer runs the title reads `18:42 · Focus — <page title>`; it keeps the prefix across route changes and restores the page's exact title on stop or finish. Driven by the store's clock-based remaining time.

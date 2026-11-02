@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import {
   HIGHLIGHT_COLOURS,
@@ -12,6 +13,7 @@ import {
   type Highlight,
   type HighlightColour,
 } from "../../lib/highlights";
+import { loadGlossary, termForSelection, usedInLabel, type GlossaryTerm } from "../../lib/glossary";
 import { placeCard, type Box } from "../../lib/placement";
 import { isTyping } from "../../lib/shortcuts";
 import { drawHighlights, quoteUrl, selectionInArticle, type Selected } from "./highlightDom";
@@ -59,6 +61,16 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
   const [sharing, setSharing] = useState(false);
   // Where the selection was when the bubble opened; it stays put while the reader picks.
   const [anchor] = useState(() => selected.range.getBoundingClientRect());
+  // "Define" appears only when the selection is a glossary term.
+  const [term, setTerm] = useState<GlossaryTerm | null>(null);
+  const [defining, setDefining] = useState(false);
+  useEffect(() => {
+    let live = true;
+    void loadGlossary().then((terms) => live && setTerm(termForSelection(terms, selected.quote)));
+    return () => {
+      live = false;
+    };
+  }, [selected.quote]);
   const { ref, style } = useFloating(anchor, "above");
 
   const highlight = (colour: HighlightColour) =>
@@ -102,12 +114,24 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
       <button type="button" onClick={() => onDone({ made: highlight("y"), openNote: true })}>
         <span className="tx">Note</span>
       </button>
+      {term && (
+        <button type="button" aria-expanded={defining} onClick={() => setDefining((open) => !open)}>
+          <span className="tx">Define</span>
+        </button>
+      )}
       <button type="button" onClick={() => copy(quoteUrl(page.href, selected.quote), "link")}>
         <span className="tx">{copied === "link" ? "Copied" : "Copy link"}</span>
       </button>
       <button type="button" onClick={() => setSharing(true)}>
         <span className="tx">Share quote</span>
       </button>
+      {term && defining && (
+        <div className="hl-def" role="note">
+          <b>{term.term}</b>
+          <p>{term.definition}</p>
+          <Link href={`/glossary#${term.id}`}>{usedInLabel(term.used_in)} →</Link>
+        </div>
+      )}
     </div>
   );
 }

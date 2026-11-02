@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { glossaryLetters, splitByTerms, termMatcher, type GlossaryTerm } from "./glossary";
+import { glossaryLetters, splitByTerms, termForSelection, termMatcher, type GlossaryTerm } from "./glossary";
 
 const term = (name: string): GlossaryTerm => ({ id: name, term: name, definition: "d", used_in: 0 });
 
@@ -35,5 +35,18 @@ describe("termMatcher and splitByTerms", () => {
 
   it("finds nothing when there are no terms", () => {
     expect(termMatcher([])).toBeNull();
+  });
+});
+
+describe("termForSelection", () => {
+  const terms = [{ id: "1", term: "Compare-and-swap", definition: "d", used_in: 2 }];
+
+  it("finds the term a selection names, ignoring case and surrounding space", () => {
+    expect(termForSelection(terms, "  compare-and-swap ")?.id).toBe("1");
+  });
+
+  it("finds nothing for a selection that only contains the term", () => {
+    expect(termForSelection(terms, "a compare-and-swap loop")).toBeNull();
+    expect(termForSelection(terms, "   ")).toBeNull();
   });
 });

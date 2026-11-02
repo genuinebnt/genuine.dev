@@ -143,6 +143,12 @@ function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
           Focus paragraph
         </Switch>
       )}
+      {!zen && (
+        <Switch on={prefs.ambient} onToggle={() => writeReadingPrefs({ ambient: !prefs.ambient })}>
+          Ambient
+          <span className="k-cap">dim the page while reading</span>
+        </Switch>
+      )}
       <Switch on={prefs.ligatures} onToggle={() => writeReadingPrefs({ ligatures: !prefs.ligatures })}>
         Ligatures
         <span className="k-cap">-&gt; →</span>
