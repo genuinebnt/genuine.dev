@@ -1,0 +1,14 @@
+// The reader's comfort settings (Appearance popover), set as attributes on <html> by lib/comfort.ts.
+
+html[data-zoom="110"] { zoom: 1.1; }
+html[data-zoom="125"] { zoom: 1.25; }
+
+// Text and lines pushed toward the extreme of whichever theme is active. `[data-theme]` raises
+// specificity above the theme blocks that define these tokens.
+:root[data-contrast="high"][data-theme] {
+  --mut: color-mix(in oklab, var(--fg) 88%, var(--bg));
+  --dim: color-mix(in oklab, var(--fg) 72%, var(--bg));
+  --line: color-mix(in oklab, var(--fg) 45%, var(--bg));
+  --line2: color-mix(in oklab, var(--fg) 32%, var(--bg));
+  :where(button, a, input, select, textarea):focus-visible { outline-width: 3px; }
+}

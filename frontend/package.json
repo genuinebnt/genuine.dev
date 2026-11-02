@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "parity": "node parity/run.mjs",
-    "parity:legacy": "node parity/legacy.mjs"
+    "parity:legacy": "node parity/legacy.mjs",
+    "smoke": "node smoke/run.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.105.0",

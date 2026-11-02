@@ -227,6 +227,18 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   }
 }
 @keyframes k-up { from { opacity: 0; transform: translateY(8px); } }
+// Admin-only: the server can't be reached.
+.k-conn {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 80; display: flex; align-items: center; justify-content: center; gap: 14px;
+  padding: 8px 16px; font-size: 13px; color: var(--fg); background: color-mix(in oklab, var(--warn) 16%, var(--panel));
+  border-bottom: 1px solid color-mix(in oklab, var(--warn) 40%, var(--line)); animation: k-up 0.4s var(--ease) both;
+}
+.k-toasts {
+  position: fixed; right: 18px; bottom: 44px; z-index: 70; display: grid; gap: 10px; justify-items: end;
+  .k-toast { box-shadow: 0 20px 44px -20px var(--shadow), inset 3px 0 0 var(--c, var(--grn)); }
+  .x { color: var(--dim); font-size: 16px; padding: 0 4px; }
+}
+@media (max-width: 700px) { .k-toasts { left: 16px; right: 16px; bottom: 76px; justify-items: stretch; .k-toast { min-width: 0; max-width: none; } } }
 
 .k-eyebrow {
   display: flex; flex-wrap: wrap; align-items: center; gap: 14px;
