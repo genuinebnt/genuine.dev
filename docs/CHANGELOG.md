@@ -14,6 +14,10 @@ code changes both go here so the history is complete.
 ---
 ## 2026-11-02 — Wheel no longer trapped by sideways scrollers
 - Code blocks, tables, diagrams, math, tab strips and toolbars used `overscroll-behavior: contain` on both axes, so the vertical wheel over them never reached the page. They now contain only the x axis (`overscroll-behavior-x`); the Run output pane chains at its edges. `lib/scrollChaining.test.ts` guards against the pattern returning.
+## 2026-11-02 — Server view covers the whole VM (ADR-101)
+- Memory, swap and uptime read from the host's `/proc` instead of `sysinfo`, which reported the API container's 256 MB cgroup cap as the machine's RAM; tiles now say Host CPU / Host memory / Host disk.
+- New Postgres volume disk panel and Host up row; compose mounts `pgdata` read-only into the backend at `/host/pgdata`.
+- History CPU points are the minute's mean of the 3 s readings, so spikes between samples are no longer missed.
 
 ---
 ## 2026-11-02 — Post end spacing

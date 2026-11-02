@@ -98,6 +98,8 @@ export interface Server {
     load: [number, number, number] | null;
     disk_used_bytes: number;
     disk_total_bytes: number;
+    data_disk: { used_bytes: number; total_bytes: number } | null;
+    host_uptime_secs: number | null;
   } | null;
   series: {
     cpu_pct: (number | null)[];

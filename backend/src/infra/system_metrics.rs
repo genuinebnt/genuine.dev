@@ -1,5 +1,7 @@
-//! Host metrics for the Analytics board's Server view: CPU, load, memory, swap, the
-//! root disk and the API's own process, read with `sysinfo`.
+//! Host metrics for the Analytics board's Server view: CPU, load, memory, swap, uptime,
+//! the root and Postgres-data disks (all of the whole VM, not just the containers) plus
+//! the API's own process. CPU, load and disks come from `sysinfo`; memory and uptime
+//! from `/proc` directly (see `host_proc`).
 //!
 //! Self-contained rather than node_exporter/Prometheus (that stack is opt-in, see
 //! ADR-023). The live reading refreshes every few seconds; once a minute it is also
@@ -7,6 +9,7 @@
 //! again on restart.
 
 use std::collections::VecDeque;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -14,12 +17,17 @@ use sysinfo::{Disks, Pid, ProcessesToUpdate, System};
 use time::OffsetDateTime;
 use tokio::sync::RwLock;
 
+use super::host_proc;
+
 /// Often enough that the tiles feel live; CPU usage needs two refreshes to measure.
 const REFRESH_INTERVAL: Duration = Duration::from_secs(3);
-/// One history sample per minute: every `SAMPLE_EVERY` refreshes.
+/// One history sample per minute: the mean of `SAMPLE_EVERY` refreshes.
 const SAMPLE_EVERY: u32 = 20;
 /// A day of minutes, the longest range the Server view offers.
 const HISTORY_LEN: usize = 24 * 60;
+/// Where the Postgres data volume is mounted read-only in the API container, so its
+/// filesystem can be measured (docker-compose.prod.yml). Absent in dev.
+const DEFAULT_DATA_DISK_DIR: &str = "/host/pgdata";
 
 /// What the host is: read once at startup.
 #[derive(Clone)]
@@ -43,8 +51,19 @@ pub struct HostSample {
     pub load: Option<[f64; 3]>,
     pub disk_used_bytes: u64,
     pub disk_total_bytes: u64,
+    /// The filesystem holding the Postgres data volume; `None` when it isn't mounted.
+    pub data_disk: Option<DiskUsage>,
+    /// Seconds since the machine booted; `None` where `/proc/uptime` is unreadable.
+    pub uptime_secs: Option<u64>,
     /// `None` when the process can't be read (the platform hides it).
     pub process: Option<ProcessSample>,
+}
+
+/// Used and total bytes of one filesystem.
+#[derive(Clone, Copy)]
+pub struct DiskUsage {
+    pub used_bytes: u64,
+    pub total_bytes: u64,
 }
 
 /// The API's own process: what can be reported about the app without reaching
@@ -64,6 +83,15 @@ struct Collector {
     sys: System,
     disks: Disks,
     pid: Option<Pid>,
+    proc_dir: PathBuf,
+    data_disk_dir: PathBuf,
+}
+
+fn disk_usage(disk: &sysinfo::Disk) -> DiskUsage {
+    DiskUsage {
+        used_bytes: disk.total_space().saturating_sub(disk.available_space()),
+        total_bytes: disk.total_space(),
+    }
 }
 
 impl Collector {
@@ -74,6 +102,9 @@ impl Collector {
             sys,
             disks: Disks::new_with_refreshed_list()?,
             pid: sysinfo::get_current_pid().ok(),
+            proc_dir: PathBuf::from("/proc"),
+            data_disk_dir: std::env::var_os("HOST_DATA_DISK_DIR")
+                .map_or_else(|| PathBuf::from(DEFAULT_DATA_DISK_DIR), PathBuf::from),
         })
     }
 
@@ -90,27 +121,42 @@ impl Collector {
         self.sys.refresh_cpu_usage();
         self.sys.refresh_memory();
         self.disks.refresh(true);
-        // The root filesystem is the disk the site lives on; in a container it is
-        // the host's disk seen through the overlay.
-        let root = self
-            .disks
-            .iter()
-            .find(|disk| disk.mount_point() == std::path::Path::new("/"));
+        // Inside a container "/" is an overlay whose statvfs reports the filesystem
+        // under Docker's data directory, which on this VM is the host's disk.
+        let root = self.disk_at(Path::new("/")).unwrap_or(DiskUsage {
+            used_bytes: 0,
+            total_bytes: 0,
+        });
+        let memory = host_proc::read_memory(&self.proc_dir);
         HostSample {
             at: OffsetDateTime::now_utc(),
             cpu_pct: self.sys.global_cpu_usage(),
-            mem_used_bytes: self.sys.used_memory(),
-            mem_total_bytes: self.sys.total_memory(),
-            swap_used_bytes: self.sys.used_swap(),
-            swap_total_bytes: self.sys.total_swap(),
+            // `sysinfo` memory is clamped to the cgroup limit; only used as a fallback.
+            mem_used_bytes: memory.as_ref().map_or(self.sys.used_memory(), |m| m.used),
+            mem_total_bytes: memory.as_ref().map_or(self.sys.total_memory(), |m| m.total),
+            swap_used_bytes: memory
+                .as_ref()
+                .map_or(self.sys.used_swap(), |m| m.swap_used),
+            swap_total_bytes: memory
+                .as_ref()
+                .map_or(self.sys.total_swap(), |m| m.swap_total),
             load: System::load_average()
                 .ok()
                 .map(|load| [load.one, load.five, load.fifteen]),
-            disk_used_bytes: root
-                .map_or(0, |d| d.total_space().saturating_sub(d.available_space())),
-            disk_total_bytes: root.map_or(0, |d| d.total_space()),
+            disk_used_bytes: root.used_bytes,
+            disk_total_bytes: root.total_bytes,
+            data_disk: self.disk_at(&self.data_disk_dir),
+            uptime_secs: host_proc::read_uptime_secs(&self.proc_dir),
             process: self.process(),
         }
+    }
+
+    /// The filesystem mounted exactly at `mount_point`.
+    fn disk_at(&self, mount_point: &Path) -> Option<DiskUsage> {
+        self.disks
+            .iter()
+            .find(|disk| disk.mount_point() == mount_point)
+            .map(disk_usage)
     }
 
     fn process(&mut self) -> Option<ProcessSample> {
@@ -157,18 +203,27 @@ impl SystemMetrics {
             };
             task_state.write().await.host = Some(collector.host_info());
             let mut refreshes = 0u32;
+            // CPU is spiky, so a history point is the minute's mean, not one reading
+            // that may have landed between bursts.
+            let mut cpu_sum = 0.0f32;
             loop {
                 tokio::time::sleep(REFRESH_INTERVAL).await;
                 let sample = collector.sample();
+                cpu_sum += sample.cpu_pct;
+                refreshes += 1;
                 let mut state = task_state.write().await;
                 state.current = Some(sample);
-                if refreshes.is_multiple_of(SAMPLE_EVERY) {
+                if refreshes == SAMPLE_EVERY {
                     if state.history.len() >= HISTORY_LEN {
                         state.history.pop_front();
                     }
-                    state.history.push_back(sample);
+                    state.history.push_back(HostSample {
+                        cpu_pct: cpu_sum / SAMPLE_EVERY as f32,
+                        ..sample
+                    });
+                    refreshes = 0;
+                    cpu_sum = 0.0;
                 }
-                refreshes = refreshes.wrapping_add(1);
             }
         });
         Self {

@@ -60,7 +60,7 @@ export default function AnalyticsServer() {
   const tiles = now && (
     <>
       <div className="k-ly-tl">
-        <em>CPU</em>
+        <em>Host CPU</em>
         <strong>
           <CountUp value={Math.round(now.cpu_pct)} />
           <span>%</span>
@@ -68,7 +68,7 @@ export default function AnalyticsServer() {
         <small>{now.load ? `load ${now.load.map((l) => l.toFixed(2)).join(" ")}` : "no load average"}</small>
       </div>
       <div className="k-ly-tl">
-        <em>Memory</em>
+        <em>Host memory</em>
         <strong>
           <CountUp value={pct(now.mem_used_bytes, now.mem_total_bytes)} />
           <span>%</span>
@@ -78,7 +78,7 @@ export default function AnalyticsServer() {
         </small>
       </div>
       <div className="k-ly-tl">
-        <em>Disk</em>
+        <em>Host disk</em>
         <strong>
           {pct(now.disk_used_bytes, now.disk_total_bytes)}
           <span>%</span>
@@ -164,8 +164,8 @@ export default function AnalyticsServer() {
             {now && (
               <section className="k-pn">
                 <h5 className="k-pnh">
-                  <span>Disk</span>
-                  <span className="ax-note">/</span>
+                  <span>Host disk</span>
+                  <span className="ax-note">root</span>
                 </h5>
                 <div className="ax-disk">
                   <i style={{ width: `${pct(now.disk_used_bytes, now.disk_total_bytes)}%` }} />
@@ -173,6 +173,21 @@ export default function AnalyticsServer() {
                 <p>
                   {formatBytes(now.disk_used_bytes)} used of {formatBytes(now.disk_total_bytes)} ·{" "}
                   {formatBytes(now.disk_total_bytes - now.disk_used_bytes)} free
+                </p>
+              </section>
+            )}
+            {now?.data_disk && (
+              <section className="k-pn">
+                <h5 className="k-pnh">
+                  <span>Postgres volume</span>
+                  <span className="ax-note">host</span>
+                </h5>
+                <div className="ax-disk">
+                  <i style={{ width: `${pct(now.data_disk.used_bytes, now.data_disk.total_bytes)}%` }} />
+                </div>
+                <p>
+                  {formatBytes(now.data_disk.used_bytes)} used of {formatBytes(now.data_disk.total_bytes)} ·{" "}
+                  {formatBytes(now.data_disk.total_bytes - now.data_disk.used_bytes)} free
                 </p>
               </section>
             )}
@@ -211,6 +226,12 @@ export default function AnalyticsServer() {
                   <span>Running build</span>
                 </h5>
                 <div className="k-kv ax-kv">
+                  {now?.host_uptime_secs != null && (
+                    <div>
+                      <span>Host up</span>
+                      <b>{shortDuration(new Date(Date.now() - now.host_uptime_secs * 1000), new Date())}</b>
+                    </div>
+                  )}
                   <div>
                     <span>Build</span>
                     <b>{data.host.build ?? "local"}</b>
@@ -321,14 +342,14 @@ export function ServerKpis({ data }: { data: Server }) {
   return (
     <div className="ax-kpis">
       <Kpi
-        label="VPS CPU"
+        label="Host CPU"
         value={now ? <><CountUp value={Math.round(now.cpu_pct)} />%</> : "–"}
         spark={numbers(series.cpu_pct)}
         color="var(--grn)"
         note={`${data.host?.cpus ?? "?"} CPUs`}
       />
       <Kpi
-        label="Memory"
+        label="Host memory"
         value={now ? <><CountUp value={pct(now.mem_used_bytes, now.mem_total_bytes)} />%</> : "–"}
         spark={numbers(series.mem_pct)}
         color="var(--vio)"

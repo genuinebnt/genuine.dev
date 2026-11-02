@@ -876,6 +876,14 @@ struct NowOut {
     load: Option<[f64; 3]>,
     disk_used_bytes: u64,
     disk_total_bytes: u64,
+    data_disk: Option<DiskOut>,
+    host_uptime_secs: Option<u64>,
+}
+
+#[derive(Serialize)]
+struct DiskOut {
+    used_bytes: u64,
+    total_bytes: u64,
 }
 
 #[derive(Serialize)]
@@ -1018,6 +1026,11 @@ pub async fn server(
             load: now.load,
             disk_used_bytes: now.disk_used_bytes,
             disk_total_bytes: now.disk_total_bytes,
+            data_disk: now.data_disk.map(|disk| DiskOut {
+                used_bytes: disk.used_bytes,
+                total_bytes: disk.total_bytes,
+            }),
+            host_uptime_secs: now.uptime_secs,
         }),
         series: host_series(&history, start, range),
         requests: RequestsOut {
