@@ -251,3 +251,11 @@ export function collectionCounts(rows: AdminItem[]): Record<Collection, number> 
   counts.series = new Set(rows.flatMap((r) => (r.series ? [r.series.slug] : []))).size;
   return counts;
 }
+
+/** Slugs from `from` to `to` inclusive in list order; just `to` when `from` is not in the list. */
+export function rangeBetween(order: string[], from: string, to: string): string[] {
+  const a = order.indexOf(from);
+  const b = order.indexOf(to);
+  if (a === -1 || b === -1) return [to];
+  return order.slice(Math.min(a, b), Math.max(a, b) + 1);
+}

@@ -20,6 +20,7 @@ import {
 import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
 import { contentHealth, type HealthReport } from "../../../lib/admin/authorTools";
 import { getToken } from "../../../lib/auth";
+import { showUndoToast } from "../../../lib/toast";
 import type { DocStatus } from "../../../lib/lifecycle";
 import type { SeriesRecord } from "../../../lib/series";
 import {
@@ -29,6 +30,7 @@ import {
   seriesMatches,
   inCollection,
   libraryTiles,
+  rangeBetween,
   slotLabel,
   sortRows,
   SORT_LABELS,
@@ -62,6 +64,8 @@ const STATUS_CHIPS: { value: StatusFilter; label: string; color: string }[] = [
 
 type View = "list" | "board";
 
+const LIFECYCLE_VERB: Record<DocStatus, string> = { draft: "Moved to draft:", scheduled: "Scheduled", published: "Published" };
+
 /**
  * The Library (docs/redesign Library): every document in one place, by collection,
  * as a table or a board by lifecycle state. `/admin` is Everything; each collection
@@ -82,6 +86,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [view, setView] = useState<View>("list");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);
+  const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [bulkScheduling, setBulkScheduling] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -129,10 +134,18 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     load();
   }
 
-  const changeLifecycle = (slugs: string[], next: DocStatus, at: string | null = null) =>
-    act(async () => {
+  /** Applies a lifecycle change and offers Undo, which puts each document back to the state it had. */
+  const changeLifecycle = (slugs: string[], next: DocStatus, at: string | null = null) => {
+    const before = (items ?? []).filter((item) => slugs.includes(item.slug));
+    return act(async () => {
       for (const slug of slugs) await adminChangeLifecycle(slug, next, at);
+      const what = slugs.length === 1 ? `"${before[0]?.title ?? slugs[0]}"` : `${slugs.length} documents`;
+      showUndoToast(`${LIFECYCLE_VERB[next]} ${what}`, async () => {
+        for (const item of before) await adminChangeLifecycle(item.slug, item.status, item.scheduled_at);
+        load();
+      });
     });
+  };
 
   async function remove(slugs: string[]) {
     const what = slugs.length === 1 ? `"${slugs[0]}"` : `${slugs.length} documents`;
@@ -152,10 +165,15 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     }
   }
 
-  function toggle(slug: string) {
+  /** Shift-click selects everything between the last clicked row and this one, like a file list. */
+  function toggle(slug: string, extend = false) {
+    const anchor = lastClicked;
+    setLastClicked(slug);
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(slug)) next.delete(slug);
+      if (extend && anchor) {
+        for (const between of rangeBetween(pageRows.map((row) => row.slug), anchor, slug)) next.add(between);
+      } else if (next.has(slug)) next.delete(slug);
       else next.add(slug);
       return next;
     });

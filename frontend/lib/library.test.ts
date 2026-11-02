@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AdminItem } from "./admin/types";
 import {
+  rangeBetween,
   collectionCounts,
   filterRows,
   formatCount,
@@ -128,5 +129,16 @@ describe("series in the Library", () => {
     expect(seriesMatches("Raft", parts, "draft", "leader")).toBe(true);
     expect(seriesMatches("Raft", parts, "published", "")).toBe(false);
     expect(seriesMatches("Raft", parts, "draft", "raft")).toBe(false);
+  });
+});
+
+describe("rangeBetween", () => {
+  const order = ["a", "b", "c", "d"];
+  it("selects inclusively in either direction", () => {
+    expect(rangeBetween(order, "b", "d")).toEqual(["b", "c", "d"]);
+    expect(rangeBetween(order, "d", "b")).toEqual(["b", "c", "d"]);
+  });
+  it("falls back to the clicked row when the anchor is off this page", () => {
+    expect(rangeBetween(order, "z", "c")).toEqual(["c"]);
   });
 });

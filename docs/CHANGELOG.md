@@ -9,6 +9,10 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Editor menus stay clear of the active block
 
 - `Popover` takes `keepClear`: the slash and `[[` menus open past the edge of the block being typed in (a code block, callout) instead of over its next lines, flipping above when there's no room below, and capping `max-height` to the space left when neither side fits.
+## 2026-11-02 — Library: undo and shift-select (part of package U5)
+
+- Publish, schedule and move-to-draft in the Library (single, bulk and board drags) now show an Undo toast that restores each document's previous status and schedule. Delete has no Undo: the server hard-deletes, so it keeps its confirm dialog.
+- Shift-click on a row checkbox selects the range from the last clicked row (`rangeBetween` in `lib/library.ts`, tested).
 
 ## 2026-11-02 — UI base layer (package U1)
 

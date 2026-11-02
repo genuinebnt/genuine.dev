@@ -30,7 +30,7 @@ export default function LibraryTable({
   now: Date;
   bookTitles: Map<string, string>;
   selected: Set<string>;
-  onToggle: (slug: string) => void;
+  onToggle: (slug: string, extend: boolean) => void;
   onLifecycle: (slug: string, next: DocStatus, at?: string | null) => void;
   onDelete: (slug: string) => void;
   onDuplicate: (slug: string) => void;
@@ -61,7 +61,7 @@ export default function LibraryTable({
             <button
               type="button"
               className={`k-rowck${on ? " on" : ""}`}
-              onClick={() => onToggle(row.slug)}
+              onClick={(event) => onToggle(row.slug, event.shiftKey)}
               aria-pressed={on}
               aria-label={`Select ${row.title}`}
             >
