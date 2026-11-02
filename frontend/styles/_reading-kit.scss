@@ -376,7 +376,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   position: relative; display: grid; grid-template-rows: 150px auto 1fr auto; gap: 12px; padding: 14px 14px 16px;
   border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); overflow: hidden; color: inherit;
   .cv {
-    position: relative; border-radius: 10px; border: 1px solid var(--line2); display: grid; place-items: center; overflow: hidden;
+    text-decoration: none; position: relative; border-radius: 10px; border: 1px solid var(--line2); display: grid; place-items: center; overflow: hidden;
     background: radial-gradient(90% 120% at 0% 100%, color-mix(in oklab, var(--c) 18%, transparent), transparent 65%), var(--inset);
     .bdg { position: absolute; top: 10px; left: 10px; z-index: 2; }
     .rd {

@@ -873,7 +873,38 @@ const SEED_SERIES: [SeedSeries; 3] = [
             incremental reparsing and fuzzing.",
         status: SeriesStatus::Complete,
         planned_parts: &[],
-        outcomes: &[],
+        outcomes: &[
+            SeedOutcome {
+                label: "Tokenise",
+                part: 1,
+                text: "Turn source text into spanned tokens a parser can trust.",
+                diagram: &[
+                    SeedStep::Box("src", BoxTone::Plain),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("tokens", BoxTone::Violet),
+                ],
+            },
+            SeedOutcome {
+                label: "Parse",
+                part: 4,
+                text: "Handle operator precedence with Pratt parsing instead of a grammar tower.",
+                diagram: &[
+                    SeedStep::Box("1 + 2", BoxTone::Outline),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("AST", BoxTone::Green),
+                ],
+            },
+            SeedOutcome {
+                label: "Recover",
+                part: 6,
+                text: "Keep parsing after an error so one typo is one message.",
+                diagram: &[
+                    SeedStep::Box("error", BoxTone::Bad),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("sync", BoxTone::Green),
+                ],
+            },
+        ],
         completion: "",
         parts: &[
             ("crafting-a-parser-lexer", "lexer"),
@@ -891,7 +922,38 @@ const SEED_SERIES: [SeedSeries; 3] = [
         description: "Eviction policies built from the mechanics up, starting with an LRU on an arena.",
         status: SeriesStatus::InProgress,
         planned_parts: &["ARC", "LFU", "CLOCK", "W-TinyLFU"],
-        outcomes: &[],
+        outcomes: &[
+            SeedOutcome {
+                label: "Build",
+                part: 1,
+                text: "An LRU cache on an arena, with no Rc<RefCell<_>> in sight.",
+                diagram: &[
+                    SeedStep::Box("head", BoxTone::Filled),
+                    SeedStep::Arrow(Arrow::Both),
+                    SeedStep::Box("tail", BoxTone::Dashed),
+                ],
+            },
+            SeedOutcome {
+                label: "Evict",
+                part: 2,
+                text: "Choose what to throw away: ARC and LFU side by side.",
+                diagram: &[
+                    SeedStep::Box("T1", BoxTone::Violet),
+                    SeedStep::Arrow(Arrow::Exchange),
+                    SeedStep::Box("T2", BoxTone::Violet),
+                ],
+            },
+            SeedOutcome {
+                label: "Measure",
+                part: 5,
+                text: "Compare hit rates on a real trace before trusting a policy.",
+                diagram: &[
+                    SeedStep::Box("trace", BoxTone::Outline),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("hit %", BoxTone::Green),
+                ],
+            },
+        ],
         completion: "",
         parts: &[("lru-cache-arena-not-rc-refcell", "LRU")],
     },
