@@ -26,15 +26,15 @@
   min-width: 22px; text-align: center; font: 500 11px var(--mono); border: 1px solid var(--line2);
   border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim);
 }
-.sk-keys {
+.keys {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px;
   h4 { margin: 0 0 8px; font: 600 10.5px var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
-}
-.sk-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0;
-  border-top: 1px solid var(--line2); font-size: 13px; color: var(--mut);
-  kbd + kbd { margin-left: 4px; }
+  div div {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0;
+    border-top: 1px solid var(--line2); font-size: 13px; color: var(--mut);
+    kbd + kbd { margin-left: 4px; }
+  }
 }
 @keyframes sk-in { from { opacity: 0; transform: translateY(-10px) scale(0.97); } }
-@media (max-width: 760px) { .sk-keys { grid-template-columns: 1fr; } }
+@media (max-width: 760px) { .keys { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .sk-card { animation: none; } }

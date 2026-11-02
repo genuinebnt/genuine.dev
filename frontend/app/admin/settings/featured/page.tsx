@@ -90,14 +90,10 @@ export default function FeaturedSettingsPage() {
       <section className="ly-pn set-pn">
         <h5 className="ly-pnh">
           <span>Featured on Home</span>
-          {dirty || saving || error ? (
-            <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />
-          ) : (
-            <span className="k-cap">{draft.length} picked</span>
-          )}
+          <SaveState dirty={dirty} saving={saving} error={error} onSave={() => void save()} />
         </h5>
         <div>
-          <div className="set-lab" style={{ marginBottom: 8 }}>
+          <div className="k-lab" style={{ marginBottom: 8 }}>
             Order · drag to reorder, first is the lead
           </div>
           {draft.length === 0 && <p className="k-help">Nothing picked: Home shows your four newest posts.</p>}
@@ -107,7 +103,7 @@ export default function FeaturedSettingsPage() {
             return (
               <div
                 key={slug}
-                className={`fp-row${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}${post ? "" : " gone"}`}
+                className={`fpr${dragged === index ? " dragging" : ""}${over === index && dragged !== index ? " over" : ""}${post ? "" : " gone"}`}
                 style={{ "--c": look?.color ?? "var(--dim)" } as CSSProperties}
                 draggable
                 onDragStart={() => setDragged(index)}
@@ -133,8 +129,8 @@ export default function FeaturedSettingsPage() {
                 >
                   ⋮⋮
                 </button>
-                <span className={`fp-tag${index < 4 ? " on" : ""}`}>{slotName(index)}</span>
-                <span className="fp-title">
+                <span className={`tg${index < 4 ? " on" : ""}`}>{slotName(index)}</span>
+                <span className="tt">
                   {post ? post.title : `${slug} (not published)`}
                   {look && <span className="k-cap">{look.label}</span>}
                 </span>
@@ -153,7 +149,7 @@ export default function FeaturedSettingsPage() {
                 </span>
                 <button
                   type="button"
-                  className="fp-x"
+                  className="x"
                   aria-label={`Remove ${post?.title ?? slug} from Home`}
                   onClick={() => setDraft(draft.filter((s) => s !== slug))}
                 >
@@ -164,7 +160,7 @@ export default function FeaturedSettingsPage() {
           })}
         </div>
         <div className="k-fld">
-          <span className="set-lab">Add an article</span>
+          <span className="k-fld-l">Add an article</span>
           <Typeahead
             className="k-inp"
             placeholder={full ? `Up to ${MAX_FEATURED} articles` : "Search your published posts…"}

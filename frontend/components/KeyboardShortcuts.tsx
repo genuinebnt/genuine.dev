@@ -69,12 +69,12 @@ export default function KeyboardShortcuts() {
             Close <kbd>esc</kbd>
           </button>
         </div>
-        <div className="sk-keys">
+        <div className="keys">
           {shortcutGroupsFor(pathname, signedIn).map((group) => (
             <div key={group.title}>
               <h4>{group.title}</h4>
               {group.rows.map((row) => (
-                <div key={row.label} className="sk-row">
+                <div key={row.label}>
                   <span>{row.label}</span>
                   <span>
                     {row.keys.map((key, i) =>

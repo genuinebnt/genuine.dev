@@ -25,6 +25,7 @@ export function PostEndbar({ title, related }: { title: string; related: Related
     <div className="endbar">
       <LikeButton />
       <ReactionPicks />
+      <span className="k-cap">counts only, no list of who</span>
       <div className="endbar-acts">
       <button className="k-btn" type="button" onClick={copyLink}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
