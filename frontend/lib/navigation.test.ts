@@ -20,6 +20,7 @@ const summary: NavSummary = {
   ],
   wiki: [{ book: "w1", pages: ["w1", "w2"] }],
   new_this_week: 1,
+  topics: 2,
 };
 
 describe("areaForPath", () => {
@@ -49,7 +50,7 @@ describe("areaProgress", () => {
   });
 
   it("shows empty progress for an empty site rather than dividing by zero", () => {
-    const empty = areaProgress({ writing: [], series: [], wiki: [], new_this_week: 0 }, new Set());
+    const empty = areaProgress({ writing: [], series: [], wiki: [], new_this_week: 0, topics: 0 }, new Set());
     expect(empty.writing).toEqual({ ring: 0, small: "0/0" });
     expect(empty.wiki.small).toBe("");
   });
@@ -104,6 +105,8 @@ describe("document routes", () => {
   it("links a wiki book page to its editor but not a series page", () => {
     expect(editHref("/wiki/book")).toBe("/admin/edit/book");
     expect(editHref("/series/db")).toBeNull();
+    expect(editHref("/topics/rust")).toBe("/admin/settings/topics");
+    expect(editHref("/topics")).toBeNull();
   });
 });
 

@@ -65,3 +65,11 @@ pub fn render_wasm_path() -> String {
 pub fn upload_dir() -> String {
     std::env::var("UPLOAD_DIR").unwrap_or_else(|_| "./uploads".to_owned())
 }
+
+/// A read-only GitHub token for the Library's Discussions panel. GitHub serves Discussions
+/// only through its GraphQL API, which answers no anonymous request.
+pub fn github_discussions_token() -> Option<String> {
+    std::env::var("GITHUB_DISCUSSIONS_TOKEN")
+        .ok()
+        .filter(|token| !token.trim().is_empty())
+}

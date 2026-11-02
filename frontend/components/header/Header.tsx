@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
@@ -30,8 +30,7 @@ import {
 import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
-import { progressTipColor } from "../../lib/scrollProgress";
-import { useScrollProgress } from "../../lib/useReadingPosition";
+import { useScrollProgressLine, useWholePercentProgress } from "../../lib/useReadingPosition";
 import { isLightTheme, setSessionMode } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
 import NavbarCountdown from "../navbar/NavbarCountdown";
@@ -44,6 +43,8 @@ import { ThemePicker } from "./ThemePicker";
 
 /** How often the owner's header re-measures the API's round trip. */
 const LATENCY_POLL_MS = 30_000;
+/** The rightmost pill always means "the owner's admin", whoever is looking. */
+const ADMIN_INITIALS = "Ad";
 /** Matches the phone layout in _header.scss. */
 const PHONE_QUERY = "(max-width: 760px)";
 
@@ -107,13 +108,15 @@ function MoonIcon() {
  * The site header (docs/redesign Header board): fixed, two tiers, the same on every page.
  * Public pages show the reader's areas with read-progress rings; /admin shows the owner's.
  */
-export default function Header({ initials }: { initials: string }) {
+export default function Header() {
   const pathname = usePathname();
   const admin = isAdminPath(pathname);
   const area = areaForPath(pathname);
   const signedIn = useSignedIn();
   const light = useLightMode();
-  const progress = useScrollProgress(pathname);
+  const progress = useWholePercentProgress(pathname);
+  const progressLine = useRef<HTMLDivElement>(null);
+  useScrollProgressLine(progressLine, pathname);
   const latency = useApiLatency(admin && signedIn);
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
@@ -234,15 +237,18 @@ export default function Header({ initials }: { initials: string }) {
         Skip to content
       </a>
       <header className={headerClass}>
-        <span
+        <div
           className="hd-prog"
-          style={{ width: `${progress}%`, "--tipc": progressTipColor(progress) } as CSSProperties}
+          ref={progressLine}
           role="progressbar"
           aria-label="Reading progress"
-          aria-valuenow={Math.round(progress)}
+          aria-valuenow={progress}
           aria-valuemin={0}
           aria-valuemax={100}
-        />
+        >
+          <span className="hd-prog-fill" />
+          <span className="hd-prog-tip" />
+        </div>
         <div className="hd-t1">
           <div className="hd-l">
             <Link className="hd-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
@@ -252,7 +258,12 @@ export default function Header({ initials }: { initials: string }) {
                 <span style={{ background: "var(--grn)" }} />
                 <span style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} />
               </span>
-              {admin && <b>admin</b>}
+              {admin && (
+                <>
+                  <b className="hd-word">genuine</b>
+                  <span className="hd-scope">Admin</span>
+                </>
+              )}
             </Link>
             {area !== "home" && <b className="hd-title">{place?.here ?? areaLabel(area, navigation)}</b>}
             <nav className="hd-areas" aria-label="Areas">
@@ -322,7 +333,7 @@ export default function Header({ initials }: { initials: string }) {
                   </svg>
                   New post<small>N</small>
                 </Link>
-                <span className="hd-av" title="Signed in">{initials}</span>
+                <span className="hd-av" title="Signed in as admin" aria-label="Signed in as admin">{ADMIN_INITIALS}</span>
               </>
             ) : (
               <>
@@ -358,15 +369,20 @@ export default function Header({ initials }: { initials: string }) {
                         </svg>
                       </Link>
                     )}
-                    <Link className="hd-av" href="/admin" title="Admin: Library, Analytics, Settings" aria-label="Open admin">
-                      {initials}
-                    </Link>
                   </>
                 ) : (
                   <a className="hd-cta" href="#subscribe">
                     Subscribe<small>email · rss</small>
                   </a>
                 )}
+                <Link
+                  className="hd-av"
+                  href={signedIn ? "/admin" : "/admin/login"}
+                  title={signedIn ? "Admin: Library, Analytics, Settings" : "Admin sign in"}
+                  aria-label={signedIn ? "Open admin" : "Admin sign in"}
+                >
+                  {ADMIN_INITIALS}
+                </Link>
               </>
             )}
           </div>

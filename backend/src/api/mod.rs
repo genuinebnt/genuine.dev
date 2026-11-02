@@ -3,6 +3,7 @@
 mod admin;
 mod ai;
 mod analytics;
+mod analytics_live;
 pub mod auth;
 mod changes;
 mod content;
@@ -110,6 +111,7 @@ fn api_routes() -> Router<AppState> {
             get(ai::get_features).put(ai::put_features),
         )
         .route("/admin/ai/usage", get(ai::usage))
+        .route("/admin/library/brief", post(ai::brief))
         .route("/admin/ai/test", post(ai::test_connection))
         .route("/admin/ai/reembed/{slug}", post(ai::reembed_document))
         .route(
@@ -128,6 +130,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/conversations/{id}/regenerate",
             post(ai::regenerate_last),
         )
+        .route("/admin/library/discussions", get(library::discussions))
         .route("/admin/docs/views", get(library::views))
         .route(
             "/admin/docs/{slug}/lifecycle",
@@ -208,6 +211,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics/readers", get(analytics::readers))
         .route("/admin/analytics/server", get(analytics::server))
+        .route("/admin/analytics/live", get(analytics_live::live))
         .route("/admin/analytics/ask", post(ai::ask_analytics))
         .route("/admin/notifications", get(notifications::list))
         .route(

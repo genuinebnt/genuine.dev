@@ -5,8 +5,8 @@
   cursor: pointer;
   appearance: none;
   font: inherit;
-  transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out),
-              color var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-spring);
+  transition: border-color .12s var(--ease), background .12s var(--ease),
+              color .12s var(--ease), transform .18s var(--spring);
 }
 .chip.clickable:hover { border-color: var(--line); color: var(--fg); }
 // Selected inverts rather than tints: this is the page's primary filter, and a
@@ -17,13 +17,9 @@
   color: var(--bg);
   font-weight: 600;
 }
-.chip-count { margin-left: 5px; color: var(--dim); font-size: 11px; }
-.chip.clickable.active .chip-count { color: var(--bg); opacity: 0.6; }
-.chip-more { color: var(--mut); border-style: dashed; }
 .ra { font-family: var(--mono); font-size: 10px; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--line2); background: var(--raise); color: var(--mut); cursor: pointer; white-space: nowrap; text-decoration: none; appearance: none; line-height: inherit; display: inline-flex; align-items: center; }
 .ra:hover { color: var(--fg); border-color: var(--line); }
-.ra.del:hover { color: #ef5350; border-color: rgba(239,68,68,0.25); }
-.admin-filter-row { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+.ra.del:hover { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 25%, transparent); }
 .pagination {
   display: flex;
   align-items: center;
@@ -34,29 +30,6 @@
   padding-top: 12px;
   border-top: 1px solid var(--line2);
 }
-.pg-range { font-family: var(--mono); font-size: 11px; color: var(--dim); }
-.pg-controls { display: flex; align-items: center; gap: 8px; }
-.pg-status { font-family: var(--mono); font-size: 11px; color: var(--mut); min-width: 4.5em; text-align: center; }
-.pg-btn {
-  font-family: var(--mono);
-  font-size: 11px;
-  padding: 5px 10px;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background: var(--raise);
-  color: var(--fg);
-  cursor: pointer;
-}
-.pg-btn:hover:not(:disabled) { border-color: var(--line); background: var(--panel); }
-.pg-btn:disabled { opacity: 0.4; cursor: default; }
-
-.post-table { width: 100%; min-width: 640px; border-collapse: collapse; }
-.post-table th { font-family: var(--mono); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.1em; padding: 6px 10px; border-bottom: 1px solid var(--line2); text-align: left; font-weight: 400; }
-.post-table td { padding: 10px; border-bottom: 1px solid var(--line2); vertical-align: middle; }
-.post-table td.pt-cell { position: relative; padding: 0; vertical-align: middle; }
-.pt-cell-inner { padding: 10px 10px 10px 14px; }
-.post-table tr:last-child td { border-bottom: none; }
-.post-table tr:hover td { background: var(--raise); }
 // Admin content rows navigate to the editor on click (interactive cells stopPropagation).
 .pt-title { font-size: 13px; font-weight: 500; color: var(--fg); margin-bottom: 3px; }
 .pt-slug { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: -1px; margin-bottom: 4px; }
@@ -79,258 +52,9 @@
   min-height: 0;
   width: 100%;
 }
-
-
-.ui-select-inline {
-  width: auto;
-  flex: 0 0 auto;
-  padding: 4px 6px;
-  padding-right: 18px;
-  font-size: 10px;
-  background-color: var(--panel);
-  background-position: calc(100% - 10px) calc(50% + 1px), calc(100% - 6px) calc(50% + 1px);
-  background-size: 4px 4px, 4px 4px;
-}
-
-.mf-input { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 9px; font-family: var(--mono); font-size: 11px; color: var(--fg); outline: none; }
-.mf-input:focus { border-color: var(--acc-border); }
-.dt-picker-wrap { position: relative; width: 100%; }
-.dt-picker-trigger {
-  display: block;
-  width: 100%;
-  text-align: left;
-  cursor: pointer;
-  background: var(--raise);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  font-family: var(--mono);
-  color: var(--fg);
-  outline: none;
-  transition: border-color 0.12s ease, background 0.12s ease;
-  &.mf-input { padding: 6px 9px; font-size: 11px; }
-  &.fg-input { padding: 7px 10px; font-size: 12px; }
-  &:focus,
-  &.is-open {
-    border-color: var(--acc-border);
-    background: color-mix(in srgb, var(--acc-bg) 35%, var(--raise));
-  }
-}
-.dt-picker-placeholder { color: var(--dim); }
-.dt-picker-panel {
-  z-index: 200;
-  width: 248px;
-  max-width: calc(100vw - 20px);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--panel);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.32);
-  overflow: hidden;
-}
-.dt-picker-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 6px 8px;
-  border-bottom: 1px solid var(--line2);
-  background: var(--raise);
-}
-.dt-picker-head-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  flex: 1;
-  min-width: 0;
-}
-.dt-picker-head-title {
-  font-family: var(--mono);
-  font-size: 10px;
-  font-weight: 500;
-  color: var(--fg);
-  letter-spacing: 0.02em;
-}
-.dt-picker-head-chip {
-  flex-shrink: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  padding: 2px 6px;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--fg);
-  cursor: pointer;
-  position: relative;
-  z-index: 1;
-  &:hover {
-    background: var(--panel);
-    border-color: var(--line);
-  }
-  &.is-active {
-    background: var(--acc-bg);
-    border-color: var(--acc-border);
-    color: var(--acc);
-  }
-}
-.dt-picker-meta-grid {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 4px;
-  padding: 6px 8px 8px;
-}
-.dt-picker-meta-cell {
-  min-height: 28px;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--fg);
-  cursor: pointer;
-  &:hover {
-    background: var(--raise);
-    border-color: var(--line);
-  }
-  &.is-today {
-    color: var(--acc);
-    border-color: var(--line);
-  }
-  &.is-selected {
-    background: var(--acc-bg);
-    border-color: var(--acc-border);
-    color: var(--acc);
-    font-weight: 500;
-  }
-}
-.dt-picker-nav {
-  width: 22px;
-  height: 22px;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--panel);
-  color: var(--mut);
-  font-family: var(--mono);
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-  flex-shrink: 0;
-  &:hover { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
-}
-.dt-picker-weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 1px;
-  padding: 4px 8px 2px;
-}
-.dt-picker-weekday {
-  font-family: var(--mono);
-  font-size: 8px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--dim);
-  text-align: center;
-}
-.dt-picker-grid {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 1px;
-  padding: 0 8px 6px;
-}
-.dt-picker-pad { display: block; min-height: 24px; }
-.dt-picker-day {
-  min-height: 24px;
-  padding: 0;
-  border: 1px solid transparent;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--fg);
-  font-family: var(--mono);
-  font-size: 10px;
-  cursor: pointer;
-  transition: background 0.1s ease, border-color 0.1s ease, color 0.1s ease;
-  &:hover {
-    background: var(--raise);
-    border-color: var(--line);
-  }
-  &.is-today {
-    border-color: var(--line);
-    color: var(--acc);
-  }
-  &.is-selected {
-    background: var(--acc-bg);
-    border-color: var(--acc-border);
-    color: var(--acc);
-    font-weight: 500;
-  }
-}
-.dt-picker-time {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 8px;
-  border-top: 1px solid var(--line2);
-  background: var(--raise);
-}
-.dt-picker-time-label {
-  font-family: var(--mono);
-  font-size: 8px;
-  text-transform: uppercase;
-  letter-spacing: 0.1em;
-  color: var(--dim);
-  margin-right: 2px;
-  flex-shrink: 0;
-}
-.dt-picker-time-sep {
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--mut);
-  flex-shrink: 0;
-}
-.dt-picker-time-select {
-  width: 3.1rem;
-  flex: 0 0 auto;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 4px 6px;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: var(--fg);
-  outline: none;
-  cursor: pointer;
-  appearance: none;
-  background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
-  background-position: calc(100% - 10px) calc(50% + 1px), calc(100% - 6px) calc(50% + 1px);
-  background-size: 4px 4px, 4px 4px;
-  background-repeat: no-repeat;
-  padding-right: 18px;
-  &:focus { border-color: var(--acc-border); }
-  &:disabled { opacity: 0.45; cursor: not-allowed; }
-}
-.dt-picker-foot {
-  display: flex;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 5px 8px;
-  border-top: 1px solid var(--line2);
-}
-.dt-picker-foot-btn {
-  border: none;
-  background: transparent;
-  font-family: var(--mono);
-  font-size: 9px;
-  color: var(--mut);
-  cursor: pointer;
-  padding: 2px 4px;
-  &:hover { color: var(--fg); }
-}
-.dt-picker-done { color: var(--acc); &:hover { color: var(--acc); text-decoration: underline; } }
 input[type="date"],
 input[type="time"],
-input[type="datetime-local"],
-input[type="date"].mf-input,
-input[type="time"].mf-input,
-input[type="datetime-local"].mf-input {
+input[type="datetime-local"]{
   min-height: 28px;
   line-height: 1.35;
   // color-scheme now inherits from the themed root, so the popup matches the theme.
@@ -357,80 +81,3 @@ input[type="datetime-local"].mf-input {
     &:hover { opacity: 1; }
   }
 }
-select.mf-input {
-  appearance: none;
-  padding-right: 28px;
-  background-image: linear-gradient(45deg, transparent 50%, var(--dim) 50%), linear-gradient(135deg, var(--dim) 50%, transparent 50%);
-  background-position: calc(100% - 14px) calc(50% + 1px), calc(100% - 9px) calc(50% + 1px);
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  cursor: pointer;
-}
-
-// ── publish modal ─────────────────────────────────────────────────────────────
-.modal-bg { background: rgba(0,0,0,0.5); position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 100; padding: 24px; }
-// Capped to the viewport with a scrolling body: `.modal-bg` centres this in a
-// fixed layer, so a modal taller than the screen overflows off *both* edges with
-// no scrollable ancestor to recover it — its head and footer become unreachable.
-// Hit this with a publish modal listing 16 pre-publish warnings.
-.modal {
-  border-radius: 10px; width: 100%; max-width: 480px; overflow: hidden;
-  display: flex; flex-direction: column;
-  max-height: calc(100dvh - 48px); // `.modal-bg`'s 24px padding, top and bottom
-  @include liquid-glass(var(--panel), 90%);
-}
-.modal-head { padding: 15px 20px; border-bottom: 1px solid var(--line2); display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
-.modal-head h2 { font-size: 15px; font-weight: 500; }
-.modal-head .close { color: var(--dim); font-size: 18px; cursor: pointer; background: none; border: none; }
-// `min-height: 0` so this flex child can shrink below its content height;
-// `overscroll-behavior: contain` so scrolling past its end doesn't chain out to
-// the page behind the modal.
-.modal-body { padding: 16px 20px; overflow-y: auto; overscroll-behavior: contain; min-height: 0; }
-.modal-footer { padding: 12px 20px; border-top: 1px solid var(--line2); display: flex; align-items: center; gap: 8px; justify-content: flex-end; flex-shrink: 0; }
-.modal.modal-confirm { max-width: 400px; }
-.confirm-msg { font-size: 13px; color: var(--mut); line-height: 1.65; }
-
-.fg-input { width: 100%; background: var(--raise); border: 1px solid var(--line); border-radius: var(--radius); padding: 7px 10px; font-family: var(--mono); font-size: 12px; color: var(--fg); outline: none; }
-.fg-input:focus { border-color: var(--acc-border); }
-input[type="date"].fg-input,
-input[type="time"].fg-input {
-  min-height: 32px;
-  line-height: 1.35;
-  color-scheme: dark;
-  &::-webkit-datetime-edit { font-family: var(--mono); padding: 0; }
-  &::-webkit-datetime-edit-fields-wrapper { padding: 0; }
-  &::-webkit-datetime-edit-text,
-  &::-webkit-datetime-edit-month-field,
-  &::-webkit-datetime-edit-day-field,
-  &::-webkit-datetime-edit-year-field,
-  &::-webkit-datetime-edit-hour-field,
-  &::-webkit-datetime-edit-minute-field,
-  &::-webkit-datetime-edit-second-field,
-  &::-webkit-datetime-edit-meridiem-field {
-    color: var(--fg);
-    font-family: var(--mono);
-    padding: 0 1px;
-  }
-  &::-webkit-calendar-picker-indicator {
-    cursor: pointer;
-    opacity: 0.55;
-    filter: invert(0.85);
-    padding: 2px;
-    border-radius: 3px;
-    &:hover { opacity: 0.9; }
-  }
-}
-[data-theme="light"],
-[data-theme="nord-light"],
-[data-theme="gruvbox-light"],
-[data-theme="rose-light"],
-[data-theme="catppuccin-light"],
-[data-theme="one-light"],
-[data-theme="ayu-light"] {
-  input[type="date"].fg-input,
-  input[type="time"].fg-input {
-    color-scheme: light;
-    &::-webkit-calendar-picker-indicator { filter: none; }
-  }
-}
-

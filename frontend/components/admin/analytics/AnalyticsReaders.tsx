@@ -24,6 +24,8 @@ import { getPosts } from "../../../lib/api";
 import { postPath } from "../../../lib/cmsPages";
 import AnalyticsHead from "./AnalyticsHead";
 import { Kpi, RowSpark, VisitorsChart } from "./charts";
+import LiveReading, { useAnalyticsLive } from "./LiveReading";
+import CountUp from "../../ui/CountUp";
 
 /** Reading now is the live part of the view; the rest barely moves in a minute. */
 const REFRESH_MS = 30_000;
@@ -66,6 +68,7 @@ export default function AnalyticsReaders() {
   const [compare, setCompare] = useState(true);
   const [topic, setTopic] = useState<string | null>(null);
   const { data, failed } = useReaders(range, compare, topic);
+  const live = useAnalyticsLive(data?.reading_now ?? [], data);
 
   return (
     <div className="k-ly-page">
@@ -129,7 +132,7 @@ export default function AnalyticsReaders() {
           </aside>
 
           <div className="k-ly-cp">
-            <ReaderKpis data={data} />
+            <ReaderKpis data={data} liveViews={live.viewsSince} />
             <section className="k-pn">
               <h5 className="k-pnh">
                 <span>Visitors per {data.bucket === "hour" ? "hour" : "day"}</span>
@@ -163,7 +166,7 @@ export default function AnalyticsReaders() {
           </div>
 
           <aside className="k-ly-rp">
-            <ReadingNow data={data} />
+            <LiveReading live={live} />
             <Newsletter newsletter={data.newsletter} />
             <section className="k-pn">
               <h5 className="k-pnh">
@@ -204,7 +207,7 @@ function Axis({ labels }: { labels: string[] }) {
   );
 }
 
-function ReaderKpis({ data }: { data: Readers }) {
+function ReaderKpis({ data, liveViews }: { data: Readers; liveViews: number }) {
   const { visitors, views, read_to_end, subscribers, subscribers_this_week } = data.kpis;
   const share = (v: number | null) => (v === null ? "–" : `${v}%`);
   return (
@@ -218,7 +221,7 @@ function ReaderKpis({ data }: { data: Readers }) {
       />
       <Kpi
         label="Page views"
-        value={compactNumber(views.value)}
+        value={<CountUp value={views.value + liveViews} format={compactNumber} />}
         spark={views.spark}
         color="var(--fnc)"
         note={changeText(views.value, views.previous)?.replace(" vs previous", "") ?? `in ${data.range}`}
@@ -387,34 +390,6 @@ function ReadingHours({ hours }: { hours: Readers["hours"] }) {
           ))}
         </div>
       </div>
-    </section>
-  );
-}
-
-function ReadingNow({ data }: { data: Readers }) {
-  const total = data.reading_now.reduce((sum, page) => sum + page.readers, 0);
-  return (
-    <section className="k-pn">
-      <h5 className="k-pnh">
-        <span>Reading now · {total}</span>
-        <span className="ax-live">
-          <i />
-          live
-        </span>
-      </h5>
-      {data.reading_now.length === 0 ? (
-        <p className="ax-empty">Nobody is reading right now.</p>
-      ) : (
-        <div className="ax-log">
-          {data.reading_now.map((page) => (
-            <div key={page.path}>
-              <em style={{ color: page.topic ? topicColor(page.topic) : "var(--dim)" }}>{page.readers}</em>
-              <span>{page.title}</span>
-              <small>{page.country ?? ""}</small>
-            </div>
-          ))}
-        </div>
-      )}
     </section>
   );
 }

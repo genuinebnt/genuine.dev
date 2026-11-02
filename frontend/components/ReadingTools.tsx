@@ -7,7 +7,6 @@ import { sectionStates } from "../lib/postOutline";
 import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
 import { useCurrentSection } from "../lib/useReadingPosition";
-import { useRails } from "./post/PostFrame";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { WIDTH_LABELS } from "./post/WidthSeg";
 import { HighlightsPanel } from "./post/HighlightsPanel";
@@ -234,7 +233,6 @@ export function ReadingTools({
   readingMin?: number;
 }) {
   const prefs = useReadingPrefs();
-  const { right } = useRails();
   const [open, setOpen] = useState(true);
   // At most one of the pill's panels is open.
   const [panel, setPanel] = useState<"settings" | "highlights" | null>(null);
@@ -297,7 +295,7 @@ export function ReadingTools({
     <>
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
       {outline && <ContentsSheet headings={headings} prefs={prefs} onClose={() => setOutline(false)} />}
-      <div className={`rdl${right ? " docked" : ""}`} ref={wrapRef}>
+      <div className="rdl" ref={wrapRef}>
         {open && (
           <div className="rdl-bar">
             {headings.length > 0 && (

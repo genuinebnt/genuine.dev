@@ -29,6 +29,8 @@ export type NavSummary = {
   /** Every wiki book with its pages in reading order. */
   wiki: { book: string; pages: string[] }[];
   new_this_week: number;
+  /** Distinct topics the published posts belong to. */
+  topics: number;
 };
 
 type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
@@ -164,12 +166,12 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         { label: "Featured", href: "/#featured" },
         { label: "Latest", href: "/#latest", count: count(summary?.writing.length) },
         { label: "Continue reading", href: "/#continue", count: started > 0 ? started : undefined },
-        { label: "Topics", href: "/topics" },
+        { label: "Topics", href: "/topics", count: count(summary?.topics) },
       ];
     case "writing":
       return [
         { label: "All writing", href: "/writing", count: count(summary?.writing.length) },
-        { label: "Topics", href: "/topics" },
+        { label: "Topics", href: "/topics", count: count(summary?.topics) },
       ];
     case "series":
       return [{ label: "All series", href: "/series", count: count(summary?.series.length) }];
@@ -242,8 +244,9 @@ export function readableSlug(pathname: string): string | null {
 }
 
 /** The editor route for the document on this route, if any. A series page is not a
- *  document (a series is its own record). */
+ *  document (a series is its own record); a topic page is edited where topics are managed. */
 export function editHref(pathname: string): string | null {
+  if (/^\/topics\/[^/]+$/.test(pathname)) return "/admin/settings/topics";
   const slug = readableSlug(pathname);
   return slug ? `/admin/edit/${slug}` : null;
 }

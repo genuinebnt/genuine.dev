@@ -26,15 +26,18 @@ pub enum AiFeature {
     Passages,
     /// Plain-language questions over the Analytics readers data.
     Analytics,
+    /// The Library's "This week" card: what to schedule, revisit or write next.
+    Brief,
 }
 
 impl AiFeature {
-    pub const ALL: [AiFeature; 5] = [
+    pub const ALL: [AiFeature; 6] = [
         AiFeature::Rewrite,
         AiFeature::Continue,
         AiFeature::Ask,
         AiFeature::Passages,
         AiFeature::Analytics,
+        AiFeature::Brief,
     ];
 
     /// The stable name stored in `ai_calls.feature`.
@@ -45,6 +48,7 @@ impl AiFeature {
             AiFeature::Ask => "ask",
             AiFeature::Passages => "passages",
             AiFeature::Analytics => "analytics",
+            AiFeature::Brief => "brief",
         }
     }
 }

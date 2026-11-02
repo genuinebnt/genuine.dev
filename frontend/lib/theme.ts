@@ -5,17 +5,16 @@ import { DEFAULT_SITE_LAYOUT, layoutProperties, type SiteLayout } from "./siteLa
 
 export const THEME_PRESETS = [
   "genuine", "genuine-light",
-  "dark", "light", "nord", "gruvbox", "rose",
+  "nord", "gruvbox", "rose",
   "nord-light", "gruvbox-light", "rose-light",
   "catppuccin", "catppuccin-light", "one", "one-light",
-  "ayu", "ayu-light",
   "marginal", "marginal-light",
 ] as const;
 export type ThemeKey = (typeof THEME_PRESETS)[number];
 
 // `color-scheme` is a reliable light/dark signal for every variant; comparing
 // `data-theme` against the literal "light" would misread variants like
-// ayu-light as dark.
+// nord-light as dark.
 export function isLightTheme(): boolean {
   if (typeof window === "undefined") return false;
   return getComputedStyle(document.documentElement).colorScheme === "light";
@@ -40,13 +39,11 @@ export interface ThemeFamily {
 
 export const THEME_FAMILIES: ThemeFamily[] = [
   { key: "genuine", name: "genuine.dev", mood: "default", dark: "genuine", light: "genuine-light" },
-  { key: "default", name: "Default", mood: "plain", dark: "dark", light: "light" },
   { key: "nord", name: "Nord", mood: "cool", dark: "nord", light: "nord-light" },
   { key: "gruvbox", name: "Gruvbox", mood: "warm", dark: "gruvbox", light: "gruvbox-light" },
   { key: "rose", name: "Rosé Pine", mood: "soft", dark: "rose", light: "rose-light" },
   { key: "catppuccin", name: "Catppuccin", mood: "pastel", dark: "catppuccin", light: "catppuccin-light" },
   { key: "one", name: "One Dark", mood: "classic", dark: "one", light: "one-light" },
-  { key: "ayu", name: "Ayu", mood: "bright", dark: "ayu", light: "ayu-light" },
   { key: "marginal", name: "Paper", mood: "print", dark: "marginal", light: "marginal-light" },
 ];
 
@@ -59,7 +56,7 @@ export function familyOfVariant(variant: string): string {
 /** Resolve a family key to the `data-theme` variant for a light or dark preference. */
 export function resolveFamily(familyKey: string, light: boolean): ThemeKey {
   const family = THEME_FAMILIES.find((f) => f.key === familyKey) ?? THEME_FAMILIES[0];
-  return (light ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "dark";
+  return (light ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "genuine";
 }
 
 /**
@@ -320,7 +317,6 @@ try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=doc
 try{
   var __fd=document.documentElement.style;
   __fd.setProperty('--sans',${scriptSafeJson(sansStack)});
-  __fd.setProperty('--mono',${scriptSafeJson(codeStack)});
   __fd.setProperty('--mono-code',${scriptSafeJson(codeStack)});
   ${fonts.ligatures_enabled ? "" : "__fd.setProperty('font-feature-settings','normal');__fd.setProperty('font-variant-ligatures','none');document.documentElement.dataset.ligatures='off';"}
   var __w=${scriptSafeJson(widths)};

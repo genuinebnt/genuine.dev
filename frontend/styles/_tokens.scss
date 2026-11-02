@@ -77,8 +77,6 @@ $themes: (
   // oklch converted to hex). Change it there first. See docs/redesign/.
   genuine: (bg:#06080d, surface:#0a0d12, surface2:#0f1319, border:#161a20, border2:#262a32, text:#eceff2, muted:#b6bbc2, faint:#8e929b, acc:#e79e6b, blue:#67b5e1, purple:#9e8fe9, pink:#e795cc, green:#5abf8d, warn:#e3b667),
   genuine-light: (bg:#f5f7f9, surface:#fcfdff, surface2:#ebedf0, border:#e0e3e7, border2:#cdd1d6, text:#11161d, muted:#424850, faint:#585e66, acc:#9b4805, blue:#065da0, purple:#654abb, pink:#98397e, green:#006f49, warn:#875400),
-  dark: (bg:#0d0f12, surface:#13161b, surface2:#1a1e25, border:#232830, border2:#2e3540, text:#e2e6ee, muted:#6b7280, faint:#3a4050, acc:#00d4a4, blue:#60a5fa, purple:#a78bfa, pink:#e879f9, green:#34d399, warn:#f59e0b),
-  light: (bg:#f6f7f9, surface:#ffffff, surface2:#f0f2f5, border:#e4e8ee, border2:#d3dae3, text:#1a1e25, muted:#5b6573, faint:#9aa4b2, acc:#008f6f, blue:#2563eb, purple:#7c3aed, pink:#c026d3, green:#059669, warn:#c2740a),
   nord: (bg:#2e3440, surface:#3b4252, surface2:#434c5e, border:#4c566a, border2:#616e88, text:#eceff4, muted:#a7b0c0, faint:#727c8f, acc:#88c0d0, blue:#81a1c1, purple:#b48ead, pink:#bf616a, green:#a3be8c, warn:#ebcb8b),
   gruvbox: (bg:#282828, surface:#32302f, surface2:#3c3836, border:#504945, border2:#665c54, text:#ebdbb2, muted:#a89984, faint:#7c6f64, acc:#fabd2f, blue:#83a598, purple:#d3869b, pink:#fb4934, green:#b8bb26, warn:#fe8019),
   rose: (bg:#191724, surface:#1f1d2e, surface2:#26233a, border:#403d52, border2:#524f67, text:#e0def4, muted:#908caa, faint:#6e6a86, acc:#ebbcba, blue:#9ccfd8, purple:#c4a7e7, pink:#eb6f92, green:#9ccfd8, warn:#f6c177),
@@ -99,9 +97,6 @@ $themes: (
   // fails contrast on near-white) and the greys keep the dark variant's slight
   // violet bias, so the two read as one family rather than two palettes.
   marginal-light: (bg:#faf9fb, surface:#ffffff, surface2:#f3f2f7, border:#e6e4ec, border2:#d3d0dd, text:#17161c, muted:#63616e, faint:#9a97a6, acc:#5d4bd0, blue:#2f66c9, purple:#5d4bd0, pink:#c23a72, green:#0f8f79, warn:#a76516),
-  // Ayu — the signature warm gold accent, cool cyan-blue secondary hues.
-  ayu: (bg:#0a0e14, surface:#0d1017, surface2:#131721, border:#1c212b, border2:#242c38, text:#b3b1ad, muted:#828c99, faint:#4d5566, acc:#e6b450, blue:#59c2ff, purple:#d2a6ff, pink:#f07178, green:#aad94c, warn:#ffb454),
-  ayu-light: (bg:#fafafa, surface:#ffffff, surface2:#f0f0f0, border:#e7e8e9, border2:#d9dadb, text:#5c6166, muted:#787b80, faint:#a8abb0, acc:#fa8d3e, blue:#399ee6, purple:#a37acc, pink:#f07171, green:#86b300, warn:#f2ae49),
 );
 
 @mixin theme-vars($t) {
@@ -127,38 +122,30 @@ $themes: (
   // Alpha blends run through CSS `color-mix` against the var (not Sass `color.change`
   // on the map value) so this works whether the field is a literal hex (hand-authored
   // named themes) or a derived `hsl(from …)`/`color-mix(…)` expression (invented themes).
-  --acc-bg: color-mix(in srgb, var(--acc) 8%, transparent);
+  --acc-bg: color-mix(in srgb, var(--acc) 14%, transparent);
   --acc-border: color-mix(in srgb, var(--acc) 22%, transparent);
   --fnc: #{map.get($t, blue)};
-  --fnc-bg: color-mix(in srgb, var(--fnc) 8%, transparent);
+  --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
   --vio: #{map.get($t, purple)};
-  --vio-bg: color-mix(in srgb, var(--vio) 8%, transparent);
+  --vio-bg: color-mix(in srgb, var(--vio) 13%, transparent);
   --pink: #{map.get($t, pink)};
   --grn: #{map.get($t, green)};
-  --grn-bg: color-mix(in srgb, var(--grn) 7%, transparent);
+  --grn-bg: color-mix(in srgb, var(--grn) 13%, transparent);
   --warn: #{map.get($t, warn)};
-  --warn-bg: color-mix(in srgb, var(--warn) 8%, transparent);
+  --warn-bg: color-mix(in srgb, var(--warn) 12%, transparent);
   --warn-border: color-mix(in srgb, var(--warn) 22%, transparent);
-  --bad: #ef4444;
-  --bad-bg: rgba(239,68,68,0.06);
+  --bad: #e2726a;
+  --bad-bg: color-mix(in srgb, var(--bad) 13%, transparent);
 }
 
 :root {
-  @include theme-vars(map.get($themes, dark));
-  // Stable palette colours that must NOT follow the topic accent (--acc is
-  // overridden per topic). A picker labelled "teal" must always read teal.
-  --teal: #00d4a4;
-  // One family across UI chrome and code — Lilex is IBM Plex Mono's own
-  // lineage (its `name` table credits Plex Mono's original designers) with
-  // ligatures (`calt`) added, unlike plain IBM Plex Mono or even the
-  // Nerd-Font-patched "BlexMono" variant of it, neither of which have any
-  // ligature glyphs at all (verified against their GSUB tables — patching in
-  // Nerd Font icons doesn't add OpenType features the base font never had).
-  --mono: 'Lilex', ui-monospace, monospace;
-  // A self-hosted Nerd Font supplies just the icon glyphs (see the @font-face
-  // below) so pasted terminal/tool output with Nerd Font icons renders
-  // instead of showing tofu boxes.
-  --mono-code: 'Lilex', 'Lilex Nerd Font Mono', var(--mono);
+  @include theme-vars(map.get($themes, genuine));
+  // Chrome (labels, numbers, keys) is JetBrains Mono and code is its own font, as on the boards'
+  // `--mono` and `--code`. Only `--mono-code` follows the owner's Settings → Appearance choice.
+  --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  // A self-hosted Nerd Font supplies just the icon glyphs (see the @font-face below) so pasted
+  // terminal/tool output with Nerd Font icons renders instead of showing tofu boxes.
+  --mono-code: 'Fira Code', 'FiraCode Nerd Font Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
   --sans: 'Inter', system-ui, sans-serif;
   --radius: 6px;
   // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─
@@ -178,8 +165,8 @@ $themes: (
   // Board helper tokens (docs/redesign/folio.css), derived so every theme family gets them.
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --inset: color-mix(in oklab, color-mix(in oklab, var(--bg) 45%, var(--panel)) 97%, var(--fg) 3%);
-  // Ink on an accent fill: the ground colour reads on the accent in both modes.
-  --on-acc: var(--bg);
+  // Ink on an accent fill, the boards' `--on-acc` (oklch .17 .02 255 dark, .99 .002 255 light).
+  --on-acc: #091018;
   --shadow: oklch(0 0 0 / 0.5);
   --panel-rail: minmax(240px, 280px); // sidebar rail
   --panel-rail-pad: 24px 20px;
@@ -191,12 +178,8 @@ $themes: (
   --panel-rail-meta: 11px;
   --grid-min: 260px; // auto-fit card grids
   --grid-gap: 10px;
-  // ── Motion system — one easing/duration vocabulary shared across the app ──────
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   // decelerate — hovers, reveals
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); // slight overshoot — pops, arrows
-  --dur-1: 0.12s;  // micro (color/border)
-  --dur-2: 0.18s;  // standard (hover lift, background)
-  --dur-3: 0.34s;  // entrances, larger moves
+  // anneal's overshoot curve (web/src/styles/design.css): pops, switch thumbs, arrows. `--ease` above is its decelerate.
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   // ── Liquid glass — the material floating chrome is made of ────────────────────
   // Blur + saturation lifts the colour of whatever scrolls beneath; the inset top
   // highlight is the specular edge that makes it read as a physical pane rather
@@ -231,8 +214,8 @@ $themes: (
   --bright-cyan: var(--acc);
   --bright-white: var(--fg);
 }
-[data-theme="light"], [data-theme="nord-light"], [data-theme="gruvbox-light"],
-[data-theme="rose-light"], [data-theme="catppuccin-light"], [data-theme="one-light"], [data-theme="ayu-light"],
+[data-theme="nord-light"], [data-theme="gruvbox-light"],
+[data-theme="rose-light"], [data-theme="catppuccin-light"], [data-theme="one-light"],
 [data-theme="genuine-light"] {
   --glass-shadow: 0 10px 30px -14px rgba(0, 0, 0, 0.26);
   --glass-highlight: color-mix(in srgb, #fff 78%, transparent);
@@ -259,8 +242,8 @@ $themes: (
   [data-theme="#{$name}"] { @include theme-vars($t); }
 }
 // The light variants. Anything that differs by mode keys off this one list.
-$light-variants: light, nord-light, gruvbox-light, rose-light, catppuccin-light, one-light,
-  ayu-light, marginal-light, genuine-light;
+$light-variants: nord-light, gruvbox-light, rose-light, catppuccin-light, one-light,
+  marginal-light, genuine-light;
 $light-selectors: ();
 @each $variant in $light-variants {
   $light-selectors: list.append($light-selectors, '[data-theme="#{$variant}"]', $separator: comma);
@@ -270,7 +253,16 @@ $light-selector: list.join($light-selectors, (), $separator: comma);
 // `color-scheme` makes native controls (date/time pickers, native scrollbars,
 // form widgets) match the active theme everywhere — no more dark popup on a light page.
 :root { color-scheme: dark; }
-#{$light-selector} { color-scheme: light; --shadow: oklch(0.3 0.02 255 / 0.14); }
+#{$light-selector} {
+  color-scheme: light; --shadow: oklch(0.3 0.02 255 / 0.14);
+  --on-acc: #fbfcfd; --bad: #ba2b2e;
+  --acc-bg: color-mix(in srgb, var(--acc) 11%, transparent);
+  --fnc-bg: color-mix(in srgb, var(--fnc) 10%, transparent);
+  --vio-bg: color-mix(in srgb, var(--vio) 10%, transparent);
+  --grn-bg: color-mix(in srgb, var(--grn) 11%, transparent);
+  --warn-bg: color-mix(in srgb, var(--warn) 10%, transparent);
+  --bad-bg: color-mix(in srgb, var(--bad) 9%, transparent);
+}
 
 // Named accents a reader can pick in the header (`html[data-accent]`, set by
 // `applyTheme`). Each has a dark and a light value, so one choice reads well
@@ -292,12 +284,9 @@ $accent-presets: (
 }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-// Ligatures on by default, everywhere — both `--mono` and `--mono-code` now
-// resolve to Lilex (see the `--mono` comment above), and `font-variant-
-// ligatures`/`font-feature-settings` are inherited properties, so setting
-// them once here covers every current and future spot that uses either
-// font (code blocks, inline code, nav/meta labels, the reader's "mono" font
-// preference on article titles, …) instead of chasing down each selector
+// Ligatures on by default, everywhere: `font-variant-ligatures`/`font-feature-settings` are
+// inherited, so setting them once here covers every spot that uses `--mono` or `--mono-code`
+// (code blocks, inline code, nav/meta labels, …) instead of chasing down each selector
 // individually. Inter (the default `--sans`) does have contextual alternates of
 // its own (`->` → arrow, `2x3` → 2×3, colons centred between digits), so prose
 // opts into those and discretionary ligatures below, unless the owner turned
@@ -310,7 +299,7 @@ html {
   // visual position on reflow, causing intermittent unprompted page jumps.
   overflow-anchor: none;
 }
-body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.6; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
 // Flexbox "automatic minimum size": a flex item refuses to shrink below its
 // min-content width unless told to. Without this, one wide descendant (a table, a
 // code block, a nowrap row) drags the whole column past the viewport and the entire

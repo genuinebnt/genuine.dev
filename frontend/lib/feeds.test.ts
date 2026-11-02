@@ -4,7 +4,7 @@ import { feedRows } from "./feeds";
 import type { SeriesRecord } from "./series";
 import type { Topic } from "./topic";
 
-const topic = (key: string): Topic => ({ key, label: key.toUpperCase(), color: "#112233", description: "", cover: "rust", start_here: [] });
+const topic = (key: string): Topic => ({ key, label: key.toUpperCase(), tone: "acc", color: "#112233", description: "", cover: "rust", start_here: [] });
 const post = (topicKey: string): PostItem => ({ slug: topicKey, title: "", summary: null, reading_min: 1, date: null, updated: "2026-11-02", metadata: { topic: topicKey } });
 const series = (slug: string, parts: number): SeriesRecord =>
   ({ slug, name: slug, parts: Array.from({ length: parts }) }) as unknown as SeriesRecord;

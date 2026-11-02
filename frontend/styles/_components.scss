@@ -1,88 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// Custom checkbox — mockup-aligned (not native OS widget)
-.ui-check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  user-select: none;
-}
-.ui-check-block { width: 100%; }
-.ui-check-disabled { opacity: 0.45; cursor: default; }
-.ui-check-input {
-  position: absolute;
-  opacity: 0;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  pointer-events: none;
-}
-.ui-check-box {
-  width: 14px;
-  height: 14px;
-  border: 1px solid var(--line);
-  border-radius: 3px;
-  background: var(--raise);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  font-family: var(--mono);
-  font-size: 9px;
-  line-height: 1;
-  color: var(--acc);
-  transition: border-color .12s, background .12s;
-}
-.ui-check-box::after { content: "✓"; opacity: 0; transform: scale(0.85); transition: opacity .12s; }
-.ui-check-input:checked + .ui-check-box {
-  background: var(--acc-bg);
-  border-color: var(--acc-border);
-}
-.ui-check-input:checked + .ui-check-box::after { opacity: 1; }
-.ui-check-input:focus-visible + .ui-check-box { box-shadow: 0 0 0 2px var(--acc-bg); border-color: var(--acc); }
-.ui-check-label { font-family: var(--mono); font-size: 11px; color: var(--mut); }
-
-.pill-toggle {
-  font-family: var(--mono);
-  font-size: 10px;
-  min-width: 34px;
-  padding: 3px 10px;
-  border-radius: 100px;
-  border: 1px solid var(--line2);
-  background: var(--raise);
-  color: var(--dim);
-  cursor: pointer;
-  transition: border-color .12s, background .12s, color .12s;
-}
-.pill-toggle:hover:not(:disabled) { border-color: var(--line); color: var(--mut); }
-.pill-toggle.on {
-  background: var(--acc-bg);
-  border-color: var(--acc-border);
-  color: var(--acc);
-}
-.pill-toggle:disabled { opacity: 0.4; cursor: default; }
-
-
-
-
-// Theme swatches (nav tray + admin) — a flat dot in the family's own signature accent,
-// so themes stay easy to tell apart at a glance (a two-tone split reads as noise at 16px
-// once there are several families).
-.theme-picker { display: flex; gap: 5px; align-items: center; }
-.tp-sw { width: 16px; height: 16px; border-radius: 50%; cursor: pointer; border: 1px solid var(--line); padding: 0; transition: transform 0.12s ease, box-shadow 0.12s ease; }
-.tp-sw:hover { transform: scale(1.15); }
-.tp-sw.active {
-  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--acc);
-  transform: scale(1.08);
-}
-.accent-pick { position: relative; width: 18px; height: 18px; display: inline-flex; cursor: pointer; }
-.accent-pick input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
-.accent-dot { width: 16px; height: 16px; border-radius: 4px; border: 1px solid var(--line); background: var(--acc); }
-.accent-reset { background: none; border: none; color: var(--dim); font-family: var(--mono); font-size: 13px; cursor: pointer; padding: 0; }
-.accent-reset:hover { color: var(--acc); }
-
 .eyebrow { font-family: var(--mono); font-size: 11px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
 h1 { font-size: 30px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 14px; }
 h1 span { color: var(--acc); }
@@ -90,26 +8,14 @@ h1 span { color: var(--acc); }
 // Hero block: cap the intro *copy* at a comfortable reading width, but let
 // full-bleed elements (the 5-colour divider, grids, list rows) span the shell.
 .hero { max-width: none; }
-.hero-prose > .eyebrow,
-.hero-prose > h1,
-.hero-prose > .meta-row { max-width: 680px; }
-.hero-prose > p { color: var(--mut); font-size: 15px; max-width: 620px; line-height: 1.75; margin-bottom: 26px; }
-.hero-prose > h1 strong { color: var(--acc); }
 .section-label { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 0.15em; text-transform: uppercase; margin: 34px 0 16px; }
-
-.post-list { list-style: none; }
-.post-row { display: flex; gap: 18px; padding: 18px 0; border-bottom: 1px solid var(--line2); text-decoration: none; color: inherit; }
-.post-row:hover .post-title { color: var(--acc); }
-.post-row .date { font-family: var(--mono); font-size: 11px; color: var(--dim); width: 96px; flex-shrink: 0; padding-top: 3px; }
 .post-title { font-size: 16px; font-weight: 500; margin-bottom: 6px; transition: color 0.15s; }
-.post-row .meta { font-family: var(--mono); font-size: 11px; color: var(--mut); }
 
-.card-grid,
 .service-grid,
 .decision-grid,
 .concept-grid,
 .coverage-grid,
-.stack-grid {
+.stack-grid{
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--grid-min)), 1fr));
   gap: var(--grid-gap);
@@ -118,8 +24,6 @@ h1 span { color: var(--acc); }
 .card:hover { transform: translateY(-2px); border-color: var(--acc-border); }
 .card h3 { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--acc); margin-bottom: 7px; }
 .card p { font-size: 12.5px; color: var(--mut); line-height: 1.6; }
-
-article .ameta { font-family: var(--mono); font-size: 11px; color: var(--dim); display: flex; gap: 12px; margin-bottom: 22px; padding-bottom: 18px; border-bottom: 1px solid var(--line2); }
 article h1 { margin-bottom: 12px; }
 .prose { color: var(--fg); opacity: 0.95; line-height: 1.78; }
 .prose h2 { font-size: 19px; font-weight: 500; margin: 30px 0 12px; letter-spacing: -0.01em; }
@@ -127,7 +31,7 @@ article h1 { margin-bottom: 12px; }
 .prose h4 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; color: var(--mut); text-transform: none; }
 .prose p { margin: 0 0 16px; }
 // Reading-comfort links: quiet accent underline that strengthens on hover.
-.prose a { color: var(--acc); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--acc) 32%, transparent); transition: text-decoration-color .14s var(--ease-out); }
+.prose a { color: var(--acc); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--acc) 32%, transparent); transition: text-decoration-color .14s var(--ease); }
 .prose a:hover { text-decoration-color: var(--acc); }
 .prose ul, .prose ol { margin: 0 0 16px 22px; }
 .prose li { margin: 4px 0; padding-left: 3px; }
@@ -150,9 +54,6 @@ article h1 { margin-bottom: 12px; }
 .muted { color: var(--mut); }
 
 .hp-field { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-
-.admin-head { display: flex; align-items: center; gap: 16px; }
-.admin-head h1 { margin: 0; flex: 1; }
 .admin-page { padding-block: 8px 32px; max-width: 100%; min-width: 0; box-sizing: border-box; }
 
 // Shared page header (admin / editor / auth) — consistent with the public hero.
@@ -164,45 +65,28 @@ article h1 { margin-bottom: 12px; }
 .ph-title { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 4px 0 0; }
 // Index and admin tops keep the shared header size — the mockups lead both with
 // the same 30px/700 title. Only the spacing is tightened here.
-.admin-page,
-.list-page-top {
+.admin-page{
   .page-header { align-items: center; margin-bottom: 18px; }
   .eyebrow { margin-bottom: 4px; }
 }
 .page-header-action { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
 .admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; max-width: 560px; }
-.admin-toolbar .searchbar { flex: 1 1 200px; max-width: none; min-width: 160px; }
 .admin-toolbar .btn { flex-shrink: 0; white-space: nowrap; }
-
-// Centered auth card (login).
-.auth-card { max-width: 380px; margin: 8vh auto 0; background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); padding: 28px 26px; }
-.auth-card .eyebrow { margin-bottom: 6px; }
-.auth-card .ph-title { margin-bottom: 18px; }
-.form-error { color: #ef5350; font-size: 13px; margin-top: 12px; }
-
+.form-error { color: var(--bad); font-size: 13px; margin-top: 12px; }
 
 // Reader controls speed-dial (width · focus · admin edit) — article pages.
 
 .btn { font-family: var(--mono); font-size: 12px; padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); text-decoration: none; cursor: pointer; }
 // Button variants — used by modals (publish, confirm dialogs).
-.btn.primary { background: var(--acc); border-color: var(--acc); color: #04130f; font-weight: 500; }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 500; }
 .btn.primary:hover { filter: brightness(1.06); }
 .btn.ghost { background: var(--raise); border-color: var(--line); color: var(--mut); }
 .btn.ghost:hover { color: var(--fg); border-color: var(--line); }
 .btn.danger { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
-.btn.danger:hover { background: var(--bad); color: #fff; }
+.btn.danger:hover { background: var(--bad); color: var(--on-acc); }
 .btn:disabled { opacity: 0.55; cursor: default; }
-.admin-form { display: flex; flex-direction: column; gap: 10px; max-width: 640px; margin-top: 8px; }
-.admin-form input, .admin-form textarea, .admin-form select { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 9px 12px; color: var(--fg); font-family: var(--sans); font-size: 14px; outline: none; }
-.admin-form textarea { font-family: var(--mono); font-size: 13px; line-height: 1.6; resize: vertical; }
-.admin-form .row { display: flex; gap: 10px; }
-.admin-form button { align-self: flex-start; font-family: var(--mono); font-size: 13px; background: var(--acc); border: 1px solid var(--acc); color: #04130f; border-radius: var(--radius); padding: 9px 18px; cursor: pointer; font-weight: 500; }
-.admin-table { width: 100%; border-collapse: collapse; margin-top: 16px; }
-.admin-table td { padding: 10px 12px; border-bottom: 1px solid var(--line2); font-size: 13px; }
-.admin-table a { color: var(--fg); text-decoration: none; }
-.admin-table a:hover { color: var(--acc); }
 .link-danger { background: none; border: none; color: var(--mut); font-family: var(--mono); font-size: 12px; cursor: pointer; }
-.link-danger:hover { color: #ef5350; }
+.link-danger:hover { color: var(--bad); }
 
 .search { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; color: var(--fg); font-family: var(--sans); font-size: 14px; margin-bottom: 18px; outline: none; }
 .search:focus { border-color: var(--acc-border); }
@@ -226,9 +110,6 @@ article h1 { margin-bottom: 12px; }
 .chip { font-size: 12.5px; padding: 6px 13px; border-radius: 8px; background: transparent; border: 1px solid var(--line2); color: var(--mut); }
 .chip.active { background: var(--acc-bg); border-color: var(--acc-border); color: var(--acc); }
 .chip.clickable { cursor: pointer; }
-
-/* article / toc */
-.article-layout { display: grid; grid-template-columns: 200px 1fr; gap: 36px; }
 // No-TOC articles (e.g. About) keep a readable measure instead of spanning the full shell.
 // Self-scrolling: `.panel-fullbleed`/`.panel-stage` clip their content to viewport
 // height on purpose (every other page here — .post-shell, .now-shell, etc. — owns

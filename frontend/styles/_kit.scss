@@ -41,12 +41,94 @@
   }
   &.mono :is(button, a) { font: 600 11.5px var(--mono); }
 }
+// Dropdown trigger (components/ui/Select.tsx); the menu is `.k-menu`, portalled to <body>.
 .k-select {
-  height: 40px; width: 100%; padding: 0 32px 0 12px; border: 1px solid var(--line); border-radius: 8px;
-  background: var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23888' stroke-width='1.5'%3E%3Cpath d='m3 4.5 3 3 3-3'/%3E%3C/svg%3E") no-repeat right 12px center / 12px;
-  font: 400 13.5px var(--sans); color: var(--fg); appearance: none; cursor: pointer;
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+  height: 40px; width: 100%; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  display: inline-flex; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
+  font: 400 13.5px var(--sans); color: var(--fg); cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s;
+  &.mono { font-family: var(--mono); }
+  &:hover:not(:disabled) { border-color: var(--dim); }
+  &[aria-expanded="true"] { border-color: var(--acc); box-shadow: 0 0 0 4px var(--acc-bg); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+  .k-select-v { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; &.ph { color: var(--dim); } }
+  svg { width: 12px; height: 12px; flex: none; color: var(--dim); transition: transform 0.2s var(--ease); }
+  &[aria-expanded="true"] svg { transform: rotate(180deg); }
 }
+.k-menu {
+  position: fixed; z-index: 1000; overflow-y: auto; overscroll-behavior: contain; padding: 4px;
+  border: 1px solid var(--line); border-radius: 10px; background: color-mix(in oklab, var(--panel) 96%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 24px 60px -20px var(--shadow); transform-origin: top center;
+  animation: k-menu-in 0.16s var(--ease) both;
+  &.up { transform-origin: bottom center; }
+  .k-menu-q {
+    position: sticky; top: 0; z-index: 1; width: 100%; height: 34px; margin-bottom: 4px; padding: 0 10px; border: 1px solid var(--line2);
+    border-radius: 7px; background: var(--bg); color: var(--fg); font: 500 12.5px var(--mono); outline: 0;
+    &:focus { border-color: var(--acc); }
+    &::placeholder { color: var(--dim); }
+  }
+  .k-opt {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: 7px;
+    font: 400 13.5px var(--sans); color: var(--mut); cursor: pointer;
+    &.mono { font-family: var(--mono); font-size: 12.5px; }
+    small { font: 500 11px var(--mono); color: var(--dim); white-space: nowrap; }
+    &.on { background: color-mix(in oklab, var(--acc) 12%, transparent); color: var(--fg); }
+    &[aria-selected="true"] { color: var(--acc); font-weight: 600; }
+    &.none { color: var(--dim); cursor: default; }
+  }
+}
+.k-check {
+  display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left;
+  font: 500 12px var(--mono); color: var(--mut);
+  .k-box {
+    width: 16px; height: 16px; flex: none; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 4px;
+    background: var(--bg); color: var(--on-acc); transition: background 0.15s, border-color 0.15s;
+    svg { width: 10px; height: 10px; opacity: 0; transform: scale(0.6); transition: opacity 0.15s, transform 0.2s var(--spring); }
+  }
+  &:hover:not(:disabled) .k-box { border-color: var(--dim); }
+  &[aria-checked="true"] .k-box { background: var(--acc); border-color: var(--acc); svg { opacity: 1; transform: none; } }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+.k-swatch {
+  display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 6px; border: 1px solid var(--line); border-radius: 8px;
+  background: var(--bg); color: var(--mut); font-size: 12px; cursor: pointer;
+  i { width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 20%, transparent); }
+  &:hover, &[aria-expanded="true"] { border-color: var(--acc); }
+}
+.k-menu.k-colour {
+  padding: 10px; display: grid; gap: 10px;
+  .k-inp { height: 34px; }
+}
+.k-colour-grid {
+  display: grid; grid-template-columns: repeat(auto-fill, 26px); gap: 6px;
+  button {
+    width: 26px; height: 26px; border: 0; border-radius: 50%; background: var(--c); cursor: pointer;
+    box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 20%, transparent);
+    &[aria-pressed="true"] { outline: 2px solid var(--acc); outline-offset: 2px; }
+  }
+}
+.k-menu.k-cal {
+  padding: 10px; display: grid; gap: 8px;
+  .k-cal-head {
+    display: flex; align-items: center; justify-content: space-between; b { font-size: 13px; }
+    button { width: 28px; height: 28px; border: 0; border-radius: 7px; background: none; color: var(--mut); font-size: 16px; cursor: pointer; &:hover { background: var(--raise); color: var(--fg); } }
+  }
+  .k-cal-dow, .k-cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; text-align: center; }
+  .k-cal-dow span { font: 500 10.5px var(--mono); color: var(--dim); letter-spacing: 0.1em; }
+  .k-cal-grid button {
+    height: 30px; border: 0; border-radius: 7px; background: none; color: var(--mut); font: 500 12px var(--mono); cursor: pointer;
+    &:hover { background: var(--raise); color: var(--fg); }
+    &.today { box-shadow: inset 0 0 0 1px var(--line); }
+    &.on { background: var(--acc); color: var(--on-acc); }
+  }
+  .k-cal-foot {
+    display: flex; align-items: flex-end; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line2);
+    label { flex: 1; display: grid; gap: 4px; } .k-inp { width: 100%; height: 30px; }
+  }
+}
+@keyframes k-menu-in { from { opacity: 0; transform: translateY(-4px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .k-menu { animation: none; } .k-select svg { transition: none; } }
+html[data-motion="reduce"] .k-menu { animation: none; }
 .k-switch {
   display: inline-flex; align-items: center; gap: 9px; white-space: nowrap; font: 400 13px var(--sans); color: var(--mut);
   background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
@@ -159,14 +241,14 @@
 // ── buttons ─────────────────────────────────────────────────────────────────
 .k-btn {
   height: 36px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border-radius: 4px; border: 1px solid var(--line); background: none; color: var(--fg); font: 500 13px var(--sans);
+  border-radius: 4px; border: 1px solid var(--line); background: none; color: var(--fg); font-size: 13px; font-weight: 500;
   white-space: nowrap; text-decoration: none; cursor: pointer;
   transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease), box-shadow 0.25s;
   &:hover { border-color: var(--mut); transform: translateY(-1px); }
   &:active { transform: scale(0.98); }
   // The board's full-size `.btn`, for a page's main call to action.
   &.lg { height: 54px; padding: 0 26px; font-size: 16px; gap: 12px; }
-  &.xs { height: 32px; padding: 0 10px; font-size: 12px; gap: 6px; }
+  &.xs { height: 28px; padding: 0 10px; font-size: 12px; gap: 6px; }
   &.go {
     position: relative; overflow: hidden; background: var(--grn); border-color: var(--grn); color: var(--on-acc); font-weight: 700;
     &:hover { box-shadow: 0 10px 26px -12px var(--grn); }
@@ -313,14 +395,13 @@
 .k-rail-head { flex: none; display: flex; flex-direction: column; gap: 8px; padding: 14px 0 10px; }
 .k-rail-h { font: 500 9.5px var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
 .k-rail-in {
-  padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; outline: none; background: var(--panel); color: var(--fg);
+  height: auto; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; outline: none; background: var(--panel); color: var(--fg);
   font: 400 12.5px var(--sans); transition: border-color 0.15s;
   &:focus { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); }
 }
 .k-rail-list {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 14px 0 18px;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 0 18px;
   mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
-  &::-webkit-scrollbar { display: none; }
 }
 .k-rail-gh {
   display: flex; align-items: center; gap: 6px; padding: 0 0 6px; font: 500 9.5px var(--mono); letter-spacing: 0.08em;

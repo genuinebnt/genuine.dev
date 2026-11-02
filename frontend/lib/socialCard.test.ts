@@ -4,7 +4,7 @@ import { cardModel, shareFits, socialImagePath, socialSettings, splitLastWord } 
 const base = {
   title: "Writing a lock-free queue.",
   topicLabel: "Rust",
-  topicColor: "#e7804f",
+  topicColor: { tone: "acc", color: "#e7804f" },
   readingMin: 18,
   siteUrl: "https://blog.genuinebasil.dev",
   coverUrl: null as string | null,
@@ -35,10 +35,10 @@ describe("cardModel", () => {
     expect(withCover.image).toBe("https://blog.genuinebasil.dev/uploads/a.png");
   });
 
-  it("uses the override title and an accent for a colour it can't draw", () => {
-    const model = cardModel({ ...base, topicColor: "var(--t-rust)", settings: { layout: "title", title: "Short" } });
+  it("uses the override title, and draws a theme slot in the genuine palette", () => {
+    const model = cardModel({ ...base, topicColor: { tone: "vio", color: null }, settings: { layout: "title", title: "Short" } });
     expect(model.title).toBe("Short");
-    expect(model.color).toBe("#e79e6b");
+    expect(model.color).toBe("#9e8fe9");
   });
 });
 

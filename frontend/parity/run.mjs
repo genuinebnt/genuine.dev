@@ -1,0 +1,274 @@
+/**
+ * 1-1 parity check between the boards in docs/redesign and the running app.
+ *
+ *   node parity/run.mjs [--update] [--only Main,Post] [--base URL] [--api URL]
+ *
+ * For every screen in screens.mjs, in dark and light, it loads the board and the app route, records the
+ * computed style of the first element carrying each board class (typography, colour, spacing, radii, shadows,
+ * motion), and compares them. A board class the app lacks, a differing value, or a board keyframe the app
+ * lacks is a deviation. Each screen writes a unified diff to parity/out/. The run fails on any deviation
+ * not listed in baseline.txt, so the list can shrink but never grow; `--update` rewrites it.
+ * Screenshots are saved with a pixel-difference figure, for review only: the app shows real data where the
+ * boards show sample text, so a pixel gate waits until the seed matches the boards' sample data.
+ */
+import { chromium } from "playwright";
+import { createTwoFilesPatch } from "diff";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
+import { SCREENS, NOT_A_PAGE, THEMES, DEFAULT_VIEWPORT } from "./screens.mjs";
+import { extractInPage } from "./extract.mjs";
+
+const here = dirname(fileURLToPath(import.meta.url));
+const boardsDir = resolve(here, "../../docs/redesign");
+const outDir = join(here, "out");
+const cacheDir = join(here, ".cache");
+const baselinePath = join(here, "baseline.txt");
+
+const args = process.argv.slice(2);
+const flag = (name) => args.includes(`--${name}`);
+const option = (name, fallback) => {
+  const at = args.indexOf(`--${name}`);
+  return at >= 0 ? args[at + 1] : fallback;
+};
+const base = option("base", process.env.PARITY_BASE ?? "http://localhost:3107");
+const api = option("api", process.env.PARITY_API ?? "http://127.0.0.1:3001");
+const only = option("only", "")?.split(",").filter(Boolean);
+const passphrase = process.env.PARITY_PASSPHRASE ?? "";
+/** Pages compared at once; each needs its own browser context, so this is bounded by memory, not CPU. */
+const workers = Number(option("workers", process.env.PARITY_WORKERS ?? 6));
+/** Screenshots and the pixel figure are for review only and cost most of a run, so they are opt-in. */
+const withShots = flag("shots");
+
+/** Board classes that exist only to scope the board's own page. */
+const IGNORED_CLASSES = new Set(["fx", "t-dark", "t-light"]);
+/** Properties compared as pixel lengths, within half a pixel. */
+const LENGTHS = new Set([
+  "fontSize", "lineHeight", "letterSpacing", "paddingTop", "paddingRight", "paddingBottom", "paddingLeft",
+  "borderTopLeftRadius", "borderTopWidth", "borderBottomWidth", "borderLeftWidth", "columnGap", "rowGap",
+]);
+const COLOURS = new Set(["color", "backgroundColor", "borderTopColor"]);
+
+function sameValue(prop, a, b) {
+  if (a === b) return true;
+  if (LENGTHS.has(prop)) {
+    const x = parseFloat(a), y = parseFloat(b);
+    if (Number.isNaN(x) && Number.isNaN(y)) return true;
+    // `normal` line height and letter spacing are what a 0 or an unset value computes to.
+    return Math.abs((Number.isNaN(x) ? 0 : x) - (Number.isNaN(y) ? 0 : y)) <= 0.5;
+  }
+  if (COLOURS.has(prop)) {
+    const parse = (s) => s.match(/[\d.]+/g)?.map(Number) ?? [];
+    const [p, q] = [parse(a), parse(b)];
+    return p.length === 4 && q.length === 4 && p.slice(0, 3).every((v, i) => Math.abs(v - q[i]) <= 3) && Math.abs(p[3] - q[3]) <= 0.05;
+  }
+  return false;
+}
+
+function appClass(appClasses, boardClass) {
+  return appClasses[boardClass] ?? appClasses[`k-${boardClass}`];
+}
+
+/** Compares one extraction pair; returns the deviation keys and the two texts for the unified diff. */
+function compare(prefix, boardData, appData) {
+  const deviations = [];
+  const details = [];
+  const boardLines = [];
+  const appLines = [];
+  for (const [name, boardRecord] of Object.entries(boardData.classes).sort(([a], [b]) => a.localeCompare(b))) {
+    if (IGNORED_CLASSES.has(name)) continue;
+    const appRecord = appClass(appData.classes, name);
+    boardLines.push(`.${name} <${boardRecord.tag}>`);
+    if (!appRecord) {
+      deviations.push(`${prefix}|missing|.${name}`);
+      for (const prop of Object.keys(boardRecord)) if (prop !== "tag" && prop !== "text") boardLines.push(`  ${prop}: ${boardRecord[prop]}`);
+      continue;
+    }
+    appLines.push(`.${name} <${appRecord.tag}>`);
+    if (appRecord.tag !== boardRecord.tag) deviations.push(`${prefix}|tag|.${name}`);
+    for (const prop of Object.keys(boardRecord)) {
+      if (prop === "tag" || prop === "text") continue;
+      const board = boardRecord[prop];
+      const app = appRecord[prop];
+      boardLines.push(`  ${prop}: ${board}`);
+      const equal = sameValue(prop, board, app);
+      appLines.push(`  ${prop}: ${equal ? board : app}`);
+      if (!equal) {
+        deviations.push(`${prefix}|style|.${name}|${prop}`);
+        details.push(`.${name} ${prop}: board ${board} | app ${app}`);
+      }
+    }
+  }
+  const appBodies = new Set(Object.values(appData.keyframes));
+  for (const [name, body] of Object.entries(boardData.keyframes)) {
+    if (!appBodies.has(body)) deviations.push(`${prefix}|keyframes|@${name}`);
+  }
+  return { deviations, details, boardText: boardLines.join("\n") + "\n", appText: appLines.join("\n") + "\n" };
+}
+
+async function resolveRoutes() {
+  const posts = await (await fetch(`${api}/api/posts`)).json();
+  const slug = posts[0]?.slug;
+  return { slug };
+}
+
+async function resolveWikiPage(browser) {
+  const page = await browser.newPage();
+  await page.goto(`${base}/wiki`, { waitUntil: "networkidle" });
+  const href = await page.evaluate(() => [...document.querySelectorAll("a")].map((a) => a.getAttribute("href") ?? "").find((h) => /^\/wiki\/[^/]+\/[^/]+/.test(h)));
+  await page.close();
+  return href ?? "/wiki";
+}
+
+async function login() {
+  if (!passphrase) return null;
+  const response = await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) });
+  return response.ok ? (await response.json()).token : null;
+}
+
+async function collect(browser, { url, theme, viewport, token, press }) {
+  const context = await browser.newContext({ viewport, colorScheme: theme });
+  await context.addInitScript(([mode, jwt]) => {
+    try {
+      localStorage.setItem("folio-mode", mode);
+      if (jwt) localStorage.setItem("folio_token", jwt);
+    } catch { /* storage unavailable: the page renders without it */ }
+  }, [theme, token]);
+  const page = await context.newPage();
+  const response = await page.goto(url, { waitUntil: "networkidle" }).catch(() => null);
+  const status = response?.status() ?? 0;
+  if (press) {
+    await page.keyboard.press(press);
+    await page.waitForTimeout(700);
+  }
+  // Fonts decide text metrics; the rest is the boards' entry animations finishing.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(900);
+  const data = await page.evaluate(extractInPage);
+  const shot = withShots ? await page.screenshot() : null;
+  await context.close();
+  return { data, shot, status };
+}
+
+/**
+ * The board side of a comparison only changes when the board file or the extractor does, so it is read from
+ * `.cache/` keyed by their hashes instead of being loaded again.
+ */
+function boardKey(boardFile, theme, viewport, press) {
+  const hash = createHash("sha1");
+  hash.update(readFileSync(boardFile));
+  hash.update(readFileSync(join(here, "extract.mjs")));
+  hash.update(readFileSync(join(boardsDir, "folio.css")));
+  hash.update(JSON.stringify([theme, viewport, press ?? null]));
+  return hash.digest("hex");
+}
+
+async function boardSide(browser, screen, theme, viewport) {
+  const boardFile = join(boardsDir, `${screen.board}.dc.html`);
+  const file = join(cacheDir, `${boardKey(boardFile, theme, viewport, null)}.json`);
+  if (existsSync(file) && !withShots) return JSON.parse(readFileSync(file, "utf8"));
+  const collected = await collect(browser, { url: pathToFileURL(boardFile).href, theme, viewport });
+  writeFileSync(file, JSON.stringify({ data: collected.data, status: collected.status }));
+  return collected;
+}
+
+/** Runs `jobs` with at most `limit` in flight, keeping the results in order. */
+async function pool(jobs, limit) {
+  const results = new Array(jobs.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, jobs.length) }, async () => {
+      while (next < jobs.length) {
+        const index = next++;
+        results[index] = await jobs[index]();
+      }
+    }),
+  );
+  return results;
+}
+
+/** Percentage of pixels that differ by more than a small tolerance, computed in a blank page's canvas. */
+async function pixelDifference(browser, boardShot, appShot) {
+  const page = await browser.newPage();
+  const percent = await page.evaluate(async ([a, b]) => {
+    const load = (b64) => new Promise((ok) => { const img = new Image(); img.onload = () => ok(img); img.src = `data:image/png;base64,${b64}`; });
+    const [x, y] = await Promise.all([load(a), load(b)]);
+    const width = Math.min(x.width, y.width), height = Math.min(x.height, y.height);
+    const read = (img) => { const c = document.createElement("canvas"); c.width = width; c.height = height; const g = c.getContext("2d"); g.drawImage(img, 0, 0); return g.getImageData(0, 0, width, height).data; };
+    const [p, q] = [read(x), read(y)];
+    let differing = 0;
+    for (let i = 0; i < p.length; i += 4) {
+      if (Math.abs(p[i] - q[i]) + Math.abs(p[i + 1] - q[i + 1]) + Math.abs(p[i + 2] - q[i + 2]) > 24) differing += 1;
+    }
+    return (differing / (width * height)) * 100;
+  }, [boardShot.toString("base64"), appShot.toString("base64")]);
+  await page.close();
+  return percent;
+}
+
+mkdirSync(outDir, { recursive: true });
+mkdirSync(cacheDir, { recursive: true });
+const browser = await chromium.launch({ executablePath: process.env.PARITY_CHROMIUM });
+const known = new Set(existsSync(baselinePath) ? readFileSync(baselinePath, "utf8").split("\n").filter(Boolean) : []);
+const routeData = await resolveRoutes();
+routeData.wikiPage = await resolveWikiPage(browser);
+const token = await login();
+
+const all = new Set();
+const summary = [];
+const jobs = [];
+for (const screen of SCREENS) {
+  if (only.length && !only.includes(screen.board)) continue;
+  if (screen.auth && !token) { summary.push(`${screen.board}: skipped (set PARITY_PASSPHRASE)`); continue; }
+  const route = typeof screen.route === "function" ? screen.route(routeData) : screen.route;
+  const appViewport = screen.viewport ?? DEFAULT_VIEWPORT;
+  const boardViewport = screen.phoneFrame ? DEFAULT_VIEWPORT : appViewport;
+  for (const theme of THEMES) {
+    jobs.push(async () => {
+      const prefix = `${screen.board}|${theme}|${appViewport.width}`;
+      const [board, app] = await Promise.all([
+        boardSide(browser, screen, theme, boardViewport),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press }),
+      ]);
+      const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data);
+      // A page that errors is the worst deviation: the board shows a working screen.
+      const expected = screen.expectStatus ?? 200;
+      if (app.status !== expected) deviations.push(`${prefix}|status|${route}|${app.status}`);
+      deviations.forEach((d) => all.add(d));
+      const name = `${screen.board}-${theme}-${appViewport.width}`;
+      writeFileSync(join(outDir, `${name}.diff`), createTwoFilesPatch(`board/${screen.board}`, `app${route}`, boardText, appText, "", "", { context: 2 }));
+      writeFileSync(join(outDir, `${name}.values.txt`), details.join("\n") + "\n");
+      let pixels = "";
+      if (withShots && board.shot) {
+        writeFileSync(join(outDir, `${name}.board.png`), board.shot);
+        writeFileSync(join(outDir, `${name}.app.png`), app.shot);
+        pixels = `, ${(await pixelDifference(browser, board.shot, app.shot)).toFixed(1)}% pixels differ (review only)`;
+      }
+      const added = deviations.filter((d) => !known.has(d)).length;
+      return { order: jobs.length, line: `${name}: ${deviations.length} deviations (${added} new)${pixels}` };
+    });
+  }
+}
+const started = Date.now();
+const done = await pool(jobs, workers);
+summary.push(...done.map((d) => d.line));
+await browser.close();
+summary.push(`\n${jobs.length} comparisons in ${((Date.now() - started) / 1000).toFixed(1)}s with ${workers} workers`);
+
+const fresh = [...all].filter((d) => !known.has(d)).sort();
+const fixed = [...known].filter((d) => !all.has(d) && (!only.length || only.some((o) => d.startsWith(`${o}|`))));
+console.log(summary.join("\n"));
+console.log(`\nBoards with no page of their own:\n${Object.entries(NOT_A_PAGE).map(([k, v]) => `  ${k}: ${v}`).join("\n")}`);
+if (flag("update")) {
+  const merged = only.length ? new Set([...known].filter((d) => !only.some((o) => d.startsWith(`${o}|`))).concat([...all])) : all;
+  writeFileSync(baselinePath, [...merged].sort().join("\n") + "\n");
+  console.log(`\nbaseline.txt rewritten: ${merged.size} known deviations`);
+  process.exit(0);
+}
+if (fixed.length) console.log(`\n${fixed.length} known deviations are fixed; run with --update to shrink baseline.txt.`);
+if (fresh.length) {
+  console.error(`\n${fresh.length} NEW deviations from the boards (see parity/out/*.diff):\n${fresh.join("\n")}`);
+  process.exit(1);
+}
+console.log("\nNo deviations beyond the baseline.");

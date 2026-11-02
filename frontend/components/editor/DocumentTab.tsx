@@ -1,13 +1,17 @@
 "use client";
 
+import { NumberField } from "@/components/ui/NumberField";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { uploadImage } from "../../lib/admin/client";
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { SITE_URL } from "../../lib/site";
+import { Fold } from "./Fold";
 import { Popover } from "./Popover";
+import { TagInput } from "./TagInput";
 import { draftSummary, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
+import { Select } from "@/components/ui/Select";
 
 const SUMMARY_LIMIT = 160;
 const KINDS = [
@@ -80,7 +84,6 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   const inSeries = series.find((s) => s.name.trim().toLowerCase() === fields.seriesName.trim().toLowerCase());
   const nextPart = (inSeries?.parts.filter((part) => part.slug !== fields.slug).length ?? 0) + 1;
   const tagList = fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean);
-  const suggestions = knownTags.filter((tag) => !tagList.some((t) => t.toLowerCase() === tag.toLowerCase())).slice(0, 12);
   const prefix = pathPrefix(fields.kind);
   const slugHelp = !fields.slug
     ? { cls: "", text: `From the title: ${slugify(fields.title) || "…"}` }
@@ -108,7 +111,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div className="ed-ins" style={{ gap: 14 }}>
+    <div className="ed-ins">
+      <Fold id="address" title="Address" hint={`${prefix}${fields.slug || "…"}`}>
       <div className="k-fld">
         <label htmlFor={fieldId("slug")}>Slug</label>
         <div className="k-inpw">
@@ -136,6 +140,9 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
       </div>
 
+      </Fold>
+
+      <Fold id="describe" title="Describe" hint={topic?.label ?? (fields.topic || undefined)}>
       <div className="k-fld">
         <span className="k-fld-l">Topic</span>
         <button id={fieldId("topic")} className="k-selbtn" type="button" style={{ width: "100%" }} onClick={(event) => setMenu({ kind: "topic", anchor: event.currentTarget })}>
@@ -172,7 +179,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           </button>
           {fields.seriesName && (
             <div style={{ display: "flex", gap: 6 }}>
-              <input className="k-inp mono" type="number" min={1} aria-label="Part" style={{ width: 72 }} value={fields.seriesPart} onChange={(event) => setField("seriesPart", event.target.value)} />
+              <NumberField ariaLabel="Part" min={1} width={72} value={fields.seriesPart} onChange={(part) => setField("seriesPart", part)} />
               <input className="k-inp" placeholder="Part label, e.g. reclaim" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
             </div>
           )}
@@ -228,18 +235,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
       </div>
 
+      </Fold>
+
+      <Fold id="tags" title="Tags and cover" hint={tagList.length ? `${tagList.length} tag${tagList.length === 1 ? "" : "s"}` : undefined}>
       <div className="k-fld">
         <label htmlFor={fieldId("tags")}>Tags</label>
-        <input id={fieldId("tags")} className="k-inp" placeholder="atomics, lock-free" value={fields.tags} onChange={(event) => setField("tags", event.target.value)} />
-        {suggestions.length > 0 && (
-          <div className="chips">
-            {suggestions.map((tag) => (
-              <button key={tag} type="button" className="k-chip sm" onClick={() => setField("tags", [...tagList, tag].join(", "))}>
-                + {tag}
-              </button>
-            ))}
-          </div>
-        )}
+        <TagInput id={fieldId("tags")} tags={tagList} known={knownTags} onChange={(next) => setField("tags", next.join(", "))} />
       </div>
 
       <div className="k-fld">
@@ -283,80 +284,82 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
       )}
 
+      </Fold>
+
       {fields.kind === "wiki" && (
+        <Fold id="wiki" title="Wiki placement" hint={fields.wikiBook || "new book"}>
         <div className="k-fld">
-          <span className="k-fld-l">Wiki book</span>
-          <select
-            className="k-inp"
-            aria-label="Book"
+          <span className="k-fld-l">Book</span>
+          <Select
+            ariaLabel="Book"
             value={fields.wikiBook}
-            onChange={(event) => setFields((f) => ({ ...f, wikiBook: event.target.value, wikiParent: "" }))}
-          >
-            <option value="">This page starts a new book</option>
-            {books.map((book) => (
-              <option key={book.slug} value={book.slug}>
-                {book.title}
-              </option>
-            ))}
-          </select>
+            onChange={(wikiBook) => setFields((f) => ({ ...f, wikiBook, wikiParent: "" }))}
+            options={[{ value: "", label: "This page starts a new book" }, ...books.map((book) => ({ value: book.slug, label: book.title }))]}
+          />
           {fields.wikiBook && (
-            <select className="k-inp" aria-label="Parent chapter" value={fields.wikiParent} onChange={(event) => setField("wikiParent", event.target.value)}>
-              <option value="">Top level</option>
-              {chapters.map((chapter) => (
-                <option key={chapter.slug} value={chapter.slug}>
-                  {chapter.title}
-                </option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Parent chapter"
+              value={fields.wikiParent}
+              onChange={(parent) => setField("wikiParent", parent)}
+              options={[{ value: "", label: "Top level" }, ...chapters.map((chapter) => ({ value: chapter.slug, label: chapter.title }))]}
+            />
           )}
           <span className="k-help">Order within the book is set on the Wiki page.</span>
         </div>
+        </Fold>
       )}
 
       {fields.kind === "post" && (
+        <Fold id="ctf" title="CTF write-up" hint={fields.ctfEvent || undefined} startsOpen={false}>
         <div className="k-fld">
-          <span className="k-fld-l">CTF write-up</span>
+          <span className="k-fld-l">Event</span>
           <input className="k-inp" placeholder="Event, e.g. picoCTF 2026" aria-label="CTF event" value={fields.ctfEvent} onChange={(event) => setField("ctfEvent", event.target.value)} />
           {fields.ctfEvent && (
             <>
               <div style={{ display: "flex", gap: 6 }}>
-                <input className="k-inp" list="ed-ctf-categories" placeholder="Category" aria-label="CTF category" value={fields.ctfCategory} onChange={(event) => setField("ctfCategory", event.target.value)} />
-                <input className="k-inp mono" type="number" min={0} placeholder="pts" aria-label="Points" style={{ width: 80 }} value={fields.ctfPoints} onChange={(event) => setField("ctfPoints", event.target.value)} />
+                <Select
+                  ariaLabel="CTF category"
+                  placeholder="Category"
+                  value={fields.ctfCategory}
+                  onChange={(category) => setField("ctfCategory", category)}
+                  options={[...new Set([...(fields.ctfCategory ? [fields.ctfCategory] : []), ...CTF_CATEGORIES])].map((category) => ({ value: category, label: category }))}
+                />
+                <NumberField ariaLabel="Points" placeholder="pts" width={80} value={fields.ctfPoints} onChange={(points) => setField("ctfPoints", points)} />
               </div>
-              <datalist id="ed-ctf-categories">
-                {CTF_CATEGORIES.map((category) => (
-                  <option key={category} value={category} />
-                ))}
-              </datalist>
+              
               <div style={{ display: "flex", gap: 6 }}>
-                <select className="k-inp" aria-label="Difficulty" value={fields.ctfDifficulty} onChange={(event) => setField("ctfDifficulty", event.target.value)}>
-                  <option value="">Difficulty</option>
-                  {CTF_DIFFICULTIES.map((difficulty) => (
-                    <option key={difficulty} value={difficulty}>
-                      {difficulty}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  ariaLabel="Difficulty"
+                  placeholder="Difficulty"
+                  value={fields.ctfDifficulty}
+                  onChange={(difficulty) => setField("ctfDifficulty", difficulty)}
+                  options={[{ value: "", label: "Difficulty" }, ...CTF_DIFFICULTIES.map((difficulty) => ({ value: difficulty, label: difficulty }))]}
+                />
                 <input className="k-inp" placeholder="Platform" aria-label="Platform" value={fields.ctfPlatform} onChange={(event) => setField("ctfPlatform", event.target.value)} />
               </div>
             </>
           )}
         </div>
+        </Fold>
       )}
 
+      <Fold id="seo" title="Search engines" hint={fields.noindex ? "hidden" : undefined} startsOpen={false}>
       <div className="k-fld">
-        <span className="k-fld-l">Search engines</span>
+        <span className="k-fld-l">Meta description</span>
         <textarea className="k-inp" style={{ minHeight: 56 }} placeholder="Meta description: the summary when empty" aria-label="Meta description" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
+        {fields.metaDescription && <span className={`k-help${fields.metaDescription.length > 160 ? " err" : ""}`}>{fields.metaDescription.length} / 160</span>}
         <input className="k-inp" placeholder="Social image: the cover when empty" aria-label="Social image" value={fields.ogImage} onChange={(event) => setField("ogImage", event.target.value)} />
         <input className="k-inp" placeholder="Canonical URL, for a cross-post" aria-label="Canonical URL" value={fields.canonical} onChange={(event) => setField("canonical", event.target.value)} />
         <Switch on={fields.noindex} label="Hide from search engines" onChange={(on) => setField("noindex", on)} />
       </div>
+      </Fold>
 
+      <Fold id="publish" title="Publish options">
       <div className="k-fld">
-        <span className="k-fld-l">Publish</span>
         {fields.kind === "post" && <Switch on={fields.emailSubscribers} label="Email subscribers" onChange={(on) => setField("emailSubscribers", on)} />}
         <Switch on={fields.featured} label="Feature on home" onChange={(on) => setField("featured", on)} />
       </div>
+      </Fold>
     </div>
   );
 }

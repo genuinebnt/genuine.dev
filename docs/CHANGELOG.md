@@ -16,6 +16,119 @@ code changes both go here so the history is complete.
   each part on its own page, which opens the browser's print dialog; Save as PDF makes the file. No PDF library.
 - **Series page:** the board's download card under the parts, with a cover tile and "N parts · M min".
 
+## 2026-11-02 — Custom date/time, checkbox, colour and number fields
+
+- **`components/ui/DateTimeField.tsx`** (logic `lib/dateTime.ts`): month grid with arrow/PageUp/PageDown/Home/End, typed 24-hour time (Arrow Up/Down step). Replaces the four `datetime-local` inputs (publish dialog, schedule prompt, calendar reschedule).
+- **`Checkbox`**, **`ColorField`** (hex field + topic swatches, `lib/colorField.ts`), **`NumberField`** (digits only, arrow stepping): replace the topic Custom checkbox/colour input and the editor's Part and Points number inputs. Popovers share `useFloatingMenu` with `Select`.
+- `lib/nativeControls.test.ts` now also bans native date/time/colour/number/checkbox/radio input types. Hidden `type="file"` inputs behind our own buttons and the board-styled range sliders stay.
+
+## 2026-11-02 — Admin header lockup
+
+- **The admin header's left label is now a lockup**: the logo mark, the `genuine` wordmark and an accent-tinted `ADMIN` scope badge in mono caps, all one link to `/admin` with the shared hover and press motion. The public header is unchanged; the badge and wordmark hide on phones like the old label.
+
+## 2026-11-02 — Home intro no longer shows raw directive text
+
+- **An unknown `:::directive` renders only its body**, never its name: the old output was a blockquote reading `home-divider: …`, which is what the Home intro showed. The editor still gets the "unknown directive" diagnostic.
+- **A stored `home` page that still uses `:::home-divider`, `:::featured-articles` or `:::featured-projects` is replaced by the seed's intro** on a seed run, even if the owner saved it in the editor (those directives no longer exist, so there is nothing to keep). Other pages keep the owner-edit rule (ADR 073).
+## 2026-11-02 — Graph mode tabs no longer overflow
+
+- The Start / Neighbours / Path tabs used `1fr` columns, which grow to their content, so "Neighbours" was 92px against 80px for the others and its pill crowded the track. Columns are now `minmax(0, 1fr)` (equal, 84px at the 288px panel), the tab font is 12px, and the key hints are plain text instead of a third nested box. Measured at 1280, 1440 and 1800px: no button content wider than its box and no horizontal scroll in the panel.
+
+---
+
+## 2026-11-02 — Custom dropdowns and confirm dialog replace browser defaults
+
+- **`components/ui/Select.tsx`** (logic in `lib/select.ts`, tested): listbox popover with arrow/Home/End/PageUp/PageDown, type-ahead, Escape returning focus, filter field past 8 options, collision-aware flip, accent highlight. Replaces every native `<select>` and both `<datalist>`s (CTF category, Library "Find a document"), and the `label.k-selbtn` select wrapper CSS.
+- **`components/ui/ConfirmDialog.tsx`** (`useConfirm`, provider in `app/layout.tsx`): replaces `window.confirm` in comments, Library and Series deletes; Cancel takes focus.
+- **`lib/nativeControls.test.ts`** fails on new `<select>`, `<datalist>`, `alert`/`prompt`/`confirm`. Still to convert: date/time/color/range/file/checkbox inputs, `title=` tooltips.
+
+## 2026-11-02 — Smarter ⌘K palette
+
+- **Recent group and frecency** (`lib/search/usage.ts`): documents opened and commands run from the palette are remembered in the browser and lead the empty palette; past use breaks ties in command ranking.
+- **Fuzzy command search with highlighted letters** (`lib/search/fuzzy.ts`), also matching each command's keywords ("dark" finds Toggle theme).
+- **Plain-phrase and prefix filters** (`lib/search/intent.ts`): `>` commands only, `#tag`, and phrases like "posts about rust this month" shown as "Read as…".
+- **Page-aware commands in sections** (`lib/search/commands.ts`): This page, Go to, Reading, Author, Settings, Site; reader actions (contents, reading settings, text size, fonts, Markdown link, RSS) and, signed in, new post, author pages, every settings section, and Publish / Schedule / Unpublish / Preview / Save in the editor (`lib/editor/commands.ts`). Removed the AI commands that no code listened to.
+
+## 2026-11-02
+- Header: the rightmost pill is now an "Ad" avatar that always links to the admin (`/admin` when signed in, `/admin/login` when not) with hover/press motion; it no longer shows the brand initials. Signed-out visitors previously had no way in.
+- Editor panels: inspector fields grouped into persisted collapsible folds (Address, Describe, Tags and cover, Wiki, CTF, Search engines, Publish) with the closed fold's value as a hint; tags are chips with remove, Enter/comma to add and suggestions filtered as you type; meta description counter.
+- Editor Explorer: groups fold (remembered), show counts, rows carry a title/slug tooltip, arrow/Home/End keys walk the tree, filter empty state names the query.
+- Editor side panels resize by dragging their edge (or arrow keys, double-click to reset); widths are remembered (`lib/editor/panelWidths.ts`, tested).
+- **Post: the right rail hides below 1360px (was 1180px)** so the article keeps a 65–75 character measure on laptops; the Series/Related content stays reachable from the contents sheet. Wider screens are unchanged: the board's 1360px frame and fixed rail tracks grow the margins, not the text.
+- Analytics Readers view is live: `GET /api/admin/analytics/live` (WebSocket, owner JWT in the query like the notifications socket) sends a snapshot (reading now, views per minute for 30 min) every 15 s and on change, plus each real page view, finished read and newsletter confirmation as it happens. The panel counts up, scrolls its sparkline, shows connected / idle / offline, backs off on reconnect and closes while the tab is hidden. The Page views tile adds live views until the next fetch. Search queries are not logged anywhere, so none are shown.
+- Editor inspector fits its 330px panel: grid column is `minmax(0, 1fr)` and fields, SERP preview and chips shrink and wrap instead of overflowing.
+- Scrollbars hidden once in `_base.scss` (`*` + `::-webkit-scrollbar`); per-component rules and the `ui-scrollbar*` mixins removed.
+- Header progress line is compositor-driven: `--sp` written by ref per frame (no React state), `scaleX` fill and `translateX` tip with a time-based transition, reduced motion respected.
+
+## 2026-11-02 — Discover histogram without embeddings
+
+- **Discover's right panel now shows the "all pages" histogram on the tag and full-text fallbacks too**: it was only drawn when embeddings exist, so a install with no embedding provider (prod today) never showed it. The fallback plots every page's tag-overlap or full-text score (best on the left, returned results accented); the API's `tags`/`words` internals gained `scores`. With embeddings it is still the true cosine-distance histogram.
+## 2026-11-02 — anneal effects and accent ported site-wide
+
+- **Shared motion layer** (`_motion.scss`, `lib/motion.ts`, `lib/pressEffects.ts`, `components/ui/CountUp.tsx`): route fade, `.k-stag`, `.k-shine`, `.k-sheen`, `.k-bump`, `.k-halo`, `.k-hinted`, the press ripple and a time-based count-up, all from anneal and the folio motion block. Table in `docs/redesign/MOTION.md`.
+- **Accent everywhere like anneal**: `accent-color`, caret, selection, placeholder and field focus all follow `--acc`; hardcoded reds, pinks and tints in admin, components, editor and status partials now use the theme tokens.
+- **Old motion tokens removed** (`--dur-*`, `--ease-out`, `--ease-spring`, `.reveal`, `.route-fade`); `--spring` added.
+- **Check**: `lib/motionEffects.test.ts` fails on retired tokens or stray colour literals.
+
+## 2026-11-02 — Graph canvas: visible nodes, anneal's effects, frame-rate independence
+
+- Fixed nodes painting black: topic colours arrive as `var(--t-x, var(--dim))` and the canvas colour resolver only understood a bare `var(--x)`, so the invalid value was dropped. It now follows fallbacks (this also restores the minimap dots).
+- Added the effects anneal's graph has: selecting a page lets non-neighbours recede, links of the selected page flow, node glow on dark themes, eased hover growth, staggered entrance, a hover tooltip, and cluster outlines drawn as hulls rather than circles.
+- Physics now advances in fixed 60 Hz steps from elapsed time and the camera/hover easing uses time constants (`lib/graphClock.ts`), so a 120 or 144 Hz display settles in the same time as 60 Hz; the zoom readout no longer re-renders React every frame. The canvas draws between the last two physics steps (render interpolation), so every frame moves on a 120/144 Hz display. `prefers-reduced-motion` skips the entrance, flow and easing. Test: `lib/graphClock.test.ts`.
+
+---
+
+## 2026-11-02 — Error and state pages fill the window
+
+- **State pages (404, 401, 403, 410, 429, 500, 503, offline and the newsletter screens) are full width**: the card was capped at 1000px (newsletter ones 760px) and centred inside the "Index pages" shell, so it read as a small rectangle. It now fills the window with the page gutters and the height under the header, as the Errors board's cards do. The shell around a state page drops its width cap (`main.shell:has(.st-page)`) because a 404 can render at any path.
+- **`parity/bounds.mjs` (`node parity/bounds.mjs`)**: measures each screen's content band at 1280, 1440 and 1800px against its board. Errors is gated; other screens print for review.
+
+## 2026-11-02 — Home and Series match the boards' names
+
+- **Series part rows are `.k-part`** (the board's `.part`; was `sr-part`), so the parity check finds them.
+- **The seeded "Crafting a parser" and "Caching algorithms" series have outcome cards** (Series board, "What you'll be able to do"); an existing series the owner edited is not touched.
+- **The cover link on a post card has no underline**, as on the board's `.pc .cv` (parity: two Main deviations removed from the baseline).
+
+## 2026-11-02 — Library Discussions panel
+
+- **Discussions panel** (Library board): the repository's five most recently active GitHub Discussions, each with its comment count or "awaiting reply" (a reader spoke last) and its age. The repository is a new `discussions_repo` (`owner/name`) in Settings → Site; the token is the server's `GITHUB_DISCUSSIONS_TOKEN`, because GitHub serves Discussions only through GraphQL, which refuses anonymous requests. With either missing the panel says what to set instead of showing nothing. `GET /api/admin/library/discussions`; no migration (the profile is a settings blob).
+
+## 2026-11-02 — Library right rail: Site health and the This week brief
+
+- **Site health panel** (Library board): images without alt text (counted from each published page's rendered HTML), broken links (the existing link checker) and the search index (published documents with no indexed text). `GET /api/admin/health` gains `images_without_alt` and `unindexed_pages`; each row opens Author tools.
+- **"This week" brief** (Library board, AI on only): `POST /api/admin/library/brief` gives the model the drafts, scheduled documents and the most-read posts, and returns up to three cards (title, tag, sentence, button). A card's button opens its document; links to documents that don't exist are dropped. New AI feature `brief` ("This week on the Library") with its own switch in Settings → AI and a line in the usage log. The page asks once per browser session and on "refresh", because each write is billed.
+
+## 2026-11-02 — Topic header matches its board
+
+- **The Topics tab shows its count and is current on a topic page**: `NavSummary` gains `topics` (distinct topics across published posts), the Writing and Home tabs show it, and the Topic page names its tab so the pill is drawn as on the board.
+- **The pencil in the header opens topic settings on a topic page**, as the board draws it for the signed-in owner.
+
+## 2026-11-02 — Parity check, old styles removed, Graph from anneal
+
+- **`docs/redesign/STATUS.md`: per-board status** (deviations per theme, missing classes, boards not yet compared), generated from the parity baseline, so the owner can see what is not built or changed yet.
+- **Post page: the reading pill is a row under the left rail** (owner request). The Post board floats it bottom-right, where it covered the right rail and meta; a bottom-left column overlapped the contents rail at laptop widths. It is now a compact row aligned to the rail's left edge, tooltips and panels open upward, the contents rail stops above it, and the right-padding and docking logic are gone.
+- **`frontend/parity` compares every board in `docs/redesign` with its route**: computed font, size, weight, line height, colour, spacing, radius, shadow and motion per class, board keyframes, and the page's HTTP status, in dark and light. It writes a unified diff per screen to `parity/out/` and fails on any deviation not in `parity/baseline.txt`. `just parity` runs it; CI runs it (reporting only until it has passed once there). `parity/legacy.mjs` fails CI on old-design code.
+- **Boards and anneal, not the old design**: body line height 1.5, the boards' tint alphas, `--on-acc` and `--bad`, header tier-two pill tabs, buttons that inherit line height, xs button 28px. Default and Ayu themes, `--teal`, and about 120 unused stylesheet classes are deleted.
+- **Graph moves like anneal's**: written links pull tight (34 px) and tag links hold loosely (170 px), repulsion scales with node size and the stage, speed is capped, the layout settles in view and frames itself after 2.6 s, and Shake joins Reheat.
+
+## 2026-11-02 — Old-design leftovers removed
+
+- Deleted components nothing imports any more (`ui/` select, checkbox, view toggle, filter and tag chip rows, pagination, confirm dialog, schedule input, row bars, list head, wide search, plus `LinkGraphCard`, `PostRows`, `NowDocPage`, `SearchResults`, `AdminDraftDoc`) and `lib/breadcrumb.ts`, `lib/readingStats.ts`, with the ~550 lines of SCSS only they used (date picker, graph card, search results, pager, modal, view toggle).
+
+## 2026-11-02 — Fonts follow the boards and anneal
+
+- **Labels are always JetBrains Mono and code is Fira Code**, as in anneal's `design.css` and the boards'
+  `folio.css` (`--mono` for chrome, `--code` for programming text). Before, the Settings code font drove both
+  `--mono` and `--mono-code`, and the default was Lilex, so every label, number and key rendered in a different
+  face from the boards. Now `--mono` is fixed and only `--mono-code` follows Settings → Appearance; the default
+  code font is Fira Code (ADR-069).
+- **Inter loads weights 400-800** (it loaded 400 and 500, so the boards' 600/700/800 headlines were synthesized
+  bold), and JetBrains Mono 400-700 always loads.
+- **Topic colour follows the theme** (ADR-072): a topic takes one of the theme's slots (accent, function, violet, green, warn, bad), or a custom colour when it needs one. Settings shows the slot swatches with a Custom toggle; an unknown topic draws in the neutral colour. Migration 0038 adds `topics.tone`; no data is dropped.
+- **The seed refreshes stale seed pages** (ADR-073): a seeded page the owner has not edited is replaced when the seed text changes, which clears retired directives still stored on production. An edited page is never touched. Migration 0039 adds `seeded_items.content_sha`.
+- **Post page**: the rails use the board's 236 and 268 px tracks instead of the site's Library rail widths, and the reading pill has its own room beside the right rail. A `[[wikilink]]` with no label reads as the page's title.
+- **`just parity [screen…]` is fast**: pages are compared in parallel, the board side is cached by file hash, and screenshots are opt-in (`--shots`). A full run takes about 40 seconds; one screen about 4.
+
 ## 2026-11-02 — Reset the owner's passphrase
 
 - **`just prod-reset-password`** (`deploy/reset-password.sh`) sets a new passphrase on the running stack. Changing
@@ -23,7 +136,6 @@ code changes both go here so the history is complete.
   and pipes the passphrase over stdin to the new `reset-password` binary in the backend image, so it never reaches an
   argument, an env var or a log. `MIN_PASSWORD_LEN` is now shared with the settings page's change-password check.
   Steps are in `docs/DEPLOY.md`, "Forgot the passphrase".
-
 
 ## 2026-11-02 — Redesign: feeds (ReaderPlus board)
 
@@ -33,6 +145,7 @@ code changes both go here so the history is complete.
   something published, each with a copy button, and RSS / JSON Feed chips. The header's feeds icon opens it instead
   of downloading `feed.xml`.
 - `k-cp` (the board's copy button) joins the kit.
+
 ## 2026-11-02 — Library: Series collection, Read to end, Newsletter panel
 
 - **Series is a Library collection** (`/admin/series`): every series with its parts in order and the posts in no
@@ -48,6 +161,7 @@ code changes both go here so the history is complete.
 - **Newsletter panel** in the Library aside: subscribers, the last send (delivered of emailed; there is no
   open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
   `pending` and `last_issue` too.
+
 ## 2026-11-02 — Redesign: Author tools, import
 
 - **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by
@@ -89,6 +203,7 @@ code changes both go here so the history is complete.
 - **Seed posts that predate card glyphs get their glyph** once, only where `metadata.glyph` is missing.
 - **Not faked:** subscribers (they would be emailed) and AI spend (it counts against the real monthly cap).
 - `seed --analytics` is now `seed --demo`.
+
 ## 2026-11-02 — Redesign: series completion card (ReaderPlus board)
 
 - **Completion card:** once a reader has read every published part, the series page and the last part show
@@ -103,6 +218,7 @@ code changes both go here so the history is complete.
   series and pages reach the live site on the next deploy with nothing to run by hand. It only adds what is
   missing: existing slugs are left as the owner edited them, and migration 0034 (`seeded_items`) records every
   seeded item so one the owner deleted is never re-created. Fabricated analytics remain dev-only.
+
 ## 2026-11-02 — Redesign: highlights and notes (ReaderPlus board)
 
 - **Highlights:** selecting text in a post or wiki page opens the board's bubble: three colours, Note, Copy
@@ -380,8 +496,6 @@ code changes both go here so the history is complete.
 - `ArticleTable` (only the old tag page used it) is deleted.
 - **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. `/topics` joins AppChrome's frame pages.
 
-
-
 ## 2026-11-01 — Redesign: Analytics and Notifications
 
 - **Analytics is two pages from the board, 1:1.** `/admin/analytics` (Readers) and `/admin/analytics/server`
@@ -419,7 +533,6 @@ code changes both go here so the history is complete.
 - **Outcome cards** (migration 0023, ADR-053): `series.outcomes`, validated by `domain::SeriesOutcome`, returned on `/api/series*`, seeded for the lock-free series as on the board.
 - **Kit:** `k-phase`, `k-segs` (one copy; `.plan` for a planned part), `k-grow`, `k-card` with `.dia/.bx/.ar` in `_reading-kit.scss`; `k-btn.lg` (the board's full-size `.btn`) in `_kit.scss`. `/series` is a frame page in `AppChrome` with no footer, as the board ends.
 - **Removed:** `SeriesList`, `SeriesPartsList`, `SeriesGridCard`, `SeriesPartGridCard`, the `.series-card/.series-part/.series-shell` and `post-table--series*` styles, the `series` list-table and view-mode variants, and the Series page-width setting (the page draws its own frame). The tag pages' leftover `series-page/series-back` classes are renamed `tag-page/tag-back`.
-
 
 ## 2026-11-01 — Remove projects and the About page
 

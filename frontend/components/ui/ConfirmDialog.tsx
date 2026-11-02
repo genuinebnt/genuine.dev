@@ -1,78 +1,91 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
-/**
- * Themed confirm dialog — replaces native `window.confirm` so destructive prompts
- * (discard changes, delete) match the app's modal UI. Backdrop click and Escape
- * cancel; the confirm button is focused on open.
- */
-export function ConfirmDialog({
-  open,
-  title,
-  message,
-  confirmLabel = "Confirm",
-  cancelLabel = "Cancel",
-  danger = false,
-  onConfirm,
-  onCancel,
-}: {
-  open: boolean;
+export interface ConfirmRequest {
   title: string;
-  message: React.ReactNode;
-  confirmLabel?: string;
-  cancelLabel?: string;
+  body?: string;
+  /** Button that goes ahead; name the action ("Delete"), not "OK". */
+  confirmLabel: string;
+  /** Styles the confirm button as destructive. */
   danger?: boolean;
-  onConfirm: () => void;
-  onCancel: () => void;
-}) {
-  const confirmRef = useRef<HTMLButtonElement>(null);
+}
 
-  useEffect(() => {
-    if (!open) return;
-    confirmRef.current?.focus();
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onCancel();
-      if (e.key === "Enter") onConfirm();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onCancel, onConfirm]);
+type Ask = (request: ConfirmRequest) => Promise<boolean>;
 
-  if (!open) return null;
+const ConfirmContext = createContext<Ask | null>(null);
+
+/** Replaces `window.confirm`: `const confirm = useConfirm(); if (!(await confirm({...}))) return;` */
+export function useConfirm(): Ask {
+  const ask = useContext(ConfirmContext);
+  if (!ask) throw new Error("useConfirm needs a <ConfirmProvider> above it");
+  return ask;
+}
+
+export function ConfirmProvider({ children }: { children: ReactNode }) {
+  const [pending, setPending] = useState<{ request: ConfirmRequest; settle: (answer: boolean) => void } | null>(null);
+
+  const ask = useCallback<Ask>((request) => new Promise((settle) => setPending({ request, settle })), []);
+
+  const answer = useCallback((value: boolean) => {
+    setPending((current) => {
+      current?.settle(value);
+      return null;
+    });
+  }, []);
 
   return (
-    <div className="modal-bg" onClick={onCancel}>
-      <div
-        className="modal modal-confirm"
-        onClick={(e) => e.stopPropagation()}
-        role="alertdialog"
-        aria-modal="true"
-        aria-labelledby="confirm-title"
-      >
-        <div className="modal-head">
-          <h2 id="confirm-title">{title}</h2>
-          <button type="button" className="close" onClick={onCancel} aria-label="Close">
-            ×
-          </button>
+    <ConfirmContext.Provider value={ask}>
+      {children}
+      {pending && <ConfirmDialog request={pending.request} onAnswer={answer} />}
+    </ConfirmContext.Provider>
+  );
+}
+
+function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswer: (answer: boolean) => void }) {
+  const cancelRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const before = document.activeElement as HTMLElement | null;
+    // Cancel takes focus: Enter must never confirm a destructive action by accident.
+    cancelRef.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.stopPropagation();
+        onAnswer(false);
+      }
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => {
+      document.removeEventListener("keydown", onKey, true);
+      before?.focus?.();
+    };
+  }, [onAnswer]);
+
+  return createPortal(
+    <div className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onAnswer(false)}>
+      <div className="ed-dialog narrow" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={request.body ? "confirm-body" : undefined}>
+        <div className="mh">
+          <b id="confirm-title">{request.title}</b>
         </div>
-        <div className="modal-body">
-          <p className="confirm-msg">{message}</p>
-        </div>
-        <div className="modal-footer">
-          <button type="button" className="btn ghost" onClick={onCancel}>
-            {cancelLabel}
+        {request.body && (
+          <div className="mb">
+            <p id="confirm-body" className="k-help" style={{ margin: 0 }}>
+              {request.body}
+            </p>
+          </div>
+        )}
+        <div className="mf">
+          <button ref={cancelRef} type="button" className="k-btn sm" onClick={() => onAnswer(false)}>
+            Cancel
           </button>
-          <button
-            ref={confirmRef}
-            type="button"
-            className={`btn ${danger ? "danger" : "primary"}`}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
+          <button type="button" className={`k-btn sm ${request.danger ? "bad" : "go"}`} onClick={() => onAnswer(true)}>
+            {request.confirmLabel}
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

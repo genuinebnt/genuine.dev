@@ -154,7 +154,12 @@ fn resolve_wikilinks<'a>(
                 escape_html(&target.href),
                 escape_html(&target_slug),
                 escape_html(&target.title),
-                escape_html(&label),
+                // A link with no label of its own reads as the page's title, not its slug.
+                escape_html(if label == target_slug {
+                    &target.title
+                } else {
+                    &label
+                }),
             ),
             None => format!(
                 r#"<span class="wikilink is-unresolved" data-wikilink="{}" title="No page with slug “{}” yet">{}</span>"#,
@@ -278,17 +283,14 @@ fn render_directive(block: &Block, diagnostics: &mut Vec<Diagnostic>) -> String 
             escape_html(body.trim())
         ),
         _ => {
-            // Unknown directive — pass through as a blockquote so nothing is lost, but
-            // say so: a typo like `:::callou` otherwise renders as a silent blockquote.
+            // Unknown directive: the name is markup, not content, so only the body is kept (as
+            // ordinary markdown) and the diagnostic tells the editor what was dropped. A retired
+            // directive such as `:::home-divider` therefore leaves nothing on the page.
             diagnostics.push(Diagnostic {
                 line,
-                message: format!("unknown directive `:::{name}` — rendered as a blockquote"),
+                message: format!("unknown directive `:::{name}` — only its body is rendered"),
             });
-            format!(
-                "<blockquote><p><strong>{}</strong>: {}</p></blockquote>",
-                escape_html(name),
-                escape_html(body)
-            )
+            body.to_owned()
         }
     }
 }
@@ -1406,7 +1408,7 @@ mod wikilink_tests {
     }
 
     #[test]
-    fn a_resolved_wikilink_becomes_an_anchor_to_the_public_path() {
+    fn a_resolved_wikilink_without_a_label_reads_as_the_page_title() {
         let out = render("See [[ownership]] for details.");
         assert!(
             out.html
@@ -1414,7 +1416,7 @@ mod wikilink_tests {
             "{}",
             out.html
         );
-        assert!(out.html.contains(">ownership</a>"), "{}", out.html);
+        assert!(out.html.contains(">Ownership</a>"), "{}", out.html);
         assert!(out.diagnostics.is_empty());
     }
 
@@ -2046,6 +2048,19 @@ mod diagnostic_tests {
                 .message
                 .contains("unknown directive `:::callou`")
         );
+    }
+
+    #[test]
+    fn an_unknown_directive_never_prints_its_name() {
+        let html = MarkdownRenderer::new()
+            .render(
+                "before\n\n:::home-divider\n:::\n\n:::callou\nheads up\n:::\n",
+                &NoLinkTargets,
+            )
+            .html;
+        assert!(!html.contains("home-divider"));
+        assert!(!html.contains("callou"));
+        assert!(html.contains("heads up"));
     }
 
     #[test]

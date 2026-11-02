@@ -18,7 +18,7 @@ function msPerStep(count: number): number {
   const { nodes, edges } = corpus(count);
   const bodies = seedBodies(nodes, 1200, 800, 1 / count);
   const bySlug = new Map(bodies.map((b) => [b.slug, b]));
-  const forces = forcesFor(1200, 800, count);
+  const forces = forcesFor(1200, 800);
   const steps = Math.max(5, Math.floor(20000 / count));
   let best = Infinity;
   for (let run = 0; run < 5; run += 1) {

@@ -873,7 +873,38 @@ const SEED_SERIES: [SeedSeries; 3] = [
             incremental reparsing and fuzzing.",
         status: SeriesStatus::Complete,
         planned_parts: &[],
-        outcomes: &[],
+        outcomes: &[
+            SeedOutcome {
+                label: "Tokenise",
+                part: 1,
+                text: "Turn source text into spanned tokens a parser can trust.",
+                diagram: &[
+                    SeedStep::Box("src", BoxTone::Plain),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("tokens", BoxTone::Violet),
+                ],
+            },
+            SeedOutcome {
+                label: "Parse",
+                part: 4,
+                text: "Handle operator precedence with Pratt parsing instead of a grammar tower.",
+                diagram: &[
+                    SeedStep::Box("1 + 2", BoxTone::Outline),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("AST", BoxTone::Green),
+                ],
+            },
+            SeedOutcome {
+                label: "Recover",
+                part: 6,
+                text: "Keep parsing after an error so one typo is one message.",
+                diagram: &[
+                    SeedStep::Box("error", BoxTone::Bad),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("sync", BoxTone::Green),
+                ],
+            },
+        ],
         completion: "",
         parts: &[
             ("crafting-a-parser-lexer", "lexer"),
@@ -891,7 +922,38 @@ const SEED_SERIES: [SeedSeries; 3] = [
         description: "Eviction policies built from the mechanics up, starting with an LRU on an arena.",
         status: SeriesStatus::InProgress,
         planned_parts: &["ARC", "LFU", "CLOCK", "W-TinyLFU"],
-        outcomes: &[],
+        outcomes: &[
+            SeedOutcome {
+                label: "Build",
+                part: 1,
+                text: "An LRU cache on an arena, with no Rc<RefCell<_>> in sight.",
+                diagram: &[
+                    SeedStep::Box("head", BoxTone::Filled),
+                    SeedStep::Arrow(Arrow::Both),
+                    SeedStep::Box("tail", BoxTone::Dashed),
+                ],
+            },
+            SeedOutcome {
+                label: "Evict",
+                part: 2,
+                text: "Choose what to throw away: ARC and LFU side by side.",
+                diagram: &[
+                    SeedStep::Box("T1", BoxTone::Violet),
+                    SeedStep::Arrow(Arrow::Exchange),
+                    SeedStep::Box("T2", BoxTone::Violet),
+                ],
+            },
+            SeedOutcome {
+                label: "Measure",
+                part: 5,
+                text: "Compare hit rates on a real trace before trusting a policy.",
+                diagram: &[
+                    SeedStep::Box("trace", BoxTone::Outline),
+                    SeedStep::Arrow(Arrow::Right),
+                    SeedStep::Box("hit %", BoxTone::Green),
+                ],
+            },
+        ],
         completion: "",
         parts: &[("lru-cache-arena-not-rc-refcell", "LRU")],
     },
@@ -993,12 +1055,15 @@ async fn insert(
     let slug = Slug::parse(slug).expect("seed slug is valid");
     let ledger_key = format!("document:{slug}");
     let existing = repo.get_by_slug(&slug).await?;
-    if skip_existing && existing.is_some() {
+    if skip_existing
+        && let Some(present) = &existing
+        && !seed_body_replaces(repo.pool(), &ledger_key, present, markdown).await?
+    {
         tracing::debug!("seed skip existing '{slug}'");
         record_seeded(repo.pool(), &ledger_key).await?;
         return backfill_glyph(repo.pool(), &slug, &metadata).await;
     }
-    if skip_existing && already_seeded(repo.pool(), &ledger_key).await? {
+    if skip_existing && existing.is_none() && already_seeded(repo.pool(), &ledger_key).await? {
         tracing::debug!("seed skip '{slug}': seeded before and since removed");
         return Ok(());
     }
@@ -1026,7 +1091,7 @@ async fn insert(
         metadata,
         updated_at: OffsetDateTime::now_utc(),
     };
-    if upsert {
+    if upsert || existing.is_some() {
         let kind_str = kind.as_str();
         let slug_log = doc.slug.clone();
         repo.upsert(&doc).await?;
@@ -1038,6 +1103,75 @@ async fn insert(
         tracing::info!("seeded {kind_str} '{slug_log}'");
     }
     record_seeded(repo.pool(), &ledger_key).await?;
+    record_seed_body(repo.pool(), &ledger_key, markdown).await
+}
+
+/// Whether the seed's body should replace the stored document's: the seed has changed since it last wrote this
+/// document and the owner has not edited it since. An owner's edit always wins; a stale seed never does.
+async fn seed_body_replaces(
+    pool: &PgPool,
+    ledger_key: &str,
+    stored: &Document,
+    seed_markdown: &str,
+) -> Result<bool, AppError> {
+    if stored.body_markdown == seed_markdown {
+        record_seed_body(pool, ledger_key, seed_markdown).await?;
+        return Ok(false);
+    }
+    if ledger_key == HOME_LEDGER_KEY && uses_retired_home_directives(&stored.body_markdown) {
+        return Ok(true);
+    }
+    let (last_seeded_sha,): (Option<String>,) =
+        sqlx::query_as("select content_sha from seeded_items where key = $1")
+            .bind(ledger_key)
+            .fetch_optional(pool)
+            .await?
+            .unwrap_or((None,));
+    match last_seeded_sha {
+        Some(sha) => Ok(sha_of(pool, &stored.body_markdown).await? == sha),
+        None => {
+            let (saved_in_editor,): (bool,) = sqlx::query_as(
+                "select exists (select 1 from document_revisions where document_id = $1)",
+            )
+            .bind(stored.id)
+            .fetch_one(pool)
+            .await?;
+            Ok(!saved_in_editor)
+        }
+    }
+}
+
+const HOME_LEDGER_KEY: &str = "document:home";
+
+/// Directives the Home page was once laid out with. The page is now the tagline plus one intro paragraph,
+/// so a stored body that still carries them is the old layout, never something the owner wants kept.
+const RETIRED_HOME_DIRECTIVES: [&str; 3] = [
+    ":::home-divider",
+    ":::featured-articles",
+    ":::featured-projects",
+];
+
+fn uses_retired_home_directives(markdown: &str) -> bool {
+    RETIRED_HOME_DIRECTIVES
+        .iter()
+        .any(|directive| markdown.contains(directive))
+}
+
+async fn sha_of(pool: &PgPool, text: &str) -> Result<String, AppError> {
+    let (sha,): (String,) = sqlx::query_as("select encode(sha256(convert_to($1, 'UTF8')), 'hex')")
+        .bind(text)
+        .fetch_one(pool)
+        .await?;
+    Ok(sha)
+}
+
+async fn record_seed_body(pool: &PgPool, ledger_key: &str, markdown: &str) -> Result<(), AppError> {
+    let sha = sha_of(pool, markdown).await?;
+    sqlx::query("update seeded_items set content_sha = $2 where key = $1")
+        .bind(ledger_key)
+        .bind(sha)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 
@@ -3895,6 +4029,13 @@ question PACELC forces is which one you'd rather pay for.
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_old_home_layout_is_recognised_by_its_retired_directives() {
+        let old_home = "Focus Backend\n\n:::home-divider\n:::\n\n:::featured-articles\n:::\n";
+        assert!(uses_retired_home_directives(old_home));
+        assert!(!uses_retired_home_directives(HOME_MD));
+    }
 
     const ALL_WIKI_MD: &[&str] = &[
         RUST_PREP_INTRO_MD,

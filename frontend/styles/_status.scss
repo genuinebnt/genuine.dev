@@ -3,11 +3,14 @@
 // Error pages, system states and empty states (docs/redesign Errors, States and Empty boards).
 // One framed card per state: a tinted glow and a faint grid behind it, the colour (`--c`) naming the kind.
 
-.st-page { display: grid; place-items: center; min-height: calc(100dvh - var(--nav-h) - 120px); padding: 28px 0; }
+.st-page { display: grid; min-height: calc(100dvh - var(--nav-h) - 80px); padding: 18px 20px 28px; }
+// A state page fills the window like every other frame page, not the owner's capped "Index pages" width.
+// :has() because a 404 renders at any path, so the route can't pick the chrome.
+main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
 
 .st-frame {
   --grid: color-mix(in oklab, var(--bg) 95%, var(--fg));
-  position: relative; width: 100%; max-width: 1000px; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; align-items: center;
+  position: relative; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 220px; gap: 28px; align-items: center;
   min-height: 440px; padding: 44px; border: 1px solid var(--line2); border-radius: 18px; overflow: hidden;
   background: radial-gradient(70% 70% at 85% 30%, color-mix(in oklab, var(--c) 12%, transparent), transparent 70%), var(--bg);
   &::before {
@@ -42,7 +45,7 @@
 .st-links { display: grid; gap: 8px; margin-top: 14px; max-width: 460px; }
 
 // Centred variant: the States board's newsletter screens.
-.st-centre { grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 520px; max-width: 760px; text-align: center;
+.st-centre { grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 520px; text-align: center;
   &::before { -webkit-mask-image: radial-gradient(60% 55% at 50% 40%, #000, transparent 75%); mask-image: radial-gradient(60% 55% at 50% 40%, #000, transparent 75%); }
   background: radial-gradient(70% 60% at 50% 30%, color-mix(in oklab, var(--c) 10%, transparent), transparent 70%), var(--bg);
   h1 { margin: 0; font-size: 34px; }

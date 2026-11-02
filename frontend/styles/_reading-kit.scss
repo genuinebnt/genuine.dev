@@ -53,7 +53,6 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
 .ly-lay {
   display: grid; grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr) clamp(270px, 20vw, 340px); gap: 20px; align-items: start;
   &.two { grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr); }
-  &.tworight { grid-template-columns: minmax(0, 1fr) clamp(270px, 20vw, 340px); }
   // A page with a rail gets genuine.dev's column (360px by default, so card titles stay on
   // one line); the owner sets both rail widths in Settings → Appearance.
   &:has(> .rail) { grid-template-columns: minmax(0, var(--rail-lw, 360px)) minmax(0, 1fr) minmax(0, var(--rail-rw, 320px)); }
@@ -165,10 +164,9 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
   &:focus { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); }
 }
 .rail-list {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 14px 0 18px;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 0 18px;
   -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
   mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
-  &::-webkit-scrollbar { display: none; }
 }
 .rail-g + .rail-g { margin-top: 14px; }
 .rail-gh {
@@ -312,10 +310,6 @@ a.k-card:hover { transform: translateY(-2px); border-color: var(--line); box-sha
 .k-kbar {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px; border: 1px solid var(--line2);
   border-radius: 14px; background: var(--panel);
-  &.sticky {
-    position: sticky; top: calc(var(--nav-h) + 10px); z-index: 6; background: color-mix(in oklab, var(--panel) 80%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
-  }
   .srch {
     flex: 1; min-width: 240px; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
     border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 500 12.5px var(--mono); color: var(--dim);
@@ -381,7 +375,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   position: relative; display: grid; grid-template-rows: 150px auto 1fr auto; gap: 12px; padding: 14px 14px 16px;
   border: 1px solid var(--line2); border-radius: 16px; background: var(--panel); overflow: hidden; color: inherit;
   .cv {
-    position: relative; border-radius: 10px; border: 1px solid var(--line2); display: grid; place-items: center; overflow: hidden;
+    text-decoration: none; position: relative; border-radius: 10px; border: 1px solid var(--line2); display: grid; place-items: center; overflow: hidden;
     background: radial-gradient(90% 120% at 0% 100%, color-mix(in oklab, var(--c) 18%, transparent), transparent 65%), var(--inset);
     .bdg { position: absolute; top: 10px; left: 10px; z-index: 2; }
     .rd {
@@ -486,7 +480,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .k-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ly-lay, .ly-lay:has(> .rail) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
   .ly-lay > .ly-rp { grid-column: 1 / -1; position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-  .ly-lay.tworight { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .ly-page { padding: 14px 16px 72px; }
@@ -530,12 +523,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
     &.on { background: var(--raise); color: var(--fg); box-shadow: inset 0 0 0 1px var(--line); }
   }
   svg { width: 15px; height: 15px; }
-}
-// `.k-selbtn` wrapping a native select: the board's look, the platform's menu.
-label.k-selbtn {
-  position: relative; cursor: pointer;
-  select { flex: 1; min-width: 0; appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; outline: none; }
-  &:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
 }
 .k-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
 .k-tbar {

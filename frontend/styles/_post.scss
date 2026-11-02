@@ -9,7 +9,8 @@
 // ── frame ───────────────────────────────────────────────────────────────────
 // Rails collapse by animating the grid track to 0 while the rail fades and slides out.
 .post-frame {
-  --rail-l: var(--rail-lw, 236px); --rail-r: var(--rail-rw, 268px); --rail-gap: 44px;
+  // The board's fixed tracks; the site's `--rail-lw`/`--rail-rw` size the Library-style layouts, not this one.
+  --rail-l: 236px; --rail-r: 268px; --rail-gap: 44px;
   max-width: 1360px; margin-inline: auto; padding: 28px 24px 64px;
   display: grid; align-items: start;
   grid-template-columns: var(--rail-l) minmax(0, 1fr) var(--rail-r); column-gap: var(--rail-gap);
@@ -21,7 +22,11 @@
 .post-rail {
   position: sticky; top: calc(var(--nav-h) + 21px); display: grid; gap: 12px; min-width: 0;
   transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), filter 0.3s;
-  &.l { gap: 18px; font-size: 13px; }
+  &.l {
+    gap: 18px; font-size: 13px;
+    // Stops above the reading pill and scrolls on its own when the outline is long.
+    max-height: calc(100dvh - var(--nav-h) - 21px - 72px); overflow-y: auto; overscroll-behavior: contain;
+  }
   &.off { opacity: 0; filter: blur(3px); pointer-events: none; overflow: hidden; visibility: hidden; }
   &.l.off { transform: translateX(-24px); }
   &.r.off { transform: translateX(24px); }
@@ -158,7 +163,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
 // Tables and the other directive blocks, as the board draws them.
 .px table {
   display: block; overflow-x: auto; overscroll-behavior: contain; margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px;
-  border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; @include ui-scrollbar-hidden;
+  border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums;
   th { padding: 10px 16px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   td { padding: 10px 16px; border-bottom: 1px solid var(--line2); color: var(--mut); }
   tr:last-child td { border-bottom: 0; }
@@ -341,11 +346,11 @@ html[data-notes="hover"] .px {
 }
 
 // ── the reading pill ─────────────────────────────────────────────────────────
-// Docks beside the right rail while it is open instead of covering it.
+// Sits under the left rail (the contents column) as a row, so it never covers the article or the right rail. The
+// rail stops short of it; its panels open upward. On narrow screens the rail is gone and it stacks in the corner.
 .rdl {
-  position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px;
-  transition: right 0.5s var(--ease);
-  &.docked { right: calc(max(24px, (100vw - 1360px) / 2 + 24px) + 268px + 44px + 8px); }
+  position: fixed; left: max(24px, calc((100vw - 1360px) / 2 + 24px)); bottom: 16px; z-index: 20;
+  display: flex; flex-direction: row-reverse; align-items: center; gap: 8px;
 }
 .rdl-fab {
   width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center; color: var(--acc); cursor: pointer;
@@ -359,29 +364,29 @@ html[data-notes="hover"] .px {
   &.open svg { transform: rotate(90deg); }
 }
 .rdl-bar {
-  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; border-radius: 999px;
+  display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;
   background: color-mix(in oklab, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border: 1px solid var(--line); box-shadow: 0 14px 36px -16px var(--shadow); transform-origin: bottom center;
   animation: rdl-in 0.26s cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 .rdl-b {
-  position: relative; width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--line2);
+  position: relative; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--line2);
   background: var(--raise); color: var(--mut); font: 600 12px var(--mono); cursor: pointer; text-decoration: none;
   transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.15s var(--ease);
   &:hover { color: var(--fg); border-color: var(--line); transform: scale(1.09); }
   &.on { background: var(--acc-bg); border-color: color-mix(in oklab, var(--acc) 45%, transparent); color: var(--acc); }
   svg { width: 16px; height: 16px; }
   .tl {
-    position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; padding: 4px 8px; border-radius: 6px; background: var(--fg);
+    position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0; padding: 4px 8px; border-radius: 6px; background: var(--fg);
     color: var(--bg); font: 600 10.5px var(--mono); white-space: nowrap; opacity: 0; transition: opacity 0.15s; pointer-events: none;
   }
   &:hover .tl, &:focus-visible .tl { opacity: 1; }
 }
-.rdl-sep { width: 18px; height: 1px; background: var(--line); }
+.rdl-sep { width: 1px; height: 18px; background: var(--line); }
 .rdl-panel {
-  position: absolute; right: calc(100% + 14px); bottom: 0; width: 286px; padding: 14px; display: grid; gap: 12px; border: 1px solid var(--line);
+  position: absolute; left: 0; bottom: calc(100% + 12px); width: 286px; padding: 14px; display: grid; gap: 12px; border: 1px solid var(--line);
   border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: bottom right;
+  box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: bottom left;
 }
 .rdl-row {
   display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center;
@@ -454,7 +459,7 @@ html[data-notes="hover"] .px {
   }
 }
 .hl-empty { margin: 0; font-size: 13px; color: var(--mut); }
-.hlist { display: grid; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
+.hlist { display: grid; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .hitem {
   display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding: 12px 14px; border: 1px solid var(--line2);
   border-radius: 12px; background: var(--panel); color: inherit; text-align: left; text-decoration: none; font: inherit; cursor: pointer;
@@ -490,7 +495,7 @@ html[data-notes="hover"] .px {
     b { font-size: 16px; }
     .cap { font: 500 11px var(--mono); color: var(--dim); }
   }
-  .toc { --c: var(--acc); min-height: 0; overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
+  .toc { --c: var(--acc); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 }
 .rdl-sheet-seg { width: 100%; margin-top: 12px; }
 .rdl-scrim { position: fixed; inset: 0; z-index: 39; background: oklch(0 0 0 / 0.45); }
@@ -537,17 +542,17 @@ html[data-zen-page="paper"] {
 
 // ── narrower screens ─────────────────────────────────────────────────────────
 // The rails give way in turn; the pill's Contents button opens the outline instead.
-@media (max-width: 1180px) {
+// Below 1360px the middle track would drop under a 70-character measure, so the right rail gives way first.
+@media (max-width: 1360px) {
   .post-frame { --rail-r: 0px; }
   .post-rail.r { display: none; }
-  .rdl.docked { right: 24px; }
 }
 @media (max-width: 900px) {
   .post-frame { --rail-l: 0px; --rail-gap: 0px; padding: 20px 16px 48px; }
   .post-rail.l { display: none; }
   .post-meta .k-lay { display: none; }
   .px .heading-anchor { display: none; }
-  .rdl { right: 16px; bottom: 16px; }
+  .rdl { left: 16px; bottom: 16px; }
 }
 @media print {
   .post-rail, .rdl, .zen-bar, .zprog, .endbar, .sr-done, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }

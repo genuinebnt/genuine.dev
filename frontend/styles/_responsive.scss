@@ -1,13 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// ── tablet: tighten editor rails, keep auto-fit grids fluid ─────────────────
-@media (max-width: 1024px) {
-  .editor-shell { grid-template-columns: 1fr 280px; }
-  .editor-shell .file-tree { display: none; }
-  .article-layout { grid-template-columns: 160px 1fr; gap: 24px; }
-}
-
 // ── mobile: single column; panels stack and scroll naturally ─────────────────
 
 @media (max-width: 760px) {
@@ -19,61 +12,7 @@
 
   .page-header { flex-direction: column; align-items: flex-start; }
   .ph-title { font-size: 20px; }
-  .admin-head { flex-wrap: wrap; }
-
-  // The sort row had no wrap at all, so its options ran off-screen on a phone.
-  .admin-filter-row { gap: 8px; }
   .chip.clickable { padding: 5px 12px; font-size: 11px; }
-
-  .sort-opts { flex-wrap: wrap; gap: 6px; }
-  .sort-opt { padding: 6px 12px; }
-
-  .post-row { flex-direction: column; gap: 6px; }
-  .post-row .date { width: auto; padding-top: 0; }
-
-  // The wide search keeps its prominence but not its desktop padding, and the
-  // ⌘K hint names a key a touch device doesn't have.
-  .wide-search { margin-top: 18px; padding: 13px 14px; gap: 10px; }
-  .wide-search input { font-size: 14px; }
-  .wide-search-kbd { display: none; }
-
-  // Count, sorts and the view toggle stack rather than compete for one line.
-  .pc-header { margin-top: 16px; padding-top: 14px; gap: 10px; }
-
-  // Column widths must match the compound-class specificity of the per-variant
-  // desktop rules (`.post-table--public.post-table--articles .col-title`, etc.),
-  // or they silently lose regardless of source order.
-  //
-  // Percentages must sum to ≤100% per *actual* column count, not be copy-pasted
-  // across variants: `table-layout: fixed` percentages summing past 100% overlap
-  // rather than clip or wrap.
-  .post-table.post-table--public {
-    min-width: 0;
-    &.post-table--articles .col-title {
-      width: 46%;
-    }
-    &.post-table--articles .col-meta {
-      width: 18%;
-      white-space: normal;
-    }
-    // The muted status tick carries no meaning on public lists (always muted) and
-    // just floats as a stray line beside tall wrapped rows on a phone. Drop it and
-    // sit the topic accent bar flush against the text.
-    .status-strip { display: none; }
-    .pt-cell--bars { --bar-status-w: 0px; --bar-gap: 0px; }
-  }
-
-  // Admin's table has no `table-layout: fixed`, so its 7 columns' natural
-  // width still exceeds a phone viewport even without min-width; dropping
-  // topic/kind/date gets it close enough to fit.
-  .post-table:not(.post-table--public) {
-    min-width: 0;
-    th:nth-child(3), td:nth-child(3),
-    th:nth-child(4), td:nth-child(4),
-    th:nth-child(6), td:nth-child(6) {
-      display: none;
-    }
-  }
 
   .art-prevnext { flex-direction: column; }
   .prevnext { grid-template-columns: 1fr; }
@@ -91,8 +30,6 @@
   .uses-item { flex-direction: column; gap: 4px; }
   .ui-name { width: auto; }
   .ui-tag { margin-left: 0; }
-  .projects-shell { height: auto; overflow: visible; }
-  .stat-cards { --grid-min: 120px; }
 
 }
 

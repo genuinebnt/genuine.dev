@@ -55,7 +55,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series }: Pr
 
   return (
     <div className="ly-page" style={{ "--c": topic.color } as CSSProperties}>
-      <HeaderPlace here={topic.label} />
+      <HeaderPlace tab="Topics" here={topic.label} />
       <div className="ly-lay">
         <TopicRail rail={rail} current={topic.key} history={history} />
 

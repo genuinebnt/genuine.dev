@@ -16,7 +16,7 @@ const doc = (slug: string, kind: string, tags: string[] = []): IndexDocument => 
 });
 
 const documents = [doc("queue", "post"), doc("skip-locked", "post"), doc("atomics", "wiki")];
-const theme: Command = { id: "theme", label: "Toggle theme", run: () => {} };
+const theme: Command = { id: "theme", section: "site", label: "Toggle theme", run: () => {} };
 
 const input = (over: Partial<GroupInput>): GroupInput => ({
   query: "que",
@@ -61,7 +61,7 @@ describe("fuse", () => {
 describe("buildGroups", () => {
   it("shows the latest documents and the commands before anything is typed", () => {
     const groups = buildGroups(input({ query: "" }));
-    expect(groups.map((g) => g.label)).toEqual(["Posts", "Wiki", "Commands"]);
+    expect(groups.map((g) => g.label)).toEqual(["Posts", "Wiki", "Site"]);
   });
 
   it("labels a server title match and quotes a body match", () => {
@@ -129,5 +129,30 @@ describe("paletteReducer", () => {
         expect(state.selected).toBeLessThan(count);
       }),
     );
+  });
+});
+
+describe("buildGroups with a recognised phrase", () => {
+  const dated = [
+    { ...doc("old", "post"), date: "2026-01-05" },
+    { ...doc("fresh", "post", ["rust"]), date: "2026-10-30" },
+    { ...doc("book", "wiki"), date: "2026-10-31" },
+  ];
+
+  it("lists only documents inside the window and of the kind", () => {
+    const groups = buildGroups(input({ query: "", documents: dated, filter: { kind: "post", tag: null, since: "2026-10-01" } }));
+    expect(groups.map((g) => g.label)).toEqual(["Posts"]);
+    expect(groups[0].items).toHaveLength(1);
+  });
+
+  it("lists the documents carrying a tag, and no commands", () => {
+    const groups = buildGroups(input({ query: "", documents: dated, filter: { kind: null, tag: "rust", since: null } }));
+    expect(groups.flatMap((g) => g.items.map((i) => i.type))).toEqual(["doc"]);
+  });
+
+  it("opens with what the reader used before, ahead of the latest documents", () => {
+    const groups = buildGroups(input({ query: "", recentDocs: ["atomics"], recentCommands: ["theme"] }));
+    expect(groups[0].label).toBe("Recent");
+    expect(groups[0].items.map((i) => i.type)).toEqual(["doc", "command"]);
   });
 });

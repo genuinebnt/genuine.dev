@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useState, type RefObject } from "react";
 import type { Heading } from "./api";
 import { currentSection } from "./postOutline";
-import { pageProgress } from "./scrollProgress";
+import { pageProgress, progressTipColor } from "./scrollProgress";
 
 /** How far below the header a heading counts as reached. */
 const READING_LINE_OFFSET = 40;
@@ -46,6 +46,28 @@ export function useScrollProgress(key = ""): number {
   const [measured, setMeasured] = useState({ key, progress: 0 });
   useFrameSampler(() => setMeasured({ key, progress: pageProgress() }), key);
   return measured.key === key ? measured.progress : 0;
+}
+
+/**
+ * Drives the header's progress line without re-rendering: writes `--sp` (0–1) and the tip
+ * colour straight onto the element, once a frame, and CSS transitions do the easing.
+ */
+export function useScrollProgressLine(line: RefObject<HTMLElement | null>, key = "") {
+  useFrameSampler(() => {
+    const percent = pageProgress();
+    line.current?.style.setProperty("--sp", String(percent / 100));
+    line.current?.style.setProperty("--tipc", progressTipColor(percent));
+  }, key);
+}
+
+/** Like `useScrollProgress`, but only changes when the whole percent does, so the caller re-renders at most 100 times a page. */
+export function useWholePercentProgress(key = ""): number {
+  const [measured, setMeasured] = useState({ key, percent: 0 });
+  useFrameSampler(() => {
+    const percent = Math.round(pageProgress());
+    setMeasured((previous) => (previous.key === key && previous.percent === percent ? previous : { key, percent }));
+  }, key);
+  return measured.key === key ? measured.percent : 0;
 }
 
 /** The index of the section the reader is in (−1 before the first heading). */

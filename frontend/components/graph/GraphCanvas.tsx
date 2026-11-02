@@ -2,7 +2,8 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import type { CorpusGraph, GraphEdgeKind, GraphNode } from "../../lib/api";
-import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, stepLayout, type Body } from "../../lib/graphLayout";
+import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, shakeBodies, stepLayout, type Body } from "../../lib/graphLayout";
+import { CAMERA_EASE_MS, blend, renderFraction, HOVER_EASE_MS, easeToward, newClock, resetClock, stepsDue } from "../../lib/graphClock";
 import type { NodeShape } from "../../lib/graphView";
 
 /** What the canvas should show; the workspace owns it, the canvas only draws it. */
@@ -32,12 +33,15 @@ export type GraphCanvasHandle = {
   fit: (slugs?: Set<string>) => void;
   zoomBy: (factor: number) => void;
   reheat: () => void;
+  shake: () => void;
 };
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 3;
 /** Below this many pixels of movement a press is a click, not a drag. */
 const CLICK_SLOP = 4;
+/** How long the layout runs before the view frames it, as in anneal. */
+const SETTLE_FIT_DELAY_MS = 2600;
 
 /**
  * Shortens a headline from the middle: a series numbers its parts at the end, so tail
@@ -48,18 +52,50 @@ function shorten(title: string): string {
   return `${title.slice(0, 14).trimEnd()}…${title.slice(-10).trimStart()}`;
 }
 
-/** Canvas can't read `var(--x)`; resolve it, and cache per frame. */
+/**
+ * Canvas can't read `var(--x)`; resolve it, and cache per frame. Topic colours arrive as
+ * `var(--t-rust, var(--dim))`, so a fallback that is itself a `var()` is followed too: a
+ * value left unresolved is an invalid canvas colour, which paints black.
+ */
 function colourResolver() {
   const style = getComputedStyle(document.documentElement);
   const cache = new Map<string, string>();
+  const resolve = (value: string, depth: number): string => {
+    const match = /^var\(\s*(--[\w-]+)\s*(?:,\s*(.+))?\)$/.exec(value.trim());
+    if (!match) return value.trim();
+    const own = style.getPropertyValue(match[1]).trim();
+    if (own) return depth > 0 ? resolve(own, depth - 1) : own;
+    return match[2] && depth > 0 ? resolve(match[2], depth - 1) : "#888";
+  };
   return (value: string) => {
     const hit = cache.get(value);
     if (hit) return hit;
-    const match = /^var\((--[\w-]+)\)$/.exec(value.trim());
-    const resolved = match ? style.getPropertyValue(match[1]).trim() || "#888" : value;
+    const resolved = resolve(value, 4);
     cache.set(value, resolved);
     return resolved;
   };
+}
+
+/** Standing in for `prefers-reduced-motion`: no entrance, flow, pulse or eased camera. */
+const reducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+const easeOutCubic = (t: number) => 1 - (1 - t) ** 3;
+
+/** Convex hull (Andrew's monotone chain), for the cluster outlines. */
+function convexHull(points: { x: number; y: number }[]): { x: number; y: number }[] {
+  const sorted = [...points].sort((a, b) => a.x - b.x || a.y - b.y);
+  const cross = (o: { x: number; y: number }, a: { x: number; y: number }, b: { x: number; y: number }) =>
+    (a.x - o.x) * (b.y - o.y) - (a.y - o.y) * (b.x - o.x);
+  const build = (list: { x: number; y: number }[]) => {
+    const out: { x: number; y: number }[] = [];
+    for (const p of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  return [...build(sorted), ...build(sorted.reverse())];
 }
 
 function traceShape(ctx: CanvasRenderingContext2D, shape: NodeShape, x: number, y: number, r: number) {
@@ -98,11 +134,34 @@ export const GraphCanvas = forwardRef<
   const alphaRef = useRef(1);
   const frameRef = useRef(0);
   const viewRef = useRef({ k: 1, x: 0, y: 0 });
+  // The camera eases toward this; direct manipulation (pan, drag) moves both at once.
+  const viewTargetRef = useRef({ k: 1, x: 0, y: 0 });
+  const bornRef = useRef(0);
+  const clockRef = useRef(newClock());
+  const hasStepped = useRef(false);
+  const frameAtRef = useRef<number | null>(null);
+  // Positions before the latest physics step, so a frame between two steps can draw in between.
+  const previousRef = useRef<Float64Array | null>(null);
+  const lastZoomPercentRef = useRef(-1);
+  const hoverAmountRef = useRef(new Map<string, number>());
+  const tooltipRef = useRef<HTMLDivElement>(null);
   const paintRef = useRef(paint);
   const hoveredRef = useRef<Body | null>(null);
   const pressRef = useRef<{ body: Body | null; startX: number; startY: number; lastX: number; lastY: number; moved: boolean } | null>(
     null,
   );
+
+  // Every neighbour of a page whatever the edge kind: the selection keeps these bright.
+  const neighboursOf = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const edge of graph.edges) {
+      if (!map.has(edge.from)) map.set(edge.from, new Set());
+      if (!map.has(edge.to)) map.set(edge.to, new Set());
+      map.get(edge.from)!.add(edge.to);
+      map.get(edge.to)!.add(edge.from);
+    }
+    return map;
+  }, [graph.edges]);
 
   const peakRank = useMemo(() => Math.max(...graph.nodes.map((n) => n.rank), Number.MIN_VALUE), [graph.nodes]);
 
@@ -132,9 +191,10 @@ export const GraphCanvas = forwardRef<
 
   const tick = useCallback(() => {
     const { w, h } = size();
-    alphaRef.current = stepLayout(bodiesRef.current, graph.edges, bodyBySlugRef.current, forcesFor(w, h, bodiesRef.current.length), {
+    alphaRef.current = stepLayout(bodiesRef.current, graph.edges, bodyBySlugRef.current, forcesFor(w, h), {
       alpha: alphaRef.current,
       pinned: pressRef.current?.body ?? null,
+      visibleKinds: paintRef.current.visibleKinds,
     });
   }, [graph.edges]);
 
@@ -204,26 +264,34 @@ export const GraphCanvas = forwardRef<
 
       const bodies = bodiesRef.current.filter((b) => !p.hidden(b));
       const at = new Map(bodies.map((b) => [b.slug, b]));
-      const isLit = (slug: string) => !p.lit || p.lit.has(slug);
+      const motion = !reducedMotion();
+      const focus = p.selected && !p.lit && !p.path ? neighboursOf.get(p.selected) : undefined;
+      const isLit = (slug: string) => (p.lit ? p.lit.has(slug) : !focus || slug === p.selected || focus.has(slug));
+      const born = (index: number) => (motion ? easeOutCubic(Math.min(1, Math.max(0, (now - bornRef.current - index * 14) / 650))) : 1);
 
       if (p.clusters) {
         const groups = new Map<string, Body[]>();
         for (const b of bodies) groups.set(b.topic || "untagged", [...(groups.get(b.topic || "untagged") ?? []), b]);
+        ctx.lineJoin = "round";
         for (const members of groups.values()) {
           if (members.length < 2) continue;
-          const cx = members.reduce((s, b) => s + b.x, 0) / members.length;
-          const cy = members.reduce((s, b) => s + b.y, 0) / members.length;
-          const r = Math.max(...members.map((b) => Math.hypot(b.x - cx, b.y - cy))) + 30 * px;
           const c = colour(p.colourOf(members[0]));
+          const hull = members.length > 2 ? convexHull(members) : members;
+          ctx.beginPath();
+          hull.forEach((pt, i) => (i === 0 ? ctx.moveTo(pt.x, pt.y) : ctx.lineTo(pt.x, pt.y)));
+          ctx.closePath();
+          // A wide round-joined stroke inflates the hull into a soft territory around its pages.
           ctx.globalAlpha = 0.07;
           ctx.fillStyle = c;
-          ctx.beginPath();
-          ctx.arc(cx, cy, r, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.globalAlpha = 0.18;
           ctx.strokeStyle = c;
-          ctx.lineWidth = 1 * px;
+          ctx.lineWidth = 44 * px;
+          ctx.fill();
           ctx.stroke();
+          ctx.globalAlpha = 0.16;
+          ctx.setLineDash([2 * px, 5 * px]);
+          ctx.lineWidth = 1.2 * px;
+          ctx.stroke();
+          ctx.setLineDash([]);
         }
         ctx.globalAlpha = 1;
       }
@@ -235,12 +303,15 @@ export const GraphCanvas = forwardRef<
         if (!a || !b) continue;
         const incident = p.selected !== null && (edge.from === p.selected || edge.to === p.selected);
         const dim = p.path ? true : !(isLit(edge.from) && isLit(edge.to));
-        ctx.globalAlpha = dim ? 0.1 : 1;
+        ctx.globalAlpha = (dim ? 0.1 : 1) * Math.min(born(0), 1);
         if (incident && !p.path) {
           ctx.strokeStyle = colour("var(--fg)");
           ctx.lineWidth = 2 * px;
-          ctx.setLineDash([]);
+          // Energy runs along the selected page's links.
+          ctx.setLineDash(motion ? [6 * px, 5 * px] : []);
+          ctx.lineDashOffset = motion ? (-(now / 1000) * 20 * px) % (11 * px) : 0;
         } else {
+          ctx.lineDashOffset = 0;
           ctx.lineWidth = 1.4 * px;
           ctx.setLineDash(edge.kind === "tag" ? [4 * px, 4 * px] : []);
           ctx.strokeStyle =
@@ -256,6 +327,7 @@ export const GraphCanvas = forwardRef<
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
+      ctx.lineDashOffset = 0;
 
       ctx.strokeStyle = `color-mix(in oklab, ${colour("var(--vio)")} 75%, transparent)`;
       ctx.lineWidth = 1.6 * px;
@@ -293,14 +365,18 @@ export const GraphCanvas = forwardRef<
       const bigCutoff = ranked[Math.max(0, Math.floor(ranked.length * 0.15) - 1)]?.rank ?? Infinity;
       const pulse = (now % 1600) / 1600;
 
-      for (const body of bodies) {
+      const dark = getComputedStyle(document.documentElement).colorScheme !== "light";
+      const hoverAmounts = hoverAmountRef.current;
+      bodies.forEach((body, index) => {
         const onPath = p.path?.nodes.has(body.slug) ?? false;
         const dim = p.path ? !onPath : !isLit(body.slug);
         const shape = p.shapeOf(body);
         const fill = colour(p.colourOf(body));
-        const hovered = hoveredRef.current === body;
-        const r = (body.s / 2) * (hovered ? 1.25 : 1) * px;
-        ctx.globalAlpha = dim ? 0.16 : 1;
+        const hover = hoverAmounts.get(body.slug) ?? 0;
+        const arrival = born(index);
+        const r = (body.s / 2) * (1 + 0.25 * hover) * (0.4 + 0.6 * arrival) * px;
+        const base = (dim ? 0.16 : 1) * arrival;
+        ctx.globalAlpha = base;
 
         if (p.halos.has(body.slug) && !dim) {
           ctx.globalAlpha = 0.7 * (1 - pulse);
@@ -309,7 +385,7 @@ export const GraphCanvas = forwardRef<
           ctx.beginPath();
           ctx.arc(body.x, body.y, (body.s / 2 + 7) * (0.85 + pulse * 0.65) * px, 0, Math.PI * 2);
           ctx.stroke();
-          ctx.globalAlpha = 1;
+          ctx.globalAlpha = base;
         }
         const ring = body.slug === p.selected ? fill : onPath ? colour("var(--fnc)") : null;
         if (ring) {
@@ -321,9 +397,16 @@ export const GraphCanvas = forwardRef<
         traceShape(ctx, shape, body.x, body.y, r + 3 * px);
         ctx.fill();
         ctx.fillStyle = fill;
+        // A soft glow reads as light on the dark canvas; on a light theme it would only smudge.
+        if (!dim && dark) {
+          ctx.shadowColor = fill;
+          ctx.shadowBlur = (8 + 14 * hover + (body.slug === p.selected ? 10 : 0)) * ratio;
+        }
         traceShape(ctx, shape, body.x, body.y, r);
         ctx.fill();
-      }
+        ctx.shadowBlur = 0;
+        ctx.shadowColor = "transparent";
+      });
       ctx.globalAlpha = 1;
 
       // Labels: the selected and hovered page always; then by rank, skipping any that collide.
@@ -365,8 +448,41 @@ export const GraphCanvas = forwardRef<
     },
     // `size` reads a ref only.
      
-    [graph.edges, drawMinimap],
+    [graph.edges, neighboursOf, drawMinimap],
   );
+
+  /** Moves the camera and each node's hover amount a step toward where they are headed; true while any still travels. */
+  const easeFrame = useCallback((elapsedMs: number) => {
+    const quick = reducedMotion();
+    const v = viewRef.current;
+    const t = viewTargetRef.current;
+    let moving = false;
+    if (Math.abs(t.k - v.k) > 0.0005 || Math.abs(t.x - v.x) > 0.3 || Math.abs(t.y - v.y) > 0.3) {
+      const ease = (from: number, to: number) => (quick ? to : easeToward(from, to, elapsedMs, CAMERA_EASE_MS));
+      viewRef.current = { k: ease(v.k, t.k), x: ease(v.x, t.x), y: ease(v.y, t.y) };
+      moving = !quick;
+      // The workspace shows a rounded percentage; telling it only when that changes keeps React out of the frame.
+      const percent = Math.round(viewRef.current.k * 100);
+      if (percent !== lastZoomPercentRef.current) {
+        lastZoomPercentRef.current = percent;
+        onZoomRef.current(viewRef.current.k);
+      }
+    } else if (v !== t && (v.k !== t.k || v.x !== t.x || v.y !== t.y)) {
+      viewRef.current = { ...t };
+    }
+    const amounts = hoverAmountRef.current;
+    const hovered = hoveredRef.current?.slug;
+    for (const body of bodiesRef.current) {
+      const now = amounts.get(body.slug) ?? 0;
+      const goal = body.slug === hovered ? 1 : 0;
+      if (now === goal) continue;
+      const next = quick || Math.abs(goal - now) < 0.02 ? goal : easeToward(now, goal, elapsedMs, HOVER_EASE_MS);
+      if (next === 0) amounts.delete(body.slug);
+      else amounts.set(body.slug, next);
+      moving ||= next !== goal;
+    }
+    return moving;
+  }, []);
 
   // One loop for everything that moves: the simulation while it settles, plus the path's
   // flowing dash and the start halos, which are animations by design. It stops otherwise.
@@ -374,15 +490,49 @@ export const GraphCanvas = forwardRef<
     (now: number) => {
       const p = paintRef.current;
       const simulating = alphaRef.current > LAYOUT_ALPHA_MIN || pressRef.current?.body;
-      if (simulating) tick();
+      const elapsed = frameAtRef.current === null ? 16.7 : Math.min(now - frameAtRef.current, 100);
+      frameAtRef.current = now;
+      // Fixed physics steps by elapsed time: a 120 Hz display runs the same simulation, not a double-speed one.
+      const bodies = bodiesRef.current;
+      if (simulating) {
+        for (let steps = stepsDue(clockRef.current, now); steps > 0; steps -= 1) {
+          const before = previousRef.current?.length === bodies.length * 2 ? previousRef.current : (previousRef.current = new Float64Array(bodies.length * 2));
+          bodies.forEach((b, i) => {
+            before[i * 2] = b.x;
+            before[i * 2 + 1] = b.y;
+          });
+          tick();
+          hasStepped.current = true;
+        }
+      } else resetClock(clockRef.current);
+      const easing = easeFrame(elapsed);
+      // Draw between the last two steps; the true positions are put back right after, as hit-testing and physics own them.
+      const before = previousRef.current;
+      const fraction = simulating ? renderFraction(clockRef.current) : 1;
+      const pinned = pressRef.current?.body;
+      const truth = fraction < 1 && hasStepped.current && before?.length === bodies.length * 2 ? bodies.map((b) => [b.x, b.y] as const) : null;
+      if (truth && before) {
+        bodies.forEach((b, i) => {
+          if (b === pinned) return;
+          b.x = blend(before[i * 2], b.x, fraction);
+          b.y = blend(before[i * 2 + 1], b.y, fraction);
+        });
+      }
       draw(now);
-      if (simulating || p.path || p.halos.size > 0) {
+      if (truth) bodies.forEach((b, i) => {
+        b.x = truth[i][0];
+        b.y = truth[i][1];
+      });
+      const entering = !reducedMotion() && now - bornRef.current < 650 + graph.nodes.length * 14;
+      const flowing = !reducedMotion() && (p.selected !== null || p.path !== null || p.halos.size > 0);
+      if (simulating || easing || entering || flowing) {
         frameRef.current = requestAnimationFrame(loop);
       } else {
         frameRef.current = 0;
+        frameAtRef.current = null;
       }
     },
-    [draw, tick],
+    [draw, tick, easeFrame, graph.nodes.length],
   );
 
   const wake = useCallback(() => {
@@ -396,6 +546,11 @@ export const GraphCanvas = forwardRef<
     },
     [wake],
   );
+
+  const onZoomRef = useRef(onZoom);
+  useEffect(() => {
+    onZoomRef.current = onZoom;
+  }, [onZoom]);
 
   const insetsRef = useRef(insets);
   useEffect(() => {
@@ -426,30 +581,28 @@ export const GraphCanvas = forwardRef<
       // Centre the content in the uncovered area, not the whole canvas.
       const shiftX = (left - right) / 2;
       const shiftY = (top - bottom) / 2;
-      viewRef.current = { k, x: shiftX - ((minX + maxX) / 2) * k, y: shiftY - ((minY + maxY) / 2) * k };
-      onZoom(k);
+      viewTargetRef.current = { k, x: shiftX - ((minX + maxX) / 2) * k, y: shiftY - ((minY + maxY) / 2) * k };
       wake();
     },
-    [onZoom, wake],
+    [wake],
   );
 
   const zoomAt = useCallback(
     (factor: number, sx?: number, sy?: number) => {
       const { w, h } = size();
-      const v = viewRef.current;
+      const v = viewTargetRef.current;
       const k = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, v.k * factor));
       // Keep the world point under the cursor (or the centre) where it is.
       const cx = (sx ?? w / 2) - w / 2;
       const cy = (sy ?? h / 2) - h / 2;
-      viewRef.current = { k, x: cx - ((cx - v.x) / v.k) * k, y: cy - ((cy - v.y) / v.k) * k };
-      onZoom(k);
+      viewTargetRef.current = { k, x: cx - ((cx - v.x) / v.k) * k, y: cy - ((cy - v.y) / v.k) * k };
       wake();
     },
      
-    [onZoom, wake],
+    [wake],
   );
 
-  useImperativeHandle(handle, () => ({ fit, zoomBy: (f) => zoomAt(f), reheat: () => reheat(0.8) }), [fit, zoomAt, reheat]);
+  useImperativeHandle(handle, () => ({ fit, zoomBy: (f) => zoomAt(f), reheat: () => reheat(0.6), shake: () => { shakeBodies(bodiesRef.current); reheat(0.9); } }), [fit, zoomAt, reheat]);
 
   useEffect(() => {
     paintRef.current = paint;
@@ -463,9 +616,12 @@ export const GraphCanvas = forwardRef<
     bodiesRef.current = seedBodies(graph.nodes, w, h, peakRank);
     bodyBySlugRef.current = new Map(bodiesRef.current.map((b) => [b.slug, b]));
     alphaRef.current = 1;
-    // Settle off-screen first, so the reader sees a laid-out graph that then fits the view.
-    for (let i = 0; i < 260 && alphaRef.current > LAYOUT_ALPHA_MIN; i += 1) tick();
-    fit();
+    bornRef.current = performance.now();
+    hasStepped.current = false;
+    // The layout settles in front of the reader, as anneal's does, and frames itself once it has.
+    wake();
+    const framing = window.setTimeout(() => fit(), SETTLE_FIT_DELAY_MS);
+    return () => window.clearTimeout(framing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph.nodes, peakRank, tick]);
 
@@ -512,6 +668,14 @@ export const GraphCanvas = forwardRef<
           hoveredRef.current = hit;
           wake();
         }
+        const tip = tooltipRef.current;
+        if (tip) {
+          tip.style.opacity = hit ? "1" : "0";
+          if (hit) {
+            tip.textContent = `${hit.title} · ${hit.topic || "untagged"} · ${hit.degree} link${hit.degree === 1 ? "" : "s"}`;
+            tip.style.transform = `translate(${Math.min(x + 14, size().w - 260)}px, ${y + 16}px)`;
+          }
+        }
         canvas.style.cursor = hit ? "pointer" : "grab";
         return;
       }
@@ -520,9 +684,12 @@ export const GraphCanvas = forwardRef<
         const world = toWorld(x, y);
         press.body.x = world.x;
         press.body.y = world.y;
-        alphaRef.current = Math.max(alphaRef.current, 0.2);
+        alphaRef.current = Math.max(alphaRef.current, 0.3);
       } else {
-        viewRef.current = { ...viewRef.current, x: viewRef.current.x + x - press.lastX, y: viewRef.current.y + y - press.lastY };
+        const dx = x - press.lastX;
+        const dy = y - press.lastY;
+        viewRef.current = { ...viewRef.current, x: viewRef.current.x + dx, y: viewRef.current.y + dy };
+        viewTargetRef.current = { ...viewTargetRef.current, x: viewTargetRef.current.x + dx, y: viewTargetRef.current.y + dy };
         canvas.style.cursor = "grabbing";
       }
       press.lastX = x;
@@ -534,7 +701,13 @@ export const GraphCanvas = forwardRef<
       pressRef.current = null;
       canvas.style.cursor = "grab";
       if (press && !press.moved) onSelect(press.body?.slug ?? null);
-      if (press?.body) reheat(0.2);
+      if (press?.body) reheat(0.3);
+    };
+    const onLeave = () => {
+      if (pressRef.current) return;
+      hoveredRef.current = null;
+      if (tooltipRef.current) tooltipRef.current.style.opacity = "0";
+      wake();
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
@@ -545,12 +718,14 @@ export const GraphCanvas = forwardRef<
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onUp);
+    canvas.addEventListener("pointerleave", onLeave);
     canvas.addEventListener("wheel", onWheel, { passive: false });
     return () => {
       canvas.removeEventListener("pointerdown", onDown);
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
+      canvas.removeEventListener("pointerleave", onLeave);
       canvas.removeEventListener("wheel", onWheel);
     };
     // `nodeAt`/`toWorld` read refs only.
@@ -560,6 +735,7 @@ export const GraphCanvas = forwardRef<
   return (
     <div ref={stageRef} style={{ position: "absolute", inset: 0 }}>
       <canvas ref={canvasRef} aria-label="Graph of published pages" role="img" />
+      <div ref={tooltipRef} className="gtip" aria-hidden="true" />
     </div>
   );
 });

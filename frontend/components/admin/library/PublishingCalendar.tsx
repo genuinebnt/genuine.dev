@@ -1,5 +1,6 @@
 "use client";
 
+import { DateTimeField } from "@/components/ui/DateTimeField";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -447,7 +448,7 @@ function DayCard({
                     void onChange(event.slug, "scheduled", at);
                   }}
                 >
-                  <input className="cal-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} aria-label="New time" />
+                  <DateTimeField className="cal-when" value={when} onChange={setWhen} ariaLabel="New time" />
                   <button className="k-btn xs go" type="submit">
                     Save
                   </button>

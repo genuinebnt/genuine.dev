@@ -8,7 +8,7 @@ const node = (slug: string, topic = "rust"): GraphNode => ({
 
 const settle = (bodies: Body[], edges: GraphEdge[]) => {
   const bySlug = new Map(bodies.map((b) => [b.slug, b]));
-  const forces = forcesFor(1000, 700, bodies.length);
+  const forces = forcesFor(1000, 700);
   let alpha = 1;
   let steps = 0;
   while (alpha > LAYOUT_ALPHA_MIN) {
@@ -32,11 +32,20 @@ describe("graph layout", () => {
     expect(bodies.every((b) => Number.isFinite(b.x) && Number.isFinite(b.y))).toBe(true);
   });
 
+  it("pulls written links tight and leaves tag links loose", () => {
+    const rest = (kind: GraphEdge["kind"]) => {
+      const bodies = seedBodies([node("a"), node("b")], 1000, 700, 0.1);
+      settle(bodies, [{ from: "a", to: "b", kind }]);
+      return Math.hypot(bodies[0].x - bodies[1].x, bodies[0].y - bodies[1].y);
+    };
+    expect(rest("link")).toBeLessThan(rest("tag"));
+  });
+
   it("holds a dragged body where the pointer put it", () => {
     const bodies = seedBodies([node("a"), node("b")], 800, 600, 0.1);
     const [a] = bodies;
     const before = { x: a.x, y: a.y };
-    stepLayout(bodies, [], new Map(bodies.map((b) => [b.slug, b])), forcesFor(800, 600, 2), { alpha: 1, pinned: a });
+    stepLayout(bodies, [], new Map(bodies.map((b) => [b.slug, b])), forcesFor(800, 600), { alpha: 1, pinned: a });
     expect(a).toMatchObject(before);
   });
 });

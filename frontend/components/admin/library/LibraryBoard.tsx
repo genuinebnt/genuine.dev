@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -10,11 +11,14 @@ import {
   adminDuplicate,
   adminList,
   adminListSeries,
+  adminLibraryDiscussions,
   adminNewsletterStats,
   failureReason,
+  type DiscussionsPanelData,
   type NewsletterStats,
 } from "../../../lib/admin/client";
 import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
+import { contentHealth, type HealthReport } from "../../../lib/admin/authorTools";
 import { getToken } from "../../../lib/auth";
 import type { DocStatus } from "../../../lib/lifecycle";
 import type { SeriesRecord } from "../../../lib/series";
@@ -39,10 +43,12 @@ import LibraryRail from "./LibraryRail";
 import LibraryTable from "./LibraryTable";
 import LibraryKanban from "./LibraryKanban";
 import LibraryAside from "./LibraryAside";
+import LibraryBrief from "./LibraryBrief";
 import LibraryFirstRun from "./LibraryFirstRun";
 import WikiChapters from "./WikiChapters";
 import SeriesCollection from "./SeriesCollection";
 import SchedulePrompt from "./SchedulePrompt";
+import { Select } from "@/components/ui/Select";
 
 const PAGE_SIZE = 10;
 
@@ -61,11 +67,14 @@ type View = "list" | "board";
  * has its own route so the header tabs and the rail link to it.
  */
 export default function LibraryBoard({ collection }: { collection: Collection }) {
+  const confirm = useConfirm();
   const router = useRouter();
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [views, setViews] = useState<DocumentViews | null>(null);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
   const [newsletter, setNewsletter] = useState<NewsletterStats | null>(null);
+  const [discussions, setDiscussions] = useState<DiscussionsPanelData | "unreachable" | null>(null);
+  const [health, setHealth] = useState<HealthReport | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("updated");
@@ -80,6 +89,8 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     adminDocumentViews().then(setViews, () => setViews(null));
     adminListSeries().then(setSeries, () => setSeries([]));
     adminNewsletterStats().then(setNewsletter, () => setNewsletter(null));
+    adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable"));
+    contentHealth().then(setHealth, () => setHealth(null));
   }, [router]);
 
   useEffect(() => {
@@ -123,7 +134,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
 
   async function remove(slugs: string[]) {
     const what = slugs.length === 1 ? `"${slugs[0]}"` : `${slugs.length} documents`;
-    if (!confirm(`Delete ${what}? This cannot be undone.`)) return;
+    if (!(await confirm({ title: `Delete ${what}?`, body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     await act(async () => {
       for (const slug of slugs) await adminDelete(slug);
     });
@@ -216,6 +227,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         <LibraryRail rows={rows} series={series} collection={collection} now={now} />
 
         <div className="k-ly-cp">
+          <LibraryBrief />
           <div className="k-kbar" style={{ padding: "8px 10px" }}>
             <label className="k-srch" style={{ minWidth: 200 }}>
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -246,18 +258,13 @@ export default function LibraryBoard({ collection }: { collection: Collection })
               ))}
             </div>
             <span style={{ flex: 1 }} />
-            <select
-              className="k-select lb-sort"
+            <Select
+              className="lb-sort"
+              ariaLabel="Sort by"
               value={sort}
-              onChange={(e) => setSort(e.target.value as SortKey)}
-              aria-label="Sort by"
-            >
-              {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                <option key={key} value={key}>
-                  {SORT_LABELS[key]}
-                </option>
-              ))}
-            </select>
+              onChange={(key) => setSort(key as SortKey)}
+              options={(Object.keys(SORT_LABELS) as SortKey[]).map((key) => ({ value: key, label: SORT_LABELS[key] }))}
+            />
             <div className="k-seg">
               {(["list", "board"] as View[]).map((v) => (
                 <button key={v} type="button" className={view === v ? "on" : ""} onClick={() => setView(v)}>
@@ -348,7 +355,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           )}
         </div>
 
-        <LibraryAside rows={items} newsletter={newsletter} now={now} />
+        <LibraryAside rows={items} newsletter={newsletter} health={health} discussions={discussions} now={now} />
       </div>
     </div>
   );

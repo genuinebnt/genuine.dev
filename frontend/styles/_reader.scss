@@ -39,10 +39,10 @@ html.focus-mode {
 }
 // Reader typography — the "Aa" panel in `ReadingTools`. Targets both the
 // rendered article body (`.prose`) and the admin editor's live WYSIWYG
-// surface (`.tt-content .ProseMirror`), since both read from the same
+// surface (`.ed-ws .ProseMirror`), since both read from the same
 // `readingPrefs`/`data-*` attributes on `<html>` — one preference, same
 // typography wherever the owner is reading or writing prose.
-$reader-prose: ".prose, .tt-content .ProseMirror";
+$reader-prose: ".prose, .ed-ws .ProseMirror";
 html[data-font-scale="small"] { #{$reader-prose} { font-size: 0.92rem; } }
 html[data-font-scale="large"] { #{$reader-prose} { font-size: 1.08rem; } }
 html[data-font-scale="xlarge"] { #{$reader-prose} { font-size: 1.24rem; } }
@@ -100,12 +100,12 @@ html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
 .prose .svc-details { font-size: 12.5px; color: var(--mut); line-height: 1.6; }
 
 // Diagrams float directly on the page (no card/border) like the portfolio SVGs.
-.mermaid-wrap { margin: 26px 0; overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
+.mermaid-wrap { margin: 26px 0; overflow-x: auto; text-align: center; }
 // The inner <pre class="mermaid"> would otherwise inherit code-block chrome from `.prose pre`.
 .prose pre.mermaid, .mermaid-wrap pre.mermaid, .mermaid-wrap .mermaid { border: none; padding: 0; margin: 0; background: none; overflow: visible; font-size: inherit; display: inline-block; }
 .mermaid-wrap svg { max-width: 100%; height: auto; }
 // `:::diagram` — hand-authored inline SVG, rendered verbatim, floating on the page.
-.diagram-wrap { margin: 26px 0; overflow-x: auto; text-align: center; @include ui-scrollbar-hidden; }
+.diagram-wrap { margin: 26px 0; overflow-x: auto; text-align: center; }
 .diagram-wrap svg { max-width: 100%; height: auto; }
 
 // Force the app's mono font onto every diagram label (mermaid inlines its own otherwise).

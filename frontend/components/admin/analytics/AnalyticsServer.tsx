@@ -1,5 +1,6 @@
 "use client";
 
+import CountUp from "../../ui/CountUp";
 import { useEffect, useState, type CSSProperties } from "react";
 import {
   SERVER_RANGES,
@@ -61,7 +62,7 @@ export default function AnalyticsServer() {
       <div className="k-ly-tl">
         <em>CPU</em>
         <strong>
-          {Math.round(now.cpu_pct)}
+          <CountUp value={Math.round(now.cpu_pct)} />
           <span>%</span>
         </strong>
         <small>{now.load ? `load ${now.load.map((l) => l.toFixed(2)).join(" ")}` : "no load average"}</small>
@@ -69,7 +70,7 @@ export default function AnalyticsServer() {
       <div className="k-ly-tl">
         <em>Memory</em>
         <strong>
-          {pct(now.mem_used_bytes, now.mem_total_bytes)}
+          <CountUp value={pct(now.mem_used_bytes, now.mem_total_bytes)} />
           <span>%</span>
         </strong>
         <small>
@@ -319,7 +320,7 @@ function ServerKpis({ data }: { data: Server }) {
     <div className="ax-kpis">
       <Kpi
         label="VPS CPU"
-        value={now ? `${Math.round(now.cpu_pct)}%` : "–"}
+        value={now ? `$<CountUp value={Math.round(now.cpu_pct)} />%` : "–"}
         spark={numbers(series.cpu_pct)}
         color="var(--grn)"
         note={`${data.host?.cpus ?? "?"} CPUs`}

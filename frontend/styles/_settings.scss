@@ -25,8 +25,7 @@
   display: grid; grid-template-columns: 20px minmax(0, 1fr) 110px minmax(90px, auto) auto; gap: 12px; align-items: center;
   padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13.5px;
   &:first-child { border-top: 0; }
-  label { position: relative; width: 20px; height: 20px; border-radius: 6px; background: var(--c); cursor: pointer; }
-  input[type="color"] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  i { width: 20px; height: 20px; border-radius: 6px; background: var(--c); }
   .cap { font: 500 12px var(--mono); color: var(--dim); }
   button.k-pill { cursor: pointer; }
   .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover { color: var(--bad); } }
@@ -52,8 +51,14 @@
   .x { background: none; border: 0; color: var(--dim); cursor: pointer; font: 500 12px var(--mono); padding: 0 4px; &:hover:not(:disabled) { color: var(--fg); } &:disabled { opacity: 0.35; cursor: default; } }
 }
 .set-area { height: auto; padding: 9px 12px; line-height: 1.5; resize: vertical; }
-.set-add { display: grid; grid-template-columns: minmax(0, 1fr) 44px auto; gap: 8px; align-items: center; }
-.set-add input[type="color"] { width: 44px; height: 40px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); cursor: pointer; }
+.set-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+// A topic's theme-slot choices and its optional custom colour.
+.set-tones {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+  button { width: 24px; height: 24px; padding: 0; border-radius: 7px; border: 2px solid transparent; background: var(--c); cursor: pointer; &.on { border-color: var(--fg); } }
+  input[type="color"] { width: 36px; height: 28px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); cursor: pointer; }
+}
+.set-tones .k-check { margin-left: 8px; }
 
 // A small caps heading inside a panel (the boards' `.lab`).
 .set-lab { font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }

@@ -23,14 +23,6 @@
 .cmt-mod-text { font-size: 13px; color: var(--mut); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .cmt-mod > .ra.del { flex-shrink: 0; }
 
-/* proj / pcard */
-.pcard { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); padding: 16px; transition: border-color 0.15s, transform 0.15s; cursor: pointer; text-decoration: none; display: block; }
-.pcard:hover { border-color: var(--acc-border); transform: translateY(-2px); }
-.pcard .ptag { font-family: var(--mono); font-size: 10px; color: var(--acc); margin-bottom: 8px; display: inline-block; }
-.pcard h3 { font-size: 15px; font-weight: 500; margin-bottom: 7px; line-height: 1.35; color: var(--fg); }
-.pcard p { font-size: 12.5px; color: var(--mut); line-height: 1.6; margin-bottom: 12px; }
-.pcard .pmeta { font-family: var(--mono); font-size: 10px; color: var(--dim); display: flex; gap: 10px; }
-
 // A proper timeline: a vertical rail with a dot per entry, year + text to the right.
 // `:::timeline` — icon, title, year, description. The rail-and-dot version this
 // replaced put the year in a fixed 48px gutter, which read as a table of dates;
@@ -41,7 +33,7 @@
   gap: 18px;
   padding: 16px 4px;
   border-bottom: 1px solid var(--line2);
-  transition: background 0.15s var(--ease-out);
+  transition: background 0.15s var(--ease);
 }
 .tl-item:last-child { border-bottom: none; }
 .tl-item:hover { background: var(--raise); }
@@ -79,7 +71,7 @@
 .timeline .tl { position: relative; display: flex; gap: 14px; padding: 9px 0; }
 .timeline .tl::before {
   content: ""; position: absolute; left: -21px; top: 13px; width: 7px; height: 7px; border-radius: 50%;
-  background: var(--acc); box-shadow: 0 0 0 3px var(--bg); transition: transform .14s var(--ease-spring), box-shadow .14s var(--ease-out);
+  background: var(--acc); box-shadow: 0 0 0 3px var(--bg); transition: transform .14s var(--spring), box-shadow .14s var(--ease);
 }
 .timeline .tl:hover::before { transform: scale(1.4); box-shadow: 0 0 0 3px var(--bg), 0 0 0 4px var(--acc-border); }
 
@@ -132,8 +124,8 @@
 .concept-grid { margin: 16px 0; }
 .concept-card { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; }
 .concept-domain { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 100px; display: inline-block; margin-bottom: 6px; background: var(--raise); color: var(--mut); border: 1px solid var(--line2); }
-.concept-domain.dist { background: var(--fnc-bg); color: var(--fnc); border-color: rgba(96,165,250,0.25); }
-.concept-domain.micro { background: var(--vio-bg); color: var(--vio); border-color: rgba(167,139,250,0.25); }
+.concept-domain.dist { background: var(--fnc-bg); color: var(--fnc); border-color: color-mix(in oklab, var(--fnc) 25%, transparent); }
+.concept-domain.micro { background: var(--vio-bg); color: var(--vio); border-color: color-mix(in oklab, var(--vio) 25%, transparent); }
 .concept-name { font-size: 13px; font-weight: 500; color: var(--fg); margin-bottom: 6px; }
 .concept-desc { font-size: 12px; color: var(--mut); line-height: 1.6; }
 
@@ -159,7 +151,7 @@
   border: 1px solid var(--line2);
   border-radius: 12px;
   background: var(--panel);
-  transition: border-color 0.15s var(--ease-out);
+  transition: border-color 0.15s var(--ease);
 }
 .icard:hover { border-color: var(--line); }
 // The well is a fixed square that never stretches or shrinks — without both

@@ -100,7 +100,7 @@ function PageChrome({
     return (
       <>
         <main id="main" className="frame-main">
-          <div key={path} className="route-fade">{children}</div>
+          <div key={path} className="k-route">{children}</div>
         </main>
         {/* Admin pages end at their content, as the boards draw them. */}
         {isSettings ? null : footer}
@@ -111,7 +111,7 @@ function PageChrome({
   if (isAdminList) {
     return (
       <main id="main" className="shell page">
-        <div key={path} className="route-fade">{children}</div>
+        <div key={path} className="k-route">{children}</div>
       </main>
     );
   }
@@ -119,7 +119,7 @@ function PageChrome({
   return (
     <>
       <main id="main" className="shell page">
-        <div key={path} className="route-fade">{children}</div>
+        <div key={path} className="k-route">{children}</div>
       </main>
       {footer}
     </>

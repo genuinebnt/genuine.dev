@@ -1,5 +1,6 @@
 "use client";
 
+import { DateTimeField } from "@/components/ui/DateTimeField";
 import { useState } from "react";
 import { isoFromLocalInput, localInputFromIso } from "../../../lib/lifecycle";
 
@@ -32,14 +33,7 @@ export default function SchedulePrompt({
       }}
     >
       <span className="k-lab">{label}</span>
-      <input
-        className="cal-when"
-        type="datetime-local"
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        aria-label="Publish at"
-        autoFocus
-      />
+      <DateTimeField className="cal-when" value={value} onChange={setValue} ariaLabel="Publish at" autoFocus />
       <div className="cal-acts">
         <button className="k-btn xs go" type="submit" disabled={!iso}>
           Schedule

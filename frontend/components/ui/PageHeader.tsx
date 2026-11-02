@@ -18,7 +18,7 @@ export function PageHeader({
   action?: ReactNode;
 }) {
   return (
-    <div className="page-header reveal">
+    <div className="page-header k-rv">
       <div>
         {eyebrow && <div className="eyebrow">{eyebrow}</div>}
         <h1 className="ph-title">{title}</h1>

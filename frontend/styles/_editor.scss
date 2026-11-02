@@ -25,7 +25,7 @@
 
 // ── the strip of open documents ─────────────────────────────────────────────
 .ed-ws .vtabs { height: 38px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line2); background: var(--inset); }
-.ed-ws .vtabs .scroll { display: flex; min-width: 0; overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain; &::-webkit-scrollbar { display: none; } }
+.ed-ws .vtabs .scroll { display: flex; min-width: 0; overflow-x: auto; overscroll-behavior: contain; }
 .ed-ws .vtab {
   position: relative; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; border-right: 1px solid var(--line2);
   font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; text-decoration: none; transition: color 0.15s, background 0.15s;
@@ -47,8 +47,7 @@
 // ── the document bar ────────────────────────────────────────────────────────
 .ed-ws .subbar {
   height: 46px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line2);
-  background: var(--panel); overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
-  &::-webkit-scrollbar { display: none; }
+  background: var(--panel); overflow-x: auto; overscroll-behavior: contain;
 }
 .ed-ws .crumb {
   display: flex; gap: 8px; font: 500 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); white-space: nowrap; text-transform: uppercase;
@@ -65,8 +64,7 @@
 // ── the formatting strip ────────────────────────────────────────────────────
 .ed-ws .tstrip {
   flex: none; display: flex; align-items: center; gap: 2px; height: 42px; padding: 0 10px; border-bottom: 1px solid var(--line2); background: var(--panel);
-  overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
-  &::-webkit-scrollbar { display: none; }
+  overflow-x: auto; overscroll-behavior: contain;
   > button, .ed-menu > button {
     flex: none; height: 30px; min-width: 30px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 7px;
     font: 600 12.5px var(--sans); color: var(--mut); white-space: nowrap; transition: background 0.15s, color 0.15s;
@@ -96,9 +94,18 @@
   > .pane.c { grid-area: c; }
   > .pane.r { grid-area: r; }
 }
-.ed-ws .pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); }
+.ed-ws .vs.resizing { transition: none; user-select: none; cursor: col-resize; }
+.ed-ws .vs.resizing .pane > .inner { transition: none; }
+.ed-ws .pane { position: relative; display: flex; flex-direction: column; min-height: 0; min-width: 0; background: var(--panel); }
 .ed-ws .pane.l { border-right: 1px solid var(--line2); }
 .ed-ws .pane.r { border-left: 1px solid var(--line2); }
+.ed-ws .ed-grip {
+  position: absolute; top: 0; bottom: 0; width: 7px; z-index: 2; cursor: col-resize; touch-action: none;
+  &.left { right: -3px; } &.right { left: -3px; }
+  &::after { content: ""; position: absolute; top: 0; bottom: 0; left: 3px; width: 1px; background: var(--acc); opacity: 0; transition: opacity 0.15s; }
+  &:hover::after, &:focus-visible::after { opacity: 1; }
+  &:focus-visible { outline: none; }
+}
 .ed-ws .pane.c { background: var(--bg); position: relative; }
 .ed-ws .vs .pane > .inner {
   display: flex; flex-direction: column; min-height: 0; height: 100%; width: var(--pw, 272px);
@@ -118,7 +125,6 @@
 }
 .ed-ws .pbody {
   flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 16px; font-size: 13px; line-height: 1.6; color: var(--mut);
-  scrollbar-width: none; &::-webkit-scrollbar { display: none; }
 }
 
 // ── the activity bar ────────────────────────────────────────────────────────
@@ -153,9 +159,14 @@
 }
 .ed-ws .tree .ind1 { padding-left: 22px; }
 .ed-ws .tree .dir {
-  color: var(--dim); font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; display: flex;
-  align-items: center; padding: 0 8px; margin-top: 6px;
+  color: var(--dim); font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; display: flex; width: 100%;
+  align-items: center; gap: 6px; padding: 0 8px; margin-top: 6px; text-align: left; transition: color 0.15s;
+  svg { width: 11px; height: 11px; flex: none; transition: transform 0.18s; }
+  &[aria-expanded="true"] svg { transform: rotate(90deg); }
+  b { margin-left: auto; font-weight: 500; letter-spacing: 0; }
+  &:hover { color: var(--fg); }
 }
+.ed-ws .tree .it:focus-visible { outline: 2px solid color-mix(in oklab, var(--acc) 60%, transparent); outline-offset: -2px; }
 .ed-ws .ed-find { display: grid; gap: 8px; .chips { display: flex; gap: 6px; flex-wrap: wrap; } .acts { display: flex; gap: 6px; } }
 // A live document's notes for readers, above its versions.
 .ed-ws .ed-notes {
@@ -188,7 +199,7 @@
 }
 
 // ── the document ────────────────────────────────────────────────────────────
-.ed-ws .ed-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.ed-ws .ed-scroll { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
 .ed-ws .ed-doc { position: relative; max-width: 780px; margin: 0 auto; padding: 44px 64px 240px 96px; }
 .ed-ws .ed-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 18px; .x { margin-left: 2px; color: var(--dim); } }
 .ed-ws .ed-add {
@@ -330,8 +341,7 @@
 .ed-pop {
   position: fixed; z-index: 60; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg);
   box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
-  max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
-  &::-webkit-scrollbar { display: none; }
+  max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
   .gh { display: block; padding: 8px 10px 4px; font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
@@ -404,7 +414,32 @@
 }
 
 // ── right panel ─────────────────────────────────────────────────────────────
-.ed-ws .ed-ins { display: grid; gap: 16px; }
+// minmax(0, 1fr) and min-width: 0 let long slugs, summaries and chips shrink to the panel instead of pushing past it.
+.ed-ws .ed-ins { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; > * { min-width: 0; } }
+.ed-ws .pbody { overflow-x: hidden; .k-fld, .k-inpw, .k-inp, .ed-serp { min-width: 0; max-width: 100%; } .k-inp { box-sizing: border-box; } }
+.ed-ws .ed-serp .t, .ed-ws .ed-serp .s { overflow-wrap: anywhere; }
+// Inspector folds: a header that stays put, with the fold's one-line summary beside it when closed.
+.ed-ws .ed-ins { gap: 0; }
+.ed-ws .ed-fold { border-top: 1px solid var(--line2); padding: 4px 0;
+  &:first-child { border-top: 0; padding-top: 0; }
+}
+.ed-ws .ed-fold-h {
+  display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; text-align: left; color: var(--fg);
+  font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  svg { width: 12px; height: 12px; flex: none; color: var(--dim); transition: transform 0.18s; }
+  &[aria-expanded="true"] svg { transform: rotate(90deg); }
+  span { flex: none; }
+  em { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 500 10.5px var(--mono); letter-spacing: 0; text-transform: none; color: var(--dim); }
+  &[aria-expanded="true"] em { display: none; }
+  &:hover svg { color: var(--fg); }
+}
+.ed-ws .ed-fold-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 6px 0 14px; > * { min-width: 0; } }
+.ed-ws .ed-tags {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 38px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  &:focus-within { border-color: var(--acc); }
+  .k-chip { max-width: 100%; display: inline-flex; align-items: center; gap: 4px; > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } button { color: var(--dim); &:hover { color: var(--bad); } } }
+  input { flex: 1; min-width: 80px; border: 0; outline: 0; background: none; color: var(--fg); font: 400 13px var(--sans); padding: 2px 0; }
+}
 .ed-ws .ed-ins-head {
   display: flex; align-items: center; gap: 10px;
   > span { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2); background: var(--bg); font: 700 12px var(--mono); color: var(--c, var(--mut)); }
@@ -512,8 +547,7 @@
 }
 .ed-ws .ed-mtool {
   flex: none; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border-top: 1px solid var(--line2); background: var(--panel);
-  overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
-  &::-webkit-scrollbar { display: none; }
+  overflow-x: auto; overscroll-behavior: contain;
   button {
     flex: none; height: 34px; min-width: 36px; padding: 0 8px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut);
     &.on { background: var(--acc-bg); color: var(--acc); }
@@ -527,6 +561,7 @@
 
 // ── narrow screens: the canvas alone, panels over it ────────────────────────
 @media (max-width: 900px) {
+  .ed-ws .ed-grip { display: none; }
   .ed-ws .vs { grid-template-columns: 44px 0 minmax(0, 1fr) 0; }
   .ed-ws .vs > .pane.l:not(.gone), .ed-ws .vs > .pane.r:not(.gone) {
     // `grid-area: auto` makes the whole grid, not the panel's 0px column, its containing block.
