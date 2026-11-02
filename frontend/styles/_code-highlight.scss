@@ -19,20 +19,6 @@
 
 /* prevnext */
 .prevnext { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 30px 0; }
-.pn-card {
-  border: 1px solid var(--line2); border-radius: var(--radius); padding: 12px 14px;
-  cursor: pointer; text-decoration: none;
-  transition: border-color var(--dur-2) var(--ease-out), transform var(--dur-2) var(--ease-out),
-              box-shadow var(--dur-2) var(--ease-out);
-}
-.pn-card:hover {
-  border-color: var(--acc-border);
-  transform: translateY(-2px);
-  box-shadow: 0 6px 20px -10px color-mix(in srgb, var(--acc) 45%, transparent);
-}
-.pn-card .dir { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-bottom: 5px; }
-.pn-card .t { font-size: 13px; font-weight: 500; }
-.pn-card.next { text-align: right; }
 
 /* article prev/next nav — bottom of post */
 .art-prevnext { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line2); }
@@ -47,5 +33,4 @@
 .art-pn-dir { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--dim); }
 .art-pn:hover .art-pn-dir { color: var(--acc); }
 .art-pn-title { font-size: 13.5px; font-weight: 500; color: var(--fg); line-height: 1.4; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-
 

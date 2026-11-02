@@ -33,7 +33,7 @@ fn default_ui_font() -> String {
 }
 
 fn default_code_font() -> String {
-    "lilex".to_owned()
+    "fira-code".to_owned()
 }
 
 fn default_true() -> bool {

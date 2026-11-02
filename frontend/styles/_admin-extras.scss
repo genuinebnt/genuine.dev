@@ -2,38 +2,5 @@
 @use "base" as *;
 
 .media-error { margin: 6px 14px; padding: 7px 10px; border-radius: var(--radius); font-family: var(--mono); font-size: 11px; color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad); }
-
-// ── Admin draft preview banner ──────────────────────────────────────────────────
-.draft-preview-banner {
-  position: sticky; top: var(--nav-h); z-index: 20;
-  padding: 8px 16px; text-align: center;
-  font-family: var(--mono); font-size: 11px; color: var(--warn);
-  background: color-mix(in srgb, var(--warn) 12%, var(--bg));
-  border-bottom: 1px solid color-mix(in srgb, var(--warn) 30%, transparent);
-}
-
-// ── Admin content top (mockup: admin panel) ──────────────────────────────────
-// Search gets its own full-width row, the same act it leads with on the public
-// indexes; the section links become navigation chips beneath it rather than
-// buttons competing with "+ New".
-.admin-page .wide-search { margin-top: 22px; }
-
-.admin-page .post-table { min-width: 720px; }
-.admin-page .post-table th {
-  padding: 12px 18px;
-  font-size: 10.5px;
-  letter-spacing: 0.06em;
-}
-.admin-page .post-table td { padding: 16px 18px; }
-.admin-page .post-table td.pt-cell { padding: 0; }
-.admin-page .post-table td.pt-cell .pt-cell-inner { padding: 16px 18px; }
-.admin-page .post-table tr:last-child td { border-bottom: none; }
 .admin-page .pt-title { font-size: 14px; font-weight: 600; }
 .admin-page .pt-slug { margin: 3px 0 8px; }
-
-// The row's topic colour arrives as `--item-acc` (set per row) and shows on
-// hover, the same way every public list row works — replacing the 3px strip
-// that spent a permanent colour channel on information you only need when
-// you're looking at that row.
-.admin-page .post-table tbody tr:hover .pt-title { color: var(--item-acc, var(--acc)); }
-.admin-page .post-table tbody tr { transition: background var(--dur-1) var(--ease-out); }
