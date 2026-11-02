@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Fragment, useEffect, useState, type CSSProperties } from "react";
 import { API, type PostItem } from "../../lib/api";
+import { useChangedSinceRead } from "../../lib/changesSeen";
 import { postPath } from "../../lib/cmsPages";
 import type { PopularPost } from "../../lib/popular";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
@@ -460,6 +461,7 @@ function PostTable({
   reader: ReaderState;
   current: ReturnType<TopicLookup> | null;
 }) {
+  const changedSinceRead = useChangedSinceRead();
   return (
     <div className="k-tbl k-stag wri-table">
       <div className="k-tr th">
@@ -492,6 +494,7 @@ function PostTable({
                 <span className="num">{day(post.date)}</span>
                 <Link className="pt" href={postPath(post.slug)}>
                   {post.title}
+                  {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
                   {post.summary && <small>{post.summary}</small>}
                 </Link>
                 <span className="k-tp" style={topic ? ({ "--c": topic.color } as CSSProperties) : undefined}>
@@ -510,6 +513,7 @@ function PostTable({
 }
 
 function PostGrid({ posts, lookup, history }: { posts: PostItem[]; lookup: TopicLookup; history: ReadHistory }) {
+  const changedSinceRead = useChangedSinceRead();
   return (
     <div className="k-g3 k-stag">
       {posts.map((post, i) => {
@@ -542,6 +546,7 @@ function PostGrid({ posts, lookup, history }: { posts: PostItem[]; lookup: Topic
               <span>
                 {day(post.date)} · {post.reading_min} min
               </span>
+              {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
               <span className="wri-series">{seriesLabel(post)}</span>
             </div>
             <span className="prog" style={{ "--w": `${readPercent(history, post.slug)}%` } as CSSProperties} />

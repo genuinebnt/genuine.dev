@@ -150,6 +150,7 @@ erDiagram
     tags ||--o{ document_tags : "labels"
     documents ||--o{ comments : "receives"
     documents ||--o{ document_revisions : "versioned"
+    documents ||--o{ document_changes : "what changed"
     documents ||--o{ reactions : "reacted to"
     documents ||--o{ document_embeddings : "chunked + embedded (RAG, ADR-026)"
     documents ||--o{ document_links : "links out via [[wikilink]] (ADR-032)"
@@ -310,6 +311,13 @@ erDiagram
         timestamptz created_at
         boolean is_demo "seeded demo row (ADR-067)"
     }
+    document_changes {
+        uuid id PK
+        uuid document_id FK "cascade"
+        date noted_on "the day the note shows under"
+        text note "one line, domain::ChangeNote (ADR-068)"
+        timestamptz created_at
+    }
     document_revisions {
         uuid id PK
         uuid document_id FK
@@ -455,6 +463,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 068 | 2026-11-02 | **"What changed" notes are the author's own lines in their own table, not derived from revisions** | ✅ | The ReaderPlus board shows readers "Updated since you read it", a dated list of changes and an "● updated" badge. Revisions can't supply the wording: autosave fills them, pruning trims them, and `domain::history` can only say "+12 words". So migration 0037 adds `document_changes` (document, day, one line), written from the editor's History panel on a live document (`POST /api/admin/docs/{slug}/changes`) and returned with the page (`changes`) and, as the newest note's time, on each post card (`changed`). `domain::ChangeNote` folds whitespace to one line and caps it at 280 characters. A note carries `code`, ~~removed~~ and ++added++ marks, parsed by `lib/changes.ts` (pure, tested). Whether a page is "updated" for a reader is decided in their browser from the read history they already keep (they read some of it, and the newest note is later than their last progress and last look), so the server learns nothing about who read what. |
 | 067 | 2026-11-02 | **Demo activity is seeded in production too, once per block, with demo rows tagged `is_demo`** | ✅ | The owner wants the live site to look like the boards before it has readers, and keeps the dev seed in prod for now. Content alone (ADR-065) left every activity screen empty: Analytics, Home counters, Calendar best slots, Library figures, Notifications, Author tools, Discover's "Others asked". `infra::seed_demo` adds those on every start in every build: the fabricated analytics (formerly dev-only), a draft and a scheduled post (`metadata.notify = false`, so the scheduler never emails anyone), a review link with comments, post comments, likes, editor revisions, Discover questions and the board's notifications. Each block is recorded in `seeded_items` under `demo:<block>` and runs once ever, so a restart adds nothing and a deletion sticks. Tables real readers also fill gain `is_demo` (migration 0036) so a later switch or report can leave demo rows out without deleting them. Subscribers and AI spend are deliberately not faked: a fake subscriber would be emailed on publish, and fake spend would count against the monthly AI cap. Seed posts already in the database that predate card glyphs get the seed's `metadata.glyph` once, only where the key is missing (`glyph:<slug>` in the ledger). Supersedes the "fabricated analytics stay dev-only" part of ADR-065. |
 | 066 | 2026-11-02 | **A series' completion sentence is a column the author writes, not built from its outcomes** | ✅ | The ReaderPlus board's completion card reads "48 minutes across three parts. You can now build a queue, reclaim its memory, and pick the weakest correct ordering." The length is counted from the parts, but the outcome cards' labels are noun phrases ("Queue", "Reclaim") that can't be joined into that sentence without guessing grammar, so migration 0035 adds `series.completion` (text, default empty, ≤ 280 characters, `Series::with_completion`). Empty leaves the sentence out. Whether a reader finished is their own read history, so nothing about the card is stored per reader. Parts now carry their tags in the series API for the card's chips. |
 | 065 | 2026-11-02 | **The backend seeds demo content in production too, and never brings back what the owner deleted** | ✅ | The owner keeps the demo seed on the live site for now, but release builds skipped seeding, so seed posts, series and pages added since the site was first filled never reached production. `server::seed_content` now runs `seed_if_empty` and `seed_missing` on every start in every build; fabricated analytics stay dev-only. Skipping existing slugs already protected the owner's edits. Deletions needed more: a re-seed on every start would put back a seed post or series the owner removed. Migration 0034 adds `seeded_items`, a ledger keyed `document:<slug>` / `series:<slug>`: an item is recorded when inserted or first found present, and `seed_missing` skips anything recorded. The whole-corpus link pass runs only when a start actually added documents, so a normal start never re-renders the owner's pages. Supersedes the "dev-only" half of the seed's original design. |

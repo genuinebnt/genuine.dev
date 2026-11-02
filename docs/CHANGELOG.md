@@ -6,9 +6,20 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: what changed (ReaderPlus board)
+
+- **Notes for readers:** a live document's History panel in the editor gets a "Notes for readers" list: one line
+  per change, with `code`, ~~old~~ and ++new++ marks, each dated and removable. Migration 0037 adds
+  `document_changes` (ADR-068); the API returns the notes with the page and the newest note's time on each post card.
+- **Readers:** a page they read before its newest note opens with the board's "Updated since you read it"
+  callout (once, then marked seen), the rail's "Updated · date · diff" row jumps to the "What changed" list under
+  the article, which ends with "Published." The Writing archive and cards show "● updated".
+- **Fix:** the highlight bubble no longer renders on the server, which broke every post page in production builds.
+- **Cleanup:** `.ai-del`/`.ai-ins` moved from the editor-only stylesheet to the kit, since readers use them too.
+
 ## 2026-11-02 — Demo activity reaches production
 
-- **Production now gets the demo activity the boards show** (ADR-067): about two months of page views and request
+- **Production now gets the demo activity the boards show** (ADR-068): about two months of page views and request
   logs (Analytics, Home counters, Calendar best slots, Library figures), the Notifications board's seven items, a
   draft ("PACELC in practice") and a scheduled post ("OAuth redirect bugs", never emailed), a review link with
   comments, three comments and likes on posts, editor revisions, and Discover's "Others asked". `infra::seed_demo`

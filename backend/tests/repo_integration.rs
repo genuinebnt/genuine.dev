@@ -1666,6 +1666,51 @@ async fn reseeding_keeps_owner_edits_and_deletions() {
 }
 
 #[tokio::test]
+async fn change_notes_list_newest_first_and_the_badge_takes_each_documents_latest_day() {
+    use genuine_dev::domain::ChangeNote;
+    use genuine_dev::infra::changes::PgDocumentChanges;
+    use time::Duration;
+
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let queue = doc("queue", Kind::Post, Status::Published, "Queue", "A post.");
+    let other = doc("other", Kind::Post, Status::Published, "Other", "A post.");
+    repo.create(&queue).await.unwrap();
+    repo.create(&other).await.unwrap();
+
+    let changes = PgDocumentChanges::new(pool);
+    let day_one = time::OffsetDateTime::now_utc() - Duration::days(2);
+    let note = |text: &str| ChangeNote::parse(text).unwrap();
+    let first = changes
+        .add(queue.id, &note("Fixed line 8."), day_one)
+        .await
+        .unwrap();
+    changes
+        .add(
+            queue.id,
+            &note("Added a note."),
+            day_one + Duration::days(1),
+        )
+        .await
+        .unwrap();
+
+    let listed = changes.list(queue.id).await.unwrap();
+    let notes: Vec<&str> = listed.iter().map(|c| c.note.as_str()).collect();
+    assert_eq!(notes, ["Added a note.", "Fixed line 8."]);
+
+    let latest = changes.latest_by_document().await.unwrap();
+    assert_eq!(
+        latest.get(&queue.id).map(|at| at.date()),
+        Some((day_one + Duration::days(1)).date())
+    );
+    assert_eq!(latest.get(&other.id), None);
+
+    assert!(!changes.remove(other.id, first.id).await.unwrap());
+    assert!(changes.remove(queue.id, first.id).await.unwrap());
+    assert_eq!(changes.list(queue.id).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
 async fn demo_seed_runs_each_block_once_and_never_restores_deletions() {
     use genuine_dev::infra::{seed, seed_demo};
 
