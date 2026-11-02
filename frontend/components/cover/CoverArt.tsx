@@ -1,0 +1,47 @@
+"use client";
+
+import { useEffect, useRef, type CSSProperties } from "react";
+import type { CoverSpec } from "../../lib/cover/schema";
+import { H, TOP, W, drawingTools } from "./motifs/draw";
+import { MOTIF_DRAWS } from "./motifs";
+
+/** Secondary tints a seed can pick, so two posts with one motif differ in palette too. */
+const SECONDARY_TINTS = ["var(--acc)", "var(--vio)", "var(--fnc)", "var(--grn)"];
+
+let visibility: IntersectionObserver | null = null;
+const watched = new WeakMap<Element, true>();
+
+/** One shared observer pauses covers that are scrolled out of view (`data-off`). */
+function watchVisibility(element: Element) {
+  visibility ??= new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) entry.target.removeAttribute("data-off");
+      else entry.target.setAttribute("data-off", "");
+    }
+  });
+  visibility.observe(element);
+  watched.set(element, true);
+  return () => {
+    visibility?.unobserve(element);
+    watched.delete(element);
+  };
+}
+
+/**
+ * A post's cover animation: the chosen motif drawn from its seed, in the surrounding `--c`.
+ * The motion is CSS keyframes (time-based; stilled for reduced motion in `_cover-art.scss`) and
+ * pauses while off-screen.
+ */
+export function CoverArt({ spec, caption }: { spec: CoverSpec; caption?: string | null }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  useEffect(() => (ref.current ? watchVisibility(ref.current) : undefined), []);
+  const draw = MOTIF_DRAWS[spec.motif];
+  if (!draw) return null;
+  const tint = { "--c2": SECONDARY_TINTS[spec.seed % SECONDARY_TINTS.length] } as CSSProperties;
+  return (
+    <span ref={ref} className="cov cva" aria-hidden="true" data-motif={spec.motif} style={tint}>
+      <svg viewBox={`0 ${TOP} ${W} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid slice">{draw(drawingTools(spec.seed))}</svg>
+      {caption && <em>{caption}</em>}
+    </span>
+  );
+}

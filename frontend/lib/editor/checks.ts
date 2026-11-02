@@ -17,7 +17,7 @@ export type CheckAction =
   | { kind: "writeAlt"; pos: number }
   | { kind: "createPage"; target: string }
   | { kind: "fixHeading"; pos: number; level: number }
-  | { kind: "editField"; field: "title" | "slug" | "summary" | "topic" }
+  | { kind: "editField"; field: "title" | "slug" | "summary" | "topic" | "coverart" }
   /** A renderer diagnostic names a Markdown line; it opens there in the Markdown view. */
   | { kind: "showLine"; line: number };
 
@@ -36,6 +36,8 @@ export type CheckInput = {
   slug: string;
   summary: string;
   topic: string;
+  /** True once the author has chosen a cover animation; otherwise the topic's own is used. */
+  hasCoverAnimation: boolean;
   kind: string;
   slugTaken: boolean;
   rendered: Rendered | null;
@@ -75,6 +77,10 @@ export function runChecks(input: CheckInput): Check[] {
   }
   if (input.kind === "post" && !input.topic) {
     add({ id: "topic", severity: "note", title: "No topic", detail: "The post won't appear on a topic page", action: { label: "pick", ai: false, run: { kind: "editField", field: "topic" } } });
+  }
+
+  if (input.kind === "post" && !input.hasCoverAnimation) {
+    add({ id: "cover-animation", severity: "note", title: "Using the topic's cover animation", detail: "Pick one that fits this article's idea", action: { label: "choose", ai: false, run: { kind: "editField", field: "coverart" } } });
   }
 
   if (input.title.length > TITLE_LIMIT) {

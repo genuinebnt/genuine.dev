@@ -39,6 +39,7 @@ import {
   type WritingQuery,
 } from "../../lib/writing";
 import { HeaderPlace } from "../header/HeaderPlace";
+import { PostCover } from "../cover/PostCover";
 import { Select } from "@/components/ui/Select";
 
 const STATE_LABELS: [ReadState, string][] = [
@@ -84,7 +85,7 @@ function day(iso: string | null, format = shortDate): string {
 }
 
 /** A post's topic as the page shows it: the record's label and colour, else the key itself. */
-type TopicLookup = (key: string) => { key: string; label: string; color: string; cover: string; start_here: string[] };
+type TopicLookup = (key: string) => { key: string; label: string; color: string; cover: Topic["cover"]; start_here: string[] };
 
 function topicLookup(topics: Topic[]): TopicLookup {
   const byKey = new Map(topics.map((t) => [t.key, t]));
@@ -574,15 +575,7 @@ function PostGrid({ posts, lookup, history }: { posts: PostItem[]; lookup: Topic
                   {topic.label}
                 </span>
               )}
-              <span className={`cov cov-${topic.cover}`} aria-hidden="true">
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                <i />
-                {glyph && <em>{glyph}</em>}
-              </span>
+              <PostCover metadata={post.metadata} topicCover={topic.cover} caption={glyph} />
             </Link>
             <h3>
               <Link href={postPath(post.slug)}>{post.title}</Link>

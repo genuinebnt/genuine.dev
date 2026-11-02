@@ -7,6 +7,7 @@ import { IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem } from "../../lib/adm
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { SITE_URL } from "../../lib/site";
+import { CoverSelector } from "../cover/CoverSelector";
 import { Fold } from "./Fold";
 import { Popover } from "./Popover";
 import { TagInput } from "./TagInput";
@@ -296,6 +297,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       )}
 
       </Fold>
+
+      {fields.kind === "post" && (
+        <Fold id="coverart" title="Cover animation" hint={fields.cover ? "chosen" : "topic's"}>
+          <CoverSelector session={session} />
+        </Fold>
+      )}
 
       {fields.kind === "wiki" && (
         <Fold id="wiki" title="Wiki placement" hint={fields.wikiBook || "new book"}>

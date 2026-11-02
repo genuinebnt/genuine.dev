@@ -174,7 +174,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   }, [editor]);
 
   const focusField = useCallback(
-    (field: "title" | "slug" | "summary" | "topic") => {
+    (field: "title" | "slug" | "summary" | "topic" | "coverart") => {
       if (field !== "title") dispatchLayout({ type: "openRight", tab: "document" });
       window.setTimeout(() => document.getElementById(fieldId(field))?.focus(), 0);
     },

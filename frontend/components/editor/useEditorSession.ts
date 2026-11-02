@@ -519,12 +519,13 @@ export function useEditorSession(initial: EditDoc) {
             slug: fields.slug,
             summary: fields.summary,
             topic: fields.topic,
+            hasCoverAnimation: fields.cover !== null,
             kind: fields.kind,
             slugTaken,
             rendered,
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.kind, slugTaken, editor],
+    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.kind, slugTaken, editor],
   );
   const stats = useMemo(
     () => (editor ? documentStats(editor.state.doc, rendered) : { words: 0, readingMinutes: 0, links: 0, brokenLinks: 0 }),

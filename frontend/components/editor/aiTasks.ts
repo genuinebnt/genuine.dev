@@ -5,7 +5,7 @@ import type { AiAction } from "./FormatStrip";
 import type { EditorSession } from "./useEditorSession";
 
 /** Field ids the Document tab gives its inputs, so a check or a meta chip can focus one. */
-export const fieldId = (field: "title" | "slug" | "summary" | "topic" | "tags" | "cover") => `ed-f-${field}`;
+export const fieldId = (field: "title" | "slug" | "summary" | "topic" | "tags" | "cover" | "coverart") => `ed-f-${field}`;
 
 const unquote = (answer: string) => answer.replace(/^["'“”]+|["'“”]+$/g, "").trim();
 
@@ -71,7 +71,7 @@ export function runCheckAction(
   session: EditorSession,
   action: CheckAction,
   ai: boolean,
-  ui: { focusField: (field: "title" | "slug" | "summary" | "topic") => void; showLine: (line: number) => void },
+  ui: { focusField: (field: "title" | "slug" | "summary" | "topic" | "coverart") => void; showLine: (line: number) => void },
 ) {
   switch (action.kind) {
     case "writeAlt":

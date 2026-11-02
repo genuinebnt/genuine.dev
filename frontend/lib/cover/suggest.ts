@@ -1,0 +1,129 @@
+/**
+ * Picks cover motifs from what an article is about.
+ *
+ * The article's own words decide: title, headings, tags, summary, code languages and body are
+ * matched against each motif's vocabulary. The topic is a weak hint only, because posts in one
+ * topic explain different ideas. Options without a content match are ordered by a hash of the
+ * slug, so the list is stable for a post and differs between posts.
+ *
+ * These feed the editor's selector. A post with no chosen cover draws its topic's own animation.
+ */
+import { COVER_LIBRARY, type CoverMotif } from "./library";
+import { hashText, type CoverSpec } from "./schema";
+
+export type CoverContext = {
+  slug: string;
+  title: string;
+  summary: string;
+  headings: string[];
+  tags: string[];
+  codeLanguages: string[];
+  /** Plain text of the body; empty where only list-page metadata is known. */
+  body: string;
+  topic: string;
+  /** The topic record's cover family (`rust`, `dist`, …): a hint, never a decision. */
+  topicCover?: string;
+};
+
+export type CoverSuggestion = { spec: CoverSpec; reason: string };
+
+const LANGUAGE_HINTS: Record<string, CoverMotif> = {
+  sql: "db-join", asm: "sys-pipeline", c: "sys-memory", bash: "sys-queue", sh: "sys-queue", shell: "sys-queue", http: "sys-wave", diff: "rust-branch", wasm: "sec-cipher",
+};
+
+/** Weight of a match by where it was found: the title says more than a body mention. */
+const FIELD_WEIGHT = { title: 4, heading: 2.5, tag: 2.5, summary: 1.5, language: 2, body: 0.4 };
+const BODY_MENTION_CAP = 3;
+const TOPIC_HINT = 0.6;
+
+function countMentions(haystack: string, term: string): number {
+  let count = 0;
+  for (let at = haystack.indexOf(term); at !== -1; at = haystack.indexOf(term, at + term.length)) count += 1;
+  return count;
+}
+
+type Scored = { motif: CoverMotif; score: number; matched: string[] };
+
+export function scoreMotifs(context: CoverContext): Scored[] {
+  const fields: Array<[string, number]> = [
+    [context.title.toLowerCase(), FIELD_WEIGHT.title],
+    [context.headings.join("\n").toLowerCase(), FIELD_WEIGHT.heading],
+    [context.tags.join("\n").toLowerCase(), FIELD_WEIGHT.tag],
+    [context.summary.toLowerCase(), FIELD_WEIGHT.summary],
+  ];
+  const body = context.body.toLowerCase();
+
+  return COVER_LIBRARY.map(({ id: motif, family, terms }) => {
+    let score = family === context.topicCover ? TOPIC_HINT : 0;
+    const matched: string[] = [];
+    for (const term of terms) {
+      let termScore = 0;
+      for (const [text, weight] of fields) if (text.includes(term)) termScore += weight;
+      termScore += Math.min(countMentions(body, term), BODY_MENTION_CAP) * FIELD_WEIGHT.body;
+      if (termScore > 0) matched.push(term);
+      score += termScore;
+    }
+    for (const language of context.codeLanguages) {
+      if (LANGUAGE_HINTS[language.toLowerCase()] === motif) {
+        score += FIELD_WEIGHT.language;
+        matched.push(`${language} code`);
+      }
+    }
+    return { motif, score, matched };
+  });
+}
+
+const seedFor = (context: CoverContext, motif: CoverMotif, round: number) => hashText(`${context.slug}|${motif}|${round}`);
+
+function reasonFor({ matched }: Scored): string {
+  return matched.length ? `Mentions ${matched.slice(0, 3).map((term) => `“${term}”`).join(", ")}` : "A fresh look";
+}
+
+/**
+ * Up to `count` distinct options, best match first. Round 0 is the default list; each later
+ * round (the Shuffle button) re-rolls every seed and rotates which weaker matches are offered.
+ */
+export function suggestCovers(context: CoverContext, count = 4, round = 0): CoverSuggestion[] {
+  const ranked = scoreMotifs(context).sort((a, b) => b.score - a.score);
+  const matches = ranked.filter((entry) => entry.matched.length > 0);
+  const rest = ranked.filter((entry) => !matches.includes(entry));
+  const shuffled = [...rest].sort(
+    (a, b) => hashText(`${context.slug}|${a.motif}|${round}`) - hashText(`${context.slug}|${b.motif}|${round}`),
+  );
+  return [...matches, ...shuffled].slice(0, count).map((entry) => ({
+    spec: { motif: entry.motif, seed: seedFor(context, entry.motif, round) },
+    reason: reasonFor(entry),
+  }));
+}
+
+const stripMarkdown = (text: string) =>
+  text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/`[^`]*`/g, " ")
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, " ")
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1")
+    .replace(/[#>*_|]/g, " ");
+
+/** Headings, code languages and plain text of a Markdown body. */
+export function readMarkdown(markdown: string): Pick<CoverContext, "headings" | "codeLanguages" | "body"> {
+  const headings = [...markdown.matchAll(/^#{1,4}\s+(.+)$/gm)].map((match) => match[1].trim());
+  const codeLanguages = [...new Set([...markdown.matchAll(/^```([a-z0-9+#-]+)/gim)].map((match) => match[1].toLowerCase()))];
+  return { headings, codeLanguages, body: stripMarkdown(markdown) };
+}
+
+/** The context for a post known only by its list-page fields (no body). */
+export function contextFromPost(post: { slug: string; title: string; summary?: string | null; metadata?: Record<string, unknown> }, topic: { key: string; cover?: string }): CoverContext {
+  const tags = Array.isArray(post.metadata?.tags) ? (post.metadata.tags as unknown[]).filter((tag): tag is string => typeof tag === "string") : [];
+  const glyph = typeof post.metadata?.glyph === "string" ? post.metadata.glyph : "";
+  return {
+    slug: post.slug,
+    title: post.title,
+    summary: post.summary ?? "",
+    headings: [],
+    tags,
+    codeLanguages: [],
+    body: glyph,
+    topic: topic.key,
+    topicCover: topic.cover,
+  };
+}
