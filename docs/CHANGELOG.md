@@ -6,6 +6,11 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Reading blocks on the Kit board, restyled
+
+- **Kit board gets a "Reading blocks" section** (accordion, tabs, concept cards, service and stack cards, matrix, timeline, icon cards, meta pills) and `folio.css` its rules, scoped under `.rb` because the board already uses `.phase` and `.tabs`.
+- **`_reading-blocks.scss`** is the app side: panel cards on a hairline, mono labels, one colour per card through `--c`. The markup the renderer emits is unchanged. The duplicate old rules in `_editor-inline`, `_misc-pages`, `_components` and `_responsive` are deleted.
+- **EditorParts board** lists the 20 templates the Insert menu has (rainbow divider, signal list, portfolio hero and case-study links went with the project kind).
 ## 2026-11-02 — Graph page uses anneal's layout, panels polished
 
 - The graph is now anneal's page: a header with title and tiles (Pages, Links, Where to start), then three columns inside the page frame: modes and panels on the left, the find bar and bordered canvas (legend top-left, count badge top-right, controls bottom) in the middle with the keys line under it, the selected page on the right. The floating glass panels, panel toggles, minimap-era insets and the phone bottom sheet are gone; on a phone the canvas comes first and the panels stack below.
