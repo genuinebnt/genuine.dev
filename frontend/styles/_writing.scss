@@ -89,14 +89,21 @@
   display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin-top: 10px;
   > div { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; }
   i {
-    display: block; aspect-ratio: 1; border-radius: 3px;
+    display: block; height: 14px; border-radius: 3px;
     background: color-mix(in oklab, var(--acc) calc(var(--n, 0) * 1%), var(--line2));
   }
 }
 .wri-heat-months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin-top: 6px; }
 .wri-heat-months span { font: 500 10px var(--mono); color: var(--dim); white-space: nowrap; overflow: visible; }
 
-.wri-revised { display: grid; gap: 2px; margin-top: 6px; }
+.wri-revised {
+  display: grid; gap: 2px; margin-top: 6px;
+  .k-frow { min-width: 0; }
+  .k-frow > span:first-child { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .k-frow > span:last-child { white-space: nowrap; }
+  .badge-upd { flex: none; height: 20px; }
+}
+.wri-kbar-sub { margin-top: -6px; }
 @media (max-width: 700px) {
   .wri-heat-months { display: none; }
 }
