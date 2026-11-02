@@ -5,6 +5,7 @@ import {
   areaProgress,
   defaultNavigation,
   editHref,
+  isSeriesPrintPath,
   parseNavigation,
   readableSlug,
   tabsFor,
@@ -103,5 +104,13 @@ describe("document routes", () => {
   it("links a wiki book page to its editor but not a series page", () => {
     expect(editHref("/wiki/book")).toBe("/admin/edit/book");
     expect(editHref("/series/db")).toBeNull();
+  });
+});
+
+describe("isSeriesPrintPath", () => {
+  it("matches a series' print view and nothing else under /series", () => {
+    expect(isSeriesPrintPath("/series/lock-free/print")).toBe(true);
+    expect(isSeriesPrintPath("/series/lock-free")).toBe(false);
+    expect(isSeriesPrintPath("/series/print")).toBe(false);
   });
 });
