@@ -293,7 +293,7 @@ export default function Header() {
               className="hd-srch"
               type="button"
               onClick={() => window.dispatchEvent(new CustomEvent("open-cmdk"))}
-              aria-label="Search"
+              aria-label={`${admin ? "Search documents, settings, commands…" : "Search posts, series, wiki, code…"} ⌘K`}
               aria-keyshortcuts="Meta+K Control+K"
             >
               <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
@@ -335,7 +335,7 @@ export default function Header() {
                   </svg>
                   New post<small>N</small>
                 </Link>
-                <span className="k-av" data-tip="Signed in as admin" aria-label="Signed in as admin">{ADMIN_INITIALS}</span>
+                <span className="k-av" role="img" data-initials={ADMIN_INITIALS} data-tip="Signed in as admin" aria-label="Signed in as admin" />
               </>
             ) : (
               <>
@@ -381,12 +381,11 @@ export default function Header() {
                 )}
                 <Link
                   className="k-av"
+                  data-initials={ADMIN_INITIALS}
                   href={signedIn ? "/admin" : "/admin/login"}
                   data-tip={signedIn ? "Admin: Library, Analytics, Settings" : "Admin sign in"}
                   aria-label={signedIn ? "Open admin" : "Admin sign in"}
-                >
-                  {ADMIN_INITIALS}
-                </Link>
+                />
               </>
             )}
           </div>

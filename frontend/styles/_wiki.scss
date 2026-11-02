@@ -16,6 +16,8 @@
   .ix {
     position: absolute; right: 18px; top: 16px; font: 800 44px/1 var(--sans); letter-spacing: -0.04em;
     color: color-mix(in oklab, var(--c) 18%, transparent);
+    // Drawn as generated content: it is a ghost numeral, too faint to be text for contrast checks.
+    &::after { content: attr(data-ix); }
   }
   .k-tp { color: var(--c); &::before { background: var(--c); } }
   h3 {

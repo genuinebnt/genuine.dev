@@ -208,6 +208,8 @@ a.ly-ps:hover { background: color-mix(in oklab, var(--acc) 5%, transparent); }
 }
 .rail-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
 .rail-tp { font-size: 11px; font-weight: 500; padding: 3px 9px; border-radius: 999px; color: var(--c); background: color-mix(in oklab, var(--c) 16%, transparent); }
+// A selected row tints its background, so the tag text borrows the foreground to stay legible.
+.rail-row.on .rail-tp { color: color-mix(in oklab, var(--c) 65%, var(--fg)); }
 .rail-k { font: 500 11px var(--mono); color: var(--dim); }
 // A book card in the rail can hold its chapters.
 .rail-ch {

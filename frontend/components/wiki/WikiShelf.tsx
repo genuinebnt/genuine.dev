@@ -139,9 +139,7 @@ function BookCard({
   const topic = deriveTopic(book.metadata);
   return (
     <div className="wiki-book k-lift" style={{ "--c": color, "--i": position } as CSSProperties}>
-      <span className="ix" aria-hidden="true">
-        {String(index + 1).padStart(2, "0")}
-      </span>
+      <span className="ix" data-ix={String(index + 1).padStart(2, "0")} aria-hidden="true" />
       <div>
         {topic && <div className="k-tp">{topic}</div>}
         <h3>
@@ -197,7 +195,7 @@ function PageTable({
           href={wikiPagePath(book.slug, page.slug)}
           style={{ "--i": Math.min(i, 12) } as CSSProperties}
         >
-          <span className={read.has(page.slug) ? "st y" : "st"} aria-label={read.has(page.slug) ? "Read" : "Not read"} />
+          <span className={read.has(page.slug) ? "st y" : "st"} role="img" aria-label={read.has(page.slug) ? "Read" : "Not read"} />
           <span className="pt">
             {page.title}
             {page.summary && <small>{page.summary}</small>}

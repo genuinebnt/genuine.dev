@@ -527,6 +527,7 @@ function PostTable({
       <div key={post.slug} className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
         <span
           className={percent >= READ_PERCENT ? "st y" : percent > 0 ? "st h" : "st"}
+          role="img"
           aria-label={percent >= READ_PERCENT ? "Read" : percent > 0 ? "Started" : "Not read"}
         />
         <span className="num">{day(post.date)}</span>

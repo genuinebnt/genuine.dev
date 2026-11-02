@@ -89,7 +89,7 @@ html.focus-mode .hd-prog { opacity: 0; }
       background: var(--c);
     }
   }
-  small { font: 500 11px var(--mono); opacity: 0.7; }
+  small { font: 500 11px var(--mono); opacity: 0.85; }
 }
 .hd-asep { width: 1px; margin: 7px 4px; background: var(--line2); flex: none; }
 
@@ -146,6 +146,8 @@ html.focus-mode .hd-prog { opacity: 0; }
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--acc); display: grid; place-items: center;
   font: 600 11px var(--mono); color: var(--acc); flex: none;
   transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+  // The initials are generated content: the control is named by its aria-label, not by its letters.
+  &::before { content: attr(data-initials); }
   &:is(a):hover { background: var(--acc); color: var(--on-acc); transform: translateY(-1px); }
   &:is(a):active { transform: translateY(0) scale(0.96); }
 }
@@ -154,6 +156,8 @@ html.focus-mode .hd-prog { opacity: 0; }
 .thp-wrap { position: relative; }
 .thp-pop {
   position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: min(420px, calc(100vw - 24px)); padding: 16px;
+  // Taller than a short window once Comfort grew: scroll inside rather than push controls off-screen.
+  max-height: calc(100dvh - 72px); overflow-y: auto; overscroll-behavior: contain;
   display: grid; gap: 14px; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 16px;
   background: color-mix(in oklab, var(--panel) 94%, transparent);
   -webkit-backdrop-filter: blur(14px) saturate(1.5);

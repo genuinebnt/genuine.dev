@@ -561,7 +561,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <div className="gr-ctl">
               <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.2)}>+</button>
               <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.2)}>−</button>
-              <button type="button" className="gr-zoom" aria-label="Fit all pages" onClick={() => canvasRef.current?.fit()}>{Math.round(zoom * 100)}%</button>
+              <button type="button" className="gr-zoom" aria-label={`${Math.round(zoom * 100)}%, fit all pages`} onClick={() => canvasRef.current?.fit()}>{Math.round(zoom * 100)}%</button>
               <i />
               <button type="button" className="gr-opt" onClick={() => canvasRef.current?.reheat()}>Arrange</button>
               <button type="button" className="gr-opt" onClick={() => canvasRef.current?.shake()}>Shake</button>

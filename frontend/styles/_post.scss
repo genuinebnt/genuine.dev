@@ -43,7 +43,7 @@
 // Quiet by default: the rails dim a little while reading and come back to full strength on hover or focus.
 // The dim stays above AA contrast for the rail text.
 @media (min-width: 901px) {
-  .post-rail:not(.off) { opacity: 0.86; }
+  .post-rail:not(.off) { opacity: 0.92; }
   .post-rail:not(.off):hover, .post-rail:not(.off):focus-within { opacity: 1; }
 }
 
@@ -172,7 +172,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
   pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
   // Lines are blocks, not flex rows: a flex row drops whitespace-only text, which eats indentation.
   .code-line { display: block; padding-right: 20px; white-space: pre; }
-  .ln { display: inline-block; width: 46px; vertical-align: top; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; user-select: none; }
+  .ln { display: inline-block; width: 46px; vertical-align: top; text-align: right; padding-right: 16px; color: var(--dim); user-select: none; } // physical: code gutters stay left-to-right
   .code-txt { white-space: pre; }
   .code-line.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
   .code-line.hl-flash { background: color-mix(in oklab, var(--acc) 18%, transparent); }

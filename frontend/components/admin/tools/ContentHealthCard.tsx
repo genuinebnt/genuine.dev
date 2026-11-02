@@ -26,7 +26,7 @@ export default function ContentHealthCard() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    contentHealth().then(setReport, (err) => setError(failureReason(err, "Could not load content health.")));
+    contentHealth().then(setReport, (err) => setError(failureReason(err, "Couldn't load content health. Try again.")));
   }, []);
 
   const rows = report ? healthRows(report) : [];

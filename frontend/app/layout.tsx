@@ -7,6 +7,7 @@ import AppChrome from "../components/AppChrome";
 import Footer from "../components/footer/Footer";
 import SearchPalette from "../components/search/SearchPalette";
 import ThemeBootScript from "../components/ThemeBootScript";
+import { textDirection } from "../lib/direction";
 import {
   fetchSiteTheme,
   fetchSiteLayout,
@@ -73,6 +74,8 @@ export const viewport: Viewport = {
   ],
 };
 
+const SITE_LANGUAGE = "en";
+
 export default async function RootLayout({
   children,
 }: {
@@ -91,7 +94,7 @@ export default async function RootLayout({
   // admin settings page loads the full catalog separately, for live preview.
   const fontsQuery = googleFontsQuery([findUiFont(fonts.ui_font), findCodeFont(fonts.code_font)]);
   return (
-    <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
+    <html lang={SITE_LANGUAGE} dir={textDirection(SITE_LANGUAGE)} data-scroll-behavior="smooth" suppressHydrationWarning>
       <head>
         <ThemeBootScript
           siteTheme={siteTheme}

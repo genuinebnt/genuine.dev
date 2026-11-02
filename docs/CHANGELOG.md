@@ -132,6 +132,10 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Accessibility package (Q1)
 
+- **Axe is blocking in CI.** Ran the full stack locally and fixed everything it flagged on 14 pages: header tag-count text and the post rails were too faint (opacity), the search button, admin avatar, graph zoom and post covers named themselves with text that did not match what is shown, status dots lacked a role, sideways-scrolling code blocks could not be focused, code line numbers were too faint, and the ghost numerals on wiki cards are now generated content. The smoke step lost `continue-on-error`; axe runs after entrance animations settle.
+- **Appearance popover** is capped to the window height and scrolls inside (it overflowed short windows after Comfort grew).
+- **RTL groundwork:** `<html dir>` derives from the site language (`lib/direction.ts`); `scripts/check-logical-css.py` fails CI when a change adds `left/right`-style properties to the stylesheets (opt out per line with `// physical: why`). Existing files convert as they are touched.
+- **Microcopy:** `docs/VOICE.md` voice guide; admin errors now say "Couldn't … Try again.".
 - **Readable font** switch in Appearance → Comfort: self-hosted Atkinson Hyperlegible with slightly wider letter and word spacing, applied before first paint (`data-readable`, `styles/_a11y.scss`). Code stays monospace.
 - **Print** rules for the shared chrome (`styles/_print.scss`): header, footer and companion hidden, link URLs shown, no page breaks inside code, figures and tables.
 - **Smoke test** now runs axe on Home, Writing, Wiki, TIL, Changelog, Glossary, Topics, Discover, Graph, Status, Newsletter, sign-in, a post, and Home under high contrast + readable font; plus a skip-link keyboard check. Still non-blocking in CI until it has run green once.

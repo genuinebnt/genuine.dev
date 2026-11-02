@@ -52,26 +52,20 @@ const checks = [
     `${path} has no serious or critical accessibility violations`,
     async (page) => {
       await page.goto(base + path);
-      const { violations } = await new AxeBuilder({ page }).analyze();
-      const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-      assert(blocking.length === 0, blocking.map((v) => `${v.id} (${v.nodes.length})`).join(", "));
+      await assertNoSeriousViolations(page);
     },
   ]),
   ["a post page has no serious or critical accessibility violations", async (page) => {
     await page.goto(base + "/writing");
     const href = await page.locator("main a[href^='/writing/']").first().getAttribute("href");
     await page.goto(base + href);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    assert(blocking.length === 0, blocking.map((v) => `${v.id} (${v.nodes.length})`).join(", "));
+    await assertNoSeriousViolations(page);
   }],
   ["high contrast and the readable font keep Home free of serious violations", async (page) => {
     await page.addInitScript(() => localStorage.setItem("comfortPrefs", JSON.stringify({ highContrast: true, readableFont: true })));
     await page.goto(base + "/");
     assert((await page.evaluate(() => document.documentElement.dataset.readable)) === "on", "readable font not applied");
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    assert(blocking.length === 0, blocking.map((v) => `${v.id} (${v.nodes.length})`).join(", "));
+    await assertNoSeriousViolations(page);
   }],
   ["the first Tab stop is the skip link and it jumps to the main content", async (page) => {
     await page.goto(base + "/");
@@ -156,11 +150,26 @@ async function smallTapTargets(page, min) {
   }, min);
 }
 
+/**
+ * Runs axe once the entrance animations have finished: colours measured mid-fade read as low
+ * contrast, which would flag a page that is fine at rest.
+ */
+async function assertNoSeriousViolations(page) {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.waitForTimeout(800);
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  assert(
+    blocking.length === 0,
+    blocking.map((v) => `${v.id} (${v.nodes.length}: ${v.nodes[0].target.join(" ")})`).join(", "),
+  );
+}
+
 function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
 let failed = 0;
 for (const [name, run] of checks) {
   const context = await browser.newContext();
