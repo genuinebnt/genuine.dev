@@ -1365,9 +1365,8 @@ fn fence_body<'a>(lines: &mut impl Iterator<Item = (usize, &'a str)>) -> Vec<&'a
     body
 }
 
-/// The fences marked `run="true"`, in document order, without rendering anything. The API
-/// runs one of these by its position, so a reader can only ever run code the author published.
-pub fn runnable_code_blocks(markdown: &str) -> Vec<CodeBlock> {
+/// Every fenced code block, in document order, without rendering anything.
+pub fn code_blocks(markdown: &str) -> Vec<CodeBlock> {
     let mut blocks = Vec::new();
     let mut lines = markdown.lines().enumerate();
     while let Some((_, line)) = lines.next() {
@@ -1376,15 +1375,21 @@ pub fn runnable_code_blocks(markdown: &str) -> Vec<CodeBlock> {
         }
         let fence = parse_code_fence(line.trim_start().trim_start_matches('`').trim());
         let code = fence_body(&mut lines).join("\n");
-        if fence.runnable {
-            blocks.push(CodeBlock {
-                language: fence.language,
-                filename: fence.filename,
-                code,
-                runnable: true,
-            });
-        }
+        blocks.push(CodeBlock {
+            language: fence.language,
+            filename: fence.filename,
+            code,
+            runnable: fence.runnable,
+        });
     }
+    blocks
+}
+
+/// The fences marked `run="true"`, in document order, without rendering anything. The API
+/// runs one of these by its position, so a reader can only ever run code the author published.
+pub fn runnable_code_blocks(markdown: &str) -> Vec<CodeBlock> {
+    let mut blocks = code_blocks(markdown);
+    blocks.retain(|block| block.runnable);
     blocks
 }
 

@@ -625,3 +625,61 @@ export const adminGuestbook = async (): Promise<OwnerGuestbookNote[]> => (await 
 export const adminApproveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}/approve`, { method: "POST" });
 
 export const adminRemoveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}`, { method: "DELETE" });
+
+export type PublishMode = "articles-and-code" | "code-only" | "articles-only";
+export type PublishLicense = "mit" | "cc-by" | "none";
+
+/** The public GitHub mirror's settings (Settings → Publish). The token is write-only: only its last four characters come back. */
+export interface PublishSettingsView {
+  repo: string;
+  token_hint: string | null;
+  mode: PublishMode;
+  license: PublishLicense;
+  auto_sync: boolean;
+  discussions: boolean;
+}
+
+export interface PublishSettingsUpdate extends Omit<PublishSettingsView, "token_hint"> {
+  /** Omitted keeps the stored token; an empty string removes it. */
+  token?: string;
+}
+
+export interface PublishRun {
+  id: string;
+  started_at: string;
+  trigger: string;
+  ok: boolean;
+  error: string | null;
+  commit_sha: string | null;
+  commit_url: string | null;
+  files_changed: number;
+}
+
+export interface PublishPreviewEntry {
+  path: string;
+  state: "new" | "edited" | "removed" | "same";
+}
+
+export interface PublishSyncResult {
+  committed: boolean;
+  commit_url: string | null;
+  files_changed: number;
+}
+
+export const adminGetPublishSettings = async (): Promise<PublishSettingsView> =>
+  (await authed("/api/admin/publish/settings")).json();
+
+export const adminPutPublishSettings = (settings: PublishSettingsUpdate) =>
+  authed("/api/admin/publish/settings", { method: "PUT", body: JSON.stringify(settings) });
+
+export const adminTestPublish = async (): Promise<{ default_branch: string }> =>
+  (await authed("/api/admin/publish/test", { method: "POST" })).json();
+
+export const adminSyncPublish = async (): Promise<PublishSyncResult> =>
+  (await authed("/api/admin/publish/sync", { method: "POST" })).json();
+
+export const adminPublishPreview = async (): Promise<PublishPreviewEntry[]> =>
+  (await authed("/api/admin/publish/preview")).json();
+
+export const adminPublishHistory = async (): Promise<PublishRun[]> =>
+  (await authed("/api/admin/publish/history")).json();

@@ -20,6 +20,7 @@ import { PartStepper } from "../series/PartStepper";
 import { ReadAhead } from "./ReadAhead";
 import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
+import { GithubLinks } from "./GithubLinks";
 import { ChangesList, changeDay } from "./ChangeNotes";
 import { UpdatedSinceRead } from "./WhatChanged";
 
@@ -214,6 +215,7 @@ export function PostPage({
       {series && <SeriesPanel series={series} currentSlug={doc.slug} />}
       {backlinks.length > 0 && <LinkedHere backlinks={backlinks} />}
       {related.length > 0 && <Related slug={doc.slug} related={related} />}
+      <GithubLinks slug={doc.slug} />
     </>
   );
 

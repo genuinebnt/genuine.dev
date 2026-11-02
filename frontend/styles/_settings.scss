@@ -212,3 +212,24 @@
   b { display: block; font: 600 12.5px var(--mono); color: var(--fg); }
   small { display: block; margin-top: 2px; font-size: 12px; color: var(--dim); }
 }
+
+// Settings → Publish (docs/redesign `Publish`): the file-tree preview and the sync history.
+.pub-note { letter-spacing: 0; text-transform: none; font-weight: 500; }
+.pub-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.pub-tree {
+  font: 400 12.5px/1.7 var(--code); padding: 12px 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+  max-height: 300px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+  > div { display: flex; gap: 10px; justify-content: space-between; color: var(--dim); }
+  .new { color: var(--grn); }
+  .edited { color: var(--acc); }
+  .removed { color: var(--bad); span { text-decoration: line-through; } }
+  em { font-style: normal; flex: none; }
+}
+.pub-runs {
+  font: 400 11px/1 var(--code); display: grid;
+  > div { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line2); color: var(--mut); }
+  > div:first-child { border-top: 0; }
+  span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .bad { color: var(--bad); }
+}

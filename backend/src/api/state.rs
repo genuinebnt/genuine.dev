@@ -12,6 +12,7 @@ use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
     SharedSiteSettingsRepo,
 };
+use crate::infra::github_publish::GithubPublisher;
 use crate::infra::linkcheck::LinkChecker;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::notifications::NotificationHub;
@@ -35,6 +36,7 @@ pub struct AppState {
     pub link_checker: Arc<LinkChecker>,
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
+    pub github_publisher: GithubPublisher,
 }
 
 impl AppState {
@@ -46,6 +48,7 @@ impl AppState {
         let site_settings = Arc::new(CachedSiteSettingsRepository::new(
             PgSiteSettingsRepository::new(pool.clone()),
         ));
+        let github_publisher = GithubPublisher::new(pool.clone(), content_repo.clone());
         Self {
             pool,
             notifications: NotificationHub::new(),
@@ -59,6 +62,7 @@ impl AppState {
             reindexer: Reindexer::default(),
             link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
+            github_publisher,
         }
     }
 }
@@ -132,5 +136,11 @@ impl FromRef<AppState> for LiveHub {
 impl FromRef<AppState> for Reindexer {
     fn from_ref(state: &AppState) -> Reindexer {
         state.reindexer.clone()
+    }
+}
+
+impl FromRef<AppState> for GithubPublisher {
+    fn from_ref(state: &AppState) -> GithubPublisher {
+        state.github_publisher.clone()
     }
 }

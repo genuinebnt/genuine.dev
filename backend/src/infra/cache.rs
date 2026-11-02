@@ -13,6 +13,7 @@ use std::time::Duration;
 
 use moka::future::Cache;
 use serde_json::Value as JsonValue;
+use tokio::sync::Notify;
 
 use crate::app::ports::{ContentRepository, DueScheduledPost, SiteSettingsRepository};
 use crate::domain::{Document, Slug};
@@ -42,6 +43,7 @@ pub struct CachedContentRepository<R> {
     by_slug: Cache<String, Option<Document>>,
     published_posts: Cache<(), Vec<Document>>,
     published_by_kind: Cache<String, Vec<Document>>,
+    changed: Arc<Notify>,
 }
 
 impl<R: ContentRepository> CachedContentRepository<R> {
@@ -56,7 +58,14 @@ impl<R: ContentRepository> CachedContentRepository<R> {
                 .build(),
             published_posts: Cache::builder().max_capacity(1).time_to_live(TTL).build(),
             published_by_kind: Cache::builder().max_capacity(16).time_to_live(TTL).build(),
+            changed: Arc::new(Notify::new()),
         }
+    }
+
+    /// Wakes whoever mirrors content elsewhere (the GitHub publish worker). Fires on every
+    /// write, including the scheduler's, because every one of them calls `invalidate_all`.
+    pub fn change_signal(&self) -> Arc<Notify> {
+        self.changed.clone()
     }
 
     /// Drops every cached entry. Called after any write, rather than only
@@ -73,6 +82,7 @@ impl<R: ContentRepository> CachedContentRepository<R> {
     /// rather than through this trait, so it needs to signal "something
     /// changed" explicitly rather than going through a write method here.
     pub async fn invalidate_all(&self) {
+        self.changed.notify_one();
         self.by_slug.invalidate_all();
         self.published_posts.invalidate_all();
         self.published_by_kind.invalidate_all();

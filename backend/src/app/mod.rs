@@ -3,4 +3,5 @@
 pub mod content_ordering;
 pub mod document_detail;
 pub mod document_use_cases;
+pub mod github_mirror;
 pub mod ports;

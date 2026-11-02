@@ -19,6 +19,10 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Post end spacing
 - Everything under the article (reactions bar, series completion card, up-next nav) sits in one `.post-end` grid with a single 14px gap; the completion card used to touch Keep reading because a sibling-margin rule never matched.
 - Copy link and Share wrap together so Share no longer strands alone; Keep reading shows 3 cards so the grid fills evenly.
+## 2026-11-02 — Publish posts to a public GitHub repo
+- Settings → Publish (board `Publish`): one public repository mirrors published posts; modes Articles and code / Code only / Articles only, licence, automatic sync on publish, edit, unpublish and delete, "Sync now", a preview of the file tree and the sync history (migration `0076_github_publish`, ADR-100, [PUBLISH-TO-GITHUB.md](PUBLISH-TO-GITHUB.md)).
+- One GitHub Discussion per post, created on first sync and linked from the post page with "Discuss on GitHub", "View source" and "Open on GitHub".
+- `render::code_blocks` returns every fenced block; `runnable_code_blocks` now filters it.
 
 ---
 ## 2026-11-02 — Saved views on the server; legacy check green

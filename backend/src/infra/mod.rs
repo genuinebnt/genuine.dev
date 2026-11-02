@@ -22,6 +22,7 @@ pub mod embeddings_repo;
 pub mod epub;
 pub mod errors;
 pub mod gist;
+pub mod github_publish;
 pub mod github_repo;
 pub mod glossary;
 pub mod grammar;
