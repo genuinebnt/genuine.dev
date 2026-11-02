@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Story-helper covers on the wide canvas
+- **112 more covers now draw on the wide canvas** with no per-motif edits: every motif built from the `story.tsx` helpers (the compilers, Rust, hashing, data-structure, concurrency and testing "more" passes, listed in `more.ts`) has its x positions, widths, paths and horizontal travel spread by `SPREAD` (1.5) around the centre, while heights, radii and strokes stay put so circles stay circles. One constant replaces hand re-layout.
+- The cover frame leaves a little more room under the badge row (32px) so the widened drawings clear the read chip at phone width. Home Latest and Library grid both render `PostCover` in the same `.k-pc .cv` frame, so one fit rule covers both; `cards.mjs` passes at 393 (desktop three-up), 330 (phone) and light.
+- Still on the narrow canvas: the motifs written with raw coordinates (the first-pass Rust, Distributed, Security, Databases, Systems, Cloud, Web and Algorithms families), about 230.
+
 ## 2026-11-02 — Wide canvas pilot: compilers covers fill the card
 - **Covers can now be authored on a wide canvas** (`WIDE = 360` in `motifs/draw.tsx`, about 3:1 against the visible rows, the proportion of a card's cover frame) instead of the narrow 240-wide one every motif shared. `CoverArt` sizes the viewBox from `WIDE_MOTIFS`, so a wide motif is fitted whole like any other.
 - **Pilot: the 12 scripted compilers motifs in `compilers.tsx`** (lexer, parser, const-fold, dead-code, inline, cfg, regalloc, isel, mark-sweep, copying-gc, jit, pipeline) were re-laid out on it: positions spread across the width, shapes and icons larger. The old narrow layouts are replaced, not kept. The 16 in `compilers-more.tsx` and the other families are still narrow.
