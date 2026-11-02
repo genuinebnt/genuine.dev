@@ -14,6 +14,7 @@ import {
   type TimerConfig,
   type TimerMode,
 } from "../../lib/focusTimer";
+import { createTitleKeeper, timerTitlePrefix } from "../../lib/tabTitle";
 import { Checkbox } from "../ui/Checkbox";
 
 const MODES: [TimerMode, string][] = [
@@ -50,9 +51,33 @@ function ringPercent(secs: number, total: number, stopwatch: boolean): number {
   return total ? ((total - secs) / total) * 100 : 0;
 }
 
+/** Shows the running time in the browser tab, keeping the page's own title (including after route changes) behind it. */
+function useTimerInTabTitle() {
+  const { config, state } = useFocusTimer();
+  const keeperRef = useRef<ReturnType<typeof createTitleKeeper> | null>(null);
+  const prefix = timerTitlePrefix(config, state);
+
+  useEffect(() => {
+    const keeper = createTitleKeeper(() => document.title, (title) => (document.title = title));
+    keeperRef.current = keeper;
+    const observer = new MutationObserver(() => keeper.pageTitleMayHaveChanged());
+    observer.observe(document.head, { childList: true, subtree: true, characterData: true });
+    return () => {
+      observer.disconnect();
+      keeper.setPrefix(null);
+      keeperRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    keeperRef.current?.setPrefix(prefix);
+  }, [prefix]);
+}
+
 /** The focus timer in the header (anneal's `MiniTimer`): start/pause on the ring, reset, and the full card from the time. */
 export function HeaderTimer() {
   const { config, state } = useFocusTimer();
+  useTimerInTabTitle();
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLSpanElement>(null);
 

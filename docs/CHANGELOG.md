@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Timer in the tab title, custom accent colour (V2)
+
+- **Tab title** (`lib/tabTitle.ts`): while the focus timer runs the title reads `18:42 · Focus — <page title>`; it keeps the prefix across route changes and restores the page's exact title on stop or finish. Driven by the store's clock-based remaining time.
+- **Custom accent** (`lib/accentCustom.ts`, Appearance popover): a colour-wheel swatch opens the hex field; the pick is adjusted per mode until it clears 4.5:1 on every built-in theme and the ratios are shown. Stored for the session like the presets, tints follow `--acc`, and a topic page keeps its fixed colour (presets still outrank it, as before).
+
 ## 2026-11-02 — Choose and order the featured articles on Home
 
 ## 2026-11-02 — Public status page, uptime probe, deploy history (R2)

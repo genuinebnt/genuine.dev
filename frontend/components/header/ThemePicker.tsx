@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
+import { customAccent } from "../../lib/accentCustom";
+import { ColorField } from "../ui/ColorField";
 import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
   ACCENT_PRESETS,
@@ -9,6 +11,7 @@ import {
   currentTheme,
   familyOfVariant,
   isAccentPreset,
+  isCustomAccent,
   isLightTheme,
   pickableFamilies,
   sessionMode,
@@ -38,7 +41,7 @@ const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "light", label: "Light" },
 ];
 
-type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs };
+type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; customHex: string | null; motion: MotionPrefs; comfort: ComfortPrefs };
 
 function readLook(): Look {
   const sessionAccent = sessionStorage.getItem(STORAGE.sessionAccent);
@@ -46,7 +49,8 @@ function readLook(): Look {
     mode: sessionMode(),
     light: isLightTheme(),
     family: familyOfVariant(currentTheme().theme),
-    accent: isAccentPreset(sessionAccent) ? sessionAccent : "theme",
+    accent: isAccentPreset(sessionAccent) ? sessionAccent : isCustomAccent(sessionAccent) ? "custom" : "theme",
+    customHex: isCustomAccent(sessionAccent) ? sessionAccent : null,
     motion: readMotionPrefs(),
     comfort: readComfortPrefs(),
   };
@@ -57,9 +61,26 @@ const INITIAL: Look = {
   light: false,
   family: "genuine",
   accent: "theme",
+  customHex: null,
   motion: { accentWords: null, reduceMotion: false },
   comfort: { zoom: "100", highContrast: false },
 };
+
+const STARTER_CUSTOM_ACCENT = "#4f8cff";
+
+/** The custom colour's field, with what contrast it ended up at so an adjusted pick is never a surprise. */
+function CustomAccentRow({ hex }: { hex: string }) {
+  const { dark, light } = customAccent(hex);
+  const adjusted = dark.adjusted || light.adjusted;
+  return (
+    <div className="thp-custom">
+      <ColorField value={hex} onChange={setSessionAccent} ariaLabel="Custom accent colour" />
+      <small className="mono">
+        Dark {dark.ratio.toFixed(1)}:1 · Light {light.ratio.toFixed(1)}:1{adjusted ? " · adjusted to read" : ""}
+      </small>
+    </div>
+  );
+}
 
 /** ⌘⇧L (Ctrl+Shift+L elsewhere), as the board's popover shows. */
 function isAppearanceShortcut(e: KeyboardEvent) {
@@ -103,7 +124,9 @@ export function ThemePicker() {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     const onPointer = (e: MouseEvent) => {
-      if (!wrapRef.current?.contains(e.target as Node)) setOpen(false);
+      const target = e.target as Element;
+      // The colour field's popover is portalled out of the picker, so a click in it is still a click inside.
+      if (!wrapRef.current?.contains(target) && !target.closest(".k-colour")) setOpen(false);
     };
     window.addEventListener("keydown", onKey);
     window.addEventListener("mousedown", onPointer);
@@ -203,7 +226,17 @@ export function ThemePicker() {
                   onClick={() => setSessionAccent(name)}
                 />
               ))}
+              <button
+                type="button"
+                data-accent-swatch="custom"
+                className={look.accent === "custom" ? "on" : ""}
+                style={look.customHex ? ({ "--sw": look.customHex } as CSSProperties) : undefined}
+                aria-label="Custom colour"
+                aria-pressed={look.accent === "custom"}
+                onClick={() => setSessionAccent(look.customHex ?? STARTER_CUSTOM_ACCENT)}
+              />
             </div>
+            {look.customHex && <CustomAccentRow hex={look.customHex} />}
           </div>
           <div className="thp-fld">
             <span className="k-lab">Motion</span>

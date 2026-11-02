@@ -293,6 +293,13 @@ $accent-presets: (
   [data-accent-swatch="#{$name}"] { --sw: #{map.get($values, dark)}; }
   :is(#{$light-selector}) [data-accent-swatch="#{$name}"] { --sw: #{map.get($values, light)}; }
 }
+// The picker's custom swatch shows a colour wheel until a colour is picked (the button then sets `--sw` itself).
+[data-accent-swatch="custom"] { --sw: conic-gradient(#e0605a, #e0b45a, #7ac56a, #5ab4e0, #9a6ae0, #e0605a); }
+
+// A custom accent carries its own dark and light values (adjusted for contrast in `lib/accentCustom.ts`).
+// A topic page keeps its fixed colour, so the custom one steps aside wherever `data-topic` is set.
+html[data-accent="custom"]:not([data-topic]) { --acc: var(--acc-custom-dark); }
+html[data-accent="custom"]:not([data-topic]):is(#{$light-selector}) { --acc: var(--acc-custom-light); }
 
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 // Ligatures on by default, everywhere: `font-variant-ligatures`/`font-feature-settings` are
