@@ -9,8 +9,11 @@ on:
   pull_request:
   workflow_dispatch:
 
+# Every master commit gets its own run: sharing one group made a new merge replace the queued run behind
+# the running one, so with merges minutes apart nothing past the running commit was ever checked or deployed.
+# The deploy job serialises shipping and keeps only the newest waiting commit.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 env:

@@ -70,7 +70,7 @@
   .bk-title { padding: 30vh 0 0; break-after: page; }
   .bk-ch { border-top: 0; padding-top: 0; break-before: page; }
   .bk-ch:first-of-type { break-before: auto; }
-  .bk .px { --px-w: none; button, .code-copy { display: none; } pre { white-space: pre-wrap; break-inside: avoid; } }
+  .bk .px { --px-w: none; button { display: none; } pre { white-space: pre-wrap; break-inside: avoid; } }
 }
 
 @keyframes sr-spin { to { transform: rotate(360deg); } }

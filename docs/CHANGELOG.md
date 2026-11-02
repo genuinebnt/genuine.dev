@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Master CI green again, every merge gets a run
+
+- **CI concurrency**: master commits each get their own run group. One shared group let a new merge replace the queued run behind the running one, so with merges minutes apart nearly every master run was cancelled before it started and nothing deployed. The deploy job still ships one at a time and keeps the newest waiting commit.
+- **`parity:legacy` fixed** by deleting stylesheet rules nothing renders (`.prevnext`, `.art-pn*`, `.doc-discover-*`, `.backlinks-h/count/list`, `.toc-col`, `.now-toc`, `.*-shell` focus-mode block, `.ts-an-*`, `.code-copy`). The check had been failing on master since the Post page rework.
+
+---
 ## 2026-11-02 — Search: suggest it as a topic
 
 - **Empty search shows the board's "Suggest it as a topic"** to everyone: `POST /api/search/suggestions` (5 a minute per address) stores the wording in `search_suggestions` (migration 0041) counting repeats, and the first ask of a wording rings the bell. Rust not compiled here.
