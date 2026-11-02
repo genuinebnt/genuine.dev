@@ -378,6 +378,18 @@ Decisions:
   pill (marker icon, "Highlights · H"), beside Aa. A highlight never spans two blocks; a selection that does
   gets no bubble. Highlights are per browser, as the board says ("it stays on your device"), so there is no
   sync and nothing reaches the server.
+- **ReaderPlus, series completion:** the card shows on the series page (under the hero) and under the last
+  part, once this reader has read every published part. "N minutes across N parts." is counted from the
+  parts; the sentence after it ("You can now…") is the series' own `completion` field, since the outcome
+  cards' labels don't read as a sentence. The chips are the parts' tags, and "Next:" is the next series in
+  the list the reader hasn't finished. The board spins the whole medal; here only the ring turns, so the
+  count stays upright. There is still no admin form for a series' metadata (outcomes, completion), so
+  these are set in the database or the seed for now.
+- **ReaderPlus, what changed:** the board shows only the reader side, so the author writes notes in the editor's
+  History panel (live documents only), not on Update, which autosave would make a step on every save. The board's
+  "thanks, mrkline" and "line 8" are just the author's words. "Updated" means: the reader read some of the page,
+  and the newest note is later than their last progress and last look at the notes; it is worked out in the
+  browser. The archive shows the badge in the list and the grid.
 - **Extras, hover previews:** links and wikilinks get the card. Footnotes keep the reading pill's Notes
   setting (Side, Hover, End), which already shows a footnote on hover, so they don't get a second card. The
   topic line shows the topic's key, as the topic chips do until the topic record lands.

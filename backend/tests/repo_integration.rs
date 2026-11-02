@@ -1617,3 +1617,176 @@ async fn record_question_ignores_pages_that_are_not_published() {
         .unwrap();
     assert_eq!(recorded, 0);
 }
+
+#[tokio::test]
+async fn reseeding_keeps_owner_edits_and_deletions() {
+    use genuine_dev::infra::seed;
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("first seed");
+
+    sqlx::query(
+        "update documents set title = 'Owner title' where slug = 'what-skip-locked-actually-does'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("delete from documents where slug = 'ssrf-to-internal-dashboards'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    PgSeriesRepository::new(pool.clone())
+        .delete(&slug("lock-free-data-structures-in-rust"))
+        .await
+        .unwrap();
+
+    seed::seed_missing(&pool).await.expect("second seed");
+
+    let title: String = sqlx::query_scalar(
+        "select title from documents where slug = 'what-skip-locked-actually-does'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "Owner title");
+    let restored_posts: i64 = sqlx::query_scalar(
+        "select count(*) from documents where slug = 'ssrf-to-internal-dashboards'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(restored_posts, 0);
+    let restored_series: i64 = sqlx::query_scalar(
+        "select count(*) from series where slug = 'lock-free-data-structures-in-rust'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(restored_series, 0);
+}
+
+#[tokio::test]
+async fn change_notes_list_newest_first_and_the_badge_takes_each_documents_latest_day() {
+    use genuine_dev::domain::ChangeNote;
+    use genuine_dev::infra::changes::PgDocumentChanges;
+    use time::Duration;
+
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let queue = doc("queue", Kind::Post, Status::Published, "Queue", "A post.");
+    let other = doc("other", Kind::Post, Status::Published, "Other", "A post.");
+    repo.create(&queue).await.unwrap();
+    repo.create(&other).await.unwrap();
+
+    let changes = PgDocumentChanges::new(pool);
+    let day_one = time::OffsetDateTime::now_utc() - Duration::days(2);
+    let note = |text: &str| ChangeNote::parse(text).unwrap();
+    let first = changes
+        .add(queue.id, &note("Fixed line 8."), day_one)
+        .await
+        .unwrap();
+    changes
+        .add(
+            queue.id,
+            &note("Added a note."),
+            day_one + Duration::days(1),
+        )
+        .await
+        .unwrap();
+
+    let listed = changes.list(queue.id).await.unwrap();
+    let notes: Vec<&str> = listed.iter().map(|c| c.note.as_str()).collect();
+    assert_eq!(notes, ["Added a note.", "Fixed line 8."]);
+
+    let latest = changes.latest_by_document().await.unwrap();
+    assert_eq!(
+        latest.get(&queue.id).map(|at| at.date()),
+        Some((day_one + Duration::days(1)).date())
+    );
+    assert_eq!(latest.get(&other.id), None);
+
+    assert!(!changes.remove(other.id, first.id).await.unwrap());
+    assert!(changes.remove(queue.id, first.id).await.unwrap());
+    assert_eq!(changes.list(queue.id).await.unwrap().len(), 1);
+}
+
+#[tokio::test]
+async fn demo_seed_runs_each_block_once_and_never_restores_deletions() {
+    use genuine_dev::infra::{seed, seed_demo};
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("content seed");
+    seed_demo::seed_demo(&pool).await.expect("first demo seed");
+
+    let count = |sql: &'static str| {
+        let pool = pool.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(sql)
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+        }
+    };
+    let likes = count("select count(*) from reactions where is_demo").await;
+    assert_eq!(
+        count("select count(*) from notifications where is_demo").await,
+        7
+    );
+    assert!(likes > 0);
+    assert!(count("select count(*) from page_views where is_demo").await > 0);
+    assert_eq!(
+        count("select count(*) from documents where slug = 'oauth-redirect-bugs' and status = 'scheduled'").await,
+        1
+    );
+
+    sqlx::query("delete from notifications")
+        .execute(&pool)
+        .await
+        .unwrap();
+    seed_demo::seed_demo(&pool).await.expect("second demo seed");
+
+    assert_eq!(count("select count(*) from notifications").await, 0);
+    assert_eq!(
+        count("select count(*) from reactions where is_demo").await,
+        likes
+    );
+}
+
+#[tokio::test]
+async fn reseeding_fills_a_missing_glyph_once() {
+    use genuine_dev::infra::seed;
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("first seed");
+    let strip_glyph = || async {
+        sqlx::query(
+            "update documents set metadata = metadata - 'glyph' \
+             where slug = 'what-skip-locked-actually-does'",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+    };
+    let has_glyph = || async {
+        sqlx::query_scalar::<_, bool>(
+            "select metadata ? 'glyph' from documents where slug = 'what-skip-locked-actually-does'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+    };
+
+    // A post that predates glyphs: never given one, so no ledger entry either.
+    strip_glyph().await;
+    sqlx::query("delete from seeded_items where key = 'glyph:what-skip-locked-actually-does'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    seed::seed_missing(&pool).await.expect("backfill");
+    assert!(has_glyph().await);
+
+    // The owner removes it afterwards: it stays removed.
+    strip_glyph().await;
+    seed::seed_missing(&pool).await.expect("reseed");
+    assert!(!has_glyph().await);
+}

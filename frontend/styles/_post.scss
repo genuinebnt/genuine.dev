@@ -305,6 +305,19 @@ html[data-notes="hover"] .px {
   &.on em { color: inherit; opacity: 0.8; }
 }
 .post-pnav { margin-top: 14px; }
+// What changed (ReaderPlus board): the callout above the body and the list under it.
+.post-updated a { color: var(--c); }
+.post-changes {
+  margin-top: 44px; padding: 8px 18px;
+  .ly-pnh { margin: 6px 0 2px; }
+}
+.chg {
+  display: grid; grid-template-columns: 86px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13.5px;
+  .ly-pnh + & { border-top: 0; }
+  b { font: 600 11px var(--mono); color: var(--dim); }
+}
+.post-changes + .endbar { margin-top: 14px; }
+.endbar + .sr-done { margin-top: 14px; }
 .post-comments { margin-top: 48px; .k-sech { margin-bottom: 16px; } }
 .cm-list { padding: 6px 22px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
 .cm {
@@ -537,7 +550,7 @@ html[data-zen-page="paper"] {
   .rdl { right: 16px; bottom: 16px; }
 }
 @media print {
-  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
+  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .sr-done, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

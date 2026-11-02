@@ -150,6 +150,7 @@ erDiagram
     tags ||--o{ document_tags : "labels"
     documents ||--o{ comments : "receives"
     documents ||--o{ document_revisions : "versioned"
+    documents ||--o{ document_changes : "what changed"
     documents ||--o{ reactions : "reacted to"
     documents ||--o{ document_embeddings : "chunked + embedded (RAG, ADR-026)"
     documents ||--o{ document_links : "links out via [[wikilink]] (ADR-032)"
@@ -187,6 +188,7 @@ erDiagram
         text status "in_progress | complete"
         text_arr planned_parts "announced, not written"
         jsonb outcomes "outcome cards, domain::SeriesOutcome (ADR-053)"
+        text completion "the completion card's sentence (ADR-066)"
     }
     topics {
         text key PK "matches documents.metadata.topic"
@@ -218,6 +220,10 @@ erDiagram
         text to_slug "target by SLUG, not FK — a forward link to an unwritten page is valid"
         text label "what the reader sees; names an edge whose target has no row yet"
     }
+    seeded_items {
+        text key PK "document:<slug> or series:<slug> (ADR-065)"
+        timestamptz seeded_at
+    }
     discover_question_asks {
         text question_key PK "domain::search::question_key"
         text visitor_hash PK "daily-rotating, same as page_views"
@@ -225,6 +231,7 @@ erDiagram
         text question "latest wording is shown"
         text nearest_slug "by SLUG; only a published page is recorded"
         timestamptz asked_at
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     document_embeddings {
         uuid id PK
@@ -302,6 +309,14 @@ erDiagram
         text name "display-only; no auth"
         text body
         timestamptz created_at
+        boolean is_demo "seeded demo row (ADR-067)"
+    }
+    document_changes {
+        uuid id PK
+        uuid document_id FK "cascade"
+        date noted_on "the day the note shows under"
+        text note "one line, domain::ChangeNote (ADR-068)"
+        timestamptz created_at
     }
     document_revisions {
         uuid id PK
@@ -322,6 +337,7 @@ erDiagram
         smallint status
         int latency_ms
         text ip_masked "coarsened, not identifying"
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     page_views {
         bigserial id PK
@@ -335,6 +351,7 @@ erDiagram
         int read_ms
         uuid view_id "pairs the open and close reports"
         smallint depth "0, 25, 50, 75 or 100"
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     notifications {
         uuid id PK
@@ -345,6 +362,7 @@ erDiagram
         text document_slug
         timestamptz read_at
         timestamptz created_at
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     reactions {
         uuid id PK
@@ -352,6 +370,7 @@ erDiagram
         text kind
         text reactor "client-generated id, not identifying"
         timestamptz created_at
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     media {
         uuid id PK
@@ -444,7 +463,11 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
-| 065 | 2026-11-02 | **Import parses in the domain, fetches in infra and saves through `SaveDocument`; files are read in the browser** | ✅ | The AuthorTools board's Import starts a draft from a GitHub gist, a Jupyter or evcxr notebook, or a Markdown file. Each source is a pure parser in `domain::import` (`from_gist`, `from_notebook`, `from_markdown`, plus `gist_id`, which refuses anything but a hex id before a request is made) producing one `ImportedDraft`: Markdown files become prose, other gist files fenced blocks named after the file; notebook cells become prose or code in the kernel's language, text outputs `text` blocks and PNG outputs figures; frontmatter (`title`, `summary`/`description`, `topic`, `tags`) fills the document panel and GitHub alerts become `:::callout` blocks. `app::ImportDraft` stores each figure through the `StorageBackend` port, records it in the media library, points the body at it, picks a free slug (`free_slug`, now shared with `DuplicateDocument`) and saves a draft post through `SaveDocument`, so an import renders, indexes links and snapshots a revision exactly like an editor save. `POST /api/admin/import` takes `{kind: "gist", url}` or `{kind: "notebook" \| "markdown", name, content}`: the browser reads the file and sends text, so no multipart upload is kept that the server would only parse and discard. The route allows 16 MB because a notebook carries its figures as base64; each figure is still capped at 5 MB like a hand upload. Gists are fetched unauthenticated from the GitHub API (60 an hour is plenty for one author); a file GitHub truncated (over 1 MB) is refused. No schema change. |
+| 069 | 2026-11-02 | **Import parses in the domain, fetches in infra and saves through `SaveDocument`; files are read in the browser** | ✅ | The AuthorTools board's Import starts a draft from a GitHub gist, a Jupyter or evcxr notebook, or a Markdown file. Each source is a pure parser in `domain::import` (`from_gist`, `from_notebook`, `from_markdown`, plus `gist_id`, which refuses anything but a hex id before a request is made) producing one `ImportedDraft`: Markdown files become prose, other gist files fenced blocks named after the file; notebook cells become prose or code in the kernel's language, text outputs `text` blocks and PNG outputs figures; frontmatter (`title`, `summary`/`description`, `topic`, `tags`) fills the document panel and GitHub alerts become `:::callout` blocks. `app::ImportDraft` stores each figure through the `StorageBackend` port, records it in the media library, points the body at it, picks a free slug (`free_slug`, now shared with `DuplicateDocument`) and saves a draft post through `SaveDocument`, so an import renders, indexes links and snapshots a revision exactly like an editor save. `POST /api/admin/import` takes `{kind: "gist", url}` or `{kind: "notebook" \| "markdown", name, content}`: the browser reads the file and sends text, so no multipart upload is kept that the server would only parse and discard. The route allows 16 MB because a notebook carries its figures as base64; each figure is still capped at 5 MB like a hand upload. Gists are fetched unauthenticated from the GitHub API (60 an hour is plenty for one author); a file GitHub truncated (over 1 MB) is refused. No schema change. |
+| 068 | 2026-11-02 | **"What changed" notes are the author's own lines in their own table, not derived from revisions** | ✅ | The ReaderPlus board shows readers "Updated since you read it", a dated list of changes and an "● updated" badge. Revisions can't supply the wording: autosave fills them, pruning trims them, and `domain::history` can only say "+12 words". So migration 0037 adds `document_changes` (document, day, one line), written from the editor's History panel on a live document (`POST /api/admin/docs/{slug}/changes`) and returned with the page (`changes`) and, as the newest note's time, on each post card (`changed`). `domain::ChangeNote` folds whitespace to one line and caps it at 280 characters. A note carries `code`, ~~removed~~ and ++added++ marks, parsed by `lib/changes.ts` (pure, tested). Whether a page is "updated" for a reader is decided in their browser from the read history they already keep (they read some of it, and the newest note is later than their last progress and last look), so the server learns nothing about who read what. |
+| 067 | 2026-11-02 | **Demo activity is seeded in production too, once per block, with demo rows tagged `is_demo`** | ✅ | The owner wants the live site to look like the boards before it has readers, and keeps the dev seed in prod for now. Content alone (ADR-065) left every activity screen empty: Analytics, Home counters, Calendar best slots, Library figures, Notifications, Author tools, Discover's "Others asked". `infra::seed_demo` adds those on every start in every build: the fabricated analytics (formerly dev-only), a draft and a scheduled post (`metadata.notify = false`, so the scheduler never emails anyone), a review link with comments, post comments, likes, editor revisions, Discover questions and the board's notifications. Each block is recorded in `seeded_items` under `demo:<block>` and runs once ever, so a restart adds nothing and a deletion sticks. Tables real readers also fill gain `is_demo` (migration 0036) so a later switch or report can leave demo rows out without deleting them. Subscribers and AI spend are deliberately not faked: a fake subscriber would be emailed on publish, and fake spend would count against the monthly AI cap. Seed posts already in the database that predate card glyphs get the seed's `metadata.glyph` once, only where the key is missing (`glyph:<slug>` in the ledger). Supersedes the "fabricated analytics stay dev-only" part of ADR-065. |
+| 066 | 2026-11-02 | **A series' completion sentence is a column the author writes, not built from its outcomes** | ✅ | The ReaderPlus board's completion card reads "48 minutes across three parts. You can now build a queue, reclaim its memory, and pick the weakest correct ordering." The length is counted from the parts, but the outcome cards' labels are noun phrases ("Queue", "Reclaim") that can't be joined into that sentence without guessing grammar, so migration 0035 adds `series.completion` (text, default empty, ≤ 280 characters, `Series::with_completion`). Empty leaves the sentence out. Whether a reader finished is their own read history, so nothing about the card is stored per reader. Parts now carry their tags in the series API for the card's chips. |
+| 065 | 2026-11-02 | **The backend seeds demo content in production too, and never brings back what the owner deleted** | ✅ | The owner keeps the demo seed on the live site for now, but release builds skipped seeding, so seed posts, series and pages added since the site was first filled never reached production. `server::seed_content` now runs `seed_if_empty` and `seed_missing` on every start in every build; fabricated analytics stay dev-only. Skipping existing slugs already protected the owner's edits. Deletions needed more: a re-seed on every start would put back a seed post or series the owner removed. Migration 0034 adds `seeded_items`, a ledger keyed `document:<slug>` / `series:<slug>`: an item is recorded when inserted or first found present, and `seed_missing` skips anything recorded. The whole-corpus link pass runs only when a start actually added documents, so a normal start never re-renders the owner's pages. Supersedes the "dev-only" half of the seed's original design. |
 | 064 | 2026-11-01 | **The editor is one workspace over one session hook; "Email subscribers" is per-document metadata (`metadata.notify`), on unless set false** | ✅ | The Editor and EditorParts boards replace the split editor (`EditorForm.tsx` and its 22 parts are deleted). `components/editor/useEditorSession.ts` owns the TipTap editor, the fields, the layout reducer and the save reducer (`lib/editor/saveState.ts`); the canvas, Markdown view, panels and dialogs read it and never hold copies. The Publish dialog's "Email subscribers" switch needs one bit per document, so it rides in the metadata JSON rather than a column (no migration); the save handler, Library status change and scheduler skip the newsletter when it is false. |
 | 063 | 2026-11-01 | **A reader's theme is a family and a mode, stored apart; motion is the reader's too** | ✅ | The Themes board's popover has Mode (System, Dark, Light) beside the family cards. With one stored variant (`themeSession`) "Nord, following my system" can't be expressed: picking a family had to fix a mode. So the session keeps `themeFamilySession` and `themeModeSession` separately; `resolveTheme` is family = reader's else owner's, light = reader's mode else the system's, and the boot script mirrors it and re-applies on an OS change while no mode is set. Motion (animated accent words, reduce motion) lives in `localStorage` under `motionPrefs`: accent words falls back to the owner's `accent_words`, reduce motion sets `html[data-motion="reduce"]`. Both are applied by the boot script before first paint. The unused time-of-day mode is removed rather than kept beside System. Supersedes the reader half of ADR-056. |
 | 062 | 2026-11-01 | **A post's share image is generated from one drawing used twice; its settings live in `metadata.social`** | ✅ | The AuthorTools board's Social card previews the 1200×630 share image with a Title / Diagram / Quote layout and a title override. `components/social/SocialCardArt` draws it with flex layout and inline styles only, so the same component renders to PNG in `app/social/[slug]` (`next/og`, Satori, with Inter and JetBrains Mono shipped under `frontend/assets/og` and traced into the standalone build) and is shown scaled in the Author tools preview: the preview cannot drift from the image. The card is drawn in the genuine dark palette with fixed hex colours, since an image has no theme. Settings are a `domain::SocialCard` (layout enum, title ≤ 120, quote ≤ 280, Quote needs a line) under `metadata.social`, written by `PUT /api/admin/docs/{slug}/social` (`app::SetSocialCard`, like `ChangeLifecycle` it changes one field of the stored document), not a column: it is presentation of one document, read with it. The post page's `og:image` is the owner's SEO image if set, otherwise `/social/{slug}?v=<hash of what the card draws>`, served with an immutable cache header, so any change is a new URL and old shares keep their picture. `og:title` uses the override. A Diagram card without a cover, or a Quote card without a line, draws the Title layout. |

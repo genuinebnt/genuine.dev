@@ -112,7 +112,7 @@ instead of a container list. Newsletter open rates would need open tracking, whi
 - **Author tools, part 2 (2026-11-01):** content health with a background link and crate checker
   (migration 0032). ADR-060.
 - **Author tools, part 3 (2026-11-01):** social card and generated share images. ADR-062.
-- **Author tools, part 4 (2026-11-02):** import from a gist, a notebook or a Markdown file. ADR-065. The
+- **Author tools, part 4 (2026-11-02):** import from a gist, a notebook or a Markdown file. ADR-069. The
   AuthorTools board is complete.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,

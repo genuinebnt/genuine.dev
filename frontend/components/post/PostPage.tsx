@@ -14,7 +14,10 @@ import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
 import { PostFrame, RailToggles } from "./PostFrame";
+import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
+import { ChangesList, changeDay } from "./ChangeNotes";
+import { UpdatedSinceRead } from "./WhatChanged";
 import { WidthSeg } from "./WidthSeg";
 
 const longDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -36,6 +39,14 @@ function MetaRail({ doc, topic, topicClr, tags }: { doc: PostDetail; topic: stri
           <div>
             <span>Published</span>
             <b>{published}</b>
+          </div>
+        )}
+        {doc.changes.length > 0 && (
+          <div>
+            <span>Updated</span>
+            <b>
+              {changeDay(doc.changes[0].date)} · <a href="#changes">diff</a>
+            </b>
           </div>
         )}
         <div>
@@ -161,6 +172,7 @@ export function PostPage({
   doc,
   posts,
   series,
+  seriesList,
   commentsEnabled,
 }: {
   doc: PostDetail;
@@ -168,6 +180,8 @@ export function PostPage({
   posts: PostItem[];
   /** The series this post is a part of, published parts only. */
   series: SeriesRecord | null;
+  /** Every series, for what to read after finishing this one. */
+  seriesList: SeriesRecord[];
   commentsEnabled: boolean;
 }) {
   const topic = deriveTopic(doc.metadata);
@@ -225,12 +239,15 @@ export function PostPage({
             </figure>
           )}
           {ctf && <CtfBanner ctf={ctf} />}
+          <UpdatedSinceRead slug={doc.slug} changes={doc.changes} />
 
           <div style={{ marginTop: "26px" }}>
             <PostBody lede={doc.summary} html={doc.body_html} page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }} />
           </div>
 
+          {doc.changes.length > 0 && <ChangesList changes={doc.changes} published={doc.date} />}
           <PostEndbar title={doc.title} />
+          {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
           <NextUp doc={doc} series={series} />
           {commentsEnabled && (
             <PostCommentsProvider slug={doc.slug}>

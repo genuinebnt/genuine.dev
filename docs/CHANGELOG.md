@@ -10,7 +10,7 @@ code changes both go here so the history is complete.
 
 - **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by
   address), a Jupyter or Rust notebook, or a Markdown file. The toast reports what came across ("1 heading,
-  3 code blocks, 2 paragraphs") and opens the new draft. ADR-065.
+  3 code blocks, 2 paragraphs") and opens the new draft. ADR-069.
 - `domain::import`: the three parsers. Gist code files become fenced blocks with their filename; notebook
   outputs become `text` blocks or figures; Markdown frontmatter fills title, summary, topic and tags, and
   GitHub alerts (`> [!TIP]`) become callouts.
@@ -18,6 +18,43 @@ code changes both go here so the history is complete.
   through `SaveDocument`. `POST /api/admin/import`; gists come from the GitHub API (`infra::gist`).
 - `free_slug` is shared by duplicate and import (it was a loop inside `DuplicateDocument`).
 
+## 2026-11-02 — Redesign: what changed (ReaderPlus board)
+
+- **Notes for readers:** a live document's History panel in the editor gets a "Notes for readers" list: one line
+  per change, with `code`, ~~old~~ and ++new++ marks, each dated and removable. Migration 0037 adds
+  `document_changes` (ADR-068); the API returns the notes with the page and the newest note's time on each post card.
+- **Readers:** a page they read before its newest note opens with the board's "Updated since you read it"
+  callout (once, then marked seen), the rail's "Updated · date · diff" row jumps to the "What changed" list under
+  the article, which ends with "Published." The Writing archive and cards show "● updated".
+- **Fix:** the highlight bubble no longer renders on the server, which broke every post page in production builds.
+- **Cleanup:** `.ai-del`/`.ai-ins` moved from the editor-only stylesheet to the kit, since readers use them too.
+
+## 2026-11-02 — Demo activity reaches production
+
+- **Production now gets the demo activity the boards show** (ADR-068): about two months of page views and request
+  logs (Analytics, Home counters, Calendar best slots, Library figures), the Notifications board's seven items, a
+  draft ("PACELC in practice") and a scheduled post ("OAuth redirect bugs", never emailed), a review link with
+  comments, three comments and likes on posts, editor revisions, and Discover's "Others asked". `infra::seed_demo`
+  runs each block once ever, recorded in `seeded_items` as `demo:<block>`, so restarts add nothing and deletions stick.
+- **`is_demo` on page_views, request_logs, notifications, comments, reactions and discover_question_asks**
+  (migration 0036), so demo rows can be hidden or excluded later without deleting them.
+- **Seed posts that predate card glyphs get their glyph** once, only where `metadata.glyph` is missing.
+- **Not faked:** subscribers (they would be emailed) and AI spend (it counts against the real monthly cap).
+- `seed --analytics` is now `seed --demo`.
+## 2026-11-02 — Redesign: series completion card (ReaderPlus board)
+
+- **Completion card:** once a reader has read every published part, the series page and the last part show
+  the board's card: the turning medal (3/3), "You finished <name>", the series' length and the author's
+  sentence, the parts' tags, "Next:" the next unfinished series, and Share.
+- **Backend:** migration 0035 adds `series.completion` (the author's "You can now…" sentence, empty by
+  default, ADR-066); the series API returns it and each part's tags. The lock-free seed series has one.
+
+## 2026-11-02 — Demo seed reaches production
+
+- **The backend seeds missing demo content on every start, production included** (ADR-065), so the seed posts,
+  series and pages reach the live site on the next deploy with nothing to run by hand. It only adds what is
+  missing: existing slugs are left as the owner edited them, and migration 0034 (`seeded_items`) records every
+  seeded item so one the owner deleted is never re-created. Fabricated analytics remain dev-only.
 ## 2026-11-02 — Redesign: highlights and notes (ReaderPlus board)
 
 - **Highlights:** selecting text in a post or wiki page opens the board's bubble: three colours, Note, Copy

@@ -73,3 +73,5 @@
 @media (max-width: 700px) {
   .wri-kbar .wri-gap { display: none; }
 }
+// The ReaderPlus board's "● updated" badge: after the title in the archive, in a card's footer.
+.wri-table .pt .badge-upd { height: 20px; margin-left: 8px; vertical-align: 2px; }

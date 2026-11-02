@@ -12,6 +12,7 @@ use sqlx::PgPool;
 use uuid::Uuid;
 
 use crate::api::ApiError;
+use crate::api::changes::ChangeOut;
 use crate::api::error::GoneNotice;
 use crate::api::series::SeriesPlacementOut;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
@@ -23,6 +24,7 @@ use crate::domain::{
     Book, Change, Document, Kind, Retirement, Status, Version, page_history, public_path, shelve,
 };
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
+use crate::infra::changes::PgDocumentChanges;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::repo::{
     PgCommentRepository, PgDocumentAdjacencyRepository, PgReactionRepository, PgRevisionRepository,
@@ -76,6 +78,10 @@ pub struct PostItem {
     series: Option<SeriesPlacementOut>,
     /// The day it was last saved, for "updated" labels and recency sorting.
     updated: String,
+    /// When its newest "what changed" note was written (RFC 3339), for the cards'
+    /// "● updated" badge.
+    #[serde(with = "time::serde::rfc3339::option")]
+    changed: Option<time::OffsetDateTime>,
     metadata: JsonValue,
 }
 
@@ -137,6 +143,8 @@ pub struct PostDetail {
     backlinks: Vec<BacklinkItem>,
     series_prev: Option<PostNavItem>,
     series_next: Option<PostNavItem>,
+    /// "What changed" notes, newest first.
+    changes: Vec<ChangeOut>,
 }
 
 fn item(d: Document) -> PostItem {
@@ -148,6 +156,7 @@ fn item(d: Document) -> PostItem {
         date: d.lifecycle.published_at().map(|t| t.date().to_string()),
         series: d.series.map(SeriesPlacementOut::from),
         updated: d.updated_at.date().to_string(),
+        changed: None,
         metadata: d.metadata,
     }
 }
@@ -180,15 +189,25 @@ impl From<DocumentDetail> for PostDetail {
             backlinks: d.backlinks.into_iter().map(BacklinkItem::from).collect(),
             series_prev: d.series_prev.map(PostNavItem::from),
             series_next: d.series_next.map(PostNavItem::from),
+            changes: Vec::new(),
         }
     }
 }
 
 pub async fn list_posts(
+    State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
 ) -> Result<Json<Vec<PostItem>>, ApiError> {
     let docs = content_repo.list_published_posts().await?;
-    Ok(Json(docs.into_iter().map(item).collect()))
+    let changed = PgDocumentChanges::new(pool).latest_by_document().await?;
+    Ok(Json(
+        docs.into_iter()
+            .map(|d| PostItem {
+                changed: changed.get(&d.id).copied(),
+                ..item(d)
+            })
+            .collect(),
+    ))
 }
 
 /// What the footer shows: confirmed readers, recent publishing pace, and the newest post.
@@ -385,9 +404,13 @@ pub async fn get_doc_admin(
 /// Attach adjacency/related/series links and build the response. Shared so the public
 /// and admin-preview endpoints render a doc identically.
 async fn assemble_detail(pool: PgPool, doc: Document) -> Result<PostDetail, ApiError> {
+    let changes = PgDocumentChanges::new(pool.clone()).list(doc.id).await?;
     let adjacency = PgDocumentAdjacencyRepository::new(pool);
     let detail = AssembleDocumentDetail::new(&adjacency).execute(doc).await?;
-    Ok(detail.into())
+    Ok(PostDetail {
+        changes: changes.into_iter().map(ChangeOut::from).collect(),
+        ..detail.into()
+    })
 }
 
 // ── Comments ──────────────────────────────────────────────────────────────────

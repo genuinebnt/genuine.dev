@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { SeriesRecord } from "./series";
-import { heroTitle, matchesFilter, plannedLabel, railGroups, seriesReading } from "./seriesView";
+import { completionSummary, heroTitle, matchesFilter, plannedLabel, railGroups, seriesAfter, seriesReading, seriesTags } from "./seriesView";
 
 function series(overrides: Partial<SeriesRecord> = {}): SeriesRecord {
   return {
@@ -10,10 +10,11 @@ function series(overrides: Partial<SeriesRecord> = {}): SeriesRecord {
     status: "in_progress",
     planned_parts: [],
     outcomes: [],
+    completion: "",
     parts: [
-      { slug: "queue", title: "A lock-free queue", summary: null, part: 1, label: null, reading_min: 18, status: "published", date: "2026-10-29", topic: "rust" },
-      { slug: "reclaim", title: "Hazard pointers vs epochs", summary: null, part: 2, label: null, reading_min: 16, status: "published", date: "2026-10-30", topic: "rust" },
-      { slug: "ordering", title: "Memory ordering in practice", summary: null, part: 3, label: null, reading_min: 14, status: "published", date: "2026-10-31", topic: "rust" },
+      { slug: "queue", title: "A lock-free queue", summary: null, part: 1, label: null, reading_min: 18, status: "published", date: "2026-10-29", topic: "rust", tags: ["atomics", "lock-free"] },
+      { slug: "reclaim", title: "Hazard pointers vs epochs", summary: null, part: 2, label: null, reading_min: 16, status: "published", date: "2026-10-30", topic: "rust", tags: ["lock-free"] },
+      { slug: "ordering", title: "Memory ordering in practice", summary: null, part: 3, label: null, reading_min: 14, status: "published", date: "2026-10-31", topic: "rust", tags: ["memory-model", "atomics"] },
     ],
     ...overrides,
   };
@@ -86,5 +87,28 @@ describe("railGroups and matchesFilter", () => {
     expect(matchesFilter(series(), "  HAZARD ")).toBe(true);
     expect(matchesFilter(series({ planned_parts: ["A Treiber stack"] }), "treiber")).toBe(true);
     expect(matchesFilter(series(), "kubernetes")).toBe(false);
+  });
+});
+
+describe("completion card", () => {
+  it("sums the length in words and adds the author's sentence", () => {
+    const done = series({ completion: "You can now build a queue." });
+    expect(completionSummary(done)).toBe("48 minutes across three parts. You can now build a queue.");
+  });
+
+  it("leaves the sentence out when the author wrote none, and says one part", () => {
+    expect(completionSummary(series({ parts: series().parts.slice(0, 1) }))).toBe("18 minutes in one part.");
+  });
+
+  it("lists each part's tags once, in reading order", () => {
+    expect(seriesTags(series())).toEqual(["atomics", "lock-free", "memory-model"]);
+  });
+
+  it("suggests the next unfinished series after this one, wrapping round", () => {
+    const list = [series({ slug: "a" }), series({ slug: "b" }), series({ slug: "c" }), series({ slug: "d", parts: [] })];
+    const finished = (s: SeriesRecord) => s.slug === "a";
+    expect(seriesAfter(list, "b", finished)?.slug).toBe("c");
+    expect(seriesAfter(list, "c", finished)?.slug).toBe("b");
+    expect(seriesAfter(list, "c", () => true)).toBeNull();
   });
 });
