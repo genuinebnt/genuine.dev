@@ -123,6 +123,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Tab title audit and route-title test
+
+- **Every route's tab title audited**: pages without their own title inherit the root layout default (the brand, "Genuine's blog"); client-side state pages use `pageTitle()`. `titleTemplate()` now builds the root config, and `lib/pageTitle.test.ts` fails if a title hardcodes the hostname or a state page stops using `pageTitle`.
+
 ## 2026-11-02 — Runnable Rust is on nightly, refreshed daily
 
 - Rust blocks now compile with `rustlang/rust:nightly-slim` (was `rust:1.89-slim`), so a post can show
