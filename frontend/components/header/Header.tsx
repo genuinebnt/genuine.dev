@@ -43,6 +43,8 @@ import { ThemePicker } from "./ThemePicker";
 
 /** How often the owner's header re-measures the API's round trip. */
 const LATENCY_POLL_MS = 30_000;
+/** The rightmost pill always means "the owner's admin", whoever is looking. */
+const ADMIN_INITIALS = "Ad";
 /** Matches the phone layout in _header.scss. */
 const PHONE_QUERY = "(max-width: 760px)";
 
@@ -106,7 +108,7 @@ function MoonIcon() {
  * The site header (docs/redesign Header board): fixed, two tiers, the same on every page.
  * Public pages show the reader's areas with read-progress rings; /admin shows the owner's.
  */
-export default function Header({ initials }: { initials: string }) {
+export default function Header() {
   const pathname = usePathname();
   const admin = isAdminPath(pathname);
   const area = areaForPath(pathname);
@@ -326,7 +328,7 @@ export default function Header({ initials }: { initials: string }) {
                   </svg>
                   New post<small>N</small>
                 </Link>
-                <span className="hd-av" title="Signed in">{initials}</span>
+                <span className="hd-av" title="Signed in as admin" aria-label="Signed in as admin">{ADMIN_INITIALS}</span>
               </>
             ) : (
               <>
@@ -362,15 +364,20 @@ export default function Header({ initials }: { initials: string }) {
                         </svg>
                       </Link>
                     )}
-                    <Link className="hd-av" href="/admin" title="Admin: Library, Analytics, Settings" aria-label="Open admin">
-                      {initials}
-                    </Link>
                   </>
                 ) : (
                   <a className="hd-cta" href="#subscribe">
                     Subscribe<small>email · rss</small>
                   </a>
                 )}
+                <Link
+                  className="hd-av"
+                  href={signedIn ? "/admin" : "/admin/login"}
+                  title={signedIn ? "Admin: Library, Analytics, Settings" : "Admin sign in"}
+                  aria-label={signedIn ? "Open admin" : "Admin sign in"}
+                >
+                  {ADMIN_INITIALS}
+                </Link>
               </>
             )}
           </div>

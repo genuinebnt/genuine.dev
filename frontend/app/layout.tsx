@@ -66,12 +66,6 @@ export const viewport: Viewport = {
   ],
 };
 
-/** Two letters for the header avatar, from the site's brand ("genuine.dev" → "gd"). */
-function initialsOf(brand: string): string {
-  const words = brand.split(/[^\p{L}\p{N}]+/u).filter(Boolean);
-  return (words.length > 1 ? words[0][0] + words[1][0] : (words[0] ?? "").slice(0, 2)).toLowerCase();
-}
-
 export default async function RootLayout({
   children,
 }: {
@@ -107,7 +101,7 @@ export default async function RootLayout({
       <body>
         <SiteEnhancements />
         <AppChrome
-          header={<Header initials={initialsOf(profile.brand)} />}
+          header={<Header />}
           footer={<Footer profile={profile} />}
         >
           {children}

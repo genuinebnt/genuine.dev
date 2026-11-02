@@ -7,6 +7,7 @@ code changes both go here so the history is complete.
 ---
 
 ## 2026-11-02
+- Header: the rightmost pill is now an "Ad" avatar that always links to the admin (`/admin` when signed in, `/admin/login` when not) with hover/press motion; it no longer shows the brand initials. Signed-out visitors previously had no way in.
 - Editor panels: inspector fields grouped into persisted collapsible folds (Address, Describe, Tags and cover, Wiki, CTF, Search engines, Publish) with the closed fold's value as a hint; tags are chips with remove, Enter/comma to add and suggestions filtered as you type; meta description counter.
 - Editor Explorer: groups fold (remembered), show counts, rows carry a title/slug tooltip, arrow/Home/End keys walk the tree, filter empty state names the query.
 - Editor side panels resize by dragging their edge (or arrow keys, double-click to reset); widths are remembered (`lib/editor/panelWidths.ts`, tested).
