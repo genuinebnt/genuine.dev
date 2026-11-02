@@ -64,7 +64,7 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
 - Quality gate: `just ci-local`
 
 ### Deploy to production (single VPS)
-Full runbook: [DEPLOY.md](DEPLOY.md).
+Full runbook: [DEPLOY.md](DEPLOY.md). Deploying from Settings → Deploy (host agent) is set up in DEPLOY.md, "Deploy from the admin UI".
 1. **CI/CD:** `.github/workflows/ci.yml` checks every push and PR. On `master` it builds the images
    (`ghcr.io/genuinebnt/genuine.dev-{backend,frontend}:<sha>`); once every check passes, it tags them
    `latest` and runs `deploy <sha>` on the VPS over SSH with a forced-command key, the same pipeline as

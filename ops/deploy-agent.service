@@ -1,0 +1,27 @@
+# Lets the admin Deploy panel start deploy/deploy-manual.sh. Install steps: docs/DEPLOY.md, "Deploy from the admin UI".
+[Unit]
+Description=genuine.dev deploy agent
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+User=deploy
+WorkingDirectory=/home/deploy/genuine.dev
+# Holds DEPLOY_AGENT_TOKEN (root-owned, mode 600); systemd reads it before dropping to the deploy user.
+EnvironmentFile=/etc/genuine-deploy-agent.env
+Environment=DEPLOY_AGENT_REPO_DIR=/home/deploy/genuine.dev
+ExecStart=/usr/bin/python3 /home/deploy/genuine.dev/deploy/agent/deploy_agent.py
+# /run/genuine-deploy-agent is bind-mounted into the API container, so it must outlive a restart of the agent.
+RuntimeDirectory=genuine-deploy-agent
+RuntimeDirectoryPreserve=yes
+RuntimeDirectoryMode=0755
+StateDirectory=genuine-deploy-agent
+StateDirectoryMode=0750
+# A restart of the agent (or a deploy that replaces this file) must not kill a deploy in flight.
+KillMode=process
+NoNewPrivileges=yes
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=multi-user.target

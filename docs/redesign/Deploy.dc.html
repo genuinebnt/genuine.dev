@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings · Deploy</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.dp-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.dp-cs{display:grid}
+.dp-c{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line2);font-size:13px}
+.dp-c:first-child{border-top:0}
+.dp-c b{color:var(--acc);font-size:12px}
+.dp-c span{overflow-wrap:anywhere;color:var(--fg)}
+.dp-c small{font:500 11px var(--mono);color:var(--dim);white-space:nowrap}
+.dp-tr{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) 80px 60px}
+.dp-log{display:grid;gap:2px;max-height:260px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none;padding:12px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);font:500 12px/1.6 var(--mono);color:var(--fg)}
+.dp-log::-webkit-scrollbar{display:none}
+.dp-log div{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px}
+.dp-log em{font-style:normal;color:var(--dim)}.dp-log em.e3{color:var(--warn)}.dp-log em.e5{color:var(--bad)}
+.dp-none{padding:22px}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div style="display: grid; gap: 20px; padding: 28px">
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; z-index: 5; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Settings · Deploy · behind master</span>
+    <div class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Settings</span><i>/</i><span>Deploy</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl hot" style="--c: var(--grn)"><em>Live</em><strong>2567361</strong><small><span class="ly-dotp"></span>deployed 2 days ago</small></div><div class="ly-tl"><em>Behind master</em><strong>3</strong><small>commits</small></div></div></div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>6</span></div>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Publish</span><span class="rail-m">GitHub</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Mirror published posts and their code to a public repo.</span></button>
+          <button type="button" class="rail-row on" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Deploy</span><span class="rail-m"></span></span><span class="rail-bar"><u></u></span><span class="rail-why">Ship the latest master, roll back, watch the log.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--bad)"><span class="rail-top"><span class="rail-t">Security</span><span class="rail-m"></span></span><span class="rail-bar"><u></u></span><span class="rail-why">Audit log, rate limits and CSP reports.</span></button>
+        </div>
+      </div>
+    </aside>
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Release</span><span class="pill c st-pub">agent ready</span></h5>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Live now</span><b>2567361</b></div><div><span>Latest on master</span><b>9a1d4c0</b></div><div><span>Previous release</span><b>b89b0fd</b></div></div>
+        <div class="dp-acts"><button class="btn xs go" type="button">Deploy latest · 3 commits</button><button class="btn xs" type="button">Roll back to b89b0fd</button><button class="btn xs ghost" type="button">Check for new commits</button></div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Not live yet</span><span class="ax-leg">3 commits behind</span></h5>
+        <div class="dp-cs"><div class="dp-c"><b class="mono">2567361</b><span>ReaderPlus and Extras: board code block, reader popovers</span><small>Genuine · 12 min ago</small></div><div class="dp-c"><b class="mono">6f0f736</b><span>Make the Server view measure the whole VM, not the API container</span><small>Genuine · 1 h ago</small></div><div class="dp-c"><b class="mono">cf90d4d</b><span>Publish posts to a public GitHub repository (ADR-100)</span><small>Genuine · 3 h ago</small></div></div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px"><h5 class="ly-pnh"><span>Recent deploys</span><span class="ax-leg">last 10</span></h5>
+        <div class="ax-tbl" role="table" aria-label="Recent deploys"><div class="ax-tr th dp-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span><span>By</span></div><div class="ax-tr dp-tr"><b>031eef1</b><span class="ax-mono">2 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">48 s</span><span class="ax-dim">owner</span></div><div class="ax-tr dp-tr"><b>b89b0fd</b><span class="ax-mono">6 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">52 s</span><span class="ax-dim">CI</span></div><div class="ax-tr dp-tr"><b>9c20d4a</b><span class="ax-mono">9 days ago</span><span><em class="ax-st exited">Rolled back</em></span><span class="ax-mono ax-dim">1 m 31 s</span><span class="ax-dim">owner</span></div></div></section>
+    </div>
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>How it works</span></h5>
+        <p class="help" style="margin: 0">A small agent on the server runs the deploy script: it builds the images there, backs up the database, starts the new release and checks the site answers. It rolls back by itself if the site does not come up. Only commits on master can be deployed.</p></section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Rollback</span></h5>
+        <p class="help" style="margin: 0">Goes back to the release before this one, from the images still on the server. If the newer release added a database migration the older one will not start; restore the backup instead.</p></section>
+    </aside>
+  </div>
+    </div>
+  </section>
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; z-index: 5; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Settings · Deploy · running</span>
+    <div class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Settings</span><i>/</i><span>Deploy</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl hot" style="--c: var(--warn)"><em>Deploying</em><strong>9a1d4c0</strong><small><span class="ly-dotp"></span>3 m 12 s</small></div></div></div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>6</span></div>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Publish</span><span class="rail-m">GitHub</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Mirror published posts and their code to a public repo.</span></button>
+          <button type="button" class="rail-row on" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Deploy</span><span class="rail-m"></span></span><span class="rail-bar"><u></u></span><span class="rail-why">Ship the latest master, roll back, watch the log.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--bad)"><span class="rail-top"><span class="rail-t">Security</span><span class="rail-m"></span></span><span class="rail-bar"><u></u></span><span class="rail-why">Audit log, rate limits and CSP reports.</span></button>
+        </div>
+      </div>
+    </aside>
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Deploying 9a1d4c0</span><span class="ax-live"><i></i>running · 3 m 12 s</span></h5>
+        <div class="dp-log" role="log" aria-live="polite"><div><em class="">09:51:02</em><span>deploy-manual: building the backend image</span></div><div><em class="">09:52:40</em><span>deploy-manual: building the frontend image</span></div><div><em class="">09:54:11</em><span>deploy: updating the checkout to 9a1d4c0…</span></div><div><em class="">09:54:13</em><span>deploy: starting</span></div><div><em class="e3">09:54:41</em><span>deploy: waiting for backend to become healthy</span></div></div>
+        <div class="dp-acts"><button class="btn xs go" type="button" disabled>Deploy latest</button><button class="btn xs" type="button" disabled>Roll back</button></div>
+        <span class="help">A deploy is running. The site can be unavailable for a few seconds when the new release starts; this page reconnects by itself.</span>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px"><h5 class="ly-pnh"><span>Recent deploys</span><span class="ax-leg">last 10</span></h5>
+        <div class="ax-tbl" role="table" aria-label="Recent deploys"><div class="ax-tr th dp-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span><span>By</span></div><div class="ax-tr dp-tr"><b>031eef1</b><span class="ax-mono">2 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">48 s</span><span class="ax-dim">owner</span></div><div class="ax-tr dp-tr"><b>b89b0fd</b><span class="ax-mono">6 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">52 s</span><span class="ax-dim">CI</span></div><div class="ax-tr dp-tr"><b>9c20d4a</b><span class="ax-mono">9 days ago</span><span><em class="ax-st exited">Rolled back</em></span><span class="ax-mono ax-dim">1 m 31 s</span><span class="ax-dim">owner</span></div></div></section>
+    </div>
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>How it works</span></h5>
+        <p class="help" style="margin: 0">A small agent on the server runs the deploy script: it builds the images there, backs up the database, starts the new release and checks the site answers. It rolls back by itself if the site does not come up. Only commits on master can be deployed.</p></section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Rollback</span></h5>
+        <p class="help" style="margin: 0">Goes back to the release before this one, from the images still on the server. If the newer release added a database migration the older one will not start; restore the backup instead.</p></section>
+    </aside>
+  </div>
+    </div>
+  </section>
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; z-index: 5; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Settings · Deploy · failed and rolled back</span>
+    <div class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Settings</span><i>/</i><span>Deploy</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl hot" style="--c: var(--bad)"><em>Last deploy</em><strong>Rolled back</strong><small>to 2567361</small></div></div></div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>6</span></div>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Publish</span><span class="rail-m">GitHub</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Mirror published posts and their code to a public repo.</span></button>
+          <button type="button" class="rail-row on" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Deploy</span><span class="rail-m"></span></span><span class="rail-bar"><u></u></span><span class="rail-why">Ship the latest master, roll back, watch the log.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--bad)"><span class="rail-top"><span class="rail-t">Security</span><span class="rail-m"></span></span><span class="rail-bar"><u></u></span><span class="rail-why">Audit log, rate limits and CSP reports.</span></button>
+        </div>
+      </div>
+    </aside>
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Last deploy failed</span><span class="pill c st-draft">rolled back</span></h5>
+        <div class="dp-log" role="log"><div><em></em><span>deploy: starting</span></div><div><em class="e5">09:55:30</em><span>deploy: new version is unhealthy; rolling back to 2567361</span></div><div><em></em><span>deploy: backend healthy again</span></div></div>
+        <div class="dp-acts"><button class="btn xs go" type="button">Deploy latest</button><button class="btn xs" type="button">Roll back to b89b0fd</button></div>
+      </section>
+    </div>
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>How it works</span></h5>
+        <p class="help" style="margin: 0">A small agent on the server runs the deploy script: it builds the images there, backs up the database, starts the new release and checks the site answers. It rolls back by itself if the site does not come up. Only commits on master can be deployed.</p></section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Rollback</span></h5>
+        <p class="help" style="margin: 0">Goes back to the release before this one, from the images still on the server. If the newer release added a database migration the older one will not start; restore the backup instead.</p></section>
+    </aside>
+  </div>
+    </div>
+  </section>
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; z-index: 5; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Settings · Deploy · agent missing or stopped</span>
+    <div class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Settings</span><i>/</i><span>Deploy</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl"><em>Live</em><strong>unknown</strong><small>agent offline</small></div></div></div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>6</span></div>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Publish</span><span class="rail-m">GitHub</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Mirror published posts and their code to a public repo.</span></button>
+          <button type="button" class="rail-row on" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Deploy</span><span class="rail-m"></span></span><span class="rail-bar"><u></u></span><span class="rail-why">Ship the latest master, roll back, watch the log.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--bad)"><span class="rail-top"><span class="rail-t">Security</span><span class="rail-m"></span></span><span class="rail-bar"><u></u></span><span class="rail-why">Audit log, rate limits and CSP reports.</span></button>
+        </div>
+      </div>
+    </aside>
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Release</span><span class="pill c st-draft">agent not answering</span></h5>
+        <div class="empty dp-none"><h4>The deploy agent is not answering</h4><p>The service on the server may be stopped. On the server run <code>sudo systemctl status genuine-deploy-agent</code>. You can still deploy by hand with <code>just deploy-manual</code>.</p></div>
+        <div class="dp-acts"><button class="btn xs go" type="button" disabled>Deploy latest</button><button class="btn xs" type="button" disabled>Roll back</button></div>
+        <span class="help">Deploy is off: the agent is not reachable. Retrying every 10 seconds.</span>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Not set up</span><span class="pill c st-draft">no token</span></h5>
+        <div class="empty dp-none"><h4>The deploy agent is not installed</h4><p>Nothing here can start a deploy until it is. The steps are in docs/DEPLOY.md, "Deploy from the admin UI".</p></div>
+      </section>
+    </div>
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>How it works</span></h5>
+        <p class="help" style="margin: 0">A small agent on the server runs the deploy script: it builds the images there, backs up the database, starts the new release and checks the site answers. It rolls back by itself if the site does not come up. Only commits on master can be deployed.</p></section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Rollback</span></h5>
+        <p class="help" style="margin: 0">Goes back to the release before this one, from the images still on the server. If the newer release added a database migration the older one will not start; restore the backup instead.</p></section>
+    </aside>
+  </div>
+    </div>
+  </section>
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Settings · Deploy · confirm</span>
+    <div class="ly-page" style="display: grid; place-items: center; padding: 40px 0">
+      <div class="modal" style="width: 460px; max-width: 100%">
+        <div class="mh"><b>Deploy 9a1d4c0 to production</b><span class="pill c st-draft" style="margin-left: auto">3 commits</span></div>
+        <div class="mb">
+          <p class="help" style="margin: 0">The site can be unavailable for a few seconds while the new release starts. The database is backed up first, and the deploy rolls back by itself if the new release does not come up.</p>
+          <div class="fld"><label for="pw">Your passphrase</label><input id="pw" class="inp mono" type="password" value="••••••••••" aria-describedby="pwh"><span class="help" id="pwh">Asked again because this changes production.</span></div>
+        </div>
+        <div class="mf"><button class="btn sm" type="button">Cancel</button><button class="btn go sm" type="button">Deploy now</button></div>
+      </div>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

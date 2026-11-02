@@ -8,6 +8,7 @@ pub mod auth;
 mod changes;
 mod content;
 mod content_backup;
+mod deploy;
 mod error;
 pub(crate) mod errors;
 mod explore;
@@ -83,6 +84,9 @@ fn api_routes() -> Router<AppState> {
             post(ops::record_restore_check),
         )
         .route("/admin/backups", get(ops::list_backups))
+        .route("/admin/deploy", get(deploy::overview))
+        .route("/admin/deploys/{id}/log", get(deploy::log))
+        .route("/admin/deploys/{target}", post(deploy::start))
         .route("/admin/errors", get(errors::list))
         .route(
             "/errors",
