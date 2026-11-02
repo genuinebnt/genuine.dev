@@ -5,6 +5,8 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Mobile parity baseline
+- `parity/baseline.txt` now holds the known deviations at 820, 390 and 360 (dark and light) as well as 1440, so the mobile layout can only get closer to the boards. Run `npm run parity:mobile`; a width run judges only its own widths and leaves desktop and phone-frame entries alone.
 ## 2026-11-02 — LibraryToday and OpsExtras parity
 - Library: the Today panel and saved-views row take the board's own classes (`lt-task`, `lt-views`) in place of the old `lb-*` ones, and a post going out today now shows its countdown (`in 2h`) with its title linking to the editor, as drawn.
 - Parity harness: OpsExtras also visits Author tools for the content-health rows, and reports one browser crash to the throwaway parity database first so the Errors list has a group to compare (it was always empty, so its rows counted as missing).
