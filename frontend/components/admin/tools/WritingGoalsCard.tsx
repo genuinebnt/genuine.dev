@@ -55,8 +55,8 @@ export default function WritingGoalsCard() {
       </div>
       <h3>{goalHeading(goal)}</h3>
       {error && <p className="k-help err">{error}</p>}
-      <div className="k-ly-tiles at-tiles">
-        <div className="k-ly-tl hot" style={{ "--c": "var(--grn)" } as CSSProperties}>
+      <div className="ly-tiles at-tiles">
+        <div className="ly-tl hot" style={{ "--c": "var(--grn)" } as CSSProperties}>
           <em>This month</em>
           <strong>
             {stats?.published_this_month ?? "–"}
@@ -64,14 +64,14 @@ export default function WritingGoalsCard() {
           </strong>
           {slot && <small>{slot}</small>}
         </div>
-        <div className="k-ly-tl">
+        <div className="ly-tl">
           <em>Streak</em>
           <strong>
             {stats?.streak_months ?? "–"}
             <span> month{stats?.streak_months === 1 ? "" : "s"}</span>
           </strong>
         </div>
-        <div className="k-ly-tl">
+        <div className="ly-tl">
           <em>Words · 30 d</em>
           <strong>{stats ? compactCount(stats.words_30d) : "–"}</strong>
         </div>

@@ -105,6 +105,17 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
   color: color-mix(in oklab, var(--c, var(--acc)) 72%, var(--fg)); background: color-mix(in oklab, var(--c, var(--acc)) 16%, transparent);
 }
 
+// "How these were found": says where a list came from, with a few facts.
+.ly-how h5 { margin: 0 0 2px; font: 600 14px var(--sans); color: var(--fg); }
+.ly-dl {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border: 1px solid var(--line2); border-radius: 11px; overflow: hidden; margin: 0;
+  div { padding: 9px 12px; border-right: 1px solid var(--line2); border-bottom: 1px solid var(--line2); min-width: 0; }
+  div:nth-child(2n) { border-right: 0; }
+  div:nth-last-child(-n + 2) { border-bottom: 0; }
+  dt { font-size: 11px; color: var(--dim); }
+  dd { margin: 2px 0 0; font: 500 12.5px var(--mono); overflow-wrap: anywhere; }
+}
+
 // A stepped path: reading order through a series or a book.
 .ly-path { list-style: none; margin: 0; padding: 0; display: grid; }
 .ly-ps {
@@ -534,7 +545,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 3px;
   i { aspect-ratio: 1; border-radius: 2px; background: color-mix(in oklab, var(--grn) calc(var(--o, 0) * 1%), var(--line2)); }
 }
-.k-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
+.an-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
 .k-marq {
   height: 58px; border-block: 1px solid var(--line2); overflow: hidden; display: flex; align-items: center; background: var(--inset);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);

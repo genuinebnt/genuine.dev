@@ -41,9 +41,14 @@ export function useAnalyticsLive(initial: Readers["reading_now"], resetKey: unkn
   const [feed, setFeed] = useState<LiveEntry[]>([]);
   const [viewsSince, setViewsSince] = useState(0);
   const nextId = useRef(0);
-  const snapshotAt = useRef(Date.now());
+  const snapshotAt = useRef(0);
 
   useEffect(() => setViewsSince(0), [resetKey]);
+
+  // Set on mount, not during render, which must stay pure.
+  useEffect(() => {
+    snapshotAt.current = Date.now();
+  }, []);
 
   useEffect(() => {
     const record = (kind: LiveEntry["kind"], text: string, note: string) =>

@@ -1238,7 +1238,6 @@ Login|light|1440|style|.lg-term|boxShadow
 Login|light|1440|style|.lgn|backgroundColor
 Login|light|1440|style|.ping|boxShadow
 Main|dark|1440|missing|.a
-Main|dark|1440|missing|.an-ax
 Main|dark|1440|missing|.av
 Main|dark|1440|missing|.b
 Main|dark|1440|missing|.cur
@@ -1253,9 +1252,8 @@ Main|dark|1440|missing|.ly-it
 Main|dark|1440|missing|.ly-itb
 Main|dark|1440|missing|.ly-itt
 Main|dark|1440|missing|.mk
-Main|dark|1440|missing|.page
 Main|dark|1440|missing|.rd
-Main|dark|1440|missing|.sec
+Main|dark|1440|missing|.selbtn
 Main|dark|1440|missing|.skip
 Main|dark|1440|missing|.sm
 Main|dark|1440|missing|.sr
@@ -1307,8 +1305,6 @@ Main|dark|1440|style|.row|rowGap
 Main|dark|1440|style|.save|transitionDuration
 Main|dark|1440|style|.save|transitionProperty
 Main|dark|1440|style|.save|transitionTimingFunction
-Main|dark|1440|style|.selbtn|lineHeight
-Main|dark|1440|style|.selbtn|position
 Main|dark|1440|style|.tbar|columnGap
 Main|dark|1440|style|.tbar|display
 Main|dark|1440|style|.tbar|rowGap
@@ -1323,13 +1319,12 @@ Main|dark|1440|tag|.hd-srch
 Main|dark|1440|tag|.lead
 Main|dark|1440|tag|.lift
 Main|dark|1440|tag|.ok
+Main|dark|1440|tag|.page
 Main|dark|1440|tag|.ping
-Main|dark|1440|tag|.selbtn
 Main|dark|1440|tag|.srch
 Main|dark|1440|tag|.tbar
 Main|dark|1440|tag|.v
 Main|light|1440|missing|.a
-Main|light|1440|missing|.an-ax
 Main|light|1440|missing|.av
 Main|light|1440|missing|.b
 Main|light|1440|missing|.cur
@@ -1344,9 +1339,8 @@ Main|light|1440|missing|.ly-it
 Main|light|1440|missing|.ly-itb
 Main|light|1440|missing|.ly-itt
 Main|light|1440|missing|.mk
-Main|light|1440|missing|.page
 Main|light|1440|missing|.rd
-Main|light|1440|missing|.sec
+Main|light|1440|missing|.selbtn
 Main|light|1440|missing|.skip
 Main|light|1440|missing|.sm
 Main|light|1440|missing|.sr
@@ -1399,8 +1393,6 @@ Main|light|1440|style|.row|rowGap
 Main|light|1440|style|.save|transitionDuration
 Main|light|1440|style|.save|transitionProperty
 Main|light|1440|style|.save|transitionTimingFunction
-Main|light|1440|style|.selbtn|lineHeight
-Main|light|1440|style|.selbtn|position
 Main|light|1440|style|.tbar|columnGap
 Main|light|1440|style|.tbar|display
 Main|light|1440|style|.tbar|rowGap
@@ -1416,8 +1408,8 @@ Main|light|1440|tag|.hd-srch
 Main|light|1440|tag|.lead
 Main|light|1440|tag|.lift
 Main|light|1440|tag|.ok
+Main|light|1440|tag|.page
 Main|light|1440|tag|.ping
-Main|light|1440|tag|.selbtn
 Main|light|1440|tag|.srch
 Main|light|1440|tag|.tbar
 Main|light|1440|tag|.v

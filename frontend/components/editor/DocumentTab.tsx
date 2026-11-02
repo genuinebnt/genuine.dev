@@ -111,7 +111,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div className="ed-ins">
+    <div className="ed-ins ed-folds">
       <Fold id="address" title="Address" hint={`${prefix}${fields.slug || "…"}`}>
       <div className="k-fld">
         <label htmlFor={fieldId("slug")}>Slug</label>
@@ -319,10 +319,11 @@ export function DocumentTab({ session }: { session: EditorSession }) {
               <div style={{ display: "flex", gap: 6 }}>
                 <Select
                   ariaLabel="CTF category"
+                  creatable
                   placeholder="Category"
                   value={fields.ctfCategory}
                   onChange={(category) => setField("ctfCategory", category)}
-                  options={[...new Set([...(fields.ctfCategory ? [fields.ctfCategory] : []), ...CTF_CATEGORIES])].map((category) => ({ value: category, label: category }))}
+                  options={CTF_CATEGORIES.map((category) => ({ value: category, label: category }))}
                 />
                 <NumberField ariaLabel="Points" placeholder="pts" width={80} value={fields.ctfPoints} onChange={(points) => setField("ctfPoints", points)} />
               </div>
