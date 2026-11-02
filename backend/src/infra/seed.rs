@@ -783,6 +783,8 @@ struct SeedSeries {
     status: SeriesStatus,
     planned_parts: &'static [&'static str],
     outcomes: &'static [SeedOutcome],
+    /// The completion card's sentence; empty for none.
+    completion: &'static str,
     parts: &'static [(&'static str, &'static str)],
 }
 
@@ -858,6 +860,7 @@ const SEED_SERIES: [SeedSeries; 3] = [
                 ],
             },
         ],
+        completion: "You can now build a queue, reclaim its memory, and pick the weakest correct ordering.",
         parts: &[
             ("writing-a-lock-free-queue-from-scratch", "queue"),
             ("reclaiming-memory-hazard-pointers-vs-epochs", "reclaim"),
@@ -871,6 +874,7 @@ const SEED_SERIES: [SeedSeries; 3] = [
         status: SeriesStatus::Complete,
         planned_parts: &[],
         outcomes: &[],
+        completion: "",
         parts: &[
             ("crafting-a-parser-lexer", "lexer"),
             ("crafting-a-parser-recursive-descent", "descent"),
@@ -888,6 +892,7 @@ const SEED_SERIES: [SeedSeries; 3] = [
         status: SeriesStatus::InProgress,
         planned_parts: &["ARC", "LFU", "CLOCK", "W-TinyLFU"],
         outcomes: &[],
+        completion: "",
         parts: &[("lru-cache-arena-not-rc-refcell", "LRU")],
     },
 ];
@@ -911,7 +916,8 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
                 .iter()
                 .map(SeedOutcome::build)
                 .collect::<Result<_, _>>()?,
-        )?;
+        )?
+        .with_completion(seed.completion)?;
         let exists = series_repo
             .get(&series.slug, PartVisibility::IncludingDrafts)
             .await?

@@ -305,6 +305,7 @@ html[data-notes="hover"] .px {
   &.on em { color: inherit; opacity: 0.8; }
 }
 .post-pnav { margin-top: 14px; }
+.endbar + .sr-done { margin-top: 14px; }
 .post-comments { margin-top: 48px; .k-sech { margin-bottom: 16px; } }
 .cm-list { padding: 6px 22px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
 .cm {
@@ -537,7 +538,7 @@ html[data-zen-page="paper"] {
   .rdl { right: 16px; bottom: 16px; }
 }
 @media print {
-  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
+  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .sr-done, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

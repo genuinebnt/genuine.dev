@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: series completion card (ReaderPlus board)
+
+- **Completion card:** once a reader has read every published part, the series page and the last part show
+  the board's card: the turning medal (3/3), "You finished <name>", the series' length and the author's
+  sentence, the parts' tags, "Next:" the next unfinished series, and Share.
+- **Backend:** migration 0035 adds `series.completion` (the author's "You can now…" sentence, empty by
+  default, ADR-066); the series API returns it and each part's tags. The lock-free seed series has one.
+
 ## 2026-11-02 — Demo seed reaches production
 
 - **The backend seeds missing demo content on every start, production included** (ADR-065), so the seed posts,

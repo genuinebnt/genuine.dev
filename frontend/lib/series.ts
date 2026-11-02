@@ -13,6 +13,7 @@ export type SeriesPart = {
   status: "draft" | "published";
   date: string | null;
   topic: string | null;
+  tags: string[];
 };
 
 export type SeriesStatus = "in_progress" | "complete";
@@ -27,6 +28,8 @@ export type SeriesRecord = {
   planned_parts: string[];
   /** "What you'll be able to do" cards, in the order shown (`domain::SeriesOutcome`). */
   outcomes: SeriesOutcome[];
+  /** What a reader can do once every part is read, in the author's one sentence; empty leaves it out. */
+  completion: string;
   parts: SeriesPart[];
 };
 
