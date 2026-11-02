@@ -5,6 +5,9 @@ import {
   linkCounts,
   alikeBySurroundings,
   alikeByTags,
+  looksOff,
+  neighbourhood,
+  titleFromSlug,
   nodeShape,
   seriesMembersOf,
   startCandidates,
@@ -66,5 +69,25 @@ describe("alike", () => {
   it("ranks pages by how much of their neighbourhood they share, never pages with no overlap", () => {
     const found = alikeBySurroundings(graph.nodes[0], graph.nodes, adjacencyOf(graph));
     expect(found.map((x) => x.node.slug)).toEqual(["b", "c"]);
+  });
+});
+
+describe("neighbourhood", () => {
+  it("reaches pages out to the given number of hops", () => {
+    const adjacency = adjacencyOf(graph);
+    expect([...neighbourhood(adjacency, "a", 1)].sort()).toEqual(["a", "b", "c"]);
+    expect([...neighbourhood(adjacency, "d", 3)]).toEqual(["d"]);
+  });
+});
+
+describe("looksOff", () => {
+  it("lists missing link targets before lonely pages", () => {
+    const odd = looksOff(graph);
+    expect(odd[0]).toMatchObject({ label: "Hazard pointers", why: "linked, no page", href: null });
+    expect(odd[1]).toMatchObject({ slug: "d", why: "no links" });
+  });
+
+  it("humanises a slug that has no page title", () => {
+    expect(titleFromSlug("skip-locked")).toBe("Skip locked");
   });
 });

@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Graph extras restored on anneal's page
+
+- Added back, as quiet extras around anneal's layout: the minimap (bottom-right of the canvas), zoom percentage, full screen, Labels and Clusters toggles in the control bar, a View panel (Reach 1/2/3 hops, Labels for every page, Hide pages I've read), From/To pickers under "Pick two pages", a Shapes legend, "What looks off" under the selected page, and on a phone a Panel drawer for the left column and a bottom sheet for the selected page.
+- Reach replaces the fixed one-hop recession: a selection keeps its neighbourhood bright out to the chosen hops (default 1, as anneal). `neighbourhood` and `looksOff` are restored with tests.
+
+---
+
 ## 2026-11-02 — Header clock, focus timer and accent tints from anneal
 
 - **Clock and focus timer** replace the old navbar widgets. `lib/focusTimer.ts` is anneal's `focusStore` (pomodoro with a long break after four sessions, countdown, stopwatch; clock-based so a throttled tab catches up; optional two-note chime). `HeaderClock` shows the time over the short date; `HeaderTimer` is the ring/time/reset pill with anneal's card (mode, lengths, chime, session summary) under the time. Lengths and chime persist in this browser (`genuine:focus.cfg`); nothing goes to the server.

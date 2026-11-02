@@ -11,6 +11,8 @@ import {
   alikeByTags,
   colourFor,
   linkCounts,
+  looksOff,
+  neighbourhood,
   nodeShape,
   seriesMembersOf,
   startCandidates,
@@ -23,6 +25,7 @@ import {
 import { initialInteraction, interact, routeEnds } from "../../lib/graphInteraction";
 import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
+import { Select } from "@/components/ui/Select";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { graphNodeSuggestions } from "@/lib/search/suggestSources";
 import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
@@ -105,16 +108,25 @@ function HowFound({ title = "How these were found", text, rows }: { title?: stri
 export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const canvasRef = useRef<GraphCanvasHandle>(null);
   const findRef = useRef<HTMLInputElement>(null);
+  const wrapRef = useRef<HTMLDivElement>(null);
+  const minimapRef = useRef<HTMLCanvasElement>(null);
   const searchParams = useSearchParams();
 
   const starts = useMemo(() => startCandidates(graph.nodes, 5), [graph.nodes]);
   const [interaction, dispatch] = useReducer(interact, starts[0]?.slug ?? null, initialInteraction);
-  const { mode, selected, picking } = interaction;
+  const { mode, selected, picking, pathFrom, pathTo } = interaction;
   const [similarity, setSimilarity] = useState<Similarity>("tags");
   const [colourBy, setColourBy] = useState<ColourBy>("topic");
   const [hiddenTopics, setHiddenTopics] = useState<Set<string>>(new Set());
   const [hiddenEdges, setHiddenEdges] = useState<Set<GraphEdgeKind>>(new Set());
   const [query, setQuery] = useState("");
+  const [depth, setDepth] = useState(1);
+  const [labelsAll, setLabelsAll] = useState(false);
+  const [clusters, setClusters] = useState(false);
+  const [hideRead, setHideRead] = useState(false);
+  const [zoom, setZoom] = useState(1);
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [sheet, setSheet] = useState(false);
   const [read, setRead] = useState<Set<string>>(new Set());
   const [route, setRoute] = useState<ConnectRoute | null>(null);
   const [tracing, setTracing] = useState(false);
@@ -196,9 +208,18 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
 
   const lit = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return null;
-    return new Set(graph.nodes.filter((n) => n.title.toLowerCase().includes(q) || n.slug.includes(q)).map((n) => n.slug));
-  }, [query, graph.nodes]);
+    let set: Set<string> | null = null;
+    // A selected page keeps its neighbourhood bright and lets the rest recede, `depth` hops out.
+    if (selected && !pathNodes) {
+      set = neighbourhood(adjacency, selected, depth);
+      for (const r of semantic) set.add(r.slug);
+    }
+    if (q) {
+      const matches = graph.nodes.filter((n) => n.title.toLowerCase().includes(q) || n.slug.includes(q)).map((n) => n.slug);
+      set = set ? new Set(matches.filter((slug) => set!.has(slug))) : new Set(matches);
+    }
+    return set;
+  }, [query, selected, adjacency, depth, semantic, pathNodes, graph.nodes]);
 
   const visibleKinds = useMemo(() => new Set((Object.keys(EDGE_LABELS) as GraphEdgeKind[]).filter((k) => !hiddenEdges.has(k))), [hiddenEdges]);
 
@@ -207,7 +228,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
       colourOf: (node) => colourFor(node, colourBy, read),
       shapeOf: (node) => nodeShape(node, seriesMembers),
       visibleKinds,
-      hidden: (node) => hiddenTopics.has(node.topic || "untagged"),
+      hidden: (node) => hiddenTopics.has(node.topic || "untagged") || (hideRead && read.has(node.slug)),
       selected,
       lit,
       path:
@@ -216,8 +237,10 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           : null,
       semantic: askingMeaning && selected ? semantic.map((r): [string, string] => [selected, r.slug]) : [],
       halos: mode === "start" ? new Set(starts.map((n) => n.slug)) : new Set(),
+      labelsAll,
+      clusters,
     }),
-    [colourBy, read, seriesMembers, visibleKinds, hiddenTopics, selected, lit, mode, pathNodes, route, semantic, askingMeaning, starts],
+    [colourBy, read, seriesMembers, visibleKinds, hiddenTopics, selected, lit, mode, pathNodes, route, semantic, askingMeaning, starts, hideRead, labelsAll, clusters],
   );
 
   // A traced route is the answer, so frame it.
@@ -225,7 +248,10 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     if (pathNodes) canvasRef.current?.fit(pathNodes);
   }, [pathNodes]);
 
-  const select = useCallback((slug: string | null) => dispatch({ type: "select", slug }), []);
+  const select = useCallback((slug: string | null) => {
+    dispatch({ type: "select", slug });
+    setSheet(slug !== null);
+  }, []);
 
   // `?node=slug` (from the search palette's "Show in the graph") opens on that page.
   const wanted = searchParams.get("node");
@@ -266,6 +292,13 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     else next.add(value);
     return next;
   };
+
+  const fullScreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void wrapRef.current?.requestFullscreen();
+  };
+  const titleOptions = useMemo(() => [...graph.nodes].sort((a, b) => a.title.localeCompare(b.title)).map((n) => ({ value: n.slug, label: n.title })), [graph.nodes]);
+  const odd = useMemo(() => looksOff(graph), [graph]);
 
   const node = selected ? bySlug.get(selected) : undefined;
   const neighbours = useMemo(() => [...(selected ? (adjacency.get(selected)?.entries() ?? []) : [])], [adjacency, selected]);
@@ -310,8 +343,18 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </div>
       </div>
 
-      <div className="ly-lay gr-lay">
-        <aside className="ly-lp" aria-label="Graph modes">
+      <div className="ly-pbar">
+        <button type="button" onClick={() => setPanelOpen(true)} aria-expanded={panelOpen}>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+            <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
+            <path d="M6 2.5v11" />
+          </svg>
+          Panel
+        </button>
+        <span>Graph modes</span>
+      </div>
+      <div className={`ly-lay gr-lay${panelOpen ? " open" : ""}${sheet ? " sheet" : ""}`}>
+        <aside className="ly-lp" aria-label="Graph modes" onClick={(e) => (e.target as HTMLElement).closest("button") && setPanelOpen(false)}>
         <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} />
 
         {mode === "start" && (
@@ -398,6 +441,11 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               <button type="button" className="k-btn xs" onClick={openPick}>
                 {picking === "from" ? "Click the first page…" : picking === "to" ? "Now click the second page…" : "Pick two pages"}
               </button>
+              <div className="gr-fromto">
+                <span className="ly-lab">Or choose them</span>
+                <Select ariaLabel="From page" value={pathFrom} options={titleOptions} placeholder="From…" onChange={(v) => dispatch({ type: "set-route", from: v, to: pathTo })} />
+                <Select ariaLabel="To page" value={pathTo} options={titleOptions} placeholder="To…" onChange={(v) => dispatch({ type: "set-route", from: pathFrom, to: v })} />
+              </div>
               {tracing && <p>Tracing…</p>}
               {ends && !route && !tracing && <p>Couldn&rsquo;t trace a route. Try again.</p>}
               {route && route.hops.length === 0 && !tracing && <p>No path joins those two.</p>}
@@ -427,7 +475,29 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <HowFound text="The fewest links between the two, through wikilinks, series, shared tags and similar meaning." />
           </>
         )}
+        <section className="ly-pn gr-view">
+          <h5 className="ly-pnh"><span>View</span></h5>
+          <div className="gr-opt-row">
+            <span className="ly-lab">Reach</span>
+            <div className="k-seg" role="radiogroup" aria-label="How far a selection reaches">
+              {[1, 2, 3].map((hops) => (
+                <button key={hops} type="button" role="radio" aria-checked={depth === hops} className={depth === hops ? "on" : ""} onClick={() => setDepth(hops)}>
+                  {hops} {hops === 1 ? "hop" : "hops"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <button type="button" className="k-switch" role="switch" aria-checked={labelsAll} onClick={() => setLabelsAll((v) => !v)}>
+            <span className="k-track" />
+            Labels for every page
+          </button>
+          <button type="button" className="k-switch" role="switch" aria-checked={hideRead} onClick={() => setHideRead((v) => !v)}>
+            <span className="k-track" />
+            Hide pages I&rsquo;ve read
+          </button>
+        </section>
         </aside>
+        <div className="ly-scrim" onClick={() => setPanelOpen(false)} />
 
         <div className="ly-cp">
           <div className="gr-bar">
@@ -448,8 +518,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               ))}
             </div>
           </div>
-          <div className="gr-wrap">
-            <GraphCanvas ref={canvasRef} graph={graph} paint={paint} onSelect={select} />
+          <div className="gr-wrap" ref={wrapRef}>
+            <GraphCanvas ref={canvasRef} graph={graph} paint={paint} onSelect={select} onZoom={setZoom} minimapRef={minimapRef} />
         <div className="gr-legend">
           {colourBy !== "topic" && (
             <>
@@ -476,6 +546,10 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                 <span className={`gr-esw ${EDGE_SWATCH[k]}`} />{EDGE_LABELS[k]}<em>{edgeCounts.get(k)}</em>
               </button>
             ))}
+          <div className="gr-lh">Shapes</div>
+          <span className="gr-li is-key"><span className="gr-sw" />post</span>
+          <span className="gr-li is-key"><span className="gr-sw di" />series</span>
+          <span className="gr-li is-key"><span className="gr-sw sq" />wiki</span>
           {picking !== null && <p className="gr-hint">{picking === "from" ? "Click the first page" : "Now click the second page"}</p>}
         </div>
 
@@ -487,10 +561,23 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <div className="gr-ctl">
               <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.2)}>+</button>
               <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.2)}>−</button>
+              <button type="button" className="gr-zoom" aria-label="Fit all pages" onClick={() => canvasRef.current?.fit()}>{Math.round(zoom * 100)}%</button>
               <i />
               <button type="button" className="gr-opt" onClick={() => canvasRef.current?.reheat()}>Arrange</button>
               <button type="button" className="gr-opt" onClick={() => canvasRef.current?.shake()}>Shake</button>
               <button type="button" onClick={() => canvasRef.current?.fit()}>Fit view</button>
+              <i className="gr-opt" />
+              <button type="button" className={`gr-opt${labelsAll ? " on" : ""}`} aria-pressed={labelsAll} onClick={() => setLabelsAll((v) => !v)}>Labels</button>
+              <button type="button" className={`gr-opt${clusters ? " on" : ""}`} aria-pressed={clusters} onClick={() => setClusters((v) => !v)}>Clusters</button>
+              <i />
+              <button type="button" aria-label="Full screen" onClick={fullScreen}>
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">
+                  <path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10" />
+                </svg>
+              </button>
+            </div>
+            <div className="gmini" aria-hidden="true">
+              <canvas ref={minimapRef} />
             </div>
           </div>
           <p className="gr-keys">
@@ -499,6 +586,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
         </div>
 
         <aside className="ly-rp" aria-label="Selected page">
+        {/* On a phone this column is a bottom sheet; its grab bar closes it. */}
+        <button type="button" className="gr-grab" aria-label="Close" onClick={() => setSheet(false)} />
         <section className="ly-pn">
           <h5 className="ly-pnh">
             <span>Selected</span>
@@ -562,6 +651,30 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             </div>
           )}
         </section>
+        {odd.length > 0 && (
+          <section className="ly-pn">
+            <h5 className="ly-pnh"><span>What looks off</span></h5>
+            <ul className="gr-nb">
+              {odd.map((o) => (
+                <li key={o.slug}>
+                  {o.href ? (
+                    <Link href={o.href}>
+                      <i style={{ background: o.tone === "warn" ? "var(--warn)" : "var(--dim)" }} />
+                      <span>{o.label}</span>
+                      <em>{o.why}</em>
+                    </Link>
+                  ) : (
+                    <button type="button" onClick={() => o.linkedFrom && select(o.linkedFrom)} disabled={!o.linkedFrom}>
+                      <i style={{ background: "var(--warn)" }} />
+                      <span>{o.label}</span>
+                      <em>{o.why}</em>
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
         <HowFound
           title="What the graph holds"
           text="Every published page and how they connect: wikilinks, series order, book chapters and shared tags. Nothing is stored for the graph: it is drawn from the corpus and what you have read."

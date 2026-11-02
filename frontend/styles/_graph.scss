@@ -97,7 +97,7 @@
   &.is-key { cursor: default; &:hover { background: none; } }
   em { font: 500 10px var(--mono); font-style: normal; color: var(--dim); }
 }
-.gr-sw { width: 9px; height: 9px; border-radius: 50%; }
+.gr-sw { width: 9px; height: 9px; border-radius: 50%; background: var(--mut); &.sq { border-radius: 2px; } &.di { border-radius: 2px; transform: rotate(45deg); } }
 .gr-esw { width: 12px; height: 0; border-top: 2px solid var(--mut); &.d { border-top-style: dashed; } &.s { border-color: var(--vio); } &.w { border-color: var(--grn); } }
 .gr-hint { margin: 6px 2px 0; font-size: 11.5px; color: var(--fnc); }
 .gr-stat {
@@ -114,12 +114,12 @@
 .gr-insp { display: grid; gap: 8px; }
 
 .gr-ctl {
-  position: absolute; bottom: 12px; left: 50%; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 2px; padding: 4px;
+  position: absolute; bottom: 12px; left: calc(50% - 80px); translate: -50% 0; z-index: 3; max-width: calc(100% - 190px); display: flex; align-items: center; gap: 2px; padding: 4px;
   border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
   button {
-    height: 30px; min-width: 30px; padding: 0 10px; border: 0; border-radius: 8px; background: none; font: 600 12px var(--sans); color: var(--mut);
+    height: 30px; min-width: 30px; padding: 0 10px; white-space: nowrap; border: 0; border-radius: 8px; background: none; font: 600 12px var(--sans); color: var(--mut);
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer;
     &:hover { background: color-mix(in oklab, var(--fnc) 10%, transparent); color: var(--fg); }
     &.on { color: var(--fg); background: var(--raise); }
@@ -137,14 +137,58 @@
 }
 .gempty-card .k-empty { border: 0; padding: 26px; }
 
+// Extras beyond anneal's page, kept to a quiet corner each: the minimap, zoom readout, view options, route pickers, full screen.
+.gmini {
+  position: absolute; right: 12px; bottom: 12px; z-index: 3; width: 150px; height: 110px; border: 1px solid var(--line2); border-radius: 10px;
+  background: color-mix(in oklab, var(--bg) 88%, transparent); overflow: hidden;
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+}
+.gr-ctl .gr-zoom { min-width: 48px; font-family: var(--mono); font-weight: 500; }
+.gr-ctl button.on { color: var(--fg); background: var(--raise); }
+.gr-opt-row { display: grid; gap: 6px; }
+.gr-fromto { display: grid; gap: 6px; }
+.gr-wrap:fullscreen { height: 100vh; border-radius: 0; border: 0; }
+
+.ly-pbar, .ly-scrim, .gr-grab { display: none; }
+
 @media (max-width: 900px) {
   .gr-wrap { height: 520px; min-height: 0; }
-  .gr-legend, .gr-keys { display: none; }
+  .gr-legend, .gr-keys, .gmini { display: none; }
   .gr-lay > .ly-cp { order: -1; }
+
+  // The left column is a drawer opened from the bar above the page (anneal's pattern).
+  .gr-lay > .ly-lp {
+    position: fixed; left: 0; top: 0; bottom: 0; z-index: 100; width: min(88vw, 360px); max-height: none; padding: 16px 14px calc(16px + env(safe-area-inset-bottom, 0px));
+    background: var(--bg); border-right: 1px solid var(--line); transform: translateX(-104%); transition: transform 0.35s var(--ease); box-shadow: 30px 0 60px -30px var(--shadow);
+  }
+  .gr-lay.open > .ly-lp { transform: none; }
+  .gr-lay.open > .ly-scrim { display: block; position: fixed; inset: 0; z-index: 99; background: color-mix(in oklab, #000 45%, transparent); }
+  .ly-pbar {
+    display: flex; align-items: center; gap: 10px; position: sticky; top: var(--nav-h); z-index: 20; margin: -6px -16px 12px; padding: 8px 16px;
+    background: color-mix(in oklab, var(--bg) 92%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line2);
+    button { display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); font: 600 13px var(--sans); color: var(--fg); cursor: pointer; svg { width: 15px; height: 15px; } }
+    span { font: 600 11px var(--mono); letter-spacing: 0.1em; color: var(--dim); text-transform: uppercase; }
+  }
+
+  // The selected page is a bottom sheet (Mobile2 board `.sheet`); picking a page opens it, its grab bar closes it.
+  .gr-lay > .ly-rp {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; z-index: 98; max-height: 62%; padding: 10px 14px 22px; display: grid;
+    border-top: 1px solid var(--line); border-radius: 20px 20px 0 0; background: color-mix(in oklab, var(--panel) 90%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5); box-shadow: 0 -30px 60px -30px var(--shadow);
+    transform: translateY(calc(100% + 24px)); transition: transform 0.35s var(--ease);
+  }
+  .gr-lay.sheet > .ly-rp { transform: none; }
+  .gr-grab {
+    display: grid; place-items: center; width: 64px; height: 17px; margin: 0 auto -4px; padding: 0 0 12px; border: 0; background: none; cursor: pointer;
+    &::after { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
+  }
 }
 @media (max-width: 600px) {
   .gr-ctl .gr-opt { display: none; }
   .gfind { max-width: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gr-lay > .ly-lp, .gr-lay > .ly-rp { transition: none; }
 }
 
 // Hover tooltip over the canvas.
