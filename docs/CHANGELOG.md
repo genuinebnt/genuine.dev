@@ -6,6 +6,9 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Default site name is "Genuine's blog"
+
+- **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.
 ## 2026-11-02 — Typed CTF categories, LiveReading lint fix
 
 - **`Select` `creatable`**: typing text no option matches offers `Create "text"`; the CTF category field uses it, so custom categories work again.
