@@ -327,7 +327,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             </div>
           </div>
 
-          <div className="lb-views">
+          <div className="lt-views" style={{ marginTop: 10 }}>
             <span className="k-cap">Saved views</span>
             {savedViews.map((saved) => (
               <button
@@ -341,7 +341,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             ))}
             {naming ? (
               <form
-                className="lb-views-name"
+                className="lt-views-name"
                 onSubmit={(event) => {
                   event.preventDefault();
                   saveView();

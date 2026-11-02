@@ -5,6 +5,21 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Mobile: Settings → Appearance no longer widens the page
+- `.k-seg` scrolls inside its own box (and contains overscroll) when its segments are wider than the screen: the seven theme families made Appearance 199px wider than a phone.
+
+## 2026-11-02 — Mobile parity baseline
+- `parity/baseline.txt` now holds the known deviations at 820, 390 and 360 (dark and light) as well as 1440, so the mobile layout can only get closer to the boards. Run `npm run parity:mobile`; a width run judges only its own widths and leaves desktop and phone-frame entries alone.
+## 2026-11-02 — LibraryToday and OpsExtras parity
+- Library: the Today panel and saved-views row take the board's own classes (`lt-task`, `lt-views`) in place of the old `lb-*` ones, and a post going out today now shows its countdown (`in 2h`) with its title linking to the editor, as drawn.
+- Parity harness: OpsExtras also visits Author tools for the content-health rows, and reports one browser crash to the throwaway parity database first so the Errors list has a group to compare (it was always empty, so its rows counted as missing).
+---
+## 2026-11-02 — ⌘K utilities: calculator, units, dates, zones, bases, colours, writing helpers (ADR 097)
+- New pure module `frontend/lib/tools/` (unit-tested): safe expression parser with percentages, functions and bit operations; unit conversion (length, mass, temperature, data decimal/binary, time, speed, volume, area); date maths ("in 3 weeks", "days until christmas", between, weekday, ISO week, unix); time zones through `Intl`; number bases; hex/rgb/hsl/oklch colours and WCAG contrast; word count and reading time (200 wpm, as the renderer), slugs, case conversion; base64, URL, HTML, JSON, UUID and SHA hashes.
+- The palette shows the answer as a Result group with a preview of other forms; ↵ copies (with a toast), ⌘↵ inserts into the open editor; used lines go to recents. `=` asks for tools alone. In the editor, "Insert <template>" commands appear once searched for.
+- Board `SearchTools.dc.html` added and a parity step (`type` in `screens.mjs`/`run.mjs`).
+- The input's focus line is now the footer's animated RGB wave (time-based, still under reduced motion), on the Search boards too.
+
 ## 2026-11-02 — Mobile: touch targets on every key page
 - **Parity compares the closest element, not the first**: a class can sit on different elements on the board and in the app (a warning callout against an info callout), so the harness keeps up to eight distinct elements per class and matches the pair that differs least. The baseline was re-measured (1,821 down to about 1,400 in dark for the boards compared before) and ReaderPlus is also compared on the changelog, feeds, glossary and TIL pages. A full run is 76 comparisons.
 - Touch screens (`pointer: coarse`) get an invisible 44px hit area around header controls, chips, small buttons, footer links, card titles, breadcrumbs and graph panel controls; the boards' look is unchanged. Text fields are 44px tall on touch.

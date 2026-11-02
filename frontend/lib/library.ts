@@ -260,7 +260,15 @@ export function rangeBetween(order: string[], from: string, to: string): string[
   return order.slice(Math.min(a, b), Math.max(a, b) + 1);
 }
 
-export type TodayTask = { tone: "vio" | "warn" | "grn"; title: string; detail: string; action: { label: string; href?: string; status?: StatusFilter } };
+/** `action` is a button; a task that only counts down (a post going out today) has `countdown` and links from its title. */
+export type TodayTask = {
+  tone: "vio" | "warn" | "grn";
+  title: string;
+  detail: string;
+  href?: string;
+  countdown?: string;
+  action?: { label: string; href?: string; status?: StatusFilter };
+};
 
 /** What needs doing now: what goes out today, drafts gone stale, and the oldest draft to finish. */
 export function todayTasks(rows: AdminItem[], now: Date): TodayTask[] {
@@ -268,7 +276,13 @@ export function todayTasks(rows: AdminItem[], now: Date): TodayTask[] {
   const startOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
   for (const row of upNext(rows)) {
     if (Date.parse(row.scheduled_at ?? "") >= startOfTomorrow) break;
-    tasks.push({ tone: "vio", title: row.title, detail: `goes out ${slotLabel(row.scheduled_at ?? "", now)}`, action: { label: "Open", href: `/admin/edit/${row.slug}` } });
+    tasks.push({
+      tone: "vio",
+      title: row.title,
+      detail: `goes out ${slotLabel(row.scheduled_at ?? "", now)}`,
+      href: `/admin/edit/${row.slug}`,
+      countdown: countdown(row.scheduled_at ?? "", now),
+    });
   }
   const stale = rows.filter((row) => isStaleDraft(row, now)).sort((a, b) => a.updated_at.localeCompare(b.updated_at));
   if (stale.length > 0) {

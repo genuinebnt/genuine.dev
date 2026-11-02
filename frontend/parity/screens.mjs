@@ -2,7 +2,7 @@
  * Every board in docs/redesign and how it is checked against the app.
  *
  * `route` is the app page drawn from the board. A function resolves routes that need a real slug.
- * `press` opens a board that is an overlay (⌘K, ?, Z). `steps` open a board's several overlays one after another
+ * `press` opens a board that is an overlay (⌘K, ?, Z); `type` is then typed into it. `steps` open a board's several overlays one after another
  * (EditorParts), merging what each step shows. `auth` signs in first. `status` explains
  * boards with no route of their own, so no board in docs/redesign is left unlisted.
  */
@@ -17,6 +17,7 @@ export const SCREENS = [
   { board: "Graph", prefixes: ["lg"], route: "/graph" },
   { board: "Discover", prefixes: ["dsc"], route: "/discover" },
   { board: "Search", route: "/", press: "Control+k" },
+  { board: "SearchTools", route: "/", press: "Control+k", type: "12.5% of 480 + 3 * 7" },
   { board: "Shortcuts", route: "/", press: "?" },
   { board: "Zen", route: ({ slug }) => `/writing/${slug}`, press: "z" },
   { board: "Status", prefixes: ["su"], route: "/status" },
@@ -74,7 +75,9 @@ export const SCREENS = [
   { board: "Navigation", route: "/admin/settings/navigation", auth: true },
   { board: "Community", route: "/guestbook" },
   { board: "LibraryToday", route: "/admin", auth: true },
-  { board: "OpsExtras", route: "/admin/settings/site", auth: true },
+  // The board draws three surfaces: the Errors list (Settings → Site, filled by a crash the run reports first),
+  // and the content-health rows with their lists (Author tools). The editor's link checks are compared on Editor.
+  { board: "OpsExtras", route: "/admin/settings/site", auth: true, seedsError: true, steps: [{ name: "health", goto: "/admin/tools" }] },
   { board: "Extras", route: ({ slug }) => `/writing/${slug}` },
   {
     board: "ReaderPlus",
