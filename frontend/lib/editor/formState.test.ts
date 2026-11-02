@@ -55,6 +55,7 @@ describe("buildDocMetadata", () => {
     const md = buildDocMetadata(BASE.metadata, {
       topic: "",
       glyph: "",
+      cover: null,
       wordGoal: "",
       wikiBook: "",
       wikiParent: "",
@@ -99,11 +100,25 @@ describe("BLANK_DOC", () => {
   });
 });
 
+describe("cover metadata", () => {
+  const fields = { ...{ topic: "", glyph: "", cover: null, wordGoal: "", wikiBook: "", wikiParent: "", ctfEvent: "", ctfCategory: "", ctfDifficulty: "", ctfPlatform: "", ctfPoints: "", tags: "", kind: "post", coverAlt: "", metaDescription: "", ogImage: "", canonical: "", noindex: false, emailSubscribers: true } };
+
+  it("stores only the motif and seed of a chosen cover", () => {
+    const md = buildDocMetadata({}, { ...fields, cover: { motif: "sec-rop", seed: 7 } });
+    expect(md.cover).toEqual({ motif: "sec-rop", seed: 7 });
+  });
+
+  it("drops the stored cover when the author goes back to the topic's animation", () => {
+    expect(buildDocMetadata({ cover: { motif: "sec-rop", seed: 7 } }, fields).cover).toBeUndefined();
+  });
+});
+
 describe("ctf metadata", () => {
   const blank = {
       featured: false,
       topic: "",
       glyph: "",
+      cover: null,
       wordGoal: "",
       wikiBook: "",
       wikiParent: "",
