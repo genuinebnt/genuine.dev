@@ -2,14 +2,12 @@ import { describe, expect, it } from "vitest";
 import type { CorpusGraph, GraphNode } from "./api";
 import {
   adjacencyOf,
-  edgeKindsFor,
   linkCounts,
-  looksOff,
-  neighbourhood,
+  alikeBySurroundings,
+  alikeByTags,
   nodeShape,
   seriesMembersOf,
   startCandidates,
-  titleFromSlug,
 } from "./graphView";
 
 const node = (slug: string, extra: Partial<GraphNode> = {}): GraphNode => ({
@@ -38,16 +36,6 @@ const graph: CorpusGraph = {
   missing: [{ target: "hazard-pointers", linked_from: ["a"] }],
 };
 
-describe("neighbourhood", () => {
-  it("follows only the edge kinds in play, out to the given depth", () => {
-    const authored = adjacencyOf(graph, edgeKindsFor("links"));
-    expect([...neighbourhood(authored, "a", 1)].sort()).toEqual(["a", "b"]);
-    expect([...neighbourhood(authored, "a", 2)].sort()).toEqual(["a", "b", "c"]);
-    const tags = adjacencyOf(graph, edgeKindsFor("tags"));
-    expect([...neighbourhood(tags, "a", 3)].sort()).toEqual(["a", "c"]);
-  });
-});
-
 describe("node facts", () => {
   it("counts authored links by direction only", () => {
     expect(linkCounts(graph.edges, "b")).toEqual({ into: 1, out: 0 });
@@ -66,14 +54,17 @@ describe("node facts", () => {
   });
 });
 
-describe("looksOff", () => {
-  it("lists missing link targets before lonely pages", () => {
-    const odd = looksOff(graph);
-    expect(odd[0]).toMatchObject({ label: "Hazard pointers", why: "linked, no page", href: null });
-    expect(odd[1]).toMatchObject({ slug: "d", why: "no links" });
+describe("alike", () => {
+  const tagged = [node("a", { tags: ["async", "rust"] }), node("b", { tags: ["async"] }), node("c", { tags: ["sql"] }), node("d", { tags: ["rust", "async"] })];
+
+  it("ranks pages by the tags they share and drops pages sharing none", () => {
+    const found = alikeByTags(tagged[0], tagged);
+    expect(found.map((x) => x.node.slug)).toEqual(["d", "b"]);
+    expect(found[0].score).toBe(1);
   });
 
-  it("humanises a slug that has no page title", () => {
-    expect(titleFromSlug("skip-locked")).toBe("Skip locked");
+  it("ranks pages by how much of their neighbourhood they share, never pages with no overlap", () => {
+    const found = alikeBySurroundings(graph.nodes[0], graph.nodes, adjacencyOf(graph));
+    expect(found.map((x) => x.node.slug)).toEqual(["b", "c"]);
   });
 });

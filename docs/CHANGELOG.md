@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Graph panel matches anneal's
+
+- The graph's side panels, legend and controls now follow anneal's graph page (owner: keep it the same as anneal; this overrides the Graph board where they differ). Modes are Start / Looks like / Path with L, S, P keys; Start shows ranked list cards with an explanation; Looks like compares by shared tags, surroundings (neighbour overlap) or meaning (Discover); Path is one "Pick two pages" button and a stepped path. Right panel is "Selected" (kind, links/state/tags, topics around it, neighbours, Open / Looks like / Path from here) plus a "What the graph holds" fact box. Topics and Links legend sits top-left, a pages-and-links badge top-right, and the bottom bar is + − | Arrange Shake Fit view with anneal's keys line.
+- Removed what anneal does not have: the minimap, zoom percentage, full screen, Labels/Clusters toggles, Hide read, Depth, From/To selects, Shapes legend, and "What looks off" with its helpers (`looksOff`, `neighbourhood`, `edgeKindsFor`). Colour by moved to the top bar.
+- Added `.ly-how`/`.ly-dl` (anneal's fact box) to the reading kit; new tests for the two similarity rankings.
+
+---
+
 ## 2026-11-02 — Graph mode tabs no longer overflow
 
 - The Start / Neighbours / Path tabs used `1fr` columns, which grow to their content, so "Neighbours" was 92px against 80px for the others and its pill crowded the track. Columns are now `minmax(0, 1fr)` (equal, 84px at the 288px panel), the tab font is 12px, and the key hints are plain text instead of a third nested box. Measured at 1280, 1440 and 1800px: no button content wider than its box and no horizontal scroll in the panel.
