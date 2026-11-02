@@ -12,7 +12,7 @@ code changes both go here so the history is complete.
   series; drag a post onto a part, onto a series' heading or out to "Not in a series", or move a part with
   Alt+↑/↓. Each move is one write. "Edit" opens name, description, status, planned parts, the completion
   sentence and the outcome cards (label, part, text, a diagram of up to seven boxes and arrows), with a live
-  preview. "New series" creates one; "Delete series" leaves its parts as standalone posts (ADR-067).
+  preview. "New series" creates one; "Delete series" leaves its parts as standalone posts (ADR-068).
 - **Deleted**: the old series page, its `series-mod-*` styles, the `@dnd-kit/*` packages (nothing else used
   them) and the old series container helpers.
 - **Read to end column**: the share of a document's depth-measured views that reached the end, from
@@ -22,6 +22,18 @@ code changes both go here so the history is complete.
   open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
   `pending` and `last_issue` too.
 
+## 2026-11-02 — Demo activity reaches production
+
+- **Production now gets the demo activity the boards show** (ADR-067): about two months of page views and request
+  logs (Analytics, Home counters, Calendar best slots, Library figures), the Notifications board's seven items, a
+  draft ("PACELC in practice") and a scheduled post ("OAuth redirect bugs", never emailed), a review link with
+  comments, three comments and likes on posts, editor revisions, and Discover's "Others asked". `infra::seed_demo`
+  runs each block once ever, recorded in `seeded_items` as `demo:<block>`, so restarts add nothing and deletions stick.
+- **`is_demo` on page_views, request_logs, notifications, comments, reactions and discover_question_asks**
+  (migration 0036), so demo rows can be hidden or excluded later without deleting them.
+- **Seed posts that predate card glyphs get their glyph** once, only where `metadata.glyph` is missing.
+- **Not faked:** subscribers (they would be emailed) and AI spend (it counts against the real monthly cap).
+- `seed --analytics` is now `seed --demo`.
 ## 2026-11-02 — Redesign: series completion card (ReaderPlus board)
 
 - **Completion card:** once a reader has read every published part, the series page and the last part show

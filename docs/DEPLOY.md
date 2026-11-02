@@ -100,6 +100,8 @@ just prod-seed --landing                                   # re-seed the home pa
 The backend adds any missing demo seed content on every start (ADR-065): it never overwrites an existing page and
 never re-creates one you deleted, so nothing needs running after a deploy. `just prod-seed --refresh` is the only
 seed command that overwrites, and it overwrites every seed page with the shipped text.
+It also adds the demo activity the boards show (analytics, notifications, a draft and a scheduled post, comments,
+likes and the rest) once per block (ADR-067); demo rows carry `is_demo`.
 
 By hand, the pull needs `docker login ghcr.io` once (a token with only `read:packages`), because the packages
 are private. CI passes its own token instead.

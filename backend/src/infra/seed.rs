@@ -996,7 +996,7 @@ async fn insert(
     if skip_existing && existing.is_some() {
         tracing::debug!("seed skip existing '{slug}'");
         record_seeded(repo.pool(), &ledger_key).await?;
-        return Ok(());
+        return backfill_glyph(repo.pool(), &slug, &metadata).await;
     }
     if skip_existing && already_seeded(repo.pool(), &ledger_key).await? {
         tracing::debug!("seed skip '{slug}': seeded before and since removed");
@@ -1041,7 +1041,33 @@ async fn insert(
     Ok(())
 }
 
-async fn already_seeded(pool: &PgPool, key: &str) -> Result<bool, AppError> {
+/// Gives a seed document that predates card glyphs the seed's glyph, once.
+/// Only a missing key is filled, so a glyph the owner wrote is kept, and the
+/// `glyph:<slug>` ledger entry means one the owner removes stays removed.
+async fn backfill_glyph(
+    pool: &PgPool,
+    slug: &Slug,
+    metadata: &serde_json::Value,
+) -> Result<(), AppError> {
+    let Some(glyph) = metadata.get("glyph").and_then(serde_json::Value::as_str) else {
+        return Ok(());
+    };
+    let ledger_key = format!("glyph:{slug}");
+    if already_seeded(pool, &ledger_key).await? {
+        return Ok(());
+    }
+    sqlx::query(
+        "update documents set metadata = metadata || jsonb_build_object('glyph', $1::text) \
+         where slug = $2 and not metadata ? 'glyph'",
+    )
+    .bind(glyph)
+    .bind(slug.as_str())
+    .execute(pool)
+    .await?;
+    record_seeded(pool, &ledger_key).await
+}
+
+pub(crate) async fn already_seeded(pool: &PgPool, key: &str) -> Result<bool, AppError> {
     let found: Option<(String,)> = sqlx::query_as("select key from seeded_items where key = $1")
         .bind(key)
         .fetch_optional(pool)
@@ -1049,7 +1075,7 @@ async fn already_seeded(pool: &PgPool, key: &str) -> Result<bool, AppError> {
     Ok(found.is_some())
 }
 
-async fn record_seeded(pool: &PgPool, key: &str) -> Result<(), AppError> {
+pub(crate) async fn record_seeded(pool: &PgPool, key: &str) -> Result<(), AppError> {
     sqlx::query("insert into seeded_items (key) values ($1) on conflict (key) do nothing")
         .bind(key)
         .execute(pool)
