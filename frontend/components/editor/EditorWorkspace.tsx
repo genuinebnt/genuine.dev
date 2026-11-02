@@ -12,6 +12,7 @@ import { isZen } from "../../lib/editor/layout";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
 import { COLLECTIONS } from "../../lib/library";
+import { clampWidth, DEFAULT_WIDTHS, parseWidths, WIDTHS_STORAGE_KEY, type PanelSide, type PanelWidths } from "../../lib/editor/panelWidths";
 import { continueWriting, fieldId, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
@@ -223,6 +224,29 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   }, [session, persist, dispatchLayout, fields.status, preview]);
 
   useVisualViewportPin();
+  const [widths, setWidths] = useState<PanelWidths>(DEFAULT_WIDTHS);
+  const [resizing, setResizing] = useState(false);
+  // Read after mount so server and client render the same first frame.
+  useEffect(() => {
+    try {
+      setWidths(parseWidths(localStorage.getItem(WIDTHS_STORAGE_KEY)));
+    } catch {
+      // Storage blocked: the defaults stand.
+    }
+  }, []);
+  const resizePanel = useCallback((side: PanelSide, width: number | null, final = false) => {
+    setWidths((current) => {
+      const next = { ...current, [side]: width === null ? DEFAULT_WIDTHS[side] : clampWidth(side, width) };
+      if (final || width === null) {
+        try {
+          localStorage.setItem(WIDTHS_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // Storage blocked: the width holds for this visit only.
+        }
+      }
+      return next;
+    });
+  }, []);
   const zen = isZen(layout);
   const where = layout.view === "markdown" ? markdownWhere : blockWhere;
   const visual = layout.view === "visual";
@@ -241,9 +265,9 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         onLink={(anchor) => setOverlay({ kind: "link", anchor })}
         onAi={onAi}
       />
-      <div className="vs" style={{ "--lw": layout.leftOpen ? "272px" : "0px", "--rw": layout.rightOpen ? "330px" : "0px" } as CSSProperties}>
+      <div className={`vs${resizing ? " resizing" : ""}`} style={{ "--lw": layout.leftOpen ? `${widths.left}px` : "0px", "--rw": layout.rightOpen ? `${widths.right}px` : "0px" } as CSSProperties}>
         <ActivityBar session={session} historyCount={revisions?.length ?? 0} />
-        <LeftPanel session={session} revisions={revisions} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
+        <LeftPanel session={session} width={widths.left} onResize={resizePanel} onResizing={setResizing} revisions={revisions} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
         <section className="pane c">
           {preview ? (
             <Preview session={session} onClose={() => setPreview(false)} />
@@ -253,7 +277,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
             <MarkdownView session={session} jumpLine={jumpLine} onJumped={() => setJumpLine(null)} onWhere={setMarkdownWhere} />
           )}
         </section>
-        <RightPanel session={session} onCheckAction={onCheckAction} />
+        <RightPanel session={session} width={widths.right} onResize={resizePanel} onResizing={setResizing} onCheckAction={onCheckAction} />
       </div>
       <StatusBar session={session} where={where} revisions={revisions?.length ?? 0} onShortcuts={() => setOverlay({ kind: "shortcuts" })} />
       {visual && !preview && (

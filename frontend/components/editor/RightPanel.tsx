@@ -6,6 +6,7 @@ import type { RightTab } from "../../lib/editor/layout";
 import { AiTab } from "./AiTab";
 import { BlockTab } from "./BlockTab";
 import { DocumentTab } from "./DocumentTab";
+import { PanelGrip } from "./PanelGrip";
 import type { EditorSession } from "./useEditorSession";
 
 const TABS: { id: RightTab; label: string }[] = [
@@ -78,11 +79,11 @@ export function ChecksTab({ session, onAction }: { session: EditorSession; onAct
 }
 
 /** The right panel: Block, Document, Checks and AI, one at a time (Editor board, right pane). */
-export function RightPanel({ session, onCheckAction }: { session: EditorSession; onCheckAction: (check: Check) => void }) {
+export function RightPanel({ session, width, onResize, onResizing, onCheckAction }: { session: EditorSession; width: number; onResize: (side: "left" | "right", width: number | null, final?: boolean) => void; onResizing: (on: boolean) => void; onCheckAction: (check: Check) => void }) {
   const { layout, dispatchLayout, checks } = session;
   const problems = checks.length;
   return (
-    <section className={`pane r${layout.rightOpen ? "" : " gone"}`} style={{ "--pw": "330px" } as CSSProperties} aria-label="Inspector" aria-hidden={!layout.rightOpen}>
+    <section className={`pane r${layout.rightOpen ? "" : " gone"}`} style={{ "--pw": `${width}px` } as CSSProperties} aria-label="Inspector" aria-hidden={!layout.rightOpen}>
       <div className="inner">
         <div className="tabs" role="tablist" style={{ padding: "0 14px", gap: 14 }}>
           {TABS.map((tab) => {
@@ -115,6 +116,7 @@ export function RightPanel({ session, onCheckAction }: { session: EditorSession;
           {layout.right === "ai" && <AiTab session={session} />}
         </div>
       </div>
+      {layout.rightOpen && <PanelGrip side="right" width={width} onResize={onResize} onResizing={onResizing} />}
     </section>
   );
 }

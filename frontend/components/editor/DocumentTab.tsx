@@ -5,7 +5,9 @@ import { uploadImage } from "../../lib/admin/client";
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { SITE_URL } from "../../lib/site";
+import { Fold } from "./Fold";
 import { Popover } from "./Popover";
+import { TagInput } from "./TagInput";
 import { draftSummary, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
 
@@ -80,7 +82,6 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   const inSeries = series.find((s) => s.name.trim().toLowerCase() === fields.seriesName.trim().toLowerCase());
   const nextPart = (inSeries?.parts.filter((part) => part.slug !== fields.slug).length ?? 0) + 1;
   const tagList = fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean);
-  const suggestions = knownTags.filter((tag) => !tagList.some((t) => t.toLowerCase() === tag.toLowerCase())).slice(0, 12);
   const prefix = pathPrefix(fields.kind);
   const slugHelp = !fields.slug
     ? { cls: "", text: `From the title: ${slugify(fields.title) || "…"}` }
@@ -108,7 +109,8 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div className="ed-ins" style={{ gap: 14 }}>
+    <div className="ed-ins">
+      <Fold id="address" title="Address" hint={`${prefix}${fields.slug || "…"}`}>
       <div className="k-fld">
         <label htmlFor={fieldId("slug")}>Slug</label>
         <div className="k-inpw">
@@ -136,6 +138,9 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
       </div>
 
+      </Fold>
+
+      <Fold id="describe" title="Describe" hint={topic?.label ?? (fields.topic || undefined)}>
       <div className="k-fld">
         <span className="k-fld-l">Topic</span>
         <button id={fieldId("topic")} className="k-selbtn" type="button" style={{ width: "100%" }} onClick={(event) => setMenu({ kind: "topic", anchor: event.currentTarget })}>
@@ -228,18 +233,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
       </div>
 
+      </Fold>
+
+      <Fold id="tags" title="Tags and cover" hint={tagList.length ? `${tagList.length} tag${tagList.length === 1 ? "" : "s"}` : undefined}>
       <div className="k-fld">
         <label htmlFor={fieldId("tags")}>Tags</label>
-        <input id={fieldId("tags")} className="k-inp" placeholder="atomics, lock-free" value={fields.tags} onChange={(event) => setField("tags", event.target.value)} />
-        {suggestions.length > 0 && (
-          <div className="chips">
-            {suggestions.map((tag) => (
-              <button key={tag} type="button" className="k-chip sm" onClick={() => setField("tags", [...tagList, tag].join(", "))}>
-                + {tag}
-              </button>
-            ))}
-          </div>
-        )}
+        <TagInput id={fieldId("tags")} tags={tagList} known={knownTags} onChange={(next) => setField("tags", next.join(", "))} />
       </div>
 
       <div className="k-fld">
@@ -283,9 +282,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         </div>
       )}
 
+      </Fold>
+
       {fields.kind === "wiki" && (
+        <Fold id="wiki" title="Wiki placement" hint={fields.wikiBook || "new book"}>
         <div className="k-fld">
-          <span className="k-fld-l">Wiki book</span>
+          <span className="k-fld-l">Book</span>
           <select
             className="k-inp"
             aria-label="Book"
@@ -311,11 +313,13 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           )}
           <span className="k-help">Order within the book is set on the Wiki page.</span>
         </div>
+        </Fold>
       )}
 
       {fields.kind === "post" && (
+        <Fold id="ctf" title="CTF write-up" hint={fields.ctfEvent || undefined} startsOpen={false}>
         <div className="k-fld">
-          <span className="k-fld-l">CTF write-up</span>
+          <span className="k-fld-l">Event</span>
           <input className="k-inp" placeholder="Event, e.g. picoCTF 2026" aria-label="CTF event" value={fields.ctfEvent} onChange={(event) => setField("ctfEvent", event.target.value)} />
           {fields.ctfEvent && (
             <>
@@ -342,21 +346,26 @@ export function DocumentTab({ session }: { session: EditorSession }) {
             </>
           )}
         </div>
+        </Fold>
       )}
 
+      <Fold id="seo" title="Search engines" hint={fields.noindex ? "hidden" : undefined} startsOpen={false}>
       <div className="k-fld">
-        <span className="k-fld-l">Search engines</span>
+        <span className="k-fld-l">Meta description</span>
         <textarea className="k-inp" style={{ minHeight: 56 }} placeholder="Meta description: the summary when empty" aria-label="Meta description" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
+        {fields.metaDescription && <span className={`k-help${fields.metaDescription.length > 160 ? " err" : ""}`}>{fields.metaDescription.length} / 160</span>}
         <input className="k-inp" placeholder="Social image: the cover when empty" aria-label="Social image" value={fields.ogImage} onChange={(event) => setField("ogImage", event.target.value)} />
         <input className="k-inp" placeholder="Canonical URL, for a cross-post" aria-label="Canonical URL" value={fields.canonical} onChange={(event) => setField("canonical", event.target.value)} />
         <Switch on={fields.noindex} label="Hide from search engines" onChange={(on) => setField("noindex", on)} />
       </div>
+      </Fold>
 
+      <Fold id="publish" title="Publish options">
       <div className="k-fld">
-        <span className="k-fld-l">Publish</span>
         {fields.kind === "post" && <Switch on={fields.emailSubscribers} label="Email subscribers" onChange={(on) => setField("emailSubscribers", on)} />}
         <Switch on={fields.featured} label="Feature on home" onChange={(on) => setField("featured", on)} />
       </div>
+      </Fold>
     </div>
   );
 }
