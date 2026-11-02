@@ -146,6 +146,9 @@ jobs:
           (cd backend && ./target/debug/genuine-dev > ../api.log 2>&1 &)
           (cd frontend && npx next start -p 3107 > ../web.log 2>&1 &)
           for i in $(seq 1 60); do curl -fs http://127.0.0.1:3001/api/status >/dev/null && curl -fs http://localhost:3107/ >/dev/null && break; sleep 2; done
+      - name: No raw markup on any page
+        run: npm run parity:leaks
+        working-directory: frontend
       - name: Compare every screen with its board
         run: npm run parity
         working-directory: frontend

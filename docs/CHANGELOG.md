@@ -8,6 +8,7 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Redesign: Take it with you (Extras board)
 
+- **Timeline directive entries render inline markdown** (renderer v3). Seeded timelines showed `**bold**` and `[text](/link)` as literal text; `parity/leaks.mjs` (`npm run parity:leaks`, a CI step) now fails on raw markdown, wikilink or directive source in the visible text of any public page or seeded post, which is how this was found.
 - **EPUB:** `GET /api/series/{slug}/epub` builds the published parts as one EPUB 3 book (`infra/epub.rs`, the `zip`
   crate): a stored `mimetype` first, a navigation document, one chapter per part. Each part's rendered HTML is
   re-serialised as XHTML through `scraper`, dropping what needs a browser (scripts, buttons, images, inline styles).
