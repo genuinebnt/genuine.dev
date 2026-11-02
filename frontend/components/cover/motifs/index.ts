@@ -6,7 +6,9 @@ import * as devops from "./devops";
 import * as microservices from "./microservices";
 import * as dist from "./dist";
 import * as rust from "./rust";
+import * as search from "./search";
 import * as sec from "./sec";
+import * as vector from "./vector";
 
 /** Drawing code by catalogue id. A catalogue row without an entry here fails `cover.test.ts`. */
 export const MOTIF_DRAWS: Record<string, MotifDraw> = {
@@ -109,4 +111,18 @@ export const MOTIF_DRAWS: Record<string, MotifDraw> = {
   "micro-cqrs": microservices.microCqrs,
   "micro-token-bucket": microservices.microTokenBucket,
   "micro-strangler": microservices.microStrangler,
+
+  "search-inverted": search.searchInverted,
+  "search-bm25": search.searchBm25,
+  "search-trie": search.searchTrie,
+  "search-tokenize": search.searchTokenize,
+  "search-scatter-gather": search.searchScatterGather,
+  "search-fuzzy": search.searchFuzzy,
+  "search-btree-vs-lsm": search.searchBtreeVsLsm,
+  "vec-embedding": vector.vecEmbedding,
+  "vec-hnsw": vector.vecHnsw,
+  "vec-ivf": vector.vecIvf,
+  "vec-lsh": vector.vecLsh,
+  "vec-pq": vector.vecProductQuantization,
+  "vec-cosine": vector.vecCosine,
 };

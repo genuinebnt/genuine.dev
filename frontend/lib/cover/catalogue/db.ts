@@ -3,6 +3,8 @@ import { variant, type CoverVariant } from "./types";
 const storage = variant("db", "Storage engines");
 const query = variant("db", "Queries and transactions");
 const cache = variant("db", "Caching");
+const search = variant("db", "Indexing and search");
+const vector = variant("db", "Vectors and ANN");
 
 export const DB_CATALOGUE: CoverVariant[] = [
   storage("db-btree", "B-tree lookup", "A search descends a B-tree from the root through one inner node to a leaf, lighting each node in turn.", ["b-tree", "btree", "b+tree", "index lookup", "page", "node fanout"]),
@@ -30,4 +32,17 @@ export const DB_CATALOGUE: CoverVariant[] = [
   cache("cache-cdn", "CDN edge cache", "Users are served from the nearest edge; only a miss travels to the origin.", ["cdn", "edge", "origin", "edge cache", "cloudflare", "cache-control", "content delivery"]),
   cache("cache-stampede", "Cache stampede", "A hot key expires and every waiting request hits the database at once.", ["cache stampede", "thundering herd", "dogpile", "hot key", "request coalescing", "singleflight"]),
   cache("cache-ttl", "Time to live", "Each entry's remaining lifetime drains; at zero it is dropped and loaded again.", ["ttl", "time to live", "expiry", "expiration", "cache expiry", "max-age"]),
+  search("search-inverted", "Inverted index", "Terms point at the documents containing them; a query reads only its terms' posting lists.", ["inverted index", "posting list", "full-text search", "elasticsearch", "lucene", "term dictionary", "tantivy"]),
+  search("search-bm25", "BM25 ranking", "Term frequency saturates, and the best-scored documents are ranked first.", ["bm25", "tf-idf", "relevance", "ranking", "scoring", "term frequency"]),
+  search("search-trie", "Trie autocomplete", "A prefix walks down shared letters and the words below it are the completions.", ["trie", "prefix tree", "autocomplete", "typeahead", "prefix search"]),
+  search("search-tokenize", "Analysis pipeline", "Text is split into tokens, normalised and stripped of stop words before indexing.", ["tokenizer", "tokenization", "stop words", "stemming", "analyzer", "normalization"]),
+  search("search-scatter-gather", "Scatter-gather query", "A coordinator fans a query out to every shard and merges their best hits.", ["scatter-gather", "scatter gather", "distributed search", "shard", "coordinator", "top-k merge"]),
+  search("search-fuzzy", "Edit distance", "Edit distance fills a grid diagonally and the cheapest path through it is the best match.", ["edit distance", "levenshtein", "fuzzy search", "fuzzy matching", "dynamic programming", "typo"]),
+  search("search-btree-vs-lsm", "B-tree vs LSM", "A B-tree rewrites pages in place while an LSM tree appends and merges in the background.", ["b-tree vs lsm", "lsm vs b-tree", "write amplification", "read amplification", "storage engine", "append-only"]),
+  vector("vec-embedding", "Embedding space", "Similar meanings land close together; the nearest points to a query are its results.", ["embedding", "embeddings", "semantic search", "vector search", "nearest neighbor", "knn", "similarity search", "vector database"]),
+  vector("vec-hnsw", "HNSW search", "A search enters at the sparse top layer and drops a layer each time it stops improving.", ["hnsw", "navigable small world", "approximate nearest neighbor", "ann", "proximity graph", "vector index"]),
+  vector("vec-ivf", "IVF buckets", "Vectors are bucketed by nearest centroid and a query searches only the closest few buckets.", ["ivf", "inverted file", "centroid", "k-means", "nprobe", "faiss", "voronoi"]),
+  vector("vec-lsh", "Locality-sensitive hashing", "Random hyperplanes cut the space; points on the same side of all of them share a bucket.", ["lsh", "locality-sensitive hashing", "hyperplane", "random projection", "minhash", "hash bucket"]),
+  vector("vec-pq", "Product quantization", "A long vector is cut into chunks and each is replaced by the index of its nearest codebook entry.", ["product quantization", "quantization", "codebook", "vector compression", "scalar quantization"]),
+  vector("vec-cosine", "Cosine similarity", "Similarity is the angle between two vectors rather than the distance between their tips.", ["cosine similarity", "dot product", "angle", "embedding similarity", "unit vector", "distance metric"]),
 ];

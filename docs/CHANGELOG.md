@@ -20,6 +20,10 @@ code changes both go here so the history is complete.
 - **Error tracking** (migration 0072): server 5xx, handler panics and browser crashes (render boundary, `window.onerror`, unhandled rejections) are grouped by fingerprint with a count, listed under Settings → Site → Errors; a new group notifies once. Queries, emails and tokens are stripped before storage; no IP, cookie or user agent is kept.
 - **Dependabot** now opens one grouped patch/minor PR a month per ecosystem and `dependabot-merge.yml` auto-merges it when checks pass; majors arrive separately. `audit.toml` is reviewed with it.
 
+## 2026-11-02 — Cover animations, batch 4b: search, indexing and vectors
+
+- 13 more `db`-family animations: inverted index, BM25, trie autocomplete, analysis pipeline, scatter-gather, edit distance, B-tree vs LSM, embedding space, HNSW, IVF, LSH, product quantization and cosine similarity (`motifs/search.tsx`, `motifs/vector.tsx`). Batch 4 totals 38.
+
 ## 2026-11-02 — Cover animations, batch 4a: databases and caching
 
 - 25 new animations in the `db` family: storage engines (B-tree lookup and split, LSM compaction, WAL, MVCC, slotted page, buffer-pool clock, row vs column store, index vs scan), queries and transactions (planner, hash/nested-loop/merge join, isolation, deadlock, replication stream) and caching (LRU, LFU, cache-aside, write-through/back, invalidation, CDN, stampede, TTL). Shared shapes live in `motifs/parts.tsx`; `a-drain` and `a-flash` keyframes added to `_cover-art.scss`.
