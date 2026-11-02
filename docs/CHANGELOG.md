@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: hover previews (Extras board)
+
+- **Hover previews:** resting on a link to another page of the site (a plain link or a wikilink) in a post or
+  wiki page shows that page's card: topic, kind and minutes, title, summary, and "you've read N%" when the
+  reader has started it. Keyboard focus opens it too; Esc, scrolling or leaving closes it. Devices without
+  hover are left alone. The cards come from the ⌘K search index, fetched once on the first hover and
+  revalidated by the server's 304, so there is no new endpoint. `lib/linkPreview.ts` holds the link
+  matching and the placement (under the link, flipped above near the bottom, kept inside the window).
+
 ## 2026-11-02 — Redesign: phones, part two (Mobile2 board)
 
 - **Graph on a phone:** Start / Neighbours / Path sit over the canvas instead of inside the folded left
