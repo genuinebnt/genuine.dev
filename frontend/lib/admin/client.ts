@@ -313,6 +313,14 @@ export const adminAddChange = async (slug: string, note: string): Promise<Change
 export const adminRemoveChange = (slug: string, id: string) =>
   authed(`/api/admin/docs/${slug}/changes/${id}`, { method: "DELETE" });
 
+export const adminAddTerm = (term: string, definition: string) =>
+  authed("/api/admin/glossary", { method: "POST", body: JSON.stringify({ term, definition }) });
+
+export const adminUpdateTerm = (id: string, term: string, definition: string) =>
+  authed(`/api/admin/glossary/${id}`, { method: "PUT", body: JSON.stringify({ term, definition }) });
+
+export const adminRemoveTerm = (id: string) => authed(`/api/admin/glossary/${id}`, { method: "DELETE" });
+
 /** Publish, schedule, reschedule or move back to draft without touching the content.
  *  `scheduledAt` (RFC 3339) is required for `scheduled`; the backend checks the move. */
 export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledAt: string | null = null) =>

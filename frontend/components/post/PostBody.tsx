@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
+import { GlossaryTerms } from "./GlossaryTerms";
 import { Highlighter, type HighlightPage } from "./Highlighter";
 import { LinkPreview } from "./LinkPreview";
 
@@ -40,6 +41,7 @@ export function PostBody({
       {lede && <p className="px-lede">{lede}</p>}
       <div ref={ref} className="px-body" dangerouslySetInnerHTML={{ __html: html }} />
       <LinkPreview rootRef={ref} />
+      <GlossaryTerms rootRef={ref} html={html} />
       {page && <Highlighter rootRef={ref} page={page} />}
     </div>
   );
