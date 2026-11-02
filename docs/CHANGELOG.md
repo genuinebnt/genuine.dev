@@ -47,6 +47,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Runnable code is enabled in production
+
+- The sandbox (ADR-080, `docs/RUNNABLE-CODE.md`) was built but off. It is now on for the production VM: the three
+  `.env` settings are added, the runner image is built there, the runner service is healthy on its internal
+  no-internet network, and the Rust, Python, JavaScript, Go and shell images are pulled.
+- Verified from outside: `POST /api/run` moved from 503 "isn't set up" to a normal 404 for an unknown page.
+  A real Run click on a published block has not been exercised in production.
+- `docs/DEPLOY.md` now says how to check it and how to work on it without VM access.
+
 
 - **Ordered list** (`site_settings.home_featured`, `domain::FeaturedPosts`, migration 0060 seeds it from the old `metadata.featured` pins newest first): the first slug fills Home's lead card, the next three the side; fewer than four published picks are filled with the newest posts (`featuredSlots` in `lib/home.ts`). The old metadata key is no longer read or written.
 - **API**: public `GET /api/featured`; `PUT /api/admin/featured` replaces the order, `PUT /api/admin/featured/{slug}` flips one article. The admin document read returns `featured` and the save accepts it, so the editor's "Feature on home" switch and Settings never disagree.

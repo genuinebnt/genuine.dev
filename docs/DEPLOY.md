@@ -64,6 +64,18 @@ Docker container (Rust, Python, JavaScript, Go, shell). The design and threat mo
    service if the repo is not at `/home/deploy/genuine.dev`). The runner has no internet, so the host pulls.
 4. Mark a block runnable in the editor (Block tab → "Runnable"), publish, and press Run.
 
+**Status: enabled on the production VM since 2026-11-02** (`COMPOSE_PROFILES=runner`, `RUNNER_TOKEN` and `DOCKER_GID`
+are in the VM's `.env`; the five sandbox images are pulled). To check without VM access: `POST /api/run` on the site
+answers 404 for an unknown page (503 "Running code isn't set up" means it is off), and a published page with a
+` ```python run="true" ` block shows a working Run button.
+
+**Working on it without VM access.** Nothing about the feature needs the VM. Locally: Docker running, then
+`RUNNER_TOKEN=<16+ characters> cargo run -p genuine-runner` (it listens on `RUNNER_BIND_ADDR`) and start the backend
+with `RUNNER_URL=http://127.0.0.1:3002` and the same `RUNNER_TOKEN`. The real-container guarantees are tested with
+`cargo test -p genuine-runner --test docker -- --ignored --test-threads=1`. Only deploying and the VM's `.env` need
+SSH; an agent without it should push to `master` and leave the deploy to whoever has access (CI, or
+`just deploy-manual` on the VM).
+
 To turn it off, remove `COMPOSE_PROFILES=runner` and redeploy; the Run button then answers that running code is
 not set up. Sandbox images are pinned by tag in `backend/crates/runner/src/language.rs`; pin one by digest with
 `RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. Sandboxes run
