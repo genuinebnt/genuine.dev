@@ -29,6 +29,10 @@ describe("no browser-default controls", () => {
     expect(offenders(/<(select|datalist)[\s>]/)).toEqual([]);
   });
 
+  it("uses DateTimeField, ColorField, Checkbox and NumberField, not native input types", () => {
+    expect(offenders(/type=["'](date|time|datetime-local|month|week|color|number|checkbox|radio)["']/)).toEqual([]);
+  });
+
   it("uses useConfirm, not window dialogs", () => {
     const definesOwnConfirm = (_: string, text: string) => /(function|const) confirm\b/.test(text);
     expect(offenders(/(?<![\w.])(alert|prompt)\(|window\.(alert|confirm|prompt)\(/)).toEqual([]);

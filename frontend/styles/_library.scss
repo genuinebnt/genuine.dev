@@ -268,7 +268,7 @@
   a { color: var(--mut); text-decoration: none; &:hover { color: var(--fg); } }
 }
 .cal-acts { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
-.cal-when { height: 32px; padding: 0 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); color: var(--fg); font: 500 12px var(--mono); }
+.cal-when { height: 32px; width: auto; min-width: 180px; font-size: 12px; }
 .cal-drafts { display: grid; gap: 8px; .k-it { cursor: grab; } }
 @media (max-width: 1180px) {
   .cal-sum { grid-template-columns: 1fr 1fr; }
