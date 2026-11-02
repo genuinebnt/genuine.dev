@@ -10,7 +10,8 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "parity": "node parity/run.mjs",
-    "parity:legacy": "node parity/legacy.mjs"
+    "parity:legacy": "node parity/legacy.mjs",
+    "parity:bounds": "node parity/bounds.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
