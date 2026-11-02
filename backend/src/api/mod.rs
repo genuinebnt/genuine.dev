@@ -223,6 +223,7 @@ fn api_routes() -> Router<AppState> {
             post(notifications::mark_all_read_handler),
         )
         .route("/admin/notifications/ws", get(notifications::ws))
+        .route("/newsletter/issues", get(newsletter::issues))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
         .route("/newsletter/follow", post(newsletter::follow))
         .route("/newsletter/confirm/{token}", post(newsletter::confirm))
