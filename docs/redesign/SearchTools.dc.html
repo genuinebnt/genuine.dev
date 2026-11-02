@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search tools</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>
+body{margin:0;background:#0d1015}
+.stage{position:relative;min-height:900px;overflow:hidden}
+.behind{filter:blur(3px) saturate(.8);opacity:.5;pointer-events:none}
+.veil{position:absolute;inset:0;background:oklch(0 0 0 / .45);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+.palw{position:absolute;left:50%;top:110px;translate:-50% 0;width:min(860px,94%);z-index:5}
+.pin{width:100%;border:0;outline:0;background:transparent;font:500 15px var(--mono);color:var(--fg);height:52px}
+.hd-pal .in{gap:12px;position:relative}
+.hd-pal .in::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:linear-gradient(90deg,transparent,var(--acc),var(--vio),var(--fnc),var(--grn),transparent) 0 0/300% 100%;animation:rgb-wave 12s linear infinite}
+@media (prefers-reduced-motion:reduce){.hd-pal .in::after{animation:none;background-position:30% 0}}
+.hd-pal .in .ct{font:500 11px var(--mono);color:var(--dim);white-space:nowrap}
+.hd-opt .ic{width:26px;height:26px;flex:none;display:grid;place-items:center;border-radius:7px;background:var(--raise);font:700 10px var(--mono);color:var(--c,var(--mut))}
+.hd-opt .tx{min-width:0;display:grid}
+.hd-opt .tx span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd-opt .tx small{margin:0;font:400 11.5px var(--sans);color:var(--dim);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hd-opt kbd{margin-left:auto}
+.recent{display:flex;gap:6px;flex-wrap:wrap;padding:10px 12px}
+.tl-swatch{width:26px;height:26px;flex:none;border-radius:7px;background:var(--sw);box-shadow:inset 0 0 0 1px oklch(1 0 0 / .18)}
+.tl-keys{margin-top:auto;font:400 11px var(--mono);color:var(--dim)}
+</style>
+</helmet>
+<div class="{{rootCls}}">
+<div class="stage">
+  <div class="behind" aria-hidden="true">
+    <dc-import name="Header" area="home" tab="Featured" embed="{{yes}}" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+    <div class="wrap lg" style="padding-top: 40px; display: grid; gap: 20px">
+      <div class="h1 md">I build systems and write about how they break.</div>
+      <div class="g3"><div class="card" style="height: 260px"></div><div class="card" style="height: 260px"></div><div class="card" style="height: 260px"></div></div>
+    </div>
+  </div>
+  <div class="veil"></div>
+
+  <div class="palw">
+    <div class="hd-pal" role="dialog" aria-label="Search">
+      <div class="in">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5"></circle><path d="M10.5 10.5 14 14"></path></svg>
+        <input class="pin" value="{{q}}" readonly placeholder="Search posts, wiki, code, commands…" aria-label="Search">
+        <span class="ct">{{countText}}</span><kbd>esc</kbd>
+      </div>
+      <div class="scope">
+        <sc-for list="{{samples}}" as="s" hint-placeholder-count="5"><button type="button" class="{{s.cls}}" style="--c: var(--fg)" onClick="{{s.go}}">{{s.l}}</button></sc-for>
+      </div>
+      <p class="reading" style="margin: 0; padding: 7px 18px; border-bottom: 1px solid var(--line2); font: 500 11.5px var(--mono); color: var(--dim)">Read as <b style="color: var(--acc); font-weight: 600">{{reading}}</b></p>
+      <div class="hd-main">
+        <ul role="listbox" aria-label="Results">
+          <li role="presentation"><span class="hd-grp">Result · {{rows.length}}</span></li>
+          <sc-for list="{{rows}}" as="it" hint-placeholder-count="3">
+            <li role="option" aria-selected="{{it.sel}}"><button type="button" class="{{it.cls}}"><span class="ic" style="{{it.icStyle}}">{{it.ic}}</span><span class="tx"><span>{{it.a}}</span><small>{{it.sub}}</small></span><small>{{it.meta}}</small></button></li>
+          </sc-for>
+          <li role="presentation"><span class="hd-grp">Posts · 1</span></li>
+          <li role="option" aria-selected="false"><button type="button" class="hd-opt"><span class="ic" style="--c: var(--acc)">P</span><span class="tx"><span>Reading Postgres EXPLAIN (ANALYZE, BUFFERS)</span><small>What the planner is telling you.</small></span><span class="pill">title</span><small>10 min</small></button></li>
+        </ul>
+        <div class="hd-prev">
+          <div class="k"><i></i>{{pv.kind}}</div>
+          <div class="t">{{pv.title}}</div>
+          <div class="snip">{{pv.sub}}</div>
+          <div class="ly-kv" style="font-size: 12px"><sc-for list="{{pv.facts}}" as="f" hint-placeholder-count="3"><div><span>{{f.k}}</span><b>{{f.v}}</b></div></sc-for></div>
+          <div class="tl-keys"><kbd>↵</kbd> copy · <kbd>⌘↵</kbd> insert into the post</div>
+        </div>
+      </div>
+      <div class="hd-hint"><span><kbd>↑</kbd> <kbd>↓</kbd> move</span><span><kbd>↵</kbd> copy</span><span><kbd>⇥</kbd> scope</span><span><kbd>=</kbd> tools only</span><span style="margin-left: auto">answered in under 1 ms</span></div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { sample: 'calc' }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const S = {
+      calc: { l: 'Calculator', q: '12.5% of 480 + 3 * 7', reading: 'a calculation', ic: '=', rows: [['81', '12.5% of 480 + 3 * 7', '↵ copy']], pv: { kind: 'Calculator', title: '81', sub: '12.5% of 480 + 3 * 7', facts: [['Hex', '0x51'], ['Binary', '0b1010001']] } },
+      convert: { l: 'Units', q: '1.5 gb to mb', reading: 'a unit conversion', ic: '⇄', rows: [['1,500 MB', '1.5 GB → MB', '↵ copy']], pv: { kind: 'Conversion', title: '1,500 MB', sub: '1.5 GB → MB', facts: [['MiB', '1,430.511474609'], ['GiB', '1.396983862'], ['kB', '1,500,000']] } },
+      date: { l: 'Dates', q: 'days until christmas', reading: 'a date question', ic: '◷', rows: [['53 days', 'until Fri 25 Dec 2026', '↵ copy']], pv: { kind: 'Date', title: '53 days', sub: 'until Fri 25 Dec 2026', facts: [['Weeks', '7 weeks, 4 days'], ['Calendar', '1 month, 23 days']] } },
+      zone: { l: 'Time zones', q: '3pm utc in tokyo', reading: 'a time zone question', ic: '◷', rows: [['00:00 GMT+9 (+1 day)', '15:00 UTC → Tokyo', '↵ copy']], pv: { kind: 'Time zone', title: '00:00 GMT+9 (+1 day)', sub: '15:00 UTC → Tokyo', facts: [['Date there', 'Tue 3 Nov 2026'], ['Zone', 'Asia/Tokyo']] } },
+      colour: { l: 'Colour', q: '#ff8800', reading: 'a colour', ic: '', swatch: '#ff8800', rows: [['rgb(255 136 0)', 'colour #ff8800', '↵ copy']], pv: { kind: 'Colour', title: 'rgb(255 136 0)', sub: 'colour #ff8800', facts: [['HSL', 'hsl(32 100% 50%)'], ['OKLCH', 'oklch(75.1% 0.183 55.9)']] } },
+      text: { l: 'Writing', q: 'slug What SKIP LOCKED actually does', reading: 'a writing helper', ic: '#', rows: [['what-skip-locked-actually-does', 'slug, as the site writes them', '↵ copy']], pv: { kind: 'Text', title: 'what-skip-locked-actually-does', sub: 'slug, as the site writes them', facts: [] } }
+    };
+    const cur = S[this.state.sample];
+    const rows = cur.rows.map(([a, sub, meta]) => ({ a, sub, meta, ic: cur.swatch ? '' : cur.ic, icStyle: cur.swatch ? 'background: ' + cur.swatch + '; box-shadow: inset 0 0 0 1px oklch(1 0 0 / .18)' : 'color: var(--acc)', sel: true, cls: 'hd-opt hd-sel' }));
+    const samples = Object.keys(S).map((k) => ({ l: S[k].l, cls: 'chip sm' + (k === this.state.sample ? ' on' : ''), go: () => this.setState({ sample: k }) }));
+    return { rootCls: 'fx t-' + theme, theme, yes: true, q: cur.q, reading: cur.reading, rows, samples, pv: { ...cur.pv, facts: cur.pv.facts.map(([k, v]) => ({ k, v })) }, countText: '2 results' };
+  }
+}
+</script>
+</body>
+</html>

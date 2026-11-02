@@ -4,7 +4,8 @@
  * Which commands exist depends on where the reader is and whether they are signed in.
  */
 
-import { sendEditorCommand } from "../editor/commands";
+import { INSERT_ITEMS } from "../editor/blocks";
+import { insertIntoEditor, sendEditorCommand } from "../editor/commands";
 import { editHref, OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT, readableSlug } from "../navigation";
 import type { ShortcutAction } from "../shortcuts";
 import { FONT_FAMILIES, FONT_SCALES, readReadingPrefs, writeReadingPrefs } from "../siteExtras";
@@ -39,7 +40,7 @@ const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: str
   ["Guestbook", "/admin/guestbook", ["notes", "moderation", "hello"]],
 ];
 
-function isEditor(pathname: string): boolean {
+export function isEditor(pathname: string): boolean {
   return pathname.startsWith("/admin/edit") || pathname === "/admin/new";
 }
 
@@ -109,6 +110,15 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate }: C
       { id: "editor-schedule", section: "page", label: "Schedule publishing", sub: "pick a date and time", keywords: ["later", "queue"], run: () => sendEditorCommand("schedule") },
       { id: "editor-unpublish", section: "page", label: "Unpublish", sub: "move it back to drafts", keywords: ["draft", "hide", "take down"], run: () => sendEditorCommand("unpublish") },
     );
+  }
+
+  if (signedIn && editing) {
+    // Templates are many; they appear once searched for ("insert callout").
+    for (const item of INSERT_ITEMS) {
+      if (item.insert.kind !== "markdown") continue;
+      const source = item.insert.source;
+      commands.push({ id: `insert-${item.id}`, section: "page", label: `Insert ${item.label}`, sub: item.hint, keywords: ["block", "template", "add", item.keywords], typedOnly: true, run: () => insertIntoEditor(source) });
+    }
   }
 
   commands.push(

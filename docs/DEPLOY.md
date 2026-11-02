@@ -58,8 +58,9 @@ Docker container (Rust, Python, JavaScript, Go, shell). The design and threat mo
 1. Add to `~/genuine.dev/.env`: `COMPOSE_PROFILES=runner` and `RUNNER_TOKEN=$(openssl rand -hex 32)`.
 2. Deploy (push to master, or run `deploy.sh latest`). It starts the `runner` service and pulls the five sandbox
    images (about 1.5 GB) in the background; until an image lands, that language answers "still being prepared".
-3. Once (enabled on the production VM on 2026-11-02): keep the sandbox images fresh with the nightly timer. It is what
-   makes the Rust nightly toolchain update daily and lets security rebuilds of the other images land,
+3. Optional, once (**not yet installed on the production VM**; it needs sudo and the owner's go-ahead): keep the sandbox
+   images fresh between deploys with the nightly timer. Every deploy already re-pulls the sandbox images, so the Rust
+   nightly toolchain updates at least as often as you deploy; the timer makes it daily regardless,
    `sudo install -m644 ops/sandbox-images.service ops/sandbox-images.timer /etc/systemd/system/` then
    `sudo systemctl daemon-reload && sudo systemctl enable --now sandbox-images.timer` (edit `WorkingDirectory` in the
    service if the repo is not at `/home/deploy/genuine.dev`). The runner has no internet, so the host pulls.
