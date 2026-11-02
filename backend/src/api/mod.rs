@@ -128,6 +128,7 @@ fn api_routes() -> Router<AppState> {
             "/admin/ai/conversations/{id}/regenerate",
             post(ai::regenerate_last),
         )
+        .route("/admin/library/discussions", get(library::discussions))
         .route("/admin/docs/views", get(library::views))
         .route(
             "/admin/docs/{slug}/lifecycle",

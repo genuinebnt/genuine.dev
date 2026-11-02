@@ -2,20 +2,22 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
-import type { NewsletterStats } from "../../../lib/admin/client";
+import type { DiscussionsPanelData, NewsletterStats } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
 import type { HealthReport } from "../../../lib/admin/authorTools";
-import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, slotLabel, upNext } from "../../../lib/library";
+import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, upNext } from "../../../lib/library";
 
 /** The right column: what goes out next, linking to the Calendar, and the newsletter at a glance. */
 export default function LibraryAside({
   rows,
   newsletter,
   health,
+  discussions,
   now,
 }: {
   rows: AdminItem[];
   newsletter: NewsletterStats | null;
+  discussions: DiscussionsPanelData | "unreachable" | null;
   health: HealthReport | null;
   now: Date;
 }) {
@@ -46,6 +48,7 @@ export default function LibraryAside({
           </ol>
         )}
       </section>
+      {discussions && <DiscussionsPanel data={discussions} now={now} />}
       {newsletter && <NewsletterPanel stats={newsletter} />}
       {health && <SiteHealthPanel report={health} />}
     </aside>
@@ -116,6 +119,49 @@ function SiteHealthPanel({ report }: { report: HealthReport }) {
           </Link>
         </li>
       </ul>
+    </section>
+  );
+}
+
+/** The latest threads of the GitHub repository chosen in Settings → Site, with those awaiting an answer in violet. */
+function DiscussionsPanel({ data, now }: { data: DiscussionsPanelData | "unreachable"; now: Date }) {
+  const repo = data === "unreachable" ? null : data.repo;
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>Discussions</span>
+        {repo && (
+          <a href={`https://github.com/${repo}/discussions`} target="_blank" rel="noreferrer">
+            GitHub →
+          </a>
+        )}
+      </h5>
+      {data === "unreachable" ? (
+        <p>GitHub could not be reached. Check the token and the repository in Settings → Site.</p>
+      ) : !data.configured ? (
+        <div className="k-empty" style={{ padding: "20px 16px", gap: 10 }}>
+          <p>Choose a repository in Settings → Site and set GITHUB_DISCUSSIONS_TOKEN to list its Discussions here.</p>
+          <Link className="k-btn xs" href="/admin/settings/site">
+            Settings → Site
+          </Link>
+        </div>
+      ) : data.discussions.length === 0 ? (
+        <p>No discussions yet.</p>
+      ) : (
+        <ul className="gr-nb">
+          {data.discussions.map((discussion) => (
+            <li key={discussion.url}>
+              <a href={discussion.url} target="_blank" rel="noreferrer">
+                <i style={{ background: discussion.awaiting_reply ? "var(--vio)" : "var(--acc)" }} />
+                <span>
+                  {discussion.title} · {discussion.awaiting_reply ? "awaiting reply" : `${discussion.comments} comments`}
+                </span>
+                <em>{relativeTime(discussion.updated_at, now)}</em>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

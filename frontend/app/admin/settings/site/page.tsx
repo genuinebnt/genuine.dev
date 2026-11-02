@@ -138,6 +138,17 @@ export default function SiteSettingsPage() {
             </div>
           );
         })}
+        <div className="k-fld">
+          <label htmlFor="discussions-repo">GitHub Discussions</label>
+          <input
+            id="discussions-repo"
+            className="k-inp mono"
+            placeholder="owner/repository"
+            value={profile.discussions_repo ?? ""}
+            onChange={(e) => set("discussions_repo", e.target.value.trim() || null)}
+          />
+          <span className="k-help">Lists its latest threads in the Library. Needs GITHUB_DISCUSSIONS_TOKEN on the server.</span>
+        </div>
       </section>
 
       <PassphrasePanel />
