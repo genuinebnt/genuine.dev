@@ -7,6 +7,7 @@ import {
   adminAddAiMessage,
   adminAiSuggest,
   adminChangeLifecycle,
+  adminCheckLinks,
   adminCreateAiConversation,
   adminDuplicate,
   adminGetAiSettings,
@@ -16,10 +17,10 @@ import {
   failureReason,
   uploadImage,
 } from "../../lib/admin/client";
-import type { AiDocContext } from "../../lib/admin/client";
+import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
-import { documentStats, runChecks, type Check } from "../../lib/editor/checks";
+import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, type EditorFields } from "../../lib/editor/formState";
 import {
   DEFAULT_LAYOUT,
@@ -99,6 +100,7 @@ export function useEditorSession(initial: EditDoc) {
   const [markdownText, setMarkdownText] = useState<string | null>(null);
   const markdownRef = useRef<string | null>(null);
   const [rendered, setRendered] = useState<Rendered | null>(null);
+  const [linkStates, setLinkStates] = useState<Record<string, LinkState>>({});
   const [chat, setChat] = useState<ChatTurn[]>([]);
   const [chatBusy, setChatBusy] = useState(false);
   const conversation = useRef<string | null>(null);
@@ -523,10 +525,27 @@ export function useEditorSession(initial: EditDoc) {
             kind: fields.kind,
             slugTaken,
             rendered,
+            linkStates,
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.kind, slugTaken, editor],
+    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.kind, slugTaken, editor, linkStates],
   );
+
+  // Ask the server about outbound links a moment after the render settles, only the ones not
+  // answered yet; the server remembers each for a day, so editing never re-requests a site.
+  useEffect(() => {
+    if (!editor) return;
+    const unasked = outboundLinks(editor.state.doc).filter((url) => !(url in linkStates));
+    if (unasked.length === 0) return;
+    const timer = window.setTimeout(() => {
+      adminCheckLinks(unasked).then(
+        (answers) => setLinkStates((known) => ({ ...known, ...Object.fromEntries(answers.map((a) => [a.url, a.state])) })),
+        // The links stay unchecked; the checks list simply has nothing to say about them.
+        () => {},
+      );
+    }, 1500);
+    return () => window.clearTimeout(timer);
+  }, [editor, rendered, linkStates]);
   const stats = useMemo(
     () => (editor ? documentStats(editor.state.doc, rendered) : { words: 0, readingMinutes: 0, links: 0, brokenLinks: 0 }),
     [rendered, editor],

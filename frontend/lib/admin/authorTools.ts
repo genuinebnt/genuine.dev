@@ -134,6 +134,7 @@ export type DocRef = { slug: string; title: string };
 
 export interface HealthReport {
   broken_links: { url: string; status: number; docs: DocRef[] }[];
+  unreachable_links: { url: string; state: "timeout" | "unreachable" | "refused"; docs: DocRef[] }[];
   outdated_crates: { name: string; pinned: string[]; latest: string; docs: DocRef[] }[];
   orphans: (DocRef & { link_from: DocRef[] })[];
   stale: (DocRef & { updated_at: string; views_30d: number })[];
@@ -175,6 +176,16 @@ export function healthRows(report: HealthReport): HealthRow[] {
       title: `${plural(broken.length, "external link")} ${broken.length === 1 ? "returns" : "return"} ${statusWord(broken)}`,
       detail: titleList(docs),
       action: "fix",
+    });
+  }
+  const unreachable = report.unreachable_links;
+  if (unreachable.length > 0) {
+    rows.push({
+      key: "unreachable",
+      tone: "w",
+      title: `${plural(unreachable.length, "external link")} did not answer`,
+      detail: titleList(uniqueDocs(unreachable.flatMap((u) => u.docs))),
+      action: "review",
     });
   }
   for (const krate of report.outdated_crates) {
@@ -219,6 +230,14 @@ export function healthRows(report: HealthReport): HealthRow[] {
 function uniqueDocs(docs: DocRef[]): DocRef[] {
   return [...new Map(docs.map((d) => [d.slug, d])).values()];
 }
+
+const UNREACHABLE_WORDS = {
+  timeout: "timed out",
+  unreachable: "could not be reached",
+  refused: "points at a private address, so it was not fetched",
+} as const;
+
+export const unreachableWord = (state: keyof typeof UNREACHABLE_WORDS) => UNREACHABLE_WORDS[state];
 
 /** "404" when every broken link says so, else "404 or 410". */
 function statusWord(broken: HealthReport["broken_links"]): string {

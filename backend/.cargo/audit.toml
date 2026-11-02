@@ -1,7 +1,8 @@
 # cargo-audit configuration (CI runs `cargo audit` in backend/).
 #
 # Every ignore names the advisory, why it cannot reach this app, and what removes it.
-# Review on each harper-core release; delete an entry the moment its cause is gone.
+# Review monthly, when the grouped Dependabot pull request lands (and on each harper-core release);
+# delete an entry the moment its cause is gone.
 [advisories]
 ignore = [
   # zip <9 via harper-core 3.0 (grammar checker). All three advisories concern

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import ErrorsPanel from "../../../../components/admin/settings/ErrorsPanel";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState, Switch } from "../../../../components/admin/settings/controls";
 import { adminBackups, adminList, failureReason, uploadImage, type BackupRun } from "../../../../lib/admin/client";
@@ -154,6 +155,8 @@ export default function SiteSettingsPage() {
       </section>
 
       <BackupsPanel />
+
+      <ErrorsPanel />
 
       <PassphrasePanel />
     </SettingsFrame>

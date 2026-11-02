@@ -8,6 +8,7 @@
  */
 
 import type { Node } from "@tiptap/pm/model";
+import type { LinkState } from "../admin/client";
 import type { Rendered } from "./renderWasm";
 import { soleImage } from "./blocks";
 
@@ -41,6 +42,8 @@ export type CheckInput = {
   kind: string;
   slugTaken: boolean;
   rendered: Rendered | null;
+  /** What the server last learned about each outbound link, by URL; absent until it has answered. */
+  linkStates?: Record<string, LinkState>;
 };
 
 export type DocumentStats = {
@@ -59,6 +62,36 @@ const VAGUE_LINK_TEXT = /^(here|click here|this|link|read more|more)$/i;
 
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
 const longestSentence = (text: string) => Math.max(0, ...text.split(/(?<=[.!?])\s+/).map(wordsIn));
+
+/** Outbound links the server can check, once each, in document order. */
+export function outboundLinks(doc: Node, cap = 40): string[] {
+  const found = new Set<string>();
+  doc.descendants((node) => {
+    for (const mark of node.marks) {
+      const href = mark.type.name === "link" ? String(mark.attrs.href ?? "") : "";
+      if (/^https?:\/\//i.test(href)) found.add(href);
+    }
+    return true;
+  });
+  return [...found].slice(0, cap);
+}
+
+/** The check for a link the server found gone, silent or off-limits; null for a healthy or unchecked one. */
+export function deadLinkCheck(block: number, href: string, state: LinkState | undefined): Omit<Check, "id"> | null {
+  const where = `Block ${block} · ${href}`;
+  switch (state) {
+    case "broken":
+      return { severity: "error", title: "Link is gone", detail: `${where} returns 404 or 410`, action: null };
+    case "timeout":
+      return { severity: "warning", title: "Link didn't answer", detail: `${where} timed out after 10 s`, action: null };
+    case "unreachable":
+      return { severity: "warning", title: "Link couldn't be reached", detail: `${where} (no connection)`, action: null };
+    case "refused":
+      return { severity: "note", title: "Link points at a private address", detail: `${where}. It was not fetched, and readers can't open it either.`, action: null };
+    default:
+      return null;
+  }
+}
 
 export function runChecks(input: CheckInput): Check[] {
   const checks: Check[] = [];
@@ -112,6 +145,8 @@ export function runChecks(input: CheckInput): Check[] {
       if (href.startsWith("http://")) {
         add({ id: `insecure-${pos}-${href}`, severity: "warning", title: "Link isn't https", detail: `Block ${block} · ${href}`, action: null });
       }
+      const dead = deadLinkCheck(block, href, input.linkStates?.[href]);
+      if (dead) add({ ...dead, id: `dead-${pos}-${href}` });
       if (VAGUE_LINK_TEXT.test((child.text ?? "").trim())) {
         add({ id: `vague-${pos}-${href}`, severity: "note", title: "Link text says nothing", detail: `Block ${block} · "${child.text}" → ${href}; screen readers read links out of context`, action: null });
       }

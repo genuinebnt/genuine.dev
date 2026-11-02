@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect } from "react";
 import { StatusFrame } from "../components/status/StatusFrame";
 import { describeFailure } from "../lib/apiFailure";
+import { reportBrowserError } from "../lib/errorBeacon";
 import { pageTitle } from "../lib/pageTitle";
 import { useServerRecovery } from "../lib/useServerRecovery";
 
@@ -21,6 +22,8 @@ export default function Error({ error, reset }: { error: Error & { digest?: stri
   useEffect(() => {
     document.title = pageTitle(unreachable ? "Unavailable" : "Something broke");
     console.error(error);
+    // An unreachable API is the maintenance page's job, not a bug in this site.
+    if (!unreachable) reportBrowserError(error, "render");
   }, [error, unreachable]);
 
   if (unreachable) {

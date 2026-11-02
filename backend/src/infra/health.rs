@@ -14,6 +14,8 @@ use tokio::task::JoinSet;
 
 use crate::domain::{PinnedCrate, pinned_crates};
 use crate::error::AppError;
+use crate::infra::linkcheck::{LinkChecker, LinkOutcome, LinkState};
+use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 
 /// A published page, with what the report needs to name it and find its links.
 #[derive(Debug, Clone, sqlx::FromRow)]
@@ -40,6 +42,7 @@ pub struct PublishedCodeBlock {
 pub struct LinkCheck {
     pub url: String,
     pub status: Option<i32>,
+    pub outcome: Option<String>,
     pub checked_at: OffsetDateTime,
 }
 
@@ -107,11 +110,25 @@ impl PgContentHealth {
     }
 
     pub async fn link_checks(&self) -> Result<Vec<LinkCheck>, AppError> {
-        Ok(
-            sqlx::query_as::<_, LinkCheck>("select url, status, checked_at from link_checks")
-                .fetch_all(&self.pool)
-                .await?,
+        Ok(sqlx::query_as::<_, LinkCheck>(
+            "select url, status, outcome, checked_at from link_checks",
         )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Which of these links the last check found gone (404 or 410).
+    async fn broken_among(
+        &self,
+        urls: &[String],
+    ) -> Result<std::collections::HashSet<String>, AppError> {
+        let rows: Vec<(String,)> = sqlx::query_as(
+            "select url from link_checks where url = any($1) and status in (404, 410)",
+        )
+        .bind(urls)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows.into_iter().map(|(url,)| url).collect())
     }
 
     pub async fn crate_versions(&self) -> Result<Vec<CrateVersion>, AppError> {
@@ -122,20 +139,17 @@ impl PgContentHealth {
         )
     }
 
-    async fn record_link(
-        &self,
-        url: &str,
-        status: Option<u16>,
-        error: Option<&str>,
-    ) -> Result<(), AppError> {
+    pub async fn record_link(&self, url: &str, outcome: &LinkOutcome) -> Result<(), AppError> {
         sqlx::query(
-            "insert into link_checks (url, status, error, checked_at) values ($1, $2, $3, now()) \
+            "insert into link_checks (url, status, error, outcome, checked_at) \
+             values ($1, $2, $3, $4, now()) \
              on conflict (url) do update set status = excluded.status, error = excluded.error, \
-               checked_at = excluded.checked_at",
+               outcome = excluded.outcome, checked_at = excluded.checked_at",
         )
         .bind(url)
-        .bind(status.map(i32::from))
-        .bind(error)
+        .bind(outcome.status().map(i32::from))
+        .bind(outcome.detail())
+        .bind(outcome.label())
         .execute(&self.pool)
         .await?;
         Ok(())
@@ -154,7 +168,7 @@ impl PgContentHealth {
     }
 
     /// Links last checked before `cutoff`, or never.
-    async fn links_due(
+    pub async fn links_due(
         &self,
         urls: &[String],
         cutoff: OffsetDateTime,
@@ -247,28 +261,34 @@ pub fn own_host() -> Option<String> {
 
 const FIRST_RUN_DELAY: Duration = Duration::from_secs(60);
 const RUN_EVERY: Duration = Duration::from_secs(6 * 60 * 60);
-const RECHECK_LINKS_AFTER: time::Duration = time::Duration::days(7);
+/// A link is asked about at most once a day, by the background run or by an editor ask alike,
+/// so repeated saves never hammer another site.
+const RECHECK_LINKS_AFTER: time::Duration = time::Duration::days(1);
 const RECHECK_CRATES_AFTER: time::Duration = time::Duration::days(1);
-/// Requests in flight at once: polite to other sites, and the job is not urgent.
-const CONCURRENCY: usize = 4;
+/// Crates.io lookups in flight at once; links are limited by the checker itself.
+const CRATE_CONCURRENCY: usize = 4;
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// Checks links and crate versions in the background, a minute after startup and
 /// every six hours after, each only when its last answer has gone stale.
-pub fn spawn_health_checks(pool: PgPool) {
+pub fn spawn_health_checks(pool: PgPool, checker: Arc<LinkChecker>, hub: NotificationHub) {
     tokio::spawn(async move {
         tokio::time::sleep(FIRST_RUN_DELAY).await;
         let mut interval = tokio::time::interval(RUN_EVERY);
         loop {
             interval.tick().await;
-            if let Err(err) = check_once(&pool).await {
+            if let Err(err) = check_once(&pool, &checker, &hub).await {
                 tracing::warn!("content health check failed: {err}");
             }
         }
     });
 }
 
-async fn check_once(pool: &PgPool) -> Result<(), AppError> {
+async fn check_once(
+    pool: &PgPool,
+    checker: &Arc<LinkChecker>,
+    hub: &NotificationHub,
+) -> Result<(), AppError> {
     let client = reqwest::Client::builder()
         .timeout(REQUEST_TIMEOUT)
         .user_agent(format!(
@@ -311,18 +331,30 @@ async fn check_once(pool: &PgPool) -> Result<(), AppError> {
         crates = crates_due.len(),
         "content health: checking what has gone stale"
     );
-    let limit = Arc::new(Semaphore::new(CONCURRENCY));
+    let previously_broken = Arc::new(health.broken_among(&due).await?);
+    let newly_broken = Arc::new(std::sync::Mutex::new(0usize));
     let mut tasks = JoinSet::new();
     for url in due {
-        let (client, health, limit) = (client.clone(), health.clone(), limit.clone());
+        let (checker, health, newly_broken, previously_broken) = (
+            checker.clone(),
+            health.clone(),
+            newly_broken.clone(),
+            previously_broken.clone(),
+        );
         tasks.spawn(async move {
-            let _permit = limit.acquire_owned().await;
-            let (status, error) = link_status(&client, &url).await;
-            if let Err(err) = health.record_link(&url, status, error.as_deref()).await {
+            let outcome = checker.check(&url).await;
+            let gone =
+                LinkState::from_stored(outcome.status().map(i32::from), Some(outcome.label()))
+                    == LinkState::Broken;
+            if gone && !previously_broken.contains(&url) {
+                *newly_broken.lock().unwrap_or_else(|p| p.into_inner()) += 1;
+            }
+            if let Err(err) = health.record_link(&url, &outcome).await {
                 tracing::warn!(url, "could not record a link check: {err}");
             }
         });
     }
+    let limit = Arc::new(Semaphore::new(CRATE_CONCURRENCY));
     for name in crates_due {
         let (client, health, limit) = (client.clone(), health.clone(), limit.clone());
         tasks.spawn(async move {
@@ -339,20 +371,59 @@ async fn check_once(pool: &PgPool) -> Result<(), AppError> {
         });
     }
     while tasks.join_next().await.is_some() {}
+    let newly_broken = *newly_broken.lock().unwrap_or_else(|p| p.into_inner());
+    if newly_broken > 0 {
+        insert_notification(
+            &PgNotificationRepository::new(pool.clone()),
+            hub,
+            "link_broken",
+            "Links have stopped working",
+            &format!(
+                "{newly_broken} external {} now returns 404 or 410.",
+                if newly_broken == 1 { "link" } else { "links" }
+            ),
+            Some("/admin/tools"),
+            None,
+        )
+        .await?;
+    }
     Ok(())
 }
 
-/// HEAD first; some servers refuse HEAD, so a 405 or 403 is asked again with GET.
-async fn link_status(client: &reqwest::Client, url: &str) -> (Option<u16>, Option<String>) {
-    let head = client.head(url).send().await;
-    let response = match head {
-        Ok(res) if !matches!(res.status().as_u16(), 403 | 405) => Ok(res),
-        _ => client.get(url).send().await,
-    };
-    match response {
-        Ok(res) => (Some(res.status().as_u16()), None),
-        Err(err) => (None, Some(err.to_string())),
+/// Where a link stands now, asking its server only if the last answer is over a day old.
+/// This is the editor's on-demand check; the nightly run shares the same cache.
+pub async fn link_states(
+    pool: &PgPool,
+    checker: &LinkChecker,
+    urls: &[String],
+) -> Result<Vec<(String, LinkState, Option<u16>)>, AppError> {
+    let health = PgContentHealth::new(pool.clone());
+    let due = health
+        .links_due(urls, OffsetDateTime::now_utc() - RECHECK_LINKS_AFTER)
+        .await?;
+    let health_ref = &health;
+    let asked = futures_util::future::join_all(due.iter().map(|url| async move {
+        let outcome = checker.check(url).await;
+        health_ref.record_link(url, &outcome).await?;
+        Ok::<_, AppError>(())
+    }))
+    .await;
+    for result in asked {
+        result?;
     }
+    let stored = health.link_checks().await?;
+    let by_url = link_index(stored);
+    Ok(urls
+        .iter()
+        .map(|url| match by_url.get(url) {
+            Some(check) => (
+                url.clone(),
+                LinkState::from_stored(check.status, check.outcome.as_deref()),
+                check.status.and_then(|s| u16::try_from(s).ok()),
+            ),
+            None => (url.clone(), LinkState::Pending, None),
+        })
+        .collect())
 }
 
 /// The newest stable release on crates.io; None for an unknown crate.

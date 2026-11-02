@@ -8,6 +8,7 @@ pub mod auth;
 mod changes;
 mod content;
 mod error;
+pub(crate) mod errors;
 mod explore;
 pub(crate) mod featured;
 mod feeds;
@@ -74,6 +75,11 @@ fn api_routes() -> Router<AppState> {
             post(ops::record_restore_check),
         )
         .route("/admin/backups", get(ops::list_backups))
+        .route("/admin/errors", get(errors::list))
+        .route(
+            "/errors",
+            post(errors::browser_beacon).layer(DefaultBodyLimit::max(errors::BEACON_BODY_LIMIT)),
+        )
         .route("/changes", get(changes::changelog))
         .route("/changes/{id}/diff", get(changes::diff))
         .route("/posts", get(content::list_posts))
@@ -245,6 +251,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/writing/stats", get(writing::stats))
         .route("/admin/health", get(health::report))
+        .route("/admin/links/check", post(health::check_links))
         // A notebook carries its figures inline as base64, so it can outgrow the
         // default 2 MB body; the use case still caps each figure at 5 MB.
         .route(

@@ -12,16 +12,19 @@ use time::{Duration, OffsetDateTime};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AnalyticsRepository, DocumentAdjacencyRepository};
-use crate::domain::{Kind, LinkHealth, is_outdated, public_path};
+use crate::domain::{Kind, is_outdated, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::health::{
     PageRef, PgContentHealth, external_links, images_without_alt, link_index, own_host, pinned_in,
 };
+use crate::infra::linkcheck::{LinkChecker, LinkState};
 use crate::infra::repo::PgDocumentAdjacencyRepository;
 
 #[derive(Serialize)]
 pub struct HealthReport {
     broken_links: Vec<BrokenLink>,
+    /// Links whose server never answered, or that we refused to fetch: told apart from a 404.
+    unreachable_links: Vec<UnreachableLink>,
     outdated_crates: Vec<OutdatedCrate>,
     orphans: Vec<Orphan>,
     stale: Vec<StalePost>,
@@ -53,6 +56,13 @@ impl From<PageRef> for DocRef {
 pub struct BrokenLink {
     url: String,
     status: i32,
+    docs: Vec<DocRef>,
+}
+
+#[derive(Serialize)]
+pub struct UnreachableLink {
+    url: String,
+    state: LinkState,
     docs: Vec<DocRef>,
 }
 
@@ -114,24 +124,35 @@ pub async fn report(
     let checks = link_index(checks);
     let host = own_host();
     let mut broken: BTreeMap<String, BrokenLink> = BTreeMap::new();
+    let mut unreachable: BTreeMap<String, UnreachableLink> = BTreeMap::new();
     for page in &pages {
         for url in external_links(&page.body_html, host.as_deref()) {
             let Some(check) = checks.get(&url) else {
                 continue;
             };
-            let status = check.status.and_then(|s| u16::try_from(s).ok());
-            if LinkHealth::from_status(status) != LinkHealth::Broken {
-                continue;
+            let state = LinkState::from_stored(check.status, check.outcome.as_deref());
+            let doc = doc_ref(&page.slug, &page.title);
+            match state {
+                LinkState::Broken => broken
+                    .entry(url.clone())
+                    .or_insert_with(|| BrokenLink {
+                        url,
+                        status: check.status.unwrap_or_default(),
+                        docs: Vec::new(),
+                    })
+                    .docs
+                    .push(doc),
+                LinkState::Timeout | LinkState::Unreachable | LinkState::Refused => unreachable
+                    .entry(url.clone())
+                    .or_insert_with(|| UnreachableLink {
+                        url,
+                        state,
+                        docs: Vec::new(),
+                    })
+                    .docs
+                    .push(doc),
+                _ => {}
             }
-            broken
-                .entry(url.clone())
-                .or_insert_with(|| BrokenLink {
-                    url,
-                    status: check.status.unwrap_or_default(),
-                    docs: Vec::new(),
-                })
-                .docs
-                .push(doc_ref(&page.slug, &page.title));
         }
     }
 
@@ -211,6 +232,7 @@ pub async fn report(
 
     Ok(Json(HealthReport {
         broken_links: broken.into_values().collect(),
+        unreachable_links: unreachable.into_values().collect(),
         outdated_crates: outdated.into_values().collect(),
         orphans: orphan_out,
         stale,
@@ -218,6 +240,46 @@ pub async fn report(
         unindexed_pages,
         links_checked_at,
     }))
+}
+
+/// What one editor ask may carry: a long post has a few dozen outbound links at most.
+const MAX_LINKS_PER_CHECK: usize = 40;
+
+#[derive(serde::Deserialize)]
+pub struct LinkCheckRequest {
+    urls: Vec<String>,
+}
+
+#[derive(Serialize)]
+pub struct LinkCheckAnswer {
+    url: String,
+    state: LinkState,
+    status: Option<u16>,
+}
+
+/// `POST /api/admin/links/check`: where each outbound link stands, from the shared 24-hour
+/// cache or by asking its server now. Private addresses are refused, never fetched.
+pub async fn check_links(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(checker): State<std::sync::Arc<LinkChecker>>,
+    Json(request): Json<LinkCheckRequest>,
+) -> Result<Json<Vec<LinkCheckAnswer>>, ApiError> {
+    if request.urls.len() > MAX_LINKS_PER_CHECK {
+        return Err(ApiError::BadRequest(format!(
+            "ask about at most {MAX_LINKS_PER_CHECK} links at a time"
+        )));
+    }
+    let mut urls = request.urls;
+    urls.sort();
+    urls.dedup();
+    let answers = crate::infra::health::link_states(&pool, &checker, &urls).await?;
+    Ok(Json(
+        answers
+            .into_iter()
+            .map(|(url, state, status)| LinkCheckAnswer { url, state, status })
+            .collect(),
+    ))
 }
 
 fn doc_ref(slug: &str, title: &str) -> DocRef {

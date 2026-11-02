@@ -403,6 +403,15 @@
       "title": "Security",
       "page": "system",
       "expand": "fill"
+    },
+    "OpsExtras.dc.html": {
+      "x": 0,
+      "y": 9100,
+      "w": 1440,
+      "h": 1500,
+      "title": "Ops extras",
+      "page": "system",
+      "expand": "fill"
     }
   },
   "order": [
@@ -445,7 +454,8 @@
     "Email.dc.html",
     "Empty.dc.html",
     "Status.dc.html",
-    "Security.dc.html"
+    "Security.dc.html",
+    "OpsExtras.dc.html"
   ],
   "notes": {
     "t_pub1": {

@@ -6,6 +6,7 @@ import {
   contentHealth,
   healthRows,
   releaseLine,
+  unreachableWord,
   type DocRef,
   type HealthReport,
   type HealthRow,
@@ -64,7 +65,7 @@ export default function ContentHealthCard() {
       {report && (
         <p className="k-cap">
           {report.links_checked_at
-            ? `Links and crate versions checked ${timeAgo(report.links_checked_at, new Date())}; rechecked weekly.`
+            ? `Links and crate versions checked ${timeAgo(report.links_checked_at, new Date())}; rechecked daily.`
             : "Links and crate versions are checked in the background a minute after the server starts."}
         </p>
       )}
@@ -84,6 +85,22 @@ function HealthDetail({ row, report }: { row: HealthRow; report: HealthReport })
             </a>
             <span>
               {link.status} · in <DocLinks docs={link.docs} />
+            </span>
+          </li>
+        ))}
+      </ul>
+    );
+  }
+  if (row.key === "unreachable") {
+    return (
+      <ul className="at-health-list">
+        {report.unreachable_links.map((link) => (
+          <li key={link.url}>
+            <a href={link.url} target="_blank" rel="noreferrer noopener" className="mono">
+              {link.url}
+            </a>
+            <span>
+              {unreachableWord(link.state)} · in <DocLinks docs={link.docs} />
             </span>
           </li>
         ))}

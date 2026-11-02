@@ -57,10 +57,11 @@ describe("nextSlotLabel", () => {
 
 describe("healthRows", () => {
   const doc = (slug: string, title: string) => ({ slug, title });
-  const empty = { broken_links: [], outdated_crates: [], orphans: [], stale: [], images_without_alt: [], unindexed_pages: 0, links_checked_at: null };
+  const empty = { broken_links: [], unreachable_links: [], outdated_crates: [], orphans: [], stale: [], images_without_alt: [], unindexed_pages: 0, links_checked_at: null };
 
   it("words each problem the board's way, worst first", () => {
     const rows = healthRows({
+      unreachable_links: [{ url: "https://slow.dev/p", state: "timeout", docs: [doc("raft", "Raft")] }],
       broken_links: [
         { url: "https://a.dev/x", status: 404, docs: [doc("ch", "Consistent hashing"), doc("raft", "Raft")] },
         { url: "https://b.dev/y", status: 404, docs: [doc("raft", "Raft"), doc("explain", "EXPLAIN")] },
@@ -78,6 +79,7 @@ describe("healthRows", () => {
     });
     expect(rows.map((r) => [r.tone, r.title, r.detail])).toEqual([
       ["e", "3 external links return 404", "Consistent hashing · Raft · EXPLAIN"],
+      ["w", "1 external link did not answer", "Raft"],
       ["w", "tokio 1.38 in 2 posts; latest is 1.47", "code blocks pin an old version"],
       ["w", '"Logic bugs in checkout" has no links in', "an orphan on the graph"],
       ["i", "2 posts untouched for 18 months", "still read: 1.2k views last month"],

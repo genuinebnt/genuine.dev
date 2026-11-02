@@ -12,6 +12,7 @@ use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
     SharedSiteSettingsRepo,
 };
+use crate::infra::linkcheck::LinkChecker;
 use crate::infra::login_guard::LoginGuard;
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
@@ -31,6 +32,7 @@ pub struct AppState {
     pub site_settings: SharedSiteSettingsRepo,
     pub system_metrics: SystemMetrics,
     pub reindexer: Reindexer,
+    pub link_checker: Arc<LinkChecker>,
     /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
     pub code_runner: Option<RunnerClient>,
 }
@@ -55,6 +57,7 @@ impl AppState {
             site_settings,
             system_metrics: SystemMetrics::spawn(),
             reindexer: Reindexer::default(),
+            link_checker: Arc::new(LinkChecker::new(crate::config::site_url())),
             code_runner: RunnerClient::from_env(),
         }
     }
@@ -63,6 +66,12 @@ impl AppState {
 impl FromRef<AppState> for Arc<LoginGuard> {
     fn from_ref(state: &AppState) -> Arc<LoginGuard> {
         state.login_guard.clone()
+    }
+}
+
+impl FromRef<AppState> for Arc<LinkChecker> {
+    fn from_ref(state: &AppState) -> Arc<LinkChecker> {
+        state.link_checker.clone()
     }
 }
 

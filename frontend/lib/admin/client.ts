@@ -582,6 +582,26 @@ export type BackupRun = {
   restore_error: string | null;
 };
 
+/** One kind of error the site hit, with how often; the server groups repeats. */
+export type ErrorGroup = {
+  fingerprint: string;
+  source: "server" | "panic" | "browser";
+  place: string;
+  message: string;
+  count: number;
+  first_seen: string;
+  last_seen: string;
+  sample: { kind?: string; status?: number; stack?: string };
+};
+
+export const adminErrors = async (): Promise<ErrorGroup[]> => (await authed("/api/admin/errors")).json();
+
+export type LinkState = "fine" | "broken" | "timeout" | "refused" | "skipped" | "unreachable" | "unknown" | "pending";
+
+/** Where each outbound link stands: cached for a day, asked of its server when older. */
+export const adminCheckLinks = async (urls: string[]): Promise<{ url: string; state: LinkState; status: number | null }[]> =>
+  (await authed("/api/admin/links/check", { method: "POST", body: JSON.stringify({ urls }) })).json();
+
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
 
 export const adminGuestbook = async (): Promise<OwnerGuestbookNote[]> => (await authed("/api/admin/guestbook")).json();

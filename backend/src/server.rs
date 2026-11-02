@@ -37,7 +37,11 @@ pub async fn run() -> Result<(), BoxError> {
         state.notifications.clone(),
     );
     crate::infra::outbox::spawn_outbox_worker(state.pool.clone());
-    crate::infra::health::spawn_health_checks(state.pool.clone());
+    crate::infra::health::spawn_health_checks(
+        state.pool.clone(),
+        state.link_checker.clone(),
+        state.notifications.clone(),
+    );
 
     // Ensure the uploads dir exists so `ServeDir` and the upload handler agree.
     let upload_dir = crate::config::upload_dir();
@@ -118,6 +122,12 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         .layer(SetResponseHeaderLayer::overriding(
             HeaderName::from_static("permissions-policy"),
             HeaderValue::from_static("camera=(), microphone=(), geolocation=()"),
+        ))
+        // Innermost of the response layers so it sees a handler's panic and 5xx before
+        // anything rewrites them.
+        .layer(axum::middleware::from_fn_with_state(
+            state.clone(),
+            crate::api::errors::capture,
         ))
         // First-party request metrics for the analytics dashboard (off the hot path).
         // Scoped to just these routes so Prometheus scraping /metrics below doesn't

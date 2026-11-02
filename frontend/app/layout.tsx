@@ -20,6 +20,7 @@ import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import ToastHost from "../components/ui/ToastHost";
 import RouteFocus from "../components/ui/RouteFocus";
 import Analytics from "../components/Analytics";
+import ErrorReporter from "../components/ErrorReporter";
 import { SITE_URL } from "../lib/site";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../lib/socialCard";
 
@@ -119,6 +120,7 @@ export default async function RootLayout({
         <SearchPalette />
         <KeyboardShortcuts />
         <Analytics />
+        <ErrorReporter />
         <ServiceWorkerRegister />
       </body>
     </html>

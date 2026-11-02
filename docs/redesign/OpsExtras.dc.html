@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ops extras</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.ox{display:grid;gap:14px;align-content:start;max-width:760px}
+.ox-row{display:grid;grid-template-columns:78px minmax(0,1fr) 54px 76px;gap:12px;align-items:start;padding:11px 0;border-top:1px solid var(--line2)}
+.ox-row:first-of-type{border-top:0}
+.ox-row b{display:block;font-size:13px;color:var(--fg);font-weight:600;overflow-wrap:anywhere}
+.ox-row small{display:block;margin-top:2px;font:500 11.5px var(--mono);color:var(--dim);overflow-wrap:anywhere}
+.ox-n{font:600 12px var(--mono);color:var(--fg);text-align:right}
+.ox-ago{font:500 11px var(--mono);color:var(--dim);text-align:right}
+.ox-none{padding:22px}
+.ox-cap{margin:0;font-size:12px;color:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div style="display: grid; gap: 20px; padding: 28px">
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Settings · Site · Errors</span>
+    <div class="ly-page ox">
+      <section class="ly-pn set-pn"><h5 class="ly-pnh"><span>Errors</span><span class="ax-leg">most recent first</span></h5>
+        <div class="ox-list">
+          <div class="ox-row"><span><em class="ax-st exited">Server</em></span><span><b>GET /api/posts/{slug} answered 500</b><small>GET /api/posts/{slug} · first seen Oct 29</small></span><span class="ox-n">×14</span><span class="ox-ago">3 min ago</span></div>
+          <div class="ox-row"><span><em class="ax-st exited">Browser</em></span><span><b>Cannot read properties of undefined (reading 'map')</b><small>/writing/raft · render · first seen today</small></span><span class="ox-n">×3</span><span class="ox-ago">1 h ago</span></div>
+          <div class="ox-row"><span><em class="ax-st exited">Panic</em></span><span><b>index out of bounds: the len is # but the index is #</b><small>POST /api/admin/import · first seen Oct 24</small></span><span class="ox-n">×1</span><span class="ox-ago">9 days ago</span></div>
+        </div>
+        <p class="ox-cap">Grouped by where and what. No address, cookie, browser or query string is stored, and an email address in a message is removed. A new group sends one notification.</p>
+      </section>
+      <section class="ly-pn set-pn"><h5 class="ly-pnh"><span>Errors</span></h5>
+        <div class="empty ox-none"><h4>No errors recorded</h4><p>Server errors, crashes and errors the browser reports show up here, once each, with a count.</p></div>
+      </section>
+    </div>
+  </section>
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Editor · Checks · outbound links</span>
+    <div class="ly-page ox">
+      <div style="display: grid; gap: 8px">
+        <button type="button" class="ed-diag e"><i></i><span><b>Link is gone (404)</b>Block 6 · https://example.com/old-post</span><em>open</em></button>
+        <button type="button" class="ed-diag w"><i></i><span><b>Link didn't answer</b>Block 9 · https://slow.example.org/paper.pdf timed out after 10 s</span><em>open</em></button>
+        <button type="button" class="ed-diag w"><i></i><span><b>Link couldn't be reached</b>Block 11 · https://gone.example.net/ (no address for that host)</span><em>open</em></button>
+        <button type="button" class="ed-diag i"><i></i><span><b>Link points at a private address</b>Block 14 · http://127.0.0.1:3000/admin. It was not fetched, and readers can't open it either.</span><em>open</em></button>
+      </div>
+      <p class="ox-cap">Checked a moment after you stop typing, and at most once a day per link. A site whose robots.txt asks not to be checked is left alone.</p>
+    </div>
+  </section>
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Author tools · Content health</span>
+    <div class="ly-page ox">
+      <div style="display: grid; gap: 8px">
+        <button type="button" class="ed-diag e"><i></i><span><b>3 external links return 404</b>Consistent hashing · Raft · EXPLAIN</span><em>fix</em></button>
+        <button type="button" class="ed-diag w"><i></i><span><b>2 external links did not answer</b>Raft · EXPLAIN</span><em>review</em></button>
+      </div>
+      <ul class="at-health-list" style="margin: 0">
+        <li><a class="mono" href="#">https://slow.example.org/paper.pdf</a><span>timed out · in Raft</span></li>
+        <li><a class="mono" href="#">https://gone.example.net/</a><span>no address for that host · in EXPLAIN</span></li>
+      </ul>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

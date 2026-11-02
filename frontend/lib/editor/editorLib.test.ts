@@ -3,7 +3,7 @@ import { EditorState } from "@tiptap/pm/state";
 import { matchSlash, parseLineRanges } from "./blocks";
 import { renameTab, withoutTab } from "./openTabs";
 import { nextSlot, titleFromSlug } from "./publishing";
-import { documentStats, publishChecklist, runChecks, type CheckInput } from "./checks";
+import { deadLinkCheck, documentStats, outboundLinks, publishChecklist, runChecks, type CheckInput } from "./checks";
 import { findMatches, replaceMatches, type FindOptions } from "./find";
 import { highlightMarkdown, lineAndColumn, offsetOfLine } from "./markdownLines";
 import { currentEntry, outlineOf } from "./outline";
@@ -107,6 +107,27 @@ describe("runChecks", () => {
     const link = (label: string, href: string) => ({ type: "text", text: label, marks: [{ type: "link", attrs: { href } }] });
     const checks = runChecks({ ...base, doc: testDoc([p(text(wall)), p(link("here", "http://example.com"))]) });
     expect(checks.map((c) => c.id.split("-")[0])).toEqual(["insecure", "wall", "vague"]);
+  });
+
+  it("reports a link the server found gone as an error, and a silent one as a distinct warning", () => {
+    const link = (href: string) => ({ type: "text", text: "the paper", marks: [{ type: "link", attrs: { href } }] });
+    const doc = testDoc([p(link("https://a.dev/gone")), p(link("https://b.dev/slow")), p(link("https://c.dev/fine"))]);
+    const checks = runChecks({
+      ...base,
+      doc,
+      linkStates: { "https://a.dev/gone": "broken", "https://b.dev/slow": "timeout", "https://c.dev/fine": "fine" },
+    });
+    expect(checks.map((c) => [c.severity, c.title])).toEqual([
+      ["error", "Link is gone"],
+      ["warning", "Link didn't answer"],
+    ]);
+  });
+
+  it("lists each http(s) link once and ignores relative and mail links", () => {
+    const link = (href: string) => ({ type: "text", text: "x", marks: [{ type: "link", attrs: { href } }] });
+    const doc = testDoc([p(link("https://a.dev/")), p(link("https://a.dev/")), p(link("/wiki/raft")), p(link("mailto:a@b.dev"))]);
+    expect(outboundLinks(doc)).toEqual(["https://a.dev/"]);
+    expect(deadLinkCheck(1, "https://a.dev/", "pending")).toBeNull();
   });
 
   it("flags a skipped heading level with a fix to the next level", () => {
