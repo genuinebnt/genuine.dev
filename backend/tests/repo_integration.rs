@@ -1617,3 +1617,50 @@ async fn record_question_ignores_pages_that_are_not_published() {
         .unwrap();
     assert_eq!(recorded, 0);
 }
+
+#[tokio::test]
+async fn reseeding_keeps_owner_edits_and_deletions() {
+    use genuine_dev::infra::seed;
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("first seed");
+
+    sqlx::query(
+        "update documents set title = 'Owner title' where slug = 'what-skip-locked-actually-does'",
+    )
+    .execute(&pool)
+    .await
+    .unwrap();
+    sqlx::query("delete from documents where slug = 'ssrf-to-internal-dashboards'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    PgSeriesRepository::new(pool.clone())
+        .delete(&slug("lock-free-data-structures-in-rust"))
+        .await
+        .unwrap();
+
+    seed::seed_missing(&pool).await.expect("second seed");
+
+    let title: String = sqlx::query_scalar(
+        "select title from documents where slug = 'what-skip-locked-actually-does'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(title, "Owner title");
+    let restored_posts: i64 = sqlx::query_scalar(
+        "select count(*) from documents where slug = 'ssrf-to-internal-dashboards'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(restored_posts, 0);
+    let restored_series: i64 = sqlx::query_scalar(
+        "select count(*) from series where slug = 'lock-free-data-structures-in-rust'",
+    )
+    .fetch_one(&pool)
+    .await
+    .unwrap();
+    assert_eq!(restored_series, 0);
+}

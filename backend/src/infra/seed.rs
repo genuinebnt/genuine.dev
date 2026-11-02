@@ -1,6 +1,8 @@
-//! Dev-only seed: inserts rich sample content rendered through the real pipeline.
+//! Seed: inserts rich sample content rendered through the real pipeline.
 //! Demonstrates every custom directive so the site has styled content to show
-//! before the admin editor is used.
+//! before the admin editor is used. The backend runs it on every start, dev and
+//! production alike (ADR-065): it only ever adds what is missing, and the
+//! `seeded_items` ledger keeps it from bringing back anything the owner deleted.
 
 use serde_json::json;
 use sqlx::PgPool;
@@ -257,6 +259,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
     let renderer = MarkdownRenderer::new();
     let skip_existing = matches!(mode, SeedMode::SkipExisting);
+    let documents_before = repo.count().await?;
 
     // ── Blog posts (newest first via `days_ago`) ──────────────────────────────
     insert(
@@ -764,7 +767,11 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     .await?;
 
     seed_series(pool, mode).await?;
-    resolve_seed_links(pool).await?;
+    // The link pass re-renders the whole corpus, the owner's pages included, so
+    // a start that added nothing must not run it.
+    if !skip_existing || repo.count().await? > documents_before {
+        resolve_seed_links(pool).await?;
+    }
 
     Ok(())
 }
@@ -892,7 +899,8 @@ const SEED_SERIES: [SeedSeries; 3] = [
 
 /// Creates the seed series and places their parts. An existing series is left
 /// as the owner arranged it, except on a refresh, which re-places every part
-/// (the upserts above take each post out of its series).
+/// (the upserts above take each post out of its series). A series the owner
+/// deleted is not recreated.
 async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     let series_repo = PgSeriesRepository::new(pool.clone());
     for seed in &SEED_SERIES {
@@ -914,6 +922,14 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
             .get(&series.slug, PartVisibility::IncludingDrafts)
             .await?
             .is_some();
+        let ledger_key = format!("series:{}", series.slug);
+        let removed_by_owner = !exists
+            && matches!(mode, SeedMode::SkipExisting)
+            && already_seeded(pool, &ledger_key).await?;
+        if removed_by_owner {
+            continue;
+        }
+        record_seeded(pool, &ledger_key).await?;
         if !exists {
             series_repo.create(&series).await?;
         } else if matches!(mode, SeedMode::Upsert) {
@@ -975,9 +991,15 @@ async fn insert(
     days_ago: i64,
 ) -> Result<(), AppError> {
     let slug = Slug::parse(slug).expect("seed slug is valid");
+    let ledger_key = format!("document:{slug}");
     let existing = repo.get_by_slug(&slug).await?;
     if skip_existing && existing.is_some() {
         tracing::debug!("seed skip existing '{slug}'");
+        record_seeded(repo.pool(), &ledger_key).await?;
+        return Ok(());
+    }
+    if skip_existing && already_seeded(repo.pool(), &ledger_key).await? {
+        tracing::debug!("seed skip '{slug}': seeded before and since removed");
         return Ok(());
     }
     // `NoLinkTargets` here, resolved properly by `resolve_seed_links` once the
@@ -1015,6 +1037,23 @@ async fn insert(
         repo.create(&doc).await?;
         tracing::info!("seeded {kind_str} '{slug_log}'");
     }
+    record_seeded(repo.pool(), &ledger_key).await?;
+    Ok(())
+}
+
+async fn already_seeded(pool: &PgPool, key: &str) -> Result<bool, AppError> {
+    let found: Option<(String,)> = sqlx::query_as("select key from seeded_items where key = $1")
+        .bind(key)
+        .fetch_optional(pool)
+        .await?;
+    Ok(found.is_some())
+}
+
+async fn record_seeded(pool: &PgPool, key: &str) -> Result<(), AppError> {
+    sqlx::query("insert into seeded_items (key) values ($1) on conflict (key) do nothing")
+        .bind(key)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 

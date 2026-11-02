@@ -11,9 +11,15 @@ code changes both go here so the history is complete.
 - **Completion card:** once a reader has read every published part, the series page and the last part show
   the board's card: the turning medal (3/3), "You finished <name>", the series' length and the author's
   sentence, the parts' tags, "Next:" the next unfinished series, and Share.
-- **Backend:** migration 0034 adds `series.completion` (the author's "You can now…" sentence, empty by
-  default, ADR-065); the series API returns it and each part's tags. The lock-free seed series has one.
+- **Backend:** migration 0035 adds `series.completion` (the author's "You can now…" sentence, empty by
+  default, ADR-066); the series API returns it and each part's tags. The lock-free seed series has one.
 
+## 2026-11-02 — Demo seed reaches production
+
+- **The backend seeds missing demo content on every start, production included** (ADR-065), so the seed posts,
+  series and pages reach the live site on the next deploy with nothing to run by hand. It only adds what is
+  missing: existing slugs are left as the owner edited them, and migration 0034 (`seeded_items`) records every
+  seeded item so one the owner deleted is never re-created. Fabricated analytics remain dev-only.
 ## 2026-11-02 — Redesign: highlights and notes (ReaderPlus board)
 
 - **Highlights:** selecting text in a post or wiki page opens the board's bubble: three colours, Note, Copy

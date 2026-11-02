@@ -97,6 +97,10 @@ just prod-deploy <sha>                                     # roll back or forwar
 just prod-seed --landing                                   # re-seed the home page after a deploy that changed it
 ```
 
+The backend adds any missing demo seed content on every start (ADR-065): it never overwrites an existing page and
+never re-creates one you deleted, so nothing needs running after a deploy. `just prod-seed --refresh` is the only
+seed command that overwrites, and it overwrites every seed page with the shipped text.
+
 By hand, the pull needs `docker login ghcr.io` once (a token with only `read:packages`), because the packages
 are private. CI passes its own token instead.
 
