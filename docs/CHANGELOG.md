@@ -6,14 +6,23 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Graph page uses anneal's layout, panels polished
+
+- The graph is now anneal's page: a header with title and tiles (Pages, Links, Where to start), then three columns inside the page frame: modes and panels on the left, the find bar and bordered canvas (legend top-left, count badge top-right, controls bottom) in the middle with the keys line under it, the selected page on the right. The floating glass panels, panel toggles, minimap-era insets and the phone bottom sheet are gone; on a phone the canvas comes first and the panels stack below.
+- Side columns scroll inside the viewport with no visible scrollbar and `overscroll-behavior: contain`. Start cards carry topic and kind chips; the selected page shows topic, kind and read state, summary, links in/out and read time, tags (click to search), topics around it, up to eight neighbours, and Open as the primary action.
+
+---
+
 ## 2026-11-02 — Writing and Topic pages made distinct
 
 - **Topic is a curated landing, not a smaller Writing.** The topic rail, tag filters and full post table are gone; in their place: hero with a Start/Continue button and reading-time stat, a numbered reading path, series in the topic with progress, a mini "neighbourhood" graph of topics sharing tags (`TopicNeighbourhood`, static SVG), most read (last 30 days) and latest, posts-per-year bars, tags that link into Writing, and a chip row to hop to other topics. The exhaustive list lives on Writing (`/writing?topic=…`).
 - **Writing is the feed.** Added a year-long publishing heatmap, month-grouped list, a series/standalone filter, a roomy/compact density toggle (both in the URL), and "Recently revised" in place of "Start here" (which moved to Topic; `startHerePath` deleted).
 - Pure logic with tests: `activityGrid`, `groupByMonth`, `suggestPosts`, `recentlyRevised`, `relatedTopics`, `topicFacts`, `popularIn`. No board draws these additions; they follow the kit's panels, chips and rows. Not checked in a browser (parity harness needs a built backend).
+
 ## 2026-11-02 — Native comments paused
 
 - **Comment boxes under posts are off** (`NATIVE_COMMENTS_ON` in `PostPage.tsx`) until GitHub Discussions replace them, at the owner's request. The queue page, API, table and the Settings switch stay; the queue's Library link and palette entry are hidden.
+
 ## 2026-11-02 — Typeahead on the Library, Settings, editor file and media searches
 
 - Library search, Settings "Find a setting", the editor's Filter files and the media picker's search use `<Typeahead>`. The guard test's pending list is now `EXEMPT`: only Find/Replace in the document and the insert popover's block search stay raw, each with its reason. ADR 078.
@@ -23,6 +32,7 @@ code changes both go here so the history is complete.
 - **Notifications panel** shows the Notifications board's fourth tile, the share of the monthly AI cap spent, when a cap is set.
 - **Discover "Read first"** gets the board's "save as reading list": it bookmarks every step, which the Writing page lists under Saved (`saveAll` in `lib/savedPosts.ts`).
 - The Shortcuts board's highlight key (H) was already built; COVERAGE.md was wrong and is corrected.
+
 ## 2026-11-02 — Typeahead on the reader-side search bars
 
 - **Wiki rail and shelf, Topic rail, Discover rail, Home Latest, Writing rail and the Graph find box** use `<Typeahead>` with suggestions from the data each page already holds (`lib/search/suggestSources.ts`: post titles + tags, book and page titles, topics and `#tags`, graph pages). Typeahead takes a `ref`, so the `/` shortcut still focuses Home's and the Graph's field.
@@ -68,6 +78,7 @@ code changes both go here so the history is complete.
 
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
 - **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+
 ## 2026-11-02 — Redesign: newsletter archive (Extras board)
 
 - **`/newsletter`:** "Every issue, on the web": each email sent as a card (`#N · title`, date, "1 post · N min read")

@@ -23,9 +23,6 @@ export type GraphPaint = {
   halos: Set<string>;
 };
 
-/** Screen space covered by floating panels, which a fit should frame around. */
-export type Insets = { left: number; right: number };
-
 export type GraphCanvasHandle = {
   /** Frames `slugs` (or every visible page) in the part of the canvas no panel covers. */
   fit: (slugs?: Set<string>) => void;
@@ -100,9 +97,8 @@ export const GraphCanvas = forwardRef<
     graph: CorpusGraph;
     paint: GraphPaint;
     onSelect: (slug: string | null) => void;
-    insets: Insets;
   }
->(function GraphCanvas({ graph, paint, onSelect, insets }, handle) {
+>(function GraphCanvas({ graph, paint, onSelect }, handle) {
   const stageRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   // Everything a frame touches lives in refs: a React render per frame would be sixty
@@ -446,25 +442,19 @@ export const GraphCanvas = forwardRef<
     [wake],
   );
 
-  const insetsRef = useRef(insets);
-  useEffect(() => {
-    insetsRef.current = insets;
-  }, [insets]);
-
   const fit = useCallback(
     (slugs?: Set<string>) => {
       const bodies = bodiesRef.current.filter((b) => !paintRef.current.hidden(b) && (!slugs || slugs.has(b.slug)));
       if (bodies.length === 0) return;
       const { w, h } = size();
-      const { left, right } = insetsRef.current;
       const pad = 80;
       const xs = bodies.map((b) => b.x);
       const ys = bodies.map((b) => b.y);
       const [minX, maxX, minY, maxY] = [Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)];
-      const free = Math.max(w - left - right, 200);
-      // The find bar and the bottom row (controls, keys line) cover strips too.
-      const top = 56;
-      const bottom = 140;
+      const free = Math.max(w, 200);
+      // The legend and the control bar cover strips of the canvas.
+      const top = 24;
+      const bottom = 64;
       const k = Math.min(
         MAX_ZOOM,
         Math.max(
@@ -473,9 +463,8 @@ export const GraphCanvas = forwardRef<
         ),
       );
       // Centre the content in the uncovered area, not the whole canvas.
-      const shiftX = (left - right) / 2;
       const shiftY = (top - bottom) / 2;
-      viewTargetRef.current = { k, x: shiftX - ((minX + maxX) / 2) * k, y: shiftY - ((minY + maxY) / 2) * k };
+      viewTargetRef.current = { k, x: -((minX + maxX) / 2) * k, y: shiftY - ((minY + maxY) / 2) * k };
       wake();
     },
     [wake],
