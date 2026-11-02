@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Custom date/time, checkbox, colour and number fields
+
+- **`components/ui/DateTimeField.tsx`** (logic `lib/dateTime.ts`): month grid with arrow/PageUp/PageDown/Home/End, typed 24-hour time (Arrow Up/Down step). Replaces the four `datetime-local` inputs (publish dialog, schedule prompt, calendar reschedule).
+- **`Checkbox`**, **`ColorField`** (hex field + topic swatches, `lib/colorField.ts`), **`NumberField`** (digits only, arrow stepping): replace the topic Custom checkbox/colour input and the editor's Part and Points number inputs. Popovers share `useFloatingMenu` with `Select`.
+- `lib/nativeControls.test.ts` now also bans native date/time/colour/number/checkbox/radio input types. Hidden `type="file"` inputs behind our own buttons and the board-styled range sliders stay.
+
 ## 2026-11-02 — Admin header lockup
 
 - **The admin header's left label is now a lockup**: the logo mark, the `genuine` wordmark and an accent-tinted `ADMIN` scope badge in mono caps, all one link to `/admin` with the shared hover and press motion. The public header is unchanged; the badge and wordmark hide on phones like the old label.

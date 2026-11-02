@@ -58,7 +58,7 @@
   button { width: 24px; height: 24px; padding: 0; border-radius: 7px; border: 2px solid transparent; background: var(--c); cursor: pointer; &.on { border-color: var(--fg); } }
   input[type="color"] { width: 36px; height: 28px; padding: 2px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); cursor: pointer; }
 }
-.set-custom { display: inline-flex; align-items: center; gap: 6px; font: 500 12px var(--mono); color: var(--mut); cursor: pointer; margin-left: 8px; }
+.set-tones .k-check { margin-left: 8px; }
 
 // A small caps heading inside a panel (the boards' `.lab`).
 .set-lab { font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
