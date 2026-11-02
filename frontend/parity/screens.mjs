@@ -71,6 +71,7 @@ export const NOT_A_PAGE = {
   Footer: "drawn on every screen above, so compared there",
   Kit: "component sheet; its components are compared through the screens that use them",
   Empty: "empty states appear only on an empty site; covered by component tests",
+  Community: "reactions bar, guestbook page and its queue share one sheet; not yet scripted",
   Extras: "hover cards and runnable code inside posts; not yet scripted",
   ReaderPlus: "highlights and reader panels inside posts; not yet scripted",
 };

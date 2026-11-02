@@ -1182,6 +1182,20 @@ impl ReactionRepository for PgReactionRepository {
             return Ok(None);
         };
 
+        // The likes are their own toggle; the other kinds are one pick per reader, so choosing
+        // one lets go of the one before.
+        if kind != "like" {
+            sqlx::query(
+                "delete from reactions \
+                 where document_id = $1 and reactor = $2 and kind not in ('like', $3)",
+            )
+            .bind(doc_id)
+            .bind(reactor)
+            .bind(kind)
+            .execute(&self.pool)
+            .await?;
+        }
+
         let deleted = sqlx::query(
             "delete from reactions where document_id = $1 and kind = $2 and reactor = $3",
         )

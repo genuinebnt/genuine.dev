@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
-import { LIKE_KIND, getReactions, toggleReaction } from "../../lib/api";
+import { LIKE_KIND, PICK_KINDS, getReactions, toggleReaction, type ReactionSummary } from "../../lib/api";
 import { isTyping } from "../../lib/shortcuts";
 
 /** Stable, non-identifying id so a visitor's like persists and can be taken back. */
@@ -14,40 +14,61 @@ function reactorId(): string {
   return id;
 }
 
-type LikeState = { count: number; liked: boolean; toggle: () => void };
+type LikeState = {
+  count: number;
+  liked: boolean;
+  toggle: () => void;
+  counts: Record<string, number>;
+  mine: string[];
+  pick: (kind: string) => void;
+};
 
-const LikeContext = createContext<LikeState>({ count: 0, liked: false, toggle: () => {} });
+const LikeContext = createContext<LikeState>({ count: 0, liked: false, toggle: () => {}, counts: {}, mine: [], pick: () => {} });
 
-/** One like per reader per post; the count in the article head and the end bar's button share it. */
+/** What a reader's choice does to the counts: a like toggles alone, the picks are one at a time. */
+function afterChoosing(summary: ReactionSummary, kind: string): ReactionSummary {
+  const had = summary.mine.includes(kind);
+  const counts = { ...summary.counts };
+  let mine = summary.mine;
+  if (kind !== LIKE_KIND) {
+    for (const other of mine.filter((k) => k !== LIKE_KIND && k !== kind)) counts[other] = (counts[other] ?? 1) - 1;
+    mine = mine.filter((k) => k === LIKE_KIND);
+  }
+  counts[kind] = (counts[kind] ?? 0) + (had ? -1 : 1);
+  return { counts, mine: had ? mine.filter((k) => k !== kind) : [...mine, kind] };
+}
+
+/** One like per reader per post, and one pick out of "useful / clear / made me think"; the article head, the end bar and the keys share them. */
 export function LikeProvider({ slug, children }: { slug: string; children: ReactNode }) {
-  const [count, setCount] = useState(0);
-  const [liked, setLiked] = useState(false);
+  const [summary, setSummary] = useState<ReactionSummary>({ counts: {}, mine: [] });
   const [busy, setBusy] = useState(false);
 
-  const apply = useCallback((summary: { counts: Record<string, number>; mine: string[] }) => {
-    setCount(summary.counts[LIKE_KIND] ?? 0);
-    setLiked(summary.mine.includes(LIKE_KIND));
-  }, []);
-
   useEffect(() => {
-    getReactions(slug, reactorId()).then(apply).catch(() => {});
-  }, [slug, apply]);
+    getReactions(slug, reactorId()).then(setSummary).catch(() => {});
+  }, [slug]);
 
-  const toggle = useCallback(async () => {
-    if (busy) return;
-    setBusy(true);
-    // Optimistic, so the heart answers the click at once.
-    setLiked(!liked);
-    setCount((c) => c + (liked ? -1 : 1));
-    try {
-      apply(await toggleReaction(slug, LIKE_KIND, reactorId()));
-    } catch {
-      setLiked(liked);
-      setCount((c) => c + (liked ? 1 : -1));
-    } finally {
-      setBusy(false);
-    }
-  }, [busy, liked, slug, apply]);
+  const choose = useCallback(
+    async (kind: string) => {
+      if (busy) return;
+      setBusy(true);
+      const before = summary;
+      // Optimistic, so the button answers the click at once.
+      setSummary(afterChoosing(before, kind));
+      try {
+        setSummary(await toggleReaction(slug, kind, reactorId()));
+      } catch {
+        setSummary(before);
+      } finally {
+        setBusy(false);
+      }
+    },
+    [busy, summary, slug],
+  );
+
+  const toggle = useCallback(() => void choose(LIKE_KIND), [choose]);
+  const pick = useCallback((kind: string) => void choose(kind), [choose]);
+  const count = summary.counts[LIKE_KIND] ?? 0;
+  const liked = summary.mine.includes(LIKE_KIND);
 
   // L likes, as on the shortcut sheet.
   useEffect(() => {
@@ -60,7 +81,7 @@ export function LikeProvider({ slug, children }: { slug: string; children: React
     return () => window.removeEventListener("keydown", onKey);
   }, [toggle]);
 
-  return <LikeContext.Provider value={{ count, liked, toggle }}>{children}</LikeContext.Provider>;
+  return <LikeContext.Provider value={{ count, liked, toggle, counts: summary.counts, mine: summary.mine, pick }}>{children}</LikeContext.Provider>;
 }
 
 export function LikeCount() {
@@ -78,5 +99,23 @@ export function LikeButton() {
       {liked ? "Liked" : "Like"}
       <em>· {count}</em>
     </button>
+  );
+}
+
+/** "Useful / Clear / Made me think": one pick per reader, counts only. */
+export function ReactionPicks() {
+  const { counts, mine, pick } = useContext(LikeContext);
+  return (
+    <div className="rx" role="group" aria-label="What did you think of it?">
+      {PICK_KINDS.map(({ kind, label }) => {
+        const on = mine.includes(kind);
+        return (
+          <button key={kind} className={on ? "on" : undefined} type="button" aria-pressed={on} onClick={() => pick(kind)}>
+            {label}
+            <em>· {counts[kind] ?? 0}</em>
+          </button>
+        );
+      })}
+    </div>
   );
 }

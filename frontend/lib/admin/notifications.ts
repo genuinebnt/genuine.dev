@@ -14,7 +14,7 @@ const SUCCEEDED = new Set(["scheduled_published", "reindex_complete", "newslette
 
 export function notificationLook(kind: string): NotificationLook {
   if (kind.endsWith("_failed") || kind === "budget") return { icon: "⟳", tone: "warn", outcome: "er" };
-  if (kind === "comment") return { icon: "“", tone: "due", outcome: "" };
+  if (kind === "comment" || kind === "guestbook_note") return { icon: "“", tone: "due", outcome: "" };
   if (kind === "review_comment") return { icon: "✦", tone: "", outcome: "" };
   if (kind === "scheduled") return { icon: "◷", tone: "", outcome: "" };
   if (SUCCEEDED.has(kind)) return { icon: "✓", tone: "", outcome: "ok" };

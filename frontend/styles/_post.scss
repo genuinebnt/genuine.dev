@@ -339,6 +339,17 @@ html[data-notes="hover"] .px {
   em { font-style: normal; color: var(--dim); font-weight: 500; }
   &.on em { color: inherit; opacity: 0.86; }
 }
+// Reactions (Community board): one pick out of three beside the like.
+.rx {
+  display: inline-flex; flex-wrap: wrap; gap: 6px;
+  button {
+    display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 999px;
+    background: none; font: 600 12px var(--mono); color: var(--fg); cursor: pointer; transition: border-color 0.2s, background 0.2s;
+    &:hover { border-color: var(--acc); }
+    &.on { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); em { color: inherit; opacity: 0.86; } }
+    em { font-style: normal; color: var(--dim); font-weight: 500; }
+  }
+}
 .post-pnav { margin-top: 14px; }
 
 // Ambient reading: chrome dims to 30%, fades further on the way down, returns on the way up or on hover/focus.

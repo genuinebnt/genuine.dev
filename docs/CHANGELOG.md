@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Community: guestbook and reactions (K1)
+
+- **`/guestbook`** (board `Community.dc.html`): a short form (name, optional email never shown, note) and the approved notes. Notes wait for the owner at **`/admin/guestbook`** (Show / Delete), each new one rings the bell; honeypot and a three-per-ten-minutes limit keep bots out. Migration 0074, ADR-092.
+- **Reactions:** beside the like, a reader picks one of Useful / Clear / Made me think; counts only. No schema change: the API allow-list grew, and a pick replaces the previous one.
+
 ## 2026-11-02 — Reader polish (U3)
 
 - **Image viewer** (`lib/imageLightbox.ts`, `lib/lightboxMath.ts`): replaces the one-picture overlay. ←/→ or a sideways swipe move between the article's pictures, pinch / wheel / `+` `-` / double tap zoom, drag pans when zoomed, caption from the figure (else alt text), counter, Esc closes and focus returns to the picture; focus is trapped while open. Captions are set as text, not parsed as HTML (the old overlay interpolated `alt` into `innerHTML`). Pictures are keyboard-openable.

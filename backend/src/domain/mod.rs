@@ -14,6 +14,7 @@ mod fonts;
 mod glossary;
 mod goals;
 mod graph;
+mod guestbook;
 mod health;
 mod history;
 mod import;
@@ -62,6 +63,7 @@ pub use graph::{
     CorpusGraph, EdgeKind, GraphEdge, GraphNode, GraphNodeSource, GraphStats, MissingTarget,
     build_graph,
 };
+pub use guestbook::GuestbookNote;
 pub use health::{LinkHealth, PinnedCrate, is_outdated, pinned_crates};
 pub use history::{Change, HistoryEntry, Version, page_history};
 pub use import::{

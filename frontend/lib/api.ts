@@ -216,6 +216,13 @@ export interface ReactionSummary {
 /** A single like reaction — kept as a named kind so the backend stays generic. */
 export const LIKE_KIND = "like";
 
+/** The reactions a reader picks one of, under the like (Community board). Kinds match the API's allow-list. */
+export const PICK_KINDS = [
+  { kind: "useful", label: "Useful" },
+  { kind: "clear", label: "Clear" },
+  { kind: "thought", label: "Made me think" },
+] as const;
+
 export const getReactions = (slug: string, reactor: string) =>
   get<ReactionSummary>(`/api/posts/${slug}/reactions?reactor=${encodeURIComponent(reactor)}`);
 

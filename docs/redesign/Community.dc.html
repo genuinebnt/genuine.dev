@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Community</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.cm-g{display:grid;gap:20px;padding:28px}
+.cm-b{position:relative;border:1px solid var(--line2);border-radius:18px;background:var(--bg);overflow:hidden}
+.cm-b>.cm-tag{position:absolute;top:14px;right:16px;font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.gb{max-width:760px;margin:0 auto;padding-top:24px;display:grid;gap:16px}
+.gb h1{margin:0;font-size:20px;font-weight:800;letter-spacing:-.02em}
+.gb-lede{margin:0;color:var(--mut);font-size:14px}
+.gb-form{display:grid;gap:10px}
+.gb-form textarea{height:auto;padding-top:8px;resize:vertical}
+.gb-hp{position:absolute;left:-9999px}
+.gb-acts{display:flex;align-items:center;gap:12px}
+.gb-list{padding:4px 16px}
+.gb-note{display:grid;gap:4px;padding:14px 0;border-top:1px solid var(--line2)}
+.gb-note:first-child{border-top:0}
+.gb-note header{display:flex;align-items:baseline;gap:8px;font-size:13px}
+.gb-note time{font:500 11px var(--mono);color:var(--dim)}
+.gb-note p{margin:0;color:var(--mut);line-height:1.55;font-size:13.5px}
+.rx{display:inline-flex;gap:6px;flex-wrap:wrap}
+.rx button{display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:999px;background:none;font:600 12px var(--mono);color:var(--fg);cursor:pointer;transition:border-color .2s,background .2s}
+.rx button:hover{border-color:var(--acc)}
+.rx button.on{border-color:var(--acc);background:var(--acc-bg);color:var(--acc)}
+.rx em{font-style:normal;color:var(--dim);font-weight:500}.rx button.on em{color:inherit;opacity:.86}
+.mod-row{display:flex;align-items:flex-start;gap:12px;padding:14px 0;border-top:1px solid var(--line2)}
+.mod-row:first-child{border-top:0}
+.mod-main{flex:1;min-width:0}
+.mod-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;margin-bottom:4px;font-size:13px}
+.mod-head time,.mod-head span{font:500 11px var(--mono);color:var(--dim)}
+.mod-main p{margin:0;color:var(--mut);line-height:1.55;font-size:13.5px}
+.mod-acts{display:flex;gap:8px}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="cm-g">
+
+  <!-- Reactions: under the like, one pick out of three, counts only -->
+  <section class="cm-b">
+    <span class="cm-tag">Post · end of article · reactions</span>
+    <div class="ly-page" style="padding-bottom: 28px">
+      <div class="endbar" style="margin-top: 0">
+        <button class="{{likeCls}}" type="button" onClick="{{like}}" aria-pressed="{{liked}}"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" aria-hidden="true"><path d="M8 13.5S2 10 2 6a3 3 0 0 1 6-1 3 3 0 0 1 6 1c0 4-6 7.5-6 7.5z"></path></svg>{{likeLabel}}<em>· {{likes}}</em></button>
+        <div class="rx" role="group" aria-label="What did you think of it?">
+          <sc-for each="{{reactions}}" as="r"><button type="button" class="{{r.cls}}" onClick="{{r.pick}}" aria-pressed="{{r.on}}">{{r.label}}<em>{{r.count}}</em></button></sc-for>
+        </div>
+        <span class="endbar-sp"></span>
+        <span class="k-cap">counts only, no list of who</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guestbook: public page -->
+  <section class="cm-b">
+    <span class="cm-tag">Public · /guestbook</span>
+    <div class="ly-page">
+      <div class="gb">
+        <div class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>Guestbook</div>
+        <h1>Say hello</h1>
+        <p class="gb-lede">Leave a short note. I read each one before it appears here.</p>
+        <form class="ly-pn gb-form" onSubmit="{{noop}}">
+          <div class="k-fld"><label>Name</label><input class="k-inp" type="text" placeholder="Ada" maxlength="80"></div>
+          <div class="k-fld"><label>Email · optional</label><input class="k-inp" type="email" placeholder="you@company.com"><span class="k-help">Never shown. Only so I can reply.</span></div>
+          <div class="k-fld"><label>Note</label><textarea class="k-inp" rows="4" maxlength="600" placeholder="What brought you here?"></textarea></div>
+          <input class="gb-hp" type="text" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="gb-acts"><button class="btn go" type="submit">Send note</button><span class="k-help">Thanks. It shows once I have read it.</span></div>
+        </form>
+        <div class="k-sech"><span class="t">Notes</span><span class="rule"></span></div>
+        <div class="ly-pn gb-list">
+          <div class="gb-note"><header><b>Maya</b><time>Oct 30</time></header><p>Found you through the lock-free queue post. The step-through player is the best explanation of ABA I have seen.</p></div>
+          <div class="gb-note"><header><b>Tomas</b><time>Oct 27</time></header><p>Reading in the Aa panel at 18px on the train. Lovely.</p></div>
+          <div class="gb-note"><header><b>Priya</b><time>Oct 22</time></header><p>Hello from the Rust study group. Subscribed.</p></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Guestbook: owner moderation -->
+  <section class="cm-b">
+    <span class="cm-tag">Admin · /admin/guestbook</span>
+    <div class="ly-page set-page">
+      <div class="ly-head">
+        <div class="ly-ttl">
+          <div class="ly-crumb"><a href="Library.dc.html">Library</a><i>/</i><span>Guestbook</span></div>
+          <h1 class="ly-h1">Guestbook <em class="rgb">notes.</em></h1>
+        </div>
+        <span style="flex: 1"></span>
+        <span class="k-pill">{{pending}} waiting</span>
+      </div>
+      <div class="k-sech"><span class="t">Waiting for you</span><span class="rule"></span></div>
+      <section class="ly-pn" style="padding: 4px 16px">
+        <sc-for each="{{rows}}" as="n"><div class="mod-row">
+          <div class="mod-main"><div class="mod-head"><b>{{n.name}}</b><time>{{n.date}}</time><span>{{n.email}}</span></div><p>{{n.body}}</p></div>
+          <div class="mod-acts"><button class="btn xs" type="button" onClick="{{n.approve}}">Show</button><button class="btn xs ghost" type="button" onClick="{{n.remove}}">Delete</button></div>
+        </div></sc-for>
+        <sc-if test="{{none}}"><p class="k-help" style="padding: 14px 0">Nothing waiting. New notes ring the bell.</p></sc-if>
+      </section>
+      <div class="k-sech"><span class="t">Shown on the page</span><span class="rule"></span></div>
+      <section class="ly-pn" style="padding: 4px 16px">
+        <div class="mod-row"><div class="mod-main"><div class="mod-head"><b>Maya</b><time>Oct 30</time></div><p>Found you through the lock-free queue post.</p></div><div class="mod-acts"><button class="btn xs ghost" type="button">Delete</button></div></div>
+        <div class="mod-row"><div class="mod-main"><div class="mod-head"><b>Tomas</b><time>Oct 27</time></div><p>Reading in the Aa panel at 18px on the train. Lovely.</p></div><div class="mod-acts"><button class="btn xs ghost" type="button">Delete</button></div></div>
+      </section>
+    </div>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  constructor(props) { super(props); this.state = { liked: false, pick: '', gone: {} }; }
+  renderVals() {
+    const theme = this.props.theme ?? 'dark';
+    const { liked, pick, gone } = this.state;
+    const base = { useful: 31, clear: 24, thought: 12 };
+    const labels = { useful: 'Useful', clear: 'Clear', thought: 'Made me think' };
+    const reactions = Object.keys(base).map((k) => ({
+      label: labels[k], count: '· ' + (base[k] + (pick === k ? 1 : 0)), on: pick === k, cls: pick === k ? 'on' : '',
+      pick: () => this.setState({ pick: pick === k ? '' : k })
+    }));
+    const N = [
+      ['a', 'Dana', 'Oct 31', 'dana@example.com', 'Hello! Your post on pacing in async Rust finally made select! click for me.'],
+      ['b', 'Kofi', 'Oct 31', 'no email', 'Is the runner open source? Would love to read how the sandbox works.']
+    ];
+    const rows = N.filter((n) => !gone[n[0]]).map(([id, name, date, email, body]) => ({
+      name, date, email, body,
+      approve: () => this.setState({ gone: { ...gone, [id]: true } }),
+      remove: () => this.setState({ gone: { ...gone, [id]: true } })
+    }));
+    return {
+      rootCls: 'fx t-' + theme, theme, reactions, rows, none: rows.length === 0, pending: rows.length,
+      liked, likes: liked ? 143 : 142, likeCls: liked ? 'like on' : 'like', likeLabel: liked ? 'Liked' : 'Like',
+      like: () => this.setState({ liked: !liked }), noop: (e) => e && e.preventDefault && e.preventDefault()
+    };
+  }
+}
+</script>
+</body>
+</html>

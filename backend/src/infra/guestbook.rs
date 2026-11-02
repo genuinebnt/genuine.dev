@@ -1,0 +1,81 @@
+//! Guestbook notes (migration 0074). A note is public only once `approved_at` is set.
+
+use sqlx::PgPool;
+use time::OffsetDateTime;
+use uuid::Uuid;
+
+use crate::domain::GuestbookNote;
+use crate::error::AppError;
+
+pub struct PgGuestbook {
+    pool: PgPool,
+}
+
+/// A note as stored. `email` is for the owner's eyes only; the public listing never selects it.
+#[derive(Debug, Clone, sqlx::FromRow)]
+pub struct StoredNote {
+    pub id: Uuid,
+    pub name: String,
+    pub email: Option<String>,
+    pub body: String,
+    pub approved: bool,
+    pub created_at: OffsetDateTime,
+}
+
+impl PgGuestbook {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+
+    /// Stores a note as waiting for the owner.
+    pub async fn add(&self, note: &GuestbookNote) -> Result<Uuid, AppError> {
+        let id = Uuid::now_v7();
+        sqlx::query("insert into guestbook_notes (id, name, email, body) values ($1, $2, $3, $4)")
+            .bind(id)
+            .bind(note.name())
+            .bind(note.email())
+            .bind(note.body())
+            .execute(&self.pool)
+            .await?;
+        Ok(id)
+    }
+
+    /// Approved notes, newest first, without the email.
+    pub async fn list_approved(&self) -> Result<Vec<StoredNote>, AppError> {
+        Ok(sqlx::query_as::<_, StoredNote>(
+            "select id, name, null::text as email, body, true as approved, created_at \
+             from guestbook_notes where approved_at is not null order by created_at desc",
+        )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Every note for the owner, waiting ones first.
+    pub async fn list_all(&self) -> Result<Vec<StoredNote>, AppError> {
+        Ok(sqlx::query_as::<_, StoredNote>(
+            "select id, name, email, body, approved_at is not null as approved, created_at \
+             from guestbook_notes order by approved_at is not null, created_at desc",
+        )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// `false` when there is no such note. Approving twice keeps the first time.
+    pub async fn approve(&self, id: Uuid) -> Result<bool, AppError> {
+        let done = sqlx::query(
+            "update guestbook_notes set approved_at = coalesce(approved_at, now()) where id = $1",
+        )
+        .bind(id)
+        .execute(&self.pool)
+        .await?;
+        Ok(done.rows_affected() > 0)
+    }
+
+    pub async fn remove(&self, id: Uuid) -> Result<bool, AppError> {
+        let done = sqlx::query("delete from guestbook_notes where id = $1")
+            .bind(id)
+            .execute(&self.pool)
+            .await?;
+        Ok(done.rows_affected() > 0)
+    }
+}

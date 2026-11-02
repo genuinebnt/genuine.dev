@@ -537,7 +537,7 @@ pub async fn create_comment(
 
 // ── Reactions ─────────────────────────────────────────────────────────────────
 
-const REACTION_KINDS: &[&str] = &["like"];
+const REACTION_KINDS: &[&str] = &["like", "useful", "clear", "thought"];
 
 #[derive(Serialize)]
 pub struct ReactionSummary {

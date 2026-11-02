@@ -13,6 +13,7 @@ pub(crate) mod featured;
 mod feeds;
 mod glossary;
 mod grammar;
+mod guestbook;
 mod health;
 mod import;
 mod library;
@@ -222,6 +223,9 @@ fn api_routes() -> Router<AppState> {
             get(changes::list).post(changes::add),
         )
         .route("/admin/docs/{slug}/changes/{id}", delete(changes::remove))
+        .route("/admin/guestbook", get(guestbook::list_for_owner))
+        .route("/admin/guestbook/{id}/approve", post(guestbook::approve))
+        .route("/admin/guestbook/{id}", delete(guestbook::remove))
         .route("/admin/glossary", post(glossary::add))
         .route(
             "/admin/glossary/{id}",
@@ -275,6 +279,7 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/glossary", get(glossary::list))
+        .route("/guestbook", get(guestbook::list).post(guestbook::leave))
         .route(
             "/ai/companion",
             get(ai::companion_status).post(ai::ask_companion),

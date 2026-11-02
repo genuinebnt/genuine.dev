@@ -4,10 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { postPath } from "../../lib/cmsPages";
 import { deriveTopic, topicColor } from "../../lib/topic";
-import { LikeButton } from "./Like";
+import { LikeButton, ReactionPicks } from "./Like";
 import type { RelatedPost } from "./PostPage";
 
-/** The bar under the article: like, copy the link and the system share sheet where there is one, then a "Keep reading" row of related posts. */
+/** The bar under the article: like, the three picks, copy the link and the system share sheet where there is one, then a "Keep reading" row of related posts. */
 export function PostEndbar({ title, related }: { title: string; related: RelatedPost[] }) {
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
@@ -24,6 +24,7 @@ export function PostEndbar({ title, related }: { title: string; related: Related
     <>
     <div className="endbar">
       <LikeButton />
+      <ReactionPicks />
       <span className="endbar-sp" />
       <button className="k-btn" type="button" onClick={copyLink}>
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" aria-hidden="true">

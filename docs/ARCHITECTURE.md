@@ -313,6 +313,14 @@ erDiagram
         timestamptz created_at
         boolean is_demo "seeded demo row (ADR-067)"
     }
+    guestbook_notes {
+        uuid id PK
+        text name
+        text email "optional, never served publicly"
+        text body
+        timestamptz approved_at "null while waiting for the owner"
+        timestamptz created_at
+    }
     glossary_terms {
         uuid id PK
         text term "unique, case aside"
@@ -420,8 +428,8 @@ admin save (deduped, newest-50 retained) for the editor's version history
 (Phase 5, migration `0006`); they cascade with the document. Auth is **stateless
 JWT** (`jsonwebtoken`, HS256, 7-day expiry) — there is no server-side session
 store. `notifications` are admin-only alerts (migration `0005`). `reactions` are
-anonymous per-post emoji reactions, deduped per client-generated reactor id
-(migration `0008`). `media` records metadata for every upload — the stored
+anonymous per-post reactions (`like`, plus one pick of `useful` / `clear` / `thought`), deduped per client-generated reactor id
+(migration `0008`). `guestbook_notes` are reader notes that stay hidden until the owner approves them (migration `0074`). `media` records metadata for every upload — the stored
 filename on disk is a random UUID that leaks nothing, so this table is the only
 way to recover a file's original name/type/size (migration `0009`).
 `site_settings` is a key/JSONB table for owner-wide config that must reach every
@@ -474,6 +482,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 092 | 2026-11-02 | **Guestbook notes are moderated before they show; reactions stay anonymous counts** | ✅ | The Community board adds a `/guestbook` wall and three reactions beside the like. Migration 0074 adds `guestbook_notes`; a note has `approved_at` null until the owner shows it from `/admin/guestbook`, and the public listing never selects the optional email. `domain::GuestbookNote` trims and bounds the fields; a filled honeypot is answered like a success, three notes per ten minutes per address, and each new note rings the bell (`guestbook_note`). It does not reuse the post-comments table: those are tied to a document and paused (`NATIVE_COMMENTS_ON`), while a note belongs to the site. Reactions reuse `reactions` with no schema change: the API allow-list gains `useful`, `clear` and `thought`, and choosing one of those releases the reader's previous pick, while `like` toggles alone. Counts only, never a list of who. |
 | 091 | 2026-11-02 | **CSP violations are stored deduplicated in `csp_violations`, and the report sink is rate-limited and body-capped** | ✅ | The policy ships Report-Only so it can be tuned before it is enforced, which needs the reports kept, not just logged. `POST /api/csp-report` parses both report formats (legacy `report-uri` and the Reporting API), keeps only the directive, the blocked origin and the page path (query strings can carry tokens), and upserts one row per combination with a count so a noisy extension cannot grow the table. The sink is public, so it allows 8 KB per request and 30 reports a minute per client. The owner reads the list at `GET /api/admin/security/csp`. Enforcing the policy stays a later, separate step. |
 | 090 | 2026-11-02 | **One middleware writes the append-only audit log; the client address is resolved once and only trusted from our own network** | ✅ | `audit_events` is written by a route-level middleware, not by handlers, so a new admin route is audited the day it exists: every successful non-GET `/api/admin/*` request, sign-ins (successes and failures), and the host scripts' backup/deploy reports. It stores the route pattern, the concrete path (the pattern when the path holds a review-link token), the status and a daily-rotating address hash, never a body or query string. Previews, grammar checks, AI chat and autosaves are listed as not-a-change; content edits are already in revisions. A trigger makes the table refuse UPDATE and DELETE, and no API route writes it. The same change fixes `X-Forwarded-For` trust: `stamp_client_ip` runs outermost, uses the connecting address, and believes the last forwarded entry only when the connection came from a private/loopback address (the Caddy and Next.js containers); handlers read the stamped `x-client-ip`, which a caller cannot supply. The rate limiter and sign-in guard now list who is blocked (hashed ids) and can release them, with refusal counts per route group since the server started (in memory, like the limits themselves). Passkeys and 2FA stay behind their own ADR. |
 | 089 | 2026-11-02 | **Uptime is probed from outside the app and posted back; deploys report themselves; incidents open automatically** | ✅ | An app cannot record that it is down, so `scripts/probe.sh` (cron on the VM, no new vendor) checks the public site and POSTs to `/api/ops/probes` with `OPS_TOKEN` (ADR-085), queueing checks it cannot deliver. `uptime_probes` keeps 90 days; two failed checks in a row open an `incidents` row and a `site_down` notification, the next success closes it. `deploy.sh` POSTs each result to `/api/ops/deploys` (`deploys`: live, failed, or rolled back) and now fails and rolls back on a failed smoke test. `/api/status/history` feeds the public `/status` page and exposes only a short sha, times and outcomes. Rejected: a background task in the API (blind to its own outage) and an external monitor vendor. Owner-written incidents have no editor yet. |

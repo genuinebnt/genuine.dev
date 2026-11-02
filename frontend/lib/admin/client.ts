@@ -1,6 +1,7 @@
 import { API } from "../api";
 import { getToken } from "../auth/session";
 import type { ChangeEntry } from "../changes";
+import type { OwnerGuestbookNote } from "../guestbook";
 import type { DocStatus } from "../lifecycle";
 import type { SeriesRecord } from "../series";
 import type {
@@ -582,3 +583,9 @@ export type BackupRun = {
 };
 
 export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();
+
+export const adminGuestbook = async (): Promise<OwnerGuestbookNote[]> => (await authed("/api/admin/guestbook")).json();
+
+export const adminApproveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}/approve`, { method: "POST" });
+
+export const adminRemoveGuestbookNote = (id: string) => authed(`/api/admin/guestbook/${id}`, { method: "DELETE" });
