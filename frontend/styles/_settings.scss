@@ -133,3 +133,20 @@
 @media (max-width: 900px) {
   .set-em { grid-template-columns: minmax(0, 1fr); }
 }
+
+// ── theme preview (Themes board `.pvw`) ─────────────────────────────────────
+// A sample post drawn in the look being tried. It re-declares the surface and text colours because
+// the theme attributes sit on this element, not on <html>.
+.pvw {
+  border: 1px solid var(--line); border-radius: 18px; overflow: hidden; background: var(--bg); color: var(--fg);
+  font-family: var(--sans); box-shadow: 0 40px 80px -40px oklch(0 0 0 / 0.6);
+  transition: background 0.5s var(--ease), color 0.5s var(--ease);
+  * { transition: background-color 0.5s var(--ease), border-color 0.5s var(--ease), color 0.5s var(--ease); }
+}
+.pvw-page { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 32px; padding: 32px; }
+.pvw-rail { display: grid; gap: 12px; align-content: start; }
+.pvw-actions { display: flex; gap: 8px; }
+.pvw .like { width: max-content; pointer-events: none; transition: background-color 0.5s var(--ease), border-color 0.5s var(--ease), color 0.5s var(--ease); }
+@media (max-width: 900px) {
+  .pvw-page { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+}

@@ -20,7 +20,7 @@ inventory in this folder. Read it with [PROGRESS.md](PROGRESS.md) and `frontend/
 | Board | Route | Deviations (per theme) | Missing classes | Examples |
 |---|---|---|---|---|
 | EditorParts | editor dialogs | 197 | 34 | .ai-acts .ai-card .ar .bad .ck .drag .dside .ed-foot |
-| Themes | Appearance popover | 184 | 41 | .ac-copper .acs .aside .avatar .callout .cb .cb-h .ctitle |
+| Themes | popover on `/` + preview on Settings → Appearance | 209 | 0 | first-match noise: .sm .ly-pn .ly-crumb .ln |
 | Editor | `/admin/edit/[slug]` | 150 | 48 | .ai-acts .ai-card .ai-del .ai-ins .ask .av .badge .bell |
 | Post | `/writing/[slug]` | 140 | 59 | .anc .au .av .avi .c .cap .cb .cb-cp |
 | Calendar | `/admin/calendar` | 110 | 20 | .av .bell .dot .drag .drop .due .g .glass |
@@ -86,8 +86,9 @@ See [COVERAGE.md](COVERAGE.md) for app surfaces without a board and board elemen
 3. Burn down screen by screen, largest first: Editor, Calendar, Post, Library, Main, Search.
 4. Script the five overlay boards.
 
-## Themes board: a feature gap, not drift
+## Themes board
 
-The Themes board has a theme editor with a live preview page (`.pvw`, `.px`, `.callout`, code tokens, accent chips
-`.ac-copper`, field rows `.fld`) beside the family picker. The app's Appearance popover has the picker only, so 41
-board classes are missing. Matching the board means building the editor and preview, which needs its own pass.
+Built: the popover (reader's, header) and the live sample post (owner's, Settings → Appearance, `ThemePreview`). No board
+class is missing. What is left are first-element-wins matches: the app has earlier `.ly-pn`, `.sm` and `.ln` elements
+than the preview's, and the renderer's code block differs from the board's `.cb` (a Post-board item). The board's
+embedded header is not drawn in the preview. Accent and mode stay session-scoped per the existing picker rules.

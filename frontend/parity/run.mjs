@@ -143,7 +143,7 @@ async function login() {
   return response.ok ? (await response.json()).token : null;
 }
 
-/** Opens each overlay in turn, records what it shows and closes it; the first element seen for a class wins. */
+/** Opens each overlay in turn (a step can also move to another page of the app), records what it shows and closes it; the first element seen for a class wins. */
 async function collectSteps(page, steps) {
   const merged = { classes: {}, keyframes: {}, failed: [] };
   const record = (data) => {
@@ -153,6 +153,10 @@ async function collectSteps(page, steps) {
   record(await page.evaluate(extractInPage));
   for (const step of steps) {
     try {
+      if (step.goto) {
+        await page.goto(new URL(step.goto, page.url()).href, { waitUntil: "networkidle" });
+        await page.evaluate(() => document.fonts.ready);
+      }
       if (step.focusCanvas) await page.locator(".ProseMirror").first().click();
       if (step.click) await page.getByRole(step.click.role, { name: step.click.name }).first().click({ timeout: 4000 });
       if (step.press) await page.keyboard.press(step.press);

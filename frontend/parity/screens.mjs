@@ -45,7 +45,17 @@ export const SCREENS = [
   },
   // The boards draw the open panel; the app opens it from the header, so the step is itself part of the check.
   { board: "Notifications", route: "/admin", auth: true, steps: [{ name: "open", click: { role: "button", name: /notifications?$/i } }] },
-  { board: "Themes", route: "/", steps: [{ name: "open", click: { role: "button", name: /Appearance/ } }] },
+  // The board draws the popover beside the sample post; the app has them on two pages (the popover is the reader's,
+  // the sample post is the owner's Settings → Appearance), so one step opens each.
+  {
+    board: "Themes",
+    route: "/",
+    auth: true,
+    steps: [
+      { name: "popover", click: { role: "button", name: /Appearance/ } },
+      { name: "preview", goto: "/admin/settings/appearance" },
+    ],
+  },
   { board: "Errors", route: "/this-page-does-not-exist", expectStatus: 404 },
   { board: "States", route: "/offline" },
   { board: "Mobile", route: "/", viewport: { width: 390, height: 844 }, phoneFrame: true },

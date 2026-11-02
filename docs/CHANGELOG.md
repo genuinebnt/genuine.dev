@@ -12,6 +12,10 @@ code changes both go here so the history is complete.
 - Reach replaces the fixed one-hop recession: a selection keeps its neighbourhood bright out to the chosen hops (default 1, as anneal). `neighbourhood` and `looksOff` are restored with tests.
 
 ---
+## 2026-11-02 — Theme preview on the Themes board
+
+- **Live preview** (`components/appearance/ThemePreview.tsx`, Themes board `.pvw`): Settings → Appearance now draws a sample post in the default theme being chosen, with a Dark/Light switch and an accent row to try. The theme attributes sit on the preview element, so `_tokens.scss` scopes the accent presets and `--acc-bg` to `.pvw` as well as `<html>`; nothing on the page you are editing changes. Mode and accent here are try-outs; only the default theme is saved.
+- **Parity**: the Themes board is now measured across two pages (the reader's popover on `/`, the preview on Settings → Appearance) by a new `goto` step in `parity/run.mjs`. Missing board classes 41 → 0; the remaining deviations are first-match noise (`.ly-pn`, `.sm`, `.ln`) and are baselined.
 
 ## 2026-11-02 — Header clock, focus timer and accent tints from anneal
 

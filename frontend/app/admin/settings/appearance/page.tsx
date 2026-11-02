@@ -12,7 +12,15 @@ import {
   saveFontSettings,
   saveSiteLayout,
 } from "../../../../lib/siteTheme";
-import { SITE_THEME_FALLBACK, THEME_FAMILIES, persistSiteTheme, type SiteTheme } from "../../../../lib/theme";
+import {
+  ACCENT_PRESETS,
+  SITE_THEME_FALLBACK,
+  THEME_FAMILIES,
+  isLightTheme,
+  persistSiteTheme,
+  type SiteTheme,
+} from "../../../../lib/theme";
+import { ThemePreview } from "../../../../components/appearance/ThemePreview";
 import { Select } from "@/components/ui/Select";
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
@@ -71,6 +79,7 @@ function AppearancePanel() {
   const defaults = THEME_FAMILIES.filter((f) => look.theme.reader_families.includes(f.key));
 
   return (
+    <>
     <section className="ly-pn set-pn">
       <h5 className="ly-pnh">
         <span>Appearance</span>
@@ -124,6 +133,63 @@ function AppearancePanel() {
       <Switch on={look.theme.accent_words} onChange={(on) => setTheme({ accent_words: on })}>
         Animated accent words
       </Switch>
+    </section>
+    <PreviewPanel family={look.theme.theme} />
+    </>
+  );
+}
+
+/** The default theme drawn as a post, so a choice is seen before it is saved. Mode and accent are try-outs only. */
+function PreviewPanel({ family }: { family: string }) {
+  const [mode, setMode] = useState<"dark" | "light">("dark");
+  const [accent, setAccent] = useState("theme");
+
+  useEffect(() => setMode(isLightTheme() ? "light" : "dark"), []);
+
+  return (
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh">
+        <span>Preview</span>
+      </h5>
+      <div className="k-g2" style={{ gap: 12, alignItems: "end" }}>
+        <div className="k-fld">
+          <span className="k-fld-l">Mode</span>
+          <Segmented
+            label="Preview mode"
+            value={mode}
+            options={[
+              { value: "dark", label: "Dark" },
+              { value: "light", label: "Light" },
+            ]}
+            onChange={setMode}
+          />
+        </div>
+        <div className="k-fld">
+          <span className="k-fld-l">Accent</span>
+          <div className="thp-acs" role="group" aria-label="Preview accent">
+            <button
+              type="button"
+              className={accent === "theme" ? "on" : ""}
+              style={{ "--sw": "conic-gradient(var(--acc), var(--vio), var(--grn), var(--acc))" } as CSSProperties}
+              aria-label="Theme default"
+              aria-pressed={accent === "theme"}
+              onClick={() => setAccent("theme")}
+            />
+            {ACCENT_PRESETS.map((name) => (
+              <button
+                key={name}
+                type="button"
+                data-accent-swatch={name}
+                className={accent === name ? "on" : ""}
+                aria-label={name}
+                aria-pressed={accent === name}
+                onClick={() => setAccent(name)}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+      <ThemePreview family={family} light={mode === "light"} accent={accent} />
     </section>
   );
 }
