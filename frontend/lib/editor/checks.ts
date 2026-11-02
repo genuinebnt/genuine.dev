@@ -49,6 +49,14 @@ export type DocumentStats = {
 };
 
 const SUMMARY_LIMIT = 160;
+const TITLE_LIMIT = 70;
+const LONG_PARAGRAPH_WORDS = 150;
+const LONG_SENTENCE_WORDS = 45;
+const HEADINGLESS_WORDS = 800;
+const VAGUE_LINK_TEXT = /^(here|click here|this|link|read more|more)$/i;
+
+const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).length;
+const longestSentence = (text: string) => Math.max(0, ...text.split(/(?<=[.!?])\s+/).map(wordsIn));
 
 export function runChecks(input: CheckInput): Check[] {
   const checks: Check[] = [];
@@ -69,8 +77,13 @@ export function runChecks(input: CheckInput): Check[] {
     add({ id: "topic", severity: "note", title: "No topic", detail: "The post won't appear on a topic page", action: { label: "pick", ai: false, run: { kind: "editField", field: "topic" } } });
   }
 
+  if (input.title.length > TITLE_LIMIT) {
+    add({ id: "title-long", severity: "note", title: "Title is long", detail: `${input.title.length} of ${TITLE_LIMIT} characters; search results cut the rest`, action: { label: "edit", ai: false, run: { kind: "editField", field: "title" } } });
+  }
+
   let block = 0;
   let previousLevel = 0;
+  let headings = 0;
   input.doc.forEach((node, pos) => {
     block += 1;
     const image = soleImage(node);
@@ -78,7 +91,27 @@ export function runChecks(input: CheckInput): Check[] {
       const name = String(image.attrs.src ?? "").split("/").pop() ?? "image";
       add({ id: `alt-${pos}`, severity: "error", title: "Image has no alt text", detail: `Block ${block} · "${name}"`, action: { label: "✦ write", ai: true, run: { kind: "writeAlt", pos: pos + 1 } } });
     }
+    if (node.type.name === "paragraph") {
+      const text = node.textContent;
+      if (wordsIn(text) > LONG_PARAGRAPH_WORDS) {
+        add({ id: `wall-${pos}`, severity: "note", title: "Wall of text", detail: `Block ${block} runs ${wordsIn(text)} words; split it or add a subheading`, action: null });
+      } else if (longestSentence(text) > LONG_SENTENCE_WORDS) {
+        add({ id: `sentence-${pos}`, severity: "note", title: "Very long sentence", detail: `Block ${block} has a ${longestSentence(text)}-word sentence`, action: null });
+      }
+    }
+    node.descendants((child) => {
+      const link = child.marks.find((mark) => mark.type.name === "link");
+      if (!link) return;
+      const href = String(link.attrs.href ?? "");
+      if (href.startsWith("http://")) {
+        add({ id: `insecure-${pos}-${href}`, severity: "warning", title: "Link isn't https", detail: `Block ${block} · ${href}`, action: null });
+      }
+      if (VAGUE_LINK_TEXT.test((child.text ?? "").trim())) {
+        add({ id: `vague-${pos}-${href}`, severity: "note", title: "Link text says nothing", detail: `Block ${block} · "${child.text}" → ${href}; screen readers read links out of context`, action: null });
+      }
+    });
     if (node.type.name === "heading") {
+      headings += 1;
       const level = Number(node.attrs.level);
       // The page title is the H1, so the body's first heading may start at H2.
       const allowed = Math.max(previousLevel, 1) + 1;
@@ -88,6 +121,10 @@ export function runChecks(input: CheckInput): Check[] {
       previousLevel = level;
     }
   });
+
+  if (headings === 0 && wordsIn(input.doc.textContent) > HEADINGLESS_WORDS) {
+    add({ id: "no-headings", severity: "note", title: "No headings", detail: "A long post reads better with subheadings, and the outline needs them", action: null });
+  }
 
   const seen = new Set<string>();
   for (const link of input.rendered?.links ?? []) {
