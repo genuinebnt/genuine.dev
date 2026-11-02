@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Saved views on the server; legacy check green
+- Library saved views are stored per owner (migration `0075_library_saved_views`, `GET/POST /api/admin/library/views`, ADR-099) so they follow the owner across browsers; views left in the browser are moved over once. Additive only.
+- Removed the unrendered `.rail-tab` from `_kit.scss`'s touch-target list, which made `npm run parity:legacy` fail on master.
+
+---
 ## 2026-11-02 — Ask AI everywhere it helps, only when it can work (ADR 098)
 - One availability answer: `GET /api/admin/ai/availability` says per feature whether it is ready, has no key, is switched off or is over the monthly cap (`AiFeatures::availability`, unit-tested); the public reading companion status uses the same rule.
 - One frontend gate (`useAiGate`) and one control (`AskAiButton`, disabled with the reason and a cost hint). Migrated to it: the editor's AI state, ⌘K Ask tab and `?` shortcut, Library "This week", Ask your analytics. Settings → AI refreshes it on save and test.

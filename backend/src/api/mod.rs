@@ -28,6 +28,7 @@ mod profile;
 mod redirects;
 mod reviews;
 mod run;
+mod saved_views;
 mod search;
 mod security;
 pub(crate) mod series;
@@ -224,6 +225,10 @@ fn api_routes() -> Router<AppState> {
             get(redirects::list)
                 .put(redirects::put)
                 .delete(redirects::delete),
+        )
+        .route(
+            "/admin/library/views",
+            get(saved_views::list).post(saved_views::save),
         )
         .route("/admin/ideas", get(ideas::list).post(ideas::create))
         .route(

@@ -577,6 +577,13 @@ export type NewsletterStats = {
 export const adminNewsletterStats = async (): Promise<NewsletterStats> =>
   (await authed("/api/admin/newsletter/stats")).json();
 
+export type SavedViewFields = { name: string; status: string; query: string; sort: string };
+
+export const adminSavedViews = async (): Promise<SavedViewFields[]> => (await authed("/api/admin/library/views")).json();
+
+export const adminSaveView = (view: SavedViewFields) =>
+  authed("/api/admin/library/views", { method: "POST", body: JSON.stringify(view) });
+
 /** One database dump and whether it was proven restorable; the host scripts report these. */
 export type BackupRun = {
   id: string;

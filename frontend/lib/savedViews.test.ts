@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseSavedViews, withSavedView, SAVED_VIEWS_LIMIT, type SavedView } from "./savedViews";
+import { importLocalSavedViews, parseSavedViews, withSavedView, SAVED_VIEWS_LIMIT, type SavedView } from "./savedViews";
 
 const view = (name: string): SavedView => ({ name, status: "draft", query: "", sort: "updated" });
 
@@ -25,5 +25,20 @@ describe("withSavedView", () => {
     for (let i = 0; i <= SAVED_VIEWS_LIMIT; i++) views = withSavedView(views, view(`v${i}`));
     expect(views).toHaveLength(SAVED_VIEWS_LIMIT);
     expect(views[0].name).toBe("v1");
+  });
+});
+
+describe("importLocalSavedViews", () => {
+  it("saves each stored view oldest first and reports success", async () => {
+    const saved: string[] = [];
+    const done = await importLocalSavedViews(JSON.stringify([view("A"), view("B")]), async (v) => void saved.push(v.name));
+    expect(saved).toEqual(["A", "B"]);
+    expect(done).toBe(true);
+  });
+  it("reports failure when the server refuses, so the local copy is kept", async () => {
+    const done = await importLocalSavedViews(JSON.stringify([view("A")]), async () => {
+      throw new Error("offline");
+    });
+    expect(done).toBe(false);
   });
 });

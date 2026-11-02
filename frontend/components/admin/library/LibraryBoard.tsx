@@ -10,6 +10,8 @@ import {
   adminDocumentViews,
   adminDuplicate,
   adminList,
+  adminSaveView,
+  adminSavedViews,
   adminListSeries,
   adminLibraryDiscussions,
   adminNewsletterStats,
@@ -21,7 +23,7 @@ import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
 import { contentHealth, type HealthReport } from "../../../lib/admin/authorTools";
 import { getToken } from "../../../lib/auth";
 import { showUndoToast } from "../../../lib/toast";
-import { parseSavedViews, SAVED_VIEWS_KEY, withSavedView, type SavedView } from "../../../lib/savedViews";
+import { importLocalSavedViews, SAVED_VIEWS_KEY, validSavedViews, withSavedView, type SavedView } from "../../../lib/savedViews";
 import type { DocStatus } from "../../../lib/lifecycle";
 import type { SeriesRecord } from "../../../lib/series";
 import {
@@ -112,11 +114,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   }, [load, router]);
 
   useEffect(() => {
-    try {
-      setSavedViews(parseSavedViews(localStorage.getItem(SAVED_VIEWS_KEY)));
-    } catch {
-      // Storage can be blocked; saved views then last for this visit only.
-    }
+    void loadSavedViews().then(setSavedViews);
   }, []);
 
   useEffect(() => {
@@ -177,19 +175,18 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     }
   }
 
-  /** Shift-click selects everything between the last clicked row and this one, like a file list. */
   function saveView() {
     const name = viewName.trim();
     if (!name) return;
-    const next = withSavedView(savedViews, { name, status, query, sort });
-    setSavedViews(next);
+    const view = { name, status, query, sort };
+    const previous = savedViews;
+    setSavedViews(withSavedView(savedViews, view));
     setNaming(false);
     setViewName("");
-    try {
-      localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(next));
-    } catch {
-      // See above: the view still works until the page is closed.
-    }
+    adminSaveView(view).catch((e) => {
+      setSavedViews(previous);
+      setError(failureReason(e, "Couldn't save that view. Try again."));
+    });
   }
 
   function applyView(view: SavedView) {
@@ -198,6 +195,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     setSort(view.sort);
   }
 
+  /** Shift-click selects everything between the last clicked row and this one, like a file list. */
   function toggle(slug: string, extend = false) {
     const anchor = lastClicked;
     setLastClicked(slug);
@@ -442,6 +440,24 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       </div>
     </div>
   );
+}
+
+/**
+ * The owner's saved views from the server. Views an earlier version kept in this browser are moved over
+ * first, and the local copy is dropped only once the server has them all.
+ */
+async function loadSavedViews(): Promise<SavedView[]> {
+  try {
+    const local = localStorage.getItem(SAVED_VIEWS_KEY);
+    if (local && (await importLocalSavedViews(local, adminSaveView))) localStorage.removeItem(SAVED_VIEWS_KEY);
+  } catch {
+    // Storage can be blocked: there is then nothing to move.
+  }
+  try {
+    return validSavedViews(await adminSavedViews());
+  } catch {
+    return [];
+  }
 }
 
 function Pager({

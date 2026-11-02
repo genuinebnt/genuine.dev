@@ -45,6 +45,7 @@ pub mod repo;
 pub mod rerender;
 pub mod reviews;
 pub mod runner;
+pub mod saved_views;
 pub mod scheduler;
 pub mod search;
 pub mod search_text;

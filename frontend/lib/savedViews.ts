@@ -18,6 +18,11 @@ export function parseSavedViews(raw: string | null): SavedView[] {
   } catch {
     return [];
   }
+  return validSavedViews(data);
+}
+
+/** Keeps the well-formed entries of a list that came from storage or the server. */
+export function validSavedViews(data: unknown): SavedView[] {
   if (!Array.isArray(data)) return [];
   return data.flatMap((entry): SavedView[] => {
     const { name, status, query, sort } = (entry ?? {}) as Partial<SavedView>;
@@ -32,4 +37,17 @@ export function parseSavedViews(raw: string | null): SavedView[] {
 export function withSavedView(views: SavedView[], view: SavedView): SavedView[] {
   const others = views.filter((v) => v.name.toLowerCase() !== view.name.toLowerCase());
   return [...others, view].slice(-SAVED_VIEWS_LIMIT);
+}
+
+/**
+ * Moves views kept in this browser (before they lived on the server) to the server, oldest first so
+ * their order survives. Resolves true once nothing is left to move, so the caller can clear the local copy.
+ */
+export async function importLocalSavedViews(raw: string | null, save: (view: SavedView) => Promise<unknown>): Promise<boolean> {
+  try {
+    for (const view of parseSavedViews(raw)) await save(view);
+    return true;
+  } catch {
+    return false;
+  }
 }

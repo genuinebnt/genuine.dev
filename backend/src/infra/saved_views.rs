@@ -1,0 +1,60 @@
+//! Postgres reads and writes for the Library's saved views (migration 0075).
+
+use sqlx::PgPool;
+use uuid::Uuid;
+
+use crate::error::AppError;
+
+/// How many views the Library shows. Older ones stay stored but are not listed.
+const VIEWS_LISTED: i64 = 8;
+
+#[derive(sqlx::FromRow)]
+pub struct StoredSavedView {
+    pub name: String,
+    pub status: String,
+    pub query: String,
+    pub sort: String,
+}
+
+pub struct PgSavedViewRepository {
+    pool: PgPool,
+}
+
+impl PgSavedViewRepository {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+
+    /// The owner's newest views, oldest first so a new one appears last.
+    pub async fn list(&self, user_id: Uuid) -> Result<Vec<StoredSavedView>, AppError> {
+        Ok(sqlx::query_as(
+            "select name, status, query, sort from ( \
+                select name, status, query, sort, saved_at from library_saved_views \
+                where user_id = $1 order by saved_at desc limit $2 \
+             ) newest order by saved_at",
+        )
+        .bind(user_id)
+        .bind(VIEWS_LISTED)
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    /// Saves a view, replacing the one with the same name (any case) and making it the newest.
+    pub async fn save(&self, user_id: Uuid, view: &StoredSavedView) -> Result<(), AppError> {
+        sqlx::query(
+            "insert into library_saved_views (user_id, name, status, query, sort) \
+             values ($1, $2, $3, $4, $5) \
+             on conflict (user_id, lower(name)) do update \
+             set name = excluded.name, status = excluded.status, query = excluded.query, \
+                 sort = excluded.sort, saved_at = now()",
+        )
+        .bind(user_id)
+        .bind(&view.name)
+        .bind(&view.status)
+        .bind(&view.query)
+        .bind(&view.sort)
+        .execute(&self.pool)
+        .await?;
+        Ok(())
+    }
+}
