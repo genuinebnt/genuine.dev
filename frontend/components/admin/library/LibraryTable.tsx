@@ -41,8 +41,9 @@ export default function LibraryTable({
         <span>Status</span>
         <span>Title</span>
         <span className="lb-topic">Topic</span>
-        <span>Updated</span>
+        <span className="lb-upd">Updated</span>
         <span style={{ textAlign: "right" }}>Views</span>
+        <span className="lb-rd">Read to end</span>
         <span />
       </div>
       {rows.length === 0 && (
@@ -75,8 +76,14 @@ export default function LibraryTable({
             <span className="k-tp lb-topic" style={{ "--c": topic ? topicColor(topic) : "var(--dim)" } as CSSProperties}>
               {topic || "—"}
             </span>
-            <span className="k-num">{relativeTime(row.updated_at, now)}</span>
+            <span className="k-num lb-upd">{relativeTime(row.updated_at, now)}</span>
             <span className="k-best">{row.status === "published" ? formatCount(row.views) : "—"}</span>
+            <span className="lb-rd rd5">
+              <i>
+                <u style={{ width: `${row.readToEnd ?? 0}%` }} />
+              </i>
+              {row.readToEnd === null ? "—" : `${row.readToEnd}%`}
+            </span>
             <RowMenu
               row={row}
               onLifecycle={(next, at) => onLifecycle(row.slug, next, at ?? null)}

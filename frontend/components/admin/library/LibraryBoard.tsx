@@ -9,15 +9,20 @@ import {
   adminDocumentViews,
   adminDuplicate,
   adminList,
+  adminListSeries,
+  adminNewsletterStats,
   failureReason,
+  type NewsletterStats,
 } from "../../../lib/admin/client";
 import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
 import { getToken } from "../../../lib/auth";
 import type { DocStatus } from "../../../lib/lifecycle";
+import type { SeriesRecord } from "../../../lib/series";
 import {
   COLLECTIONS,
   filterRows,
   formatCount,
+  seriesMatches,
   inCollection,
   libraryTiles,
   slotLabel,
@@ -36,6 +41,7 @@ import LibraryKanban from "./LibraryKanban";
 import LibraryAside from "./LibraryAside";
 import LibraryFirstRun from "./LibraryFirstRun";
 import WikiChapters from "./WikiChapters";
+import SeriesCollection from "./SeriesCollection";
 import SchedulePrompt from "./SchedulePrompt";
 
 const PAGE_SIZE = 10;
@@ -58,6 +64,8 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const router = useRouter();
   const [items, setItems] = useState<AdminItem[] | null>(null);
   const [views, setViews] = useState<DocumentViews | null>(null);
+  const [series, setSeries] = useState<SeriesRecord[]>([]);
+  const [newsletter, setNewsletter] = useState<NewsletterStats | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("updated");
@@ -70,6 +78,8 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const load = useCallback(() => {
     adminList().then(setItems, () => router.push("/admin/login"));
     adminDocumentViews().then(setViews, () => setViews(null));
+    adminListSeries().then(setSeries, () => setSeries([]));
+    adminNewsletterStats().then(setNewsletter, () => setNewsletter(null));
   }, [router]);
 
   useEffect(() => {
@@ -203,7 +213,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
       </div>
 
       <div className="k-ly-lay">
-        <LibraryRail rows={rows} collection={collection} now={now} />
+        <LibraryRail rows={rows} series={series} collection={collection} now={now} />
 
         <div className="k-ly-cp">
           <div className="k-kbar" style={{ padding: "8px 10px" }}>
@@ -305,6 +315,14 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             />
           ) : collection === "wiki" ? (
             <WikiChapters rows={visible} onError={setError} onSaved={load} />
+          ) : collection === "series" ? (
+            <SeriesCollection
+              series={series}
+              posts={inCollection(rows, "posts")}
+              shown={(group) => seriesMatches(group.series.name, group.parts, status, query)}
+              onError={setError}
+              onSaved={load}
+            />
           ) : (
             <LibraryTable
               rows={pageRows}
@@ -318,7 +336,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             />
           )}
 
-          {view === "list" && collection !== "wiki" && (
+          {view === "list" && collection !== "wiki" && collection !== "series" && (
             <Pager
               first={first}
               last={last}
@@ -330,7 +348,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           )}
         </div>
 
-        <LibraryAside rows={items} now={now} />
+        <LibraryAside rows={items} newsletter={newsletter} now={now} />
       </div>
     </div>
   );

@@ -2,11 +2,20 @@
 
 import type { CSSProperties } from "react";
 import Link from "next/link";
+import type { NewsletterStats } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
-import { CALENDAR_HREF, countdown, slotLabel, upNext } from "../../../lib/library";
+import { CALENDAR_HREF, countdown, formatCount, slotLabel, upNext } from "../../../lib/library";
 
-/** The right column: what goes out next, linking to the Calendar. */
-export default function LibraryAside({ rows, now }: { rows: AdminItem[]; now: Date }) {
+/** The right column: what goes out next, linking to the Calendar, and the newsletter at a glance. */
+export default function LibraryAside({
+  rows,
+  newsletter,
+  now,
+}: {
+  rows: AdminItem[];
+  newsletter: NewsletterStats | null;
+  now: Date;
+}) {
   const queue = upNext(rows).slice(0, 3);
   return (
     <aside className="k-ly-rp">
@@ -34,6 +43,38 @@ export default function LibraryAside({ rows, now }: { rows: AdminItem[]; now: Da
           </ol>
         )}
       </section>
+      {newsletter && <NewsletterPanel stats={newsletter} />}
     </aside>
+  );
+}
+
+/** Subscribers, the last send and who hasn't confirmed. The board's open rate needs a
+ *  tracking pixel, which the site doesn't send, so the last send shows delivery. */
+function NewsletterPanel({ stats }: { stats: NewsletterStats }) {
+  const issue = stats.last_issue;
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>Newsletter</span>
+        <Link href="/admin/analytics">stats</Link>
+      </h5>
+      <div className="k-kv" style={{ fontSize: 12.5 }}>
+        <div>
+          <span>Subscribers</span>
+          <b>{formatCount(stats.confirmed)}</b>
+        </div>
+        <div>
+          <span>
+            Last send
+            {issue && ` · ${new Date(issue.queued_at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}`}
+          </span>
+          <b>{issue ? `${formatCount(issue.delivered)} of ${formatCount(issue.recipients)} delivered` : "none yet"}</b>
+        </div>
+        <div>
+          <span>Pending confirm</span>
+          <b>{formatCount(stats.pending)}</b>
+        </div>
+      </div>
+    </section>
   );
 }

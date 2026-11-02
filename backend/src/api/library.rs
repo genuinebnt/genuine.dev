@@ -14,7 +14,7 @@ use crate::api::admin::spawn_publish_notification;
 use crate::api::auth::AuthUser;
 use crate::api::{ApiError, parse_slug_or_404};
 use crate::app::document_use_cases::{ChangeLifecycle, SetSocialCard};
-use crate::app::ports::{AnalyticsRepository, ContentRepository, ViewFilter};
+use crate::app::ports::{AnalyticsRepository, ContentRepository, ContentStat, ViewFilter};
 use crate::domain::{SocialCard, Status, best_slots, public_path};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
@@ -57,6 +57,9 @@ pub struct DocumentViews {
     slug: String,
     views: i64,
     views_30d: i64,
+    /// Share of measured views that scrolled to the end, in whole percent;
+    /// `None` until a view of it has reported its depth.
+    read_to_end: Option<u8>,
 }
 
 #[derive(Serialize)]
@@ -67,8 +70,9 @@ pub struct ViewsOut {
     views_previous_30d: i64,
 }
 
-/// Views per document, all time and over the last 30 days. Views are stored by
-/// path, so each document is matched on the path it's served at.
+/// Views per document, all time and over the last 30 days, and how many read
+/// to the end. Views are stored by path, so each document is matched on the
+/// path it's served at.
 pub async fn views(
     _user: AuthUser,
     State(pool): State<PgPool>,
@@ -77,25 +81,44 @@ pub async fn views(
     let repo = PgAnalyticsRepository::new(pool);
     let now = OffsetDateTime::now_utc();
     let month_ago = now - Duration::days(30);
-    let (all_time, last_30d, previous_30d, docs) = tokio::try_join!(
-        repo.views_by_path(OffsetDateTime::UNIX_EPOCH, now),
+    let (last_30d, previous_30d, docs) = tokio::try_join!(
         repo.views_by_path(month_ago, now),
         repo.views_by_path(month_ago - Duration::days(30), month_ago),
         content_repo.list_all(),
     )?;
-    let all_time: HashMap<String, i64> = all_time.into_iter().collect();
     let views_30d: i64 = last_30d.iter().map(|(_, n)| n).sum();
     let last_30d: HashMap<String, i64> = last_30d.into_iter().collect();
 
-    let documents = docs
+    let served: Vec<(String, String)> = docs
         .into_iter()
-        .filter_map(|doc| {
-            let path = public_path(doc.kind, &doc.slug, &doc.metadata)?;
-            Some(DocumentViews {
-                views: all_time.get(&path).copied().unwrap_or(0),
+        .filter_map(|doc| Some((public_path(doc.kind, &doc.slug, &doc.metadata)?, doc.slug)))
+        .collect();
+    let paths: Vec<String> = served.iter().map(|(path, _)| path.clone()).collect();
+    let all_time = repo
+        .top_content(
+            &ViewFilter {
+                start: OffsetDateTime::UNIX_EPOCH,
+                end: now,
+                paths: Some(&paths),
+            },
+            paths.len() as i64,
+        )
+        .await?;
+    let all_time: HashMap<String, ContentStat> = all_time
+        .into_iter()
+        .map(|stat| (stat.path.clone(), stat))
+        .collect();
+
+    let documents = served
+        .into_iter()
+        .map(|(path, slug)| {
+            let stat = all_time.get(&path);
+            DocumentViews {
+                views: stat.map_or(0, |s| s.views),
                 views_30d: last_30d.get(&path).copied().unwrap_or(0),
-                slug: doc.slug,
-            })
+                read_to_end: stat.and_then(|s| s.depth.read_to_end()),
+                slug,
+            }
         })
         .collect();
     Ok(Json(ViewsOut {

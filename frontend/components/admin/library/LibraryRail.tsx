@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { docWiki } from "../../../lib/metadata";
+import type { SeriesRecord } from "../../../lib/series";
 import {
   COLLECTIONS,
   COLLECTION_ORDER,
@@ -27,7 +28,12 @@ function kindSummary(rows: LibraryRow[]): string {
 }
 
 /** The rail card's one-line reason and its coloured tag, from the collection's rows. */
-function describe(collection: Collection, rows: LibraryRow[], now: Date): { why: string; tag: Tag; kind: string } {
+function describe(
+  collection: Collection,
+  rows: LibraryRow[],
+  series: SeriesRecord[],
+  now: Date,
+): { why: string; tag: Tag; kind: string } {
   const stale = rows.filter((r) => isStaleDraft(r, now)).length;
   const scheduled = rows.filter((r) => r.status === "scheduled").length;
   const drafts = rows.filter((r) => r.status === "draft").length;
@@ -44,6 +50,14 @@ function describe(collection: Collection, rows: LibraryRow[], now: Date): { why:
         tag: scheduled ? { label: `${scheduled} scheduled`, color: "var(--vio)" } : null,
         kind: "post",
       };
+    case "series": {
+      const open = series.filter((s) => s.status === "in_progress").length;
+      return {
+        why: COLLECTIONS.series.why,
+        tag: open ? { label: `${open} in progress`, color: "var(--vio)" } : null,
+        kind: "series",
+      };
+    }
     case "wiki": {
       const books = new Set(rows.map((r) => docWiki(r.metadata)?.book).filter(Boolean)).size;
       return {
@@ -60,10 +74,12 @@ function describe(collection: Collection, rows: LibraryRow[], now: Date): { why:
 /** The Collections rail: one card per collection, with its count and what needs doing. */
 export default function LibraryRail({
   rows,
+  series,
   collection,
   now,
 }: {
   rows: LibraryRow[];
+  series: SeriesRecord[];
   collection: Collection;
   now: Date;
 }) {
@@ -106,8 +122,10 @@ export default function LibraryRail({
         {COLLECTION_ORDER.map((id, i) => {
           const def = COLLECTIONS[id];
           const own = inCollection(rows, id);
-          const { why, tag, kind } = describe(id, own, now);
+          const { why, tag, kind } = describe(id, own, series, now);
           const live = own.filter((r) => r.status === "published").length;
+          // Series counts series, not the posts in them; its bar is still the posts' share.
+          const count = id === "series" ? series.length : own.length;
           return (
             <Link
               key={id}
@@ -118,7 +136,7 @@ export default function LibraryRail({
             >
               <span className="k-rail-top">
                 <span className="k-rail-t">{def.label}</span>
-                <span className="k-rail-m">{own.length}</span>
+                <span className="k-rail-m">{count}</span>
               </span>
               <span className="k-rail-bar">
                 <u />

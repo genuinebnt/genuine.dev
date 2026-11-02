@@ -393,6 +393,8 @@ pub trait SubscriberRepository {
     /// Returns false for an unknown token.
     async fn set_topics(&self, token: &str, topic: Option<&str>) -> Result<bool, AppError>;
     async fn count_confirmed(&self) -> Result<i64, AppError>;
+    /// Addresses that signed up and haven't clicked the confirmation link yet.
+    async fn count_pending(&self) -> Result<i64, AppError>;
 }
 
 // ── Media library ─────────────────────────────────────────────────────────────────
@@ -672,6 +674,8 @@ pub trait AnalyticsRepository {
         start: OffsetDateTime,
         end: OffsetDateTime,
     ) -> Result<NewsletterStats, AppError>;
+    /// The most recent new-post email, `None` before the first.
+    async fn last_newsletter_issue(&self) -> Result<Option<NewsletterIssue>, AppError>;
     /// (likes, comments) over a window.
     async fn engagement(
         &self,
