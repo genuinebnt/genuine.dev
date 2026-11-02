@@ -5,6 +5,9 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Mobile parity baseline
+- `parity/baseline.txt` now holds the known deviations at 820, 390 and 360 (dark and light) as well as 1440, so the mobile layout can only get closer to the boards. Run `npm run parity:mobile`; a width run judges only its own widths and leaves desktop and phone-frame entries alone.
+
 ## 2026-11-02 — Mobile: touch targets on every key page
 - Touch screens (`pointer: coarse`) get an invisible 44px hit area around header controls, chips, small buttons, footer links, card titles, breadcrumbs and graph panel controls; the boards' look is unchanged. Text fields are 44px tall on touch.
 - Smoke: phone checks now run as a touch phone, count the hit area, and hold buttons and fields to 44px and links to 32px; `--only <text>` runs a subset of checks. Fixed a start-up crash in the phone checks.

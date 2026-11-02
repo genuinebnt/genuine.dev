@@ -316,7 +316,10 @@ const fresh = [...all].filter((d) => !known.has(d)).sort();
 /** A baseline line is `Board|theme|width|…`; a run only judges the boards and widths it compared. */
 const inScope = (line) => {
   const [board, , width] = line.split("|");
-  return (!only.length || only.includes(board)) && (!widths.length || widths.includes(Number(width)));
+  const screen = SCREENS.find((candidate) => candidate.board === board);
+  // Screens with a fixed viewport (the phone-frame boards) are not repeated per width: only a default run judges them.
+  const judgedWidths = screen?.viewport ? (widths.length ? [] : [screen.viewport.width]) : widths.length ? widths : [DEFAULT_VIEWPORT.width];
+  return (!only.length || only.includes(board)) && judgedWidths.includes(Number(width));
 };
 const fixed = [...known].filter((d) => !all.has(d) && inScope(d));
 console.log(summary.join("\n"));
