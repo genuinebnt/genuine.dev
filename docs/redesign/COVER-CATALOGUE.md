@@ -17,7 +17,7 @@ How a cover works: `metadata.cover = {motif, seed}`; `motif` is an id in the cat
 | 2 | Security rest: crypto modes/RSA/DH/padding oracle, web (CSRF, SSRF, JWT, auth), forensics, reversing (unpacking, hex dump), pentesting (recon, port scan, privilege escalation, pivoting, MITM, cracking) | cover thread |
 | 3 | Rust topics, atomics and memory ordering (acquire/release, seq-cst, ABA, false sharing, fences), Distributed (CAP, consistency models, 2PC, CRDTs, scaling, system design) | cover thread |
 | 4 | Databases and caching, indexing, ANN, search (inverted index, BM25, HNSW, IVF, LSH) | parallel thread |
-| 5 | Compilers, algorithms and data structures (graphs, trees, DP, sorting, hashing, tries, bloom/cuckoo, vectors) | parallel thread |
+| 5 (merged) | Compilers 12, algorithms 15, data structures 10, hashing 6 (`catalogue/cs.ts`, `motifs/compilers|algorithms|structures|hashing.tsx`; scripted motion helper `motifs/script.tsx`) | parallel thread |
 | 6 | Systems: OS, architecture, hardware, graphics, performance, low-level, concurrency primitives, networking | parallel thread |
 | 7 (merged) | Cloud, DevOps, microservices (34, `catalogue/cloud.ts`) | parallel thread |
 | 8 (merged) | Web applications, design patterns, idiomatic patterns, tips and tricks: 37 rows in `catalogue/web.ts` under Systems | parallel thread |

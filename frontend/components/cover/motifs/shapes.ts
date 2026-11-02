@@ -140,3 +140,28 @@ export function shortestPaths(graph: Graph, start = 0) {
   }
   return { order, before, distance };
 }
+
+/** A* from `start` to `goal` with straight-line distance as the guide: the nodes expanded, in order, and each one's predecessor. */
+export function aStar(graph: Graph, start: number, goal: number) {
+  const guide = (node: number) => edgeWeight(graph, node, goal);
+  const cost = graph.points.map(() => Infinity);
+  const before: number[] = graph.points.map(() => -1);
+  const open = [start];
+  const order: number[] = [];
+  cost[start] = 0;
+  while (open.length) {
+    open.sort((a, b) => cost[a] + guide(a) - (cost[b] + guide(b)));
+    const here = open.shift() as number;
+    order.push(here);
+    if (here === goal) break;
+    for (const next of graph.neighbours[here]) {
+      const through = cost[here] + edgeWeight(graph, here, next);
+      if (through < cost[next]) {
+        cost[next] = through;
+        before[next] = here;
+        if (!open.includes(next)) open.push(next);
+      }
+    }
+  }
+  return { order, before };
+}
