@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type CSSProperties } from "react";
 import { API } from "../../lib/api";
 import type { FeedRow } from "../../lib/feeds";
@@ -52,6 +53,9 @@ export function FeedsPage({ rows }: { rows: FeedRow[] }) {
           <a className="k-chip sm" href={`${API}/feed.json`}>
             JSON Feed
           </a>
+          <Link className="k-chip sm" href="/newsletter">
+            Newsletter archive
+          </Link>
         </div>
       </section>
     </div>

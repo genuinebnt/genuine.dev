@@ -190,7 +190,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
       return [
         ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),
         { label: "Calendar", href: CALENDAR_HREF },
-        { label: "Comments", href: "/admin/comments" },
+        // Comments queue hidden while native comments are off (see PostPage).
         { label: "Author tools", href: AUTHOR_TOOLS_HREF },
       ];
     case "analytics":

@@ -31,6 +31,21 @@ const MAX_ATTEMPTS: i32 = 6;
 pub const CONFIRM: &str = "newsletter.confirm";
 pub const NEW_POST: &str = "newsletter.new_post";
 
+/// The slug a `NEW_POST` row is about, as SQL over `outbox.payload`: rows carry a post snapshot whose
+/// `path` ends in the slug, and rows queued before the snapshot carry `slug` itself.
+macro_rules! new_post_slug_sql {
+    () => {
+        "coalesce(payload->>'slug', regexp_replace(payload->'post'->>'path', '^.*/', ''))"
+    };
+}
+/// The title of a `NEW_POST` row's post, with the same two shapes as the slug.
+macro_rules! new_post_title_sql {
+    () => {
+        "coalesce(payload->>'title', payload->'post'->>'title')"
+    };
+}
+pub(crate) use {new_post_slug_sql, new_post_title_sql};
+
 /// Records an intent to send. Takes the caller's transaction rather than the
 /// pool — that is the whole point, and a pool handle here would silently
 /// reintroduce the dual write this module exists to remove.

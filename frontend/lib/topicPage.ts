@@ -166,3 +166,64 @@ export function shortDate(date: string | null): string {
   if (!date) return "";
   return new Date(date).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 }
+
+export type RelatedTopic = { key: string; label: string; color: string; shared: string[]; count: number };
+
+/**
+ * Topics whose posts share tags with this one, closest first. Distance is the number of
+ * distinct shared tags; ties go to the bigger topic. A topic's own key never counts as
+ * a shared tag (every Rust post carries it).
+ */
+export function relatedTopics(rail: TopicRailEntry[], key: string, limit = 5): RelatedTopic[] {
+  const own = rail.find((entry) => entry.key === key);
+  if (!own) return [];
+  const ownTags = new Set(own.tags);
+  return rail
+    .filter((entry) => entry.key !== key)
+    .map((entry) => ({
+      key: entry.key,
+      label: entry.label,
+      color: entry.color,
+      count: entry.count,
+      shared: entry.tags.filter((tag) => ownTags.has(tag) && tag !== key && tag !== entry.key),
+    }))
+    .filter((entry) => entry.shared.length > 0)
+    .sort((a, b) => b.shared.length - a.shared.length || b.count - a.count || a.label.localeCompare(b.label))
+    .slice(0, limit);
+}
+
+export type TopicFacts = {
+  /** Reading time of every post, in minutes. */
+  totalMinutes: number;
+  /** `YYYY-MM-DD` of the first post, or null with none. */
+  since: string | null;
+  /** Posts per year, oldest year first. */
+  perYear: { year: string; count: number }[];
+};
+
+export function topicFacts(posts: TopicPost[]): TopicFacts {
+  const years = new Map<string, number>();
+  for (const post of posts) {
+    const year = post.date?.slice(0, 4);
+    if (year) years.set(year, (years.get(year) ?? 0) + 1);
+  }
+  const dates = posts.flatMap((post) => (post.date ? [post.date] : [])).sort();
+  return {
+    totalMinutes: posts.reduce((sum, post) => sum + post.readingMin, 0),
+    since: dates[0] ?? null,
+    perYear: [...years.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([year, count]) => ({ year, count })),
+  };
+}
+
+/** "3 h 20 min" / "45 min": a topic's total reading time. */
+export function formatMinutes(minutes: number): string {
+  if (minutes < 60) return `${minutes} min`;
+  const rest = minutes % 60;
+  return rest === 0 ? `${Math.floor(minutes / 60)} h` : `${Math.floor(minutes / 60)} h ${rest} min`;
+}
+
+/** The posts in `posts` the site's most-read list names, in its rank order. */
+export function popularIn<Post extends { slug: string }>(posts: Post[], rankedSlugs: string[]): Post[] {
+  const bySlug = new Map(posts.map((post) => [post.slug, post]));
+  return rankedSlugs.flatMap((slug) => bySlug.get(slug) ?? []);
+}

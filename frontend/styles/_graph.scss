@@ -5,46 +5,33 @@
 
 .gfull { position: relative; height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px)); min-height: 560px; overflow: hidden; }
 
-.gside {
-  position: absolute; top: 12px; bottom: 12px; z-index: 6; width: 290px; display: flex; flex-direction: column; gap: 12px;
-  padding: 12px; min-height: 0; overflow: auto; overscroll-behavior: contain;
-  border: 1px solid var(--line2); border-radius: 18px; background: color-mix(in oklab, var(--bg) 80%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.3);
-  backdrop-filter: blur(14px) saturate(1.3);
-  box-shadow: 0 30px 60px -36px var(--shadow);
-  transition: transform 0.5s var(--ease), opacity 0.35s var(--ease), filter 0.35s;
-  &.l { left: 12px; }
-  &.r { right: 12px; width: 320px; }
-  &.l.gone { transform: translateX(calc(-100% - 24px)); opacity: 0; filter: blur(4px); pointer-events: none; }
-  &.r.gone { transform: translateX(calc(100% + 24px)); opacity: 0; filter: blur(4px); pointer-events: none; }
-  .ly-pn { background: color-mix(in oklab, var(--panel) 85%, transparent); }
-}
-
-.gtop {
-  position: absolute; top: 12px; left: 50%; translate: -50% 0; z-index: 7; display: flex; align-items: center; gap: 6px;
-  .k-lay { border: 1px solid var(--line2); border-radius: 12px; padding: 3px; background: color-mix(in oklab, var(--bg) 88%, transparent); }
-}
+.gr-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .gfind {
-  width: clamp(180px, 16vw, 280px); height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line2);
-  border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent); color: var(--dim);
-  &:focus-within { border-color: var(--acc); }
+  flex: 1; min-width: 220px; max-width: 420px; height: 38px; display: flex; align-items: center; gap: 9px; padding: 0 12px; border: 1px solid var(--line2);
+  border-radius: 12px; background: var(--panel); color: var(--dim);
+  &:focus-within { border-color: color-mix(in oklab, var(--acc) 45%, var(--line2)); }
   svg { width: 15px; height: 15px; flex: none; }
-  input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: 500 12px var(--mono); color: var(--fg); &::placeholder { color: var(--dim); } }
-  kbd { font: 500 11px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 6px; background: var(--inset); color: var(--dim); }
+  input { flex: 1; min-width: 0; border: 0; outline: none; background: none; font: 500 13px var(--sans); color: var(--fg); &::placeholder { color: var(--dim); } }
+  kbd { font: 600 10px var(--mono); border: 1px solid var(--line2); border-radius: 5px; padding: 1px 6px; background: none; color: var(--dim); }
 }
+.gr-bar .gr-sp { flex: 1; }
 
-.gcanvas {
-  position: absolute; inset: 0; overflow: hidden;
-  background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--panel) 85%, transparent), var(--bg));
+// The canvas page: modes on the left, the canvas between, the selected page on the right.
+.gr-wrap {
+  position: relative; height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px) - 270px); min-height: 560px; overflow: hidden;
+  border: 1px solid var(--line2); border-radius: 16px;
+}
+.gr-wrap, .gcanvas {
+  background: radial-gradient(circle at 50% 40%, color-mix(in oklab, var(--panel) 80%, transparent), var(--bg));
   &::before {
     content: ""; position: absolute; inset: 0; pointer-events: none;
     background-image: radial-gradient(color-mix(in oklab, var(--fg) 7%, transparent) 1px, transparent 1.2px);
     background-size: 28px 28px;
   }
-  canvas { position: absolute; inset: 0; touch-action: none; }
 }
-// Floating pieces follow the panels: they sit beside an open panel, at the edge otherwise.
-.gfloat { transition: left 0.5s var(--ease), right 0.5s var(--ease); }
+.gr-wrap canvas { position: absolute; inset: 0; touch-action: none; }
+// Empty state: the canvas drawn alone.
+.gcanvas { position: absolute; inset: 0; overflow: hidden; }
 
 // ── left panel ──────────────────────────────────────────────────────────────
 .gr-modes {
@@ -92,7 +79,7 @@
 
 // ── legend, controls, minimap ───────────────────────────────────────────────
 .gr-legend {
-  position: absolute; top: 60px; z-index: 3; display: grid; gap: 2px; padding: 10px; width: 206px; max-height: calc(100% - 140px);
+  position: absolute; top: 12px; left: 12px; z-index: 3; display: grid; gap: 2px; padding: 10px; width: 206px; max-height: calc(100% - 80px);
   overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
   border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent);
   -webkit-backdrop-filter: blur(6px);
@@ -112,12 +99,12 @@
 .gr-esw { width: 12px; height: 0; border-top: 2px solid var(--mut); &.d { border-top-style: dashed; } &.s { border-color: var(--vio); } &.w { border-color: var(--grn); } }
 .gr-hint { margin: 6px 2px 0; font-size: 11.5px; color: var(--fnc); }
 .gr-stat {
-  position: absolute; top: 60px; z-index: 3; padding: 4px 9px; border: 1px solid var(--line2); border-radius: 8px;
+  position: absolute; top: 12px; right: 12px; z-index: 3; padding: 4px 9px; border: 1px solid var(--line2); border-radius: 8px;
   background: color-mix(in oklab, var(--bg) 88%, transparent); font: 500 11px var(--mono); color: var(--dim);
   b { color: var(--fg); }
 }
 .gr-keys {
-  position: absolute; bottom: 58px; translate: -50% 0; z-index: 3; margin: 0; font-size: 11.5px; color: var(--dim); white-space: nowrap; pointer-events: none;
+  margin: 0; font-size: 11.5px; color: var(--dim);
   kbd { font: 600 10px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; background: none; }
 }
 .gr-why { display: grid; gap: 2px; span::before { content: "· "; color: var(--dim); } }
@@ -149,49 +136,14 @@
 .gempty-card .k-empty { border: 0; padding: 26px; }
 
 @media (max-width: 900px) {
-  .gside { width: min(290px, calc(100% - 24px)); }
-  .gside.r { width: min(320px, calc(100% - 24px)); }
-  .gfind { width: 220px; }
+  .gr-wrap { height: 520px; min-height: 0; }
   .gr-legend, .gr-keys { display: none; }
-  .gr-ctl { left: 50% !important; }
+  .gr-lay > .ly-cp { order: -1; }
 }
-// Phone-only pieces: the modes over the canvas and the sheet's grab bar.
-.gr-modes.gphone, .gr-grab { display: none; }
-
 @media (max-width: 600px) {
-  // The panel switches cover labels; reheating is a desk-sized tool.
-  .gr-ctl .gr-opt, .gr-ctl i { display: none; }
-  .gfind { width: auto; flex: 1; min-width: 0; }
-  .gtop { left: 12px; right: 12px; translate: none; }
-
-  // Mobile2 board: the modes ride over the canvas instead of in the folded panel.
-  .gr-modes.gphone {
-    display: grid; position: absolute; top: 58px; left: 12px; right: 12px; z-index: 5;
-    background: color-mix(in oklab, var(--panel) 88%, transparent);
-    kbd { display: none; }
-  }
-  .gside.l > .gr-modes { display: none; }
-
-  // The selected page is a bottom sheet (Mobile2 board `.sheet`).
-  .gside.r {
-    top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 62%; padding: 10px 14px 22px;
-    border-width: 1px 0 0; border-radius: 20px 20px 0 0;
-    background: color-mix(in oklab, var(--panel) 78%, transparent);
-    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
-    box-shadow: 0 -30px 60px -30px var(--shadow);
-    &.gone { transform: translateY(calc(100% + 24px)); }
-  }
-  .gr-grab {
-    display: grid; place-items: center; flex: none; width: 64px; height: 17px; margin: 0 auto -4px; padding: 0 0 12px;
-    border: 0; background: none; cursor: pointer;
-    &::after { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
-  }
+  .gr-ctl .gr-opt { display: none; }
+  .gfind { max-width: none; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .gside, .gfloat { transition: none; }
-}
-
-.graph-main { flex: 1 0 auto; }
 
 // Hover tooltip over the canvas.
 .gtip {
@@ -200,3 +152,25 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; opacity: 0; transition: opacity 0.15s;
   @media (prefers-reduced-motion: reduce) { transition: none; }
 }
+
+// The side columns scroll inside the viewport, so a long list never pushes the canvas away.
+.gr-lay > .ly-lp, .gr-lay > .ly-rp {
+  max-height: calc(100dvh - var(--nav-h) - 28px); overflow: auto; overscroll-behavior: contain; scrollbar-width: none; padding-bottom: 2px;
+  &::-webkit-scrollbar { display: none; }
+}
+.gr-tlead { display: block; max-width: 230px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: 700 15px/1.25 var(--sans) !important; color: inherit !important; }
+.gr-kind {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border: 1px solid var(--line2); border-radius: 7px; font: 600 10.5px var(--mono); color: var(--dim);
+  &.is-read { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 40%, var(--line2)); }
+}
+.gr-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.gr-title { font-size: 18px; line-height: 1.25; text-wrap: balance; }
+.gr-sum { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.gr-tags {
+  display: flex; flex-wrap: wrap; gap: 5px;
+  button { padding: 2px 8px; border: 1px solid var(--line2); border-radius: 999px; background: none; color: var(--mut); font: 500 11px var(--mono); cursor: pointer; transition: border-color 0.2s, color 0.2s; &:hover { color: var(--fg); border-color: var(--line); } }
+}
+.gr-more { font: 500 11px var(--mono); color: var(--dim); }
+.gr-insp { animation: ly-rise 0.35s var(--ease) both; @media (prefers-reduced-motion: reduce) { animation: none; } }
+.gr-nb li button { transition: background 0.15s; }
+.ly-it .ly-pat, .gr-badges .ly-pat { height: 20px; }

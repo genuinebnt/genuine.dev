@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useMemo, useState } from "react";
+import { graphNodeSuggestions } from "../../lib/search/suggestSources";
+import { Typeahead } from "../ui/Typeahead";
 import type { GraphNode } from "../../lib/api";
 import { discoverHref, type DiscoverState } from "../../lib/discover";
 import { topicColor } from "../../lib/topic";
@@ -29,6 +31,7 @@ export default function DiscoverRail({
   state: DiscoverState;
 }) {
   const [filter, setFilter] = useState("");
+  const suggestions = useMemo(() => graphNodeSuggestions(pages ?? []), [pages]);
 
   const groups = useMemo(() => {
     const needle = filter.trim().toLowerCase();
@@ -51,13 +54,14 @@ export default function DiscoverRail({
     <aside className="ly-lp rail" aria-label="Choose a page to discover from">
       <div className="rail-head">
         <div className="rail-h">Discover from</div>
-        <input
+        <Typeahead
           className="rail-in"
-          type="search"
           placeholder="Filter pages…"
           aria-label="Filter pages"
           value={filter}
-          onChange={(event) => setFilter(event.target.value)}
+          onChange={setFilter}
+          items={suggestions}
+          recentScope="discover"
           onKeyDown={(event) => event.key === "Escape" && setFilter("")}
         />
       </div>

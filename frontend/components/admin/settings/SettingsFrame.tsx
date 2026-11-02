@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useConfirm } from "../../ui/ConfirmDialog";
+import { Typeahead } from "../../ui/Typeahead";
 import { UnsavedChangesContext } from "./controls";
 import {
   adminGetAiSettings,
@@ -118,6 +119,7 @@ export default function SettingsFrame({
     void loadRailFacts().then(setFacts);
   }, []);
 
+  const suggestions = useMemo(() => SECTIONS.map((s) => ({ value: s.title, detail: s.group, keywords: [s.why] })), []);
   const current = SECTIONS.find((s) => s.id === section) ?? SECTIONS[0];
   const needle = query.trim().toLowerCase();
   const visible = SECTIONS.filter(
@@ -158,13 +160,14 @@ export default function SettingsFrame({
         <aside className="ly-lp rail" aria-label="Settings sections">
           <div className="rail-head">
             <div className="rail-h">Settings</div>
-            <input
+            <Typeahead
               className="rail-in"
-              type="search"
               placeholder="Find a setting…"
               aria-label="Find a setting"
               value={query}
-              onChange={(e) => setQuery(e.target.value)}
+              onChange={setQuery}
+              items={suggestions}
+              recentScope="settings"
             />
           </div>
           <div className="rail-list">
