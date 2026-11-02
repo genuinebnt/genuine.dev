@@ -54,6 +54,12 @@ code changes both go here so the history is complete.
 - **37 more animations** under Systems (`catalogue/web.ts`, `motifs/web.tsx`, `motifs/patterns.tsx`): web applications 12 (request lifecycle, SSR vs CSR, WebSocket, OAuth, JWT, session cookie, cache headers, HTTP/2, load balancer, GraphQL, CORS, rate limit), design patterns 8, idiomatic patterns 9 (memoize, lazy, batching, debounce, pool, zero-copy, COW, arena, SIMD), tips 8 (test pyramid, git branch/internals/rebase/bisect, TDD, feature flag, focus).
 - **Six-slot sequences** (`a-leg-N`, `a-on-N`, `a-from-N`, `a-until-N`, `a-half-a/b` in `_cover-art.scss`, helpers in `motifs/slots.tsx`): one shared cycle split into six steps so a story (request, hop, response) plays in order, time-based, and rests on the finished picture when motion is reduced.
 
+## 2026-11-02 — Cover animations: compilers (batch 5, part 1)
+
+- **12 compiler animations** under Systems → "Compilers" (`lib/cover/catalogue/cs.ts`, drawn in `components/cover/motifs/compilers.tsx`): lexer, parser, constant folding, dead-code elimination, inlining, control-flow graph, register allocation (greedy graph colouring), instruction selection, mark-and-sweep GC, copying GC, JIT warm-up, compiler pipeline.
+- **`motifs/script.tsx`**: scripted motion for covers that tell a sequence. Each element gets a CSS keyframe built from its own stops, all sharing one cycle, so the story stays in step; still pure CSS (time-based, stilled by reduced motion, paused off-screen). `choreograph` moves elements between successive arrangements (used by the sorts, heap and cache next). `motifs/shapes.ts` has the tree and graph layouts and walks (BFS, DFS, Dijkstra) the later groups reuse.
+
+---
 ## 2026-11-02 — Per-article cover animations (batch 1, ADR-093)
 
 - **`metadata.cover`** (`{motif, seed}`) picks an animation from the new catalogue (`lib/cover/`): 37 parametric animations in Rust (9), Distributed (9) and Security (19: stack/heap/integer overflow, format string, UAF, ROP, canary, disassembly, CFG, ARM vs x86 registers, debugger, symmetric vs asymmetric, hashing, XSS, SQLi, packet capture, scanner). Cards on Home, Writing and the featured lead draw it via `PostCover`; no choice falls back to the topic's own animation.
