@@ -11,6 +11,8 @@
     "typecheck": "tsc --noEmit",
     "parity": "node parity/run.mjs",
     "parity:mobile": "node parity/run.mjs --widths 820,390,360",
+    "parity:shots": "node parity/shots.mjs",
+    "perf": "node perf/budget.mjs",
     "parity:legacy": "node parity/legacy.mjs",
     "parity:leaks": "node parity/leaks.mjs",
     "smoke": "node smoke/run.mjs"
@@ -45,7 +47,9 @@
     "eslint": "^10.14.0",
     "eslint-config-next": "^16.4.3",
     "fast-check": "^4.10.2",
+    "pixelmatch": "^8.0.0",
     "playwright": "^1.64.1",
+    "pngjs": "^7.0.0",
     "rolldown": "^1.2.16",
     "sass": "^1.107.1",
     "typescript": "npm:@typescript/typescript6@^6.0.2",

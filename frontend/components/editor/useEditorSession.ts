@@ -322,6 +322,7 @@ export function useEditorSession(initial: EditDoc) {
       try {
         const { slug } = await adminSave({
           slug: current.slug,
+          previous_slug: initial.slug || undefined,
           kind: current.kind,
           title: current.title,
           summary: current.summary,

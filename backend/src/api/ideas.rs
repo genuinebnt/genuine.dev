@@ -1,0 +1,213 @@
+//! The calendar's ideas lane: unscheduled idea cards, the publishing rhythm they are judged
+//! against, and turning an idea into a draft. Admin-only.
+
+use axum::Json;
+use axum::extract::{Path, State};
+use axum::http::StatusCode;
+use serde::{Deserialize, Serialize};
+use sqlx::PgPool;
+use time::{Date, OffsetDateTime, format_description::well_known::Iso8601};
+use uuid::Uuid;
+
+use crate::api::ApiError;
+use crate::api::auth::AuthUser;
+use crate::app::document_use_cases::{SaveDocument, SaveDocumentInput};
+use crate::app::ports::ContentRepository;
+use crate::domain::{Cadence, IdeaDraft, Slug, cadence};
+use crate::infra::cache::SharedContentRepo;
+use crate::infra::document_index::PgDocumentIndexRepository;
+use crate::infra::ideas::{PgIdeaRepository, StoredIdea};
+use crate::infra::links::load_slug_index;
+use crate::infra::repo::PgRevisionRepository;
+use render::MarkdownRenderer;
+
+/// More posts than the cadence reads, so the cap never matters.
+const POSTS_FOR_CADENCE: i64 = 20;
+/// How many `-2`, `-3`… suffixes to try before giving up on a title that keeps colliding.
+const SLUG_ATTEMPTS: u32 = 20;
+
+#[derive(Serialize)]
+pub struct IdeaOut {
+    id: Uuid,
+    title: String,
+    topic: Option<String>,
+    target_date: Option<String>,
+    note: String,
+}
+
+impl From<StoredIdea> for IdeaOut {
+    fn from(idea: StoredIdea) -> Self {
+        IdeaOut {
+            id: idea.id,
+            title: idea.title,
+            topic: idea.topic,
+            target_date: idea.target_date.map(|date| date.to_string()),
+            note: idea.note,
+        }
+    }
+}
+
+#[derive(Serialize)]
+pub struct IdeasOut {
+    ideas: Vec<IdeaOut>,
+    cadence: Cadence,
+}
+
+pub async fn list(_user: AuthUser, State(pool): State<PgPool>) -> Result<Json<IdeasOut>, ApiError> {
+    let repo = PgIdeaRepository::new(pool);
+    let ideas = repo
+        .list_open()
+        .await?
+        .into_iter()
+        .map(IdeaOut::from)
+        .collect();
+    let published = repo.recent_publish_times(POSTS_FOR_CADENCE).await?;
+    Ok(Json(IdeasOut {
+        ideas,
+        cadence: cadence(&published, OffsetDateTime::now_utc()),
+    }))
+}
+
+#[derive(Deserialize)]
+pub struct IdeaIn {
+    title: String,
+    #[serde(default)]
+    topic: Option<String>,
+    /// `YYYY-MM-DD`.
+    #[serde(default)]
+    target_date: Option<String>,
+    #[serde(default)]
+    note: String,
+}
+
+impl TryFrom<IdeaIn> for IdeaDraft {
+    type Error = ApiError;
+
+    fn try_from(input: IdeaIn) -> Result<Self, ApiError> {
+        let target_date = input
+            .target_date
+            .filter(|raw| !raw.trim().is_empty())
+            .map(|raw| {
+                Date::parse(raw.trim(), &Iso8601::DATE).map_err(|_| {
+                    ApiError::BadRequest("the target date must be YYYY-MM-DD".to_owned())
+                })
+            })
+            .transpose()?;
+        Ok(IdeaDraft::new(
+            &input.title,
+            input.topic.as_deref(),
+            target_date,
+            &input.note,
+        )?)
+    }
+}
+
+pub async fn create(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(input): Json<IdeaIn>,
+) -> Result<(StatusCode, Json<IdeaOut>), ApiError> {
+    let idea = IdeaDraft::try_from(input)?;
+    let stored = PgIdeaRepository::new(pool).create(&idea).await?;
+    Ok((StatusCode::CREATED, Json(stored.into())))
+}
+
+pub async fn update(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+    Json(input): Json<IdeaIn>,
+) -> Result<Json<IdeaOut>, ApiError> {
+    let idea = IdeaDraft::try_from(input)?;
+    let stored = PgIdeaRepository::new(pool)
+        .update(id, &idea)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    Ok(Json(stored.into()))
+}
+
+pub async fn delete(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Path(id): Path<Uuid>,
+) -> Result<StatusCode, ApiError> {
+    if !PgIdeaRepository::new(pool).delete(id).await? {
+        return Err(ApiError::NotFound);
+    }
+    Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize)]
+pub struct DraftOut {
+    slug: String,
+}
+
+/// Turns an idea into an empty draft titled after it. The draft is never scheduled here: an
+/// idea has no body, and the calendar's own drag schedules a draft once there is something to publish.
+pub async fn make_draft(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Path(id): Path<Uuid>,
+) -> Result<(StatusCode, Json<DraftOut>), ApiError> {
+    let ideas = PgIdeaRepository::new(pool.clone());
+    let idea = ideas.get_open(id).await?.ok_or(ApiError::NotFound)?;
+    let slug = free_slug(content_repo.as_ref(), &idea.title).await?;
+
+    let metadata = match &idea.topic {
+        Some(topic) => serde_json::json!({ "topic": topic }),
+        None => serde_json::json!({}),
+    };
+    let renderer = MarkdownRenderer::new();
+    let revisions = PgRevisionRepository::new(pool.clone());
+    let links = PgDocumentIndexRepository::new(pool.clone());
+    let targets = load_slug_index(&pool).await?;
+    let saved = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links)
+        .execute(
+            SaveDocumentInput {
+                slug,
+                kind: "post".to_owned(),
+                title: idea.title.clone(),
+                summary: idea.note.clone(),
+                status: "draft".to_owned(),
+                scheduled_at: None,
+                body_markdown: String::new(),
+                cover_image: None,
+                series: None,
+                metadata,
+            },
+            &targets,
+        )
+        .await?;
+    ideas.mark_promoted(id, &saved.doc.slug).await?;
+    Ok((
+        StatusCode::CREATED,
+        Json(DraftOut {
+            slug: saved.doc.slug,
+        }),
+    ))
+}
+
+/// The slug a title makes, or the first `-2`, `-3`… variant no document holds.
+pub(crate) async fn free_slug(
+    content_repo: &impl ContentRepository,
+    title: &str,
+) -> Result<String, ApiError> {
+    let base = Slug::from_title(title)
+        .map_err(|_| ApiError::BadRequest("the title needs a letter or digit".to_owned()))?;
+    for attempt in 1..=SLUG_ATTEMPTS {
+        let candidate = if attempt == 1 {
+            base.as_str().to_owned()
+        } else {
+            format!("{}-{attempt}", base.as_str())
+        };
+        let parsed = Slug::parse(&candidate)
+            .map_err(|_| ApiError::BadRequest("the title makes an invalid address".to_owned()))?;
+        if content_repo.get_by_slug(&parsed).await?.is_none() {
+            return Ok(candidate);
+        }
+    }
+    Err(ApiError::BadRequest(
+        "too many documents already use that title".to_owned(),
+    ))
+}

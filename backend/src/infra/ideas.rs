@@ -1,0 +1,110 @@
+//! Postgres reads and writes for the calendar's ideas lane (migration 0064) and the publish
+//! dates its cadence indicator reads.
+
+use sqlx::PgPool;
+use time::{Date, OffsetDateTime};
+use uuid::Uuid;
+
+use crate::domain::IdeaDraft;
+use crate::error::AppError;
+
+#[derive(sqlx::FromRow)]
+pub struct StoredIdea {
+    pub id: Uuid,
+    pub title: String,
+    pub topic: Option<String>,
+    pub target_date: Option<Date>,
+    pub note: String,
+}
+
+pub struct PgIdeaRepository {
+    pool: PgPool,
+}
+
+impl PgIdeaRepository {
+    pub fn new(pool: PgPool) -> Self {
+        Self { pool }
+    }
+
+    /// Ideas not yet turned into drafts: dated ones first, soonest first.
+    pub async fn list_open(&self) -> Result<Vec<StoredIdea>, AppError> {
+        Ok(sqlx::query_as(
+            "select id, title, topic, target_date, note from content_ideas \
+             where promoted_slug is null order by target_date nulls last, created_at",
+        )
+        .fetch_all(&self.pool)
+        .await?)
+    }
+
+    pub async fn get_open(&self, id: Uuid) -> Result<Option<StoredIdea>, AppError> {
+        Ok(sqlx::query_as(
+            "select id, title, topic, target_date, note from content_ideas \
+             where id = $1 and promoted_slug is null",
+        )
+        .bind(id)
+        .fetch_optional(&self.pool)
+        .await?)
+    }
+
+    pub async fn create(&self, idea: &IdeaDraft) -> Result<StoredIdea, AppError> {
+        Ok(sqlx::query_as(
+            "insert into content_ideas (id, title, topic, target_date, note) \
+             values ($1, $2, $3, $4, $5) returning id, title, topic, target_date, note",
+        )
+        .bind(Uuid::now_v7())
+        .bind(&idea.title)
+        .bind(&idea.topic)
+        .bind(idea.target_date)
+        .bind(&idea.note)
+        .fetch_one(&self.pool)
+        .await?)
+    }
+
+    /// Whether an open idea with `id` existed.
+    pub async fn update(&self, id: Uuid, idea: &IdeaDraft) -> Result<Option<StoredIdea>, AppError> {
+        Ok(sqlx::query_as(
+            "update content_ideas set title = $2, topic = $3, target_date = $4, note = $5 \
+             where id = $1 and promoted_slug is null \
+             returning id, title, topic, target_date, note",
+        )
+        .bind(id)
+        .bind(&idea.title)
+        .bind(&idea.topic)
+        .bind(idea.target_date)
+        .bind(&idea.note)
+        .fetch_optional(&self.pool)
+        .await?)
+    }
+
+    /// Whether an open idea with `id` existed.
+    pub async fn delete(&self, id: Uuid) -> Result<bool, AppError> {
+        let result =
+            sqlx::query("delete from content_ideas where id = $1 and promoted_slug is null")
+                .bind(id)
+                .execute(&self.pool)
+                .await?;
+        Ok(result.rows_affected() > 0)
+    }
+
+    /// Records the draft an idea became; it leaves the lane but the row stays.
+    pub async fn mark_promoted(&self, id: Uuid, slug: &str) -> Result<(), AppError> {
+        sqlx::query("update content_ideas set promoted_slug = $2 where id = $1")
+            .bind(id)
+            .bind(slug)
+            .execute(&self.pool)
+            .await?;
+        Ok(())
+    }
+
+    /// Publish times of the newest published posts, for the cadence indicator.
+    pub async fn recent_publish_times(&self, limit: i64) -> Result<Vec<OffsetDateTime>, AppError> {
+        Ok(sqlx::query_scalar(
+            "select published_at from documents \
+             where kind = 'post' and status = 'published' and published_at is not null \
+             order by published_at desc limit $1",
+        )
+        .bind(limit)
+        .fetch_all(&self.pool)
+        .await?)
+    }
+}

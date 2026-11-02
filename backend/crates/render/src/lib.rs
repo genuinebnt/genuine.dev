@@ -7,6 +7,7 @@ pub mod editor;
 mod highlight;
 mod html;
 mod types;
+pub mod uploads;
 
 pub use html::{MarkdownRenderer, RENDERER_VERSION, runnable_code_blocks};
 pub use types::{

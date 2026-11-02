@@ -11,6 +11,32 @@ code changes both go here so the history is complete.
 - Parity harness: `--widths` (and `npm run parity:mobile`: 820, 390, 360) compares every screen with its board at those widths; baseline lines are scoped by width so desktop entries survive.
 - Smoke: every key public page is checked at 390px for sideways overflow and for touch targets under 44px.
 
+## 2026-11-02 — Cover catalogue review and six more animations
+
+- Checked every catalogue animation in a browser: none renders blank or static; the only elements reaching past the frame are intended (scanner band, rays, hyperplane lines). Suggestions now match whole words (short terms such as "des", "ssr" or "syn" no longer hit "decides", "SSRF" or "syntax"), and every code-language hint points at an animation that exists (test added).
+- New in Systems: **inode**, **mipmaps**, **double buffering**, **clock page replacement**, **linker**, **packet loss** (`motifs/systems-extra.tsx`).
+- Fixed `formState.test.ts` fixtures for the `cover` field (typecheck was red on master) and added a cover round-trip test.
+
+---
+## 2026-11-02 — Performance: image pipeline, read-ahead, fonts, budget (P1)
+
+- **Image pipeline (ADR-095):** uploads are decoded, measured and given WebP copies at 480/960/1600 px; the original's file name carries its size. Rendered `<img>`s get `width`/`height`, `srcset`/`sizes` and lazy loading (no layout shift, a phone fetches the 480 px copy). Deleting an upload removes its copies. Renderer version 4 re-renders stored posts once on start. A synthetic 2400×1500 JPEG of 425 KB is served to a phone as a 2.5 KB copy; real photographs shrink far less, so measure on real uploads.
+- **Read-ahead:** past 70% of an article the next series part and the top related post are prefetched, skipped on Save-Data or a slow connection (`lib/readAhead.ts`).
+- **Fonts:** `preconnect` to `fonts.gstatic.com`, and Inter gets a size-adjusted Arial fallback so text does not jump when the web font swaps in.
+- **Checks:** `npm run perf` (LCP, CLS and script KB per page against `frontend/perf-budget.json`) and `npm run parity:shots` (board routes at 1440/820/390 in both themes against committed baselines) run as steps of the existing parity job, so they cost no extra build. The first run writes missing baselines; commit them from the job's output.
+- Not done: view transitions (the route fade in `_motion.scss` already covers page changes and shared-element morphs have no board), AVIF, blur-up placeholders, subsetting the Google fonts, a weekly run on master.
+
+## 2026-11-02 — Content tools: tag cleanup, redirects, series templates, ideas lane, pins (C1)
+
+- **Rename keeps the document.** The editor sends `previous_slug`; a changed slug now renames the row in place (before, it saved a second copy). The old address redirects 301 to the new one; Home's featured order follows the rename. Wiki pages and `home` keep their address.
+- **Settings → Redirects** (board `ContentTools.dc.html`): list, add and remove rules; renames write their own. Loops and non-page addresses are refused. `proxy.ts` serves them as 301s.
+- **Settings → Tags**: tags with counts, near-duplicate groups (case, hyphen, plural), merge/rename/delete, always previewed first. Merges rewrite every carrying document in one transaction and leave aliases; an old `?tag=` link gets a 301 to the surviving tag.
+- **New series from template** (Library → Series → From template): tutorial in 5 parts, deep dive in 3, project log. Creates the series and one labelled, ordered, unpublished draft per part; a failure removes what it made.
+- **Calendar ideas lane**: idea cards with topic and target date, drag onto a day to set the date, Start draft makes an unscheduled draft, and a cadence line ("last post 9 days ago · usual rhythm 7").
+- **Pinned posts**: the first three of Home's featured list lead Writing (list and grid, page 1) with a pin mark; no new column, the featured list is the one record.
+- Migrations 0062 `redirects`, 0063 `tag_aliases`, 0064 `content_ideas` (all additive). ADR-096. Tests: redirect/tag/cadence/template domain tests, `splitPinned`, `rewriteOldTags`, cadence labels, and repository tests for rename, chained renames and tag merges.
+
+---
 ## 2026-11-02 — Ops extras: link checker, error tracking, monthly dependency PRs (X1)
 
 - **Link checker rebuilt** (`infra/linkcheck.rs`, ADR-094): never fetches a loopback, private or link-local address (also after a redirect or through DNS), honours robots.txt, one request a second per host, five at once, 10 s timeout. A timeout, an unreachable host, a refused address and a 404 are now stored and shown as different things (migration 0071). Links are rechecked daily instead of weekly. A newly gone link rings the bell once per run.
@@ -18,6 +44,35 @@ code changes both go here so the history is complete.
 - **Error tracking** (migration 0072): server 5xx, handler panics and browser crashes (render boundary, `window.onerror`, unhandled rejections) are grouped by fingerprint with a count, listed under Settings → Site → Errors; a new group notifies once. Queries, emails and tokens are stripped before storage; no IP, cookie or user agent is kept.
 - **Dependabot** now opens one grouped patch/minor PR a month per ecosystem and `dependabot-merge.yml` auto-merges it when checks pass; majors arrive separately. `audit.toml` is reviewed with it.
 
+## 2026-11-02 — Cover animations, batch 4b: search, indexing and vectors
+
+- 13 more `db`-family animations: inverted index, BM25, trie autocomplete, analysis pipeline, scatter-gather, edit distance, B-tree vs LSM, embedding space, HNSW, IVF, LSH, product quantization and cosine similarity (`motifs/search.tsx`, `motifs/vector.tsx`). Batch 4 totals 38.
+
+## 2026-11-02 — Cover animations, batch 4a: databases and caching
+
+- 25 new animations in the `db` family: storage engines (B-tree lookup and split, LSM compaction, WAL, MVCC, slotted page, buffer-pool clock, row vs column store, index vs scan), queries and transactions (planner, hash/nested-loop/merge join, isolation, deadlock, replication stream) and caching (LRU, LFU, cache-aside, write-through/back, invalidation, CDN, stampede, TTL). Shared shapes live in `motifs/parts.tsx`; `a-drain` and `a-flash` keyframes added to `_cover-art.scss`.
+## 2026-11-02 — Cover animations batch 7: cloud, DevOps, microservices
+
+- **34 parametric animations** (`lib/cover/catalogue/cloud.ts`, drawings in `components/cover/motifs/{cloud,devops,microservices}.tsx`, shared `flow.tsx`): cloud (VPC, IAM, queue, serverless, object store, load balancer, autoscaling, CDN, regions, pub/sub, storage tiers) under Distributed, DevOps (pipeline, containers, k8s scheduling, blue/green, canary, observability, IaC, GitOps, rolling update, branching, chaos) under Systems, microservices (mesh, circuit breaker, saga, event sourcing, gateway, backpressure, discovery, bulkhead, retry/backoff, CQRS, token bucket, strangler) under Distributed. Each is seed-driven, CSS-keyframe based and reads the shared palette.
+- **`a-third` keyframe** in `_cover-art.scss`: visible for the first third of a cycle, so three states (circuit breaker closed/open/half-open) can take turns.
+---
+## 2026-11-02 — Cover animations, systems batch (batch 6)
+
+- 42 parametric animations under Systems (`sys-*`): operating systems (scheduler, paging, page walk, interrupt, syscall, allocator, fork, deadlock, mutex, producer/consumer), architecture (pipeline, cache levels and sets, branch prediction, out-of-order, SIMD), hardware (logic gate, ALU, ripple-carry, SRAM, DRAM refresh, bus, CPU vs GPU), graphics (rasterisation, ray tracing, fragment shader, GPU pipeline), performance (flame graph, cache line, false sharing, traversal order, latency ladder), low-level (call stack, endianness, address space) and networking (TCP/TLS handshakes, congestion control, sliding window, DNS, HTTP multiplexing, routing).
+- Own files so threads don't collide: `lib/cover/catalogue/systems.ts` and `components/cover/motifs/systems*.tsx`; one registration line each in `library.ts` and `motifs/index.ts`. Existing keyframes only; no new CSS.
+
+---
+## 2026-11-02 — Cover animations batch 8: web, patterns, idioms, tips
+
+- **37 more animations** under Systems (`catalogue/web.ts`, `motifs/web.tsx`, `motifs/patterns.tsx`): web applications 12 (request lifecycle, SSR vs CSR, WebSocket, OAuth, JWT, session cookie, cache headers, HTTP/2, load balancer, GraphQL, CORS, rate limit), design patterns 8, idiomatic patterns 9 (memoize, lazy, batching, debounce, pool, zero-copy, COW, arena, SIMD), tips 8 (test pyramid, git branch/internals/rebase/bisect, TDD, feature flag, focus).
+- **Six-slot sequences** (`a-leg-N`, `a-on-N`, `a-from-N`, `a-until-N`, `a-half-a/b` in `_cover-art.scss`, helpers in `motifs/slots.tsx`): one shared cycle split into six steps so a story (request, hop, response) plays in order, time-based, and rests on the finished picture when motion is reduced.
+
+## 2026-11-02 — Cover animations: compilers (batch 5, part 1)
+
+- **12 compiler animations** under Systems → "Compilers" (`lib/cover/catalogue/cs.ts`, drawn in `components/cover/motifs/compilers.tsx`): lexer, parser, constant folding, dead-code elimination, inlining, control-flow graph, register allocation (greedy graph colouring), instruction selection, mark-and-sweep GC, copying GC, JIT warm-up, compiler pipeline.
+- **`motifs/script.tsx`**: scripted motion for covers that tell a sequence. Each element gets a CSS keyframe built from its own stops, all sharing one cycle, so the story stays in step; still pure CSS (time-based, stilled by reduced motion, paused off-screen). `choreograph` moves elements between successive arrangements (used by the sorts, heap and cache next). `motifs/shapes.ts` has the tree and graph layouts and walks (BFS, DFS, Dijkstra) the later groups reuse.
+
+---
 ## 2026-11-02 — Per-article cover animations (batch 1, ADR-093)
 
 - **`metadata.cover`** (`{motif, seed}`) picks an animation from the new catalogue (`lib/cover/`): 37 parametric animations in Rust (9), Distributed (9) and Security (19: stack/heap/integer overflow, format string, UAF, ROP, canary, disassembly, CFG, ARM vs x86 registers, debugger, symmetric vs asymmetric, hashing, XSS, SQLi, packet capture, scanner). Cards on Home, Writing and the featured lead draw it via `PostCover`; no choice falls back to the topic's own animation.

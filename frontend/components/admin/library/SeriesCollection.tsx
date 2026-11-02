@@ -15,11 +15,12 @@ import { groupSeries, placeBefore, shift, type SeriesGroup } from "../../../lib/
 import { STATUS_PILL, type LibraryRow } from "../../../lib/library";
 import type { SeriesRecord } from "../../../lib/series";
 import SeriesForm from "./SeriesForm";
+import SeriesTemplateForm from "./SeriesTemplateForm";
 
 /** Where a dragged post came from: a series' slug, or `null` for no series. */
 type Dragging = { slug: string; from: string | null };
 /** The open form: an existing series by slug, or a new one. */
-type Editing = { slug: string } | "new" | null;
+type Editing = { slug: string } | "new" | "template" | null;
 
 const SERIES_PILL: Record<SeriesRecord["status"], { label: string; className: string }> = {
   in_progress: { label: "IN PROGRESS", className: "st-sched" },
@@ -144,10 +145,25 @@ export default function SeriesCollection({
     <div className="k-tbl lb-tbl lb-series">
       <div className="lb-series-bar">
         <span className="k-cap">Drag a post onto a series to add it. Alt+↑/↓ moves a part.</span>
-        <button className="k-btn xs" type="button" onClick={() => setEditing(editing === "new" ? null : "new")}>
-          New series
-        </button>
+        <span className="lb-series-actions">
+          <button className="k-btn xs" type="button" onClick={() => setEditing(editing === "template" ? null : "template")}>
+            From template
+          </button>
+          <button className="k-btn xs" type="button" onClick={() => setEditing(editing === "new" ? null : "new")}>
+            New series
+          </button>
+        </span>
       </div>
+      {editing === "template" && (
+        <SeriesTemplateForm
+          onCreated={() => {
+            setEditing(null);
+            onError(null);
+            onSaved();
+          }}
+          onCancel={() => setEditing(null)}
+        />
+      )}
       {editing === "new" && (
         <SeriesForm initial={null} onSave={(fields) => save(null, fields)} onCancel={() => setEditing(null)} />
       )}
@@ -167,7 +183,7 @@ export default function SeriesCollection({
       {visible.map((group) => {
         const { series: record, parts } = group;
         const pill = SERIES_PILL[record.status];
-        const open = editing !== "new" && editing?.slug === record.slug;
+        const open = typeof editing === "object" && editing?.slug === record.slug;
         return (
           <Fragment key={record.slug}>
             <div

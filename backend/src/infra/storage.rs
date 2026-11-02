@@ -6,6 +6,7 @@
 
 use std::path::PathBuf;
 
+use render::uploads::UploadImage;
 use uuid::Uuid;
 
 use crate::app::ports::StorageBackend;
@@ -23,15 +24,35 @@ impl LocalDiskStorage {
 
 impl StorageBackend for LocalDiskStorage {
     async fn put(&self, bytes: &[u8], extension: &str) -> Result<String, AppError> {
-        let name = format!("{}.{extension}", Uuid::now_v7());
+        self.put_as(&format!("{}.{extension}", Uuid::now_v7()), bytes)
+            .await
+    }
+
+    async fn put_as(&self, file_name: &str, bytes: &[u8]) -> Result<String, AppError> {
+        let url = format!("/uploads/{file_name}");
+        let name = upload_file_name(&url)
+            .ok_or_else(|| AppError::Validation("not an upload file name".to_owned()))?;
         tokio::fs::create_dir_all(&self.root).await?;
-        tokio::fs::write(self.root.join(&name), bytes).await?;
-        Ok(format!("/uploads/{name}"))
+        tokio::fs::write(self.root.join(name), bytes).await?;
+        Ok(url)
     }
 
     async fn delete(&self, url: &str) -> Result<(), AppError> {
         let name = upload_file_name(url)
             .ok_or_else(|| AppError::Validation("not an upload path".to_owned()))?;
+        self.remove_if_present(name).await?;
+        if let Some(image) = UploadImage::parse(name) {
+            for width in image.variant_widths() {
+                self.remove_if_present(&image.variant_file_name(width))
+                    .await?;
+            }
+        }
+        Ok(())
+    }
+}
+
+impl LocalDiskStorage {
+    async fn remove_if_present(&self, name: &str) -> Result<(), AppError> {
         match tokio::fs::remove_file(self.root.join(name)).await {
             Ok(()) => Ok(()),
             // The database row is the source of truth; a file that's already gone

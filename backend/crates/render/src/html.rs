@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 3;
+pub const RENDERER_VERSION: i64 = 4;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -94,7 +94,7 @@ impl Renderer for MarkdownRenderer {
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
 
         Rendered {
-            html,
+            html: crate::uploads::enhance_upload_images(&html),
             reading_min: reading_time(markdown),
             diagnostics,
             links,

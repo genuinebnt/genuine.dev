@@ -16,6 +16,7 @@ mod glossary;
 mod grammar;
 mod guestbook;
 mod health;
+mod ideas;
 mod import;
 mod library;
 mod navigation;
@@ -24,6 +25,7 @@ mod notifications;
 mod ops;
 mod popular;
 mod profile;
+mod redirects;
 mod reviews;
 mod run;
 mod search;
@@ -61,6 +63,8 @@ fn api_routes() -> Router<AppState> {
     Router::new()
         .route("/theme", get(theme::get))
         .route("/topics", get(topics::list))
+        .route("/tags/aliases", get(topics::tag_aliases))
+        .route("/redirects", get(redirects::list_public))
         .route("/fonts", get(theme::get_fonts))
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
@@ -210,6 +214,26 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/theme", put(theme::put))
         .route("/admin/topics", put(topics::replace_all))
+        .route("/admin/tags", get(topics::overview))
+        .route("/admin/tags/preview", post(topics::preview))
+        .route("/admin/tags/apply", post(topics::apply))
+        .route(
+            "/admin/redirects",
+            get(redirects::list)
+                .put(redirects::put)
+                .delete(redirects::delete),
+        )
+        .route("/admin/ideas", get(ideas::list).post(ideas::create))
+        .route(
+            "/admin/ideas/{id}",
+            put(ideas::update).delete(ideas::delete),
+        )
+        .route("/admin/ideas/{id}/draft", post(ideas::make_draft))
+        .route("/admin/series/templates", get(series::templates))
+        .route(
+            "/admin/series/from-template",
+            post(series::create_from_template),
+        )
         .route("/admin/fonts", put(theme::put_fonts))
         .route("/admin/layout", put(theme::put_layout))
         .route("/admin/newsletter/stats", get(newsletter::stats))

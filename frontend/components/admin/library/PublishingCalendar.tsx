@@ -26,7 +26,9 @@ import {
   type CalendarDay,
   type DayEvent,
 } from "../../../lib/publishingCalendar";
+import { adminIdeas, adminUpdateIdea, type IdeasLane as IdeasLaneData } from "../../../lib/contentTools";
 import { topicColor } from "../../../lib/topic";
+import IdeasLane from "./IdeasLane";
 
 type View = "month" | "week" | "list";
 
@@ -71,11 +73,14 @@ export default function PublishingCalendar() {
   const [selected, setSelected] = useState(() => dayKey(new Date()));
   const [dragged, setDragged] = useState<Dragged | null>(null);
   const [dropOn, setDropOn] = useState<string | null>(null);
+  const [lane, setLane] = useState<IdeasLaneData>({ ideas: [], cadence: { days_since_last: null, usual_gap_days: null } });
+  const [draggedIdea, setDraggedIdea] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
     adminList().then(setItems, () => router.push("/admin/login"));
     adminPublishingSlots().then(setSlots, () => setSlots([]));
+    adminIdeas().then(setLane, () => undefined);
   }, [router]);
 
   useEffect(() => {
@@ -105,8 +110,21 @@ export default function PublishingCalendar() {
 
   function dropOnDay(key: string) {
     const what = dragged;
+    const idea = lane.ideas.find((candidate) => candidate.id === draggedIdea);
     setDragged(null);
+    setDraggedIdea(null);
     setDropOn(null);
+    if (idea) {
+      adminUpdateIdea(idea.id, { title: idea.title, topic: idea.topic, target_date: key, note: idea.note }).then(
+        () => {
+          setError(null);
+          load();
+        },
+        (e) => setError(failureReason(e, "That idea wasn't moved.")),
+      );
+      setSelected(key);
+      return;
+    }
     if (!what) return;
     const at = what.scheduledAt ? moveToDay(what.scheduledAt, key) : slotTimeOn(key, slots);
     void change(what.slug, "scheduled", at);
@@ -258,7 +276,7 @@ export default function PublishingCalendar() {
                           setDragged(null);
                           setDropOn(null);
                         }}
-                        onDragOver={() => dragged && !day.isPast && setDropOn(day.key)}
+                        onDragOver={() => (dragged || draggedIdea) && !day.isPast && setDropOn(day.key)}
                         onDrop={() => !day.isPast && dropOnDay(day.key)}
                       />
                     ))}
@@ -290,6 +308,16 @@ export default function PublishingCalendar() {
                 setDragged(null);
                 setDropOn(null);
               }}
+            />
+            <IdeasLane
+              lane={lane}
+              onDragIdea={setDraggedIdea}
+              onDragEnd={() => {
+                setDraggedIdea(null);
+                setDropOn(null);
+              }}
+              onChanged={load}
+              onError={setError}
             />
           </div>
         </div>

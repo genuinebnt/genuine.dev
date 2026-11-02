@@ -36,6 +36,15 @@ impl FeaturedPosts {
         Ok(())
     }
 
+    /// Keeps a renamed article's place in the list.
+    pub fn rename(&mut self, old: &str, new: &str) {
+        for slug in &mut self.slugs {
+            if slug == old {
+                *slug = new.to_owned();
+            }
+        }
+    }
+
     /// Features `slug` at the end of the list, or removes it. Already in the wanted state is a no-op.
     pub fn set_featured(&mut self, slug: &str, featured: bool) {
         let present = self.slugs.iter().any(|s| s == slug);
@@ -55,6 +64,13 @@ mod tests {
         FeaturedPosts {
             slugs: slugs.iter().map(|s| (*s).to_owned()).collect(),
         }
+    }
+
+    #[test]
+    fn rename_keeps_the_articles_position() {
+        let mut posts = list(&["a", "b", "c"]);
+        posts.rename("b", "b2");
+        assert_eq!(posts.slugs, ["a", "b2", "c"]);
     }
 
     #[test]
