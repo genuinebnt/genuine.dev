@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { useReadHistory } from "../../lib/readHistory";
 import { seriesTopic, type SeriesRecord } from "../../lib/series";
-import { matchesFilter, railGroups, seriesReading } from "../../lib/seriesView";
+import { matchesFilter, railGroups, seriesReading, seriesTags } from "../../lib/seriesView";
+import { Typeahead } from "../ui/Typeahead";
 import { labelFor, type TopicLabel } from "./topicLabel";
 
 /** The left rail: every series, grouped by whether it is still being written, with this reader's progress through each. */
@@ -19,6 +20,7 @@ export function SeriesRail({
 }) {
   const [query, setQuery] = useState("");
   const history = useReadHistory();
+  const suggestions = useMemo(() => list.map((s) => ({ value: s.name, keywords: seriesTags(s) })), [list]);
   const groups = railGroups(list.filter((s) => matchesFilter(s, query)));
   let index = 0;
 
@@ -26,13 +28,14 @@ export function SeriesRail({
     <aside className="ly-lp rail" aria-label="All series">
       <div className="rail-head">
         <div className="rail-h">Series</div>
-        <input
+        <Typeahead
           className="rail-in"
-          type="search"
           placeholder="Filter series…"
           aria-label="Filter series"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={setQuery}
+          items={suggestions}
+          recentScope="series"
         />
       </div>
       <div className="rail-list">

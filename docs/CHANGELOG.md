@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Shared Typeahead for search fields (first slice)
+
+- **`components/ui/Typeahead.tsx`**: one search/filter input with live suggestions (the `.k-menu` popover, ARIA combobox + listbox, arrows/Enter/Tab-to-complete/Escape, matched letters marked, per-field recent searches, "no suggestions" and "searching" states). Suggestions come from a stable local `items` list (instant, ranked by the ⌘K `TypeaheadIndex`: prefix, typo and word-order tolerant) and/or a debounced, abortable `fetchSuggestions`. No second search engine and no new endpoint: the browser already holds the published index (`/api/search/index`, titles, tags, topics), and a keystroke ranks 2,000 entries in well under a millisecond.
+- **`lib/search/typeaheadCoverage.test.ts`** fails when a raw `<input>` that looks like a search field (type="search", or placeholder/label saying search, filter, find) is added outside its `PENDING` list. Fields still to convert are listed there; the list only shrinks.
+- Series rail filter converted. `recent.ts` takes an optional scope so each field keeps its own history.
+
 ## 2026-11-02 — Coverage audit and old-design purge
 
 - **`docs/redesign/COVERAGE.md`**: app surfaces with no board, and board elements not built, with a recommendation or owner for each.
