@@ -79,7 +79,11 @@ export const vecLsh: MotifDraw = ({ int, float }) => {
   const query = points[0];
   return (
     <>
-      {planes.map((angle, i) => <line key={i} className="ln dash" x1={CX - Math.cos(angle) * 140} y1={CY - Math.sin(angle) * 140} x2={CX + Math.cos(angle) * 140} y2={CY + Math.sin(angle) * 140} />)}
+      {planes.map((angle, i) => {
+        // Long enough to cross the drawing, short enough to stay inside the frame at any angle.
+        const reach = Math.min(100, 56 / Math.max(Math.abs(Math.sin(angle)), 0.01));
+        return <line key={i} className="ln dash" x1={CX - Math.cos(angle) * reach} y1={CY - Math.sin(angle) * reach} x2={CX + Math.cos(angle) * reach} y2={CY + Math.sin(angle) * reach} />;
+      })}
       {points.map((point, i) => dot(point.x, point.y, 3.5, sideOf(point) === sideOf(query) ? "hot a-blink" : "fl lit", i, sideOf(point) === sideOf(query) ? cycle(2.2, i * 0.07) : undefined))}
       <circle className="ln a-ripple" cx={query.x} cy={query.y} r={8} style={cycle(2.2)} />
     </>

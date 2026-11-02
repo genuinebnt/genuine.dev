@@ -43,7 +43,7 @@ export function CoverArt({ spec, caption }: { spec: CoverSpec; caption?: string 
   const drawn = draw(drawingTools(spec.seed));
   const tint = { "--c2": SECONDARY_TINTS[spec.seed % SECONDARY_TINTS.length] } as CSSProperties;
   return (
-    <span ref={ref} className={caption ? "cov cva has-cap" : "cov cva"} aria-hidden="true" data-motif={spec.motif} style={tint}>
+    <span ref={ref} className="cov cva" aria-hidden="true" data-motif={spec.motif} style={tint}>
       <svg viewBox={`0 ${TOP} ${WIDE} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{NATIVE_WIDE_MOTIFS.has(spec.motif) ? drawn : widen(drawn)}</svg>
       {caption && <em>{caption}</em>}
     </span>

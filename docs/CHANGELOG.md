@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Caption plate, full-height covers, bolder strokes
+- **The caption now sits on a plate over the drawing's corner** (`.cva em`) instead of reserving a strip, so a cover uses the whole frame below the badge row and read chip (36px). `SPREAD` is 1.6, dots grow 1.25x with the spread and cover strokes are heavier, so drawings read bolder next to the topic animations.
+- Edge-spilling covers were fixed at source (B-tree centres, queue/deque entry points, LRU slots, LSH planes clamped to the frame, parser tree depth). Rotating groups (`a-spin`) are only moved, never stretched, so an arm cannot outgrow the circle it sweeps.
+- `cards.mjs` ignores the caption (it sits on its plate) but still fails on any shape under the badge or read chip, clipping, empty frames or non-vector covers. Median fill: 68% at 393px, 81% at 330px, 86% at 300px.
+
 ## 2026-11-02 — Every cover drawn on the wide canvas (`widen`)
 - **One rule for all covers**: `motifs/wide.tsx` `widen()` post-processes any motif authored on the narrow 240 canvas: x/cx/x1/x2/width, path and polygon x coordinates (absolute re-centred, relative scaled), `--dx` travel, scripted-keyframe `translate` and rotate pivots are spread by `SPREAD` (1.5) around the centre; heights, radii and strokes stay, so circles stay circles. Function components (`Hop`, `Link`, the keyframe sheet) are expanded first. `CoverArt` always uses the 360-wide viewBox. This replaces the per-helper spread added a commit earlier (removed from `story.tsx`). Only the 12 hand-laid-out compilers motifs (`NATIVE_WIDE_MOTIFS`) skip it.
 - Hard-coded CSS travel was widened to match (`cva-flow`, `cva-sweepx`, spin pivot). The cover frame clears the badge row (36px) and the caption (26px) so the wider drawings stay out from under them.

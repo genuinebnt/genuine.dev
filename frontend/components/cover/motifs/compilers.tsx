@@ -41,7 +41,7 @@ export const cmpLexer: MotifDraw = ({ int, float, pick }) => {
 /** A parse head walks the input and the syntax tree grows under it, node by node in source order. */
 export const cmpParser: MotifDraw = (draw) => {
   const script = new Script(draw.float(7, 10));
-  const nodes = randomTree(draw, 3, 2, 0.75, { left: 44, right: 316, top: 34, gap: 36 });
+  const nodes = randomTree(draw, 3, 2, 0.75, { left: 48, right: 308, top: 32, gap: 31 });
   const arrival = (i: number) => step(i, nodes.length);
   const headStops: Stop[] = [{ at: 0, o: 0 }, ...nodes.map((node, i) => ({ at: arrival(i), x: node.x - nodes[0].x, y: node.y - nodes[0].y, o: 1 })), { at: 0.93, x: nodes[nodes.length - 1].x - nodes[0].x, y: nodes[nodes.length - 1].y - nodes[0].y, o: 1 }, { at: 0.97, o: 0 }];
   return (

@@ -57,7 +57,7 @@ export const dsQueue: MotifDraw = ({ float }) => {
   const script = new Script(float(11, 14));
   const pitch = 30;
   const right = 176;
-  const moves = laneStory(script, ["pushBack", "pushBack", "pushBack", "popFront", "pushBack", "popFront", "pushBack", "popFront"], (position) => right - position * pitch, (op) => (op === "pushBack" ? 8 : right + 52));
+  const moves = laneStory(script, ["pushBack", "pushBack", "pushBack", "popFront", "pushBack", "popFront", "pushBack", "popFront"], (position) => right - position * pitch, (op) => (op === "pushBack" ? 24 : right + 40));
   return (
     <>
       {script.sheet()}
@@ -71,7 +71,7 @@ export const dsQueue: MotifDraw = ({ float }) => {
 export const dsDeque: MotifDraw = ({ float }) => {
   const script = new Script(float(11, 14));
   const pitch = 28;
-  const moves = laneStory(script, ["pushBack", "pushFront", "pushBack", "pushFront", "popBack", "popFront", "pushFront", "popBack"], (position, length) => 120 + (position - (length - 1) / 2) * pitch, (op) => (op.endsWith("Back") ? 228 : 12));
+  const moves = laneStory(script, ["pushBack", "pushFront", "pushBack", "pushFront", "popBack", "popFront", "pushFront", "popBack"], (position, length) => 120 + (position - (length - 1) / 2) * pitch, (op) => (op.endsWith("Back") ? 216 : 24));
   return (
     <>
       {script.sheet()}

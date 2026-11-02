@@ -357,7 +357,7 @@ export const dsLruCache: MotifDraw = ({ int, float }) => {
     }
     trace.push([...order]);
   }
-  const slotX = (slot: number): Point => ({ x: 24 + slot * 52, y: 72 });
+  const slotX = (slot: number): Point => ({ x: 42 + slot * 48, y: 72 });
   const snapshots: Placement[][] = trace.map((arrangement) => range(created).map((id) => (arrangement.includes(id) ? slotX(arrangement.indexOf(id)) : undefined)));
   snapshots.push(snapshots[snapshots.length - 1]);
   const moves = choreograph(script, snapshots);

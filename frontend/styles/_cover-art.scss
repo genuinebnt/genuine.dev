@@ -3,15 +3,16 @@
 // Each element reads its own duration/offset from `--t`/`--d`, set by the post's seed.
 .cva {
   contain: layout paint style;
-  // The top inset clears the card's category badge and read chip; with a caption the bottom one clears it too.
-  svg { position: absolute; inset: 36px 0 3px; width: 100%; height: calc(100% - 39px); overflow: visible; }
-  &.has-cap svg { bottom: 26px; height: calc(100% - 62px); }
+  // The top inset clears the card's category badge and read chip. The caption sits on a plate over the
+  // drawing's corner instead of shrinking the drawing, so the art uses the whole height below the chips.
+  svg { position: absolute; inset: 36px 0 4px; width: 100%; height: calc(100% - 40px); overflow: visible; }
+  em { z-index: 1; padding: 2px 7px; border-radius: 6px; background: color-mix(in oklab, var(--bg) 82%, transparent); backdrop-filter: none; }
   background-image: radial-gradient(color-mix(in oklab, var(--c) 16%, transparent) 1px, transparent 1.4px); background-size: 16px 16px;
-  .ln { fill: none; stroke: color-mix(in oklab, var(--c) 60%, var(--line)); stroke-width: 1.5; stroke-linecap: round; &.faint { stroke: color-mix(in oklab, var(--c) 28%, transparent); } &.wide { stroke-width: 2; } &.dash { stroke-dasharray: 3 5; } }
-  .fl { fill: color-mix(in oklab, var(--c) 8%, transparent); stroke: color-mix(in oklab, var(--c) 65%, var(--line)); stroke-width: 1.5; &.lit { fill: color-mix(in oklab, var(--c) 28%, transparent); } }
+  .ln { fill: none; stroke: color-mix(in oklab, var(--c) 60%, var(--line)); stroke-width: 2; stroke-linecap: round; &.faint { stroke: color-mix(in oklab, var(--c) 28%, transparent); } &.wide { stroke-width: 2.8; } &.dash { stroke-dasharray: 3 5; } }
+  .fl { fill: color-mix(in oklab, var(--c) 8%, transparent); stroke: color-mix(in oklab, var(--c) 65%, var(--line)); stroke-width: 1.8; &.lit { fill: color-mix(in oklab, var(--c) 28%, transparent); } }
   .hot { fill: var(--c); }
   .tx { fill: color-mix(in oklab, var(--c) 80%, var(--fg)); font: 500 9px var(--mono-code); &.on-hot { fill: var(--bg); } }
-  .trace { fill: none; stroke: color-mix(in oklab, var(--c) 72%, var(--c2, var(--c))); stroke-width: 2.5; stroke-linecap: round; }
+  .trace { fill: none; stroke: color-mix(in oklab, var(--c) 72%, var(--c2, var(--c))); stroke-width: 3.2; stroke-linecap: round; }
   .band { fill: color-mix(in oklab, color-mix(in oklab, var(--c) 70%, var(--c2, var(--c))) 22%, transparent); }
   .dashbox { stroke-dasharray: 4 3; }
   .gate { fill: color-mix(in oklab, var(--c) 55%, transparent); }

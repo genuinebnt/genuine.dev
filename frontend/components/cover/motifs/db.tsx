@@ -5,18 +5,18 @@ import { box, dot, pointer, seg, slotCenter, stepping, travel } from "./parts";
 
 /** A search walking from the root through one inner node to a leaf. */
 export const dbBtree: MotifDraw = ({ int }) => {
-  const centers = [40, 120, 200];
+  const centers = [52, 120, 188];
   const inner = int(0, 2);
   const leaf = int(0, 1);
-  const leafCenter = (parent: number, side: number) => centers[parent] + (side ? 21 : -21);
+  const leafCenter = (parent: number, side: number) => centers[parent] + (side ? 19 : -19);
   const walk = 4.5;
   return (
     <>
       {centers.map((x, i) => seg(CX, 36, x, 62, "ln faint", i))}
-      {centers.flatMap((x, i) => [-21, 21].map((shift) => seg(x, 78, x + shift, 104, "ln faint", `${i}${shift}`)))}
+      {centers.flatMap((x, i) => [-19, 19].map((shift) => seg(x, 78, x + shift, 104, "ln faint", `${i}${shift}`)))}
       {row(2, 84, 20, 72, 16)}
       {centers.map((x) => <g key={x}>{row(2, x - 28, 62, 56, 16, () => "fl", () => undefined, 2)}</g>)}
-      {centers.flatMap((x, i) => [-21, 21].map((shift) => <g key={`${i}${shift}`}>{row(2, x + shift - 17, 104, 34, 14, () => "fl", () => undefined, 2)}</g>))}
+      {centers.flatMap((x, i) => [-19, 19].map((shift) => <g key={`${i}${shift}`}>{row(2, x + shift - 17, 104, 34, 14, () => "fl", () => undefined, 2)}</g>))}
       {box(84, 20, 72, 16, "hot a-flash", "r0", cycle(walk, 0))}
       {box(centers[inner] - 28, 62, 56, 16, "hot a-flash", "r1", cycle(walk, walk / 4))}
       {box(leafCenter(inner, leaf) - 17, 104, 34, 14, "hot a-flash", "r2", cycle(walk, walk / 2))}

@@ -54,7 +54,7 @@ const failures = await tab.evaluate((busiestShapes) => {
     const bad = [];
     for (const card of document.querySelectorAll("article.k-pc:not([data-id^=topic-])")) {
         const frame = card.querySelector(".cv").getBoundingClientRect();
-        const overlays = [...card.querySelectorAll(".bdg,.rd,.cva em")].map((el) => [el.className || el.tagName, el.getBoundingClientRect()]);
+        const overlays = [...card.querySelectorAll(".bdg,.rd,.cva em")].map((el) => [el.className || el.tagName, el.getBoundingClientRect()]).filter(([name]) => name !== "EM");
         const problems = [];
         let spill = 0;
         let covered = 0;
@@ -76,7 +76,7 @@ const failures = await tab.evaluate((busiestShapes) => {
         const art = card.querySelector(".cva");
         if (card.querySelector(".cva canvas, .cva img, .cva foreignObject") || getComputedStyle(art).willChange !== "auto" || !card.querySelector(".cva svg")) problems.push("not a plain vector");
         if (spill > 2) problems.push(`clipped ${Math.round(spill)}px`);
-        if (covered > 0) problems.push(`${covered} shapes under label/chip/caption`);
+        if (covered > 0) problems.push(`${covered} shapes under the label or read chip`);
         if (busiestShapes[card.dataset.id] < 4) problems.push(`only ${busiestShapes[card.dataset.id]} shapes`);
         if (problems.length) bad.push({ id: card.dataset.id, problems });
     }
