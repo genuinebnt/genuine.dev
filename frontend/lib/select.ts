@@ -69,3 +69,31 @@ export function placeMenu({ trigger, viewport, naturalHeight, gap = 6, margin = 
   const top = flipped ? trigger.top - gap - maxHeight : trigger.bottom + gap;
   return { top, left, width, maxHeight, flipped };
 }
+
+export interface TipPlacement {
+  top: number;
+  left: number;
+  flipped: boolean;
+}
+
+/** Centres a tip over its target, above it unless the top edge is too close, and keeps it inside the viewport. */
+export function placeTip({
+  target,
+  tip,
+  viewport,
+  gap = 8,
+  margin = 8,
+}: {
+  target: { top: number; bottom: number; left: number; width: number };
+  tip: { width: number; height: number };
+  viewport: { width: number; height: number };
+  gap?: number;
+  margin?: number;
+}): TipPlacement {
+  const fitsAbove = target.top - gap - tip.height >= margin;
+  const flipped = !fitsAbove && target.bottom + gap + tip.height + margin <= viewport.height;
+  const top = fitsAbove || !flipped ? target.top - gap - tip.height : target.bottom + gap;
+  const centred = target.left + target.width / 2 - tip.width / 2;
+  const left = Math.min(Math.max(margin, centred), Math.max(margin, viewport.width - tip.width - margin));
+  return { top: Math.max(margin, top), left, flipped };
+}

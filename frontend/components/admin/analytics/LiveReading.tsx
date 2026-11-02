@@ -142,7 +142,7 @@ export default function LiveReading({ live }: { live: LiveReaders }) {
           {live.feed.map((entry) => (
             <div key={entry.id} className={entry.kind}>
               <em>{entry.kind === "view" ? "+1" : entry.kind === "read" ? "✓" : "★"}</em>
-              <span title={entry.note}>
+              <span data-tip={entry.note}>
                 {entry.text}
                 {entry.note && <small> · {entry.note}</small>}
               </span>

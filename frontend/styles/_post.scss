@@ -33,7 +33,19 @@
 }
 .post-rule { height: 1px; background: var(--line2); }
 // Pinned so it keeps the middle track when the rails are display: none on narrow screens.
-.post-main { grid-column: 2; min-width: 0; }
+// The column is as wide as the measure and centred in its track, so the text sits in the middle of the page with the
+// rails hanging in the margins. The board left-aligns it; the owner asked for it centred (2026-11-02).
+.post-main { --px-w: var(--read-w); grid-column: 2; min-width: 0; width: 100%; max-width: var(--px-w); justify-self: center; }
+// The rails differ in width (236px and 268px), which would leave the text 16px left of centre; shift it back.
+@media (min-width: 1361px) {
+  .post-frame:not(.no-l):not(.no-r) .post-main { margin-inline-start: calc(var(--rail-r) - var(--rail-l)); }
+}
+// Quiet by default: the rails dim a little while reading and come back to full strength on hover or focus.
+// The dim stays above AA contrast for the rail text.
+@media (min-width: 901px) {
+  .post-rail:not(.off) { opacity: 0.86; }
+  .post-rail:not(.off):hover, .post-rail:not(.off):focus-within { opacity: 1; }
+}
 
 // The owner's default rails, before hydration hands them to the frame's own state.
 html[data-post-rails="none"] .post-frame:not(.ready) { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
@@ -45,7 +57,7 @@ html[data-post-rails="contents-only"] .post-frame:not(.ready) .post-rail.r { vis
 // (Zen board: the text and the notes column are centred as a pair).
 html.focus-mode .post-frame { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
 html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidden; }
-html.focus-mode .post-main { justify-self: center; width: min(100%, calc(var(--read-w) + 288px)); }
+html.focus-mode .post-main { justify-self: center; max-width: none; margin-inline-start: 0; width: min(100%, calc(var(--read-w) + 288px)); }
 html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(--read-w) + 428px)); }
 
 // ── article head ─────────────────────────────────────────────────────────────
@@ -119,8 +131,8 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 .px-lede { margin: 0 0 18px; font-size: 20px; line-height: 1.6; color: var(--fg); text-wrap: pretty; }
 
 // The owner sets the measure (Settings → Appearance); the reader's width steps around it.
-html[data-prose-width="narrow"] .px { --px-w: calc(var(--read-w) - 100px); }
-html[data-prose-width="wide"] .px { --px-w: calc(var(--read-w) + 140px); }
+html[data-prose-width="narrow"] :is(.px, .post-main) { --px-w: calc(var(--read-w) - 100px); }
+html[data-prose-width="wide"] :is(.px, .post-main) { --px-w: calc(var(--read-w) + 140px); }
 html[data-font-scale="small"] .px { --px-size: 15.5px; }
 html[data-font-scale="large"] .px { --px-size: 18.5px; }
 html[data-font-scale="xlarge"] .px { --px-size: 20px; }
@@ -307,7 +319,7 @@ html[data-notes="hover"] .px {
   &:hover { border-color: var(--bad); transform: translateY(-1px); svg { transform: scale(1.12); } }
   &.on { border-color: color-mix(in oklab, var(--bad) 60%, var(--line)); background: var(--bad-bg); color: var(--bad); svg { fill: currentColor; } }
   em { font-style: normal; color: var(--dim); font-weight: 500; }
-  &.on em { color: inherit; opacity: 0.8; }
+  &.on em { color: inherit; opacity: 0.86; }
 }
 .post-pnav { margin-top: 14px; }
 // What changed (ReaderPlus board): the callout above the body and the list under it.
