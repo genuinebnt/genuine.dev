@@ -5,6 +5,12 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — ⌘K utilities: calculator, units, dates, zones, bases, colours, writing helpers (ADR 097)
+- New pure module `frontend/lib/tools/` (unit-tested): safe expression parser with percentages, functions and bit operations; unit conversion (length, mass, temperature, data decimal/binary, time, speed, volume, area); date maths ("in 3 weeks", "days until christmas", between, weekday, ISO week, unix); time zones through `Intl`; number bases; hex/rgb/hsl/oklch colours and WCAG contrast; word count and reading time (200 wpm, as the renderer), slugs, case conversion; base64, URL, HTML, JSON, UUID and SHA hashes.
+- The palette shows the answer as a Result group with a preview of other forms; ↵ copies (with a toast), ⌘↵ inserts into the open editor; used lines go to recents. `=` asks for tools alone. In the editor, "Insert <template>" commands appear once searched for.
+- Board `SearchTools.dc.html` added and a parity step (`type` in `screens.mjs`/`run.mjs`).
+- The input's focus line is now the footer's animated RGB wave (time-based, still under reduced motion), on the Search boards too.
+
 ## 2026-11-02 — Mobile: touch targets on every key page
 - Touch screens (`pointer: coarse`) get an invisible 44px hit area around header controls, chips, small buttons, footer links, card titles, breadcrumbs and graph panel controls; the boards' look is unchanged. Text fields are 44px tall on touch.
 - Smoke: phone checks now run as a touch phone, count the hit area, and hold buttons and fields to 44px and links to 32px; `--only <text>` runs a subset of checks. Fixed a start-up crash in the phone checks.
