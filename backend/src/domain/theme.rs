@@ -57,7 +57,8 @@ impl SiteTheme {
     /// palettes) reads as the default family instead of failing, so the stored value is never
     /// the reason a page cannot render. The stored blob is left as it is until the owner saves.
     pub fn without_retired_families(mut self) -> Self {
-        self.reader_families.retain(|family| FAMILY_KEYS.contains(&family.as_str()));
+        self.reader_families
+            .retain(|family| FAMILY_KEYS.contains(&family.as_str()));
         if !FAMILY_KEYS.contains(&self.theme.as_str()) {
             self.theme = Self::default().theme;
         }
