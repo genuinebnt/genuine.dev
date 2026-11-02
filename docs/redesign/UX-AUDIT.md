@@ -10,8 +10,8 @@ Checklist of every interactive element against the standards in the thread brief
 - [x] Drag-over state no longer flickers when the pointer crosses the dropzone's children.
 - [x] Progress bar exposes `role="progressbar"` with value; dropzone has a visible focus ring; keyboard opens it (it is a `<button>`).
 - [x] Remove / Replace present on cover and site images; library has delete with confirm.
-- [ ] Cancel an in-flight upload (XHR abort) — not built; propose before adding.
-- [ ] Import (notebook/markdown) has no drag-drop; type and size already validated.
+- [x] Cancel an in-flight upload: "Cancel upload" aborts the XHR (`uploadImage` takes an `AbortSignal`); no error is shown for a deliberate cancel.
+- [x] Import card accepts a dropped notebook or Markdown file (accent ring while dragging); type and size are validated.
 
 ## Scroll containment (CLAUDE.md rule)
 - [x] The remaining `overflow: auto` regions in `styles/` (article column, rails, code, math, diagram scrollers) now have `overscroll-behavior: contain`.
@@ -21,6 +21,6 @@ Checklist of every interactive element against the standards in the thread brief
 - [ ] 44px hit targets on mobile (icon buttons, chips, `.ed-mtool` 34px buttons).
 - [ ] Contrast of `--dim`/`--mut` text on `--inset`/`--panel` in both themes.
 - [ ] ARIA: icon-only buttons without `aria-label`, tab/menu roles, modal focus trap and restore.
-- [ ] Reduced motion coverage for the stylesheets without a `prefers-reduced-motion` block.
+- [x] Reduced motion: the blanket rule in `_motion.scss` only applied to the in-app "Reduce motion" switch, so `_post`, `_status`, `_analytics`, `_editor-inline` and `_reading-blocks` ignored the OS setting. It now applies to both.
 - [ ] Empty, loading and error states per admin page.
 - [ ] Responsive pass at 360/768/1280/1440/1800.
