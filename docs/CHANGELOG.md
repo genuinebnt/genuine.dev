@@ -15,6 +15,7 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Custom date/time, checkbox, colour and number fields
 
+- **Post: article optically centred, rails quiet by default** (owner request; the board left-aligns the column and draws the rails at full strength). The column is as wide as the owner's measure and centred in its track, shifted 16px to offset the unequal rails (236/268px), so text sits at the page's centre on wide screens. The rails sit at 86% opacity and return to full on hover or focus.
 - **`components/ui/DateTimeField.tsx`** (logic `lib/dateTime.ts`): month grid with arrow/PageUp/PageDown/Home/End, typed 24-hour time (Arrow Up/Down step). Replaces the four `datetime-local` inputs (publish dialog, schedule prompt, calendar reschedule).
 - **`Checkbox`**, **`ColorField`** (hex field + topic swatches, `lib/colorField.ts`), **`NumberField`** (digits only, arrow stepping): replace the topic Custom checkbox/colour input and the editor's Part and Points number inputs. Popovers share `useFloatingMenu` with `Select`.
 - `lib/nativeControls.test.ts` now also bans native date/time/colour/number/checkbox/radio input types. Hidden `type="file"` inputs behind our own buttons and the board-styled range sliders stay.
