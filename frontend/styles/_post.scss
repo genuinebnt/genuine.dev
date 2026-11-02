@@ -351,6 +351,25 @@ html[data-notes="hover"] .px {
   .ly-pnh + & { border-top: 0; }
   b { font: 600 11px var(--mono); color: var(--dim); }
 }
+// "Show changes": the paragraphs that differ between a note's two kept versions (ReaderPlus board).
+.chg .show {
+  margin-left: 8px; padding: 0; border: 0; background: none; cursor: pointer; font: 600 11px var(--mono); color: var(--c, var(--acc));
+  &:hover { text-decoration: underline; }
+}
+.chg-note { margin: 0 0 10px; font: 500 12px var(--mono); color: var(--dim); }
+.diff {
+  display: grid; gap: 8px; margin: 4px 0 12px;
+  .dh { font: 600 10.5px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+  .hk {
+    padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); font-size: 13px; line-height: 1.6; color: var(--mut);
+    white-space: pre-wrap; overflow-wrap: anywhere;
+    &.add { border-left: 3px solid var(--grn); }
+    &.rm { border-left: 3px solid var(--bad); }
+    &.ch { border-left: 3px solid var(--acc); }
+  }
+  .flag { display: block; margin-top: 6px; font: 600 10.5px var(--mono); color: var(--warn); }
+  .gap { font: 500 11px var(--mono); color: var(--dim); text-align: center; }
+}
 .post-changes + .endbar { margin-top: 14px; }
 .endbar + .sr-done { margin-top: 14px; }
 .post-comments { margin-top: 48px; .k-sech { margin-bottom: 16px; } }
@@ -596,3 +615,13 @@ html[data-zen-page="paper"] {
   .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .rdl-sheet, .hc, .hl-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }
+
+// The changelog page (ReaderPlus board): notes under their day.
+.cl-list { padding: 8px 18px; }
+.cl-day { margin-top: 10px; font: 600 11px var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--dim); }
+.cl-row {
+  display: grid; gap: 2px; padding: 10px 0; border-top: 1px solid var(--line2); font-size: 13.5px;
+  a { color: var(--fg); text-decoration: none; &:hover { color: var(--acc); } }
+  small { font: 500 11px var(--mono); color: var(--dim); }
+}
+.cl-day + .cl-row { border-top: 0; }

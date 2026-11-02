@@ -6,6 +6,7 @@ use axum::extract::{Path, State};
 use axum::http::header;
 use axum::response::{IntoResponse, Response};
 use serde_json::json;
+use sqlx::PgPool;
 use time::format_description::well_known::{Rfc2822, Rfc3339};
 
 use crate::api::ApiError;
@@ -14,6 +15,9 @@ use crate::config::site_url;
 use crate::domain::{Document, Kind};
 use crate::domain::{WRITING_PATH, metadata_topic, post_path, topic_path};
 use crate::infra::cache::SharedContentRepo;
+use crate::infra::changes::PgDocumentChanges;
+
+const CHANGELOG_FEED_ITEMS: i64 = 50;
 
 pub async fn healthz() -> &'static str {
     "ok"
@@ -137,6 +141,41 @@ pub async fn feed(State(content_repo): State<SharedContentRepo>) -> impl IntoRes
 pub async fn feed_json(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
     let posts = published_posts(&content_repo).await;
     render_feed(&FeedScope::All, FeedFormat::Json, &posts)
+}
+
+/// `GET /changelog.xml`: the latest change notes across the site, newest first.
+pub async fn changelog_feed(State(pool): State<PgPool>) -> impl IntoResponse {
+    let rows = PgDocumentChanges::new(pool)
+        .changelog(None, None, CHANGELOG_FEED_ITEMS)
+        .await
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load change notes for feed, serving empty: {err}");
+            Vec::new()
+        });
+    let base = site_url();
+    let items: String = rows
+        .iter()
+        .map(|row| {
+            let url = format!("{base}{}#changes", crate::api::changes::document_path(&row.kind, &row.slug));
+            let published = row.created_at.format(&Rfc2822).unwrap_or_default();
+            format!(
+                "<item><title>{title}</title><link>{url}</link><guid isPermaLink=\"false\">{base}/changelog#{id}</guid>\
+                 <pubDate>{published}</pubDate><description>{note}</description></item>",
+                title = xml_escape(&row.title),
+                id = row.id,
+                note = xml_escape(&row.note),
+            )
+        })
+        .collect();
+    let xml = format!(
+        "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel>\
+         <title>Changelog</title><link>{base}/changelog</link>\
+         <description>What changed on published posts.</description>{items}</channel></rss>"
+    );
+    (
+        [(header::CONTENT_TYPE, "application/rss+xml; charset=utf-8")],
+        xml,
+    )
 }
 
 /// `GET /til.xml`: the TIL notes, newest first. Empty rather than 404, since the page exists from day one.

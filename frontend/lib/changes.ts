@@ -4,10 +4,47 @@
  * before its newest note and hasn't opened it since (`changesSeen.ts` keeps that).
  */
 
+import { API } from "./apiBase";
 import type { ReadEntry } from "./readHistory";
 
 /** One note, as `/api/docs/{slug}` carries it. */
-export type ChangeEntry = { id: string; date: string; note: string; at: string };
+export type ChangeEntry = { id: string; date: string; note: string; at: string; has_diff: boolean };
+
+export type DiffSegment = { edit: "equal" | "removed" | "added"; text: string };
+export type DiffHunk = { kind: "changed" | "added" | "removed"; new_index: number | null; segments: DiffSegment[] };
+/** One note's diff, as `/api/changes/{id}/diff` carries it: only the paragraphs that differ. */
+export type ChangeDiff = { hunks: DiffHunk[]; unchanged_paragraphs: number; truncated: boolean };
+
+/** A note's diff; `"none"` when the versions it compared were not kept, `"failed"` when the API couldn't be reached. */
+export async function fetchChangeDiff(id: string): Promise<ChangeDiff | "none" | "failed"> {
+  try {
+    const res = await fetch(`${API}/api/changes/${encodeURIComponent(id)}/diff`, { cache: "no-store" });
+    if (res.status === 404) return "none";
+    return res.ok ? ((await res.json()) as ChangeDiff) : "failed";
+  } catch {
+    return "failed";
+  }
+}
+
+/**
+ * Whether an edited paragraph is one this reader highlighted: a changed or removed hunk
+ * whose old wording contains a quote they marked. Added paragraphs can't have been read.
+ */
+export function editsHighlight(hunk: DiffHunk, quotes: string[]): boolean {
+  if (hunk.kind === "added") return false;
+  const before = hunk.segments
+    .filter((segment) => segment.edit !== "added")
+    .map((segment) => segment.text)
+    .join("");
+  return quotes.some((quote) => quote.trim() !== "" && before.includes(quote));
+}
+
+/** "2 paragraphs changed · 12 unchanged", the diff's header line. */
+export function diffSummary(diff: ChangeDiff): string {
+  const count = diff.hunks.length;
+  const changed = `${count} paragraph${count === 1 ? "" : "s"} changed`;
+  return diff.unchanged_paragraphs > 0 ? `${changed} · ${diff.unchanged_paragraphs} unchanged` : changed;
+}
 
 export type NotePiece = { kind: "text" | "code" | "del" | "ins"; text: string };
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { changedSinceRead, parseChangeNote } from "./changes";
+import { changedSinceRead, diffSummary, editsHighlight, parseChangeNote, type DiffHunk } from "./changes";
 
 describe("parseChangeNote", () => {
   it("reads code, removed and added marks as the board shows them", () => {
@@ -34,5 +34,36 @@ describe("changedSinceRead", () => {
     expect(changedSinceRead(changedAt, { percent: 100, updatedAt: before }, after)).toBe(false);
     expect(changedSinceRead(changedAt, undefined, undefined)).toBe(false);
     expect(changedSinceRead(null, { percent: 40, updatedAt: before }, undefined)).toBe(false);
+  });
+});
+
+describe("editsHighlight", () => {
+  const changed: DiffHunk = {
+    kind: "changed",
+    new_index: 1,
+    segments: [
+      { edit: "equal", text: "The CAS must use " },
+      { edit: "removed", text: "Relaxed" },
+      { edit: "added", text: "Release" },
+      { edit: "equal", text: " ordering." },
+    ],
+  };
+
+  it("flags a changed paragraph whose old wording holds a highlighted quote", () => {
+    expect(editsHighlight(changed, ["use Release ordering"])).toBe(false);
+    expect(editsHighlight(changed, ["use Relaxed ordering"])).toBe(true);
+  });
+
+  it("never flags an added paragraph, and ignores empty quotes", () => {
+    const added: DiffHunk = { kind: "added", new_index: 2, segments: [{ edit: "added", text: "Step 4." }] };
+    expect(editsHighlight(added, ["Step 4."])).toBe(false);
+    expect(editsHighlight(changed, ["  "])).toBe(false);
+  });
+});
+
+describe("diffSummary", () => {
+  it("counts the changed paragraphs and mentions the unchanged ones only when there are any", () => {
+    expect(diffSummary({ hunks: [{ kind: "added", new_index: 0, segments: [] }], unchanged_paragraphs: 0, truncated: false })).toBe("1 paragraph changed");
+    expect(diffSummary({ hunks: [], unchanged_paragraphs: 12, truncated: false })).toBe("0 paragraphs changed · 12 unchanged");
   });
 });

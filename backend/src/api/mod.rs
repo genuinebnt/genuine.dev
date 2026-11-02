@@ -44,6 +44,7 @@ pub fn router() -> Router<AppState> {
         .route("/healthz", get(feeds::healthz))
         .route("/feed.xml", get(feeds::feed))
         .route("/feed.json", get(feeds::feed_json))
+        .route("/changelog.xml", get(feeds::changelog_feed))
         .route("/sitemap.xml", get(feeds::sitemap))
         .route("/til.xml", get(feeds::til_feed))
         .route("/til.json", get(feeds::til_feed_json))
@@ -66,6 +67,8 @@ fn api_routes() -> Router<AppState> {
             post(ops::record_restore_check),
         )
         .route("/admin/backups", get(ops::list_backups))
+        .route("/changes", get(changes::changelog))
+        .route("/changes/{id}/diff", get(changes::diff))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
         .route("/til", get(content::list_til))

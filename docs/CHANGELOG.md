@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — What-changed diff and public changelog
+
+- Each change note can now "Show changes": a paragraph diff (word-level inside edited paragraphs) between the note's kept revisions, with a flag on paragraphs the reader highlighted. Notes pin their revisions (migration 0050) so pruning cannot remove them; older notes have no button. ADR-087.
+- New public `/changelog` page (topic filter, Load older), `GET /api/changes`, and `/changelog.xml` feed, listed on the Feeds page; unpublished posts drop out. Migration 0051 indexes the feed.
+- Board: ReaderPlus gained the diff panel and the Changelog section.
+
+---
+
 ## 2026-11-02 — Reading companion: a movable pill with AI helpers
 
 - The reading pill drags (or ←/→) between the two bottom corners and remembers where; the right rail now stops short of it like the left (`useDock`, `lib/companion/dock.ts`).

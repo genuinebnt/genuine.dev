@@ -43,6 +43,7 @@ const nextConfig = {
       { source: "/series/:file([^/]+\\.(?:xml|json))", destination: `${api}/series/:file` },
       { source: "/til.xml", destination: `${api}/til.xml` },
       { source: "/til.json", destination: `${api}/til.json` },
+      { source: "/changelog.xml", destination: `${api}/changelog.xml` },
     ];
   },
   async headers() {

@@ -1019,7 +1019,7 @@ impl RevisionRepository for PgRevisionRepository {
         .await?;
 
         sqlx::query(
-            "delete from document_revisions where document_id = $1 and id not in \
+            "delete from document_revisions where document_id = $1 and not pinned and id not in \
              (select id from document_revisions where document_id = $1 \
               order by created_at desc limit $2)",
         )

@@ -261,7 +261,7 @@ export function PostPage({
             <PostBody lede={doc.summary} html={doc.body_html} page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }} />
           </div>
 
-          {doc.changes.length > 0 && <ChangesList changes={doc.changes} published={doc.date} />}
+          {doc.changes.length > 0 && <ChangesList slug={doc.slug} changes={doc.changes} published={doc.date} />}
           <PostEndbar title={doc.title} related={related} />
           {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
           <NextUp doc={doc} series={series} />

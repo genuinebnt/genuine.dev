@@ -25,6 +25,16 @@
 .chg{display:grid;grid-template-columns:86px minmax(0,1fr);gap:12px;padding:10px 0;border-top:1px solid var(--line2);font-size:13.5px}
 .chg:first-of-type{border-top:0}
 .chg b{font:600 11px var(--mono);color:var(--dim)}
+.chg a.show{font:600 11px var(--mono);color:var(--c,var(--fnc));margin-left:8px;text-decoration:none}
+.diff{display:grid;gap:8px;margin:6px 0 4px}
+.diff .dh{font:600 10.5px var(--mono);color:var(--dim);letter-spacing:.06em;text-transform:uppercase}
+.diff .hk{padding:10px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel);font-size:13px;line-height:1.6;color:var(--mut)}
+.diff .hk.add{border-left:3px solid var(--grn)}.diff .hk.rm{border-left:3px solid var(--err,#e5484d)}.diff .hk.ch{border-left:3px solid var(--fnc)}
+.diff .flag{display:inline-block;margin-top:6px;font:600 10.5px var(--mono);color:var(--warn)}
+.diff .gap{font:500 11px var(--mono);color:var(--dim);text-align:center}
+.cl-day{font:600 11px var(--mono);color:var(--dim);letter-spacing:.06em;text-transform:uppercase;margin-top:6px}
+.cl-row{display:grid;grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 0;border-top:1px solid var(--line2);font-size:13.5px}
+.cl-row b{font-weight:700}.cl-row small{font:500 11px var(--mono);color:var(--dim)}
 .done{position:relative;overflow:hidden;padding:28px;border:1px solid var(--line);border-radius:16px;background:radial-gradient(80% 120% at 50% 0%,var(--vio-bg),transparent 65%),var(--panel);text-align:center;display:grid;gap:12px;justify-items:center}
 .done .medal{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(var(--acc),var(--vio),var(--fnc),var(--grn),var(--acc));animation:spin 8s linear infinite}
 .done .medal b{width:60px;height:60px;border-radius:50%;display:grid;place-items:center;background:var(--panel);font:800 22px var(--sans)}
@@ -64,8 +74,9 @@
     <div class="callout info" style="margin: 0"><div class="ctitle">Updated since you read it · Oct 31</div><p>Step 4 now covers <code>compare_exchange_weak</code>, and the tagged-pointer section notes 5-level paging. <a href="#" style="color: var(--fnc)">See the changes →</a></p></div>
     <div class="chips"><span class="badge-upd">● updated</span><span class="cap">on cards and in the archive</span></div>
     <div class="ly-pn" style="padding: 8px 18px">
-      <div class="chg"><b>Oct 31</b><span>Added a note on <code>compare_exchange_weak</code> in the loop (thanks, mrkline).</span></div>
-      <div class="chg"><b>Oct 30</b><span>Fixed the ordering on line 8: <span class="ai-del">Relaxed</span> <span class="ai-ins">Release</span>.</span></div>
+      <div class="chg"><b>Oct 31</b><span>Added a note on <code>compare_exchange_weak</code> in the loop (thanks, mrkline). <a class="show" href="#">Show changes</a></span></div>
+      <div class="chg"><b>Oct 30</b><span>Fixed the ordering on line 8: <span class="ai-del">Relaxed</span> <span class="ai-ins">Release</span>. <a class="show" href="#">Hide changes</a></span></div>
+      <div class="diff" style="grid-column: 1 / -1"><div class="dh">2 paragraphs changed · since Oct 29</div><div class="hk ch">The CAS must use <span class="ai-del">Relaxed</span> <span class="ai-ins">Release</span> ordering, so the new node is visible before tail moves.<br><span class="flag">¶9 · you highlighted this</span></div><div class="hk add"><span class="ai-ins">Step 4 also covers compare_exchange_weak in the retry loop.</span></div><div class="gap">12 unchanged paragraphs</div><div class="cap">If an older version is no longer kept the panel says "No diff kept for this note."</div></div>
       <div class="chg"><b>Oct 29</b><span>Published.</span></div>
     </div>
   </section>
@@ -92,6 +103,18 @@
       <div class="feed"><span>TIL notes</span><code>/til.xml</code><button class="cb-cp" type="button">Copy</button></div>
     </div>
     <div class="chips"><span class="chip sm">RSS</span><span class="chip sm">JSON Feed</span><span class="chip sm">Email</span></div>
+  </section>
+  <section>
+    <div class="lbl"><span class="eyebrow" style="--c: var(--fnc)"><span class="dot"></span>Changelog</span></div>
+    <h3>Everything that moved, newest first.</h3>
+    <div class="chips"><span class="chip sm on">All topics</span><span class="chip sm">Rust</span><span class="chip sm">Security</span><span class="cap">RSS: /changelog.xml</span></div>
+    <div class="ly-pn" style="padding: 8px 18px">
+      <div class="cl-day">Oct 31</div>
+      <div class="cl-row"><b>Writing a lock-free queue</b><span>Added a note on <code>compare_exchange_weak</code> in the loop.</span><small>Rust · <a href="#">open</a></small></div>
+      <div class="cl-day">Oct 30</div>
+      <div class="cl-row"><b>Raft leader election</b><span>Fixed the ordering on line 8: <span class="ai-del">Relaxed</span> <span class="ai-ins">Release</span>.</span><small>Distributed · <a href="#">open</a></small></div>
+    </div>
+    <button class="btn sm" type="button">Load older</button>
   </section>
 </div>
 </div>
