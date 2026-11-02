@@ -1,13 +1,16 @@
 /**
  * 1-1 parity check between the boards in docs/redesign and the running app.
  *
- *   node parity/run.mjs [--update] [--only Main,Post] [--base URL] [--api URL]
+ *   node parity/run.mjs [--update] [--only Main,Post] [--widths 1440,820,390,360] [--base URL] [--api URL]
  *
  * For every screen in screens.mjs, in dark and light, it loads the board and the app route, records the
  * computed style of the first element carrying each board class (typography, colour, spacing, radii, shadows,
  * motion), and compares them. A board class the app lacks, a differing value, or a board keyframe the app
  * lacks is a deviation. Each screen writes a unified diff to parity/out/. The run fails on any deviation
  * not listed in baseline.txt, so the list can shrink but never grow; `--update` rewrites it.
+ * `--widths` repeats every screen at those viewport widths (boards respond through folio.css, so the board's own
+ * tablet and phone layout is what the app is held to); `npm run parity:mobile` runs 820, 390 and 360. Boards that are
+ * already a phone frame (Mobile, Mobile2) keep their own width.
  * Screenshots are saved with a pixel-difference figure, for review only: the app shows real data where the
  * boards show sample text, so a pixel gate waits until the seed matches the boards' sample data.
  */
@@ -35,6 +38,8 @@ const option = (name, fallback) => {
 const base = option("base", process.env.PARITY_BASE ?? "http://localhost:3107");
 const api = option("api", process.env.PARITY_API ?? "http://127.0.0.1:3001");
 const only = option("only", "")?.split(",").filter(Boolean);
+/** Viewport widths to compare each screen at; the first is the desktop default. */
+const widths = option("widths", "").split(",").filter(Boolean).map(Number);
 const passphrase = process.env.PARITY_PASSPHRASE ?? "";
 /** Pages compared at once; each needs its own browser context, so this is bounded by memory, not CPU. */
 const workers = Number(option("workers", process.env.PARITY_WORKERS ?? 6));
@@ -251,6 +256,11 @@ async function pixelDifference(browser, boardShot, appShot) {
   return percent;
 }
 
+/** Phones are tall and narrow; wider screens keep the desktop height. */
+function viewportFor(width) {
+  return { width, height: width <= 480 ? 844 : width <= 900 ? 1180 : DEFAULT_VIEWPORT.height };
+}
+
 mkdirSync(outDir, { recursive: true });
 mkdirSync(cacheDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.PARITY_CHROMIUM });
@@ -266,9 +276,10 @@ for (const screen of SCREENS) {
   if (only.length && !only.includes(screen.board)) continue;
   if (screen.auth && !token) { summary.push(`${screen.board}: skipped (set PARITY_PASSPHRASE)`); continue; }
   const route = typeof screen.route === "function" ? screen.route(routeData) : screen.route;
-  const appViewport = screen.viewport ?? DEFAULT_VIEWPORT;
-  const boardViewport = screen.phoneFrame ? DEFAULT_VIEWPORT : appViewport;
-  for (const theme of THEMES) {
+  if (screen.viewport && widths.length) continue;
+  const requested = screen.viewport ? [screen.viewport] : widths.length ? widths.map((width) => viewportFor(width)) : [DEFAULT_VIEWPORT];
+  for (const appViewport of requested) for (const theme of THEMES) {
+    const boardViewport = screen.phoneFrame ? DEFAULT_VIEWPORT : appViewport;
     jobs.push(async () => {
       const prefix = `${screen.board}|${theme}|${appViewport.width}`;
       const [board, app] = await Promise.all([
@@ -302,11 +313,16 @@ await browser.close();
 summary.push(`\n${jobs.length} comparisons in ${((Date.now() - started) / 1000).toFixed(1)}s with ${workers} workers`);
 
 const fresh = [...all].filter((d) => !known.has(d)).sort();
-const fixed = [...known].filter((d) => !all.has(d) && (!only.length || only.some((o) => d.startsWith(`${o}|`))));
+/** A baseline line is `Board|theme|width|…`; a run only judges the boards and widths it compared. */
+const inScope = (line) => {
+  const [board, , width] = line.split("|");
+  return (!only.length || only.includes(board)) && (!widths.length || widths.includes(Number(width)));
+};
+const fixed = [...known].filter((d) => !all.has(d) && inScope(d));
 console.log(summary.join("\n"));
 console.log(`\nBoards with no page of their own:\n${Object.entries(NOT_A_PAGE).map(([k, v]) => `  ${k}: ${v}`).join("\n")}`);
 if (flag("update")) {
-  const merged = only.length ? new Set([...known].filter((d) => !only.some((o) => d.startsWith(`${o}|`))).concat([...all])) : all;
+  const merged = new Set([...known].filter((d) => !inScope(d)).concat([...all]));
   writeFileSync(baselinePath, [...merged].sort().join("\n") + "\n");
   console.log(`\nbaseline.txt rewritten: ${merged.size} known deviations`);
   process.exit(0);

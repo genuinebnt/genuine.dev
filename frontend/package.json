@@ -10,6 +10,7 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "parity": "node parity/run.mjs",
+    "parity:mobile": "node parity/run.mjs --widths 820,390,360",
     "parity:shots": "node parity/shots.mjs",
     "perf": "node perf/budget.mjs",
     "parity:legacy": "node parity/legacy.mjs",
