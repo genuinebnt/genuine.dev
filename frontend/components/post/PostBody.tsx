@@ -2,10 +2,11 @@
 
 import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
+import { LinkPreview } from "./LinkPreview";
 
 /**
  * The rendered article in the reading column, with its interactive parts switched on:
- * code copy, players, notes, heading anchors, diagrams and math.
+ * code copy, players, notes, heading anchors, diagrams, math and link previews.
  */
 export function PostBody({ lede, html }: { lede: string | null; html: string }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -27,6 +28,7 @@ export function PostBody({ lede, html }: { lede: string | null; html: string }) 
     <div className="px">
       {lede && <p className="px-lede">{lede}</p>}
       <div ref={ref} className="px-body" dangerouslySetInnerHTML={{ __html: html }} />
+      <LinkPreview rootRef={ref} />
     </div>
   );
 }

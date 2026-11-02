@@ -3,7 +3,7 @@
 // The graph workspace (docs/redesign Graph board): a full-bleed canvas with two glass
 // panels floating over it, a find bar on top, the legend, controls and a minimap.
 
-.gfull { position: relative; height: calc(100dvh - var(--nav-h)); min-height: 560px; overflow: hidden; }
+.gfull { position: relative; height: calc(100dvh - var(--nav-h) - var(--dock-h, 0px)); min-height: 560px; overflow: hidden; }
 
 .gside {
   position: absolute; top: 12px; bottom: 12px; z-index: 6; width: 290px; display: flex; flex-direction: column; gap: 12px;
@@ -147,9 +147,37 @@
   .gmini, .gr-legend { display: none; }
   .gr-ctl { left: 50% !important; }
 }
+// Phone-only pieces: the modes over the canvas and the sheet's grab bar.
+.gr-modes.gphone, .gr-grab { display: none; }
+
 @media (max-width: 600px) {
   // The panel switches cover labels; reheating is a desk-sized tool.
   .gr-ctl .gr-opt, .gr-ctl i { display: none; }
+  .gfind { width: auto; flex: 1; min-width: 0; }
+  .gtop { left: 12px; right: 12px; translate: none; }
+
+  // Mobile2 board: the modes ride over the canvas instead of in the folded panel.
+  .gr-modes.gphone {
+    display: grid; position: absolute; top: 58px; left: 12px; right: 12px; z-index: 5;
+    background: color-mix(in oklab, var(--panel) 88%, transparent);
+    kbd { display: none; }
+  }
+  .gside.l > .gr-modes { display: none; }
+
+  // The selected page is a bottom sheet (Mobile2 board `.sheet`).
+  .gside.r {
+    top: auto; left: 0; right: 0; bottom: 0; width: 100%; max-height: 62%; padding: 10px 14px 22px;
+    border-width: 1px 0 0; border-radius: 20px 20px 0 0;
+    background: color-mix(in oklab, var(--panel) 78%, transparent);
+    -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+    box-shadow: 0 -30px 60px -30px var(--shadow);
+    &.gone { transform: translateY(calc(100% + 24px)); }
+  }
+  .gr-grab {
+    display: grid; place-items: center; flex: none; width: 64px; height: 17px; margin: 0 auto -4px; padding: 0 0 12px;
+    border: 0; background: none; cursor: pointer;
+    &::after { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .gside, .gfloat { transition: none; }

@@ -2,11 +2,15 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { Heading } from "../lib/api";
-import { OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
-import { FONT_SCALES, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
+import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
+import { sectionStates } from "../lib/postOutline";
+import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
+import { isLightTheme } from "../lib/theme";
+import { useCurrentSection } from "../lib/useReadingPosition";
 import { useRails } from "./post/PostFrame";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { WIDTH_LABELS } from "./post/WidthSeg";
+import { ZenMode } from "./post/ZenMode";
 
 const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face?: string }[] = [
   { id: "sans", label: "Sans" },
@@ -17,6 +21,11 @@ const LINES: { id: ReadingPrefs["lineSpacing"]; label: string }[] = [
   { id: "compact", label: "Tight" },
   { id: "default", label: "Normal" },
   { id: "relaxed", label: "Airy" },
+];
+const PAGES: { id: Exclude<ReadingPrefs["zenPage"], "site">; label: string }[] = [
+  { id: "night", label: "Night" },
+  { id: "paper", label: "Paper" },
+  { id: "day", label: "Day" },
 ];
 const NOTES: { id: ReadingPrefs["notes"]; label: string }[] = [
   { id: "side", label: "Side" },
@@ -53,8 +62,24 @@ function Seg<T extends string>({
   );
 }
 
+function Switch({ on, onToggle, children }: { on: boolean; onToggle: () => void; children: React.ReactNode }) {
+  return (
+    <button type="button" className="k-switch rdl-lig" role="switch" aria-checked={on} onClick={onToggle}>
+      <span className="k-track" />
+      {children}
+    </button>
+  );
+}
+
+/**
+ * The Aa panel. Zen swaps Font and Lines for the page colour and its own
+ * switches (Zen board); the rest is shared.
+ */
 function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
   const scale = FONT_SCALES.indexOf(prefs.fontScale);
+  const zen = prefs.focusMode;
+  // `site` shows as whichever mode the reader is already in.
+  const page = prefs.zenPage === "site" ? (isLightTheme() ? "day" : "night") : prefs.zenPage;
   return (
     <div className="rdl-panel" role="group" aria-label="Reading settings">
       <div className="k-lab">Reading</div>
@@ -80,51 +105,111 @@ function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
           onPick={(proseWidth) => writeReadingPrefs({ proseWidth })}
         />
       </div>
-      <div className="rdl-row">
-        <span className="k-lab">Font</span>
-        <Seg label="Font" options={FONTS} value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
-      </div>
-      <div className="rdl-row">
-        <span className="k-lab">Lines</span>
-        <Seg label="Lines" options={LINES} value={prefs.lineSpacing} onPick={(lineSpacing) => writeReadingPrefs({ lineSpacing })} />
-      </div>
+      {zen ? (
+        <div className="rdl-row">
+          <span className="k-lab">Page</span>
+          <Seg label="Page" options={PAGES} value={page} onPick={(zenPage) => writeReadingPrefs({ zenPage })} />
+        </div>
+      ) : (
+        <>
+          <div className="rdl-row">
+            <span className="k-lab">Font</span>
+            <Seg label="Font" options={FONTS} value={prefs.fontFamily} onPick={(fontFamily) => writeReadingPrefs({ fontFamily })} />
+          </div>
+          <div className="rdl-row">
+            <span className="k-lab">Lines</span>
+            <Seg label="Lines" options={LINES} value={prefs.lineSpacing} onPick={(lineSpacing) => writeReadingPrefs({ lineSpacing })} />
+          </div>
+        </>
+      )}
       <div className="rdl-row">
         <span className="k-lab">Notes</span>
         <Seg label="Notes" options={NOTES} value={prefs.notes} onPick={(notes) => writeReadingPrefs({ notes })} />
       </div>
-      <button
-        type="button"
-        className="k-switch rdl-lig"
-        role="switch"
-        aria-checked={prefs.ligatures}
-        onClick={() => writeReadingPrefs({ ligatures: !prefs.ligatures })}
-      >
-        <span className="k-track" />
+      {zen && (
+        <Switch on={prefs.focusParagraph} onToggle={() => writeReadingPrefs({ focusParagraph: !prefs.focusParagraph })}>
+          Focus paragraph
+        </Switch>
+      )}
+      <Switch on={prefs.ligatures} onToggle={() => writeReadingPrefs({ ligatures: !prefs.ligatures })}>
         Ligatures
         <span className="k-cap">-&gt; →</span>
-      </button>
+      </Switch>
+      {zen && (
+        <Switch on={prefs.hideImages} onToggle={() => writeReadingPrefs({ hideImages: !prefs.hideImages })}>
+          Hide images
+        </Switch>
+      )}
     </div>
   );
 }
 
-function Outline({ headings, onClose }: { headings: Heading[]; onClose: () => void }) {
+function leaveZen() {
+  writeReadingPrefs({ focusMode: false });
+}
+
+const DEFAULT_SCALE = FONT_SCALES.indexOf("default");
+
+function stepFontScale(delta: -1 | 1, from: number) {
+  const next = Math.min(FONT_SCALES.length - 1, Math.max(0, from + delta));
+  writeReadingPrefs({ fontScale: FONT_SCALES[next] });
+}
+
+/**
+ * The contents sheet (Mobile board): the outline with the sections read and the one the
+ * reader is in, then text size and zen. It stands in for the contents rail where that
+ * rail doesn't fit. The grab bar closes it, as do the scrim and Esc.
+ */
+function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; prefs: ReadingPrefs; onClose: () => void }) {
+  const states = sectionStates(headings.length, useCurrentSection(headings));
+  const scale = FONT_SCALES.indexOf(prefs.fontScale);
+  const sizes = [
+    { label: "A−", on: scale < DEFAULT_SCALE, pick: () => stepFontScale(-1, scale), name: "Smaller text" },
+    { label: "A", on: scale === DEFAULT_SCALE, pick: () => writeReadingPrefs({ fontScale: "default" }), name: "Default text size" },
+    { label: "A+", on: scale > DEFAULT_SCALE, pick: () => stepFontScale(1, scale), name: "Larger text" },
+  ];
   return (
     <>
       <div className="rdl-scrim" onClick={onClose} aria-hidden />
       <div className="rdl-sheet" role="dialog" aria-modal="true" aria-label="Contents">
+        <button type="button" className="grab" aria-label="Close contents" onClick={onClose} />
         <header>
-          <span className="k-lab">On this page</span>
-          <button type="button" className="k-btn ghost xs" onClick={onClose}>
-            Close
-          </button>
+          <b>Contents</b>
+          <span className="cap">
+            {headings.length} {headings.length === 1 ? "section" : "sections"}
+          </span>
         </header>
         <nav className="toc">
-          {headings.map((h) => (
-            <a key={h.id} href={`#${h.id}`} className={h.level === 3 ? "l3" : undefined} onClick={onClose}>
+          {headings.map((h, i) => (
+            <a
+              key={h.id}
+              href={`#${h.id}`}
+              className={[h.level === 3 && "l3", states[i] !== "ahead" && states[i]].filter(Boolean).join(" ") || undefined}
+              aria-current={states[i] === "on" ? "location" : undefined}
+              onClick={onClose}
+            >
               {h.text}
             </a>
           ))}
         </nav>
+        <div className="k-seg rdl-sheet-seg" role="group" aria-label="Text size and zen">
+          {sizes.map((size) => (
+            <button key={size.label} type="button" className={size.on ? "on" : ""} aria-label={size.name} onClick={size.pick}>
+              {size.label}
+            </button>
+          ))}
+          <button
+            type="button"
+            className={prefs.focusMode ? "on" : ""}
+            aria-pressed={prefs.focusMode}
+            onClick={() => {
+              writeReadingPrefs({ focusMode: !prefs.focusMode });
+              onClose();
+            }}
+          >
+            Zen
+          </button>
+        </div>
       </div>
     </>
   );
@@ -134,8 +219,17 @@ function Outline({ headings, onClose }: { headings: Heading[]; onClose: () => vo
  * The reading pill (Post board): a button that opens a column of reading tools —
  * contents, copy link, print, zen — and the Aa
  * reading settings. It docks beside the side rail while that rail is open.
+ * `title` and `readingMin` feed zen's bar.
  */
-export function ReadingTools({ headings }: { headings: Heading[] }) {
+export function ReadingTools({
+  headings,
+  title,
+  readingMin,
+}: {
+  headings: Heading[];
+  title?: string;
+  readingMin?: number;
+}) {
   const prefs = useReadingPrefs();
   const { right } = useRails();
   const [open, setOpen] = useState(true);
@@ -159,22 +253,35 @@ export function ReadingTools({ headings }: { headings: Heading[] }) {
   }, []);
 
   useEffect(() => {
-    if (!settings && !outline) return;
+    if (headings.length === 0) return;
+    const openContents = () => setOutline(true);
+    window.addEventListener(OPEN_CONTENTS_EVENT, openContents);
+    return () => window.removeEventListener(OPEN_CONTENTS_EVENT, openContents);
+  }, [headings.length]);
+
+  // Esc closes what's open first, then leaves zen.
+  useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== "Escape") return;
-      setSettings(false);
-      setOutline(false);
-    };
-    const onPointer = (e: MouseEvent) => {
-      if (settings && wrapRef.current && !wrapRef.current.contains(e.target as Node)) setSettings(false);
+      if (settings || outline) {
+        setSettings(false);
+        setOutline(false);
+      } else if (readReadingPrefs().focusMode) {
+        leaveZen();
+      }
     };
     document.addEventListener("keydown", onKey);
-    document.addEventListener("mousedown", onPointer);
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.removeEventListener("mousedown", onPointer);
-    };
+    return () => document.removeEventListener("keydown", onKey);
   }, [settings, outline]);
+
+  useEffect(() => {
+    if (!settings) return;
+    const onPointer = (e: MouseEvent) => {
+      if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setSettings(false);
+    };
+    document.addEventListener("mousedown", onPointer);
+    return () => document.removeEventListener("mousedown", onPointer);
+  }, [settings]);
 
   async function copyLink() {
     await navigator.clipboard.writeText(window.location.href.split("#")[0]);
@@ -184,7 +291,8 @@ export function ReadingTools({ headings }: { headings: Heading[] }) {
 
   return (
     <>
-      {outline && <Outline headings={headings} onClose={() => setOutline(false)} />}
+      <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
+      {outline && <ContentsSheet headings={headings} prefs={prefs} onClose={() => setOutline(false)} />}
       <div className={`rdl${right ? " docked" : ""}`} ref={wrapRef}>
         {open && (
           <div className="rdl-bar">

@@ -190,7 +190,7 @@ export function PostPage({
 
   return (
     <LikeProvider slug={doc.slug}>
-      <HeaderPlace here={doc.title} />
+      <HeaderPlace here={doc.title} minutes={doc.reading_min} />
       <PostTopicAccent topic={topic} />
       <PostFrame left={<MetaRail doc={doc} topic={topic} topicClr={topicClr} tags={tags} />} right={rightRail}>
         <article id="reading-target" className="post-main">
@@ -238,7 +238,7 @@ export function PostPage({
             </PostCommentsProvider>
           )}
         </article>
-        <ReadingTools headings={doc.headings} />
+        <ReadingTools headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
       </PostFrame>
     </LikeProvider>
   );

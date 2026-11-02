@@ -36,9 +36,12 @@ html[data-post-rails="contents-only"] .post-frame:not(.ready) { --rail-r: 0px; }
 html[data-post-rails="none"] .post-frame:not(.ready) .post-rail,
 html[data-post-rails="contents-only"] .post-frame:not(.ready) .post-rail.r { visibility: hidden; }
 
-// Zen hides the rails; the column stays where it is.
+// Zen hides the rails and centres the column with room for side notes beside it
+// (Zen board: the text and the notes column are centred as a pair).
 html.focus-mode .post-frame { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
 html.focus-mode .post-rail { opacity: 0; pointer-events: none; visibility: hidden; }
+html.focus-mode .post-main { justify-self: center; width: min(100%, calc(var(--read-w) + 288px)); }
+html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(--read-w) + 428px)); }
 
 // ── article head ─────────────────────────────────────────────────────────────
 .post-meta {
@@ -380,22 +383,84 @@ html[data-notes="hover"] .px {
   &::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); }
   &::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); }
 }
-.rdl-lig { justify-content: space-between; width: 100%; .k-cap { margin-left: auto; } }
+.rdl-lig { justify-content: flex-start; width: 100%; .k-cap { margin-left: auto; } }
 
-// The outline sheet: the contents rail's stand-in where the rail doesn't fit.
-.rdl-sheet {
-  position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 70dvh; display: grid; grid-template-rows: auto minmax(0, 1fr);
-  border-top: 1px solid var(--line); border-radius: 16px 16px 0 0; background: color-mix(in oklab, var(--panel) 92%, transparent);
-  -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: 0 -24px 60px -22px var(--shadow);
-  animation: rd-up 0.26s var(--ease) both;
-  header { display: flex; align-items: center; justify-content: space-between; padding: 14px 18px 8px; }
-  nav { overflow-y: auto; overscroll-behavior: contain; padding: 0 12px 18px; @include ui-scrollbar-hidden; }
+// Hover previews (Extras board `.hc`): a page's card over a link to it.
+.hc {
+  position: fixed; z-index: 45; width: min(340px, calc(100vw - 16px)); padding: 14px; pointer-events: auto;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  box-shadow: 0 20px 44px -22px var(--shadow); animation: nt-in 0.25s var(--ease) both;
+  font-family: var(--sans);
+  h5 { margin: 6px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.3; color: var(--fg); }
+  p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+  .rdbar { --c: var(--acc); margin-top: 10px; }
 }
-.rdl-scrim { position: fixed; inset: 0; z-index: 39; background: color-mix(in oklab, var(--bg) 55%, transparent); }
+
+// The contents sheet (Mobile board `.sheet`): the contents rail's stand-in where the rail doesn't fit.
+.rdl-sheet {
+  position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 72dvh;
+  display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto;
+  padding: 10px 18px max(28px, env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line); border-radius: 20px 20px 0 0;
+  background: color-mix(in oklab, var(--panel) 78%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5); backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow: 0 -30px 60px -30px var(--shadow);
+  animation: rd-up 0.26s var(--ease) both;
+  // A thumb-sized target around the board's 38×5 bar.
+  .grab {
+    display: grid; place-items: center; width: 64px; height: 17px; margin: 0 auto; padding: 0 0 12px;
+    border: 0; background: none; cursor: pointer;
+    &::after { content: ""; width: 38px; height: 5px; border-radius: 3px; background: var(--line); }
+  }
+  header {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
+    b { font-size: 16px; }
+    .cap { font: 500 11px var(--mono); color: var(--dim); }
+  }
+  .toc { --c: var(--acc); min-height: 0; overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
+}
+.rdl-sheet-seg { width: 100%; margin-top: 12px; }
+.rdl-scrim { position: fixed; inset: 0; z-index: 39; background: oklch(0 0 0 / 0.45); }
 
 @keyframes rdl-in { from { opacity: 0; transform: translateY(12px) scale(0.9); } }
 @keyframes rd-up { from { transform: translateY(24px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes nt-in { from { opacity: 0; transform: translateY(-8px) scale(0.96); } to { opacity: 1; transform: none; } }
+
+// ── zen ──────────────────────────────────────────────────────────────────────
+// Everything but the words fades; the header and footer come back on hover. Keyed
+// on the zen bar so a stored zen pref changes nothing on pages without a reader.
+html.focus-mode:has(.zen-bar) {
+  .hdr, .ft2 { opacity: 0; transition: opacity 0.4s var(--ease); }
+  .hdr:hover, .hdr:focus-within, .ft2:hover, .ft2:focus-within { opacity: 1; }
+}
+.zen-bar {
+  position: fixed; top: 16px; left: 50%; translate: -50% 0; z-index: 30; display: flex; align-items: center; gap: 10px;
+  max-width: calc(100vw - 32px); padding: 6px 8px 6px 14px; border: 1px solid var(--line2); border-radius: 999px;
+  background: color-mix(in oklab, var(--panel) 80%, transparent); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+  font: 500 11.5px var(--mono); color: var(--dim); white-space: nowrap;
+  b { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--fg); font-weight: 600; }
+  .k-btn { height: 26px; }
+}
+.zprog {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: 3px; background: var(--line2);
+  u {
+    display: block; height: 100%; transition: width 0.12s linear;
+    // The gradient spans the viewport, so a growing bar uncovers copper → violet → blue → green.
+    background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn)) 0 0 / 100vw 100% no-repeat;
+  }
+}
+html.focus-mode.focus-para:has(.zen-bar) :is(.px-lede, .px-body > p, .prose > p) {
+  opacity: 0.3; transition: opacity 0.45s var(--ease);
+  &.zcur { opacity: 1; }
+}
+html.focus-mode.hide-images:has(.zen-bar) :is(.px-body, .prose) :is(img, picture, figure, video) { display: none; }
+// Paper: warm page tokens over the reader's light variant.
+html[data-zen-page="paper"] {
+  --bg: #f6f1e7; --panel: #fbf8f1; --raise: #efe8da; --line: #d9cfbd; --line2: #e7dfcf;
+  --fg: #2a251d; --mut: #4a4236; --dim: #6e6455; --acc-base: #a8521c; --acc: var(--acc-base);
+  --vio: #6d4c8f; --grn: #3f7a52; --bad: #a93a2e; --warn: #8d6a12; --fnc: #2d5f8a; --on-acc: #fbf8f1;
+  color-scheme: light;
+}
 
 // ── narrower screens ─────────────────────────────────────────────────────────
 // The rails give way in turn; the pill's Contents button opens the outline instead.
@@ -412,9 +477,10 @@ html[data-notes="hover"] .px {
   .rdl { right: 16px; bottom: 16px; }
 }
 @media print {
-  .post-rail, .rdl, .endbar, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
+  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .rdl-sheet { transition: none; animation: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .rdl-sheet, .hc, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
+  :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }

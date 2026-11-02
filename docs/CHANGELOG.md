@@ -6,17 +6,89 @@ code changes both go here so the history is complete.
 
 ---
 
-## 2026-11-01 — Redesign: Author tools, import
+## 2026-11-02 — Redesign: Author tools, import
 
 - **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by
   address), a Jupyter or Rust notebook, or a Markdown file. The toast reports what came across ("1 heading,
-  3 code blocks, 2 paragraphs") and opens the new draft. ADR-063.
+  3 code blocks, 2 paragraphs") and opens the new draft. ADR-064.
 - `domain::import`: the three parsers. Gist code files become fenced blocks with their filename; notebook
   outputs become `text` blocks or figures; Markdown frontmatter fills title, summary, topic and tags, and
   GitHub alerts (`> [!TIP]`) become callouts.
 - `app::ImportDraft` stores notebook figures in uploads and the media library, picks a free slug and saves
   through `SaveDocument`. `POST /api/admin/import`; gists come from the GitHub API (`infra::gist`).
 - `free_slug` is shared by duplicate and import (it was a loop inside `DuplicateDocument`).
+
+## 2026-11-02 — Redesign: hover previews (Extras board)
+
+- **Hover previews:** resting on a link to another page of the site (a plain link or a wikilink) in a post or
+  wiki page shows that page's card: topic, kind and minutes, title, summary, and "you've read N%" when the
+  reader has started it. Keyboard focus opens it too; Esc, scrolling or leaving closes it. Devices without
+  hover are left alone. The cards come from the ⌘K search index, fetched once on the first hover and
+  revalidated by the server's 304, so there is no new endpoint. `lib/linkPreview.ts` holds the link
+  matching and the placement (under the link, flipped above near the bottom, kept inside the window).
+
+## 2026-11-02 — Redesign: phones, part two (Mobile2 board)
+
+- **Graph on a phone:** Start / Neighbours / Path sit over the canvas instead of inside the folded left
+  panel, and the selected page opens as a bottom sheet with a grab bar that closes it. The find bar takes
+  the full width.
+- **Admin header on a phone:** shows the page name ("Library", "Analytics"), search, mode, the bell and
+  "+ New post". The "admin" label, View site and the initials give way. Before, they overflowed and covered
+  the search button.
+
+## 2026-11-02 — Redesign: phones (Mobile board)
+
+- **Phone header:** one 52px tier with the logo, the page's name, search and mode. The area pills move to a
+  **dock** at the bottom (read-progress rings, Explore's graph icon; the admin's Library, Analytics and
+  Settings with their glyphs). Tier two stays as a sideways row of tabs where an area has more than one;
+  Home goes without it, as on the board. `--nav-h` and the new `--dock-h` follow, so the graph still fits.
+- **Reading bar:** on a post or wiki page the phone header becomes back, "38% · 11 min left" (a tap opens
+  the contents) and share (the system share sheet, or copy the link). No dock there; the reading pill stays.
+  Pages pass their reading time to the header through `HeaderPlace`.
+- **Contents sheet:** the board's sheet replaces the plain outline: the sections read and the one you're in,
+  the section count, and A−/A/A+ and Zen along the bottom. It used to open empty on phones because an old
+  `.toc { display: none }` from the retired article layout hid its list; that rule and five other dead
+  rules for retired classes are gone from `_responsive.scss`.
+- **One scroll sampler:** the header bar, the contents rail, the sheet and zen now share
+  `lib/useReadingPosition.ts` (`useScrollProgress`, `useCurrentSection`) instead of three copies; zen's own
+  `readProgress` and `minutesLeft` are gone in favour of `pageProgress` and `postOutline.minutesLeft`.
+
+## 2026-11-02 — Continuous deployment is live
+
+- **Every green commit on `master` now deploys itself to production** (blog.genuinebasil.dev), the way anneal
+  does: the workflow tests, builds sha-tagged images, retags them `latest`, and runs `deploy/deploy.sh` on the
+  VM over SSH through a forced-command key.
+- The one-time setup is done: a dedicated `genuine-dev-ci` key restricted to `deploy/ssh-deploy.sh` (its own
+  line in `~deploy/.ssh/authorized_keys`, next to anneal's), the `DEPLOY_SSH_KEY`, `DEPLOY_HOST` and
+  `DEPLOY_KNOWN_HOSTS` repository secrets, and the VM's checkout brought up to `master` so the script exists.
+- First deploy verified: backend and frontend healthy on the commit's images, migrations 15 → 33 applied,
+  `/healthz`, `/`, `/api/status` (reports the build) and `/admin/login` answer 200. `deploy.sh` took a
+  backup before each deploy (`~/genuine.dev/backups`). Migration `0027_remove_projects` removed the old
+  `about` page; the backup keeps it.
+
+## 2026-11-01 — Redesign: Themes (Appearance popover)
+
+- **The header's Appearance popover is the Themes board:** Mode (System, Dark, Light), theme cards with a
+  preview of each family's page, text and accent, the accent swatches, and Motion. `⌘⇧L` opens it.
+- **A reader's family and mode are stored apart** (`themeFamilySession`, `themeModeSession`), so "Nord,
+  following my system" is possible: System clears the mode, picking a family keeps it. `resolveTheme` and
+  the boot script take both. The page follows the OS live while the mode is System (ADR-063).
+- **Motion switches** (`lib/motion.ts`): Animated accent words (defaults to the owner's setting) and Reduce
+  motion (`html[data-motion="reduce"]` stops animations and transitions site-wide). Both are applied before
+  first paint.
+- Removed: `setSessionTheme`, `clearSessionTheme`, the time-of-day mode (`resolveTimeOfDay`,
+  `setSessionThemeAutoByTime`) and the old four-column family grid.
+
+## 2026-11-01 — Redesign: Zen
+
+- **Zen reading** (Zen board), on the Post page's reading pill: the floating bar (title, how far in, minutes
+  left, Esc), the progress line along the bottom, and the header and footer faded until hovered.
+- The Aa panel in zen swaps Font and Lines for **Page** (Night, Paper, Day), **Focus paragraph** (every
+  paragraph but the one being read is dimmed) and **Hide images**. New reading prefs: `zenPage`,
+  `focusParagraph`, `hideImages`, applied before first paint by the boot script.
+- Zen centres the column with room for side notes. Esc closes an open panel first, then leaves zen.
+- `lib/zen.ts`: progress, minutes left and the focused paragraph as pure, tested functions.
+- Removed the dead `html.focus-mode .hdr { opacity: 1 }` rules in `_reader.scss`.
 
 ## 2026-11-01 — Redesign: Author tools, social card
 

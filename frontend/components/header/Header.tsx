@@ -18,53 +18,34 @@ import {
   defaultNavigation,
   editHref,
   isAdminPath,
+  isEditorPath,
   parseNavigation,
   readableSlug,
   tabsFor,
   type AdminArea,
   type NavSummary,
   type NavigationSettings,
+  type PublicArea,
 } from "../../lib/navigation";
 import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
-import { pageProgress, progressTipColor } from "../../lib/scrollProgress";
-import { isLightTheme, resolveVariantForMode, setSessionTheme } from "../../lib/theme";
+import { progressTipColor } from "../../lib/scrollProgress";
+import { useScrollProgress } from "../../lib/useReadingPosition";
+import { isLightTheme, setSessionMode } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
 import NavbarCountdown from "../navbar/NavbarCountdown";
 import Notifications from "./Notifications";
 import NavbarPomodoro from "../navbar/NavbarPomodoro";
 import { NavbarProviders } from "../navbar/NavbarProviders";
+import { Dock } from "./Dock";
+import { ReaderBar } from "./ReaderBar";
 import { ThemePicker } from "./ThemePicker";
 
-/** A document counts as read once the reader is this far through it. */
+/** How often the owner's header re-measures the API's round trip. */
 const LATENCY_POLL_MS = 30_000;
-
-function useScrollProgress(pathname: string): number {
-  // Keyed by the page it was measured on, so a new page reads 0 until it is measured
-  // rather than inheriting (and recording) the last page's progress.
-  const [measured, setMeasured] = useState({ pathname, progress: 0 });
-  useEffect(() => {
-    let frame = 0;
-    const measure = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(() => {
-        frame = 0;
-        setMeasured({ pathname, progress: pageProgress() });
-      });
-    };
-    measure();
-    // Capture phase: article pages scroll inside a panel, not the window.
-    window.addEventListener("scroll", measure, { capture: true, passive: true });
-    window.addEventListener("resize", measure);
-    return () => {
-      window.removeEventListener("scroll", measure, { capture: true });
-      window.removeEventListener("resize", measure);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [pathname]);
-  return measured.pathname === pathname ? measured.progress : 0;
-}
+/** Matches the phone layout in _header.scss. */
+const PHONE_QUERY = "(max-width: 760px)";
 
 function useLightMode(): boolean {
   const [light, setLight] = useState(false);
@@ -161,10 +142,6 @@ export default function Header({ initials }: { initials: string }) {
     }, () => undefined);
   }, [admin, signedIn, pathname]);
 
-  // On a phone the pills scroll sideways; keep the current area in view.
-  useEffect(() => {
-    document.querySelector(".hd-areas a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
-  }, [area]);
 
   // How far the reader gets is remembered; finishing marks it read and fills its area's ring.
   const readable = readableSlug(pathname);
@@ -179,6 +156,12 @@ export default function Header({ initials }: { initials: string }) {
   const place = useHeaderPlace();
   // A page that picks its view itself (the wiki's Recently changed) names its tab; otherwise the URL decides.
   const current = tabs.find((tab) => tab.label === place?.tab) ?? activeTab(tabs, pathname);
+
+  // On a phone tier two scrolls sideways; keep the current tab in view.
+  useEffect(() => {
+    if (!window.matchMedia(PHONE_QUERY).matches) return;
+    document.querySelector(".hd-t2 .hd-tabs a.on")?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [current?.href]);
 
   const pills = admin
     ? (Object.keys(ADMIN_AREAS) as AdminArea[]).map((id) => ({
@@ -221,7 +204,16 @@ export default function Header({ initials }: { initials: string }) {
         ]
       : [];
 
-  const toggleMode = () => setSessionTheme(resolveVariantForMode(isLightTheme() ? "dark" : "light"));
+  // A phone reads a page without the areas in the way: the reading bar replaces tier one, and the
+  // dock (the areas, under the thumb) gives way to the reading pill. The editor has its own bars.
+  const reading = readable !== null;
+  const showDock = !reading && !isEditorPath(pathname);
+  const backHref = area in PUBLIC_AREAS ? PUBLIC_AREAS[area as PublicArea].href : "/";
+  // Home's tabs jump within the page, so on a phone, as on the board, it goes without them.
+  const phoneTabs = !reading && area !== "home" && tabs.length > 1;
+  const headerClass = ["hdr", reading && "reading", phoneTabs && "phone-tabs"].filter(Boolean).join(" ");
+
+  const toggleMode = () => setSessionMode(isLightTheme() ? "dark" : "light");
   const modeTitle = light ? "Light mode: switch to dark" : "Dark mode: switch to light";
   const edit = signedIn ? editHref(pathname) : null;
   const widgets = navigation.widgets;
@@ -241,7 +233,7 @@ export default function Header({ initials }: { initials: string }) {
       <a className="hdr-skip" href="#main" onClick={skipToContent}>
         Skip to content
       </a>
-      <header className="hdr">
+      <header className={headerClass}>
         <span
           className="hd-prog"
           style={{ width: `${progress}%`, "--tipc": progressTipColor(progress) } as CSSProperties}
@@ -262,6 +254,7 @@ export default function Header({ initials }: { initials: string }) {
               </span>
               {admin && <b>admin</b>}
             </Link>
+            {area !== "home" && <b className="hd-title">{place?.here ?? areaLabel(area, navigation)}</b>}
             <nav className="hd-areas" aria-label="Areas">
               {pills.map((pill) => (
                 <span key={pill.id} style={{ display: "contents" }}>
@@ -379,6 +372,8 @@ export default function Header({ initials }: { initials: string }) {
           </div>
         </div>
 
+        {reading && <ReaderBar progress={progress} minutes={place?.minutes} title={place?.here} backHref={backHref} />}
+
         <div className="hd-t2">
           <div className="hd-crumb">
             <span>{areaLabel(area, navigation)}</span>
@@ -407,6 +402,7 @@ export default function Header({ initials }: { initials: string }) {
           </div>
         </div>
       </header>
+      {showDock && <Dock areas={pills} current={area} admin={admin} />}
     </NavbarProviders>
   );
 }

@@ -5,7 +5,7 @@
 
 import { editHref } from "../navigation";
 import type { ShortcutAction } from "../shortcuts";
-import { isLightTheme, setSessionTheme, THEME_FAMILIES } from "../theme";
+import { setSessionFamily, THEME_FAMILIES } from "../theme";
 import type { Command } from "./palette";
 
 export type CommandContext = {
@@ -47,9 +47,7 @@ function subscribe(navigate: (href: string) => void) {
 
 /** Switches the theme family, keeping the current light or dark. */
 function switchFamily(key: string) {
-  const family = THEME_FAMILIES.find((f) => f.key === key);
-  if (!family) return;
-  setSessionTheme((isLightTheme() ? (family.light ?? family.dark) : (family.dark ?? family.light)) ?? "dark");
+  if (THEME_FAMILIES.some((f) => f.key === key)) setSessionFamily(key);
 }
 
 export function paletteCommands({ signedIn, pathname, run, navigate }: CommandContext): Command[] {

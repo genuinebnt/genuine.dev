@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { pickableFamilies, resolveTheme, themeBootScript, type SiteTheme } from "./theme";
+import { MOTION_PREFS_KEY } from "./motion";
+import { STORAGE, pickableFamilies, resolveTheme, themeBootScript, type SiteTheme } from "./theme";
 import { DEFAULT_SITE_LAYOUT } from "./siteLayout";
 
 const site: SiteTheme = { theme: "nord", reader_families: ["genuine", "nord", "marginal"], accent_words: true };
 
 function inputs(overrides: Partial<Parameters<typeof resolveTheme>[0]> = {}) {
-  return { site, sessionTheme: null, sessionAccent: null, systemPrefersLight: false, ...overrides };
+  return { site, sessionFamily: null, sessionMode: null, sessionAccent: null, systemPrefersLight: false, ...overrides };
 }
 
 describe("resolveTheme precedence", () => {
@@ -14,12 +15,18 @@ describe("resolveTheme precedence", () => {
     expect(resolveTheme(inputs({ systemPrefersLight: true })).theme).toBe("nord-light");
   });
 
-  it("lets the reader's session theme win over the owner's family", () => {
-    expect(resolveTheme(inputs({ sessionTheme: "rose" })).theme).toBe("rose");
+  it("lets the reader's family win over the owner's, still following the system", () => {
+    expect(resolveTheme(inputs({ sessionFamily: "rose" })).theme).toBe("rose");
+    expect(resolveTheme(inputs({ sessionFamily: "rose", systemPrefersLight: true })).theme).toBe("rose-light");
   });
 
-  it("ignores a session theme that isn't a known palette", () => {
-    expect(resolveTheme(inputs({ sessionTheme: "bogus" })).theme).toBe("nord");
+  it("lets the reader's mode win over the system's", () => {
+    expect(resolveTheme(inputs({ sessionMode: "dark", systemPrefersLight: true })).theme).toBe("nord");
+    expect(resolveTheme(inputs({ sessionMode: "light" })).theme).toBe("nord-light");
+  });
+
+  it("ignores a session family or mode it doesn't know", () => {
+    expect(resolveTheme(inputs({ sessionFamily: "bogus", sessionMode: "sepia" })).theme).toBe("nord");
   });
 
   it("keeps the theme's own accent unless the reader picked one", () => {
@@ -45,8 +52,9 @@ describe("pickableFamilies", () => {
  */
 function runBootScript(
   theme: SiteTheme,
-  session: { theme?: string; accent?: string } = {},
+  session: { family?: string; mode?: string; accent?: string } = {},
   systemLight = false,
+  motion: string | null = null,
 ) {
   const attrs: Record<string, string> = {};
   const style: Record<string, string> = {};
@@ -70,8 +78,9 @@ function runBootScript(
     },
   };
   const sessionValues = new Map<string, string>();
-  if (session.theme) sessionValues.set("themeSession", session.theme);
-  if (session.accent) sessionValues.set("accentSession", session.accent);
+  if (session.family) sessionValues.set(STORAGE.sessionFamily, session.family);
+  if (session.mode) sessionValues.set(STORAGE.sessionMode, session.mode);
+  if (session.accent) sessionValues.set(STORAGE.sessionAccent, session.accent);
 
   const run = new Function(
     "document",
@@ -85,7 +94,7 @@ function runBootScript(
     { documentElement },
     {},
     { getItem: (k: string) => sessionValues.get(k) ?? null },
-    { getItem: () => null },
+    { getItem: (k: string) => (k === MOTION_PREFS_KEY ? motion : null) },
     () => ({ matches: systemLight }),
   );
   return { attrs, style, dataset };
@@ -100,16 +109,27 @@ describe("themeBootScript / resolveTheme parity", () => {
     }
   });
 
-  it("matches resolveTheme when the reader picked a theme and accent", () => {
-    const applied = runBootScript(site, { theme: "rose", accent: "teal" });
-    const expected = resolveTheme(inputs({ sessionTheme: "rose", sessionAccent: "teal" }));
-    expect(applied.attrs["data-theme"]).toBe(expected.theme);
-    expect(applied.attrs["data-accent"]).toBe(expected.accent);
+  it("matches resolveTheme when the reader picked a family, mode and accent", () => {
+    for (const light of [false, true]) {
+      const applied = runBootScript(site, { family: "rose", mode: "light", accent: "teal" }, light);
+      const expected = resolveTheme(
+        inputs({ sessionFamily: "rose", sessionMode: "light", sessionAccent: "teal", systemPrefersLight: light }),
+      );
+      expect(applied.attrs["data-theme"]).toBe(expected.theme);
+      expect(applied.attrs["data-accent"]).toBe(expected.accent);
+    }
   });
 
-  it("stills the accent words only when the owner switched them off", () => {
+  it("stills the accent words when the owner switched them off, unless the reader turned them on", () => {
     expect(runBootScript(site).dataset.accentWords).toBeUndefined();
     expect(runBootScript({ ...site, accent_words: false }).dataset.accentWords).toBe("off");
+    const readerOn = runBootScript({ ...site, accent_words: false }, {}, false, JSON.stringify({ accentWords: true }));
+    expect(readerOn.dataset.accentWords).toBeUndefined();
+  });
+
+  it("applies the reader's reduce motion before first paint", () => {
+    expect(runBootScript(site, {}, false, JSON.stringify({ reduceMotion: true })).dataset.motion).toBe("reduce");
+    expect(runBootScript(site).dataset.motion).toBeUndefined();
   });
 
   it("sets the owner's page widths before first paint", () => {
