@@ -23,6 +23,10 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Cover animations, batch 4a: databases and caching
 
 - 25 new animations in the `db` family: storage engines (B-tree lookup and split, LSM compaction, WAL, MVCC, slotted page, buffer-pool clock, row vs column store, index vs scan), queries and transactions (planner, hash/nested-loop/merge join, isolation, deadlock, replication stream) and caching (LRU, LFU, cache-aside, write-through/back, invalidation, CDN, stampede, TTL). Shared shapes live in `motifs/parts.tsx`; `a-drain` and `a-flash` keyframes added to `_cover-art.scss`.
+## 2026-11-02 — Cover animations batch 7: cloud, DevOps, microservices
+
+- **34 parametric animations** (`lib/cover/catalogue/cloud.ts`, drawings in `components/cover/motifs/{cloud,devops,microservices}.tsx`, shared `flow.tsx`): cloud (VPC, IAM, queue, serverless, object store, load balancer, autoscaling, CDN, regions, pub/sub, storage tiers) under Distributed, DevOps (pipeline, containers, k8s scheduling, blue/green, canary, observability, IaC, GitOps, rolling update, branching, chaos) under Systems, microservices (mesh, circuit breaker, saga, event sourcing, gateway, backpressure, discovery, bulkhead, retry/backoff, CQRS, token bucket, strangler) under Distributed. Each is seed-driven, CSS-keyframe based and reads the shared palette.
+- **`a-third` keyframe** in `_cover-art.scss`: visible for the first third of a cycle, so three states (circuit breaker closed/open/half-open) can take turns.
 
 ---
 ## 2026-11-02 — Per-article cover animations (batch 1, ADR-093)

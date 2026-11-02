@@ -19,7 +19,7 @@ How a cover works: `metadata.cover = {motif, seed}`; `motif` is an id in the cat
 | 4 | Databases and caching, indexing, ANN, search (inverted index, BM25, HNSW, IVF, LSH) | parallel thread |
 | 5 | Compilers, algorithms and data structures (graphs, trees, DP, sorting, hashing, tries, bloom/cuckoo, vectors) | parallel thread |
 | 6 | Systems: OS, architecture, hardware, graphics, performance, low-level, concurrency primitives, networking | parallel thread |
-| 7 | Cloud, DevOps, microservices | parallel thread |
+| 7 (merged) | Cloud, DevOps, microservices (34, `catalogue/cloud.ts`) | parallel thread |
 | 8 | Web applications, design patterns, idiomatic patterns, tips and tricks | parallel thread |
 
 ## Drafted for batch 2 (security rows removed from batch 1 until drawn)

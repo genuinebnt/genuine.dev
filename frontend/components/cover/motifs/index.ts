@@ -1,6 +1,9 @@
 import type { MotifDraw } from "./draw";
 import * as cache from "./cache";
 import * as db from "./db";
+import * as cloud from "./cloud";
+import * as devops from "./devops";
+import * as microservices from "./microservices";
 import * as dist from "./dist";
 import * as rust from "./rust";
 import * as sec from "./sec";
@@ -72,4 +75,38 @@ export const MOTIF_DRAWS: Record<string, MotifDraw> = {
   "cache-cdn": cache.cacheCdn,
   "cache-stampede": cache.cacheStampede,
   "cache-ttl": cache.cacheTtl,
+  "cloud-vpc": cloud.cloudVpc,
+  "cloud-iam": cloud.cloudIam,
+  "cloud-queue": cloud.cloudQueue,
+  "cloud-serverless": cloud.cloudServerless,
+  "cloud-object-store": cloud.cloudObjectStore,
+  "cloud-load-balancer": cloud.cloudLoadBalancer,
+  "cloud-autoscale": cloud.cloudAutoscale,
+  "cloud-cdn": cloud.cloudCdn,
+  "cloud-regions": cloud.cloudRegions,
+  "cloud-pubsub": cloud.cloudPubSub,
+  "cloud-storage-tiers": cloud.cloudStorageTiers,
+  "devops-pipeline": devops.devopsPipeline,
+  "devops-container": devops.devopsContainer,
+  "devops-scheduler": devops.devopsScheduler,
+  "devops-blue-green": devops.devopsBlueGreen,
+  "devops-canary": devops.devopsCanary,
+  "devops-observability": devops.devopsObservability,
+  "devops-iac": devops.devopsIac,
+  "devops-gitops": devops.devopsGitOps,
+  "devops-rolling": devops.devopsRolling,
+  "devops-branches": devops.devopsBranches,
+  "devops-chaos": devops.devopsChaos,
+  "micro-mesh": microservices.microMesh,
+  "micro-circuit-breaker": microservices.microCircuitBreaker,
+  "micro-saga": microservices.microSaga,
+  "micro-event-sourcing": microservices.microEventSourcing,
+  "micro-api-gateway": microservices.microApiGateway,
+  "micro-backpressure": microservices.microBackpressure,
+  "micro-service-discovery": microservices.microServiceDiscovery,
+  "micro-bulkhead": microservices.microBulkhead,
+  "micro-retry-backoff": microservices.microRetryBackoff,
+  "micro-cqrs": microservices.microCqrs,
+  "micro-token-bucket": microservices.microTokenBucket,
+  "micro-strangler": microservices.microStrangler,
 };
