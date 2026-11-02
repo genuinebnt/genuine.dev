@@ -118,6 +118,14 @@ const checks = [
       assert(small.length === 0, small.join("; "));
     },
   ]),
+  ...PHONE_PAGES.map((path) => [
+    `${path} shows its labels and initials, not blank shapes, at ${PHONE.width}px`,
+    async (page) => {
+      await page.goto(base + path, { waitUntil: "networkidle" });
+      const broken = await blankLabels(page);
+      assert(broken.length === 0, broken.join("; "));
+    },
+  ]),
   ["focus moves to the page after a client-side navigation", async (page) => {
     await page.goto(base + "/");
     await page.locator("header a[href='/writing']").first().click();
@@ -125,6 +133,28 @@ const checks = [
     await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
 ];
+
+/**
+ * Finds labels that a touch-only rule has blanked: an avatar whose initials are gone, or a topic link
+ * whose own text is covered by a shape painted over it (the hit-area pseudo-element once replaced the
+ * topic dot with a coloured blob and the initials with nothing).
+ */
+async function blankLabels(page) {
+  return page.evaluate(() => {
+    const problems = [];
+    for (const avatar of document.querySelectorAll(".k-av[data-initials]")) {
+      if (getComputedStyle(avatar, "::before").content === "none" || getComputedStyle(avatar, "::before").content === '""')
+        problems.push(`avatar "${avatar.dataset.initials}" lost its initials`);
+    }
+    for (const link of document.querySelectorAll("a.k-tp")) {
+      const box = link.getBoundingClientRect();
+      if (!box.width || !box.height) continue;
+      const dot = getComputedStyle(link, "::before");
+      if (parseFloat(dot.width) > 12) problems.push(`topic "${link.textContent}" has a ${dot.width}-wide dot over its name`);
+    }
+    return problems;
+  });
+}
 
 /** Reports content wider than the viewport, naming the widest offenders so the fix is findable. */
 async function horizontalOverflow(page) {

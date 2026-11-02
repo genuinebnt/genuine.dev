@@ -667,9 +667,17 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 // Touch hit targets: the boards draw these 20-36px tall, so a finger gets an invisible 44px target
 // around the same look instead of a bigger control (WCAG 2.5.8; the look stays 1-1 with the boards).
 @media (pointer: coarse) {
-  :is(.k-chip, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .k-av, .hd-tabs a, .hd-areas a, .k-btn, .ft2-btn, .lg-show, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, a.k-tp, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .ly-pbar button, .gr-modes button, .gr-ctl button, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button) {
+  :is(.k-chip, .k-seg :is(button, a), .ft2-link, .cb-cp, .k-logo, .hd-srch, .hd-ib, .hd-tabs a, .hd-areas a, .k-btn, .ft2-btn, .lg-show, a.k-cap, .hd-tab, .ft2 a, .wri-save, .k-switch, .k-pc h3 a, .wiki-book h3 a, .ly-crumb a, .ly-pnh a, .ly-pbar button, .gr-modes button, .gr-ctl button, .ly-lp :is(a, button), .ly-rp :is(a, button), .ly-pnh button, .gr-tags button) {
     position: relative;
     &::before {
+      content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
+    }
+  }
+  // These two already draw with ::before (the avatar's initials, the topic's dot), so a hit area there would
+  // replace them: the dot became a blob over the topic name and the initials vanished.
+  :is(.k-av, a.k-tp) {
+    position: relative;
+    &::after {
       content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); translate: -50% -50%;
     }
   }

@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Phone: topic names and avatar initials no longer blanked by the touch hit area
+- **Root cause:** the `(pointer: coarse)` rule in `_kit.scss` gave every control an invisible 44px hit area on `::before`. `a.k-tp` already draws its dot on `::before` and `.k-av` its initials on `::before`, so on touch screens the dot became a 44px topic-coloured blob painted over the topic name (Home topic cards) and the avatar lost its initials. Not WebKit-specific: any touch device hit it.
+- **Fix:** those two get their hit area on `::after` (`:is(.k-av, a.k-tp)` in the same media block); everything else is unchanged.
+- **Smoke check:** every phone page now fails if an avatar has no initials or a topic link's dot is wider than 12px (`blankLabels` in `smoke/run.mjs`).
+
 ## 2026-11-02 — Covers pick their drawing from the frame's shape; real-page check
 - **`CoverArt` emits both canvases** and the frame decides (`@container (max-aspect-ratio: 9/5)` in `_cover-art.scss`): near-square frames such as the Library grid (about 183x150) show the narrow drawing at full size, wide ones (Home Latest 394x150, phone 328x150) show the wide one. The per-canvas keyframe constants (`--span`, `--shift`) make sweeps and rotating hands correct in both. Hand-laid-out wide motifs have only the wide drawing.
 - **New `npm run` check for the real pages:** `node cover-sheet/pages.mjs` loads Home Latest and the Library grid of a running site (backend seeded + frontend) at 1440 dark/light and 390 and fails on any cover cut by its frame or under the badge or read chip. Run `cards.mjs` first at 393, 330, 300 and 183 wide, dark and light.
