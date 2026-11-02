@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Settings → Featured preview shows the lead's cover
+- **The preview's lead card was blank where the cover belongs**: `FeaturedPreview` never rendered art. It now draws the post's `PostCover` (own cover, else the topic's), the same as Home's lead.
+- **Narrow rail**: the grid switches to one column by the preview's own width (container query), and the "Side n · picked" labels no longer wrap. `FeaturedPreview.test.tsx` checks the lead card carries cover art.
+
 ## 2026-11-02 — Deploy agent installs with one command
 - **`scripts/install-deploy-agent.sh`** replaces the five manual setup steps: checks prerequisites, creates or reuses the token (`/etc/genuine-deploy-agent.env` and `.env`), installs the systemd unit fitted to the checkout and user, verifies the socket answers, and redeploys once only if the API lacks the token. Idempotent.
 - DEPLOY.md leads with the command, and Settings → Deploy shows it when the agent is not installed.

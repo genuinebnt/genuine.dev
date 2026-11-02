@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import type { PostItem } from "../../../lib/api";
 import { featuredSlots } from "../../../lib/home";
+import { PostCover } from "../../cover/PostCover";
 import { lookOf, topicStyle, type TopicLooks } from "../../home/topics";
 
 /**
@@ -12,12 +13,14 @@ export function FeaturedPreview({ posts, order, looks }: { posts: PostItem[]; or
   if (slots.length === 0) return <p className="k-help">No published posts yet, so Home shows its empty state.</p>;
   const [lead, ...side] = slots;
   return (
-    <div className="fpg" aria-label="Preview of the Home featured row">
-      <FeaturedCard lead slot={lead} name="Lead" looks={looks} />
-      <div className="fps">
-        {side.map((slot, i) => (
-          <FeaturedCard key={slot.post.slug} slot={slot} name={`Side ${i + 1}`} looks={looks} index={i} />
-        ))}
+    <div className="fpw" aria-label="Preview of the Home featured row">
+      <div className="fpg">
+        <FeaturedCard lead slot={lead} name="Lead" looks={looks} />
+        <div className="fps">
+          {side.map((slot, i) => (
+            <FeaturedCard key={slot.post.slug} slot={slot} name={`Side ${i + 1}`} looks={looks} index={i} />
+          ))}
+        </div>
       </div>
     </div>
   );
@@ -39,6 +42,11 @@ function FeaturedCard({
   const look = lookOf(slot.post, looks);
   return (
     <div className={`fpc${lead ? " lead" : ""}${slot.picked ? "" : " auto"}`} style={topicStyle(look.color, index) as CSSProperties}>
+      {lead && (
+        <span className="fp-art" data-testid="featured-preview-cover">
+          <PostCover metadata={slot.post.metadata} topicCover={look.cover} />
+        </span>
+      )}
       <span className="sl">
         {name} · {slot.picked ? "picked" : "newest"}
       </span>
