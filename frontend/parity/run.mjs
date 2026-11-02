@@ -66,8 +66,11 @@ function sameValue(prop, a, b) {
   return false;
 }
 
+/** Board classes the kit names differently, by the naming contract in docs/redesign/IMPLEMENTATION.md. */
+const KIT_NAMES = { tblw: "k-tbl" };
+
 function appClass(appClasses, boardClass) {
-  return appClasses[boardClass] ?? appClasses[`k-${boardClass}`];
+  return appClasses[boardClass] ?? appClasses[`k-${boardClass}`] ?? appClasses[KIT_NAMES[boardClass]];
 }
 
 /** Compares one extraction pair; returns the deviation keys and the two texts for the unified diff. */
