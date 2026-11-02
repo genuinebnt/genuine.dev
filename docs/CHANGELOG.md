@@ -11,6 +11,11 @@ code changes both go here so the history is complete.
 - **State pages (404, 401, 403, 410, 429, 500, 503, offline and the newsletter screens) are full width**: the card was capped at 1000px (newsletter ones 760px) and centred inside the "Index pages" shell, so it read as a small rectangle. It now fills the window with the page gutters and the height under the header, as the Errors board's cards do. The shell around a state page drops its width cap (`main.shell:has(.st-page)`) because a 404 can render at any path.
 - **`parity/bounds.mjs` (`node parity/bounds.mjs`)**: measures each screen's content band at 1280, 1440 and 1800px against its board. Errors is gated; other screens print for review.
 
+## 2026-11-02 — Library right rail: Site health and the This week brief
+
+- **Site health panel** (Library board): images without alt text (counted from each published page's rendered HTML), broken links (the existing link checker) and the search index (published documents with no indexed text). `GET /api/admin/health` gains `images_without_alt` and `unindexed_pages`; each row opens Author tools.
+- **"This week" brief** (Library board, AI on only): `POST /api/admin/library/brief` gives the model the drafts, scheduled documents and the most-read posts, and returns up to three cards (title, tag, sentence, button). A card's button opens its document; links to documents that don't exist are dropped. New AI feature `brief` ("This week on the Library") with its own switch in Settings → AI and a line in the usage log. The page asks once per browser session and on "refresh", because each write is billed.
+
 ## 2026-11-02 — Topic header matches its board
 
 - **The Topics tab shows its count and is current on a topic page**: `NavSummary` gains `topics` (distinct topics across published posts), the Writing and Home tabs show it, and the Topic page names its tab so the pill is drawn as on the board.
