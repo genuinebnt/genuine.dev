@@ -28,6 +28,7 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Library: undo and shift-select (part of package U5)
 
 - Publish, schedule and move-to-draft in the Library (single, bulk and board drags) now show an Undo toast that restores each document's previous status and schedule. Delete has no Undo: the server hard-deletes, so it keeps its confirm dialog.
+- Library "Today" panel (scheduled today, stale drafts, oldest draft to finish) and named saved views (stored in the browser, up to 8) drawn first in `docs/redesign/LibraryToday.dc.html`. Saved views stay per-browser, so no migration was needed.
 - Shift-click on a row checkbox selects the range from the last clicked row (`rangeBetween` in `lib/library.ts`, tested).
 
 ## 2026-11-02 — UI base layer (package U1)

@@ -21,6 +21,7 @@ import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
 import { contentHealth, type HealthReport } from "../../../lib/admin/authorTools";
 import { getToken } from "../../../lib/auth";
 import { showUndoToast } from "../../../lib/toast";
+import { parseSavedViews, SAVED_VIEWS_KEY, withSavedView, type SavedView } from "../../../lib/savedViews";
 import type { DocStatus } from "../../../lib/lifecycle";
 import type { SeriesRecord } from "../../../lib/series";
 import {
@@ -86,6 +87,9 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [view, setView] = useState<View>("list");
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [page, setPage] = useState(1);
+  const [savedViews, setSavedViews] = useState<SavedView[]>([]);
+  const [naming, setNaming] = useState(false);
+  const [viewName, setViewName] = useState("");
   const [lastClicked, setLastClicked] = useState<string | null>(null);
   const [bulkScheduling, setBulkScheduling] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -106,6 +110,14 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     }
     load();
   }, [load, router]);
+
+  useEffect(() => {
+    try {
+      setSavedViews(parseSavedViews(localStorage.getItem(SAVED_VIEWS_KEY)));
+    } catch {
+      // Storage can be blocked; saved views then last for this visit only.
+    }
+  }, []);
 
   useEffect(() => {
     setPage(1);
@@ -166,6 +178,26 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   }
 
   /** Shift-click selects everything between the last clicked row and this one, like a file list. */
+  function saveView() {
+    const name = viewName.trim();
+    if (!name) return;
+    const next = withSavedView(savedViews, { name, status, query, sort });
+    setSavedViews(next);
+    setNaming(false);
+    setViewName("");
+    try {
+      localStorage.setItem(SAVED_VIEWS_KEY, JSON.stringify(next));
+    } catch {
+      // See above: the view still works until the page is closed.
+    }
+  }
+
+  function applyView(view: SavedView) {
+    setStatus(view.status);
+    setQuery(view.query);
+    setSort(view.sort);
+  }
+
   function toggle(slug: string, extend = false) {
     const anchor = lastClicked;
     setLastClicked(slug);
@@ -295,6 +327,36 @@ export default function LibraryBoard({ collection }: { collection: Collection })
             </div>
           </div>
 
+          <div className="lb-views">
+            <span className="k-cap">Saved views</span>
+            {savedViews.map((saved) => (
+              <button
+                key={saved.name}
+                type="button"
+                className={`k-chip sm${saved.status === status && saved.query === query && saved.sort === sort ? " on" : ""}`}
+                onClick={() => applyView(saved)}
+              >
+                {saved.name}
+              </button>
+            ))}
+            {naming ? (
+              <form
+                className="lb-views-name"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  saveView();
+                }}
+              >
+                <input autoFocus value={viewName} onChange={(e) => setViewName(e.target.value)} placeholder="Name this view" aria-label="View name" maxLength={24} />
+                <button className="k-btn xs" type="submit">Save</button>
+              </form>
+            ) : (
+              <button className="k-btn ghost xs" type="button" onClick={() => setNaming(true)}>
+                + Save this view
+              </button>
+            )}
+          </div>
+
           {error && <p className="lb-err" role="alert">{error}</p>}
 
           {selection.length > 0 && view === "list" && (
@@ -376,7 +438,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           )}
         </div>
 
-        <LibraryAside rows={items} newsletter={newsletter} health={health} discussions={discussions} now={now} />
+        <LibraryAside rows={items} newsletter={newsletter} health={health} discussions={discussions} now={now} onShowStatus={setStatus} />
       </div>
     </div>
   );

@@ -259,3 +259,26 @@ export function rangeBetween(order: string[], from: string, to: string): string[
   if (a === -1 || b === -1) return [to];
   return order.slice(Math.min(a, b), Math.max(a, b) + 1);
 }
+
+export type TodayTask = { tone: "vio" | "warn" | "grn"; title: string; detail: string; action: { label: string; href?: string; status?: StatusFilter } };
+
+/** What needs doing now: what goes out today, drafts gone stale, and the oldest draft to finish. */
+export function todayTasks(rows: AdminItem[], now: Date): TodayTask[] {
+  const tasks: TodayTask[] = [];
+  const startOfTomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).getTime();
+  for (const row of upNext(rows)) {
+    if (Date.parse(row.scheduled_at ?? "") >= startOfTomorrow) break;
+    tasks.push({ tone: "vio", title: row.title, detail: `goes out ${slotLabel(row.scheduled_at ?? "", now)}`, action: { label: "Open", href: `/admin/edit/${row.slug}` } });
+  }
+  const stale = rows.filter((row) => isStaleDraft(row, now)).sort((a, b) => a.updated_at.localeCompare(b.updated_at));
+  if (stale.length > 0) {
+    tasks.push({
+      tone: "warn",
+      title: `${stale.length} ${stale.length === 1 ? "draft" : "drafts"} untouched for ${STALE_DRAFT_DAYS} days`,
+      detail: "finish them or let them go",
+      action: { label: "Show", status: "draft" },
+    });
+    tasks.push({ tone: "grn", title: `Finish “${stale[0].title}”`, detail: "your oldest draft", action: { label: "Open", href: `/admin/edit/${stale[0].slug}` } });
+  }
+  return tasks;
+}

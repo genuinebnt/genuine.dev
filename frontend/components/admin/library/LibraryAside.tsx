@@ -5,7 +5,7 @@ import Link from "next/link";
 import type { DiscussionsPanelData, NewsletterStats } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
 import type { HealthReport } from "../../../lib/admin/authorTools";
-import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, upNext } from "../../../lib/library";
+import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, relativeTime, slotLabel, todayTasks, upNext, type StatusFilter } from "../../../lib/library";
 
 /** The right column: what goes out next, linking to the Calendar, and the newsletter at a glance. */
 export default function LibraryAside({
@@ -14,16 +14,45 @@ export default function LibraryAside({
   health,
   discussions,
   now,
+  onShowStatus,
 }: {
   rows: AdminItem[];
   newsletter: NewsletterStats | null;
   discussions: DiscussionsPanelData | "unreachable" | null;
   health: HealthReport | null;
   now: Date;
+  onShowStatus: (status: StatusFilter) => void;
 }) {
+  const today = todayTasks(rows, now);
   const queue = upNext(rows).slice(0, 3);
   return (
     <aside className="ly-rp">
+      {today.length > 0 && (
+        <section className="ly-pn">
+          <h5 className="ly-pnh">
+            <span>Today</span>
+            <Link href={CALENDAR_HREF}>calendar</Link>
+          </h5>
+          {today.map((task) => (
+            <div key={task.title} className="lb-task" style={{ "--c": `var(--${task.tone})` } as CSSProperties}>
+              <i className="ly-dotp" />
+              <div>
+                <b>{task.title}</b>
+                <span>{task.detail}</span>
+              </div>
+              {task.action.href ? (
+                <Link className="k-btn xs" href={task.action.href}>
+                  {task.action.label}
+                </Link>
+              ) : (
+                <button className="k-btn xs" type="button" onClick={() => onShowStatus(task.action.status ?? "all")}>
+                  {task.action.label}
+                </button>
+              )}
+            </div>
+          ))}
+        </section>
+      )}
       <section className="ly-pn">
         <h5 className="ly-pnh">
           <span>Up next</span>

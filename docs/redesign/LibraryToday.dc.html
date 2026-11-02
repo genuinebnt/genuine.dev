@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Library · Today and saved views</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.lt-g{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;padding:28px;align-items:start}
+.lt-task{display:grid;grid-template-columns:auto 1fr auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line2)}
+.lt-task:first-of-type{border-top:0}
+.lt-task b{font-size:13px}.lt-task span{font:500 11px var(--mono);color:var(--dim)}
+.lt-views{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="lt-g">
+  <div class="ly-cp">
+    <div class="k-kbar" style="padding: 8px 10px">
+      <label class="k-srch" style="min-width: 200px"><input placeholder="Title, slug, topic or tag…"></label>
+      <div class="k-chips"><button class="k-chip sm on">All</button><button class="k-chip sm" style="--c: var(--warn)"><span class="dot"></span>Draft</button><button class="k-chip sm" style="--c: var(--vio)"><span class="dot"></span>Scheduled</button><button class="k-chip sm" style="--c: var(--grn)"><span class="dot"></span>Live</button></div>
+    </div>
+    <div class="lt-views" style="margin-top: 10px">
+      <span class="k-cap">Saved views</span>
+      <button class="k-chip sm on">Stale drafts</button>
+      <button class="k-chip sm">Rust, live</button>
+      <button class="k-btn ghost xs">+ Save this view</button>
+    </div>
+  </div>
+  <aside class="ly-rp">
+    <section class="ly-pn">
+      <h5 class="ly-pnh"><span>Today</span><a href="#">calendar</a></h5>
+      <div class="lt-task"><i class="ly-dotp"></i><div><b>Scheduler update</b><br><span>goes out 09:00</span></div><em class="k-cap">in 2h</em></div>
+      <div class="lt-task"><i class="ly-dotp" style="background: var(--warn)"></i><div><b>3 drafts untouched for 14 days</b><br><span>review or delete them</span></div><button class="k-btn xs">Show</button></div>
+      <div class="lt-task"><i class="ly-dotp" style="background: var(--grn)"></i><div><b>Finish “Lock-free queues”</b><br><span>your oldest draft</span></div><button class="k-btn xs">Open</button></div>
+    </section>
+  </aside>
+</div>
+</div>
+</x-dc>
+</body>
+</html>
