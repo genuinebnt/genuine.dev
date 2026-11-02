@@ -10,7 +10,7 @@ const SPOKEN_BLOCKS = "p, li, h2, h3, h4, pre, figcaption";
 const SILENT = "sup.footnote-ref, .sidenote, .footnote-backref, button, .cb-cp";
 /** Notes listed under the article are skipped; the marks pointing at them are silent too. */
 const NOTES_SECTION = ".footnotes";
-const SAYING_CLASS = "rdl-say";
+const SAYING_CLASS = "ls-say";
 
 type Spoken = { element: HTMLElement; pieces: string[]; chars: number };
 

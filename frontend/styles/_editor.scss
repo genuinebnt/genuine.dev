@@ -353,7 +353,8 @@
 
 // Popovers: slash menu, insert menu, link, paragraph style, language.
 .ed-pop {
-  position: fixed; z-index: 60; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg);
+  position: fixed; z-index: 60; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px; background: color-mix(in oklab, var(--panel) 82%, transparent); color: var(--fg);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
   animation: nt-in 0.22s var(--ease) both;
   max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;

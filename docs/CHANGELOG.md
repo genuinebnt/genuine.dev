@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 (parity: more reader states reached)
+- Floating surfaces (`.ed-pop`, so the selection toolbar, note and popovers) now use the board's glass: 82% panel mix, blur, 80% border.
+- Rename: `.rdl-say` → `.ls-say`; the "updated since you read it" banner is `.callout.info` as on the board; `.diff .dh` 10.5px, `.diff` margin as drawn.
+- Parity harness: `viewport`, `clickSelector` and `waitFor` steps (the hover card waits for `.hc`, re-hovering once, instead of a fixed delay); ReaderPlus seeds a finished series and three reading-pace samples, then visits the series page, a part at phone width, the viewer, Listen playback and Define. Reached now: `.done`, `.medal`, `.pbar`, `.nx`, `.mine`, `.hc`. Still unreached: `.lbx` (the featured post has no picture), `.ls-say` (headless Chromium has no speech voices), `.sel-def` (selection is not a glossary term), `.info` (no unseen change note on the featured post).
+
 ## 2026-11-02 — Sample-content switch and GitHub content backup (ADR 103, 104)
 - **Sample content on or off** (Settings → Sample content, board `SampleContent`): `documents.origin` / `series.origin` mark what the seed wrote (migration `0077`); hiding previews counts, keeps anything a reader reacted to or the owner edited, removes the rest with its demo activity in one transaction, and showing it again re-seeds without touching the owner's slugs. `GET/PUT /api/admin/sample-content`, `GET .../preview`. Unset still means on; Settings asks once.
 - **Backup to a private GitHub repository** (Settings → Backup, board `Backup`): "Back up now" and a daily or weekly schedule export all writing as Markdown with front matter plus JSON collections and push one commit only when something changed. Token sealed with `secret_box`, public repositories refused, runs in `content_backup_runs`, failures notify and are audited. Import (preview, apply) adds what is missing and never overwrites. See `docs/CONTENT-BACKUP.md`.
