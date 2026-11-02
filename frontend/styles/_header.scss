@@ -322,7 +322,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   color: var(--dim);
   cursor: pointer;
   flex-shrink: 0;
-  transition: color 0.15s var(--ease-out), background 0.15s var(--ease-out);
+  transition: color 0.15s var(--ease), background 0.15s var(--ease);
 }
 .nav-mini-btn:hover { color: var(--acc); background: var(--raise); }
 .nav-mini-btn .nav-ic { width: 11px; height: 11px; }

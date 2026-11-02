@@ -31,7 +31,7 @@ article h1 { margin-bottom: 12px; }
 .prose h4 { font-size: 14px; font-weight: 600; margin: 22px 0 8px; color: var(--mut); text-transform: none; }
 .prose p { margin: 0 0 16px; }
 // Reading-comfort links: quiet accent underline that strengthens on hover.
-.prose a { color: var(--acc); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--acc) 32%, transparent); transition: text-decoration-color .14s var(--ease-out); }
+.prose a { color: var(--acc); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: color-mix(in srgb, var(--acc) 32%, transparent); transition: text-decoration-color .14s var(--ease); }
 .prose a:hover { text-decoration-color: var(--acc); }
 .prose ul, .prose ol { margin: 0 0 16px 22px; }
 .prose li { margin: 4px 0; padding-left: 3px; }
@@ -72,21 +72,21 @@ article h1 { margin-bottom: 12px; }
 .page-header-action { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
 .admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; max-width: 560px; }
 .admin-toolbar .btn { flex-shrink: 0; white-space: nowrap; }
-.form-error { color: #ef5350; font-size: 13px; margin-top: 12px; }
+.form-error { color: var(--bad); font-size: 13px; margin-top: 12px; }
 
 // Reader controls speed-dial (width · focus · admin edit) — article pages.
 
 .btn { font-family: var(--mono); font-size: 12px; padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); text-decoration: none; cursor: pointer; }
 // Button variants — used by modals (publish, confirm dialogs).
-.btn.primary { background: var(--acc); border-color: var(--acc); color: #04130f; font-weight: 500; }
+.btn.primary { background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 500; }
 .btn.primary:hover { filter: brightness(1.06); }
 .btn.ghost { background: var(--raise); border-color: var(--line); color: var(--mut); }
 .btn.ghost:hover { color: var(--fg); border-color: var(--line); }
 .btn.danger { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
-.btn.danger:hover { background: var(--bad); color: #fff; }
+.btn.danger:hover { background: var(--bad); color: var(--on-acc); }
 .btn:disabled { opacity: 0.55; cursor: default; }
 .link-danger { background: none; border: none; color: var(--mut); font-family: var(--mono); font-size: 12px; cursor: pointer; }
-.link-danger:hover { color: #ef5350; }
+.link-danger:hover { color: var(--bad); }
 
 .search { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; color: var(--fg); font-family: var(--sans); font-size: 14px; margin-bottom: 18px; outline: none; }
 .search:focus { border-color: var(--acc-border); }

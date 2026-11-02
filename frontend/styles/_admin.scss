@@ -5,8 +5,8 @@
   cursor: pointer;
   appearance: none;
   font: inherit;
-  transition: border-color var(--dur-1) var(--ease-out), background var(--dur-1) var(--ease-out),
-              color var(--dur-1) var(--ease-out), transform var(--dur-2) var(--ease-spring);
+  transition: border-color .12s var(--ease), background .12s var(--ease),
+              color .12s var(--ease), transform .18s var(--spring);
 }
 .chip.clickable:hover { border-color: var(--line); color: var(--fg); }
 // Selected inverts rather than tints: this is the page's primary filter, and a
@@ -19,7 +19,7 @@
 }
 .ra { font-family: var(--mono); font-size: 10px; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--line2); background: var(--raise); color: var(--mut); cursor: pointer; white-space: nowrap; text-decoration: none; appearance: none; line-height: inherit; display: inline-flex; align-items: center; }
 .ra:hover { color: var(--fg); border-color: var(--line); }
-.ra.del:hover { color: #ef5350; border-color: rgba(239,68,68,0.25); }
+.ra.del:hover { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 25%, transparent); }
 .pagination {
   display: flex;
   align-items: center;

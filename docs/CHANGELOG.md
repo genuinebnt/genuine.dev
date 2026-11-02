@@ -9,6 +9,13 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Discover histogram without embeddings
 
 - **Discover's right panel now shows the "all pages" histogram on the tag and full-text fallbacks too**: it was only drawn when embeddings exist, so a install with no embedding provider (prod today) never showed it. The fallback plots every page's tag-overlap or full-text score (best on the left, returned results accented); the API's `tags`/`words` internals gained `scores`. With embeddings it is still the true cosine-distance histogram.
+## 2026-11-02 — anneal effects and accent ported site-wide
+
+- **Shared motion layer** (`_motion.scss`, `lib/motion.ts`, `lib/pressEffects.ts`, `components/ui/CountUp.tsx`): route fade, `.k-stag`, `.k-shine`, `.k-sheen`, `.k-bump`, `.k-halo`, `.k-hinted`, the press ripple and a time-based count-up, all from anneal and the folio motion block. Table in `docs/redesign/MOTION.md`.
+- **Accent everywhere like anneal**: `accent-color`, caret, selection, placeholder and field focus all follow `--acc`; hardcoded reds, pinks and tints in admin, components, editor and status partials now use the theme tokens.
+- **Old motion tokens removed** (`--dur-*`, `--ease-out`, `--ease-spring`, `.reveal`, `.route-fade`); `--spring` added.
+- **Check**: `lib/motionEffects.test.ts` fails on retired tokens or stray colour literals.
+
 ## 2026-11-02 — Graph canvas: visible nodes, anneal's effects, frame-rate independence
 
 - Fixed nodes painting black: topic colours arrive as `var(--t-x, var(--dim))` and the canvas colour resolver only understood a bare `var(--x)`, so the invalid value was dropped. It now follows fallbacks (this also restores the minimap dots).
