@@ -10,8 +10,10 @@ import {
   adminDuplicate,
   adminList,
   adminListSeries,
+  adminLibraryDiscussions,
   adminNewsletterStats,
   failureReason,
+  type DiscussionsPanelData,
   type NewsletterStats,
 } from "../../../lib/admin/client";
 import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
@@ -68,6 +70,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [views, setViews] = useState<DocumentViews | null>(null);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
   const [newsletter, setNewsletter] = useState<NewsletterStats | null>(null);
+  const [discussions, setDiscussions] = useState<DiscussionsPanelData | "unreachable" | null>(null);
   const [health, setHealth] = useState<HealthReport | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
@@ -83,6 +86,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     adminDocumentViews().then(setViews, () => setViews(null));
     adminListSeries().then(setSeries, () => setSeries([]));
     adminNewsletterStats().then(setNewsletter, () => setNewsletter(null));
+    adminLibraryDiscussions().then(setDiscussions, () => setDiscussions("unreachable"));
     contentHealth().then(setHealth, () => setHealth(null));
   }, [router]);
 
@@ -353,7 +357,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           )}
         </div>
 
-        <LibraryAside rows={items} newsletter={newsletter} health={health} now={now} />
+        <LibraryAside rows={items} newsletter={newsletter} health={health} discussions={discussions} now={now} />
       </div>
     </div>
   );

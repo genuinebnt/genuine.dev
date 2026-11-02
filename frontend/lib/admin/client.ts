@@ -196,6 +196,23 @@ export interface BriefCard {
 export const adminLibraryBrief = async (): Promise<BriefCard[]> =>
   ((await (await authed("/api/admin/library/brief", { method: "POST" })).json()) as { cards: BriefCard[] }).cards;
 
+export interface GithubDiscussion {
+  title: string;
+  url: string;
+  comments: number;
+  awaiting_reply: boolean;
+  updated_at: string;
+}
+
+export interface DiscussionsPanelData {
+  configured: boolean;
+  repo: string | null;
+  discussions: GithubDiscussion[];
+}
+
+export const adminLibraryDiscussions = async (): Promise<DiscussionsPanelData> =>
+  (await authed("/api/admin/library/discussions")).json();
+
 export interface AiFeaturesView {
   features: { feature: AiFeature; on: boolean }[];
   monthly_cap_cents: number;
