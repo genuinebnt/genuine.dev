@@ -23,6 +23,7 @@ import RouteFocus from "../components/ui/RouteFocus";
 import Analytics from "../components/Analytics";
 import ErrorReporter from "../components/ErrorReporter";
 import { SITE_URL } from "../lib/site";
+import { titleTemplate } from "../lib/pageTitle";
 import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../lib/socialCard";
 
 const siteUrl = SITE_URL;
@@ -35,7 +36,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const image = { url: sectionImagePath("home", [brand, profile.tagline]), width: CARD_WIDTH, height: CARD_HEIGHT };
   return {
     metadataBase: new URL(siteUrl),
-    title: { default: brand, template: `%s · ${brand}` },
+    title: titleTemplate(brand),
     description,
     openGraph: {
       siteName: brand,

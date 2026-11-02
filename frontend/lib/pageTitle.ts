@@ -5,3 +5,8 @@ export const DEFAULT_BRAND = "Genuine's blog";
 export function pageTitle(page: string, brand: string = DEFAULT_BRAND): string {
   return `${page} · ${brand}`;
 }
+
+/** Root-layout title config: pages without their own title show the brand, the rest `<Page> · brand`. */
+export function titleTemplate(brand: string) {
+  return { default: brand, template: `%s · ${brand}` };
+}
