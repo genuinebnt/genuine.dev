@@ -117,6 +117,52 @@ export async function fetchReaders(query: ReadersQuery): Promise<Readers> {
   return (await authed(`/api/admin/analytics/readers?${params}`)).json();
 }
 
+// ── One post (GET /api/admin/analytics/posts/{slug}) ─────────────────────────
+
+export interface PostPerformance {
+  slug: string;
+  title: string;
+  path: string;
+  topic: string | null;
+  range: ReaderRange;
+  include_demo: boolean;
+  views: number;
+  readers: number;
+  read_through: number | null;
+  measured: number;
+  /** Measured views per deepest quarter reached: 0, 25, 50, 75, 100. */
+  depth: { percent: number; views: number }[];
+  read_time: { median_seconds: number | null; estimate_seconds: number };
+  bucket: "hour" | "day";
+  readers_over_time: { at: string; readers: number }[];
+  referrer_classes: { label: string; views: number }[];
+  referrer_hosts: { label: string; views: number }[];
+  min_referrer_visits: number;
+  subscribers_first_day: number | null;
+}
+
+export async function fetchPostPerformance(
+  slug: string,
+  range: ReaderRange,
+  includeDemo: boolean,
+): Promise<PostPerformance> {
+  const params = new URLSearchParams({ range, include_demo: String(includeDemo) });
+  return (await authed(`/api/admin/analytics/posts/${encodeURIComponent(slug)}?${params}`)).json();
+}
+
+/** The slug of a post's page path, or `null` for any other page. */
+export function postSlug(path: string): string | null {
+  return /^\/posts\/([^/]+)$/.exec(path)?.[1] ?? null;
+}
+
+/** 95 → "1m 35s", 40 → "40s": time on a page as a person says it. */
+export function durationText(seconds: number): string {
+  if (seconds < 60) return `${seconds}s`;
+  const minutes = Math.floor(seconds / 60);
+  const rest = seconds % 60;
+  return rest === 0 ? `${minutes}m` : `${minutes}m ${rest}s`;
+}
+
 export async function fetchServer(range: ServerRange): Promise<Server> {
   return (await authed(`/api/admin/analytics/server?range=${range}`)).json();
 }

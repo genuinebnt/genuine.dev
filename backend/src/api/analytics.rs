@@ -7,7 +7,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use axum::Json;
-use axum::extract::{Query, State};
+use axum::extract::{Path, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
@@ -17,12 +17,12 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{
-    AnalyticsRepository, ContentRepository, NewsletterIssue, OpenPage, OpenedView, ReaderTotals,
-    ViewFilter, VisitorStep,
+    AnalyticsRepository, ContentRepository, NewsletterIssue, OpenPage, OpenedView, PostViewFilter,
+    ReaderTotals, ViewFilter, VisitorStep,
 };
 use crate::domain::{
     Bucket, DepthCounts, ReadDepth, ReaderRange, ServerRange, average_by_step, best_reading_slot,
-    post_path, post_topic,
+    post_path, post_topic, visible_referrers,
 };
 use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
 use crate::infra::analytics_live::{LiveEvent, LiveHub};
@@ -643,6 +643,162 @@ fn referrer_label(source: &str, is_class: bool) -> String {
         (true, "direct") => "Direct · RSS readers".to_owned(),
         _ => source.to_owned(),
     }
+}
+
+// ── One post ─────────────────────────────────────────────────────────────────
+
+#[derive(Deserialize)]
+pub struct PostPerformanceQuery {
+    range: Option<String>,
+    /// Demo rows are left out unless asked for.
+    #[serde(default)]
+    include_demo: bool,
+}
+
+#[derive(Serialize)]
+struct ReaderStep {
+    #[serde(with = "time::serde::rfc3339")]
+    at: OffsetDateTime,
+    readers: i64,
+}
+
+#[derive(Serialize)]
+struct DepthStep {
+    /// The deepest quarter reached: 0, 25, 50, 75 or 100.
+    percent: u8,
+    views: i64,
+}
+
+#[derive(Serialize)]
+struct ReadTime {
+    median_seconds: Option<i64>,
+    estimate_seconds: i64,
+}
+
+/// One post's performance: the drilldown behind a row of the Readers view's top content.
+#[derive(Serialize)]
+pub struct PostPerformance {
+    slug: String,
+    title: String,
+    path: String,
+    topic: Option<String>,
+    range: &'static str,
+    include_demo: bool,
+    views: i64,
+    readers: i64,
+    /// Share of measured views that reached the end; `None` with nothing measured.
+    read_through: Option<u8>,
+    measured: i64,
+    depth: Vec<DepthStep>,
+    read_time: ReadTime,
+    bucket: &'static str,
+    readers_over_time: Vec<ReaderStep>,
+    referrer_classes: Vec<Referrer>,
+    referrer_hosts: Vec<Referrer>,
+    /// Referrers under the privacy floor are left out of both lists.
+    min_referrer_visits: i64,
+    /// Subscribers confirmed in the 24 hours after publishing; `None` before it is live.
+    subscribers_first_day: Option<i64>,
+}
+
+/// The seconds a post's reading estimate covers.
+fn estimate_seconds(reading_min: i32) -> i64 {
+    i64::from(reading_min.max(1)) * 60
+}
+
+/// A post's performance over a window: readers, read-through, depth, time on page,
+/// sources and the daily trend. Visitors stay daily salted hashes, so nothing here
+/// follows one reader across days.
+pub async fn post_performance(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Path(slug): Path<String>,
+    Query(query): Query<PostPerformanceQuery>,
+) -> Result<Json<PostPerformance>, ApiError> {
+    let post = content_repo
+        .get_by_slug(&crate::api::error::parse_slug_or_404(&slug)?)
+        .await?
+        .filter(|doc| doc.kind == crate::domain::Kind::Post)
+        .ok_or(ApiError::NotFound)?;
+    let range = query
+        .range
+        .as_deref()
+        .and_then(ReaderRange::parse)
+        .unwrap_or(ReaderRange::Month);
+    let now = OffsetDateTime::now_utc();
+    let start = now - range.span();
+    let path = post_path(&post.slug);
+    let filter = PostViewFilter {
+        path: &path,
+        start,
+        end: now,
+        include_demo: query.include_demo,
+    };
+    let repo = analytics_repo(&pool);
+    let first_day = post
+        .published_at()
+        .filter(|published| *published < now)
+        .map(|published| (published, published + time::Duration::hours(24)));
+    let (totals, steps, referrers, subscribers_first_day) = tokio::try_join!(
+        repo.post_totals(&filter),
+        repo.post_readers_by_step(&filter, range.bucket()),
+        repo.post_referrers(&filter),
+        async {
+            match first_day {
+                Some((from, until)) => repo
+                    .subscribers_confirmed_between(from, until)
+                    .await
+                    .map(Some),
+                None => Ok(None),
+            }
+        },
+    )?;
+
+    let readers_by_start: HashMap<OffsetDateTime, i64> = steps.into_iter().collect();
+    let readers_over_time = step_starts(start, now, range.bucket())
+        .into_iter()
+        .map(|at| ReaderStep {
+            at,
+            readers: readers_by_start.get(&at).copied().unwrap_or(0),
+        })
+        .collect();
+    let referrer_rows = |rows| {
+        visible_referrers(rows)
+            .into_iter()
+            .map(|(label, views)| Referrer {
+                label: referrer_label(&label, false),
+                views,
+            })
+            .collect()
+    };
+    Ok(Json(PostPerformance {
+        title: post.title,
+        topic: post_topic(&post.metadata),
+        slug: post.slug,
+        path,
+        range: range.key(),
+        include_demo: query.include_demo,
+        views: totals.views,
+        readers: totals.visitors,
+        read_through: totals.depth.read_to_end(),
+        measured: totals.depth.measured,
+        depth: [0u8, 25, 50, 75, 100]
+            .into_iter()
+            .zip(totals.depth.distribution())
+            .map(|(percent, views)| DepthStep { percent, views })
+            .collect(),
+        read_time: ReadTime {
+            median_seconds: totals.median_read_ms.map(|ms| i64::from(ms) / 1000),
+            estimate_seconds: estimate_seconds(post.reading_min),
+        },
+        bucket: range.bucket().as_sql(),
+        readers_over_time,
+        referrer_classes: referrer_rows(referrers.classes),
+        referrer_hosts: referrer_rows(referrers.hosts),
+        min_referrer_visits: crate::domain::MIN_REFERRER_VISITS,
+        subscribers_first_day,
+    }))
 }
 
 // ── Server ───────────────────────────────────────────────────────────────────

@@ -234,6 +234,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/comments", get(admin::list_comments))
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics/readers", get(analytics::readers))
+        .route(
+            "/admin/analytics/posts/{slug}",
+            get(analytics::post_performance),
+        )
         .route("/admin/analytics/server", get(analytics::server))
         .route("/admin/analytics/live", get(analytics_live::live))
         .route("/admin/analytics/ask", post(ai::ask_analytics))

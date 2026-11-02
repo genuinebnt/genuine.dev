@@ -519,6 +519,29 @@ pub struct ViewFilter<'a> {
     pub paths: Option<&'a [String]>,
 }
 
+/// One post's page views in a window, optionally counting the demo rows too.
+pub struct PostViewFilter<'a> {
+    pub path: &'a str,
+    pub start: OffsetDateTime,
+    pub end: OffsetDateTime,
+    pub include_demo: bool,
+}
+
+/// What one post's views add up to.
+pub struct PostTotals {
+    pub visitors: i64,
+    pub views: i64,
+    pub depth: DepthCounts,
+    /// Median time on the page over the views that reported one.
+    pub median_read_ms: Option<i32>,
+}
+
+/// Where one post's views came from, before small counts are hidden.
+pub struct PostReferrers {
+    pub classes: Vec<(String, i64)>,
+    pub hosts: Vec<(String, i64)>,
+}
+
 /// Visitors, views and how far they read, over a filter.
 pub struct ReaderTotals {
     pub visitors: i64,
@@ -641,6 +664,20 @@ pub trait AnalyticsRepository {
     /// site nobody has visited yet, not for a quiet day.
     async fn has_views(&self) -> Result<bool, AppError>;
     async fn reader_totals(&self, filter: &ViewFilter<'_>) -> Result<ReaderTotals, AppError>;
+    async fn post_totals(&self, filter: &PostViewFilter<'_>) -> Result<PostTotals, AppError>;
+    /// Distinct readers of one post per `bucket`; steps without a view are absent.
+    async fn post_readers_by_step(
+        &self,
+        filter: &PostViewFilter<'_>,
+        bucket: Bucket,
+    ) -> Result<Vec<(OffsetDateTime, i64)>, AppError>;
+    async fn post_referrers(&self, filter: &PostViewFilter<'_>) -> Result<PostReferrers, AppError>;
+    /// Subscribers who confirmed in `[start, end)`.
+    async fn subscribers_confirmed_between(
+        &self,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<i64, AppError>;
     async fn visitors_by_step(
         &self,
         filter: &ViewFilter<'_>,

@@ -5,6 +5,14 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Post performance view (plan 3.2, package A2)
+
+- **Drilldown** (`components/admin/analytics/PostPerformancePanel.tsx`): a post row in Analytics → Top content now opens a panel above the table with readers, read-through (share of measured views that reached the end), median time on the page against the reading estimate, a readers-per-day chart, the depth distribution (0/25/50/75/100), referrer classes and hosts, and subscribers confirmed in the 24 hours after publishing. Board: `docs/redesign/AnalyticsPost.html`. Other rows (Home, Writing) stay links; the panel carries "Open post".
+- **API** `GET /api/admin/analytics/posts/{slug}?range=&include_demo=`; queries in `infra/analytics_repo.rs` (`post_totals`, `post_readers_by_step`, `post_referrers`, `subscribers_confirmed_between`) on the `AnalyticsRepository` port. Demo rows (`is_demo`) are excluded unless the panel's switch asks for them.
+- **Privacy**: visitors stay daily salted hashes, so "readers" are daily-unique and nothing follows a person across days; referrers under 3 visits are hidden (`domain::visible_referrers`).
+- No migration: the existing `page_views (path, occurred_at)` index serves the queries; revisit once measured on the real table.
+
+---
 
 ## 2026-11-02 — Scheduling and draft links finished (package A1)
 

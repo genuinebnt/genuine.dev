@@ -64,6 +64,29 @@ impl DepthCounts {
     pub fn read_to_end(&self) -> Option<u8> {
         self.share(self.reached_end)
     }
+
+    /// Measured views per deepest quarter reached: 0, 25, 50, 75 and 100 percent.
+    pub fn distribution(&self) -> [i64; 5] {
+        [
+            self.measured - self.past_quarter,
+            self.past_quarter - self.past_half,
+            self.past_half - self.past_three_quarters,
+            self.past_three_quarters - self.reached_end,
+            self.reached_end,
+        ]
+    }
+}
+
+/// A referrer with fewer visits than this is never shown in a single post's view:
+/// with one or two readers, a named source would point at a person.
+pub const MIN_REFERRER_VISITS: i64 = 3;
+
+/// Drops the referrers too small to show without identifying a reader.
+pub fn visible_referrers(referrers: Vec<(String, i64)>) -> Vec<(String, i64)> {
+    referrers
+        .into_iter()
+        .filter(|(_, visits)| *visits >= MIN_REFERRER_VISITS)
+        .collect()
 }
 
 /// The Readers view's ranges.
@@ -307,6 +330,33 @@ mod tests {
         assert_eq!(
             average_by_step(&readings, start, minute, 3),
             vec![Some(15.0), None, Some(5.0)]
+        );
+    }
+
+    #[test]
+    fn depth_distribution_splits_measured_views_by_deepest_quarter() {
+        let depth = DepthCounts {
+            measured: 10,
+            past_quarter: 8,
+            past_half: 6,
+            past_three_quarters: 5,
+            reached_end: 2,
+        };
+        assert_eq!(depth.distribution(), [2, 2, 1, 3, 2]);
+    }
+
+    #[test]
+    fn referrers_below_the_privacy_floor_are_hidden() {
+        let shown = visible_referrers(vec![
+            ("news.ycombinator.com".into(), 9),
+            ("lobste.rs".into(), 3),
+            ("a-friends-blog.example".into(), 2),
+        ]);
+        assert_eq!(shown.len(), 2);
+        assert!(
+            shown
+                .iter()
+                .all(|(_, visits)| *visits >= MIN_REFERRER_VISITS)
         );
     }
 

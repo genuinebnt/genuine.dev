@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   changeText,
   compactNumber,
+  durationText,
   formatBytes,
   heatLevel,
   linePath,
   pointsText,
+  postSlug,
   shortDuration,
   slotText,
 } from "./analytics";
@@ -78,5 +80,21 @@ describe("heatLevel", () => {
     expect(heatLevel(50, 100)).toBe(48);
     expect(heatLevel(100, 100)).toBe(95);
     expect(heatLevel(0, 0)).toBe(0);
+  });
+});
+
+describe("postSlug", () => {
+  it("reads the slug of a post path and nothing else", () => {
+    expect(postSlug("/posts/rust-ownership")).toBe("rust-ownership");
+    expect(postSlug("/writing")).toBeNull();
+    expect(postSlug("/posts/a/b")).toBeNull();
+  });
+});
+
+describe("durationText", () => {
+  it("shows seconds under a minute and minutes with the remainder above", () => {
+    expect(durationText(40)).toBe("40s");
+    expect(durationText(95)).toBe("1m 35s");
+    expect(durationText(180)).toBe("3m");
   });
 });

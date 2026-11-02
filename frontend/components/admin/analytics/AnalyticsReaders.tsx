@@ -11,6 +11,7 @@ import {
   fetchReaders,
   heatLevel,
   pointsText,
+  postSlug,
   slotText,
   topicLabel,
   zoneAbbreviation,
@@ -24,6 +25,7 @@ import { getPosts } from "../../../lib/api";
 import { postPath } from "../../../lib/cmsPages";
 import AnalyticsHead from "./AnalyticsHead";
 import { Kpi, RowSpark, VisitorsChart } from "./charts";
+import PostPerformancePanel from "./PostPerformancePanel";
 import LiveReading, { useAnalyticsLive } from "./LiveReading";
 import CountUp from "../../ui/CountUp";
 
@@ -68,6 +70,7 @@ export default function AnalyticsReaders() {
   const [compare, setCompare] = useState(true);
   const [topic, setTopic] = useState<string | null>(null);
   const { data, failed } = useReaders(range, compare, topic);
+  const [openPost, setOpenPost] = useState<string | null>(null);
   const live = useAnalyticsLive(data?.reading_now ?? [], data);
 
   return (
@@ -158,7 +161,8 @@ export default function AnalyticsReaders() {
               />
               <Axis labels={axisLabels(data)} />
             </section>
-            <TopContent data={data} />
+            {openPost && <PostPerformancePanel slug={openPost} range={range} onClose={() => setOpenPost(null)} />}
+            <TopContent data={data} onOpenPost={setOpenPost} />
             <div className="ax-grid">
               <Referrers data={data} />
               <DepthFunnel depth={data.depth} />
@@ -246,7 +250,7 @@ function ReaderKpis({ data, liveViews }: { data: Readers; liveViews: number }) {
 
 const TOP_COLUMNS = { "--cols": "minmax(0,1.6fr) 80px minmax(0,1fr) 90px" } as CSSProperties;
 
-function TopContent({ data }: { data: Readers }) {
+function TopContent({ data, onOpenPost }: { data: Readers; onOpenPost: (slug: string) => void }) {
   return (
     <section className="k-pn">
       <h5 className="k-pnh">
@@ -265,8 +269,9 @@ function TopContent({ data }: { data: Readers }) {
           </div>
           {data.top_content.map((row) => {
             const color = row.topic ? topicColor(row.topic) : "var(--dim)";
-            return (
-              <Link key={row.path} className="ax-tr" role="row" href={row.path} style={TOP_COLUMNS}>
+            const slug = postSlug(row.path);
+            const cells = (
+              <>
                 <b>
                   <span className="k-tp" style={{ "--c": color } as CSSProperties} />
                   {row.title}
@@ -277,6 +282,15 @@ function TopContent({ data }: { data: Readers }) {
                   <small>{row.read_to_end === null ? "–" : `${row.read_to_end}%`}</small>
                 </span>
                 <RowSpark values={row.trend} color={color} />
+              </>
+            );
+            return slug ? (
+              <button key={row.path} type="button" className="ax-tr" role="row" style={TOP_COLUMNS} onClick={() => onOpenPost(slug)}>
+                {cells}
+              </button>
+            ) : (
+              <Link key={row.path} className="ax-tr" role="row" href={row.path} style={TOP_COLUMNS}>
+                {cells}
               </Link>
             );
           })}

@@ -86,7 +86,18 @@
   b { font: 600 12.5px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .k-tp { margin-right: 6px; }
 }
-a.ax-tr:hover b { color: var(--acc); }
+a.ax-tr:hover b, button.ax-tr:hover b { color: var(--acc); }
+button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; background: none; font: inherit; text-align: left; cursor: pointer; }
+
+// One post's drilldown, above the top-content table it opens from.
+.ax-post {
+  display: grid; gap: 14px;
+  .ax-post-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .ax-post-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ax-post-sub { margin: 0 0 8px; font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .ax-post-floor { margin: 8px 0 0; font-size: 11.5px; color: var(--dim); }
+}
+@media (max-width: 1100px) { .ax-post .ax-post-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 // The track shares the bar's grid cell rather than the board's fixed `100% - 64px`
 // background, so a long label (a referrer host) never sits on top of it.
 .ax-bar {

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Analytics · post drilldown</title>
+<link rel="stylesheet" href="folio.css">
+<style>body{margin:0;background:#0d1015;padding:24px}.w{max-width:860px;margin:0 auto;display:grid;gap:14px}
+.sub{margin:0 0 8px;font:600 10px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.act{display:flex;gap:10px;align-items:center;flex-wrap:wrap}</style>
+</head>
+<body>
+<!-- Board for the per-post panel (improvement plan 3.2). It opens above the Top content table when a post row is
+     clicked, using the Analytics board's own widgets: ax-kpis, the visitors chart, ax-bar rows, ly-pn panels. -->
+<div class="w">
+<section class="ly-pn"><h5 class="ly-pnh"><span>Rust ownership, explained</span><span style="letter-spacing:0;text-transform:none">30d</span></h5>
+  <div class="act"><a class="btn sm" href="Post.dc.html">Open post</a><button class="btn sm" type="button">Include demo rows</button><button class="btn sm" type="button">Close</button></div>
+  <div class="ax-kpis" style="margin-top:14px">
+    <div class="ax-kpi"><em>Readers</em><strong>1.2k</strong><small>1,486 views · daily-unique</small></div>
+    <div class="ax-kpi"><em>Read-through</em><strong>46%</strong><small>of 1,102 measured reached the end</small></div>
+    <div class="ax-kpi"><em>Median read</em><strong>3m 40s</strong><small>estimate 6m</small></div>
+    <div class="ax-kpi"><em>Subscribers</em><strong>9</strong><small>in the 24h after publishing</small></div>
+  </div>
+  <h6 class="sub" style="margin-top:14px">Readers per day</h6>
+  <div class="ch"><svg viewBox="0 0 800 200" preserveAspectRatio="none"><path class="a" d="M0 150 L120 80 L240 120 L360 40 L480 90 L600 70 L720 110 L800 100 L800 200 L0 200Z"/><path class="l" d="M0 150 L120 80 L240 120 L360 40 L480 90 L600 70 L720 110 L800 100"/></svg></div>
+  <div class="ax-grid" style="margin-top:14px">
+    <div><h6 class="sub">How far they read</h6><div class="ly-kv" style="font-size:12.5px">
+      <div><span class="ax-bar" style="flex:1"><i style="width:30%"></i><small style="color:var(--fg)">Left at the top</small></span><b>140</b></div>
+      <div><span class="ax-bar" style="flex:1"><i style="width:55%"></i><small style="color:var(--fg)">Reached a quarter</small></span><b>260</b></div>
+      <div><span class="ax-bar" style="flex:1"><i style="width:40%"></i><small style="color:var(--fg)">Reached halfway</small></span><b>190</b></div>
+      <div><span class="ax-bar" style="flex:1"><i style="width:32%"></i><small style="color:var(--fg)">Reached three quarters</small></span><b>150</b></div>
+      <div><span class="ax-bar" style="flex:1"><i style="width:100%"></i><small style="color:var(--fg)">Read to the end</small></span><b>362</b></div></div></div>
+    <div><h6 class="sub">Where they came from</h6><div class="ly-kv" style="font-size:12.5px">
+      <div><span class="ax-bar" style="flex:1"><i style="width:100%"></i><small style="color:var(--fg)">Direct · RSS readers</small></span><b>640</b></div>
+      <div><span class="ax-bar" style="flex:1"><i style="width:45%"></i><small style="color:var(--fg)">search</small></span><b>290</b></div>
+      <div><span class="ax-bar" style="flex:1"><i style="width:30%"></i><small style="color:var(--fg)">news.ycombinator.com</small></span><b>190</b></div></div>
+      <p style="margin:8px 0 0;font-size:11.5px;color:var(--dim)">Sources under 3 visits are hidden.</p></div>
+  </div>
+</section>
+</div>
+</body>
+</html>

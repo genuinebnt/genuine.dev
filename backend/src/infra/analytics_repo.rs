@@ -7,8 +7,8 @@ use uuid::Uuid;
 
 use crate::app::ports::{
     AnalyticsRepository, ContentStat, DatabaseStats, LogRow, NewsletterIssue, NewsletterStats,
-    OpenPage, OpenedView, ReaderTotals, RequestStep, RequestTotals, RouteLatency, ViewFilter,
-    VisitorStep,
+    OpenPage, OpenedView, PostReferrers, PostTotals, PostViewFilter, ReaderTotals, RequestStep,
+    RequestTotals, RouteLatency, ViewFilter, VisitorStep,
 };
 use crate::domain::{Bucket, DepthCounts, HourlyViews, ReadDepth, ServerRange};
 use crate::error::AppError;
@@ -18,6 +18,11 @@ use crate::infra::outbox;
 /// `$3` is the optional path list a topic narrows it to.
 const VIEW_FILTER: &str =
     "occurred_at >= $1 and occurred_at < $2 and ($3::text[] is null or path = any($3))";
+
+/// The `where` clause of one post's queries: `$1` is its path, `$2`/`$3` the
+/// window, `$4` whether demo rows count.
+const POST_FILTER: &str =
+    "path = $1 and occurred_at >= $2 and occurred_at < $3 and ($4 or not is_demo)";
 
 /// The depth columns every depth summary selects, in `DepthRow`'s shape.
 const DEPTH_COLUMNS: &str = "count(depth)::int8 as measured, \
@@ -138,6 +143,95 @@ impl AnalyticsRepository for PgAnalyticsRepository {
             views: row.views,
             depth: row.depth.into(),
         })
+    }
+
+    async fn post_totals(&self, filter: &PostViewFilter<'_>) -> Result<PostTotals, AppError> {
+        #[derive(sqlx::FromRow)]
+        struct Row {
+            visitors: i64,
+            views: i64,
+            median_read_ms: Option<f64>,
+            #[sqlx(flatten)]
+            depth: DepthRow,
+        }
+        let row = sqlx::query_as::<_, Row>(AssertSqlSafe(format!(
+            "select count(distinct visitor_hash)::int8 as visitors, count(*)::int8 as views, \
+             (percentile_cont(0.5) within group (order by read_ms))::float8 as median_read_ms, \
+             {DEPTH_COLUMNS} from page_views where {POST_FILTER}"
+        )))
+        .bind(filter.path)
+        .bind(filter.start)
+        .bind(filter.end)
+        .bind(filter.include_demo)
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(PostTotals {
+            visitors: row.visitors,
+            views: row.views,
+            depth: row.depth.into(),
+            median_read_ms: row.median_read_ms.map(|ms| ms.round() as i32),
+        })
+    }
+
+    async fn post_readers_by_step(
+        &self,
+        filter: &PostViewFilter<'_>,
+        bucket: Bucket,
+    ) -> Result<Vec<(OffsetDateTime, i64)>, AppError> {
+        let rows = sqlx::query_as::<_, (OffsetDateTime, i64)>(AssertSqlSafe(format!(
+            "select date_trunc($5, occurred_at, 'UTC') as step, \
+                    count(distinct visitor_hash)::int8 \
+             from page_views where {POST_FILTER} group by step order by step"
+        )))
+        .bind(filter.path)
+        .bind(filter.start)
+        .bind(filter.end)
+        .bind(filter.include_demo)
+        .bind(bucket.as_sql())
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows)
+    }
+
+    async fn post_referrers(&self, filter: &PostViewFilter<'_>) -> Result<PostReferrers, AppError> {
+        let classes = sqlx::query_as::<_, (String, i64)>(AssertSqlSafe(format!(
+            "select referrer_class, count(*)::int8 as views from page_views \
+             where {POST_FILTER} group by 1 order by views desc, 1"
+        )))
+        .bind(filter.path)
+        .bind(filter.start)
+        .bind(filter.end)
+        .bind(filter.include_demo)
+        .fetch_all(&self.pool)
+        .await?;
+        let hosts = sqlx::query_as::<_, (String, i64)>(AssertSqlSafe(format!(
+            "select referrer_host, count(*)::int8 as views from page_views \
+             where {POST_FILTER} and referrer_host is not null \
+             group by 1 order by views desc, 1 limit 12"
+        )))
+        .bind(filter.path)
+        .bind(filter.start)
+        .bind(filter.end)
+        .bind(filter.include_demo)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(PostReferrers { classes, hosts })
+    }
+
+    async fn subscribers_confirmed_between(
+        &self,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<i64, AppError> {
+        let confirmed = sqlx::query_scalar::<_, i64>(
+            "select count(*)::int8 from subscribers \
+             where status = 'confirmed' and confirmed_at >= $1 and confirmed_at < $2",
+        )
+        .bind(start)
+        .bind(end)
+        .fetch_one(&self.pool)
+        .await?;
+        Ok(confirmed)
     }
 
     async fn visitors_by_step(
