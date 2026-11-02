@@ -313,6 +313,14 @@ export const adminAddChange = async (slug: string, note: string): Promise<Change
 export const adminRemoveChange = (slug: string, id: string) =>
   authed(`/api/admin/docs/${slug}/changes/${id}`, { method: "DELETE" });
 
+export const adminAddTerm = (term: string, definition: string) =>
+  authed("/api/admin/glossary", { method: "POST", body: JSON.stringify({ term, definition }) });
+
+export const adminUpdateTerm = (id: string, term: string, definition: string) =>
+  authed(`/api/admin/glossary/${id}`, { method: "PUT", body: JSON.stringify({ term, definition }) });
+
+export const adminRemoveTerm = (id: string) => authed(`/api/admin/glossary/${id}`, { method: "DELETE" });
+
 /** Publish, schedule, reschedule or move back to draft without touching the content.
  *  `scheduledAt` (RFC 3339) is required for `scheduled`; the backend checks the move. */
 export const adminChangeLifecycle = (slug: string, status: DocStatus, scheduledAt: string | null = null) =>
@@ -377,7 +385,7 @@ export const adminReorderBook = (book: string, nodes: { slug: string; parent: st
 
 /** Uploads an image and returns its public URL. XHR rather than fetch: only XHR reports
  *  upload progress, which the editor's media dialog shows. */
-export function uploadImage(file: File, onProgress?: (fraction: number) => void): Promise<string> {
+export function uploadImage(file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file);
@@ -394,6 +402,8 @@ export function uploadImage(file: File, onProgress?: (fraction: number) => void)
       else reject(new ApiRequestError(`/api/admin/upload → ${request.status}`, request.status, body?.error ?? null));
     };
     request.onerror = () => reject(new Error("Upload failed: the connection dropped"));
+    request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
+    signal?.addEventListener("abort", () => request.abort(), { once: true });
     request.send(form);
   });
 }

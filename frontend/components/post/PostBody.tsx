@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { activateRenderedDoc, highlightCodeLineFromHash } from "../DocInteractive";
+import { GlossaryTerms } from "./GlossaryTerms";
 import { Highlighter, type HighlightPage } from "./Highlighter";
 import { LinkPreview } from "./LinkPreview";
 
@@ -25,7 +26,7 @@ export function PostBody({
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
-    const deactivate = activateRenderedDoc(root);
+    const deactivate = activateRenderedDoc(root, { runSlug: page?.slug });
     // `#L12` links to a line of code.
     highlightCodeLineFromHash();
     window.addEventListener("hashchange", highlightCodeLineFromHash);
@@ -33,13 +34,14 @@ export function PostBody({
       deactivate();
       window.removeEventListener("hashchange", highlightCodeLineFromHash);
     };
-  }, [html]);
+  }, [html, page?.slug]);
 
   return (
     <div className="px">
       {lede && <p className="px-lede">{lede}</p>}
       <div ref={ref} className="px-body" dangerouslySetInnerHTML={{ __html: html }} />
       <LinkPreview rootRef={ref} />
+      <GlossaryTerms rootRef={ref} html={html} />
       {page && <Highlighter rootRef={ref} page={page} />}
     </div>
   );

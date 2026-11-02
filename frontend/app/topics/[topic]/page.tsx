@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { getPosts } from "../../../lib/api";
+import { getPostsOrThrow } from "../../../lib/api";
 import { fetchSeriesList } from "../../../lib/series";
 import { fetchTopics } from "../../../lib/topic";
 import { fetchPopular } from "../../../lib/popular";
@@ -23,7 +23,7 @@ type Params = { params: Promise<{ topic: string }> };
 async function loadTopic(raw: string) {
   const key = decodeURIComponent(raw).toLowerCase();
   const [posts, topics, series, ranked] = await Promise.all([
-    getPosts(),
+    getPostsOrThrow(),
     fetchTopics(),
     fetchSeriesList(),
     fetchPopular(30, 20),

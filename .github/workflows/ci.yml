@@ -3,14 +3,20 @@
 # them once every check passed, so a failing commit never becomes latest or reaches the server.
 name: CI
 
+# Markdown-only changes skip CI entirely (GitHub minutes are limited). The boards are .html, so they still run it.
 on:
   push:
     branches: [master]
+    paths-ignore: ["**.md"]
   pull_request:
+    paths-ignore: ["**.md"]
   workflow_dispatch:
 
+# Every master commit gets its own run: sharing one group made a new merge replace the queued run behind
+# the running one, so with merges minutes apart nothing past the running commit was ever checked or deployed.
+# The deploy job serialises shipping and keeps only the newest waiting commit.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/master' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/master' }}
 
 env:
@@ -58,6 +64,12 @@ jobs:
       - run: cargo test --locked -p genuine-render --no-default-features
       # Integration tests start Postgres through testcontainers, which uses the runner's Docker.
       - run: cargo test --workspace --locked
+      # The sandbox's guarantees (no network, read-only root, limits) only mean something against a
+      # real Docker daemon, so these tests are `#[ignore]`d locally and run here.
+      - name: Sandbox tests (real containers)
+        run: |
+          docker pull -q python:3.13-slim bash:5.2
+          cargo test --locked -p genuine-runner --test docker -- --ignored --test-threads=1
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit
@@ -93,8 +105,30 @@ jobs:
       # Fail only on high/critical advisories (moderate transitive deps don't block).
       - run: npm audit --audit-level=high
 
+  # The parity job builds the backend and the frontend and drives a browser, the most expensive thing here, so it
+  # runs only on pull requests that touch what it measures. Master merges are not re-measured: the job only reports.
+  changes:
+    name: Does the change touch the UI?
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    outputs:
+      ui: ${{ steps.diff.outputs.ui }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: diff
+        run: |
+          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(frontend/|backend/|docs/redesign/|\.github/workflows/ci\.yml)'; then
+            echo "ui=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ui=false" >> "$GITHUB_OUTPUT"
+          fi
+
   parity:
     name: Parity with the boards (docs/redesign)
+    needs: changes
+    if: needs.changes.outputs.ui == 'true'
     runs-on: ubuntu-latest
     # Reports until it has run green once on CI; then remove this line so a new deviation blocks the merge.
     continue-on-error: true
@@ -175,8 +209,16 @@ jobs:
       matrix:
         include:
           - name: backend
+            context: backend
+            file: backend/Dockerfile
+            build-args: BUILD_SHA=${{ github.sha }}
+          - name: runner
+            context: backend
+            file: backend/Dockerfile.runner
             build-args: BUILD_SHA=${{ github.sha }}
           - name: frontend
+            context: frontend
+            file: frontend/Dockerfile
             # NEXT_PUBLIC_* are inlined at build time; the Dockerfile refuses to build without it.
             # BUILD_SHA is the commit the footer shows.
             build-args: |
@@ -192,7 +234,8 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - uses: docker/build-push-action@v7
         with:
-          context: ./${{ matrix.name }}
+          context: ./${{ matrix.context }}
+          file: ./${{ matrix.file }}
           push: true
           build-args: ${{ matrix.build-args }}
           tags: ${{ env.IMAGE_PREFIX }}-${{ matrix.name }}:${{ github.sha }}
@@ -227,7 +270,7 @@ jobs:
           password: ${{ secrets.GITHUB_TOKEN }}
       - name: Tag the tested images latest
         run: |
-          for name in backend frontend; do
+          for name in backend frontend runner; do
             docker buildx imagetools create -t "$IMAGE_PREFIX-$name:latest" "$IMAGE_PREFIX-$name:${{ github.sha }}"
           done
       - name: Deploy

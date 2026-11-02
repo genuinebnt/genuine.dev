@@ -11,6 +11,8 @@ pub enum Kind {
     Post,
     Page,
     Wiki,
+    /// A short note that doesn't need a full post (Extras board).
+    Til,
 }
 
 impl Kind {
@@ -19,6 +21,7 @@ impl Kind {
             Kind::Post => "post",
             Kind::Page => "page",
             Kind::Wiki => "wiki",
+            Kind::Til => "til",
         }
     }
 
@@ -27,6 +30,7 @@ impl Kind {
             "post" => Some(Kind::Post),
             "page" => Some(Kind::Page),
             "wiki" => Some(Kind::Wiki),
+            "til" => Some(Kind::Til),
             _ => None,
         }
     }
@@ -282,6 +286,7 @@ pub fn metadata_topic(metadata: &JsonValue) -> String {
 pub fn public_path_in_book(kind: Kind, slug: &str, wiki_book: Option<&str>) -> Option<String> {
     match kind {
         Kind::Post => Some(post_path(slug)),
+        Kind::Til => Some(format!("/til/{slug}")),
         Kind::Page if slug == "home" => Some("/".to_owned()),
         Kind::Page => Some(format!("/{slug}")),
         Kind::Wiki => {

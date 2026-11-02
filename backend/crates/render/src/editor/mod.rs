@@ -180,6 +180,8 @@ pub struct CodeBlockAttrs {
     pub wrap: bool,
     #[serde(rename = "lineNumbers")]
     pub line_numbers: bool,
+    /// Readers get a Run button (`run="true"`).
+    pub runnable: bool,
 }
 
 impl Default for CodeBlockAttrs {
@@ -190,6 +192,7 @@ impl Default for CodeBlockAttrs {
             highlight: None,
             wrap: false,
             line_numbers: true,
+            runnable: false,
         }
     }
 }
@@ -284,6 +287,12 @@ mod tests {
     }
 
     #[test]
+    fn runnable_fences_round_trip() {
+        let markdown = "```python run=\"true\"\nprint(1)\n```\n";
+        assert_eq!(round_trip(markdown), markdown);
+    }
+
+    #[test]
     fn code_fences_keep_language_and_attributes() {
         let markdown = "```rust filename=\"src/queue.rs\" highlight=\"3-6\"\nfn main() {}\n```\n";
         let parsed = blocks(markdown);
@@ -296,6 +305,7 @@ mod tests {
                     highlight: Some("3-6".into()),
                     wrap: false,
                     line_numbers: true,
+                    runnable: false,
                 },
                 content: vec![EditorNode::Text {
                     text: "fn main() {}".into(),

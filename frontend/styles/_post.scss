@@ -74,7 +74,7 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   .t { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); }
   .t b { color: var(--fg); font-weight: 500; }
   i { display: block; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
-  u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; transition: width 0.12s linear; }
+  u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
 .toc {
   display: grid; gap: 1px; font-size: 13px;
@@ -159,6 +159,15 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     transition: color 0.15s, border-color 0.15s;
     &:hover { color: var(--fg); border-color: var(--line); }
     &.is-copied { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
+  }
+  .crun { height: 26px; }
+  // Output of a Run (Extras board `.out`): a status line, then what the program printed.
+  .out {
+    padding: 10px 14px; border-top: 1px solid var(--line2); background: var(--panel); font: 400 12px/1.7 var(--mono-code); color: var(--mut);
+    max-height: 260px; overflow-y: auto; overscroll-behavior: contain;
+    .st { &.ok { color: var(--grn); } &.err { color: var(--bad); } &.meta { color: var(--dim); } }
+    .o { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .o .err { color: var(--bad); }
   }
   pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
   // Lines are blocks, not flex rows: a flex row drops whitespace-only text, which eats indentation.
@@ -428,6 +437,10 @@ html[data-notes="hover"] .px {
   .rdbar { --c: var(--acc); margin-top: 10px; }
 }
 
+// Glossary terms (Extras board): dotted where a defined term first appears; the card is `.hc`.
+.gl-term { border-bottom: 1px dotted var(--vio); color: var(--fg); cursor: help; }
+.hc .k-chips { margin-top: 8px; }
+
 // Highlights and notes (ReaderPlus board): the marks, the selection bubble, the note
 // and the pill's "My highlights" panel. Popovers take the board's glass.
 .hl { border-radius: 2px; color: var(--fg); cursor: pointer; }
@@ -534,7 +547,7 @@ html.focus-mode:has(.zen-bar) {
 .zprog {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; height: 3px; background: var(--line2);
   u {
-    display: block; height: 100%; transition: width 0.12s linear;
+    display: block; height: 100%;
     // The gradient spans the viewport, so a growing bar uncovers copper → violet → blue → green.
     background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn)) 0 0 / 100vw 100% no-repeat;
   }

@@ -34,6 +34,24 @@ describe("no browser-default controls", () => {
     expect(offenders(/type=["'](date|time|datetime-local|month|week|color|number|checkbox|radio)["']/)).toEqual([]);
   });
 
+  it("hides every file input behind a styled trigger and restricts what it accepts", () => {
+    const found = sources().flatMap(([path, text]) => {
+      const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const hits: string[] = [];
+      const visit = (node: ts.Node) => {
+        if (ts.isJsxSelfClosingElement(node) && node.tagName.getText() === "input") {
+          const names = node.attributes.properties.flatMap((attribute) => (ts.isJsxAttribute(attribute) ? [attribute.name.getText()] : []));
+          const isFile = node.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === "type" && attribute.initializer?.getText().includes("file"));
+          if (isFile && !(names.includes("hidden") && names.includes("accept"))) hits.push(`${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+      return hits;
+    });
+    expect(found).toEqual([]);
+  });
+
   it("uses useConfirm, not window dialogs", () => {
     const definesOwnConfirm = (_: string, text: string) => /(function|const) confirm\b/.test(text);
     expect(offenders(/(?<![\w.])(alert|prompt)\(|window\.(alert|confirm|prompt)\(/)).toEqual([]);

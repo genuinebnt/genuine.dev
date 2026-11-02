@@ -5,6 +5,8 @@
 #   deploy/deploy.sh <git-sha>     deploy that commit's images
 #   deploy/deploy.sh latest        redeploy master's latest images
 #
+# FOLIO_SKIP_PULL=1 skips the registry pull because the images were built on this box (deploy/deploy-manual.sh).
+#
 # A registry token for ghcr.io may arrive on stdin (CI passes its short-lived GITHUB_TOKEN). It is used for the pull
 # and then logged out, so nothing long-lived is stored on the server.
 set -euo pipefail
@@ -20,6 +22,10 @@ main() {
 
   log() { echo "deploy: $*"; }
   compose() { FOLIO_TAG=$1 docker compose -f docker-compose.prod.yml "${@:2}"; }
+
+  # The runner (runnable code blocks) is opt-in: the owner adds COMPOSE_PROFILES=runner to `.env`.
+  local services="backend frontend"
+  if grep -qE '^COMPOSE_PROFILES=.*\brunner\b' .env 2>/dev/null; then services="$services runner"; fi
 
   local previous_commit previous_tag
   previous_commit=$(git rev-parse HEAD)
@@ -50,17 +56,22 @@ main() {
     fi
   fi
 
-  log "pulling images"
-  compose "$tag" pull --quiet backend frontend
+  if [ "${FOLIO_SKIP_PULL:-}" = 1 ]; then
+    log "using the images already on this box"
+  else
+    log "pulling images"
+    compose "$tag" pull --quiet $services
+  fi
 
   compose "$tag" up -d --wait postgres
   scripts/backup.sh "pre-${tag:0:12}"
 
   log "starting"
-  if ! compose "$tag" up -d --remove-orphans --wait --wait-timeout 180 backend frontend; then
+  if ! compose "$tag" up -d --remove-orphans --wait --wait-timeout 180 $services; then
     roll_back "$previous_commit" "$previous_tag"
     exit 1
   fi
+  case "$services" in *runner*) pull_sandbox_images "$tag" ;; esac
 
   # A single-file bind mount keeps pointing at the old inode after `git reset` replaces the file, so a reload would
   # not see the change; recreating the container re-resolves the mount.
@@ -71,8 +82,17 @@ main() {
     compose "$tag" up -d --no-deps caddy
   fi
 
-  prune_images "$tag"
+  prune_images "$tag" "$previous_tag"
   log "done: $(compose "$tag" ps --format '{{.Service}} {{.Status}}' | tr '\n' ' ')"
+}
+
+# Sandbox images are large (Rust and Go are several hundred MB), so they download in the background
+# and a deploy never waits on them. Until one lands, the runner tells readers it is still being prepared.
+pull_sandbox_images() {
+  local tag=$1
+  log "pulling sandbox images in the background"
+  FOLIO_TAG=$tag docker compose -f docker-compose.prod.yml run --rm --no-deps -T runner images |
+    nohup xargs -r -n1 docker pull -q >/dev/null 2>&1 &
 }
 
 # The backend applies migrations on start, and an older binary refuses to start against a database that has a
@@ -93,12 +113,13 @@ roll_back() {
   compose "$previous_tag" up -d --remove-orphans --wait --wait-timeout 180 backend frontend
 }
 
-# Keep the disk clean: images from earlier deploys, and dangling layers.
+# Keep the disk clean: images from earlier deploys, and dangling layers. The release just replaced stays so a
+# manual rollback (deploy/deploy-manual.sh rollback) has an image to start.
 prune_images() {
-  local keep=$1
+  local keep=$1 previous=${2:-}
   docker image prune -f >/dev/null
-  for repo in ghcr.io/genuinebnt/genuine.dev-backend ghcr.io/genuinebnt/genuine.dev-frontend; do
-    docker images "$repo" --format '{{.Tag}} {{.ID}}' | awk -v keep="$keep" '$1 != keep && $1 != "latest" {print $2}' |
+  for repo in ghcr.io/genuinebnt/genuine.dev-backend ghcr.io/genuinebnt/genuine.dev-frontend ghcr.io/genuinebnt/genuine.dev-runner; do
+    docker images "$repo" --format '{{.Tag}} {{.ID}}' | awk -v keep="$keep" -v previous="$previous" '$1 != keep && $1 != previous && $1 != "latest" {print $2}' |
       xargs -r docker rmi >/dev/null 2>&1 || true
   done
 }

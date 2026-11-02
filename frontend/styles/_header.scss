@@ -29,8 +29,8 @@
 :where(.hdr) a { color: inherit; text-decoration: none; }
 :where(.hdr) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
-// Compositor-only: the fill scales and the tip translates, both easing on a time constant
-// so 60, 120 and 144 Hz displays all look the same. `--sp` is written by useScrollProgressLine.
+// Compositor-only: the fill scales and the tip translates, both eased by elapsed time
+// so 60, 120 and 144 Hz displays all look the same (the easing lives in lib/smoothScale.ts). `--sp` is written by useScrollProgressLine.
 .hd-prog {
   position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 2; pointer-events: none;
   container-type: inline-size;
@@ -328,84 +328,99 @@ html.focus-mode .hd-prog { opacity: 0; }
 // ── optional widgets (Settings → Navigation) and notifications ──────────────
 .nav-ic { width: 14px; height: 14px; }
 
-// Small in-widget affordances (timer play/pause/reset). Deliberately below the
-// control height — they're secondary to the value they sit next to.
-.nav-mini-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: none;
-  border-radius: 4px;
-  background: none;
-  color: var(--dim);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: color 0.15s var(--ease), background 0.15s var(--ease);
+// ── clock and focus timer (anneal's frame.css `hd-clock` / `hd-timer`, focus-timer.css `ft-*`) ──
+.hd-clock {
+  display: grid; line-height: 1.15; text-align: right; padding: 0 4px; flex: none;
+  b { font: 600 12.5px var(--mono); color: var(--fg); font-variant-numeric: tabular-nums; }
+  span { font: 500 10.5px var(--mono); color: var(--dim); }
 }
-.nav-mini-btn:hover { color: var(--acc); background: var(--raise); }
-.nav-mini-btn .nav-ic { width: 11px; height: 11px; }
+.hd-timer-wrap { position: relative; flex: none; }
+.hd-timer {
+  display: inline-flex; align-items: center; gap: 4px; height: 34px; padding: 0 5px 0 4px; flex: none; white-space: nowrap;
+  border: 1px solid var(--line2); border-radius: 11px; background: var(--bg); transition: border-color 0.2s;
+  &:hover { border-color: var(--line); }
+  &.hd-trun { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); }
+  &.hd-tbrk.hd-trun { border-color: color-mix(in oklab, var(--grn) 45%, var(--line)); }
+  > * { flex: none; }
+}
+.hd-ttime {
+  min-width: 40px; padding: 0 2px; border: 0; background: none; cursor: pointer; line-height: 1;
+  font: 600 12.5px var(--mono); color: var(--mut); font-variant-numeric: tabular-nums;
+  .hd-trun & { color: var(--fg); }
+}
+.hd-tring {
+  position: relative; width: 26px; height: 26px; min-width: 26px; min-height: 26px; border: 0; background: none; padding: 0;
+  display: grid; place-items: center; color: var(--fg); cursor: pointer;
+  svg { width: 10px; height: 10px; position: relative; }
+}
+.hd-tarc {
+  position: absolute; inset: 0; border-radius: 50%;
+  background: conic-gradient(var(--acc) calc(var(--p) * 1%), var(--line2) 0);
+  -webkit-mask: radial-gradient(circle, transparent 9.5px, #000 10px); mask: radial-gradient(circle, transparent 9.5px, #000 10px);
+  .hd-tbrk & { background: conic-gradient(var(--grn) calc(var(--p) * 1%), var(--line2) 0); }
+}
+.hd-treset {
+  width: 22px; height: 22px; border: 0; border-radius: 7px; background: none; color: var(--dim); cursor: pointer;
+  display: grid; place-items: center; opacity: 0; transition: opacity 0.2s, background 0.2s;
+  svg { width: 12px; height: 12px; }
+  .hd-timer:hover &, &:focus-visible, .hd-tlive & { opacity: 1; }
+  &:hover { background: color-mix(in oklab, var(--acc) 9%, transparent); color: var(--fg); }
+}
+@media (max-width: 1500px) { .hd-clock span { display: none; } }
+@media (max-width: 1300px) { .hd-clock { display: none; } }
+@media (max-width: 1100px) { .hd-ttime, .hd-treset { display: none; } .hd-timer { padding: 0 3px; } }
 
-
-// ── clock ────────────────────────────────────────────────────────────────────
-// Two lines, both flush right, so the time and the date share one edge with the
-// divider that follows them.
-.nav-clock {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 1px;
-  font-family: var(--mono);
-  line-height: 1.25;
-  white-space: nowrap;
-  text-align: right;
+// The card under the timer: a ring, controls, the four-session dots and a one-line summary.
+.ft {
+  --fc: var(--grn);
+  position: absolute; right: 0; top: calc(100% + 10px); z-index: 40; width: min(300px, calc(100vw - 24px)); padding: 14px 16px 12px;
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel); box-shadow: 0 30px 70px -24px var(--shadow);
+  animation: hd-pop-in 0.22s var(--ease) both; transform-origin: top right;
+  &.ft-brk { --fc: var(--fnc); }
+  &.ft-warn { --fc: var(--warn); }
+  &.ft-crit { --fc: var(--bad); }
 }
-.nav-clock-time {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--fg);
-  font-variant-numeric: tabular-nums;
+.ft-h { display: flex; align-items: center; justify-content: space-between; margin: 0 0 14px; font: 700 11px var(--mono); letter-spacing: 0.12em; color: var(--dim); }
+.ft-modes {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 9px; background: var(--inset);
+  button { font: 600 11px var(--mono); letter-spacing: 0.08em; color: var(--dim); padding: 3px 6px; border: 0; background: none; border-radius: 8px; cursor: pointer; transition: background 0.2s, color 0.2s; }
+  button.ft-on { background: var(--raise); color: var(--fg); }
 }
-.nav-clock-live {
-  width: 5px;
-  height: 5px;
-  border-radius: 50%;
-  background: var(--grn);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--grn) 16%, transparent);
-  flex: none;
+.ft-body { display: flex; align-items: center; gap: 16px; }
+.ft-ring {
+  --p: 0; position: relative; width: 92px; height: 92px; flex: none; border-radius: 50%; display: grid; place-items: center;
+  background: conic-gradient(var(--fc) calc(var(--p) * 1%), var(--line2) 0); transition: filter 0.4s;
+  span { width: 80px; height: 80px; border-radius: 50%; background: var(--panel); display: grid; place-content: center; text-align: center; }
+  b { font: 600 21px var(--mono); letter-spacing: -0.02em; font-variant-numeric: tabular-nums; color: var(--fg); }
+  small { display: block; font: 500 11px var(--mono); letter-spacing: 0.06em; color: var(--dim); margin-top: 2px; white-space: nowrap; }
+  &.ft-run::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 2px solid var(--fc); opacity: 0; animation: ft-pulse 2s ease-out infinite; }
 }
-.nav-clock-meta {
-  font-size: 10px;
-  color: var(--dim);
-  letter-spacing: 0.02em;
+@keyframes ft-pulse { 0% { opacity: 0.5; transform: scale(0.96); } 100% { opacity: 0; transform: scale(1.12); } }
+@media (prefers-reduced-motion: reduce) { .ft-ring.ft-run::after { animation: none; } }
+html[data-motion="reduce"] .ft-ring.ft-run::after { animation: none; }
+.ft-ctl { flex: 1; display: grid; gap: 10px; min-width: 0; }
+.ft-go {
+  width: 100%; height: 36px; padding: 0 14px; border: 0; border-radius: 10px; cursor: pointer; background: var(--fc); color: var(--on-acc);
+  font: 700 13px var(--sans); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  transition: transform 0.2s var(--ease), filter 0.2s;
+  svg { width: 13px; height: 13px; fill: currentColor; }
+  &:hover { transform: translateY(-1px); filter: brightness(1.06); }
+  &:active { transform: scale(0.985); }
 }
-
-// ── timers ───────────────────────────────────────────────────────────────────
-.nav-timer { display: inline-flex; align-items: center; gap: 4px; }
-.nav-timer-display {
-  font-family: var(--mono);
-  font-size: 11.5px;
-  color: var(--mut);
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.02em;
+.ft-btns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.ft-sb {
+  height: 32px; min-width: 32px; border: 0; border-radius: 9px; background: var(--inset); color: var(--mut); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font: 600 14px var(--mono); transition: background 0.2s, color 0.2s;
+  svg { width: 16px; height: 16px; }
+  &:hover:not(:disabled) { background: var(--raise); color: var(--fg); }
+  &:disabled { opacity: 0.4; cursor: default; }
 }
-// Muted at rest; only a running timer takes the accent, so several enabled
-// timers don't read as several always-on highlights.
-.nav-timer.is-running .nav-timer-display { color: var(--acc); }
-.nav-timer-preset {
-  font-family: var(--mono);
-  font-size: 10px;
-  padding: 2px 7px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  background: var(--raise);
-  color: var(--mut);
-  cursor: pointer;
-  flex-shrink: 0;
+.ft-dots {
+  display: flex; gap: 6px; margin-top: 14px;
+  i { flex: 1; height: 5px; border-radius: 3px; background: var(--line2); transition: background 0.3s; }
+  i.ft-done { background: var(--grn); }
+  i.ft-cur { background: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
 }
-.nav-timer-preset:hover:not(:disabled) { color: var(--acc); border-color: var(--acc-border); }
-.nav-timer-preset:disabled { opacity: 0.45; cursor: default; }
+.ft-len { display: flex; align-items: center; gap: 8px; margin-top: 10px; font: 500 12px var(--mono); color: var(--dim); span { flex: 1; } b { min-width: 58px; text-align: center; color: var(--fg); font-variant-numeric: tabular-nums; } }
+.ft-chk { margin-top: 12px; font: 500 11px var(--mono); color: var(--mut); }
+.ft-sum { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line2); display: flex; justify-content: space-between; gap: 10px; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }

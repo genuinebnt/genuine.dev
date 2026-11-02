@@ -1060,8 +1060,15 @@ impl MediaRepository for PgMediaRepository {
 
     async fn list(&self) -> Result<Vec<MediaAsset>, AppError> {
         let rows = sqlx::query_as::<_, MediaAsset>(
-            "select url, original_name, mime, byte_size, created_at \
-             from media order by created_at desc",
+            "select m.url, m.original_name, m.mime, m.byte_size, m.created_at, \
+                    not (exists (select 1 from documents d \
+                                 where d.cover_image = m.url \
+                                    or position(m.url in d.body_markdown) > 0 \
+                                    or position(m.url in d.metadata::text) > 0) \
+                         or exists (select 1 from document_revisions r \
+                                    where r.cover_image = m.url \
+                                       or position(m.url in r.body_markdown) > 0)) as unused \
+             from media m order by m.created_at desc",
         )
         .fetch_all(&self.pool)
         .await?;

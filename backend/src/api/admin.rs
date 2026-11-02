@@ -481,6 +481,7 @@ pub struct MediaOut {
     byte_size: i64,
     #[serde(with = "time::serde::rfc3339")]
     created_at: OffsetDateTime,
+    unused: bool,
 }
 
 pub async fn media_list(
@@ -497,6 +498,7 @@ pub async fn media_list(
                 mime: a.mime,
                 byte_size: a.byte_size,
                 created_at: a.created_at,
+                unused: a.unused,
             })
             .collect(),
     ))

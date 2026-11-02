@@ -1,0 +1,137 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { adminAddTerm, adminRemoveTerm, adminUpdateTerm, failureReason } from "../../../lib/admin/client";
+import { getToken } from "../../../lib/auth";
+import { fetchGlossary, usedInLabel, type GlossaryTerm } from "../../../lib/glossary";
+
+type Draft = { term: string; definition: string };
+const EMPTY: Draft = { term: "", definition: "" };
+
+/** The glossary's terms: add, edit and remove. Readers see them on `/glossary` and as hovercards in posts. */
+export default function AdminGlossaryPage() {
+  const confirm = useConfirm();
+  const router = useRouter();
+  const [terms, setTerms] = useState<GlossaryTerm[] | null>(null);
+  const [draft, setDraft] = useState<Draft>(EMPTY);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [problem, setProblem] = useState("");
+
+  const load = () => fetchGlossary().then(setTerms);
+
+  useEffect(() => {
+    if (!getToken()) {
+      router.push("/admin/login");
+      return;
+    }
+    void load();
+  }, [router]);
+
+  const save = async () => {
+    try {
+      if (editing) await adminUpdateTerm(editing, draft.term, draft.definition);
+      else await adminAddTerm(draft.term, draft.definition);
+      setDraft(EMPTY);
+      setEditing(null);
+      setProblem("");
+      await load();
+    } catch (error) {
+      setProblem(failureReason(error, "Couldn't save the term."));
+    }
+  };
+
+  const remove = async (entry: GlossaryTerm) => {
+    if (!(await confirm({ title: `Delete “${entry.term}”?`, body: "Posts keep their words; the hovercard goes.", confirmLabel: "Delete", danger: true }))) return;
+    try {
+      await adminRemoveTerm(entry.id);
+      await load();
+    } catch (error) {
+      setProblem(failureReason(error, "Couldn't delete the term."));
+    }
+  };
+
+  const edit = (entry: GlossaryTerm) => {
+    setEditing(entry.id);
+    setDraft({ term: entry.term, definition: entry.definition });
+  };
+
+  return (
+    <div className="ly-page set-page">
+      <div className="ly-head">
+        <div className="ly-ttl">
+          <div className="ly-crumb">
+            <Link href="/admin">Library</Link>
+            <i>/</i>
+            <span>Glossary</span>
+          </div>
+          <h1 className="ly-h1">
+            Terms, <em className="rgb">defined once.</em>
+          </h1>
+        </div>
+        <span style={{ flex: 1 }} />
+        {terms && <span className="k-pill">{terms.length} terms</span>}
+      </div>
+
+      <form
+        className="ly-pn gl-form"
+        onSubmit={(e) => {
+          e.preventDefault();
+          void save();
+        }}
+      >
+        <input className="k-inp" value={draft.term} maxLength={60} placeholder="Term, as it appears in a post" aria-label="Term" onChange={(e) => setDraft({ ...draft, term: e.target.value })} />
+        <textarea className="k-inp" value={draft.definition} maxLength={400} rows={2} placeholder="Its definition, in a sentence or two" aria-label="Definition" onChange={(e) => setDraft({ ...draft, definition: e.target.value })} />
+        <div className="gl-form-acts">
+          <button className="k-btn xs" type="submit" disabled={!draft.term.trim() || !draft.definition.trim()}>
+            {editing ? "Save term" : "Add term"}
+          </button>
+          {editing && (
+            <button
+              className="k-btn xs ghost"
+              type="button"
+              onClick={() => {
+                setEditing(null);
+                setDraft(EMPTY);
+              }}
+            >
+              Cancel
+            </button>
+          )}
+        </div>
+        {problem && <p className="k-help err">{problem}</p>}
+      </form>
+
+      {terms === null ? (
+        <p className="k-help">Loading…</p>
+      ) : terms.length === 0 ? (
+        <div className="k-empty">
+          <h4>No terms yet</h4>
+          <p>Add a word a post leans on; it gets a hovercard wherever it first appears.</p>
+        </div>
+      ) : (
+        <section className="ly-pn gl-list">
+          {terms.map((entry) => (
+            <div key={entry.id} className="gl-row">
+              <div>
+                <b>{entry.term}</b>
+                <span className="k-cap"> · {usedInLabel(entry.used_in)}</span>
+                <p>{entry.definition}</p>
+              </div>
+              <div className="gl-row-acts">
+                <button type="button" className="k-btn xs ghost" onClick={() => edit(entry)}>
+                  Edit
+                </button>
+                <button type="button" className="k-btn xs ghost" onClick={() => void remove(entry)}>
+                  Delete
+                </button>
+              </div>
+            </div>
+          ))}
+        </section>
+      )}
+    </div>
+  );
+}

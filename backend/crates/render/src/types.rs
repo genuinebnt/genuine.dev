@@ -18,6 +18,8 @@ pub struct CodeBlock {
     /// The fence's `filename=`, when the author named the file.
     pub filename: Option<String>,
     pub code: String,
+    /// The fence carries `run="true"`: readers get a Run button for it.
+    pub runnable: bool,
 }
 
 /// One `[[wikilink]]` found while rendering, in source order.

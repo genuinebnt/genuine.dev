@@ -50,7 +50,6 @@ pub struct HeaderWidgets {
     pub reading: bool,
     pub clock: bool,
     pub pomodoro: bool,
-    pub countdown: bool,
 }
 
 impl Default for HeaderWidgets {
@@ -59,9 +58,8 @@ impl Default for HeaderWidgets {
             search: true,
             theme: true,
             reading: true,
-            clock: false,
-            pomodoro: false,
-            countdown: false,
+            clock: true,
+            pomodoro: true,
         }
     }
 }

@@ -5,6 +5,7 @@ import type { CorpusGraph, GraphEdgeKind, GraphNode } from "../../lib/api";
 import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, shakeBodies, stepLayout, type Body } from "../../lib/graphLayout";
 import { CAMERA_EASE_MS, blend, renderFraction, HOVER_EASE_MS, easeToward, newClock, resetClock, stepsDue } from "../../lib/graphClock";
 import type { NodeShape } from "../../lib/graphView";
+import { ARROW_DIRECTION, nextInDirection } from "../../lib/graphKeys";
 
 /** What the canvas should show; the workspace owns it, the canvas only draws it. */
 export type GraphPaint = {
@@ -617,7 +618,31 @@ export const GraphCanvas = forwardRef<
 
   return (
     <div ref={stageRef} style={{ position: "absolute", inset: 0 }}>
-      <canvas ref={canvasRef} aria-label="Graph of published pages" role="img" />
+      <canvas
+        ref={canvasRef}
+        tabIndex={0}
+        role="application"
+        aria-label="Graph of published pages. Arrow keys move between pages, Escape clears the selection, plus and minus zoom."
+        onKeyDown={(event) => {
+          if (event.metaKey || event.ctrlKey || event.altKey) return;
+          if (event.key === "+" || event.key === "=" || event.key === "-") {
+            event.preventDefault();
+            zoomAt(event.key === "-" ? 1 / 1.25 : 1.25);
+            return;
+          }
+          const direction = ARROW_DIRECTION[event.key];
+          if (!direction) return;
+          event.preventDefault();
+          const shown = bodiesRef.current.filter((body) => !paintRef.current.hidden(body));
+          const current = shown.find((body) => body.slug === paintRef.current.selected);
+          // With nothing selected the first arrow lands on the best-connected page (the biggest dot).
+          const next = current ? nextInDirection(current, shown, direction) : shown.reduce<Body | null>((top, body) => (!top || body.s > top.s ? body : top), null)?.slug;
+          if (next) onSelect(next);
+        }}
+      />
+      <div className="gr-sr" role="status" aria-live="polite">
+        {paint.selected ? `Selected: ${graph.nodes.find((node) => node.slug === paint.selected)?.title ?? paint.selected}` : ""}
+      </div>
       <div ref={tooltipRef} className="gtip" aria-hidden="true" />
     </div>
   );

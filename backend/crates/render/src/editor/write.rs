@@ -240,6 +240,9 @@ fn fence_info(attrs: &CodeBlockAttrs) -> String {
     if !attrs.line_numbers {
         push("linenos", "false");
     }
+    if attrs.runnable {
+        push("run", "true");
+    }
     info
 }
 

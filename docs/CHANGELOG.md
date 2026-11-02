@@ -6,12 +6,80 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Header clock, focus timer and accent tints from anneal
+
+- **Clock and focus timer** replace the old navbar widgets. `lib/focusTimer.ts` is anneal's `focusStore` (pomodoro with a long break after four sessions, countdown, stopwatch; clock-based so a throttled tab catches up; optional two-note chime). `HeaderClock` shows the time over the short date; `HeaderTimer` is the ring/time/reset pill with anneal's card (mode, lengths, chime, session summary) under the time. Lengths and chime persist in this browser (`genuine:focus.cfg`); nothing goes to the server.
+- **Countdown widget removed** (the timer's Timer mode is the countdown); the field is dropped from `HeaderWidgets` in the API and Settings → Navigation. Clock and timer now default on, as in anneal.
+- **Accent tints**: `--acc-bg` and the new `--sel` come from one rule (14%/7% dark, 11%/6% light, `color-mix` in oklab) on `:root` and `[data-topic]`, so a topic page tints with its own colour. The old `--acc-border` token and the topic-specific 9%/28% overrides are deleted; borders use anneal's inline 38% mix. `--sel` was used by the editor and code highlights but never defined.
+- **Accent presets** are anneal's nine (red, teal, orange, blue, purple, yellow, copper, rose, sky) with its exact dark and light values, replacing violet and gold.
+
+---
+
+## 2026-11-02 — Deploying without CI
+
+- **`docs/redesign/STATUS.md` refreshed** from the re-measured baseline (28 boards compared, 1,821 deviations in dark); the Themes board is recorded as a missing feature (theme editor with live preview).
+- **Parity harness covers the Notifications and Themes boards** (the app side opens the bell panel and the Appearance popover; a missing control is itself a deviation). Baselined at 63 and 368 lines. Extras and ReaderPlus are the boards still not scripted.
+- **CI costs less**: markdown-only pushes and PRs skip CI, and the parity job (backend and frontend builds plus a browser, the most expensive job) runs only on pull requests that touch `frontend/`, `backend/`, `docs/redesign/` or the workflow, via a `changes` job. Master merges are not re-measured by parity, which only reports.
+- **`deploy/deploy-manual.sh`** (`just deploy-manual`, `just deploy-rollback`) builds master's images on the VM and deploys them through the existing `deploy/deploy.sh` (new `FOLIO_SKIP_PULL=1`), with a smoke test and a one-step rollback. `deploy.sh` now also keeps the replaced release's images so a rollback has something to start. Why: Actions was blocked by a billing limit, and the owner needs a way to ship that does not depend on it.
+
+---
+
+## 2026-11-02 — Runnable code blocks in a Docker sandbox
+
+- A code fence marked `run="true"` gets a **▶ Run** button (Extras board) that shows the program's status line and output under the block, streamed as it prints, with **■ Stop**. Rust, Python, JavaScript, Go and shell. The editor's Block tab and block header have the switch (only for those languages); the flag round-trips through Markdown.
+- **Runner service** (`backend/crates/runner`, own image and `runner` compose profile): the only holder of the Docker socket. One container per run with no network, read-only root, all capabilities dropped, default seccomp, non-root, and memory, CPU, pids, time and output limits; at most two at once. The API (`POST /api/run`) runs only the published source of the numbered block, rate-limited per IP and site-wide.
+- Deploy: `runner` image built and pushed by CI; `deploy.sh` starts it and pulls sandbox images in the background when `COMPOSE_PROFILES=runner` is in `.env`; Caddy flushes `/api/run`. CI runs the sandbox tests against real containers.
+- Docs: ADR-080, [RUNNABLE-CODE.md](RUNNABLE-CODE.md) (design, threat model, what is not built), DEPLOY.md setup steps.
+
+---
+
+## 2026-11-02 — Search index carries series and headings; tag input suggests
+
+- **`GET /api/search/index`** documents now include `series` (name) and `headings` (h2/h3 text, parsed from the stored HTML on a blocking thread). ⌘K's typeahead ranks them with the tags, so a section or series is found by name.
+- **The editor's tag field** is a `<Typeahead>` over the known tags not yet used; Enter, a click or a comma still adds a chip, Tab completes.
+
+## 2026-11-02 — Master CI green again, every merge gets a run
+
+- **CI concurrency**: master commits each get their own run group. One shared group let a new merge replace the queued run behind the running one, so with merges minutes apart nearly every master run was cancelled before it started and nothing deployed. The deploy job still ships one at a time and keeps the newest waiting commit.
+- **`parity:legacy` fixed** by deleting stylesheet rules nothing renders (`.prevnext`, `.art-pn*`, `.doc-discover-*`, `.backlinks-h/count/list`, `.toc-col`, `.now-toc`, `.*-shell` focus-mode block, `.ts-an-*`, `.code-copy`). The check had been failing on master since the Post page rework.
+
+---
+
+## 2026-11-02 — Search: suggest it as a topic
+
+- **Empty search shows the board's "Suggest it as a topic"** to everyone: `POST /api/search/suggestions` (5 a minute per address) stores the wording in `search_suggestions` (migration 0041) counting repeats, and the first ask of a wording rings the bell. Rust not compiled here.
+
+## 2026-11-02 — Insert menu: describe it instead
+
+- **"✦ describe it instead"** in the editor's Insert menu: the typed text goes to the AI, which answers with one block of site Markdown, inserted after the cursor.
+
+## 2026-11-02 — Delete unused media
+
+- **Media library "Delete N unused"** (EditorParts board): `GET /api/admin/media` reports `unused` per asset (no document, revision, cover or metadata refers to its URL), and the Library footer deletes them all after one confirm. Rust not compiled here (toolchain older than the dependencies); the SQL is a plain `not exists` pair.
+
+## 2026-11-02 — Reading blocks on the Kit board, restyled
+
+- **Kit board gets a "Reading blocks" section** (accordion, tabs, concept cards, service and stack cards, matrix, timeline, icon cards, meta pills) and `folio.css` its rules, scoped under `.rb` because the board already uses `.phase` and `.tabs`.
+- **`_reading-blocks.scss`** is the app side: panel cards on a hairline, mono labels, one colour per card through `--c`. The markup the renderer emits is unchanged. The duplicate old rules in `_editor-inline`, `_misc-pages`, `_components` and `_responsive` are deleted.
+- **EditorParts board** lists the 20 templates the Insert menu has (rainbow divider, signal list, portfolio hero and case-study links went with the project kind).
+
 ## 2026-11-02 — Graph page uses anneal's layout, panels polished
 
 - The graph is now anneal's page: a header with title and tiles (Pages, Links, Where to start), then three columns inside the page frame: modes and panels on the left, the find bar and bordered canvas (legend top-left, count badge top-right, controls bottom) in the middle with the keys line under it, the selected page on the right. The floating glass panels, panel toggles, minimap-era insets and the phone bottom sheet are gone; on a phone the canvas comes first and the panels stack below.
 - Side columns scroll inside the viewport with no visible scrollbar and `overscroll-behavior: contain`. Start cards carry topic and kind chips; the selected page shows topic, kind and read state, summary, links in/out and read time, tags (click to search), topics around it, up to eight neighbours, and Open as the primary action.
 
 ---
+
+## 2026-11-02 — Home directive text: the fix (#85) had not deployed
+
+- Prod still showed `home-divider:` / `featured-articles:` / `featured-projects:` because master CI has had no green run since #77, so the deploy job never shipped #85 (the renderer and seed code is correct). Added a regression test rendering the whole retired Home body. Prod needs nothing manual once a master commit goes green and deploys: the seed run on start replaces the stored home body.
+
+---
+
+## 2026-11-02 — Topic and Writing boards updated; layout fixes from a browser check
+
+- **`Topic.dc.html` rewritten and `Writing.dc.html` extended** to match the shipped pages (curated landing; heatmap, kind/density row, Recently revised), so the boards stay the source of truth. Both carry their extra styles inline in the board.
+- Fixes found in a browser (headless Chrome, mock API): the Topic stat strip wrapped to two rows (now five columns, two on phones), the Recently revised rows overflowed the page width, and the neighbourhood labels sat on their lines (halo added).
 
 ## 2026-11-02 — Writing and Topic pages made distinct
 
@@ -39,6 +107,7 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Graph panel matches anneal's
 
+- **Parity harness matches renamed page-local classes** (`prefixes` per screen in `parity/screens.mjs`: `c-card` is compared with `cal-card`, and so on for Main, Writing, Series, Graph, Discover, Calendar, Library, AuthorTools and Post), so a renamed class is compared instead of counted missing. The baseline was re-measured on master after this and the other threads' merges (all 26 screens plus EditorParts): it is the starting line for the burn-down, and the CI job still only reports.
 - The graph's side panels, legend and controls now follow anneal's graph page (owner: keep it the same as anneal; this overrides the Graph board where they differ). Modes are Start / Looks like / Path with L, S, P keys; Start shows ranked list cards with an explanation; Looks like compares by shared tags, surroundings (neighbour overlap) or meaning (Discover); Path is one "Pick two pages" button and a stepped path. Right panel is "Selected" (kind, links/state/tags, topics around it, neighbours, Open / Looks like / Path from here) plus a "What the graph holds" fact box. Topics and Links legend sits top-left, a pages-and-links badge top-right, and the bottom bar is + − | Arrange Shake Fit view with anneal's keys line.
 - Removed what anneal does not have: the minimap, zoom percentage, full screen, Labels/Clusters toggles, Hide read, Depth, From/To selects, Shapes legend, and "What looks off" with its helpers (`looksOff`, `neighbourhood`, `edgeKindsFor`). Colour by moved to the top bar.
 - Added `.ly-how`/`.ly-dl` (anneal's fact box) to the reading kit; new tests for the two similarity rankings.
@@ -78,6 +147,24 @@ code changes both go here so the history is complete.
 
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
 - **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+
+## 2026-11-02 — Redesign: TIL (Extras board)
+
+- **`til` document kind** (ADR-079): written in the editor's kind picker like a post or wiki page, published or scheduled
+  the same way, and kept out of everything that means "posts", the new-post email included. No migration.
+- **`/til`:** "Short notes, between posts", one dated row per note, newest first; each opens at `/til/{slug}`.
+  `GET /api/til`, and the feeds `/til.xml` and `/til.json` (Caddy and the dev proxy send them to the backend).
+- **Graph, search, sitemap, Library:** notes are graph nodes (own colour and legend row), show in search and the
+  sitemap, and the Library has a TIL collection. The feeds page's TIL row is back.
+
+## 2026-11-02 — Redesign: glossary (Extras board)
+
+- **Terms:** migration 0040 `glossary_terms`; `GET /api/glossary` (public, A–Z, with "used in N posts") and the owner's
+  `POST /api/admin/glossary`, `PUT` and `DELETE …/{id}`. `/admin/glossary` (Library sub-nav, command palette) edits them (ADR-078).
+- **`/glossary`:** "Terms, defined once", with a letter jump bar and one card per term.
+- **Hovercards in posts:** the first appearance of each term in an article is dotted; hovering or focusing it shows
+  the definition and a "used in N posts" chip linking to the term. Code, links and headings are skipped.
+
 
 ## 2026-11-02 — Redesign: newsletter archive (Extras board)
 

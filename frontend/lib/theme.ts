@@ -172,7 +172,7 @@ declare global {
 }
 
 /** Accents the header picker offers by name; CSS gives each a dark and a light value. */
-export const ACCENT_PRESETS = ["copper", "teal", "violet", "blue", "rose", "gold"] as const;
+export const ACCENT_PRESETS = ["red", "teal", "orange", "blue", "purple", "yellow", "copper", "rose", "sky"] as const;
 export type AccentPreset = (typeof ACCENT_PRESETS)[number];
 
 export function isAccentPreset(value: string | null | undefined): value is AccentPreset {
@@ -211,13 +211,13 @@ export function applyPostTopic(topic: string) {
   // The `[data-topic]` rule the layout generates from the topic record sets the
   // accent; an inline accent left by an earlier page would outrank it.
   root.setAttribute("data-topic", normalized);
-  for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
+  for (const prop of ["--acc", "--acc-bg", "--sel"]) root.style.removeProperty(prop);
 }
 
 export function clearPostTopic() {
   const root = document.documentElement;
   root.removeAttribute("data-topic");
-  for (const prop of ["--acc", "--acc-bg", "--acc-border"]) root.style.removeProperty(prop);
+  for (const prop of ["--acc", "--acc-bg", "--sel"]) root.style.removeProperty(prop);
 }
 
 /**

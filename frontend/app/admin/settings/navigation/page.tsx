@@ -19,8 +19,7 @@ const WIDGET_LABELS: Record<keyof HeaderWidgets, string> = {
   theme: "Theme",
   reading: "Reading settings",
   clock: "Clock",
-  pomodoro: "Pomodoro",
-  countdown: "Countdown",
+  pomodoro: "Focus timer",
 };
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;

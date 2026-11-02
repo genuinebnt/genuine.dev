@@ -1106,6 +1106,7 @@ impl MarkdownRenderer {
         let mut out = String::with_capacity(src.len());
         let mut source_line_of_output_line: Vec<usize> = Vec::new();
         let mut code_blocks = Vec::new();
+        let mut runnable_count = 0;
         let mut lines = src.lines().enumerate();
 
         while let Some((index, line)) = lines.next() {
@@ -1119,21 +1120,21 @@ impl MarkdownRenderer {
                 continue;
             };
 
-            let mut body: Vec<&str> = Vec::new();
-            for (_, l) in lines.by_ref() {
-                if directive::is_code_fence(l) {
-                    break;
-                }
-                body.push(l);
-            }
             let fence = parse_code_fence(info.trim());
-            let code = body.join("\n");
+            let code = fence_body(&mut lines).join("\n");
             code_blocks.push(CodeBlock {
                 language: fence.language.clone(),
                 filename: fence.filename.clone(),
                 code: code.clone(),
+                runnable: fence.runnable,
             });
-            let html = self.render_code_block(fence, &code);
+            // The Run button names its block by position among the runnable ones, which is
+            // how `runnable_code_blocks` numbers them when the API looks the source up.
+            let run_index = fence.runnable.then(|| {
+                runnable_count += 1;
+                runnable_count - 1
+            });
+            let html = self.render_code_block(fence, &code, run_index);
             // Every line the fence emits points back at its opening line.
             let emitted = html.matches('\n').count() + 1;
             out.push_str(&html);
@@ -1143,13 +1144,14 @@ impl MarkdownRenderer {
         (out, source_line_of_output_line, code_blocks)
     }
 
-    fn render_code_block(&self, fence: CodeFence, code: &str) -> String {
+    fn render_code_block(&self, fence: CodeFence, code: &str, run_index: Option<usize>) -> String {
         let CodeFence {
             language,
             filename,
             highlight,
             wrap,
             line_numbers,
+            runnable: _,
         } = fence;
 
         if language.eq_ignore_ascii_case("ansi") || language.eq_ignore_ascii_case("terminal") {
@@ -1186,6 +1188,7 @@ impl MarkdownRenderer {
                 wrap,
                 line_numbers,
                 ln_width,
+                run_index,
             },
             code,
             pre,
@@ -1258,6 +1261,7 @@ fn render_ansi_block(
             wrap,
             line_numbers,
             ln_width,
+            run_index: None,
         },
         &plain,
         &pre,
@@ -1271,6 +1275,8 @@ struct CodeShell<'a> {
     wrap: bool,
     line_numbers: bool,
     ln_width: usize,
+    /// Position among the document's runnable blocks; `Some` draws the Run button.
+    run_index: Option<usize>,
 }
 
 /// The frame every code block shares: a header with the file name (when the fence
@@ -1286,6 +1292,15 @@ fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String 
     if !shell.line_numbers {
         classes.push_str(" nolines");
     }
+    let run_button = match shell.run_index {
+        Some(index) => {
+            classes.push_str(" runnable");
+            format!(
+                r#"<button type="button" class="crun k-btn go xs" data-run="{index}">▶ Run</button>"#
+            )
+        }
+        None => String::new(),
+    };
     let file = shell
         .filename
         .map(|name| format!(r#"<span class="cfile">{}</span>"#, escape_html(name)))
@@ -1301,7 +1316,7 @@ fn code_block_shell(shell: CodeShell<'_>, copy_text: &str, pre: &str) -> String 
     // Raw source lives in `data-copy` so the copy button never grabs line numbers.
     // Newlines must be entity-encoded — literal breaks in attributes split comrak's HTML pass.
     format!(
-        r#"<div class="{classes}"><div class="chead">{file}{language}<span class="csp"></span><button type="button" class="ccopy" data-copy="{copy}">Copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
+        r#"<div class="{classes}"><div class="chead">{file}{language}<span class="csp"></span>{run_button}<button type="button" class="ccopy" data-copy="{copy}">Copy</button></div><pre style="--code-ln-col:{ln_width}ch">{pre}</pre></div>"#,
         copy = encode_attr_value(copy_text),
         ln_width = shell.ln_width,
     )
@@ -1313,6 +1328,7 @@ struct CodeFence {
     highlight: HashSet<usize>,
     wrap: bool,
     line_numbers: bool,
+    runnable: bool,
 }
 
 /// Parse a fence info string: `rust filename="queue.rs" highlight="1,3-5" wrap="true" linenos="false"`.
@@ -1333,7 +1349,43 @@ fn parse_code_fence(info: &str) -> CodeFence {
         wrap: fence_attr(info, "wrap").as_deref() == Some("true"),
         // Line numbers are on by default; only an explicit `linenos="false"` hides them.
         line_numbers: fence_attr(info, "linenos").as_deref() != Some("false"),
+        runnable: fence_attr(info, "run").as_deref() == Some("true"),
     }
+}
+
+/// The lines of a fence after its opening line, up to (and consuming) the closing one.
+fn fence_body<'a>(lines: &mut impl Iterator<Item = (usize, &'a str)>) -> Vec<&'a str> {
+    let mut body = Vec::new();
+    for (_, line) in lines {
+        if directive::is_code_fence(line) {
+            break;
+        }
+        body.push(line);
+    }
+    body
+}
+
+/// The fences marked `run="true"`, in document order, without rendering anything. The API
+/// runs one of these by its position, so a reader can only ever run code the author published.
+pub fn runnable_code_blocks(markdown: &str) -> Vec<CodeBlock> {
+    let mut blocks = Vec::new();
+    let mut lines = markdown.lines().enumerate();
+    while let Some((_, line)) = lines.next() {
+        if !directive::is_code_fence(line) {
+            continue;
+        }
+        let fence = parse_code_fence(line.trim_start().trim_start_matches('`').trim());
+        let code = fence_body(&mut lines).join("\n");
+        if fence.runnable {
+            blocks.push(CodeBlock {
+                language: fence.language,
+                filename: fence.filename,
+                code,
+                runnable: true,
+            });
+        }
+    }
+    blocks
 }
 
 /// Pull a `key="value"` attribute out of a fence info string.
@@ -1660,6 +1712,27 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let plain = MarkdownRenderer::new().render("```rust\nlet a = 1;\n```", &NoLinkTargets);
         assert!(plain.html.contains(r#"class="code""#));
         assert!(!plain.html.contains("nolines"));
+    }
+
+    #[test]
+    fn only_run_fences_get_a_button_numbered_among_the_runnable_ones() {
+        let md = "```python\nprint(0)\n```\n\n```python run=\"true\"\nprint(1)\n```\n\n```go run=\"true\"\nprint(2)\n```";
+        let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
+        assert_eq!(html.matches(r#"class="crun k-btn go xs""#).count(), 2);
+        assert!(html.contains(r#"data-run="0""#) && html.contains(r#"data-run="1""#));
+        assert!(html.contains(r#"class="code runnable""#));
+    }
+
+    #[test]
+    fn runnable_code_blocks_numbers_match_the_buttons_the_renderer_draws() {
+        let md = "```rust\nlet skipped = 0;\n```\n\n```sh run=\"true\"\necho first\n```\n\n```py run=\"true\"\nprint('second')\n```";
+        let blocks = runnable_code_blocks(md);
+        assert_eq!(blocks.len(), 2);
+        assert_eq!(
+            (blocks[0].language.as_str(), blocks[0].code.as_str()),
+            ("sh", "echo first")
+        );
+        assert_eq!(blocks[1].code, "print('second')");
     }
 
     #[test]
@@ -2084,6 +2157,20 @@ mod diagnostic_tests {
         assert!(!html.contains("home-divider"));
         assert!(!html.contains("callou"));
         assert!(html.contains("heads up"));
+    }
+
+    #[test]
+    fn the_retired_home_layout_renders_none_of_its_directive_names() {
+        let html = MarkdownRenderer::new()
+            .render(
+                "Backend engineer.\n\n:::home-divider\n:::\n\n:::featured-articles\n:::\n\n:::featured-projects\n:::\n",
+                &NoLinkTargets,
+            )
+            .html;
+        for retired in ["home-divider", "featured-articles", "featured-projects"] {
+            assert!(!html.contains(retired), "{retired} leaked into: {html}");
+        }
+        assert!(html.contains("Backend engineer."));
     }
 
     #[test]

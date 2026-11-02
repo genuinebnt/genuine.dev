@@ -15,37 +15,40 @@ inventory in this folder. Read it with [PROGRESS.md](PROGRESS.md) and `frontend/
 - Nothing here has been checked on production. The counts are from a local build of master plus PR #69.
 - Library and Editor in CI show extra deviations that my local data does not; those are being settled.
 
-## Screens scripted and compared (25 of 36 boards)
+## Screens scripted and compared (28 of 36 boards, re-measured after the harness matched renamed classes)
 
 | Board | Route | Deviations (per theme) | Missing classes | Examples |
 |---|---|---|---|---|
-| Editor | `/admin/edit/[slug]` | 142 | 48 | .ai-acts .ai-card .ai-del .ai-ins .ask .av .badge .bell |
-| Post | `/writing/[slug]` | 113 | 60 | .anc .au .av .avi .c .cap .cb .cb-cp |
-| Calendar | `/admin/calendar` | 109 | 47 | .ai-acts .ai-card .av .bell .c-card .c-day .c-dd .c-dh |
-| Library | `/admin` | 107 | 77 | .ai-acts .ai-card .an-dl .av .bad .bell .best .bulk |
-| Main | `/` | 93 | 27 | .a .an-ax .av .b .cur .done .f .g4 |
+| EditorParts | editor dialogs | 197 | 34 | .ai-acts .ai-card .ar .bad .ck .drag .dside .ed-foot |
+| Themes | Appearance popover | 184 | 41 | .ac-copper .acs .aside .avatar .callout .cb .cb-h .ctitle |
+| Editor | `/admin/edit/[slug]` | 150 | 48 | .ai-acts .ai-card .ai-del .ai-ins .ask .av .badge .bell |
+| Post | `/writing/[slug]` | 140 | 59 | .anc .au .av .avi .c .cap .cb .cb-cp |
+| Calendar | `/admin/calendar` | 110 | 20 | .av .bell .dot .drag .drop .due .g .glass |
 | Search | `⌘K overlay` | 89 | 21 | .av .behind .ct .hd-grp .hd-hint .hd-main .hd-pal .hd-prev |
+| Main | `/` | 88 | 26 | .a .an-ax .av .b .cur .done .f .g4 |
+| Mobile | `/ at 390px` | 68 | 31 | .ai .ai-acts .ai-card .c .callout .ctitle .ed-caret .ed-sel |
+| Zen | `Z on a post` | 68 | 15 | .cap .cur .dim .fnref .lab .rdl-panel .rdl-row .rng |
 | Mobile2 | `/graph at 390px` | 66 | 42 | .ai-acts .ai-card .ax-kpi .ax-live .ax-log .c .chip .chips |
-| Mobile | `/ at 390px` | 64 | 32 | .ai .ai-acts .ai-card .c .callout .ctitle .ed-caret .ed-sel |
-| Zen | `Z on a post` | 63 | 15 | .cap .cur .dim .fnref .lab .rdl-panel .rdl-row .rng |
-| AuthorTools | `/admin/tools` | 56 | 21 | .act .avi .chips .e .ed-cm .ed-diag .g2 .goal |
-| Writing | `/writing` | 51 | 18 | .av .cap .chip .done .dot .ghost .h .hd-vsep |
+| Library | `/admin` | 63 | 28 | .ai-acts .ai-card .an-dl .av .bad .bell .bulk .dis |
+| AuthorTools | `/admin/tools` | 57 | 16 | .act .avi .chips .e .ed-cm .ed-diag .i .ic |
+| Writing | `/writing` | 49 | 15 | .av .chip .done .dot .ghost .h .hd-vsep .logo |
 | Graph | `/graph` | 47 | 22 | .av .big .book .dot .dt .gn .hd-n .hd-vsep |
-| Series | `/series` | 45 | 24 | .a .ar .av .body .bx .card .cur .d |
-| Discover | `/discover` | 44 | 20 | .an-ax .av .c .dot .hd-n .hd-vsep .hist .hit |
+| Series | `/series` | 46 | 23 | .a .ar .av .body .bx .card .cur .d |
 | Settings | `/admin/settings/ai` | 44 | 22 | .an-log .av .bell .cap .cr .dot .grow .hd-ring |
+| Discover | `/discover` | 37 | 11 | .av .c .dot .hd-n .hd-vsep .inp .logo .mk |
 | Analytics | `/admin/analytics` | 35 | 14 | .av .bell .ch .hd-ring .logo .ly-kv .ly-pn .ly-pnh |
 | States | `/offline` | 35 | 18 | .big .cap .draw .fr .g2 .ghost .inp .kt-row |
 | Wiki | `/wiki/[book]/[slug]` | 35 | 22 | .av .cb .cb-cp .cb-h .dot .fn .g .hd-vsep |
 | SettingsMore | `/admin/settings/site` | 34 | 23 | .av .bell .chip .chips .dot .h .hd-ring .lab |
-| Topic | `/topics/rust` | 34 | 10 | .av .done .dot .h .hd-vsep .hot .logo .mk |
+| Topic | `/topics/rust` | 32 | 8 | .av .done .dot .h .hd-vsep .logo .mk .skip |
+| Notifications | bell panel (signed in) | 31 | 9 | .bell .card .er .g3 .hd-ring .n .nt-behind .nt-stage |
 | Email | `/admin/settings/newsletter` | 29 | 11 | .av2 .client .cta .dim .em .foot .inbox .mail |
 | Errors | `404 page` | 25 | 17 | .acts .cd .code .dis .ef .eg .eyebrow .ghost |
 | Login | `/admin/login` | 25 | 19 | .btn .chip .dot .ed-caret .eyebrow .focus .go .inp |
-| Shortcuts | `? overlay` | 21 | 6 | .ghost .keys .ly-h1 .sk-card .sk-stage .xs |
+| Shortcuts | `? overlay` | 22 | 5 | .ghost .keys .ly-h1 .sk-stage .xs |
 | WikiIndex | `/wiki` | 15 | 8 | .av .book .dot .hd-vsep .logo .mk .read .skip |
 
-Total: 1422 deviations per theme across 25 boards. None is at zero yet.
+Total: 1821 deviations in dark across 28 boards. None is at zero yet.
 
 ## Boards with no page of their own
 
@@ -56,10 +59,8 @@ Total: 1422 deviations per theme across 25 boards. None is at zero yet.
 | Header, Footer | drawn on every screen | compared on every screen above; the shared header classes are the biggest repeated gap |
 | Kit | component sheet | compared through the screens that use each component |
 | Empty | empty states | not scripted; they only show on an empty site |
-| EditorParts | dialogs inside the editor | scripted in `screens.mjs` (`steps`: Insert, Link, Media, Publish, Shortcuts, New document); first numbers come with the next `just parity` run |
-| Notifications | bell panel | **not compared** |
-| Themes | header popover | **not compared** |
-| Extras | hover cards, runnable code in posts | **not compared**; runnable code is not built (see PROGRESS.md) |
+| EditorParts | dialogs inside the editor | scripted (`steps`: Insert, Link, Media, Publish, Shortcuts, New document); 197 deviations per theme |
+| Extras | hover cards, runnable code in posts | **not compared**; runnable code is built, not yet compared |
 | ReaderPlus | highlights, reader panels | **not compared** |
 
 ## Known gaps outside the numbers
@@ -84,3 +85,9 @@ See [COVERAGE.md](COVERAGE.md) for app surfaces without a board and board elemen
 2. Settle CI vs local data differences, then make the CI parity job blocking.
 3. Burn down screen by screen, largest first: Editor, Calendar, Post, Library, Main, Search.
 4. Script the five overlay boards.
+
+## Themes board: a feature gap, not drift
+
+The Themes board has a theme editor with a live preview page (`.pvw`, `.px`, `.callout`, code tokens, accent chips
+`.ac-copper`, field rows `.fld`) beside the family picker. The app's Appearance popover has the picker only, so 41
+board classes are missing. Matching the board means building the editor and preview, which needs its own pass.

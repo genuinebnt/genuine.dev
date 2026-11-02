@@ -4,4 +4,4 @@
 .toc-link:hover { color: var(--fg); border-left-color: var(--line); }
 .toc-link.toc-cur, .toc-link.cur { color: var(--acc); border-left-color: var(--acc); }
 
-.article-col { padding: 24px 28px 40px; min-width: 0; overflow-y: auto; }
+.article-col { padding: 24px 28px 40px; min-width: 0; overflow-y: auto; overscroll-behavior: contain; }

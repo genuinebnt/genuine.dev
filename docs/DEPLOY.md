@@ -49,6 +49,24 @@ VM (checkout at ~/genuine.dev, compose project "genuinedev", docker-compose.prod
 - **Disk hygiene:** `deploy.sh` removes dangling layers and every genuine.dev image except the deployed one.
   Container logs use Docker's `local` driver (5 × 10 MB, compressed). `ops/` has the weekly prune timer.
 
+## Runnable code (optional)
+
+Code blocks fenced ` ```python run="true" ` get a Run button that executes the published code in a throwaway
+Docker container (Rust, Python, JavaScript, Go, shell). The design and threat model are ADR-080
+(`docs/ARCHITECTURE.md`). It is off until the owner opts in on the VM, once:
+
+1. Add to `~/genuine.dev/.env`: `COMPOSE_PROFILES=runner`, `RUNNER_TOKEN=$(openssl rand -hex 32)` and
+   `DOCKER_GID=$(stat -c %g /var/run/docker.sock)`.
+2. Deploy (push to master, or run `deploy.sh latest`). It starts the `runner` service and pulls the five sandbox
+   images (about 1.5 GB) in the background; until an image lands, that language answers "still being prepared".
+3. Mark a block runnable in the editor (Block tab → "Runnable"), publish, and press Run.
+
+To turn it off, remove `COMPOSE_PROFILES=runner` and redeploy; the Run button then answers that running code is
+not set up. Sandbox images are pinned by tag in `backend/crates/runner/src/language.rs`; pin one by digest with
+`RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. Sandboxes run
+outside the compose memory limits: at most `RUNNER_MAX_CONCURRENT` (default 2) at once, each capped at 128–512 MB,
+so budget about 1 GB of headroom on the VM.
+
 ## Keeping data safe
 
 Postgres is the only source of truth for the site's content and subscribers. Three guards protect it:
@@ -106,6 +124,27 @@ likes and the rest) once per block (ADR-067); demo rows carry `is_demo`.
 
 By hand, the pull needs `docker login ghcr.io` once (a token with only `read:packages`), because the packages
 are private. CI passes its own token instead.
+
+## Deploying without CI
+
+When GitHub Actions can't run (billing, an outage) the VM can build and ship master itself. On the VM, in
+`~/genuine.dev`, as the deploy user:
+
+```sh
+just deploy-manual            # fetch origin/master, build the images here, back up, deploy, smoke test
+just deploy-manual <sha>      # the same for one commit
+just deploy-rollback          # back to the previous release's images, still on the box
+```
+
+Without `just`: `deploy/deploy-manual.sh`, `deploy/deploy-manual.sh <sha>`, `deploy/deploy-manual.sh rollback`.
+
+It builds the backend and frontend images (and the runner when `COMPOSE_PROFILES` in `.env` includes `runner`) with the
+Dockerfiles and tags CI uses, then runs `deploy/deploy.sh` with `FOLIO_SKIP_PULL=1`, so the registry is not involved.
+That script takes the pre-deploy backup, starts the stack (the backend applies migrations), and rolls back itself if
+the backend never becomes healthy. The smoke test then fetches `/healthz`, `/` and the first post from `SITE_URL`.
+Nothing from `.env` is printed. The first build takes several minutes; later ones reuse Docker's layer cache. The
+release a deploy replaces is kept, which is what `deploy-rollback` starts. As with CI, a rollback across a release that
+added a migration needs the backup instead (see "Keeping data safe").
 
 ## Forgot the passphrase
 

@@ -69,6 +69,12 @@ function describe(
     }
     case "pages":
       return { why: rows.map((r) => r.slug).join(" · ") || "No pages yet.", tag: null, kind: "page" };
+    case "til":
+      return {
+        why: COLLECTIONS.til.why,
+        tag: drafts ? { label: `${drafts} draft${drafts === 1 ? "" : "s"}`, color: "var(--acc)" } : null,
+        kind: "til",
+      };
   }
 }
 

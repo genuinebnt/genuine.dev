@@ -21,7 +21,7 @@
 }
 
 // Loading or failing to load the renderer: one line in the middle of the shell.
-.ed-ws.ed-state { align-items: center; justify-content: center; gap: 8px; b { font-size: 15px; } }
+.ed-ws.ed-state { align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; b { font-size: 15px; } }
 
 // ── the strip of open documents ─────────────────────────────────────────────
 .ed-ws .vtabs { height: 38px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line2); background: var(--inset); }
@@ -533,6 +533,8 @@
   text-align: center; color: var(--dim); font-size: 13px;
   &.drag { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); }
   b { color: inherit; }
+  small { font: 500 11px var(--mono); color: var(--mut); }
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 }
 .ed-dialog .ed-prog { width: 220px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); } }
 .ed-dialog .k-btn.bad { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
@@ -552,6 +554,9 @@
     flex: none; height: 34px; min-width: 36px; padding: 0 8px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut);
     &.on { background: var(--acc-bg); color: var(--acc); }
     &.mono { font: 600 11px var(--mono); }
+    // The board draws 34px buttons in a 44px bar; the touch target fills the bar without changing the look.
+    position: relative;
+    &::before { content: ""; position: absolute; inset: -5px -2px; }
     &.callout { color: var(--warn); }
     &.ai { color: var(--vio); }
     &:disabled { opacity: 0.4; }

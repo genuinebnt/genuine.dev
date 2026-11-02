@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../SmoothFill";
 import { useEffect } from "react";
 import type { Heading } from "../../lib/api";
 import { minutesLeft, sectionStates, stepSection } from "../../lib/postOutline";
@@ -61,7 +62,7 @@ export function PostContents({
           </b>
         </div>
         <i>
-          <u style={{ width: `${progress}%` }} />
+          <SmoothFill percent={progress} />
         </i>
       </div>
       )}

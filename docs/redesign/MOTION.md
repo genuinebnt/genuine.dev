@@ -22,6 +22,8 @@ Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css,
 | RGB accent words | `.rgb` | `_motion.scss` |
 | Toast entrance, popover/palette `nt-in`/`hd-pop-in`, view transitions | already ported | `_kit`, `_notifications`, `_header`, `_post` |
 | Skeleton shimmer | `k-shim` | `_kit.scss` |
+| Header clock, focus timer (`MiniTimer`, `FocusTimer` card) | `HeaderClock`, `HeaderTimer`, `lib/focusTimer.ts` | `components/header/`, `_header.scss` |
+| Accent tints (`--acc-bg`, `--sel`, presets) | one rule on `:root, [data-topic]`; anneal's nine presets | `_tokens.scss` |
 
 Not ported: anneal's Graph page physics (another thread), Celebration confetti/seal (no matching board).
 

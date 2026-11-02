@@ -7,7 +7,7 @@ describe("topicsCss", () => {
   it("defines a variable and an accent scope per topic, in its theme slot", () => {
     const css = topicsCss([{ ...rust, tone: "vio" }]);
     expect(css).toContain(":root{--t-rust:var(--vio)}");
-    expect(css).toContain('[data-topic="rust"]{--acc:var(--t-rust);');
+    expect(css).toContain('[data-topic="rust"]{--acc:var(--t-rust)}');
   });
 
   it("uses a custom colour instead of the slot when the topic has one", () => {

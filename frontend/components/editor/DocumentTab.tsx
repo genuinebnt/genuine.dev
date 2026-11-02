@@ -2,7 +2,8 @@
 
 import { NumberField } from "@/components/ui/NumberField";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
-import { uploadImage } from "../../lib/admin/client";
+import { failureReason, uploadImage } from "../../lib/admin/client";
+import { IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem } from "../../lib/admin/media";
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
 import { topicColor } from "../../lib/topic";
 import { SITE_URL } from "../../lib/site";
@@ -16,6 +17,7 @@ import { Select } from "@/components/ui/Select";
 const SUMMARY_LIMIT = 160;
 const KINDS = [
   { id: "post", label: "Post" },
+  { id: "til", label: "TIL" },
   { id: "wiki", label: "Wiki" },
   { id: "page", label: "Page" },
 ] as const;
@@ -23,7 +25,7 @@ const CTF_CATEGORIES = ["pwn", "web", "crypto", "reversing", "forensics", "misc"
 
 /** The address a document is read at, before its slug. */
 export function pathPrefix(kind: string): string {
-  return kind === "post" ? "/writing/" : kind === "wiki" ? "/wiki/" : "/";
+  return kind === "post" ? "/writing/" : kind === "wiki" ? "/wiki/" : kind === "til" ? "/til/" : "/";
 }
 
 const slugify = (text: string) =>
@@ -100,11 +102,13 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   };
 
   const uploadCover = async (file: File) => {
+    const problem = imageFileProblem(file);
+    if (problem) return session.notify({ icon: "!", tone: "var(--bad)", text: problem });
     setCoverBusy(true);
     try {
       setField("coverImage", await uploadImage(file));
-    } catch {
-      session.notify({ icon: "!", tone: "var(--bad)", text: "Couldn't upload the cover" });
+    } catch (failure) {
+      session.notify({ icon: "!", tone: "var(--bad)", text: failureReason(failure, "Couldn't upload the cover") });
     } finally {
       setCoverBusy(false);
     }
@@ -265,7 +269,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         <input
           ref={coverInput}
           type="file"
-          accept="image/*"
+          accept={IMAGE_ACCEPT}
           hidden
           onChange={(event) => {
             const file = event.target.files?.[0];
@@ -273,6 +277,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
             event.target.value = "";
           }}
         />
+        <span className="k-help">{IMAGE_LIMITS_HINT}</span>
         {fields.coverImage && <input className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
       </div>
 

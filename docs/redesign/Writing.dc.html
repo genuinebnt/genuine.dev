@@ -10,7 +10,12 @@
 <x-dc>
 <helmet>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
-<style>body{margin:0;background:#0d1015}</style>
+<style>body{margin:0;background:#0d1015}
+.wri-heat{padding:14px 16px;margin-bottom:14px}.wri-cap{font:500 11px var(--mono);color:var(--dim)}
+.wri-heat-grid{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin-top:10px}.wri-heat-grid>div{display:grid;grid-template-rows:repeat(7,1fr);gap:3px}
+.wri-heat-grid i{display:block;height:14px;border-radius:3px;background:color-mix(in oklab,var(--acc) calc(var(--n,0)*1%),var(--line2))}
+.wri-heat-months{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:3px;margin-top:6px}.wri-heat-months span{font:500 10px var(--mono);color:var(--dim);white-space:nowrap}
+.wri-revised{display:grid;gap:2px;margin-top:6px}</style>
 </helmet>
 <div class="{{rootCls}}">
 <dc-import name="Header" area="writing" tab="All writing" theme="{{theme}}" hint-size="100%,103px"></dc-import>
@@ -27,6 +32,12 @@
       <div class="ly-tl"><em>This year</em><strong>31</strong><small>about 3 a month</small></div>
     </div>
   </div>
+
+  <section class="ly-pn wri-heat" aria-label="Publishing activity">
+    <h5 class="ly-pnh"><span>Publishing activity</span><span class="wri-cap">{{heatTotal}} posts in the last year</span></h5>
+    <div class="wri-heat-grid"><sc-for list="{{heat}}" as="w" hint-placeholder-count="53"><div><sc-for list="{{w.days}}" as="d" hint-placeholder-count="7"><i style="{{d.style}}"></i></sc-for></div></sc-for></div>
+    <div class="wri-heat-months"><sc-for list="{{heatMonths}}" as="m" hint-placeholder-count="53"><span>{{m.l}}</span></sc-for></div>
+  </section>
 
   <div class="ly-lay">
     <aside class="ly-lp rail" aria-label="Topics and series">
@@ -58,6 +69,12 @@
         <div class="seg" role="group" aria-label="View">
           <sc-for list="{{views}}" as="v" hint-placeholder-count="3"><button type="button" class="{{v.cls}}" onClick="{{v.go}}">{{v.label}}<kbd style="font-size: 9.5px; padding: 0 4px">{{v.k}}</kbd></button></sc-for>
         </div>
+      <div class="kbar" style="padding: 8px 10px; margin-top: -6px">
+        <span class="lab" style="margin-right: 4px">Show</span>
+        <div class="seg" role="group" aria-label="Kind"><button type="button" class="on">All</button><button type="button">Series</button><button type="button">Standalone</button></div>
+        <span style="flex: 1"></span>
+        <div class="seg" role="group" aria-label="Density"><button type="button" class="on">Roomy</button><button type="button">Compact</button></div>
+      </div>
       </div>
 
       <sc-if value="{{isList}}" hint-placeholder-val="{{ true }}">
@@ -118,12 +135,12 @@
 
     <aside class="ly-rp">
       <section class="ly-pn">
-        <h5 class="ly-pnh"><span>Start here · Rust</span><a href="Topic.dc.html">topic →</a></h5>
-        <ol class="ly-path" style="--c: var(--acc)">
-          <li><a class="ly-ps done" href="Post.dc.html"><i></i><div><b>Pin and self-referential structs</b><span>13 min · read</span></div></a></li>
-          <li><a class="ly-ps cur" href="Post.dc.html"><i></i><div><b>A lock-free queue</b><span>18 min</span></div><em>next</em></a></li>
-          <li><a class="ly-ps" href="Post.dc.html"><i></i><div><b>Memory ordering in practice</b><span>14 min</span></div></a></li>
-        </ol>
+        <h5 class="ly-pnh"><span>Recently revised</span></h5>
+        <div class="wri-revised">
+          <a class="frow" href="Post.dc.html"><span><span class="badge-upd">● updated</span><span>Writing a lock-free queue from scratch</span></span><span>18 min</span></a>
+          <a class="frow" href="Post.dc.html"><span><span class="badge-upd">● updated</span><span>Raft leader election, step by step</span></span><span>14 min</span></a>
+          <a class="frow" href="Post.dc.html"><span><span class="badge-upd">● updated</span><span>What SKIP LOCKED does</span></span><span>9 min</span></a>
+        </div>
       </section>
       <section class="ly-pn">
         <h5 class="ly-pnh"><span>Most read this month</span></h5>
@@ -161,7 +178,7 @@ class Component extends DCLogic {
     let last = '';
     const rows = [];
     P.forEach(([y, date, title, dek, series, min, p, saved]) => {
-      if (y !== last) { rows.push({ yr: y, yn: y === '2026' ? '5 in Rust' : '3 in Rust', post: false }); last = y; }
+      if (y !== last) { rows.push({ yr: y === '2026' ? 'October 2026' : 'December 2025', yn: y === '2026' ? '5 in Rust' : '3 in Rust', post: false }); last = y; }
       rows.push({ yr: '', post: true, date, title, dek, series, min, topic: 'Rust', style: '--c:' + A,
         st: p >= 100 ? 'st y' : p > 0 ? 'st h' : 'st',
         saveStyle: saved ? 'color: var(--acc)' : 'color: var(--line)', saveFill: saved ? 'currentColor' : 'none', saveLabel: saved ? 'Saved' : 'Not saved' });
@@ -185,7 +202,25 @@ class Component extends DCLogic {
       ['Systems', '1', 'var(--fnc)', 20, 'eBPF, latency budgets and the page cache, measured.', '#ebpf', 'topic · 1 read']
     ];
     const railTopics = RT.map(([t, m, c, w, why, tag, k], i) => ({ t, m, why, tag, k, cls: i === 1 ? 'rail-row on' : 'rail-row', style: '--c:' + c + ';--w:' + w + '%;--i:' + i }));
+    const today = Date.UTC(2026, 10, 2), DAY = 86400000;
+    const startDay = today - 52 * 7 * DAY;
+    let heatTotal = 0;
+    const heat = [], heatMonths = [];
+    for (let w = 0; w < 53; w++) {
+      const days = [];
+      for (let d = 0; d < 7; d++) {
+        const t = startDay + (w * 7 + d) * DAY;
+        if (t > today) continue;
+        const c = (Math.sin(t / DAY * 1.7) + Math.cos(t / DAY * 0.31)) > 1.55 ? 2 : (Math.sin(t / DAY * 2.9) > 0.93 ? 1 : 0);
+        heatTotal += c;
+        days.push({ style: '--n:' + Math.min(c * 45, 90) });
+      }
+      heat.push({ days });
+      const m = new Date(startDay + w * 7 * DAY).getUTCMonth(), pm = new Date(startDay + (w - 1) * 7 * DAY).getUTCMonth();
+      heatMonths.push({ l: w === 0 || m !== pm ? 'JFMAMJJASOND'[m] : '' });
+    }
     return {
+      heat, heatMonths, heatTotal,
       rootCls: 'fx t-' + theme, theme, rows, cards, years, views, railTopics,
       isList: this.state.view === 'list', isGrid: this.state.view === 'grid', isTime: this.state.view === 'time'
     };

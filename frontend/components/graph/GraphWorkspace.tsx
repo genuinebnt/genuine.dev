@@ -456,7 +456,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               <div className="gr-lh">{colourBy === "read" ? "My progress" : "Kind"}</div>
               {(colourBy === "read"
                 ? ([["read", "read", "var(--grn)", readCount], ["unread", "not read yet", "var(--dim)", graph.nodes.length - readCount]] as const)
-                : ([["post", "post", "var(--acc)", graph.nodes.filter((n) => n.kind !== "wiki").length], ["wiki", "wiki", "var(--grn)", graph.nodes.filter((n) => n.kind === "wiki").length]] as const)
+                : ([["post", "post", "var(--acc)", graph.nodes.filter((n) => n.kind === "post").length], ["wiki", "wiki", "var(--grn)", graph.nodes.filter((n) => n.kind === "wiki").length], ["til", "TIL", "var(--fnc)", graph.nodes.filter((n) => n.kind === "til").length]] as const)
               ).map(([key, label, colour, count]) => (
                 <span key={key} className="gr-li is-key"><span className="gr-sw" style={{ background: colour }} />{label}<em>{count}</em></span>
               ))}

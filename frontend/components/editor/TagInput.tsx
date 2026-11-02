@@ -1,6 +1,7 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
+import { Typeahead } from "../ui/Typeahead";
 
 /**
  * Tags as chips: Enter or comma adds, Backspace on an empty box takes the last one back,
@@ -17,6 +18,7 @@ export function TagInput({ tags, known, onChange, id }: { tags: string[]; known:
   };
   const add = (raw: string) => addAll([raw]);
   const query = draft.trim().toLowerCase();
+  const unused = useMemo(() => known.filter((tag) => !tags.some((t) => t.toLowerCase() === tag.toLowerCase())).map((tag) => ({ value: tag })), [known, tags]);
   const suggestions = known.filter((tag) => !has(tag) && tag.toLowerCase().includes(query)).slice(0, query ? 6 : 10);
 
   return (
@@ -30,18 +32,18 @@ export function TagInput({ tags, known, onChange, id }: { tags: string[]; known:
             </button>
           </span>
         ))}
-        <input
+        <Typeahead
           id={id}
+          type="text"
           value={draft}
+          items={unused}
+          onSubmit={add}
           placeholder={tags.length ? "" : "atomics, lock-free"}
           aria-label="Add a tag"
           aria-controls={listId}
-          onChange={(event) => (event.target.value.includes(",") ? addAll(event.target.value.split(",")) : setDraft(event.target.value))}
+          onChange={(text) => (text.includes(",") ? addAll(text.split(",")) : setDraft(text))}
           onKeyDown={(event) => {
-            if (event.key === "Enter" && draft.trim()) {
-              event.preventDefault();
-              add(draft);
-            } else if (event.key === "Backspace" && !draft && tags.length) {
+            if (event.key === "Backspace" && !draft && tags.length) {
               onChange(tags.slice(0, -1));
             }
           }}

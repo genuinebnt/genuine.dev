@@ -98,7 +98,7 @@ export function EditorScreen({ initial }: { initial: EditDoc }) {
   }, []);
   if (state === "failed") {
     return (
-      <div className="ed-ws ed-state">
+      <div className="ed-ws ed-state" role="alert">
         <b>The editor couldn&apos;t start</b>
         <span className="cap">Its renderer didn&apos;t load. Check the connection and reload the page.</span>
       </div>
@@ -177,6 +177,17 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     setOverlay(null);
     if (item.insert.kind === "image") setOverlay({ kind: "media", mode: "upload" });
     else insertMarkdown(item.insert.source);
+  };
+  /** Writes the block the owner described, in the site's Markdown, and inserts it after the cursor. */
+  const describeBlock = (description: string) => {
+    setOverlay(null);
+    void session
+      .ask(
+        "Write one block for a technical blog post, in genuine.dev Markdown, from this description. Use a directive block (such as :::callout, :::timeline or :::tabs) only when the description calls for one; otherwise plain Markdown. Answer with the Markdown only, no commentary and no code fence around it.",
+        description,
+      )
+      .then((answer) => insertMarkdown(answer.replace(/^```(?:markdown|md)?\n/, "").replace(/\n```$/, "")))
+      .catch(session.aiFailed);
   };
   const onAi = (action: AiAction) => {
     if (!editor) return;
@@ -313,7 +324,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       {visual && !preview && <SlashMenu session={session} onImage={(mode) => setOverlay({ kind: "media", mode })} />}
       {visual && !preview && <WikilinkMenu session={session} />}
       {overlay?.kind === "link" && <LinkPopover session={session} anchor={overlay.anchor} onClose={close} />}
-      {overlay?.kind === "insert" && <InsertMenu anchor={overlay.anchor} onInsert={insertItem} onClose={close} />}
+      {overlay?.kind === "insert" && <InsertMenu anchor={overlay.anchor} onInsert={insertItem} onDescribe={describeBlock} onClose={close} />}
       {overlay?.kind === "new" && <NewDocumentMenu session={session} anchor={overlay.anchor} onClose={close} onFromNotes={() => setOverlay({ kind: "fromNotes" })} />}
       {overlay?.kind === "fromNotes" && <FromNotesDialog session={session} onClose={close} />}
       {overlay?.kind === "publish" && <PublishDialog session={session} initialMode={overlay.mode} onClose={close} />}

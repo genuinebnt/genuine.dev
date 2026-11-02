@@ -16,7 +16,7 @@ use crate::error::AppError;
 /// Kinds that appear in the graph. Pages (`/uses`, `/now`) are
 /// excluded on purpose: they're site furniture with no topic and no place in
 /// a map of what's been written about.
-const GRAPH_KINDS: [&str; 2] = ["post", "wiki"];
+const GRAPH_KINDS: [&str; 3] = ["post", "wiki", "til"];
 
 #[derive(sqlx::FromRow)]
 struct GraphRow {

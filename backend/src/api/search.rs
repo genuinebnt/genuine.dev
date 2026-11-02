@@ -16,6 +16,7 @@ use std::sync::Arc;
 use crate::api::error::ApiError;
 use crate::domain::search::{guess_from_path, prefix_tsquery};
 use crate::domain::{Kind, public_path};
+use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
 use crate::infra::search;
 
@@ -174,6 +175,7 @@ fn location_of(kind: Kind, metadata: &JsonValue, series: Option<&str>) -> String
         Kind::Post => "Article",
         Kind::Page => "Page",
         Kind::Wiki => "Wiki",
+        Kind::Til => "TIL",
     }
     .to_owned()
 }
@@ -189,6 +191,9 @@ struct IndexDocument {
     date: Option<String>,
     topic: Option<String>,
     tags: Vec<String>,
+    series: Option<String>,
+    /// Text of the page's `h2`/`h3` headings, so a typeahead can find a section by name.
+    headings: Vec<String>,
 }
 
 #[derive(Serialize)]
@@ -202,7 +207,41 @@ struct SearchIndex {
 /// revalidated by ETag; a publish changes the body and so the tag.
 pub async fn index(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Response, ApiError> {
     let (entries, code_blocks) = search::index(&pool).await?;
-    let documents = entries
+    // Parsing every page's HTML is CPU work; keep it off the async workers.
+    let documents = tokio::task::spawn_blocking(move || index_documents(entries))
+        .await
+        .map_err(|_| ApiError::Internal)?;
+    let body = serde_json::to_vec(&SearchIndex {
+        documents,
+        code_blocks,
+    })
+    .map_err(|_| ApiError::Internal)?;
+
+    let mut hasher = DefaultHasher::new();
+    body.hash(&mut hasher);
+    let etag = format!("\"{:016x}\"", hasher.finish());
+    let cache = [
+        (header::CACHE_CONTROL, "no-cache".to_owned()),
+        (header::ETAG, etag.clone()),
+    ];
+    let unchanged = headers
+        .get(header::IF_NONE_MATCH)
+        .and_then(|value| value.to_str().ok())
+        .is_some_and(|value| value == etag);
+    if unchanged {
+        return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
+    }
+    Ok((
+        cache,
+        [(header::CONTENT_TYPE, "application/json".to_owned())],
+        body,
+    )
+        .into_response())
+}
+
+/// The index's documents; a page of another kind or without a public address is left out.
+fn index_documents(entries: Vec<search::IndexEntry>) -> Vec<IndexDocument> {
+    entries
         .into_iter()
         .filter_map(|entry| {
             let kind = Kind::parse(&entry.kind)?;
@@ -232,35 +271,14 @@ pub async fn index(State(pool): State<PgPool>, headers: HeaderMap) -> Result<Res
                 summary: entry.summary,
                 reading_min: entry.reading_min,
                 date: entry.published_at.map(|t| t.date().to_string()),
+                series: entry.series_name,
+                headings: crate::infra::outline::headings(&entry.body_html)
+                    .into_iter()
+                    .map(|heading| heading.text)
+                    .collect(),
             })
         })
-        .collect();
-    let body = serde_json::to_vec(&SearchIndex {
-        documents,
-        code_blocks,
-    })
-    .map_err(|_| ApiError::Internal)?;
-
-    let mut hasher = DefaultHasher::new();
-    body.hash(&mut hasher);
-    let etag = format!("\"{:016x}\"", hasher.finish());
-    let cache = [
-        (header::CACHE_CONTROL, "no-cache".to_owned()),
-        (header::ETAG, etag.clone()),
-    ];
-    let unchanged = headers
-        .get(header::IF_NONE_MATCH)
-        .and_then(|value| value.to_str().ok())
-        .is_some_and(|value| value == etag);
-    if unchanged {
-        return Ok((StatusCode::NOT_MODIFIED, cache).into_response());
-    }
-    Ok((
-        cache,
-        [(header::CONTENT_TYPE, "application/json".to_owned())],
-        body,
-    )
-        .into_response())
+        .collect()
 }
 
 #[derive(Deserialize)]
@@ -297,4 +315,65 @@ pub async fn suggest(
         })
         .collect();
     Ok(Json(suggestions))
+}
+
+/// Longest topic suggestion kept; a search box can hold a pasted paragraph.
+const SUGGESTION_MAX_CHARS: usize = 120;
+/// One reader's suggestions per minute, so the table can't be filled from one address.
+const SUGGESTIONS_PER_MINUTE: usize = 5;
+
+#[derive(Deserialize)]
+pub struct SuggestTopicReq {
+    query: String,
+}
+
+/// "Suggest it as a topic": a search that found nothing, recorded for the owner. The first ask
+/// of a wording rings the bell; repeats only raise its count.
+pub async fn suggest_topic(
+    State(pool): State<PgPool>,
+    State(limiter): State<Arc<RateLimiter>>,
+    State(hub): State<NotificationHub>,
+    headers: HeaderMap,
+    Json(body): Json<SuggestTopicReq>,
+) -> Result<StatusCode, ApiError> {
+    limiter
+        .check(
+            &format!("suggest-topic:{}", client_ip(&headers)),
+            SUGGESTIONS_PER_MINUTE,
+            Duration::from_secs(60),
+        )
+        .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
+    let query: String = body.query.split_whitespace().collect::<Vec<_>>().join(" ");
+    if query.chars().count() < 2 || query.chars().count() > SUGGESTION_MAX_CHARS {
+        return Err(ApiError::BadRequest(
+            "suggest a topic of a few words".to_owned(),
+        ));
+    }
+    let first_time: bool = sqlx::query_scalar(
+        "insert into search_suggestions (query_key, query) values ($1, $2) \
+         on conflict (query_key) do update \
+           set asked = search_suggestions.asked + 1, last_asked = now() \
+         returning asked = 1",
+    )
+    .bind(query.to_lowercase())
+    .bind(&query)
+    .fetch_one(&pool)
+    .await
+    .map_err(crate::error::AppError::from)?;
+    if first_time {
+        let notified = insert_notification(
+            &PgNotificationRepository::new(pool),
+            &hub,
+            "topic_suggestion",
+            "A reader asked for a topic",
+            &format!("\"{query}\""),
+            None,
+            None,
+        )
+        .await;
+        if let Err(err) = notified {
+            tracing::warn!("could not record the topic-suggestion notification: {err}");
+        }
+    }
+    Ok(StatusCode::NO_CONTENT)
 }

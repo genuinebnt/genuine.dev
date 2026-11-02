@@ -4,6 +4,7 @@ import { useEffect } from "react";
 import type { default as Mermaid } from "mermaid";
 import "katex/dist/katex.min.css";
 import { findScrollRoot, scrollToHashTarget } from "../lib/scrollRoot";
+import { activateRunnableBlocks } from "../lib/runnableBlocks";
 
 /**
  * Both libraries are only needed on pages that actually contain a mermaid
@@ -326,7 +327,7 @@ export function highlightCodeLineFromHash() {
  * re-run safely each time the HTML is replaced — which is what the admin editor's
  * live preview pane needs on every debounced re-render.
  */
-export function activateRenderedDoc(root: HTMLElement): () => void {
+export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: string } = {}): () => void {
   const copyBtns = root.querySelectorAll<HTMLButtonElement>(".ccopy");
   const handleCopy = async (e: Event) => {
     const btn = e.currentTarget as HTMLButtonElement;
@@ -346,6 +347,8 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
     }
   };
   copyBtns.forEach((btn) => btn.addEventListener("click", handleCopy));
+
+  const deactivateRunnable = activateRunnableBlocks(root, options.runSlug);
 
   const players = playerControls();
 
@@ -415,6 +418,7 @@ export function activateRenderedDoc(root: HTMLElement): () => void {
 
   return () => {
     copyBtns.forEach((btn) => btn.removeEventListener("click", handleCopy));
+    deactivateRunnable();
     root.removeEventListener("click", handleDirectiveClick);
     root.removeEventListener("keydown", handleDirectiveKeydown);
     players.stopAll();

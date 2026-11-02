@@ -40,6 +40,8 @@ pub enum ApiError {
     /// A switched-off feature or a spent monthly cap: the owner's own setting, so a
     /// 403 that says which, not a provider failure.
     AiPaused(String),
+    /// A dependency the request needs is switched off or saturated; the message says what to do.
+    Unavailable(String),
     Internal,
 }
 
@@ -65,6 +67,7 @@ impl IntoResponse for ApiError {
             ApiError::AiProvider(m) => message(StatusCode::BAD_GATEWAY, &m),
             ApiError::AiRateLimited(m) => message(StatusCode::TOO_MANY_REQUESTS, &m),
             ApiError::AiPaused(m) => message(StatusCode::FORBIDDEN, &m),
+            ApiError::Unavailable(m) => message(StatusCode::SERVICE_UNAVAILABLE, &m),
             ApiError::Internal => message(StatusCode::INTERNAL_SERVER_ERROR, "internal error"),
         }
     }

@@ -10,6 +10,7 @@ mod content;
 mod error;
 mod explore;
 mod feeds;
+mod glossary;
 mod grammar;
 mod health;
 mod import;
@@ -20,6 +21,7 @@ mod notifications;
 mod popular;
 mod profile;
 mod reviews;
+mod run;
 mod search;
 pub(crate) mod series;
 mod state;
@@ -42,6 +44,8 @@ pub fn router() -> Router<AppState> {
         .route("/feed.xml", get(feeds::feed))
         .route("/feed.json", get(feeds::feed_json))
         .route("/sitemap.xml", get(feeds::sitemap))
+        .route("/til.xml", get(feeds::til_feed))
+        .route("/til.json", get(feeds::til_feed_json))
         .route("/topics/{file}", get(feeds::topic_feed))
         .route("/series/{file}", get(feeds::series_feed))
         .nest("/api", api_routes())
@@ -57,6 +61,8 @@ fn api_routes() -> Router<AppState> {
         .route("/status", get(status::get))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
+        .route("/til", get(content::list_til))
+        .route("/til/{slug}", get(content::get_doc))
         .route(
             "/posts/{slug}/comments",
             get(content::list_comments).post(content::create_comment),
@@ -77,9 +83,11 @@ fn api_routes() -> Router<AppState> {
         .route("/navigation", get(navigation::get))
         .route("/wiki/{slug}", get(content::get_doc))
         .route("/wiki/{slug}/history", get(content::wiki_history))
+        .route("/run", post(run::run_block))
         .route("/search", get(search::search))
         .route("/search/index", get(search::index))
         .route("/suggest", get(search::suggest))
+        .route("/search/suggestions", post(search::suggest_topic))
         .route("/graph", get(explore::get_graph))
         .route("/paths/{slug}", get(explore::get_reading_path))
         .route("/connect", get(explore::get_connection))
@@ -184,6 +192,11 @@ fn api_routes() -> Router<AppState> {
             get(changes::list).post(changes::add),
         )
         .route("/admin/docs/{slug}/changes/{id}", delete(changes::remove))
+        .route("/admin/glossary", post(glossary::add))
+        .route(
+            "/admin/glossary/{id}",
+            put(glossary::update).delete(glossary::remove),
+        )
         .route(
             "/admin/review-links/{token}/comments",
             get(reviews::link_comments).post(reviews::reply),
@@ -223,6 +236,7 @@ fn api_routes() -> Router<AppState> {
             post(notifications::mark_all_read_handler),
         )
         .route("/admin/notifications/ws", get(notifications::ws))
+        .route("/glossary", get(glossary::list))
         .route("/newsletter/issues", get(newsletter::issues))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
         .route("/newsletter/follow", post(newsletter::follow))

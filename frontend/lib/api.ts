@@ -72,6 +72,9 @@ async function listOrEmpty<T>(path: string): Promise<T[]> {
 }
 
 export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
+/** Like `getPosts`, but a failed fetch throws. For a page that derives its own existence from the
+ *  list (a topic is "found" only if posts carry it), where an empty fallback would read as "not found". */
+export const getPostsOrThrow = () => get<PostItem[]>("/api/posts");
 /** A wiki book: its root page's title, summary and metadata, and every page in reading order. */
 export type WikiBook = {
   slug: string;
@@ -133,6 +136,20 @@ export async function searchSite(q: string, signal?: AbortSignal): Promise<Searc
   return res.json() as Promise<SearchResponse>;
 }
 
+/** Tells the owner a search found nothing; true when it was taken. */
+export async function suggestTopic(query: string): Promise<boolean> {
+  try {
+    const res = await fetch(`${API}/api/search/suggestions`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ query }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 /** One published document as the ⌘K type-ahead knows it. */
 export type IndexDocument = {
   slug: string;
@@ -144,6 +161,10 @@ export type IndexDocument = {
   date: string | null;
   topic: string | null;
   tags: string[];
+  /** Name of the series it belongs to, if any. */
+  series?: string | null;
+  /** Its h2/h3 heading texts, so a section can be found by name. */
+  headings?: string[];
 };
 
 export type SearchIndex = { documents: IndexDocument[]; code_blocks: number };
@@ -156,7 +177,7 @@ export async function getSearchIndex(): Promise<SearchIndex> {
 }
 
 export async function getDoc(
-  kind: "posts" | "pages" | "wiki",
+  kind: "posts" | "pages" | "wiki" | "til",
   slug: string,
 ): Promise<PostDetail | null> {
   let res: Response;

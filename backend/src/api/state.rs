@@ -16,6 +16,7 @@ use crate::infra::login_guard::LoginGuard;
 use crate::infra::notifications::NotificationHub;
 use crate::infra::ratelimit::RateLimiter;
 use crate::infra::repo::{PgContentRepository, PgSiteSettingsRepository};
+use crate::infra::runner::RunnerClient;
 use crate::infra::system_metrics::SystemMetrics;
 
 #[derive(Clone)]
@@ -30,6 +31,8 @@ pub struct AppState {
     pub site_settings: SharedSiteSettingsRepo,
     pub system_metrics: SystemMetrics,
     pub reindexer: Reindexer,
+    /// `None` when `RUNNER_URL`/`RUNNER_TOKEN` are unset: code blocks then cannot run.
+    pub code_runner: Option<RunnerClient>,
 }
 
 impl AppState {
@@ -52,6 +55,7 @@ impl AppState {
             site_settings,
             system_metrics: SystemMetrics::spawn(),
             reindexer: Reindexer::default(),
+            code_runner: RunnerClient::from_env(),
         }
     }
 }
@@ -59,6 +63,12 @@ impl AppState {
 impl FromRef<AppState> for Arc<LoginGuard> {
     fn from_ref(state: &AppState) -> Arc<LoginGuard> {
         state.login_guard.clone()
+    }
+}
+
+impl FromRef<AppState> for Option<RunnerClient> {
+    fn from_ref(state: &AppState) -> Option<RunnerClient> {
+        state.code_runner.clone()
     }
 }
 

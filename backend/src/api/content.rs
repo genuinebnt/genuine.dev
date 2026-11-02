@@ -55,7 +55,10 @@ async fn published_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<D
 }
 
 /// Like [`published_doc`], and 410 when the owner has retired the page.
-async fn readable_doc(content_repo: &SharedContentRepo, slug: &str) -> Result<Document, ApiError> {
+pub(crate) async fn readable_doc(
+    content_repo: &SharedContentRepo,
+    slug: &str,
+) -> Result<Document, ApiError> {
     let doc = published_doc(content_repo, slug).await?;
     match Retirement::from_metadata(&doc.metadata) {
         Some(retirement) => Err(ApiError::Gone(GoneNotice {
@@ -208,6 +211,17 @@ pub async fn list_posts(
             })
             .collect(),
     ))
+}
+
+/// Every published TIL, newest first.
+pub async fn list_til(
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<Vec<PostItem>>, ApiError> {
+    let mut notes = content_repo
+        .list_published_by_kind(Kind::Til.as_str())
+        .await?;
+    notes.sort_by_key(|note| std::cmp::Reverse(note.published_at()));
+    Ok(Json(notes.into_iter().map(item).collect()))
 }
 
 /// What the footer shows: confirmed readers, recent publishing pace, and the newest post.
