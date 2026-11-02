@@ -51,7 +51,7 @@ adds nothing.
 ## Restore drill
 
 Settings → Backup → **Restore drill** restores the newest backup into a throwaway database every month (and on
-demand) and shows what it proved: see `docs/DISASTER-RECOVERY.md` and ADR-107. It reads the repository like Import
+demand) and shows what it proved: see `docs/DISASTER-RECOVERY.md` and ADR-108. It reads the repository like Import
 does and never changes the live database.
 
 ## Tests

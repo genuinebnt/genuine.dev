@@ -1,7 +1,7 @@
 # Disaster recovery: rebuild the site on a new VM
 
 One page. Use it when the VM is gone or its disk is unusable. The restore drill (Settings → Backup → Restore
-drill, ADR-107) rehearses the first two sources below every month, so this page is what the drill proves.
+drill, ADR-108) rehearses the first two sources below every month, so this page is what the drill proves.
 
 ## What each backup holds
 

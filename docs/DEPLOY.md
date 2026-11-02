@@ -132,7 +132,7 @@ need the same `OPS_TOKEN`.
 * * * * * cd ~/genuine.dev && ./scripts/probe.sh >> backups/probe.log 2>&1
 ```
 
-**Restore drill** (ADR-107): the app restores the newest GitHub content backup into a throwaway database, and the
+**Restore drill** (ADR-108): the app restores the newest GitHub content backup into a throwaway database, and the
 newest dump is restored on the host, on the 1st of each month and whenever Settings → Backup → "Run a drill now" is
 pressed. The host half needs one more cron line, which claims the drill the app queued and runs
 `scripts/restore-check.sh --drill <id>`; without it the dump drill shows as "queued" and the verdict turns to
