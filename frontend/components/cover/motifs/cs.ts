@@ -1,6 +1,8 @@
 import type { MotifDraw } from "./draw";
 import * as algorithms from "./algorithms";
+import * as crdt from "./crdt";
 import * as compilers from "./compilers";
+import * as dp from "./dp";
 import * as hashing from "./hashing";
 import * as structures from "./structures";
 
@@ -32,6 +34,14 @@ export const CS_DRAWS: Record<string, MotifDraw> = {
   "alg-dijkstra": algorithms.algDijkstra,
   "alg-toposort": algorithms.algTopologicalSort,
   "alg-backtracking": algorithms.algBacktracking,
+  "alg-knapsack": dp.dpKnapsack,
+  "alg-lcs": dp.dpLongestCommonSubsequence,
+  "alg-edit-distance": dp.dpEditDistance,
+  "crdt-g-counter": crdt.crdtGCounter,
+  "crdt-lww-register": crdt.crdtLwwRegister,
+  "crdt-or-set": crdt.crdtOrSet,
+  "crdt-sequence": crdt.crdtSequence,
+  "crdt-vector-clock": crdt.crdtVectorClocks,
   "alg-astar": algorithms.algAStar,
   "alg-mst": algorithms.algSpanningTree,
   "ds-segment-tree": algorithms.algSegmentTree,
