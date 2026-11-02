@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Writing and Topic pages made distinct
+
+- **Topic is a curated landing, not a smaller Writing.** The topic rail, tag filters and full post table are gone; in their place: hero with a Start/Continue button and reading-time stat, a numbered reading path, series in the topic with progress, a mini "neighbourhood" graph of topics sharing tags (`TopicNeighbourhood`, static SVG), most read (last 30 days) and latest, posts-per-year bars, tags that link into Writing, and a chip row to hop to other topics. The exhaustive list lives on Writing (`/writing?topic=…`).
+- **Writing is the feed.** Added a year-long publishing heatmap, month-grouped list, a series/standalone filter, a roomy/compact density toggle (both in the URL), typeahead suggestions under the rail's filter box (arrow keys, Enter opens the post), and "Recently revised" in place of "Start here" (which moved to Topic; `startHerePath` deleted).
+- Pure logic with tests: `activityGrid`, `groupByMonth`, `suggestPosts`, `recentlyRevised`, `relatedTopics`, `topicFacts`, `popularIn`. No board draws these additions; they follow the kit's panels, chips and rows. Not checked in a browser (parity harness needs a built backend).
+
 ## 2026-11-02 — Default site name is "Genuine's blog"
 
 - **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.

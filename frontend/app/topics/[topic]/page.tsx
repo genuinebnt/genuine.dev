@@ -3,12 +3,16 @@ import { notFound } from "next/navigation";
 import { getPosts } from "../../../lib/api";
 import { fetchSeriesList } from "../../../lib/series";
 import { fetchTopics } from "../../../lib/topic";
+import { fetchPopular } from "../../../lib/popular";
 import {
   buildTopicRail,
+  popularIn,
   postsInTopic,
+  relatedTopics,
   seriesInTopic,
   startHere,
   tagCounts,
+  topicFacts,
 } from "../../../lib/topicPage";
 import TopicView from "../../../components/topic/TopicView";
 
@@ -18,7 +22,12 @@ type Params = { params: Promise<{ topic: string }> };
 
 async function loadTopic(raw: string) {
   const key = decodeURIComponent(raw).toLowerCase();
-  const [posts, topics, series] = await Promise.all([getPosts(), fetchTopics(), fetchSeriesList()]);
+  const [posts, topics, series, ranked] = await Promise.all([
+    getPosts(),
+    fetchTopics(),
+    fetchSeriesList(),
+    fetchPopular(30, 20),
+  ]);
   const rail = buildTopicRail(posts, topics);
   const topic = rail.find((entry) => entry.key === key);
   if (!topic) return null;
@@ -31,6 +40,9 @@ async function loadTopic(raw: string) {
     tags: tagCounts(own),
     path: startHere(own, picked),
     series: seriesInTopic(series, key),
+    related: relatedTopics(rail, key),
+    popular: popularIn(own, ranked.map((item) => item.slug)).slice(0, 5),
+    facts: topicFacts(own),
   };
 }
 
@@ -49,7 +61,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-/** One topic: its hero, its tags as filters over its posts, where to start, its series (board `Topic`). */
+/** One topic: its hero, reading path, series, neighbourhood of related topics, most read and latest. */
 export default async function TopicPage({ params }: Params) {
   const { topic } = await params;
   const loaded = await loadTopic(topic);

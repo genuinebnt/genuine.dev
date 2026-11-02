@@ -1,23 +1,21 @@
 "use client";
 
 import type { CSSProperties } from "react";
-import { useMemo, useState } from "react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
 import { postPath } from "../../lib/cmsPages";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { READ_PERCENT, useReadHistory, type ReadHistory } from "../../lib/readHistory";
 import {
-  filterRail,
-  postsWithEveryTag,
-  selectedTags,
+  formatMinutes,
   shortDate,
-  tagQuery,
+  type RelatedTopic,
   type TagCount,
+  type TopicFacts,
   type TopicPost,
   type TopicRailEntry,
   type TopicSeries,
 } from "../../lib/topicPage";
+import TopicNeighbourhood from "./TopicNeighbourhood";
 
 type ReadState = "read" | "started" | "unread";
 
@@ -27,7 +25,8 @@ function readState(history: ReadHistory, slug: string): ReadState {
   return percent > 0 ? "started" : "unread";
 }
 
-const STATUS_CLASS: Record<ReadState, string> = { read: "st y", started: "st h", unread: "st" };
+const LATEST_SHOWN = 5;
+const TAGS_SHOWN = 14;
 
 type Props = {
   rail: TopicRailEntry[];
@@ -36,102 +35,201 @@ type Props = {
   tags: TagCount[];
   path: TopicPost[];
   series: TopicSeries[];
+  related: RelatedTopic[];
+  popular: TopicPost[];
+  facts: TopicFacts;
 };
 
-/** The Topic board: rail of topics, hero and stats, tag filters over the post table, then start-here, series and feeds. */
-export default function TopicView({ rail, topic, posts, tags, path, series }: Props) {
+/**
+ * One topic as a curated landing page: where to start, the series inside it, how it
+ * connects to other topics, what readers return to, and the latest. The exhaustive,
+ * filterable list of posts lives on Writing; this page links there instead of repeating it.
+ */
+export default function TopicView({ rail, topic, posts, tags, path, series, related, popular, facts }: Props) {
   // Empty on the server and the first render, so the markup matches before hydration.
   const history = useReadHistory();
-  const searchParams = useSearchParams();
-  const selected = selectedTags(searchParams.getAll("tag"), tags);
-  const shown = postsWithEveryTag(posts, selected);
   const readCount = posts.filter((post) => readState(history, post.slug) === "read").length;
-
-  // The selection lives in the URL so a filtered topic can be linked; replaceState
-  // updates `useSearchParams` without a server round trip.
-  const setSelection = (next: string[]) => window.history.replaceState(null, "", `${window.location.pathname}${tagQuery(next)}`);
-  const toggleTag = (tag: string) =>
-    setSelection(selected.includes(tag) ? selected.filter((t) => t !== tag) : [...selected, tag]);
+  const next = path.find((post) => readState(history, post.slug) !== "read");
+  const others = rail.filter((entry) => entry.key !== topic.key);
+  const writingHref = `/writing?topic=${encodeURIComponent(topic.key)}`;
 
   return (
     <div className="ly-page" style={{ "--c": topic.color } as CSSProperties}>
       <HeaderPlace tab="Topics" here={topic.label} />
-      <div className="ly-lay">
-        <TopicRail rail={rail} current={topic.key} history={history} />
 
-        <div className="ly-cp">
-          <section className="hero-pn">
-            <div className="ly-crumb">
-              <Link href="/topics">Topics</Link>
-              <i>/</i>
-              <span>{topic.label}</span>
-            </div>
-            <h1 className="h-hero">
-              <em className="rgb">{topic.label}.</em>
-            </h1>
-            {topic.description && <p className="k-lede">{topic.description}</p>}
-            <div className="k-strip topic-strip">
-              <div><span className="k">Posts</span><span className="v">{posts.length}</span></div>
-              <div><span className="k">Series</span><span className="v">{series.length}</span></div>
-              <div><span className="k">You&apos;ve read</span><span className="v topic-read">{readCount}</span></div>
-              <div><span className="k">Latest</span><span className="v topic-latest">{shortDate(posts[0]?.date ?? null)}</span></div>
-            </div>
-          </section>
+      <section className="hero-pn topic-hero">
+        <div className="ly-crumb">
+          <Link href="/topics">Topics</Link>
+          <i>/</i>
+          <span>{topic.label}</span>
+        </div>
+        <h1 className="h-hero">
+          <em className="rgb">{topic.label}.</em>
+        </h1>
+        {topic.description && <p className="k-lede">{topic.description}</p>}
+        <div className="topic-hero-acts">
+          {next ? (
+            <Link className="k-btn go" href={postPath(next.slug)}>
+              {readCount > 0 ? "Continue" : "Start"} with {next.title}
+            </Link>
+          ) : (
+            <Link className="k-btn go" href={writingHref}>
+              Browse all {posts.length}
+            </Link>
+          )}
+          <Link className="k-btn" href={writingHref}>
+            All {posts.length} in Writing →
+          </Link>
+        </div>
+        <div className="k-strip topic-strip">
+          <div><span className="k">Posts</span><span className="v">{posts.length}</span></div>
+          <div><span className="k">Series</span><span className="v">{series.length}</span></div>
+          <div><span className="k">Reading time</span><span className="v topic-latest">{formatMinutes(facts.totalMinutes)}</span></div>
+          <div><span className="k">You&apos;ve read</span><span className="v topic-read">{readCount}</span></div>
+          <div><span className="k">Latest</span><span className="v topic-latest">{shortDate(posts[0]?.date ?? null)}</span></div>
+        </div>
+      </section>
 
-          <div className="k-kbar topic-tags">
-            <span className="lab">Tags</span>
-            <div className="k-chips">
-              {tags.map(({ tag, count }) => {
-                const on = selected.includes(tag);
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    className={on ? "k-chip sm on" : "k-chip sm"}
-                    aria-pressed={on}
-                    onClick={() => toggleTag(tag)}
-                  >
-                    #{tag} <em>{count}</em>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          <div className="k-tbl k-stag topic-posts">
-            <div className="k-tr th">
-              <span></span>
-              <span>Date</span>
-              <span>Post</span>
-              <span>Tags</span>
-              <span className="topic-right">Read</span>
-            </div>
-            {shown.map((post, index) => (
-              <Link key={post.slug} className="k-tr" href={postPath(post.slug)} style={{ "--i": index } as CSSProperties}>
-                <span className={STATUS_CLASS[readState(history, post.slug)]}></span>
-                <span className="num">{shortDate(post.date)}</span>
-                <span className="pt">
-                  {post.title}
-                  {post.summary && <small>{post.summary}</small>}
-                </span>
-                <span className="tags">{post.tags.map((tag) => `#${tag}`).join(" ")}</span>
-                <span className="best">{post.readingMin} min</span>
+      {others.length > 0 && (
+        <nav className="k-kbar topic-switch" aria-label="Other topics">
+          <span className="lab">Topics</span>
+          <div className="k-chips">
+            {others.map((entry) => (
+              <Link key={entry.key} className="k-chip sm" href={`/topics/${entry.key}`} style={{ "--c": entry.color } as CSSProperties}>
+                <i className="dot" /> {entry.label} <em>{entry.count}</em>
               </Link>
             ))}
-            {shown.length === 0 && (
-              <div className="k-empty topic-none">
-                <h4>No {topic.label} post has every selected tag</h4>
-                <button className="k-btn" type="button" onClick={() => setSelection([])}>
-                  Clear tags
-                </button>
+          </div>
+        </nav>
+      )}
+
+      <div className="topic-lay">
+        <div className="ly-cp">
+          <section className="ly-pn">
+            <h5 className="ly-pnh"><span>Reading path</span><span className="topic-cap">{path.length} to start</span></h5>
+            <ol className="topic-path">
+              {path.map((post, index) => {
+                const state = readState(history, post.slug);
+                const cls = state === "read" ? "topic-step done" : post.slug === next?.slug ? "topic-step cur" : "topic-step";
+                return (
+                  <li key={post.slug}>
+                    <Link className={cls} href={postPath(post.slug)}>
+                      <span className="topic-no">{index + 1}</span>
+                      <span className="topic-step-body">
+                        <b>{post.title}</b>
+                        {post.summary && <small>{post.summary}</small>}
+                        <span className="topic-cap">
+                          {post.readingMin} min{state === "read" ? " · read" : state === "started" ? " · in progress" : ""}
+                        </span>
+                      </span>
+                      {post.slug === next?.slug && <em>next</em>}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
+          </section>
+
+          {series.length > 0 && (
+            <section>
+              <h5 className="k-sech topic-sech"><span>Series in {topic.label}</span></h5>
+              <div className="topic-series">
+                {series.map((entry) => {
+                  const read = entry.slugs.filter((slug) => readState(history, slug) === "read").length;
+                  const width = entry.slugs.length === 0 ? 0 : Math.round((read / entry.slugs.length) * 100);
+                  return (
+                    <Link key={entry.slug} className="ly-it topic-serie" href={`/series/${entry.slug}`} style={{ "--c": "var(--vio)", "--w": `${width}%` } as CSSProperties}>
+                      <div className="ly-itt">
+                        <h5>{entry.name}</h5>
+                        <span>{read}/{entry.slugs.length}</span>
+                      </div>
+                      <span className="ly-itb"></span>
+                    </Link>
+                  );
+                })}
               </div>
-            )}
+            </section>
+          )}
+
+          <div className="topic-two">
+            <section className="ly-pn">
+              <h5 className="ly-pnh"><span>Most read</span></h5>
+              {popular.length > 0 ? (
+                <div className="topic-rows">
+                  {popular.map((post) => (
+                    <Link key={post.slug} className="k-frow" href={postPath(post.slug)}>
+                      <span><span className="wri-tl-t">{post.title}</span></span>
+                      <span>{post.readingMin} min</span>
+                    </Link>
+                  ))}
+                </div>
+              ) : (
+                <p className="topic-cap">Nothing has been read here this month yet.</p>
+              )}
+            </section>
+            <section className="ly-pn">
+              <h5 className="ly-pnh"><span>Latest</span><Link href={writingHref}>all →</Link></h5>
+              <div className="topic-rows">
+                {posts.slice(0, LATEST_SHOWN).map((post) => (
+                  <Link key={post.slug} className="k-frow" href={postPath(post.slug)}>
+                    <span>
+                      <span className="num topic-date">{shortDate(post.date)}</span>
+                      <span className="wri-tl-t">{post.title}</span>
+                    </span>
+                    <span>{post.readingMin} min</span>
+                  </Link>
+                ))}
+              </div>
+            </section>
           </div>
         </div>
 
-        <aside className="ly-rp">
-          <StartHere path={path} history={history} />
-          {series.length > 0 && <SeriesPanel label={topic.label} series={series} history={history} />}
+        <aside className="topic-side">
+          <section className="ly-pn">
+            <h5 className="ly-pnh"><span>Neighbourhood</span></h5>
+            <TopicNeighbourhood topic={topic} related={related} />
+            {related.length > 0 && (
+              <ul className="topic-related">
+                {related.map((entry) => (
+                  <li key={entry.key}>
+                    <Link href={`/topics/${entry.key}`} style={{ "--c": entry.color } as CSSProperties}>
+                      <i className="dot" />
+                      <b>{entry.label}</b>
+                      <span>{entry.shared.slice(0, 3).map((tag) => `#${tag}`).join(" ")}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+
+          {facts.perYear.length > 1 && (
+            <section className="ly-pn">
+              <h5 className="ly-pnh"><span>Writing by year</span></h5>
+              <div className="topic-years">
+                {facts.perYear.map(({ year, count }) => (
+                  <div key={year} data-tip={`${count} in ${year}`}>
+                    <i style={{ "--n": Math.round((count / Math.max(...facts.perYear.map((y) => y.count))) * 100) } as CSSProperties} />
+                    <span className="topic-cap">{year.slice(2)}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {tags.length > 0 && (
+            <section className="ly-pn">
+              <h5 className="ly-pnh"><span>Tags</span></h5>
+              <div className="k-chips">
+                {tags.slice(0, TAGS_SHOWN).map(({ tag, count }) => (
+                  <Link key={tag} className="k-chip sm" href={`${writingHref}&tag=${encodeURIComponent(tag)}`}>
+                    #{tag} <em>{count}</em>
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
           <section className="ly-pn">
             <h5 className="ly-pnh"><span>Follow {topic.label}</span></h5>
             <div className="topic-follow">
@@ -143,105 +241,5 @@ export default function TopicView({ rail, topic, posts, tags, path, series }: Pr
         </aside>
       </div>
     </div>
-  );
-}
-
-function TopicRail({ rail, current, history }: { rail: TopicRailEntry[]; current: string; history: ReadHistory }) {
-  const [query, setQuery] = useState("");
-  const shown = useMemo(() => filterRail(rail, query), [rail, query]);
-  return (
-    <aside className="ly-lp rail" aria-label="Topics">
-      <div className="rail-head">
-        <div className="rail-h">Topics</div>
-        <input
-          className="rail-in"
-          type="search"
-          placeholder="Filter topics and tags…"
-          aria-label="Filter topics"
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-        />
-      </div>
-      <div className="rail-list">
-        <div className="rail-g">
-          <div className="rail-gh"><span>Topics</span><span>{shown.length}</span></div>
-          {shown.map((entry, index) => (
-            <Link
-              key={entry.key}
-              href={`/topics/${entry.key}`}
-              className={entry.key === current ? "rail-row on" : "rail-row"}
-              aria-current={entry.key === current ? "page" : undefined}
-              style={{ "--c": entry.color, "--w": `${entry.share}%`, "--i": index } as CSSProperties}
-            >
-              <span className="rail-top">
-                <span className="rail-t">{entry.label}</span>
-                <span className="rail-m">{entry.count}</span>
-              </span>
-              <span className="rail-bar"><u></u></span>
-              <span className="rail-why">{entry.description}</span>
-              <span className="rail-tags">
-                {entry.topTag && <span className="rail-tp">#{entry.topTag}</span>}
-                <span className="rail-k">{entry.slugs.filter((slug) => readState(history, slug) === "read").length} read</span>
-              </span>
-            </Link>
-          ))}
-        </div>
-      </div>
-    </aside>
-  );
-}
-
-function StartHere({ path, history }: { path: TopicPost[]; history: ReadHistory }) {
-  const next = path.find((post) => readState(history, post.slug) !== "read")?.slug;
-  return (
-    <section className="ly-pn">
-      <h5 className="ly-pnh"><span>Start here</span></h5>
-      <ol className="ly-path">
-        {path.map((post) => {
-          const read = readState(history, post.slug) === "read";
-          const cls = read ? "ly-ps done" : post.slug === next ? "ly-ps cur" : "ly-ps";
-          return (
-            <li key={post.slug}>
-              <Link className={cls} href={postPath(post.slug)}>
-                <i></i>
-                <div>
-                  <b>{post.title}</b>
-                  <span>{post.readingMin} min{read ? " · read" : ""}</span>
-                </div>
-                {post.slug === next && <em>next</em>}
-              </Link>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
-function SeriesPanel({ label, series, history }: { label: string; series: TopicSeries[]; history: ReadHistory }) {
-  return (
-    <section className="ly-pn">
-      <h5 className="ly-pnh"><span>Series in {label}</span></h5>
-      <div className="ly-cards">
-        {series.map((s) => {
-          const read = s.slugs.filter((slug) => readState(history, slug) === "read").length;
-          const width = s.slugs.length === 0 ? 0 : Math.round((read / s.slugs.length) * 100);
-          return (
-            <Link
-              key={s.slug}
-              className="ly-it"
-              href={`/series/${s.slug}`}
-              style={{ "--c": "var(--vio)", "--w": `${width}%` } as CSSProperties}
-            >
-              <div className="ly-itt">
-                <h5>{s.name}</h5>
-                <span>{read}/{s.slugs.length}</span>
-              </div>
-              <span className="ly-itb"></span>
-            </Link>
-          );
-        })}
-      </div>
-    </section>
   );
 }

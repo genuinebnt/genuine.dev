@@ -7,8 +7,7 @@
 import type { PostItem } from "./api";
 import { postTags } from "./metadata";
 import { READ_PERCENT, type ReadHistory } from "./readHistory";
-import { deriveTopic, type Topic } from "./topic";
-import { startHere } from "./topicPage";
+import { deriveTopic } from "./topic";
 
 export const READ_STATES = ["all", "unread", "started", "read", "saved"] as const;
 export type ReadState = (typeof READ_STATES)[number];
@@ -25,6 +24,14 @@ export type Sort = (typeof SORTS)[number];
 export const VIEWS = ["list", "grid", "time"] as const;
 export type View = (typeof VIEWS)[number];
 
+/** Whether a post stands alone or is a part of a series. */
+export const KINDS = ["all", "series", "standalone"] as const;
+export type Kind = (typeof KINDS)[number];
+
+/** Row height in the list: comfortable shows summaries, compact fits more posts on screen. */
+export const DENSITIES = ["comfortable", "compact"] as const;
+export type Density = (typeof DENSITIES)[number];
+
 export const PER_PAGE = 10;
 
 export type WritingQuery = {
@@ -36,6 +43,8 @@ export type WritingQuery = {
   length: Length;
   sort: Sort;
   view: View;
+  kind: Kind;
+  density: Density;
   /** 1-based. */
   page: number;
 };
@@ -48,6 +57,8 @@ export const DEFAULT_QUERY: WritingQuery = {
   length: "any",
   sort: "newest",
   view: "list",
+  kind: "all",
+  density: "comfortable",
   page: 1,
 };
 
@@ -68,6 +79,8 @@ export function parseWritingQuery(params: URLSearchParams): WritingQuery {
     length: oneOf(LENGTHS, params.get("length"), DEFAULT_QUERY.length),
     sort: oneOf(SORTS, params.get("sort"), DEFAULT_QUERY.sort),
     view: oneOf(VIEWS, params.get("view"), DEFAULT_QUERY.view),
+    kind: oneOf(KINDS, params.get("kind"), DEFAULT_QUERY.kind),
+    density: oneOf(DENSITIES, params.get("density"), DEFAULT_QUERY.density),
     page: Number.isInteger(page) && page > 1 ? page : 1,
   };
 }
@@ -78,7 +91,7 @@ export function parseWritingQuery(params: URLSearchParams): WritingQuery {
  * Defaults are left out, so the plain page stays `/writing`.
  */
 export function writingHref(query: WritingQuery, patch: Partial<WritingQuery>): string {
-  const keepsPage = Object.keys(patch).every((key) => key === "page" || key === "view");
+  const keepsPage = Object.keys(patch).every((key) => key === "page" || key === "view" || key === "density");
   const next: WritingQuery = { ...query, ...(keepsPage ? {} : { page: 1 }), ...patch };
   const params = new URLSearchParams();
   for (const key of Object.keys(DEFAULT_QUERY) as (keyof WritingQuery)[]) {
@@ -123,6 +136,11 @@ function matchesText(post: PostItem, q: string): boolean {
   );
 }
 
+function matchesKind(post: PostItem, kind: Kind): boolean {
+  if (kind === "all") return true;
+  return kind === "series" ? Boolean(post.series) : !post.series;
+}
+
 const byDate = (a: PostItem, b: PostItem) => (a.date ?? "").localeCompare(b.date ?? "");
 
 const COMPARE: Record<Sort, (a: PostItem, b: PostItem) => number> = {
@@ -141,7 +159,8 @@ export function selectPosts(posts: PostItem[], query: WritingQuery, reader: Read
         (!query.tag || postTags(post.metadata).some((tag) => tag.toLowerCase() === query.tag?.toLowerCase())) &&
         matchesText(post, query.q) &&
         matchesState(post, query.state, reader) &&
-        matchesLength(post, query.length),
+        matchesLength(post, query.length) &&
+        matchesKind(post, query.kind),
     )
     .sort(COMPARE[query.sort]);
 }
@@ -227,20 +246,76 @@ export function commonestTag(posts: PostItem[]): string | null {
   return best;
 }
 
-export type StartStep = { post: PostItem; state: "done" | "next" | "later" };
+/** Runs of consecutive posts from the same month (`2026-11`), in the order given. */
+export function groupByMonth(posts: PostItem[]): { month: string; posts: PostItem[] }[] {
+  const groups: { month: string; posts: PostItem[] }[] = [];
+  for (const post of posts) {
+    const month = post.date?.slice(0, 7) ?? "undated";
+    const last = groups[groups.length - 1];
+    if (last?.month === month) last.posts.push(post);
+    else groups.push({ month, posts: [post] });
+  }
+  return groups;
+}
+
+export const HEATMAP_WEEKS = 53;
+
+export type HeatCell = { date: string; count: number };
 
 /**
- * The "Start here" path with the reader's place in it: the topic's owner-picked posts
- * (the same choice as the topic page), or with no topic the first posts written. The
- * first one not yet read is marked next.
+ * Publishing activity for the year up to `today`: one column per week (Monday first),
+ * seven days each, the last column holding today. Days after today are left out so
+ * the grid ends where the writing does.
  */
-export function startHerePath(posts: PostItem[], topic: Pick<Topic, "key" | "start_here"> | null, history: ReadHistory): StartStep[] {
-  const inScope = topic ? posts.filter((post) => deriveTopic(post.metadata) === topic.key) : posts;
-  let nextMarked = false;
-  return startHere(inScope, topic?.start_here ?? []).map((post) => {
-    if (readPercent(history, post.slug) >= READ_PERCENT) return { post, state: "done" };
-    if (nextMarked) return { post, state: "later" };
-    nextMarked = true;
-    return { post, state: "next" };
-  });
+export function activityGrid(posts: PostItem[], today: Date): HeatCell[][] {
+  const perDay = new Map<string, number>();
+  for (const post of posts) if (post.date) perDay.set(post.date, (perDay.get(post.date) ?? 0) + 1);
+  const dayMs = 86_400_000;
+  const end = Date.UTC(today.getUTCFullYear(), today.getUTCMonth(), today.getUTCDate());
+  const mondayOffset = (new Date(end).getUTCDay() + 6) % 7;
+  const start = end - mondayOffset * dayMs - (HEATMAP_WEEKS - 1) * 7 * dayMs;
+  return Array.from({ length: HEATMAP_WEEKS }, (_, week) =>
+    Array.from({ length: 7 }, (_, weekday) => start + (week * 7 + weekday) * dayMs)
+      .filter((time) => time <= end)
+      .map((time) => {
+        const date = new Date(time).toISOString().slice(0, 10);
+        return { date, count: perDay.get(date) ?? 0 };
+      }),
+  );
+}
+
+/** Posts published inside the grid, so its caption can say how many it shows. */
+export function activityTotal(grid: HeatCell[][]): number {
+  return grid.reduce((sum, week) => sum + week.reduce((inner, cell) => inner + cell.count, 0), 0);
+}
+
+const SUGGESTIONS = 5;
+
+/**
+ * Posts to offer while the reader types: title matches first (prefix before
+ * substring), then summary and tag matches. Empty for a blank query.
+ */
+export function suggestPosts(posts: PostItem[], text: string): PostItem[] {
+  const needle = text.trim().toLowerCase();
+  if (!needle) return [];
+  const rank = (post: PostItem): number => {
+    const title = post.title.toLowerCase();
+    if (title.startsWith(needle)) return 0;
+    if (title.includes(needle)) return 1;
+    return matchesText(post, needle) ? 2 : 3;
+  };
+  return posts
+    .map((post) => ({ post, rank: rank(post) }))
+    .filter((entry) => entry.rank < 3)
+    .sort((a, b) => a.rank - b.rank || byDate(b.post, a.post))
+    .slice(0, SUGGESTIONS)
+    .map((entry) => entry.post);
+}
+
+/** Posts with a "what changed" note, newest note first: what was revised, not what is new. */
+export function recentlyRevised(posts: PostItem[], limit = 3): PostItem[] {
+  return posts
+    .filter((post) => post.changed)
+    .sort((a, b) => (b.changed ?? "").localeCompare(a.changed ?? ""))
+    .slice(0, limit);
 }
