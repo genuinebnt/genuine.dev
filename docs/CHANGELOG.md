@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Sample posts get cover animations
+- **All 25 sample posts have a catalogue cover** instead of falling back to their topic's animation. Each pick was chosen by hand from the editor's suggestion scores (`infra/seed_covers.rs`): the lock-free queue draws compare-and-swap, hazard pointers draw a use-after-free, SKIP LOCKED a message queue, the eight parser parts eight different animations.
+- **Reaches prod without touching the owner's writing**: each pick is its own `cover:<slug>` ledger key, applied once and only to a post still `origin = 'seed'` with no cover; an owner edit (which relabels the post) or a cover they chose is never overwritten. Hiding the sample clears the keys with the posts. A dev refresh (`seed_refresh`) no longer drops a post's cover.
+- A frontend test reads the table and fails if a motif is renamed or a seed differs from what the editor would offer.
+
 ## 2026-11-02 — Reader growth: digest, Atom feeds, most read on Home, end-of-post subscribe (ADR 109)
 - **Newsletter digest** (board `Email`, Digest tab): weekly (Mondays) or monthly (the 1st) at 09:00 UTC, switched on in Settings → Newsletter, which also shows the next send, how many chose it and how many posts it would carry. A subscriber chooses it in the end-of-post prompt or from any email's footer (`/newsletter/digest/{token}/{on|off}`); they then get one email per period instead of one per post, with their topics and followed series respected. A period with no posts, or none for that subscriber, sends nothing. Turning the digest off puts everyone back on every post. Migration `0079`, additive.
 - **Preview and test send** for the digest in Settings, rendered from the real posts (the latest ones if the period has none yet) and the real most-read list.

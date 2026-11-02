@@ -265,6 +265,7 @@ pub async fn hide(pool: &PgPool) -> Result<SeedImpact, AppError> {
         "delete from seeded_items where key like 'demo:%' \
          or (key like 'document:%' and substr(key, 10) not in (select slug from documents)) \
          or (key like 'glyph:%' and substr(key, 7) not in (select slug from documents)) \
+         or (key like 'cover:%' and substr(key, 7) not in (select slug from documents)) \
          or (key like 'series:%' and substr(key, 8) not in (select slug from series))",
     )
     .execute(&mut *tx)
