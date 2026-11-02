@@ -22,15 +22,18 @@
 .post-rail {
   position: sticky; top: calc(var(--nav-h) + 21px); display: grid; gap: 12px; min-width: 0;
   transition: opacity 0.35s var(--ease), transform 0.45s var(--ease), filter 0.3s;
-  &.l { gap: 18px; font-size: 13px; }
+  &.l {
+    gap: 18px; font-size: 13px;
+    // Stops above the reading pill and scrolls on its own when the outline is long.
+    max-height: calc(100dvh - var(--nav-h) - 21px - 72px); overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden;
+  }
   &.off { opacity: 0; filter: blur(3px); pointer-events: none; overflow: hidden; visibility: hidden; }
   &.l.off { transform: translateX(-24px); }
   &.r.off { transform: translateX(24px); }
 }
 .post-rule { height: 1px; background: var(--line2); }
-// Pinned so it keeps the middle track when the rails are display: none on narrow screens. The right padding
-// keeps the reading pill (54px wide, docked in the gap beside the right rail) clear of the text.
-.post-main { grid-column: 2; min-width: 0; padding-right: 32px; }
+// Pinned so it keeps the middle track when the rails are display: none on narrow screens.
+.post-main { grid-column: 2; min-width: 0; }
 
 // The owner's default rails, before hydration hands them to the frame's own state.
 html[data-post-rails="none"] .post-frame:not(.ready) { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
@@ -343,9 +346,11 @@ html[data-notes="hover"] .px {
 }
 
 // ── the reading pill ─────────────────────────────────────────────────────────
-// Sits at the bottom-left, over the empty margin and the left rail's foot, so it never covers the article or the right rail.
+// Sits under the left rail (the contents column) as a row, so it never covers the article or the right rail. The
+// rail stops short of it; its panels open upward. On narrow screens the rail is gone and it stacks in the corner.
 .rdl {
-  position: fixed; left: 16px; bottom: 24px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  position: fixed; left: max(24px, calc((100vw - 1360px) / 2 + 24px)); bottom: 16px; z-index: 20;
+  display: flex; flex-direction: row-reverse; align-items: center; gap: 8px;
 }
 .rdl-fab {
   width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center; color: var(--acc); cursor: pointer;
@@ -359,27 +364,27 @@ html[data-notes="hover"] .px {
   &.open svg { transform: rotate(90deg); }
 }
 .rdl-bar {
-  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px; border-radius: 999px;
+  display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;
   background: color-mix(in oklab, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   border: 1px solid var(--line); box-shadow: 0 14px 36px -16px var(--shadow); transform-origin: bottom center;
   animation: rdl-in 0.26s cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 .rdl-b {
-  position: relative; width: 38px; height: 38px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--line2);
+  position: relative; width: 30px; height: 30px; border-radius: 999px; display: grid; place-items: center; border: 1px solid var(--line2);
   background: var(--raise); color: var(--mut); font: 600 12px var(--mono); cursor: pointer; text-decoration: none;
   transition: border-color 0.12s, color 0.12s, background 0.12s, transform 0.15s var(--ease);
   &:hover { color: var(--fg); border-color: var(--line); transform: scale(1.09); }
   &.on { background: var(--acc-bg); border-color: color-mix(in oklab, var(--acc) 45%, transparent); color: var(--acc); }
   svg { width: 16px; height: 16px; }
   .tl {
-    position: absolute; right: calc(100% + 10px); top: 50%; translate: 0 -50%; padding: 4px 8px; border-radius: 6px; background: var(--fg);
+    position: absolute; bottom: calc(100% + 10px); left: 50%; translate: -50% 0; padding: 4px 8px; border-radius: 6px; background: var(--fg);
     color: var(--bg); font: 600 10.5px var(--mono); white-space: nowrap; opacity: 0; transition: opacity 0.15s; pointer-events: none;
   }
   &:hover .tl, &:focus-visible .tl { opacity: 1; }
 }
-.rdl-sep { width: 18px; height: 1px; background: var(--line); }
+.rdl-sep { width: 1px; height: 18px; background: var(--line); }
 .rdl-panel {
-  position: absolute; left: calc(100% + 14px); bottom: 0; width: 286px; padding: 14px; display: grid; gap: 12px; border: 1px solid var(--line);
+  position: absolute; left: 0; bottom: calc(100% + 12px); width: 286px; padding: 14px; display: grid; gap: 12px; border: 1px solid var(--line);
   border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: bottom left;
 }
