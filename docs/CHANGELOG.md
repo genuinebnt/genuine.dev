@@ -9,10 +9,42 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Default site name is "Genuine's blog"
 
 - **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.
+## 2026-11-02 — Typed CTF categories, LiveReading lint fix
+
+- **`Select` `creatable`**: typing text no option matches offers `Create "text"`; the CTF category field uses it, so custom categories work again.
+- **`useAnalyticsLive`** no longer calls `Date.now()` during render (react-hooks/purity); the snapshot clock is set on mount. `eslint .` is clean.
+- Range sliders stay as they are: the boards draw none and both (`k-rng`, `rdl-rng`) are already custom-styled.
+
+## 2026-11-02 — Home page frame uses the board's class names
+
+- **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
+- **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+## 2026-11-02 — Redesign: Take it with you (Extras board)
+
+- **EPUB:** `GET /api/series/{slug}/epub` builds the published parts as one EPUB 3 book (`infra/epub.rs`, the `zip`
+  crate): a stored `mimetype` first, a navigation document, one chapter per part. Each part's rendered HTML is
+  re-serialised as XHTML through `scraper`, dropping what needs a browser (scripts, buttons, images, inline styles).
+  A series with no published part is a 404. No migration.
+- **PDF and Print:** both open `/series/{slug}/print`, a bare book page (no header or footer) with a title page and
+  each part on its own page, which opens the browser's print dialog; Save as PDF makes the file. No PDF library.
+- **Series page:** the board's download card under the parts, with a cover tile and "N parts · M min".
+
+## 2026-11-02 — One tooltip layer replaces native `title` bubbles
+
+- **`components/ui/TooltipLayer.tsx`** (mounted by `SiteEnhancements`, placement `placeTip` in `lib/select.ts`): any element with `data-tip` shows a board-style tip on hover (350ms) or keyboard focus, flips below near the top edge, stays in the viewport, skipped on touch, honours reduced motion.
+- All 50 `title=` attributes on elements and links became `data-tip`; the iframe keeps `title` as its accessible name. Removed the unused `.k-hinted` CSS-only tooltip.
+- `lib/nativeControls.test.ts` now fails on a `title` attribute on a lowercase element or `Link`.
 
 ## 2026-11-02 — Settings unsaved-changes guard
 
 - **Settings warns before losing edits**: any panel whose save control shows unsaved changes now makes the browser warn on tab close or reload, and the section rail asks to confirm (shared confirm dialog) before navigating away. Panels report through `SaveState`, so every section got it without per-page changes.
+
+## 2026-11-02 — Anneal port survey
+
+- Survey of what else anneal offers: docs/redesign/ANNEAL-PORT.md.
+- The 503 page polls `/healthz` and reloads when the server is back (`lib/useServerRecovery.ts`), so readers mid-deploy don't have to click Try again.
+- ConfirmDialog keeps Tab inside the dialog (`components/ui/useFocusTrap.ts`).
+
 ## 2026-11-02 — State pages checked against the Errors and States boards
 
 - 401, 410, 500 and 503 carry the board's wording, buttons and reference lines already; the only gap found was the States board's centred cards, which use 40px padding where the Errors cards use 44px. `.st-centre` now uses 40px.

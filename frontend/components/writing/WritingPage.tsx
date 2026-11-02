@@ -573,7 +573,7 @@ function Timeline({ posts, lookup }: { posts: PostItem[]; lookup: TopicLookup })
           <div className="wri-months">
             {monthCounts(yearPosts).map((count, month) => (
               <div key={month}>
-                <i style={{ "--n": Math.min(count * 22, 90) } as CSSProperties} title={`${count} in ${MONTH_LETTERS[month]}`} />
+                <i style={{ "--n": Math.min(count * 22, 90) } as CSSProperties} data-tip={`${count} in ${MONTH_LETTERS[month]}`} />
                 <span className="wri-cap">{MONTH_LETTERS[month]}</span>
               </div>
             ))}

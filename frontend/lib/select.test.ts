@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { filterOptions, placeMenu, stepIndex, typeaheadIndex, type SelectOption } from "./select";
+import { filterOptions, placeMenu, placeTip, stepIndex, typeaheadIndex, type SelectOption } from "./select";
 
 const options: SelectOption[] = [
   { value: "a", label: "Apple" },
@@ -54,5 +54,22 @@ describe("placeMenu", () => {
   it("keeps the menu inside the right edge", () => {
     const placed = placeMenu({ trigger: { top: 100, bottom: 140, left: 900, width: 100 }, viewport, naturalHeight: 100, minWidth: 220 });
     expect(placed.left + placed.width).toBeLessThanOrEqual(992);
+  });
+});
+
+describe("placeTip", () => {
+  const viewport = { width: 800, height: 600 };
+  const tip = { width: 120, height: 30 };
+  it("sits above and centred on its target", () => {
+    const placed = placeTip({ target: { top: 300, bottom: 320, left: 200, width: 40 }, tip, viewport });
+    expect(placed).toEqual({ top: 262, left: 160, flipped: false });
+  });
+  it("drops below near the top edge", () => {
+    const placed = placeTip({ target: { top: 10, bottom: 30, left: 200, width: 40 }, tip, viewport });
+    expect(placed.flipped).toBe(true);
+    expect(placed.top).toBe(38);
+  });
+  it("stays inside the left edge", () => {
+    expect(placeTip({ target: { top: 300, bottom: 320, left: 0, width: 10 }, tip, viewport }).left).toBe(8);
   });
 });

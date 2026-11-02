@@ -156,7 +156,7 @@ export default function TopicSettingsPage() {
                     <button
                       type="button"
                       className="k-pill c k-st-draft"
-                      title={`Use ${suggestion}: the nearest shade that reads on every theme`}
+                      data-tip={`Use ${suggestion}: the nearest shade that reads on every theme`}
                       onClick={() => change(topic.key, { color: suggestion })}
                     >
                       fails {worst.ratio.toFixed(1)} · use {suggestion}

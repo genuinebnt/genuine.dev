@@ -534,7 +534,7 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   display: grid; grid-template-columns: repeat(53, minmax(0, 1fr)); gap: 3px;
   i { aspect-ratio: 1; border-radius: 2px; background: color-mix(in oklab, var(--grn) calc(var(--o, 0) * 1%), var(--line2)); }
 }
-.k-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
+.an-ax { display: flex; justify-content: space-between; font: 500 10.5px var(--mono); color: var(--dim); }
 .k-marq {
   height: 58px; border-block: 1px solid var(--line2); overflow: hidden; display: flex; align-items: center; background: var(--inset);
   -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
