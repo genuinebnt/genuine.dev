@@ -175,6 +175,11 @@ impl PgContentRepository {
     pub fn new(pool: PgPool) -> Self {
         Self { pool }
     }
+
+    /// The pool, for the seed's ledger of what it has already inserted.
+    pub(crate) fn pool(&self) -> &PgPool {
+        &self.pool
+    }
 }
 
 impl ContentRepository for PgContentRepository {

@@ -1,4 +1,4 @@
-//! Application bootstrap: load config, connect the DB, run migrations, seed dev
+//! Application bootstrap: load config, connect the DB, run migrations, seed demo
 //! data, build the router, and serve with graceful shutdown.
 
 use axum::Router;
@@ -26,7 +26,7 @@ pub async fn run() -> Result<(), BoxError> {
     crate::infra::db::migrate(&pool).await?;
     tracing::info!("database connected, migrations applied");
 
-    seed_dev_content(&pool).await?;
+    seed_content(&pool).await?;
     seed_admin(&pool, &config).await?;
     crate::infra::rerender::spawn_refresh(pool.clone());
 
@@ -219,18 +219,23 @@ fn require_jwt_secret() -> Result<(), BoxError> {
     Ok(())
 }
 
-/// Dev-only demo content so a fresh database renders a populated site. Release
-/// deploys start empty and are filled through the admin.
-#[cfg(debug_assertions)]
-async fn seed_dev_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
+/// Demo content, in dev and production alike while the owner keeps the seed on
+/// the live site (ADR-065). It only adds what is missing and never re-adds what
+/// the owner deleted. Fabricated analytics stay dev-only.
+async fn seed_content(pool: &sqlx::PgPool) -> Result<(), BoxError> {
     crate::infra::seed::seed_if_empty(pool).await?;
     crate::infra::seed::seed_missing(pool).await?;
+    seed_dev_analytics(pool).await
+}
+
+#[cfg(debug_assertions)]
+async fn seed_dev_analytics(pool: &sqlx::PgPool) -> Result<(), BoxError> {
     crate::infra::seed_analytics::seed_if_empty(pool).await?;
     Ok(())
 }
 
 #[cfg(not(debug_assertions))]
-async fn seed_dev_content(_pool: &sqlx::PgPool) -> Result<(), BoxError> {
+async fn seed_dev_analytics(_pool: &sqlx::PgPool) -> Result<(), BoxError> {
     Ok(())
 }
 

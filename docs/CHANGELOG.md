@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Demo seed reaches production
+
+- **The backend seeds missing demo content on every start, production included** (ADR-065), so the seed posts,
+  series and pages reach the live site on the next deploy with nothing to run by hand. It only adds what is
+  missing: existing slugs are left as the owner edited them, and migration 0034 (`seeded_items`) records every
+  seeded item so one the owner deleted is never re-created. Fabricated analytics remain dev-only.
 ## 2026-11-02 — Redesign: highlights and notes (ReaderPlus board)
 
 - **Highlights:** selecting text in a post or wiki page opens the board's bubble: three colours, Note, Copy

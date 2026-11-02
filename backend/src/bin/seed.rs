@@ -1,7 +1,7 @@
 //! Seed CLI: inserts demo/placeholder content so a fresh database has something
-//! to render. Safe to run against production (operator-triggered, not automatic)
-//! but the content itself is sample data — replace it via the admin editor
-//! before sharing the site.
+//! to render. The backend already adds missing seed content on every start
+//! (ADR-065); this is for the explicit cases, above all `--refresh`, which is the
+//! one mode that overwrites the owner's copy of seed pages.
 //!
 //! Flags:
 //!   (none)       seed content + analytics, skipping what already exists
