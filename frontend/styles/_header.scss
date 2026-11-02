@@ -135,6 +135,9 @@ html.focus-mode .hd-prog { opacity: 0; }
 .hd-av {
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--acc); display: grid; place-items: center;
   font: 600 11px var(--mono); color: var(--acc); flex: none;
+  transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
+  &:is(a):hover { background: var(--acc); color: var(--on-acc); transform: translateY(-1px); }
+  &:is(a):active { transform: translateY(0) scale(0.96); }
 }
 
 // ── theme and accent picker ─────────────────────────────────────────────────
