@@ -5,6 +5,10 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Wheel no longer trapped by sideways scrollers
+- Code blocks, tables, diagrams, math, tab strips and toolbars used `overscroll-behavior: contain` on both axes, so the vertical wheel over them never reached the page. They now contain only the x axis (`overscroll-behavior-x`); the Run output pane chains at its edges. `lib/scrollChaining.test.ts` guards against the pattern returning.
+
+---
 ## 2026-11-02 — Post end spacing
 - Everything under the article (reactions bar, series completion card, up-next nav) sits in one `.post-end` grid with a single 14px gap; the completion card used to touch Keep reading because a sibling-margin rule never matched.
 - Copy link and Share wrap together so Share no longer strands alone; Keep reading shows 3 cards so the grid fills evenly.
