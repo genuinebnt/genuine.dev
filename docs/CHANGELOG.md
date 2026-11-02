@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 (parity: every ReaderPlus state reached)
+- Demo seed: `reading-a-queue-diagram` (two pictures, for the image viewer), `demo:change-diff` (a change note whose two kept versions differ — the earlier note swapped text the post never held, so "Show changes" drew nothing), and `forty-five-edited-paragraphs` (more changed paragraphs than the view shows, one added paragraph).
+- Parity harness: fake speech voice (headless Chromium has none, so Listen's highlight never showed), text-exact selection, `top`/`viewport`/`clickSelector`/`waitFor` steps, a glossary term and read history for the unseen-change banner; `PARITY_VERBOSE=1` prints why a step failed and screenshots it.
+- Reached now: `.lbx`, `.ls-say`, `.sel-def`, `.info`, `.mine`, `.add`, `.ch`, `.hk`, `.flag`, `.gap`. ReaderPlus has no board class missing from the app. Extras still lacks `.k-ty` (its runnable sample has no type annotation), `.why`, `.wl`, `.xg` (sheet scaffolding).
+
 ## 2026-11-02 (parity: more reader states reached)
 - Floating surfaces (`.ed-pop`, so the selection toolbar, note and popovers) now use the board's glass: 82% panel mix, blur, 80% border.
 - Rename: `.rdl-say` → `.ls-say`; the "updated since you read it" banner is `.callout.info` as on the board; `.diff .dh` 10.5px, `.diff` margin as drawn.

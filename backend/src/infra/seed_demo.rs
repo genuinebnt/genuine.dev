@@ -48,8 +48,11 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     .await?;
     once(pool, "demo:notifications", seed_notifications(pool)).await?;
     once(pool, "demo:change-notes", seed_change_notes(pool)).await?;
+    once(pool, "demo:change-diff", seed_change_diff(pool)).await?;
+    once(pool, "demo:change-diff-long", seed_long_change_diff(pool)).await?;
     once(pool, "demo:til", seed_til(pool)).await?;
     once(pool, "demo:runnable-til", seed_runnable_til(pool)).await?;
+    once(pool, "demo:figure-til", seed_figure_til(pool)).await?;
     Ok(())
 }
 
@@ -566,6 +569,91 @@ async fn insert_pinned_revision(
     Ok(id)
 }
 
+/// A change note whose two kept versions really differ, so "Show changes" has a paragraph to draw.
+/// (`demo:change-notes` swaps text the post never contained, so its versions compare equal.)
+async fn seed_change_diff(pool: &PgPool) -> Result<(), AppError> {
+    let Some(post_id) = document_id(pool, LOCKFREE_SLUG).await? else {
+        return Ok(());
+    };
+    let now = OffsetDateTime::now_utc();
+    let before = insert_pinned_revision(
+        pool,
+        post_id,
+        now - Duration::hours(2),
+        Some(("generation counter", "generation count")),
+    )
+    .await?;
+    let after = insert_pinned_revision(pool, post_id, now - Duration::hours(1), None).await?;
+    sqlx::query(
+        "insert into document_changes (id, document_id, noted_on, note, created_at, revision_id, base_revision_id) \
+         values ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(post_id)
+    .bind(now.date())
+    .bind("Named the tag: ~~generation count~~ ++generation counter++.")
+    .bind(now - Duration::hours(1))
+    .bind(after)
+    .bind(before)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
+/// More changed paragraphs than the change view shows, plus one paragraph added since, so it draws its
+/// "more changed than shown" line and an added hunk as well as changed ones.
+async fn seed_long_change_diff(pool: &PgPool) -> Result<(), AppError> {
+    // The added paragraph leads, apart from the rewritten ones by an unchanged anchor, because the view keeps
+    // only the first hunks and pairs a run's paragraphs in order (an extra one would come last in the run).
+    let paragraphs = [
+        "Added at the start.".to_owned(),
+        "Unchanged anchor.".to_owned(),
+    ]
+    .into_iter()
+    .chain((1..=45).map(|n| format!("Paragraph {n}.")))
+    .collect::<Vec<_>>()
+    .join("\n\n");
+    insert_til(
+        pool,
+        "forty-five-edited-paragraphs",
+        "Forty-five edited paragraphs",
+        "A note whose change view is longer than it shows",
+        &paragraphs,
+        4,
+    )
+    .await?;
+    let Some(post_id) = document_id(pool, "forty-five-edited-paragraphs").await? else {
+        return Ok(());
+    };
+    let now = OffsetDateTime::now_utc();
+    let before = insert_pinned_revision(
+        pool,
+        post_id,
+        now - Duration::hours(2),
+        Some(("Paragraph", "Para")),
+    )
+    .await?;
+    sqlx::query("update document_revisions set body_markdown = replace(body_markdown, 'Added at the start.' || chr(10) || chr(10), '') where id = $1")
+        .bind(before)
+        .execute(pool)
+        .await?;
+    let after = insert_pinned_revision(pool, post_id, now - Duration::hours(1), None).await?;
+    sqlx::query(
+        "insert into document_changes (id, document_id, noted_on, note, created_at, revision_id, base_revision_id) \
+         values ($1, $2, $3, $4, $5, $6, $7)",
+    )
+    .bind(Uuid::now_v7())
+    .bind(post_id)
+    .bind(now.date())
+    .bind("Spelled out every paragraph label.")
+    .bind(now - Duration::hours(1))
+    .bind(after)
+    .bind(before)
+    .execute(pool)
+    .await?;
+    Ok(())
+}
+
 /// A short note for the TIL feed (Extras board).
 async fn seed_til(pool: &PgPool) -> Result<(), AppError> {
     insert_til(
@@ -588,6 +676,19 @@ async fn seed_runnable_til(pool: &PgPool) -> Result<(), AppError> {
         "Readers can edit and re-run",
         "A runnable block has a Run button:\n\n```rust run=\"true\"\nlet a = std::sync::atomic::AtomicUsize::new(0);\na.fetch_add(1, std::sync::atomic::Ordering::Relaxed);\nprintln!(\"{}\", a.load(std::sync::atomic::Ordering::Relaxed));\n```",
         5,
+    )
+    .await
+}
+
+/// A note with pictures, so the reader's image viewer has something to open.
+async fn seed_figure_til(pool: &PgPool) -> Result<(), AppError> {
+    insert_til(
+        pool,
+        "reading-a-queue-diagram",
+        "Reading a queue diagram",
+        "Two pictures to open in the viewer",
+        "Head and tail are the two ends of the queue.\n\n![Head and tail of the queue](/icons/icon-512.png)\n\nA second picture follows.\n\n![The same queue after a pop](/icons/icon-192.png)",
+        6,
     )
     .await
 }

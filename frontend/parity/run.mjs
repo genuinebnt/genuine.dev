@@ -178,13 +178,17 @@ async function login() {
 }
 
 /** Selects the first words of the first element matching `selector`, as a reader dragging across a sentence does. */
-function selectWords(selector) {
+function selectWords(target) {
+  // A string selects the first words of the element; { selector, text } selects exactly that text.
+  const { selector, text } = typeof target === "string" ? { selector: target, text: null } : target;
   const element = document.querySelector(selector);
   const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
-  const node = walker.nextNode();
+  let node = walker.nextNode();
+  while (text && node && !node.textContent.includes(text)) node = walker.nextNode();
   const range = document.createRange();
-  range.setStart(node, 0);
-  range.setEnd(node, Math.min(node.textContent.length, 40));
+  const from = text ? node.textContent.indexOf(text) : 0;
+  range.setStart(node, from);
+  range.setEnd(node, text ? from + text.length : Math.min(node.textContent.length, 40));
   const selection = getSelection();
   selection.removeAllRanges();
   selection.addRange(range);
@@ -203,6 +207,11 @@ async function ensureFixtures(token) {
   if (slugs.length === 0) {
     const posts = await (await fetch(`${api}/api/posts`)).json();
     await fetch(`${api}/api/admin/featured`, { method: "PUT", headers, body: JSON.stringify({ slugs: posts.slice(0, 3).map((post) => post.slug) }) });
+  }
+  const terms = await (await fetch(`${api}/api/glossary`)).json();
+  if (terms.length === 0) {
+    const definition = "Writes a new value only if the location still holds the value that was read.";
+    await fetch(`${api}/api/admin/glossary`, { method: "POST", headers, body: JSON.stringify({ term: "compare-and-swap", definition }) });
   }
   const known = await (await fetch(`${api}/api/admin/guestbook`, { headers })).json();
   if (known.length === 0) {
@@ -240,6 +249,10 @@ async function collectSteps(page, steps) {
         await page.goto(new URL(step.goto, page.url()).href, { waitUntil: "networkidle" });
         await page.evaluate(() => document.fonts.ready);
       }
+      if (step.top) {
+        await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+        await page.waitForTimeout(500);
+      }
       if (step.viewport) await page.setViewportSize(step.viewport);
       if (step.focusCanvas) await page.locator(".ProseMirror").first().click();
       if (step.clickSelector) await page.locator(step.clickSelector).first().click({ timeout: 4000 });
@@ -248,11 +261,13 @@ async function collectSteps(page, steps) {
       if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
       if (step.waitFor) await awaitShown(page, step);
       if (step.select) await page.evaluate(selectWords, step.select);
-      if (step.then) await page.getByRole(step.then.role, { name: step.then.name }).first().click({ timeout: 4000 });
+      if (step.then) await page.getByRole(step.then.role, { name: step.then.name }).first().click({ timeout: 4000, force: true });
       if (step.press) await page.keyboard.press(step.press);
       await page.waitForTimeout(step.wait ?? 700);
       record(await page.evaluate(extractInPage));
-    } catch {
+    } catch (error) {
+      if (process.env.PARITY_VERBOSE) await page.screenshot({ path: `/tmp/fail-${step.name}.png` });
+      if (process.env.PARITY_VERBOSE) console.error(`step ${step.name}: ${String(error.message).split("\n").slice(0, 8).join(" | ")}`);
       merged.failed.push(step.name);
     }
     await page.keyboard.press("Escape");
@@ -270,6 +285,12 @@ async function collect(browser, { url, theme, viewport, token, press, type, step
       for (const [key, value] of Object.entries(extra)) localStorage.setItem(key, value);
     } catch { /* storage unavailable: the page renders without it */ }
   }, [theme, token, storage]);
+  // Headless Chromium has no voices, so a real utterance fails at once and the Listen highlight never shows.
+  // The stub speaks silently and never ends, which is what a long utterance looks like from the page.
+  await context.addInitScript(() => {
+    window.SpeechSynthesisUtterance ??= class { constructor(text) { this.text = text; } };
+    Object.defineProperty(window, "speechSynthesis", { configurable: true, value: { speak() {}, cancel() {}, pause() {}, resume() {}, getVoices: () => [], speaking: true, paused: false } });
+  });
   const page = await context.newPage();
   const response = await page.goto(url, { waitUntil: "networkidle" }).catch(() => null);
   const status = response?.status() ?? 0;

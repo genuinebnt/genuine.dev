@@ -130,10 +130,15 @@ export const SCREENS = [
     storage: ({ featured: slug, featuredTitle: title }) => ({
       highlights: JSON.stringify([
         { id: "p1", slug, title, href: `/writing/${slug}`, block: 0, quote: "A highlight the reader made.", offset: 0, colour: "y", note: "Why it matters.", at: new Date().toISOString() },
+        { id: "p3", slug: "forty-five-edited-paragraphs", title: "Forty-five edited paragraphs", href: "/til/forty-five-edited-paragraphs", block: 6, quote: "Para 7", offset: 0, colour: "g", note: "", at: new Date().toISOString() },
         { id: "p2", slug: "elsewhere", title: "Another post", href: "/writing/elsewhere", block: 5, quote: "Marked in a different post.", offset: 0, colour: "v", note: "", at: "2026-10-27T10:00:00Z" },
       ]),
       // A finished series (every part read) shows its completion card; three reads teach the personal reading time.
-      "folio-progress": JSON.stringify(Object.fromEntries(PARSER_PARTS.map((part) => [part, { percent: 100, updatedAt: Date.now() }]))),
+      // The featured post was read to the end five days ago, before its change notes, so they are unseen.
+      "folio-progress": JSON.stringify({
+        ...Object.fromEntries(PARSER_PARTS.map((part) => [part, { percent: 100, updatedAt: Date.now() }])),
+        [slug]: { percent: 100, updatedAt: Date.now() - 5 * 86_400_000 },
+      }),
       "folio-pace": JSON.stringify(["a", "b", "c"].map((slug) => ({ slug, ratio: 0.6, at: Date.now() }))),
     }),
     steps: [
@@ -142,13 +147,15 @@ export const SCREENS = [
       { name: "note-popover", select: ".px-body > p", then: { role: "button", name: /^Note$/ } },
       { name: "show-changes", click: { role: "button", name: /Show changes/ }, wait: 1200 },
       { name: "listen", click: { role: "button", name: /^Listen$/ } },
-      { name: "listening", click: { role: "button", name: /^Play$/ }, wait: 1500 },
-      { name: "define", select: ".px-body > p", then: { role: "button", name: /^Define$/ } },
-      { name: "image-viewer", clickSelector: ".px img, .px figure img", wait: 900 },
+      { name: "reading-settings", top: true, click: { role: "button", name: /Reading settings/ } },
+      // After the settings: playback leaves the reader mid-sentence, which sits over the header controls.
+      { name: "listening", top: true, click: { role: "button", name: /^Listen$/ }, then: { role: "button", name: /^Play$/ }, wait: 1500 },
+      { name: "define", top: true, select: { selector: ".px-body > p", text: "compare-and-swap" }, then: { role: "button", name: /^Define$/ } },
+      { name: "long-change-view", goto: "/writing/forty-five-edited-paragraphs", click: { role: "button", name: /Show changes/ }, wait: 1200 },
+      { name: "image-viewer", goto: "/til/reading-a-queue-diagram", clickSelector: ".px img", wait: 900 },
       { name: "series-done", goto: "/series/crafting-a-parser-in-rust" },
       { name: "series-bar-phone", viewport: { width: 390, height: 844 }, goto: "/writing/crafting-a-parser-ast" },
       { name: "restore-desktop", viewport: { width: 1440, height: 900 }, goto: "/series" },
-      { name: "reading-settings", click: { role: "button", name: /Reading settings/ } },
       { name: "changelog", goto: "/changelog" },
       { name: "feeds", goto: "/feeds" },
       { name: "glossary", goto: "/glossary" },
