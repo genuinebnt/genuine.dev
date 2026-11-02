@@ -30,6 +30,7 @@ pub mod grammar_settings;
 pub mod graph;
 pub mod guestbook;
 pub mod health;
+mod host_proc;
 pub mod ideas;
 pub mod images;
 pub mod linkcheck;

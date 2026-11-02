@@ -6,7 +6,7 @@ code changes both go here so the history is complete.
 
 ---
 ## 2026-11-02 — ReaderPlus and Extras: code block, selection toolbar, change dates
-- **Code blocks are the board's `.cb`** (ADR-101): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
+- **Code blocks are the board's `.cb`** (ADR-102): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
 - **Selection toolbar, note popover and definition are the editor's popover**: `ed-pop ed-bub`, `ed-pop note-pop` and `sel-def`, as ReaderPlus draws them; `.hl-pop/.hl-bub/.hl-note/.hl-def/.hl-sw` are deleted. `.ed-pop` gets the board's entry animation.
 - **Fixed a server crash on any post with change notes**: `changeDay` lived in a `"use client"` module and the server-rendered post page called it. It is a plain helper in `lib/changes.ts` now.
 - **Demo seed**: two change notes (one with a kept diff) on the lock-free post and a TIL note, so the post's "What changed", "Show changes", `/changelog` and `/til` have rows to show.
@@ -21,6 +21,10 @@ code changes both go here so the history is complete.
 ---
 ## 2026-11-02 — Wheel no longer trapped by sideways scrollers
 - Code blocks, tables, diagrams, math, tab strips and toolbars used `overscroll-behavior: contain` on both axes, so the vertical wheel over them never reached the page. They now contain only the x axis (`overscroll-behavior-x`); the Run output pane chains at its edges. `lib/scrollChaining.test.ts` guards against the pattern returning.
+## 2026-11-02 — Server view covers the whole VM (ADR-102)
+- Memory, swap and uptime read from the host's `/proc` instead of `sysinfo`, which reported the API container's 256 MB cgroup cap as the machine's RAM; tiles now say Host CPU / Host memory / Host disk.
+- New Postgres volume disk panel and Host up row; compose mounts `pgdata` read-only into the backend at `/host/pgdata`.
+- History CPU points are the minute's mean of the 3 s readings, so spikes between samples are no longer missed.
 
 ---
 ## 2026-11-02 — Post end spacing

@@ -67,6 +67,9 @@ services:
       # Host bind-mount so uploads survive redeploys. On the host:
       #   mkdir -p uploads && sudo chown -R 65532:65532 uploads   (distroless nonroot)
       - ./uploads:/app/uploads
+      # Read-only view of the Postgres volume so the Server view can show the free space of the
+      # disk that holds the database (HOST_DATA_DISK_DIR overrides the path). Metadata only is read.
+      - pgdata:/host/pgdata:ro
     healthcheck:
       # Distroless image: no shell or curl, so a tiny probe binary does the request.
       test: ["CMD", "/app/healthcheck"]
