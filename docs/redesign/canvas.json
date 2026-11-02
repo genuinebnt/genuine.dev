@@ -53,7 +53,7 @@
       "y": 0,
       "w": 1440,
       "h": 1900,
-      "title": "Writing · list, grid, timeline",
+      "title": "Writing · feed, heatmap, list, grid, timeline",
       "page": "public",
       "expand": "fill",
       "is_interactive": true
@@ -82,7 +82,7 @@
       "y": 4420,
       "w": 1440,
       "h": 1800,
-      "title": "Topic · tags as filters",
+      "title": "Topic · curated landing",
       "page": "public",
       "expand": "fill",
       "is_interactive": true

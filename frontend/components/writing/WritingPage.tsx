@@ -400,6 +400,7 @@ function FilterBar({
     ...(query.q ? [{ label: `“${query.q}”`, color: "var(--fg)", clear: { q: "" } }] : []),
   ];
   return (
+    <>
     <div className="k-kbar wri-kbar">
       <span className="wri-lab">Filters</span>
       {chips.map((chip) => (
@@ -437,13 +438,6 @@ function FilterBar({
           </button>
         ))}
       </div>
-      <div className="k-seg" role="group" aria-label="Kind">
-        {KIND_LABELS.map(([kind, label]) => (
-          <button key={kind} type="button" className={query.kind === kind ? "on" : ""} aria-pressed={query.kind === kind} onClick={() => go({ kind })}>
-            {label}
-          </button>
-        ))}
-      </div>
       <Select
         className="wri-sort"
         ariaLabel="Sort"
@@ -451,15 +445,6 @@ function FilterBar({
         onChange={(sort) => go({ sort: sort as Sort })}
         options={SORT_LABELS.map(([sort, label]) => ({ value: sort, label }))}
       />
-      {query.view === "list" && (
-        <div className="k-seg" role="group" aria-label="Density">
-          {DENSITY_LABELS.map(([density, label]) => (
-            <button key={density} type="button" className={query.density === density ? "on" : ""} aria-pressed={query.density === density} onClick={() => go({ density })}>
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
       <div className="k-seg" role="group" aria-label="View">
         {VIEW_LABELS.map(([view, label, key]) => (
           <button key={view} type="button" className={query.view === view ? "on" : ""} aria-pressed={query.view === view} onClick={() => go({ view })}>
@@ -469,6 +454,27 @@ function FilterBar({
         ))}
       </div>
     </div>
+    <div className="k-kbar wri-kbar wri-kbar-sub">
+      <span className="wri-lab">Show</span>
+      <div className="k-seg" role="group" aria-label="Kind">
+        {KIND_LABELS.map(([kind, label]) => (
+          <button key={kind} type="button" className={query.kind === kind ? "on" : ""} aria-pressed={query.kind === kind} onClick={() => go({ kind })}>
+            {label}
+          </button>
+        ))}
+      </div>
+      <span className="wri-gap" />
+      {query.view === "list" && (
+        <div className="k-seg" role="group" aria-label="Density">
+          {DENSITY_LABELS.map(([density, label]) => (
+            <button key={density} type="button" className={query.density === density ? "on" : ""} aria-pressed={query.density === density} onClick={() => go({ density })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+    </>
   );
 }
 

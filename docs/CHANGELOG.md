@@ -13,6 +13,11 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Topic and Writing boards updated; layout fixes from a browser check
+
+- **`Topic.dc.html` rewritten and `Writing.dc.html` extended** to match the shipped pages (curated landing; heatmap, kind/density row, Recently revised), so the boards stay the source of truth. Both carry their extra styles inline in the board.
+- Fixes found in a browser (headless Chrome, mock API): the Topic stat strip wrapped to two rows (now five columns, two on phones), the Recently revised rows overflowed the page width, and the neighbourhood labels sat on their lines (halo added).
+
 ## 2026-11-02 — Writing and Topic pages made distinct
 
 - **Topic is a curated landing, not a smaller Writing.** The topic rail, tag filters and full post table are gone; in their place: hero with a Start/Continue button and reading-time stat, a numbered reading path, series in the topic with progress, a mini "neighbourhood" graph of topics sharing tags (`TopicNeighbourhood`, static SVG), most read (last 30 days) and latest, posts-per-year bars, tags that link into Writing, and a chip row to hop to other topics. The exhaustive list lives on Writing (`/writing?topic=…`).
