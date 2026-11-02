@@ -17,7 +17,8 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{
-    AnalyticsRepository, ContentRepository, OpenedView, ReaderTotals, ViewFilter, VisitorStep,
+    AnalyticsRepository, ContentRepository, NewsletterIssue, OpenedView, ReaderTotals, ViewFilter,
+    VisitorStep,
 };
 use crate::domain::{
     Bucket, DepthCounts, ReadDepth, ReaderRange, ServerRange, average_by_step, best_reading_slot,
@@ -225,13 +226,25 @@ struct OpenPageOut {
     country: Option<String>,
 }
 
+/// The last new-post email, as Analytics and the Library's Newsletter panel show it.
 #[derive(Serialize)]
-struct IssueOut {
+pub(crate) struct IssueOut {
     title: String,
     #[serde(with = "time::serde::rfc3339")]
     queued_at: OffsetDateTime,
     recipients: i64,
     delivered: i64,
+}
+
+impl From<NewsletterIssue> for IssueOut {
+    fn from(issue: NewsletterIssue) -> Self {
+        IssueOut {
+            title: issue.title,
+            queued_at: issue.queued_at,
+            recipients: issue.recipients,
+            delivered: issue.delivered,
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -512,12 +525,7 @@ pub(crate) async fn load_readers(
         newsletter: NewsletterOut {
             confirmed: newsletter.confirmed,
             pending: newsletter.pending,
-            last_issue: newsletter.last_issue.map(|issue| IssueOut {
-                title: issue.title,
-                queued_at: issue.queued_at,
-                recipients: issue.recipients,
-                delivered: issue.delivered,
-            }),
+            last_issue: newsletter.last_issue.map(IssueOut::from),
         },
         engagement: Engagement { likes, comments },
     })

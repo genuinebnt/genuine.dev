@@ -7,7 +7,7 @@ import type { DocStatus } from "./lifecycle";
 import { docWiki } from "./metadata";
 import { deriveTopic } from "./topic";
 
-export type Collection = "everything" | "posts" | "wiki" | "pages";
+export type Collection = "everything" | "posts" | "series" | "wiki" | "pages";
 
 type CollectionDefinition = {
   label: string;
@@ -21,11 +21,18 @@ type CollectionDefinition = {
 export const COLLECTIONS: Record<Collection, CollectionDefinition> = {
   everything: { label: "Everything", href: "/admin", color: "var(--acc)", kinds: null, why: "" },
   posts: { label: "Posts", href: "/admin/posts", color: "var(--acc)", kinds: ["post"], why: "Articles and series parts." },
+  series: {
+    label: "Series",
+    href: "/admin/series",
+    color: "var(--vio)",
+    kinds: ["post"],
+    why: "Order parts, write the description, mark complete.",
+  },
   wiki: { label: "Wiki", href: "/admin/wiki", color: "var(--grn)", kinds: ["wiki"], why: "Reorder chapters by drag." },
   pages: { label: "Pages", href: "/admin/pages", color: "var(--fnc)", kinds: ["page"], why: "" },
 };
 
-export const COLLECTION_ORDER: Collection[] = ["everything", "posts", "wiki", "pages"];
+export const COLLECTION_ORDER: Collection[] = ["everything", "posts", "series", "wiki", "pages"];
 
 export const CALENDAR_HREF = "/admin/calendar";
 export const AUTHOR_TOOLS_HREF = "/admin/tools";
@@ -39,21 +46,24 @@ export function isLibraryRoute(path: string): boolean {
   );
 }
 
-export type LibraryRow = AdminItem & { views: number; views30d: number };
+export type LibraryRow = AdminItem & { views: number; views30d: number; readToEnd: number | null };
 
-/** Attaches view counts; a document with no recorded views has zero. */
+/** Attaches view counts; a document with no recorded views has zero, and no read depth. */
 export function withViews(items: AdminItem[], views: DocumentViews | null): LibraryRow[] {
   const bySlug = new Map((views?.documents ?? []).map((v) => [v.slug, v]));
   return items.map((item) => ({
     ...item,
     views: bySlug.get(item.slug)?.views ?? 0,
     views30d: bySlug.get(item.slug)?.views_30d ?? 0,
+    readToEnd: bySlug.get(item.slug)?.read_to_end ?? null,
   }));
 }
 
+/** The collection's documents; Series holds the posts that are parts of a series. */
 export function inCollection(rows: LibraryRow[], collection: Collection): LibraryRow[] {
   const kinds = COLLECTIONS[collection].kinds;
-  return kinds ? rows.filter((r) => kinds.includes(r.kind)) : rows;
+  const own = kinds ? rows.filter((r) => kinds.includes(r.kind)) : rows;
+  return collection === "series" ? own.filter((r) => r.series !== null) : own;
 }
 
 export type StatusFilter = "all" | DocStatus;
@@ -73,6 +83,14 @@ export function matchesQuery(row: LibraryRow, query: string): boolean {
     topicOf(row).includes(q) ||
     tags.some((t) => t.toLowerCase().includes(q))
   );
+}
+
+/** Whether a series passes the board's filter: its name matches the search, or
+ *  one of its parts passes both the search and the status. */
+export function seriesMatches(name: string, parts: LibraryRow[], status: StatusFilter, query: string): boolean {
+  const q = query.trim().toLowerCase();
+  if (status === "all" && (!q || name.toLowerCase().includes(q))) return true;
+  return filterRows(parts, status, query).length > 0;
 }
 
 export function filterRows(rows: LibraryRow[], status: StatusFilter, query: string): LibraryRow[] {
@@ -228,5 +246,7 @@ export function collectionCounts(rows: AdminItem[]): Record<Collection, number> 
     const kinds = COLLECTIONS[collection].kinds;
     counts[collection] = kinds ? rows.filter((r) => kinds.includes(r.kind)).length : rows.length;
   }
+  // Series counts series, as the rail does; a series with no parts yet isn't in the rows.
+  counts.series = new Set(rows.flatMap((r) => (r.series ? [r.series.slug] : []))).size;
   return counts;
 }

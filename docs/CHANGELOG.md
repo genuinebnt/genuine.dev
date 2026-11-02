@@ -14,6 +14,21 @@ code changes both go here so the history is complete.
   something published, each with a copy button, and RSS / JSON Feed chips. The header's feeds icon opens it instead
   of downloading `feed.xml`.
 - `k-cp` (the board's copy button) joins the kit.
+## 2026-11-02 — Library: Series collection, Read to end, Newsletter panel
+
+- **Series is a Library collection** (`/admin/series`): every series with its parts in order and the posts in no
+  series; drag a post onto a part, onto a series' heading or out to "Not in a series", or move a part with
+  Alt+↑/↓. Each move is one write. "Edit" opens name, description, status, planned parts, the completion
+  sentence and the outcome cards (label, part, text, a diagram of up to seven boxes and arrows), with a live
+  preview. "New series" creates one; "Delete series" leaves its parts as standalone posts (ADR-070).
+- **Deleted**: the old series page, its `series-mod-*` styles, the `@dnd-kit/*` packages (nothing else used
+  them) and the old series container helpers.
+- **Read to end column**: the share of a document's depth-measured views that reached the end, from
+  `GET /api/admin/docs/views` (`read_to_end`). Narrower than the board's centre, Topic, then Updated, then
+  Read to end give way so the title keeps room.
+- **Newsletter panel** in the Library aside: subscribers, the last send (delivered of emailed; there is no
+  open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
+  `pending` and `last_issue` too.
 ## 2026-11-02 — Redesign: Author tools, import
 
 - **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by
