@@ -69,6 +69,14 @@ export const SCREENS = [
       { name: "preview", goto: "/admin/settings/appearance" },
     ],
   },
+  // The boards below are sheets of newer features; each is compared with the route that carries them.
+  { board: "Featured", route: "/admin/settings/featured", auth: true },
+  { board: "Navigation", route: "/admin/settings/navigation", auth: true },
+  { board: "Community", route: "/guestbook" },
+  { board: "LibraryToday", route: "/admin", auth: true },
+  { board: "OpsExtras", route: "/admin/settings/site", auth: true },
+  { board: "Extras", route: ({ slug }) => `/writing/${slug}` },
+  { board: "ReaderPlus", route: ({ slug }) => `/writing/${slug}` },
   { board: "Errors", route: "/this-page-does-not-exist", expectStatus: 404 },
   { board: "States", route: "/offline" },
   { board: "Mobile", route: "/", viewport: { width: 390, height: 844 }, phoneFrame: true },
@@ -82,10 +90,9 @@ export const NOT_A_PAGE = {
   Header: "drawn on every screen above, so compared there",
   Footer: "drawn on every screen above, so compared there",
   Kit: "component sheet; its components are compared through the screens that use them",
+  Skeletons: "loading placeholders; they flash for milliseconds, so they are checked by eye, not scripted",
+  CoverArt: "the cover animation catalogue inside the editor's Document tab; not yet scripted",
   Empty: "empty states appear only on an empty site; covered by component tests",
-  Community: "reactions bar, guestbook page and its queue share one sheet; not yet scripted",
-  Extras: "hover cards and runnable code inside posts; not yet scripted",
-  ReaderPlus: "highlights and reader panels inside posts; not yet scripted",
 };
 
 export const THEMES = ["dark", "light"];
