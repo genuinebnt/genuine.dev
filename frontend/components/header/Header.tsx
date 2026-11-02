@@ -30,7 +30,7 @@ import {
 import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
-import { useScrollProgressLine, useWholePercentProgress } from "../../lib/useReadingPosition";
+import { useScrollProgress, useScrollProgressLine } from "../../lib/useReadingPosition";
 import { isLightTheme, setSessionMode } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
 import NavbarCountdown from "../navbar/NavbarCountdown";
@@ -114,7 +114,7 @@ export default function Header() {
   const area = areaForPath(pathname);
   const signedIn = useSignedIn();
   const light = useLightMode();
-  const progress = useWholePercentProgress(pathname);
+  const progress = useScrollProgress(pathname);
   const progressLine = useRef<HTMLDivElement>(null);
   useScrollProgressLine(progressLine, pathname);
   const latency = useApiLatency(admin && signedIn);

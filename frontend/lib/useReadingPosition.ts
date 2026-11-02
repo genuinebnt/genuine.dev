@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useEffectEvent, useState, type RefObject } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type RefObject } from "react";
 import type { Heading } from "./api";
 import { currentSection } from "./postOutline";
 import { pageProgress, progressTipColor } from "./scrollProgress";
+import { createSmoother, type Smoother } from "./smoothScale";
 
 /** How far below the header a heading counts as reached. */
 const READING_LINE_OFFSET = 40;
@@ -40,34 +41,33 @@ function useFrameSampler(onFrame: () => void, key: unknown) {
 /**
  * How far through the page the reader is, 0–100, as the header bar, the contents rail
  * and zen all show it. `key` names the page measured, so a new page reads 0 until it is
- * measured rather than inheriting the last page's figure.
+ * measured rather than inheriting the last page's figure. Whole percents only, so a page
+ * re-renders at most 100 times; bars ease between them with `SmoothFill`.
  */
 export function useScrollProgress(key = ""): number {
-  const [measured, setMeasured] = useState({ key, progress: 0 });
-  useFrameSampler(() => setMeasured({ key, progress: pageProgress() }), key);
-  return measured.key === key ? measured.progress : 0;
-}
-
-/**
- * Drives the header's progress line without re-rendering: writes `--sp` (0–1) and the tip
- * colour straight onto the element, once a frame, and CSS transitions do the easing.
- */
-export function useScrollProgressLine(line: RefObject<HTMLElement | null>, key = "") {
-  useFrameSampler(() => {
-    const percent = pageProgress();
-    line.current?.style.setProperty("--sp", String(percent / 100));
-    line.current?.style.setProperty("--tipc", progressTipColor(percent));
-  }, key);
-}
-
-/** Like `useScrollProgress`, but only changes when the whole percent does, so the caller re-renders at most 100 times a page. */
-export function useWholePercentProgress(key = ""): number {
   const [measured, setMeasured] = useState({ key, percent: 0 });
   useFrameSampler(() => {
     const percent = Math.round(pageProgress());
     setMeasured((previous) => (previous.key === key && previous.percent === percent ? previous : { key, percent }));
   }, key);
   return measured.key === key ? measured.percent : 0;
+}
+
+/**
+ * Drives the header's progress line without re-rendering: the page's position is sampled once
+ * a frame and eased by elapsed time, then written as `--sp` (0–1) and the tip colour.
+ */
+export function useScrollProgressLine(line: RefObject<HTMLElement | null>, key = "") {
+  const smoother = useRef<Smoother | null>(null);
+  useEffect(() => {
+    smoother.current = createSmoother((value) => line.current?.style.setProperty("--sp", String(value)));
+    return () => smoother.current?.stop();
+  }, [line]);
+  useFrameSampler(() => {
+    const percent = pageProgress();
+    line.current?.style.setProperty("--tipc", progressTipColor(percent));
+    smoother.current?.set(percent / 100);
+  }, key);
 }
 
 /** The index of the section the reader is in (−1 before the first heading). */

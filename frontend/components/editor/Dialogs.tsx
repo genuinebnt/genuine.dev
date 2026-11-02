@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../SmoothFill";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
@@ -379,7 +380,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
                 Uploading {progress.name} · {Math.round(progress.fraction * 100)}%
               </span>
               <span className="ed-prog">
-                <u style={{ width: `${Math.round(progress.fraction * 100)}%` }} />
+                <SmoothFill percent={Math.round(progress.fraction * 100)} />
               </span>
             </div>
           ) : (
