@@ -242,6 +242,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Reader page: the reading pill stays closed and is bigger
+
+- The reading pill on post pages starts closed on every screen. It used to open by itself on desktop and fold only on
+  phones; that phone-only effect is gone.
+- The pill is 54 px (was 46) with a 22 px icon, and its tool buttons 34 px (was 30). The contents rail and the phone
+  "next part" bar now leave 80 px at the bottom (was 72) so neither sits under it. Recorded as a deviation from the
+  Post board in `docs/redesign/IMPLEMENTATION.md`.
+
 ## 2026-11-02 — Fix: a manual deploy never recreated the gateway or noticed added migrations
 
 - `deploy/deploy-manual.sh` moves the checkout to the new commit before it runs `deploy/deploy.sh`, and `deploy.sh`

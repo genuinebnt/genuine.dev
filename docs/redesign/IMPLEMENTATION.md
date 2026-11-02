@@ -266,6 +266,10 @@ Decisions:
 
 ### Recorded deviations from the boards
 
+- **Post, reading pill:** starts closed on every screen (the board draws it open on desktop) and is 54 px, with 34 px
+  tool buttons, where the board has 46 px and 30 px. Both at the owner's request: it should not open by itself and
+  should be easier to hit. The contents rail and the phone "next part" bar leave 80 px under them instead of 72.
+
 - **Header, `Aa`:** shown only on reading pages, where the reading pill it opens exists. The board shows it
   everywhere and links it to the Zen board.
 - **Header, tier-two tabs:** only tabs whose page exists are shown (Home's five are built). Saved, Unread,

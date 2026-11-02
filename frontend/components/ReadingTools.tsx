@@ -256,7 +256,8 @@ export function ReadingTools({
   seriesNext?: PostNavItem | null;
 }) {
   const prefs = useReadingPrefs();
-  const [open, setOpen] = useState(true);
+  // Closed until the reader opens it, on every screen: it never covers the prose uninvited.
+  const [open, setOpen] = useState(false);
   // At most one of the pill's panels is open.
   const [panel, setPanel] = useState<"settings" | "highlights" | "companion" | "listen" | null>(null);
   const [outline, setOutline] = useState(false);
@@ -267,11 +268,6 @@ export function ReadingTools({
   // Lives here, above the panel, so the voice keeps going when the panel is closed.
   const listen = useReadAloud();
   useReadingPace(slug, readingMin);
-
-  // On a phone the open column would sit over the prose, so it starts folded.
-  useEffect(() => {
-    if (window.matchMedia("(max-width: 900px)").matches) setOpen(false);
-  }, []);
 
   useEffect(() => {
     const openSettings = () => {
