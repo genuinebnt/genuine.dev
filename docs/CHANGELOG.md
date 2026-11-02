@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Sample posts back on their topic animation
+- **The 25 sample posts no longer carry article covers.** Next to the topic animations (the quality bar) the catalogue drawings read small and sparse on a card, so `infra/seed_covers.rs` now withdraws exactly the cover each post was seeded with (`cover-withdrawn:<slug>` ledger key, only `origin = 'seed'` posts whose cover still equals the seeded pick); a cover the owner chose, or any edited post, is untouched. The posts show their topic's animation again.
+- Catalogue covers keep a faint dot backdrop and sit lower in the frame (tighter top/bottom insets); `cards.mjs --topics 1` renders the topic animations beside them for side-by-side review. Known gap: the drawings are ~2:1 and a card cover is ~2.6:1, so they fill the frame's height but only about 55-60% of its width until they are redrawn wide.
+
 ## 2026-11-02 — Card covers fitted whole, with a card-frame check
 - **Catalogue covers were cropped on cards.** They are drawn at 1.9:1 but a card's cover frame is about 2.6:1 on desktop, and `CoverArt` filled it with `slice`, so roughly a third of every drawing was cut off and what was left ran under the category badge, read chip and caption. `CoverArt` now fits the drawing whole (`meet`) in a zone below the badge row and above the caption (`styles/_cover-art.scss`), so nothing is cropped or overlapped at any card width. Covers are live SVG vectors (no canvas, raster or composited layer), so they stay sharp at every pixel ratio.
 - **Redrawn:** `rust-lifetimes` and `dist-replica` were a few unlabeled bars; they now carry `'a`/`'b`/`'c` and leader/replica labels (new `.tx` text style). `sys-ray-trace` rays are clamped to the frame.

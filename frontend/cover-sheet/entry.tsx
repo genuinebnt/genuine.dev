@@ -1,5 +1,6 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { Cover } from "../components/home/Cover";
 import { CoverArt } from "../components/cover/CoverArt";
 import { COVER_LIBRARY, FAMILY_LABELS } from "../lib/cover/library";
 
@@ -22,5 +23,12 @@ export function cardMarkup(seed: number, only?: string[]): string {
       const art = renderToStaticMarkup(createElement(CoverArt, { spec: { motif: entry.id, seed }, caption: "caption → sample()" }));
       return `<article class="k-pc" data-id="${entry.id}"><div class="cv" style="--c:var(--acc)"><span class="bdg k-tp">Distributed</span><span class="rd">✓ read</span>${art}</div></article>`;
     })
+    .join("");
+}
+
+/** The topic animations (the quality reference) as card frames, for side-by-side review in `cards.mjs`. */
+export function topicCardMarkup(): string {
+  return ["rust", "dist", "sec", "db", "sys"]
+    .map((cover) => `<article class="k-pc" data-id="topic-${cover}"><div class="cv" style="--c:var(--acc)"><span class="bdg k-tp">Topic</span><span class="rd">✓ read</span>${renderToStaticMarkup(createElement(Cover, { cover: cover as never, caption: "caption → sample()" }))}</div></article>`)
     .join("");
 }

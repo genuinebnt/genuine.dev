@@ -21,12 +21,12 @@ const only = args.only?.split(",");
 mkdirSync(out, { recursive: true });
 
 await build({ input: resolve(here, "entry.tsx"), output: { file: resolve(out, "entry.mjs"), format: "esm" }, platform: "node", define: { "process.env.NODE_ENV": "\"production\"" }, transform: { jsx: { runtime: "automatic" } } });
-const { cardMarkup } = await import(pathToFileURL(resolve(out, "entry.mjs")));
+const { cardMarkup, topicCardMarkup } = await import(pathToFileURL(resolve(out, "entry.mjs")));
 const css = compile(resolve(here, "../styles/globals.scss"), { quietDeps: true, silenceDeprecations: ["import", "global-builtin", "color-functions", "mixed-decls"], loadPaths: [resolve(here, "../styles")] }).css;
 const page = `<!doctype html><html data-theme="${theme === "light" ? "genuine-light" : "genuine-dark"}"><head><meta charset="utf-8"><style>${css}
 body{margin:0;padding:12px;background:var(--bg)}[hidden]{display:none!important}
 .grid{display:grid;grid-template-columns:repeat(3,${width + 28}px);gap:12px}
-.grid .k-pc{grid-template-rows:${height}px;padding:14px;height:auto}</style></head><body><div class="grid">${cardMarkup(seed, only)}</div></body></html>`;
+.grid .k-pc{grid-template-rows:${height}px;padding:14px;height:auto}</style></head><body><div class="grid">${args.topics ? topicCardMarkup() : ""}${cardMarkup(seed, only)}</div></body></html>`;
 writeFileSync(resolve(out, "cards.html"), page);
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH || undefined });
@@ -52,7 +52,7 @@ for (const t of [1000, 4000, 7000, 10000]) {
 await tab.evaluate(() => document.getAnimations().forEach((x) => { x.pause(); x.currentTime = 3000; }));
 const failures = await tab.evaluate((busiestShapes) => {
     const bad = [];
-    for (const card of document.querySelectorAll("article.k-pc")) {
+    for (const card of document.querySelectorAll("article.k-pc:not([data-id^=topic-])")) {
         const frame = card.querySelector(".cv").getBoundingClientRect();
         const overlays = [...card.querySelectorAll(".bdg,.rd,.cva em")].map((el) => [el.className || el.tagName, el.getBoundingClientRect()]);
         const problems = [];
