@@ -25,7 +25,7 @@ export default function AdminLogout({
   const isNavItem = className.includes("ts-an");
 
   return (
-    <button type="button" className={className} onClick={onLogout} title={isNavItem ? label : undefined}>
+    <button type="button" className={className} onClick={onLogout} data-tip={isNavItem ? label : undefined}>
       {isNavItem ? (
         <>
           <span className="ts-an-ic" aria-hidden>↪</span>

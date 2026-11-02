@@ -57,7 +57,7 @@ export default function NavbarClock() {
         <span className="nav-clock-live" aria-hidden />
         {now.toLocaleTimeString(CLOCK_LOCALE, { ...timeFmt, timeZone: tz })}
       </time>
-      <span className="nav-clock-meta" title={tz}>
+      <span className="nav-clock-meta" data-tip={tz}>
         {now.toLocaleDateString(CLOCK_LOCALE, { ...dateFmt, timeZone: tz })} · {tzShort}
       </span>
     </div>

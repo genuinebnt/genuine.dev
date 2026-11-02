@@ -75,7 +75,7 @@ export default function NewsletterSettingsPage() {
           type="button"
           className="k-btn xs"
           disabled={sending || !preview?.test_to}
-          title={preview?.test_to ? `Send to ${preview.test_to}` : "Set MAIL_FROM on the server to send a test"}
+          data-tip={preview?.test_to ? `Send to ${preview.test_to}` : "Set MAIL_FROM on the server to send a test"}
           onClick={() => void sendTest()}
         >
           {sending ? "Sending…" : "Send test to me"}

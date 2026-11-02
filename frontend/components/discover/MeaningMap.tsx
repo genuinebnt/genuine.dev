@@ -67,7 +67,7 @@ export function MeaningMap({
         <UnlessRead key={point.slug} slug={point.slug}>
           <Link
             href={point.href}
-            title={point.title}
+            data-tip={point.title}
             aria-label={point.title}
             className={`dsc-pt${point.slug === source ? " src" : near.has(point.slug) ? " nb" : ""}`}
             style={{ left: place(point.x), top: place(point.y), "--c": topicColor(point.topic || undefined) } as React.CSSProperties}

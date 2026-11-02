@@ -204,7 +204,7 @@ export function FormatStrip({
       </span>
       <i />
       {AI_ACTIONS.map((action, index) => (
-        <button key={action} type="button" className="ai" disabled={off || !state.selection} title={state.selection ? undefined : "Select some text first"} onClick={() => onAi(action)}>
+        <button key={action} type="button" className="ai" disabled={off || !state.selection} data-tip={state.selection ? undefined : "Select some text first"} onClick={() => onAi(action)}>
           {index === 0 && (
             <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
               <path d="M8 1.5 9.4 6.6 14.5 8 9.4 9.4 8 14.5 6.6 9.4 1.5 8 6.6 6.6z" />
@@ -214,7 +214,7 @@ export function FormatStrip({
         </button>
       ))}
       <span className="sp" />
-      <button type="button" className="mono" title={grammarOn ? "Grammar check on: click to turn off" : "Grammar check off: click to turn on"} aria-pressed={grammarOn} onClick={toggleGrammar}>
+      <button type="button" className="mono" data-tip={grammarOn ? "Grammar check on: click to turn off" : "Grammar check off: click to turn on"} aria-pressed={grammarOn} onClick={toggleGrammar}>
         <span className="dot" style={{ "--c": grammarColour } as CSSProperties} />
         grammar{grammarOn && grammarIssues ? ` · ${grammarIssues}` : ""}
       </button>
