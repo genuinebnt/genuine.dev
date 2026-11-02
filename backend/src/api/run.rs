@@ -21,6 +21,8 @@ use crate::infra::runner::{RunnerClient, RunnerError};
 /// Runs one reader may start per minute, and the whole site may start per minute.
 const RUNS_PER_READER_PER_MINUTE: usize = 10;
 const RUNS_PER_MINUTE_SITE_WIDE: usize = 60;
+/// A reader's allowance over a rolling day, so steady trickling under the per-minute limit still ends.
+const RUNS_PER_READER_PER_DAY: usize = 100;
 
 #[derive(Deserialize)]
 pub struct RunIn {
@@ -42,15 +44,15 @@ pub async fn run_block(
         ApiError::Unavailable("Running code isn't set up on this site.".to_owned())
     })?;
     let minute = Duration::from_secs(60);
-    for (key, max) in [
-        (
-            format!("run:{}", client_ip(&headers)),
-            RUNS_PER_READER_PER_MINUTE,
-        ),
-        ("run:site".to_owned(), RUNS_PER_MINUTE_SITE_WIDE),
+    let day = Duration::from_secs(24 * 60 * 60);
+    let reader = client_ip(&headers);
+    for (key, max, window) in [
+        (format!("run:{reader}"), RUNS_PER_READER_PER_MINUTE, minute),
+        ("run:site".to_owned(), RUNS_PER_MINUTE_SITE_WIDE, minute),
+        (format!("run:day:{reader}"), RUNS_PER_READER_PER_DAY, day),
     ] {
         limiter
-            .check(&key, max, minute)
+            .check(&key, max, window)
             .map_err(|retry_after| ApiError::TooManyRequests { retry_after })?;
     }
 

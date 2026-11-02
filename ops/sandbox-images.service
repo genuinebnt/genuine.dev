@@ -1,0 +1,12 @@
+[Unit]
+Description=Refresh the runnable-code sandbox images
+Documentation=https://github.com/genuinebnt/genuine.dev
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/deploy/genuine.dev
+ExecStart=/home/deploy/genuine.dev/deploy/pull-sandbox-images.sh
+Nice=10
+IOSchedulingClass=idle
