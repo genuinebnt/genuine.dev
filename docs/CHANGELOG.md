@@ -9,6 +9,10 @@ code changes both go here so the history is complete.
 - **Reaches prod without touching the owner's writing**: each pick is its own `cover:<slug>` ledger key, applied once and only to a post still `origin = 'seed'` with no cover; an owner edit (which relabels the post) or a cover they chose is never overwritten. Hiding the sample clears the keys with the posts. A dev refresh (`seed_refresh`) no longer drops a post's cover.
 - A frontend test reads the table and fails if a motif is renamed or a seed differs from what the editor would offer.
 
+## 2026-11-02 — Parity: board `.cap` caption restored
+- Added the board's plain `.cap` (400 weight mono caption, `folio.css`) to `_base.scss`; the app had only scoped variants and no base class. Writing's "Showing x–y", year count and month letters now use `.cap` as the board does and keep `.wri-cap` (500) only where the board does. Writing 29 → 26 deviations per theme.
+- Checked the other open items against the boards and found no code fault: the 9.5px `COLLECTIONS`/`CONTENT` rail labels are the board's own size; Extras' `.xg`/`.why` are the board's showcase scaffolding and `.k-ty`/`.wl` exist in the app's CSS but the compared post has no type token or wikilink in view.
+
 ## 2026-11-02 — Reader growth: digest, Atom feeds, most read on Home, end-of-post subscribe (ADR 109)
 - **Newsletter digest** (board `Email`, Digest tab): weekly (Mondays) or monthly (the 1st) at 09:00 UTC, switched on in Settings → Newsletter, which also shows the next send, how many chose it and how many posts it would carry. A subscriber chooses it in the end-of-post prompt or from any email's footer (`/newsletter/digest/{token}/{on|off}`); they then get one email per period instead of one per post, with their topics and followed series respected. A period with no posts, or none for that subscriber, sends nothing. Turning the digest off puts everyone back on every post. Migration `0079`, additive.
 - **Preview and test send** for the digest in Settings, rendered from the real posts (the latest ones if the period has none yet) and the real most-read list.

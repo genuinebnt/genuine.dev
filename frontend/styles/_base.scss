@@ -60,3 +60,5 @@ main.ly-main { flex: 1 0 auto; width: 100%; min-width: 0; }
 // owner's "Index pages" width (`lib/siteLayout.ts`).
 main.frame-main { width: 100%; max-width: var(--page-w-index); margin-inline: auto; flex: 1 0 auto; }
 
+// Board's `.cap` (folio.css): the plain mono caption. Scoped variants (`.wri-cap`, editor, settings) set their own weight.
+.cap { font: 400 var(--fs-cap) var(--mono); color: var(--dim); }

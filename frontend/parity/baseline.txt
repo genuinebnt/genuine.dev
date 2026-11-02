@@ -4477,7 +4477,6 @@ Writing|dark|1440|missing|.y
 Writing|dark|1440|style|.av|transitionDuration
 Writing|dark|1440|style|.av|transitionProperty
 Writing|dark|1440|style|.av|transitionTimingFunction
-Writing|dark|1440|style|.cap|fontWeight
 Writing|dark|1440|style|.logo|transitionDuration
 Writing|dark|1440|style|.logo|transitionProperty
 Writing|dark|1440|style|.logo|transitionTimingFunction
@@ -4506,7 +4505,6 @@ Writing|light|1440|missing|.y
 Writing|light|1440|style|.av|transitionDuration
 Writing|light|1440|style|.av|transitionProperty
 Writing|light|1440|style|.av|transitionTimingFunction
-Writing|light|1440|style|.cap|fontWeight
 Writing|light|1440|style|.logo|transitionDuration
 Writing|light|1440|style|.logo|transitionProperty
 Writing|light|1440|style|.logo|transitionTimingFunction

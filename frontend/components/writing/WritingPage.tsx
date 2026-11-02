@@ -171,7 +171,7 @@ export default function WritingPage({
 
           {selected.length > 0 && query.view !== "time" && (
             <div className="wri-foot">
-              <span className="wri-cap">
+              <span className="cap">
                 Showing {page.from}–{page.to} of {page.total}
                 {current ? ` in ${current.label}` : ""}
               </span>
@@ -627,7 +627,7 @@ function Timeline({ posts, lookup }: { posts: PostItem[]; lookup: TopicLookup })
         <section key={year} className="ly-pn wri-tl-year">
           <div className="wri-tl-h">
             <b>{year}</b>
-            <span className="wri-cap">
+            <span className="cap">
               {yearPosts.length} {yearPosts.length === 1 ? "post" : "posts"}
             </span>
           </div>
@@ -635,7 +635,7 @@ function Timeline({ posts, lookup }: { posts: PostItem[]; lookup: TopicLookup })
             {monthCounts(yearPosts).map((count, month) => (
               <div key={month}>
                 <i style={{ "--n": Math.min(count * 22, 90) } as CSSProperties} data-tip={`${count} in ${MONTH_LETTERS[month]}`} />
-                <span className="wri-cap">{MONTH_LETTERS[month]}</span>
+                <span className="cap">{MONTH_LETTERS[month]}</span>
               </div>
             ))}
           </div>

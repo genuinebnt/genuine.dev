@@ -46,7 +46,7 @@ inventory in this folder. Read it with [PROGRESS.md](PROGRESS.md) and `frontend/
 | Featured |  | 35 | 21 | .bell .c .dot .fp2 .fpc .fpg .fpr .fps |
 | Wiki | `/wiki/[book]/[slug]` | 35 | 18 | .cb .cb-cp .cb-h .dot .fn .g .hd-vsep .hl |
 | Settings | `/admin/settings/ai` | 32 | 18 | .an-log .bell .cap .cr .dot .grow .hd-ring .hot |
-| Writing | `/writing` | 29 | 13 | .badge-upd .chip .dot .frow .ghost .h .hd-vsep .selbtn |
+| Writing | `/writing` | 26 | 13 | .badge-upd .chip .dot .frow .ghost .h .hd-vsep .selbtn |
 | Security |  | 26 | 15 | .act .an-log .bell .btn .dot .hd-ring .hot .ly-dotp |
 | Notifications | bell panel (signed in) | 25 | 9 | .bell .card .er .g3 .hd-ring .n .nt-behind .nt-stage |
 | Errors | `404 page` | 24 | 17 | .acts .cd .code .dis .ef .eg .eyebrow .ghost |
