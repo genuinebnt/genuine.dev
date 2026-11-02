@@ -13,7 +13,7 @@ Every schema change is additive, and every item that ships UI gets a board first
 0. Facts that shape the plan · 1. Recommended sequence and prioritised top 10 · 2. Discovery · 3. Author tools ·
 4. Reliability · 5. Reading · 6. Reach · 7. Polish · 8. What else (8b: the four picked groups) ·
  10. UI/UX (10 to 10c) · 10b. Performance, privacy, content, community,
-security · 11. Harper in the WYSIWYG editor · 12. ADR stubs
+security · 11. Harper in the WYSIWYG editor · 12. ADR stubs · 13. Work packages
 
 ## 0. Facts that shape the plan
 
@@ -724,3 +724,69 @@ it runs. Depends on nothing else; it is independent of the rest of this plan and
 081 reader identity for synced reading data; 082 backup offsite target and key custody; 083 replacing native comments with
 mentions; 084 Harper input pipeline (extracted prose with typed placeholders, run in WASM). All marked proposed; each needs the
 owner's decision before any build.
+
+## 13. Work packages
+
+One package per thread. Section numbers point at the detailed plan above; that text is the spec, this section is the split.
+Waves follow the owner's order: 1 Reliability, 2 Discovery and Author tools, 3 Reader/Editor/Admin UI-UX, 4 Harper, 5 the rest.
+Packages in one wave can run in parallel. Migration numbers start at 0042 and each package may use only its own range; unused
+numbers stay gaps. ADR numbers start at 085 (081-084 are the proposed ones above). "Owns" lists the main files a package edits.
+
+### Wave 1: Reliability
+| ID | Package | Plan | Owns | Migrations / ADR | Depends on | Size |
+|---|---|---|---|---|---|---|
+| R1 | Backups with restore check, ops ingest endpoint | 4.1 | `scripts/backup.sh`, new `scripts/restore-check.sh`, `deploy/compose.prod.yml` (restore-check service), `backend/src/api/ops.rs`, `infra/backups.rs`, Settings > Site backup row, `docs/DEPLOY.md` | 0042-0044 · ADR 085 | none | M |
+| R2 | Status and deploy page, uptime probe, rollback | 4.2, 4.3 | `api/status.rs`, `infra/site_status.rs`, `components/status/*`, `deploy/deploy.sh`, `deploy/ssh-deploy.sh`, `justfile` | 0045-0047 · ADR 086 | R1's `api/ops.rs` to post deploys | M |
+| R3 | CI path filters and cost cuts | 4.4 | `.github/workflows/*`, `justfile` `ci-local` | none | none | S |
+
+### Wave 2: Discovery and Author tools
+| ID | Package | Plan | Owns | Migrations / ADR | Depends on | Size |
+|---|---|---|---|---|---|---|
+| D1 | Related posts from vectors | 2.1 | `app/document_detail.rs`, `infra/repo.rs` (related query), `infra/discover.rs`, `components/post/PostEndbar.tsx` | 0048-0049 | none | M |
+| D2 | What-changed diff and public changelog | 2.2, 2.3 | `api/changes.rs`, `infra/changes.rs`, `components/post/WhatChanged.tsx`, `ChangeNotes.tsx`, new `app/changelog/*` | 0050-0052 · ADR 087 | none | M |
+| A1 | Scheduling and draft-link finish | 3.1, 3.3 | `infra/scheduler.rs`, `infra/reviews.rs`, `api/reviews.rs`, `PublishingCalendar.tsx`, `components/review/*`, `app/r/*` | 0053-0054 | none | S |
+| A2 | Post performance view | 3.2 | `api/analytics.rs`, `infra/analytics_repo.rs`, `components/admin/analytics/*` | 0055 | none | M |
+
+### Wave 3: Reader, Editor, Admin UI/UX
+| ID | Package | Plan | Owns | Migrations / ADR | Depends on | Size |
+|---|---|---|---|---|---|---|
+| U1 | UI base layer: skeletons, recovery errors, toasts with Undo, focus on route change, axe in CI | 10.5, 10.2, 10c | `app/**/loading.tsx`, `app/error.tsx` family, `components/ui/Skeleton*`, `lib/toast.ts`, `lib/useServerRecovery.ts` | none | none | M |
+| U2 | Navigation: breadcrumbs, scroll memory, ⌘K recents/actions/headings, per-page shortcut help, Tip component, URL filter state | 10.2, 10c, 7 | `components/search/*`, `lib/shortcuts.ts`, `KeyboardShortcuts.tsx`, `components/header/*` (nav), new `lib/useUrlState.ts`, `components/ui/Tip.tsx` | none | U1 | M |
+| U3 | Reader: size/spacing, up-next bar, selection toolbar, swipe between parts, ambient mode, lightbox/hovercard polish | 10.1, 10c | `components/post/*` (not `WhatChanged`/`PostEndbar` until D1/D2 merge), `components/series/*`, `lib/useReadingPrefs`, `styles/_reader.scss` | none | D1, D2 | M |
+| U4 | Editor: autosave wording, outline, slash previews, paste-image upload, word goals, undo timeline and revision compare | 10.3, 8b, 10c | `components/editor/*` except `extensions/grammar.ts`; `lib/editor/*` except `grammarMap*` | none | D2 (compare view last) | L |
+| U5 | Admin: Today card, saved filters, bulk undo, inline edit, shift-click select, keyboard drag-and-drop hook, checklist and tour, density, tables/forms | 10.4, 10.6, 10c | `components/admin/library/*`, `components/admin/settings/*`, `app/admin/page.tsx`, new `components/ui/Table*`, `Field*` | 0056-0057 (only if saved filters do not fit in settings) | U1 | L |
+
+### Wave 4: Harper
+| ID | Package | Plan | Owns | Migrations / ADR | Depends on | Size |
+|---|---|---|---|---|---|---|
+| H1 | Spike and corpus, fallback, placeholders, dictionary and rules, WASM move | 11 | `components/editor/extensions/grammar.ts`, `lib/editor/grammarMap*`, `infra/grammar.rs`, `api/grammar.rs`, `backend/crates/render-wasm` (harper entry) | 0058-0059 · ADR 084 (resolve with the spike's numbers) | none; can start in wave 1 | M-L |
+
+### Wave 5: The rest
+| ID | Package | Plan | Owns | Migrations / ADR | Depends on | Size |
+|---|---|---|---|---|---|---|
+| V1 | Browser-only reading: Continue reading, adaptive time, text-to-speech | 5.1-5.3 | `lib/readHistory.ts`, `ReadingTools.tsx`, a Home row | none | U3 | M |
+| V2 | Timer leftovers: time in tab title, custom accent colour | 10.8 | `lib/focusTimer.ts`, `ThemePicker.tsx`, `lib/colorField.ts` | none | none | S |
+| P1 | Performance: image pipeline, fonts, prefetch, view transitions, performance budget, visual-regression screenshots | 10b, 8b | `infra/storage.rs`, `frontend/public/fonts`, `frontend/parity/*`, one CI job | 0060-0061 | R3 | L |
+| C1 | Content: tag cleanup, redirect manager, pinned posts, series templates, content calendar ideas | 10b, 10c | `api/topics.rs`, `infra/topics.rs`, `api/series.rs`, new `api/redirects.rs` | 0062-0066 · ADR 088 | none | L |
+| S1 | Security: audit log, rate-limit dashboard and header trust fix, CSP report-only (passkeys/2FA only after their own ADR) | 10b | `infra/ratelimit.rs`, `infra/login_guard.rs`, new `infra/audit.rs`, `server.rs` headers | 0067-0070 · ADR 089-090 | R1 | M |
+| X1 | Ops extras: error tracking, link checker, dependency updates | 8b | new `infra/errors.rs`, `infra/linkcheck.rs`, `.github/dependabot.yml` | 0071-0073 | R3, R2 | M |
+| E1 | Reach: per-post OG images, share-a-quote cards | 6.1, 6.2 | `app/social/*`, `lib/socialCard.ts`, metadata in post/series/topic routes | none | none | M |
+| Q1 | Accessibility mode: high contrast, dyslexia-friendly font, axe fixes, RTL groundwork, print stylesheet, microcopy audit | 10c, 10.6 | `styles/_a11y.scss`, `_print.scss`, `lib/comfort.ts` | none | U1 | M |
+| K1 | Community: reactions, guestbook | 10b | `post/Like.tsx`, new reactions module, new `app/guestbook` | 0074-0076 | none | S-M |
+| N1 | Runner follow-ups | 7 | `backend/crates/runner`, `docs/RUNNABLE-CODE.md` | none | owner enables the runner profile | S |
+| G1 | GATED on ADR-081: reader accounts, synced highlights, notes, saved posts, position sync, reading lists | 5.4, 10c, 8b | new `api/me.rs`, `infra/readers.rs`, `lib/highlights.ts` | 0077-0084 · ADR 081 | owner decision | L |
+| M1 | GATED on ADR-083: webmentions and Bluesky replies | 6.3 | new `api/mentions.rs`, `infra/mentions.rs`, `PostComments.tsx` | 0085-0087 · ADR 083 | owner decision | M |
+| B1 | GATED on ADR-082: backup offsite copy and encryption | 4.1 | `scripts/backup.sh` (offsite step) | within R1's range | owner decision | S |
+
+Next free migration after this table: **0088**. Next free ADR: **091**.
+
+### Dependencies
+R1 → R2, S1. R3 → P1, X1. D1, D2 → U3. D2 → U4 (compare view). U1 → U2, U5, Q1. U3 → V1. Everything else is independent.
+
+### Status (tick in the PR that finishes the package)
+- [ ] R1 · [ ] R2 · [ ] R3 · [ ] D1 · [ ] D2 · [ ] A1 · [ ] A2
+- [ ] U1 · [ ] U2 · [ ] U3 · [ ] U4 · [ ] U5 · [ ] H1
+- [ ] V1 · [ ] V2 · [ ] P1 · [ ] C1 · [ ] S1 · [ ] X1 · [ ] E1 · [ ] Q1 · [ ] K1 · [ ] N1
+- [ ] G1 (gated) · [ ] M1 (gated) · [ ] B1 (gated)
+
+Acceptance for each package is the **Accept** line of its plan section (2.1-2.3, 3.1-3.3, 4.1-4.4, 5.x, 6.x, 11.8).
