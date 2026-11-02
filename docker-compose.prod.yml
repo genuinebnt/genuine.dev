@@ -159,9 +159,13 @@ services:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - runner
-    read_only: true
+    # Not read_only: the image's entrypoint renders /usr/local/etc/haproxy/haproxy.cfg from a template in that same
+    # directory at every start, so a read-only root crash-loops it, and a tmpfs over the directory hides the template.
+    # Dropping every capability is the hardening that works here: HAProxy only listens on an unprivileged port.
     tmpfs:
       - /run
+    cap_drop:
+      - ALL
     security_opt:
       - no-new-privileges:true
     mem_limit: 64m

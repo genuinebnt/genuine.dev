@@ -5,6 +5,12 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Mobile: featured row, mobile parity, phone smoke checks
+- Home featured on phones: the lead title no longer overflows or clips (the card's grid column and the title link were sized by a nowrap inline-flex anchor), and the next three picks show as the Mobile board's rail rows instead of disappearing.
+- Settings → Featured on phones: the preview stacks, rows get 44px targets and up/down buttons replace drag handles (HTML5 drag does not work on touch).
+- Parity harness: `--widths` (and `npm run parity:mobile`: 820, 390, 360) compares every screen with its board at those widths; baseline lines are scoped by width so desktop entries survive.
+- Smoke: every key public page is checked at 390px for sideways overflow and for touch targets under 44px.
+
 ## 2026-11-02 — Cover catalogue review and six more animations
 
 - Checked every catalogue animation in a browser: none renders blank or static; the only elements reaching past the frame are intended (scanner band, rays, hyperplane lines). Suggestions now match whole words (short terms such as "des", "ssr" or "syn" no longer hit "decides", "SSRF" or "syntax"), and every code-language hint points at an animation that exists (test added).
@@ -82,6 +88,17 @@ code changes both go here so the history is complete.
 - **Listen** (`lib/readAloud.ts`, `post/useReadAloud.ts`, `post/ListenPanel.tsx`): read-aloud with `speechSynthesis` from a headphones button in the reading pill: play/pause, speed, previous/next paragraph, the paragraph being read tinted and kept in view. Code blocks are replaced by "Code block omitted", inline code is read as "code", footnote marks and the notes list are silent. Playback stops when the page is left; the button is hidden where the browser has no speech. Board: two new sections in `ReaderPlus.dc.html`.
 
 ---
+
+## 2026-11-02 — Fix: the runner's docker-proxy crash-looped in production
+
+- The socket proxy (N1) was set `read_only: true`, but its entrypoint renders `haproxy.cfg` from a template in the same
+  directory on every start, so it exited at once and restarted forever. The runner talks to Docker only through it, so
+  **Run was down** in production while the runner container still reported healthy and the deploy's smoke test passed
+  (it checks the site, not the sandbox).
+- Reproduced locally with Docker, and checked the alternatives: a tmpfs over the config directory hides the template
+  and fails too. The fix is a writable filesystem with `cap_drop: [ALL]` and `no-new-privileges`. Checked through the
+  proxy: containers and images are allowed; starting an exec, builds, volumes, networks, swarm and info answer 403.
+- Not yet covered: a post-deploy check that the sandbox itself works, which would have caught this.
 
 ## 2026-11-02 — Housekeeping: one quality-gate recipe, a complete recipe table
 
