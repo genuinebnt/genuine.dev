@@ -7,6 +7,9 @@ code changes both go here so the history is complete.
 ---
 
 ## 2026-11-02
+- Editor panels: inspector fields grouped into persisted collapsible folds (Address, Describe, Tags and cover, Wiki, CTF, Search engines, Publish) with the closed fold's value as a hint; tags are chips with remove, Enter/comma to add and suggestions filtered as you type; meta description counter.
+- Editor Explorer: groups fold (remembered), show counts, rows carry a title/slug tooltip, arrow/Home/End keys walk the tree, filter empty state names the query.
+- Editor side panels resize by dragging their edge (or arrow keys, double-click to reset); widths are remembered (`lib/editor/panelWidths.ts`, tested).
 - **Post: the right rail hides below 1360px (was 1180px)** so the article keeps a 65–75 character measure on laptops; the Series/Related content stays reachable from the contents sheet. Wider screens are unchanged: the board's 1360px frame and fixed rail tracks grow the margins, not the text.
 - Editor inspector fits its 330px panel: grid column is `minmax(0, 1fr)` and fields, SERP preview and chips shrink and wrap instead of overflowing.
 - Scrollbars hidden once in `_base.scss` (`*` + `::-webkit-scrollbar`); per-component rules and the `ui-scrollbar*` mixins removed.

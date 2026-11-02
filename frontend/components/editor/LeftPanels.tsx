@@ -14,6 +14,8 @@ import { hasUnsavedChanges } from "../../lib/editor/saveState";
 import { topicColor, deriveTopic } from "../../lib/topic";
 import type { EditorSession } from "./useEditorSession";
 import { ReaderNotes } from "./ReaderNotes";
+import { useFold } from "./Fold";
+import { PanelGrip } from "./PanelGrip";
 import { useNow } from "./WorkspaceChrome";
 
 function since(iso: string | null, now: number): string {
@@ -45,6 +47,38 @@ export function jumpTo(session: EditorSession, pos: number) {
   }).scrollIntoView().run();
 }
 
+/** A tree group: a header that folds its rows away, open while a filter is searching them. */
+function Group({ id, label, count, searching, children }: { id: string; label: string; count: number; searching: boolean; children: React.ReactNode }) {
+  const [open, toggle] = useFold(`tree-${id}`, true);
+  const shown = open || searching;
+  return (
+    <>
+      <button type="button" className="dir" aria-expanded={shown} onClick={toggle}>
+        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+          <path d="m4.5 3 3 3-3 3" />
+        </svg>
+        {label}
+        <b>{count}</b>
+      </button>
+      {shown && children}
+    </>
+  );
+}
+
+/** Up and down arrows walk a tree's rows, Home and End jump to its ends. */
+function walkTree(event: React.KeyboardEvent<HTMLElement>) {
+  const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+  if (!keys.includes(event.key)) return;
+  const rows = [...event.currentTarget.querySelectorAll<HTMLElement>(".it")];
+  const at = rows.indexOf(document.activeElement as HTMLElement);
+  const next = event.key === "Home" ? 0 : event.key === "End" ? rows.length - 1 : at + (event.key === "ArrowDown" ? 1 : -1);
+  const target = rows[Math.max(0, Math.min(rows.length - 1, next))];
+  if (target) {
+    event.preventDefault();
+    target.focus();
+  }
+}
+
 /** Explorer: every document, grouped the way the Library files them. */
 function Explorer({ session }: { session: EditorSession }) {
   const { docs, tab, save } = session;
@@ -61,7 +95,7 @@ function Explorer({ session }: { session: EditorSession }) {
   const row = (doc: AdminItem, mark: string, badge: string, badgeColour?: string, indent = false) => {
     const current = doc.slug === tab;
     return (
-      <Link key={doc.slug} href={`/admin/edit/${encodeURIComponent(doc.slug)}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`}>
+      <Link key={doc.slug} href={`/admin/edit/${encodeURIComponent(doc.slug)}`} title={`${doc.title}\n/${doc.slug}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`}>
         <span className="k" style={{ color: doc.kind === "post" ? topicColor(deriveTopic(doc.metadata)) : doc.kind === "wiki" ? "var(--grn)" : undefined }}>
           {mark}
         </span>
@@ -79,14 +113,24 @@ function Explorer({ session }: { session: EditorSession }) {
   return (
     <>
       <input className="k-inp" placeholder="Filter files…" aria-label="Filter files" style={{ height: 34, marginBottom: 8 }} value={filter} onChange={(event) => setFilter(event.target.value)} data-page-filter="" />
-      <div className="tree">
-        {drafts.length > 0 && <div className="dir">Posts · drafts {drafts.length}</div>}
-        {drafts.map((doc) => row(doc, "●", since(doc.updated_at, now)))}
-        {scheduled.length > 0 && <div className="dir">Posts · scheduled {scheduled.length}</div>}
-        {scheduled.map((doc) => row(doc, "◷", when(doc.scheduled_at, now), "var(--vio)"))}
-        {live.length > 0 && <div className="dir">Posts · live {live.length}</div>}
-        {live.map((doc) => row(doc, "●", since(doc.published_at, now)))}
-        {books.length > 0 && <div className="dir">Wiki · {books.length} books</div>}
+      <div className="tree" onKeyDown={walkTree}>
+        {drafts.length > 0 && (
+          <Group id="drafts" label="Posts · drafts" count={drafts.length} searching={Boolean(query)}>
+            {drafts.map((doc) => row(doc, "●", since(doc.updated_at, now)))}
+          </Group>
+        )}
+        {scheduled.length > 0 && (
+          <Group id="scheduled" label="Posts · scheduled" count={scheduled.length} searching={Boolean(query)}>
+            {scheduled.map((doc) => row(doc, "◷", when(doc.scheduled_at, now), "var(--vio)"))}
+          </Group>
+        )}
+        {live.length > 0 && (
+          <Group id="live" label="Posts · live" count={live.length} searching={Boolean(query)}>
+            {live.map((doc) => row(doc, "●", since(doc.published_at, now)))}
+          </Group>
+        )}
+        {books.length > 0 && (
+          <Group id="wiki" label="Wiki · books" count={books.length} searching={Boolean(query)}>
         {books.map((book) => {
           const chapters = docs.filter((doc) => doc.kind === "wiki" && doc.slug !== book.slug && docWiki(adminMetadata(doc))?.book === book.slug);
           const open = openBooks.has(book.slug) || chapters.some((chapter) => chapter.slug === tab) || Boolean(query);
@@ -113,9 +157,18 @@ function Explorer({ session }: { session: EditorSession }) {
             </div>
           );
         })}
-        {pages.length > 0 && <div className="dir">Pages</div>}
-        {pages.map((doc) => row(doc, "●", ""))}
-        {shown.length === 0 && <p className="cap" style={{ padding: "8px" }}>{docs.length ? "Nothing matches." : "Loading…"}</p>}
+          </Group>
+        )}
+        {pages.length > 0 && (
+          <Group id="pages" label="Pages" count={pages.length} searching={Boolean(query)}>
+            {pages.map((doc) => row(doc, "●", ""))}
+          </Group>
+        )}
+        {shown.length === 0 && (
+          <p className="cap" style={{ padding: "8px" }}>
+            {docs.length ? `Nothing matches “${filter.trim()}”.` : "Loading…"}
+          </p>
+        )}
       </div>
     </>
   );
@@ -134,7 +187,7 @@ function Outline({ session }: { session: EditorSession }) {
   });
   if (!outline || outline.entries.length === 0) return <p className="cap">The outline fills in as you write.</p>;
   return (
-    <div className="tree">
+    <div className="tree" onKeyDown={walkTree}>
       {outline.entries.map((entry) => (
         <button key={entry.pos} type="button" className={`it${entry.heading ? "" : " ind1"}${entry.pos === outline.current ? " on" : ""}`} onClick={() => jumpTo(session, entry.pos)}>
           <span className="k">{entry.code}</span>
@@ -314,13 +367,15 @@ function History({ session, revisions, onCompare }: { session: EditorSession; re
   );
 }
 
+type ResizeHandler = (side: "left" | "right", width: number | null, final?: boolean) => void;
+
 const TITLES = { files: "Explorer", outline: "Outline", find: "Find", history: "History" } as const;
 
 /** The left panel: Explorer, Outline, Find or History, per the activity bar. */
-export function LeftPanel({ session, revisions, onCompare }: { session: EditorSession; revisions: RevisionItem[] | null; onCompare: (revision: RevisionDetail, label: string) => void }) {
+export function LeftPanel({ session, width, onResize, onResizing, revisions, onCompare }: { session: EditorSession; width: number; onResize: ResizeHandler; onResizing: (on: boolean) => void; revisions: RevisionItem[] | null; onCompare: (revision: RevisionDetail, label: string) => void }) {
   const { layout, dispatchLayout } = session;
   return (
-    <section className={`pane l${layout.leftOpen ? "" : " gone"}`} style={{ "--pw": "272px" } as CSSProperties} aria-hidden={!layout.leftOpen}>
+    <section className={`pane l${layout.leftOpen ? "" : " gone"}`} style={{ "--pw": `${width}px` } as CSSProperties} aria-hidden={!layout.leftOpen}>
       <div className="inner">
         <div className="tabs" style={{ justifyContent: "space-between" }}>
           <span className="lab" style={{ alignSelf: "center" }}>
@@ -337,6 +392,7 @@ export function LeftPanel({ session, revisions, onCompare }: { session: EditorSe
           {layout.left === "history" && <History session={session} revisions={revisions} onCompare={onCompare} />}
         </div>
       </div>
+      {layout.leftOpen && <PanelGrip side="left" width={width} onResize={onResize} onResizing={onResizing} />}
     </section>
   );
 }
