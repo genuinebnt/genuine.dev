@@ -6,10 +6,27 @@ use serde::{Deserialize, Serialize};
 use super::DomainError;
 
 /// UI/body font catalog keys. Must match `UI_FONTS` on the frontend.
-pub const UI_FONT_KEYS: [&str; 1] = ["inter"];
+pub const UI_FONT_KEYS: [&str; 7] = [
+    "inter",
+    "lilex-duo",
+    "roboto",
+    "open-sans",
+    "georgia",
+    "lora",
+    "system-ui",
+];
 
 /// Coding/terminal font catalog keys. Must match `CODE_FONTS` on the frontend.
-pub const CODE_FONT_KEYS: [&str; 2] = ["fira-code", "jetbrains-mono"];
+pub const CODE_FONT_KEYS: [&str; 8] = [
+    "lilex",
+    "fira-code",
+    "jetbrains-mono",
+    "cascadia-code",
+    "victor-mono",
+    "ibm-plex-mono",
+    "space-mono",
+    "system-mono",
+];
 
 fn default_ui_font() -> String {
     "inter".to_owned()
@@ -46,19 +63,15 @@ impl Default for FontSettings {
     }
 }
 
-impl FontSettings {
-    /// Stored font keys from retired catalogs (Lilex, Cascadia, …) read as the board defaults;
-    /// the stored blob is left untouched.
-    pub fn without_retired_fonts(mut self) -> Self {
-        if !UI_FONT_KEYS.contains(&self.ui_font.as_str()) {
-            self.ui_font = default_ui_font();
-        }
-        if !CODE_FONT_KEYS.contains(&self.code_font.as_str()) {
-            self.code_font = default_code_font();
-        }
-        self
-    }
+/// Coding fonts with no ligature glyphs at all (verified against their own
+/// GSUB tables — see the 2026-07-20 changelog entry) — `ligatures_enabled`
+/// is meaningless for these; the frontend catalog (`lib/fonts.ts`'s
+/// `hasLigatures`) is the real source of truth for hiding the toggle, this
+/// only exists to document the same fact for the test below.
+#[cfg(test)]
+const NO_LIGATURE_CODE_FONTS: [&str; 3] = ["ibm-plex-mono", "space-mono", "system-mono"];
 
+impl FontSettings {
     pub fn validate(&self) -> Result<(), DomainError> {
         if !UI_FONT_KEYS.contains(&self.ui_font.as_str()) {
             return Err(DomainError::Validation(format!(
@@ -119,16 +132,18 @@ mod tests {
     }
 
     #[test]
-    fn a_stored_retired_font_reads_as_the_default() {
-        let stored = FontSettings {
-            ui_font: "lilex-duo".to_owned(),
-            code_font: "lilex".to_owned(),
-            ligatures_enabled: false,
-        };
-        let read = stored.without_retired_fonts();
-        assert_eq!(read.ui_font, "inter");
-        assert_eq!(read.code_font, "fira-code");
-        assert!(!read.ligatures_enabled);
+    fn disabling_ligatures_on_a_font_that_has_none_is_a_harmless_no_op_not_an_error() {
+        for font in NO_LIGATURE_CODE_FONTS {
+            let s = FontSettings {
+                code_font: font.to_owned(),
+                ligatures_enabled: false,
+                ..Default::default()
+            };
+            assert!(
+                s.validate().is_ok(),
+                "{font}: nothing to disable, but not invalid"
+            );
+        }
     }
 
     #[test]

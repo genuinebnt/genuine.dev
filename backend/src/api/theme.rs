@@ -65,11 +65,10 @@ pub async fn load_fonts(settings: &SharedSiteSettingsRepo) -> Result<FontSetting
     let Some(value) = settings.get(FONTS_KEY).await? else {
         return Ok(FontSettings::default());
     };
-    let stored = serde_json::from_value(value).unwrap_or_else(|err| {
+    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
         tracing::warn!("stored {FONTS_KEY} did not match FontSettings shape, using default: {err}");
         FontSettings::default()
-    });
-    Ok(stored.without_retired_fonts())
+    }))
 }
 
 pub async fn put_fonts(

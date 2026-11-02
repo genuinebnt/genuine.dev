@@ -14,6 +14,14 @@
 // (see the font-settings boot script). One per coding-font catalog option
 // that has one — see `lib/fonts.ts`'s `nerdFontFamily`.
 @font-face {
+  font-family: 'Lilex Nerd Font Mono';
+  src: url('/fonts/LilexNerdFontMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+@font-face {
   font-family: 'FiraCode Nerd Font Mono';
   src: url('/fonts/FiraCodeNerdFontMono-Regular.woff2') format('woff2');
   font-weight: 400;
@@ -29,7 +37,39 @@
   font-display: swap;
   unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
 }
+@font-face {
+  font-family: 'CascadiaCode Nerd Font Mono';
+  src: url('/fonts/CascadiaCodeNerdFontMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
+@font-face {
+  font-family: 'VictorMono Nerd Font Mono';
+  src: url('/fonts/VictorMonoNerdFontMono-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
+}
 
+// LilexDuo — see `lib/fonts.ts`'s `lilex-duo` UI-font entry. Not on Google
+// Fonts, so self-hosted; the woff2 weights are small (under 70KB each).
+@font-face {
+  font-family: 'Lilex Duo';
+  src: url('/fonts/LilexDuo-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Lilex Duo';
+  src: url('/fonts/LilexDuo-Medium.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+}
 
 // ── theme tokens (ported from notiq_portfolio.html / ui_mockups.html) ──
 $themes: (
