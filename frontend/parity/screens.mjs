@@ -43,6 +43,9 @@ export const SCREENS = [
       { name: "new-document", click: { role: "button", name: /New document|^\+$/ } },
     ],
   },
+  // The boards draw the open panel; the app opens it from the header, so the step is itself part of the check.
+  { board: "Notifications", route: "/admin", auth: true, steps: [{ name: "open", click: { role: "button", name: /notifications?$/i } }] },
+  { board: "Themes", route: "/", steps: [{ name: "open", click: { role: "button", name: /Appearance/ } }] },
   { board: "Errors", route: "/this-page-does-not-exist", expectStatus: 404 },
   { board: "States", route: "/offline" },
   { board: "Mobile", route: "/", viewport: { width: 390, height: 844 }, phoneFrame: true },
@@ -57,8 +60,6 @@ export const NOT_A_PAGE = {
   Footer: "drawn on every screen above, so compared there",
   Kit: "component sheet; its components are compared through the screens that use them",
   Empty: "empty states appear only on an empty site; covered by component tests",
-  Notifications: "panel opened from the header bell; not yet scripted",
-  Themes: "popover opened from the header; not yet scripted",
   Extras: "hover cards and runnable code inside posts; not yet scripted",
   ReaderPlus: "highlights and reader panels inside posts; not yet scripted",
 };
