@@ -17,6 +17,7 @@ import { fetchSiteProfile } from "../lib/siteProfile";
 import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
+import ToastHost from "../components/ui/ToastHost";
 import Analytics from "../components/Analytics";
 import { SITE_URL } from "../lib/site";
 
@@ -109,6 +110,7 @@ export default async function RootLayout({
             {children}
           </AppChrome>
         </ConfirmProvider>
+        <ToastHost />
         <SearchPalette />
         <KeyboardShortcuts />
         <Analytics />

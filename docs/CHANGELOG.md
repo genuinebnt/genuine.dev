@@ -20,6 +20,14 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Default site name is "Genuine's blog"
 
 - **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.
+
+## 2026-11-02 — Anneal port: toasts, connection bar, comfort settings, smoke test
+
+- **Toasts:** `showToast({ text, detail, tone, action })` from `lib/toast.ts`, rendered by `ToastHost` in the root layout with the board's `.k-toast`. Four at a time; four seconds, nine when there is an action (Undo). The editor still has its own list.
+- **Connection bar:** the admin shows a bar when the browser goes offline or a save fails without an answer, and clears it when `/healthz` answers.
+- **Comfort settings:** page size (100/110/125%) and high contrast in the Appearance popover, kept in this browser and applied before first paint (`lib/comfort.ts`, `_comfort.scss`). Compact density was not ported: nothing here has optional lines to hide.
+- **Smoke test:** `npm run smoke` drives a running site (pages load, 404, ⌘K, comfort settings persist); a non-blocking step in the parity CI job.
+
 ## 2026-11-02 — Typed CTF categories, LiveReading lint fix
 
 - **`Select` `creatable`**: typing text no option matches offers `Create "text"`; the CTF category field uses it, so custom categories work again.
