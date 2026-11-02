@@ -26,6 +26,7 @@ use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::images;
 use crate::infra::links::load_slug_index;
 use crate::infra::notifications::{NotificationHub, insert_notification};
+use crate::infra::redirects::PgRedirectRepository;
 use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::LocalDiskStorage;
 use render::uploads::UploadImage;
@@ -78,6 +79,10 @@ pub struct SeriesIn {
 #[derive(Deserialize)]
 pub struct SaveReq {
     slug: String,
+    /// The address the editor opened this document at. When `slug` differs the document is
+    /// renamed in place (and the old address redirects) instead of saving a second copy.
+    #[serde(default)]
+    previous_slug: Option<String>,
     kind: String,
     title: String,
     summary: String,
@@ -194,6 +199,14 @@ pub async fn save(
     Json(req): Json<SaveReq>,
 ) -> Result<Json<SaveOut>, ApiError> {
     let featured = req.featured;
+    rename_if_slug_changed(
+        &pool,
+        &content_repo,
+        &settings,
+        req.previous_slug.as_deref(),
+        &req.slug,
+    )
+    .await?;
     let renderer = MarkdownRenderer::new();
     let revision_repo = PgRevisionRepository::new(pool.clone());
     let link_repo = PgDocumentIndexRepository::new(pool.clone());
@@ -232,6 +245,37 @@ pub async fn save(
     Ok(Json(SaveOut {
         slug: saved.doc.slug,
     }))
+}
+
+/// Moves the document the editor opened to the slug now in the form, so the save that follows
+/// updates it in place. Nothing happens for a new document or an unchanged slug.
+async fn rename_if_slug_changed(
+    pool: &PgPool,
+    content_repo: &SharedContentRepo,
+    settings: &SharedSiteSettingsRepo,
+    previous: Option<&str>,
+    requested: &str,
+) -> Result<(), ApiError> {
+    let (Some(previous), requested) = (previous.map(str::trim), requested.trim()) else {
+        return Ok(());
+    };
+    if previous.is_empty() || requested.is_empty() || previous == requested {
+        return Ok(());
+    }
+    let previous = crate::domain::Slug::parse(previous)
+        .map_err(|_| ApiError::BadRequest("invalid previous slug".to_owned()))?;
+    let requested = crate::domain::Slug::parse(requested)
+        .map_err(|_| ApiError::BadRequest("invalid slug".to_owned()))?;
+    let renamed = PgRedirectRepository::new(pool.clone())
+        .rename_document(previous.as_str(), requested.as_str())
+        .await?;
+    if renamed {
+        let mut featured = featured::load(settings).await?;
+        featured.rename(previous.as_str(), requested.as_str());
+        featured::store(settings, &featured).await?;
+        content_repo.invalidate_all().await;
+    }
+    Ok(())
 }
 
 /// Fire-and-forget, same reasoning as `spawn_reembed`: queueing reads the post

@@ -13,6 +13,17 @@ code changes both go here so the history is complete.
 - **Checks:** `npm run perf` (LCP, CLS and script KB per page against `frontend/perf-budget.json`) and `npm run parity:shots` (board routes at 1440/820/390 in both themes against committed baselines) run as steps of the existing parity job, so they cost no extra build. The first run writes missing baselines; commit them from the job's output.
 - Not done: view transitions (the route fade in `_motion.scss` already covers page changes and shared-element morphs have no board), AVIF, blur-up placeholders, subsetting the Google fonts, a weekly run on master.
 
+## 2026-11-02 — Content tools: tag cleanup, redirects, series templates, ideas lane, pins (C1)
+
+- **Rename keeps the document.** The editor sends `previous_slug`; a changed slug now renames the row in place (before, it saved a second copy). The old address redirects 301 to the new one; Home's featured order follows the rename. Wiki pages and `home` keep their address.
+- **Settings → Redirects** (board `ContentTools.dc.html`): list, add and remove rules; renames write their own. Loops and non-page addresses are refused. `proxy.ts` serves them as 301s.
+- **Settings → Tags**: tags with counts, near-duplicate groups (case, hyphen, plural), merge/rename/delete, always previewed first. Merges rewrite every carrying document in one transaction and leave aliases; an old `?tag=` link gets a 301 to the surviving tag.
+- **New series from template** (Library → Series → From template): tutorial in 5 parts, deep dive in 3, project log. Creates the series and one labelled, ordered, unpublished draft per part; a failure removes what it made.
+- **Calendar ideas lane**: idea cards with topic and target date, drag onto a day to set the date, Start draft makes an unscheduled draft, and a cadence line ("last post 9 days ago · usual rhythm 7").
+- **Pinned posts**: the first three of Home's featured list lead Writing (list and grid, page 1) with a pin mark; no new column, the featured list is the one record.
+- Migrations 0062 `redirects`, 0063 `tag_aliases`, 0064 `content_ideas` (all additive). ADR-096. Tests: redirect/tag/cadence/template domain tests, `splitPinned`, `rewriteOldTags`, cadence labels, and repository tests for rename, chained renames and tag merges.
+
+---
 ## 2026-11-02 — Ops extras: link checker, error tracking, monthly dependency PRs (X1)
 
 - **Link checker rebuilt** (`infra/linkcheck.rs`, ADR-094): never fetches a loopback, private or link-local address (also after a redirect or through DNS), honours robots.txt, one request a second per host, five at once, 10 s timeout. A timeout, an unreachable host, a refused address and a 404 are now stored and shown as different things (migration 0071). Links are rechecked daily instead of weekly. A newly gone link rings the bell once per run.

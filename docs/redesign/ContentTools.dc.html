@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Content tools</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.ct2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;padding:28px}
+.ct-row{display:grid;grid-template-columns:22px minmax(0,1fr) 64px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line2);font-size:13.5px}
+.ct-row:first-of-type{border-top:0}
+.ct-row .n{font:500 12px var(--mono);color:var(--mut);text-align:right}
+.ct-grp{border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:12px 14px;margin-bottom:10px}
+.ct-grp .h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+.ct-red{display:grid;grid-template-columns:minmax(0,1fr) 16px minmax(0,1fr) 70px 24px;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line2);font:500 12.5px var(--mono)}
+.ct-red:first-of-type{border-top:0}
+.ct-red .x{color:var(--dim);text-align:center;cursor:pointer}
+.ct-tpl{border:1px solid var(--line2);border-radius:12px;background:var(--bg);padding:14px;margin-bottom:10px}
+.ct-tpl.on{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.ct-tpl b{font-size:14px}
+.ct-tpl p{margin:4px 0 10px;color:var(--mut);font-size:13px}
+.ct-idea{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:11px 12px;border:1px dashed var(--line);border-radius:12px;background:var(--bg);margin-bottom:8px;cursor:grab}
+.ct-idea b{font-size:13.5px}
+.ct-idea .m{display:flex;gap:10px;font:500 11.5px var(--mono);color:var(--mut)}
+.ct-pin{font:600 10.5px var(--mono);letter-spacing:.06em;color:var(--acc);text-transform:uppercase}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="settings" tab="Tags" theme="dark" hint-size="100%,103px"></dc-import>
+<div class="ct2">
+
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Settings · Tags</span><span class="pill c st-pub">42 tags · 3 groups to review</span></h5>
+    <div class="lab">Look like the same tag</div>
+    <div class="ct-grp">
+      <div class="h"><span class="chip sm on" style="--c: var(--grn)">rust · 9</span><span class="chip sm">Rust · 2</span><span class="chip sm">rustlang · 1</span></div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center"><span class="lb" style="margin: 0">Keep</span><button class="selbtn" type="button">rust<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m3 4.5 3 3 3-3"></path></svg></button><button class="btn go xs" type="button">Merge 3 into rust</button></div>
+      <div class="lab" style="margin-top: 12px">Will change 12 posts</div>
+      <div class="ct-row"><span></span><span>Writing a lock-free queue</span><span class="n">2 tags</span></div>
+      <div class="ct-row"><span></span><span>Reclaiming memory</span><span class="n">1 tag</span></div>
+    </div>
+    <div class="lab">All tags</div>
+    <div class="ct-row"><span class="cbx on"></span><span>distributed</span><span class="n">14</span></div>
+    <div class="ct-row"><span class="cbx"></span><span>web-security</span><span class="n">3</span></div>
+    <div class="ct-row"><span class="cbx"></span><span>draft-idea</span><span class="n">1</span></div>
+    <div style="display: flex; gap: 8px; margin-top: 12px"><button class="btn xs" type="button">Rename…</button><button class="btn xs" type="button">Delete tag</button></div>
+    <div class="lab" style="margin-top: 18px">Old spellings that still work</div>
+    <div class="chips"><span class="chip sm" style="--c: var(--vio)">rustlang → rust</span><span class="chip sm" style="--c: var(--vio)">Rust → rust</span></div>
+  </section>
+
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Settings · Redirects</span><span class="pill c st-pub">6 rules</span></h5>
+    <div class="ct-red" style="color: var(--dim); font-size: 11px; letter-spacing: .06em"><span>FROM</span><span></span><span>TO</span><span>KIND</span><span></span></div>
+    <div class="ct-red"><span>/writing/lockfree-q</span><span>→</span><span>/writing/lock-free-queue</span><span class="pill c st-draft">rename</span><span class="x">✕</span></div>
+    <div class="ct-red"><span>/blog/raft</span><span>→</span><span>/writing/raft-leader-election</span><span class="pill c st-pub">manual</span><span class="x">✕</span></div>
+    <div class="ct-red"><span>/uses</span><span>→</span><span>/writing</span><span class="pill c st-pub">manual</span><span class="x">✕</span></div>
+    <div class="lab" style="margin-top: 14px">Add a redirect</div>
+    <div class="g2" style="gap: 10px"><div class="fld"><label for="r1">From</label><input id="r1" class="inp mono" value="/writing/old-name"></div><div class="fld"><label for="r2">To</label><input id="r2" class="inp mono" value="/writing/new-name"></div></div>
+    <span class="help err">That would loop: /a → /b → /a</span>
+    <div style="margin-top: 10px"><button class="btn go xs" type="button">Add redirect</button></div>
+    <p class="help" style="margin-top: 14px">Renaming a post in the editor adds its rule for you. Readers get a permanent redirect; the old address never shows in search or Discover.</p>
+  </section>
+
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Library · New series from template</span></h5>
+    <div class="ct-tpl on"><b>Tutorial in 5 parts</b><p>A build-along: motivation, setup, the core, the hard part, and what comes next.</p><div class="chips"><span class="chip sm">1 Why</span><span class="chip sm">2 Setup</span><span class="chip sm">3 Core</span><span class="chip sm">4 Hard part</span><span class="chip sm">5 Next</span></div></div>
+    <div class="ct-tpl"><b>Deep dive in 3 parts</b><p>One subject taken apart: the idea, the mechanism, and the trade-offs in practice.</p><div class="chips"><span class="chip sm">1 Idea</span><span class="chip sm">2 Mechanism</span><span class="chip sm">3 In practice</span></div></div>
+    <div class="ct-tpl"><b>Project log</b><p>A build diary: the plan, the first milestone, and the lessons so far.</p><div class="chips"><span class="chip sm">1 Plan</span><span class="chip sm">2 Milestone 1</span><span class="chip sm">3 Lessons</span></div></div>
+    <div class="fld"><label for="t1">Series name</label><input id="t1" class="inp" value="Building a B-tree"></div>
+    <div style="display: flex; gap: 10px; align-items: center"><button class="btn go xs" type="button">Create series and 5 drafts</button><span class="help" style="margin: 0">Nothing is published.</span></div>
+  </section>
+
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Calendar · Ideas</span><span class="pill c st-pub">last post 9 days ago · usual rhythm 7</span></h5>
+    <div class="ct-idea"><b>Epoch-based reclamation, drawn</b><button class="btn xs" type="button">Start draft</button><div class="m"><span class="tp" style="--c: var(--acc)">Rust</span><span>target Nov 20</span></div></div>
+    <div class="ct-idea"><b>Why gossip protocols converge</b><button class="btn xs" type="button">Start draft</button><div class="m"><span class="tp" style="--c: var(--vio)">Distributed</span><span>no date</span></div></div>
+    <div class="g2" style="gap: 10px; margin-top: 12px"><div class="fld"><label for="i1">New idea</label><input id="i1" class="inp" placeholder="Title"></div><div class="fld"><label for="i2">Target date</label><input id="i2" class="inp mono" placeholder="2026-11-20"></div></div>
+    <button class="ed-add" type="button" style="justify-content: center; height: 34px">+ idea</button>
+    <p class="help" style="margin-top: 12px">Drag a card onto a day to give it a target date. Start draft makes an empty draft; schedule it from the drafts list once it is written.</p>
+    <div class="lab" style="margin-top: 18px">Pinned on Writing</div>
+    <div class="ct-row" style="grid-template-columns: 70px minmax(0,1fr) 64px"><span class="ct-pin">◆ Pinned</span><span>Writing a lock-free queue</span><span class="n">Nov 03</span></div>
+    <p class="help">The posts featured on Home lead Writing with this mark. Unpublishing one removes it.</p>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

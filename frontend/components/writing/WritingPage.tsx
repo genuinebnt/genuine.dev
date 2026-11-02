@@ -25,6 +25,7 @@ import {
   parseWritingQuery,
   readPercent,
   selectPosts,
+  splitPinned,
   recentlyRevised,
   writingHref,
   writingTiles,
@@ -105,11 +106,14 @@ export default function WritingPage({
   topics,
   series,
   popular,
+  featured,
 }: {
   posts: PostItem[];
   topics: Topic[];
   series: SeriesRecord[];
   popular: PopularPost[];
+  /** Home's featured slugs, in order: the first few also lead this page. */
+  featured: string[];
 }) {
   const router = useRouter();
   const query = parseWritingQuery(new URLSearchParams(useSearchParams().toString()));
@@ -119,7 +123,10 @@ export default function WritingPage({
   const lookup = topicLookup(topics);
 
   const selected = selectPosts(posts, query, reader);
-  const page = paginate(selected, query.page);
+  // Pins lead the first page of the list and grid; the timeline stays strictly chronological.
+  const { pinned, rest } = query.view === "time" ? { pinned: [], rest: selected } : splitPinned(selected, featured);
+  const page = paginate(rest, query.page);
+  const leading = query.page <= 1 ? pinned : [];
   const current = query.topic ? lookup(query.topic) : null;
   const go = (patch: Partial<WritingQuery>) => router.replace(writingHref(query, patch), { scroll: false });
 
@@ -155,9 +162,9 @@ export default function WritingPage({
               )}
             </div>
           ) : query.view === "list" ? (
-            <PostTable posts={page.items} lookup={lookup} reader={reader} current={current} dense={query.density === "compact"} />
+            <PostTable posts={page.items} pinned={leading} lookup={lookup} reader={reader} current={current} dense={query.density === "compact"} />
           ) : query.view === "grid" ? (
-            <PostGrid posts={page.items} lookup={lookup} history={history} />
+            <PostGrid posts={[...leading, ...page.items]} pinned={leading} lookup={lookup} history={history} />
           ) : (
             <Timeline posts={selected} lookup={lookup} />
           )}
@@ -497,18 +504,46 @@ function SaveToggle({ slug, saved }: { slug: string; saved: boolean }) {
 
 function PostTable({
   posts,
+  pinned,
   lookup,
   reader,
   current,
   dense,
 }: {
   posts: PostItem[];
+  /** Posts that lead the first page under their own "Pinned" heading. */
+  pinned: PostItem[];
   lookup: TopicLookup;
   reader: ReaderState;
   current: ReturnType<TopicLookup> | null;
   dense: boolean;
 }) {
   const changedSinceRead = useChangedSinceRead();
+  const renderRow = (post: PostItem, i: number, pin: boolean) => {
+    const percent = readPercent(reader.history, post.slug);
+    const topicKey = deriveTopic(post.metadata);
+    const topic = topicKey ? lookup(topicKey) : null;
+    return (
+      <div key={post.slug} className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
+        <span
+          className={percent >= READ_PERCENT ? "st y" : percent > 0 ? "st h" : "st"}
+          aria-label={percent >= READ_PERCENT ? "Read" : percent > 0 ? "Started" : "Not read"}
+        />
+        <span className="num">{day(post.date)}</span>
+        <Link className="pt" href={postPath(post.slug)}>
+          {post.title}
+          {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
+          {post.summary && <small>{post.summary}</small>}
+        </Link>
+        <span className="k-tp" style={topic ? ({ "--c": topic.color } as CSSProperties) : undefined}>
+          {topic?.label ?? ""}
+        </span>
+        <span className="tags wri-series">{seriesLabel(post)}</span>
+        <span className="best">{post.reading_min} min</span>
+        <SaveToggle slug={post.slug} saved={reader.saved.has(post.slug)} />
+      </div>
+    );
+  };
   return (
     <div className={`k-tbl k-stag wri-table${dense ? " dense" : ""}`}>
       <div className="k-tr th">
@@ -520,6 +555,15 @@ function PostTable({
         <span style={{ textAlign: "right" }}>Read</span>
         <span />
       </div>
+      {pinned.length > 0 && (
+        <Fragment>
+          <div className="k-tr yr wri-mo">
+            <span>Pinned</span>
+            <span>{pinned.length}</span>
+          </div>
+          {pinned.map((post, i) => renderRow(post, i, true))}
+        </Fragment>
+      )}
       {groupByMonth(posts).map(({ month, posts: monthPosts }) => (
         <Fragment key={month}>
           <div className="k-tr yr wri-mo">
@@ -528,38 +572,15 @@ function PostTable({
               {monthPosts.length} {current ? `in ${current.label}` : monthPosts.length === 1 ? "post" : "posts"}
             </span>
           </div>
-          {monthPosts.map((post, i) => {
-            const percent = readPercent(reader.history, post.slug);
-            const topicKey = deriveTopic(post.metadata);
-            const topic = topicKey ? lookup(topicKey) : null;
-            return (
-              <div key={post.slug} className="k-tr wri-row" style={{ "--i": Math.min(i, 12) } as CSSProperties}>
-                <span
-                  className={percent >= READ_PERCENT ? "st y" : percent > 0 ? "st h" : "st"}
-                  aria-label={percent >= READ_PERCENT ? "Read" : percent > 0 ? "Started" : "Not read"}
-                />
-                <span className="num">{day(post.date)}</span>
-                <Link className="pt" href={postPath(post.slug)}>
-                  {post.title}
-                  {changedSinceRead(post.slug, post.changed) && <span className="badge-upd">● updated</span>}
-                  {post.summary && <small>{post.summary}</small>}
-                </Link>
-                <span className="k-tp" style={topic ? ({ "--c": topic.color } as CSSProperties) : undefined}>
-                  {topic?.label ?? ""}
-                </span>
-                <span className="tags wri-series">{seriesLabel(post)}</span>
-                <span className="best">{post.reading_min} min</span>
-                <SaveToggle slug={post.slug} saved={reader.saved.has(post.slug)} />
-              </div>
-            );
-          })}
+          {monthPosts.map((post, i) => renderRow(post, i, false))}
         </Fragment>
       ))}
     </div>
   );
 }
 
-function PostGrid({ posts, lookup, history }: { posts: PostItem[]; lookup: TopicLookup; history: ReadHistory }) {
+function PostGrid({ posts, pinned, lookup, history }: { posts: PostItem[]; pinned: PostItem[]; lookup: TopicLookup; history: ReadHistory }) {
+  const pinnedSlugs = new Set(pinned.map((post) => post.slug));
   const changedSinceRead = useChangedSinceRead();
   return (
     <div className="k-g3 k-stag">
@@ -578,6 +599,7 @@ function PostGrid({ posts, lookup, history }: { posts: PostItem[]; lookup: Topic
               <PostCover metadata={post.metadata} topicCover={topic.cover} caption={glyph} />
             </Link>
             <h3>
+              {pinnedSlugs.has(post.slug) && <span className="wri-pin">◆ Pinned</span>}
               <Link href={postPath(post.slug)}>{post.title}</Link>
             </h3>
             {post.summary && <p>{post.summary}</p>}

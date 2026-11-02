@@ -27,6 +27,17 @@ export const SCREENS = [
   { board: "Settings", route: "/admin/settings/ai", auth: true },
   { board: "SettingsMore", route: "/admin/settings/site", auth: true },
   { board: "Security", route: "/admin/settings/security", auth: true },
+  // The board lays four admin tools on one sheet; the app has them on three pages, so each page is a step.
+  {
+    board: "ContentTools",
+    route: "/admin/settings/tags",
+    auth: true,
+    steps: [
+      { name: "redirects", goto: "/admin/settings/redirects" },
+      { name: "calendar", goto: "/admin/calendar" },
+      { name: "series-template", goto: "/admin/series", click: { role: "button", name: /From template/ } },
+    ],
+  },
   { board: "Email", route: "/admin/settings/newsletter", auth: true },
   { board: "AuthorTools", prefixes: ["at"], route: "/admin/tools", auth: true },
   { board: "Editor", route: ({ slug }) => `/admin/edit/${slug}`, auth: true },

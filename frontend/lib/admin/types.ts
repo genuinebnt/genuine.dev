@@ -64,6 +64,8 @@ export type EditDoc = {
 
 export type SaveReq = {
   slug: string;
+  /** The address the editor opened the document at; a different `slug` renames it in place. */
+  previous_slug?: string;
   kind: string;
   title: string;
   summary: string;

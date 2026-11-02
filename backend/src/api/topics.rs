@@ -1,15 +1,18 @@
 //! The topic record: a public read (every page colours its topics) and the
-//! owner's whole-list write from Settings → Topics.
+//! owner's whole-list write from Settings → Topics. Also the tag cleanup behind
+//! Settings → Tags, since tags and topics are the two ways posts are grouped.
 
 use axum::Json;
 use axum::extract::State;
 use axum::http::StatusCode;
+use serde::{Deserialize, Serialize};
 use sqlx::PgPool;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
-use crate::domain::{Topic, validate_topics};
-use crate::infra::topics::PgTopicRepository;
+use crate::domain::{TagUse, Topic, near_duplicate_groups, parse_tag, validate_topics};
+use crate::infra::cache::SharedContentRepo;
+use crate::infra::topics::{PgTagRepository, PgTopicRepository};
 
 pub async fn list(State(pool): State<PgPool>) -> Result<Json<Vec<Topic>>, ApiError> {
     Ok(Json(PgTopicRepository::new(pool).list().await?))
@@ -24,4 +27,135 @@ pub async fn replace_all(
     validate_topics(&topics)?;
     PgTopicRepository::new(pool).replace_all(&topics).await?;
     Ok(StatusCode::NO_CONTENT)
+}
+
+#[derive(Serialize)]
+pub struct AliasOut {
+    alias: String,
+    tag: String,
+}
+
+/// Old tag spellings and the tag each now means, so an old tag link can land on the right page.
+pub async fn tag_aliases(State(pool): State<PgPool>) -> Result<Json<Vec<AliasOut>>, ApiError> {
+    let aliases = PgTagRepository::new(pool).aliases().await?;
+    Ok(Json(
+        aliases
+            .into_iter()
+            .map(|(alias, tag)| AliasOut { alias, tag })
+            .collect(),
+    ))
+}
+
+#[derive(Serialize)]
+pub struct TagOverview {
+    tags: Vec<TagUse>,
+    /// Tags that look like one tag spelled differently, most-used first in each group.
+    near_duplicates: Vec<Vec<TagUse>>,
+    aliases: Vec<AliasOut>,
+}
+
+pub async fn overview(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<TagOverview>, ApiError> {
+    let repo = PgTagRepository::new(pool);
+    let tags = repo.usage().await?;
+    let near_duplicates = near_duplicate_groups(&tags);
+    let aliases = repo
+        .aliases()
+        .await?
+        .into_iter()
+        .map(|(alias, tag)| AliasOut { alias, tag })
+        .collect();
+    Ok(Json(TagOverview {
+        tags,
+        near_duplicates,
+        aliases,
+    }))
+}
+
+/// One cleanup: fold `from` into `into` (a merge, or a rename when `from` is one tag), or
+/// delete `from` when `into` is absent.
+#[derive(Deserialize)]
+pub struct TagChangeIn {
+    from: Vec<String>,
+    #[serde(default)]
+    into: Option<String>,
+}
+
+struct TagChange {
+    from: Vec<String>,
+    into: Option<String>,
+}
+
+impl TryFrom<TagChangeIn> for TagChange {
+    type Error = ApiError;
+
+    fn try_from(input: TagChangeIn) -> Result<Self, ApiError> {
+        let into = input.into.as_deref().map(parse_tag).transpose()?;
+        let mut from = input
+            .from
+            .iter()
+            .map(|tag| parse_tag(tag))
+            .collect::<Result<Vec<_>, _>>()?;
+        // Merging into a tag that is also listed keeps that tag as it is.
+        from.retain(|tag| Some(tag) != into.as_ref());
+        from.sort();
+        from.dedup();
+        if from.is_empty() {
+            return Err(ApiError::BadRequest("pick a tag to change".to_owned()));
+        }
+        Ok(TagChange { from, into })
+    }
+}
+
+#[derive(Serialize)]
+pub struct AffectedDocument {
+    slug: String,
+    title: String,
+    status: String,
+}
+
+#[derive(Serialize)]
+pub struct TagPreview {
+    documents: Vec<AffectedDocument>,
+}
+
+/// The documents a cleanup would change, before the owner commits to it.
+pub async fn preview(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    Json(input): Json<TagChangeIn>,
+) -> Result<Json<TagPreview>, ApiError> {
+    let change = TagChange::try_from(input)?;
+    let documents = PgTagRepository::new(pool)
+        .carrying(&change.from)
+        .await?
+        .into_iter()
+        .map(|doc| AffectedDocument {
+            slug: doc.slug,
+            title: doc.title,
+            status: doc.status,
+        })
+        .collect();
+    Ok(Json(TagPreview { documents }))
+}
+
+#[derive(Serialize)]
+pub struct TagApplied {
+    changed: usize,
+}
+
+pub async fn apply(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Json(input): Json<TagChangeIn>,
+) -> Result<Json<TagApplied>, ApiError> {
+    let change = TagChange::try_from(input)?;
+    let changed = PgTagRepository::new(pool)
+        .rewrite(&change.from, change.into.as_deref())
+        .await?;
+    content_repo.invalidate_all().await;
+    Ok(Json(TagApplied { changed }))
 }

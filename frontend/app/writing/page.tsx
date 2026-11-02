@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { getPosts } from "../../lib/api";
+import { fetchFeatured } from "../../lib/featured";
 import { fetchPopular } from "../../lib/popular";
 import { fetchSeriesList } from "../../lib/series";
 import { fetchTopics } from "../../lib/topic";
@@ -14,16 +15,17 @@ export const metadata: Metadata = {
 };
 
 export default async function Writing() {
-  const [posts, topics, series, popular] = await Promise.all([
+  const [posts, topics, series, popular, featured] = await Promise.all([
     getPosts(),
     fetchTopics(),
     fetchSeriesList(),
     fetchPopular(30, 3),
+    fetchFeatured(),
   ]);
   return (
     // The filters live in the address, which a client component reads during render.
     <Suspense>
-      <WritingPage posts={posts} topics={topics} series={series} popular={popular} />
+      <WritingPage posts={posts} topics={topics} series={series} popular={popular} featured={featured} />
     </Suspense>
   );
 }

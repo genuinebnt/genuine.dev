@@ -148,6 +148,9 @@ erDiagram
     subscribers ||--o{ subscriber_series : "follows (ADR-053)"
     series ||--o{ subscriber_series : "followed by"
     tags ||--o{ document_tags : "labels"
+    redirects }o--o| documents : "old address of a renamed document (ADR-096)"
+    tag_aliases }o--o{ documents : "old spelling of a tag in metadata.tags (ADR-096)"
+    content_ideas |o--o| documents : "became this draft (ADR-096)"
     documents ||--o{ comments : "receives"
     documents ||--o{ document_revisions : "versioned"
     documents ||--o{ document_changes : "what changed"
@@ -210,6 +213,26 @@ erDiagram
         text slug UK
         text name
         text accent "per-topic color; null = brand green"
+    }
+    redirects {
+        text from_path PK "site path, no trailing slash"
+        text to_path "site path it now answers with 301"
+        text kind "rename | manual"
+        timestamptz created_at
+    }
+    tag_aliases {
+        text alias PK
+        text tag "surviving tag"
+        timestamptz created_at
+    }
+    content_ideas {
+        uuid id PK
+        text title
+        text topic
+        date target_date
+        text note
+        text promoted_slug "set once it became a draft"
+        timestamptz created_at
     }
     document_tags {
         uuid document_id FK
@@ -493,6 +516,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 096 | 2026-11-02 | **A renamed document keeps its row and leaves a redirect; tag merges leave aliases; pins are Home's featured list** | ✅ | Before this, changing a slug in the editor saved a second copy under the new slug (a save is an upsert by slug). The editor now sends `previous_slug`; when it differs, `PgRedirectRepository::rename_document` moves the row in place in one transaction (id, revisions, series place and links survive), refuses a slug another document holds, refuses wiki pages and `home` (their address follows a book), repoints `document_links.to_slug`, keeps one hop in `redirects` (older rules are retargeted, renaming back deletes the rule for the reclaimed address), and `FeaturedPosts::rename` keeps Home's order. `redirects(from_path, to_path, kind)` also holds the owner's manual rules (Settings → Redirects); `domain::RedirectRule` accepts only site paths, `find_loop` refuses a rule that would loop, and the frontend's `proxy.ts` answers them 301 from a list cached for a minute (the same gateway as the 410s). Redirecting addresses are not listed in the sitemap or search, which only name live slugs. Tags stay free-form strings in `metadata.tags` (no tag table is introduced): a merge/rename rewrites every carrying document in one transaction and writes `tag_aliases(alias, tag)` so an old `?tag=` link gets a 301 from the same proxy; deleting a tag leaves no alias. Near-duplicates are found by a pure fingerprint (case, hyphens/spaces, trailing `s`), and every change is previewed before it is applied. **Pinned posts** are the first three of Home's featured list shown first on Writing (list and grid, page 1) with a pin mark, so there is one record of "the owner's picks" and no `documents.pinned_at`; unpublishing drops a post from both. The calendar's ideas lane is `content_ideas` (a promoted idea keeps its row with `promoted_slug`); "Start draft" makes an unscheduled draft because an idea has no body to publish; the cadence indicator is the median gap of the last ten published posts. Series templates are code (`domain::SERIES_TEMPLATES`), not rows: creating one makes the series and its labelled, ordered drafts and removes what it made if any piece fails. |
 | 095 | 2026-11-02 | **An upload's size and resized copies are encoded in its file name, not in a table** | ✅ | The upload handler decodes raster images (PNG, JPEG, WebP; limits against decompression bombs; EXIF rotation applied), stores the original as `<id>-<w>x<h>.<ext>` and WebP copies at 480/960/1600 px (never upscaled) as `<id>-<w>x<h>-<vw>w.webp`. The renderer (`render::uploads`, shared with the WASM editor preview) rewrites every `<img src="/uploads/…">` with `width`/`height`, `srcset`, `sizes` and lazy loading from the URL alone, so rendering stays pure and no migration or lookup is needed; older uploads only gain lazy loading. `StorageBackend` gained `put_as`, and `delete` removes the copies. Rejected: a `media` dimensions column (the renderer would need a database lookup per image) and AVIF (encoding cost on the VM for a small gain over WebP). Corrupt images are now refused at upload. |
 | 093 | 2026-11-02 | **A post's cover animation is a catalogue id plus a seed in `metadata.cover`; nothing else is stored or accepted.** The catalogue (`lib/cover/catalogue/<family>.ts`, drawing in `components/cover/motifs/`) is grouped by the five topic families and sub-groups, each entry parametric and tagged with concept keywords. Suggestions rank by the article's own words (topic is a 0.6 hint); with an AI provider the editor asks it for one id + seed, parsed through `parseCover`, so a model can never inject markup. No migration (metadata is free-form JSON). A post with no chosen cover draws its topic's existing animation; the publish checklist notes it. Motion is CSS keyframes, paused off-screen, off for reduced motion. |
 | 094 | 2026-11-02 | **Outbound links are fetched only through one hardened checker; errors are tracked in our own table, scrubbed before storage** | ✅ | Finishes the Operations group of IMPROVEMENT-PLAN 8b. (1) `infra::linkcheck::LinkChecker` is the only code that requests URLs taken from content: it resolves the host itself, refuses the link unless every address is public (loopback, private, link-local, CGNAT, ULA and IPv4-mapped forms all refused), pins the connection to the vetted address, follows redirects by hand so each hop is vetted again (max 5), honours robots.txt (cached an hour), waits a second between requests to one host, runs at most 5 requests at once, and times out at 10 s. Outcomes are stored distinctly in `link_checks.outcome` (migration 0071), so a 404 reads as "gone" and a timeout as "didn't answer"; the old weekly recheck is now daily, shared by the background run and the editor. Rejected: reqwest's own redirect policy (it would connect to a redirect target before we could vet it). (2) Error tracking is `error_events` (migration 0072) fed by one middleware (5xx and caught panics, labelled by route template rather than URL) and `POST /api/errors` (browser crashes; 8 KB body cap, ten per minute per client, no cookies read). `infra::errors::scrub` removes query strings, emails and long opaque tokens before anything is stored; the fingerprint is computed in SQL; at most 500 groups are kept (a new one displaces the quietest). A new group raises an `error_new` notification. No vendor, no IP or user agent stored. (3) Dependabot opens one grouped patch/minor PR per ecosystem monthly and `dependabot-merge.yml` queues it for auto-merge once checks pass; majors stay separate and manual. `audit.toml` is reviewed with that monthly PR. |

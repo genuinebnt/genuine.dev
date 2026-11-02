@@ -9,6 +9,7 @@ import {
   paginate,
   parseWritingQuery,
   selectPosts,
+  splitPinned,
   writingHref,
   writingTiles,
 } from "./writing";
@@ -111,5 +112,20 @@ describe("activityGrid", () => {
   it("counts posts on their day and drops those older than the grid", () => {
     expect(grid.flat().find((c) => c.date === "2026-10-29")?.count).toBe(1);
     expect(activityTotal(grid)).toBe(2);
+  });
+});
+
+describe("splitPinned", () => {
+  it("leads with Home's featured order, limited to the first three, and drops them from the rest", () => {
+    const four = [post("a", "2026-01-04", 1), post("b", "2026-01-03", 1), post("c", "2026-01-02", 1), post("d", "2026-01-01", 1)];
+    const { pinned, rest } = splitPinned(four, ["c", "a", "d", "b"]);
+    expect(pinned.map((p) => p.slug)).toEqual(["c", "a", "d"]);
+    expect(rest.map((p) => p.slug)).toEqual(["b"]);
+  });
+
+  it("pins nothing that the filters or an unpublish removed from the selection", () => {
+    const { pinned, rest } = splitPinned([post("a", "2026-01-04", 1)], ["gone", "a"]);
+    expect(pinned.map((p) => p.slug)).toEqual(["a"]);
+    expect(rest).toEqual([]);
   });
 });

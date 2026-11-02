@@ -1,0 +1,130 @@
+"use client";
+
+import { useConfirm } from "@/components/ui/ConfirmDialog";
+import { useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
+import { failureReason } from "../../../lib/admin/client";
+import {
+  adminCreateIdea,
+  adminDeleteIdea,
+  adminStartDraftFromIdea,
+  behindRhythm,
+  cadenceLabel,
+  type IdeasLane as IdeasLaneData,
+} from "../../../lib/contentTools";
+import { topicColor } from "../../../lib/topic";
+
+const DATE_LABEL = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short" });
+
+/** "Nov 20" from a `YYYY-MM-DD` read as written, so no timezone moves it a day. */
+function dateLabel(isoDate: string): string {
+  const [year, month, day] = isoDate.split("-").map(Number);
+  return DATE_LABEL.format(new Date(year, month - 1, day));
+}
+
+/**
+ * The Calendar's ideas lane (docs/redesign `ContentTools`): idea cards waiting for a date, the
+ * publishing rhythm they are judged against, and "Start draft". Drag a card onto a day to give it
+ * a target date; the lane never schedules anything, since an idea has no body to publish.
+ */
+export default function IdeasLane({
+  lane,
+  onDragIdea,
+  onDragEnd,
+  onChanged,
+  onError,
+}: {
+  lane: IdeasLaneData;
+  onDragIdea: (id: string) => void;
+  onDragEnd: () => void;
+  onChanged: () => void;
+  onError: (message: string | null) => void;
+}) {
+  const router = useRouter();
+  const confirm = useConfirm();
+  const [title, setTitle] = useState("");
+  const [date, setDate] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  async function attempt(work: () => Promise<void>, failure: string) {
+    setBusy(true);
+    try {
+      await work();
+      onError(null);
+    } catch (e) {
+      onError(failureReason(e, failure));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const add = () =>
+    attempt(async () => {
+      await adminCreateIdea({ title, topic: null, target_date: date.trim() || null, note: "" });
+      setTitle("");
+      setDate("");
+      onChanged();
+    }, "That idea wasn't saved. Dates are YYYY-MM-DD.");
+
+  const startDraft = (id: string) =>
+    attempt(async () => {
+      const { slug } = await adminStartDraftFromIdea(id);
+      router.push(`/admin/edit/${encodeURIComponent(slug)}`);
+    }, "Couldn't start a draft from that idea.");
+
+  async function remove(id: string, name: string) {
+    const ok = await confirm({ title: `Delete the idea "${name}"?`, body: "It leaves the lane for good.", confirmLabel: "Delete", danger: true });
+    if (ok) await attempt(async () => { await adminDeleteIdea(id); onChanged(); }, "Couldn't delete that idea.");
+  }
+
+  return (
+    <div className="c-card ct-ideas">
+      <div className="k-lab">Ideas</div>
+      <span className={`k-pill c ${behindRhythm(lane.cadence) ? "k-st-draft" : "k-st-pub"}`}>{cadenceLabel(lane.cadence)}</span>
+      {lane.ideas.length === 0 && <p className="k-help">No ideas waiting. Jot one below.</p>}
+      {lane.ideas.map((idea) => (
+        <div
+          key={idea.id}
+          className="ct-idea"
+          draggable
+          onDragStart={(e) => {
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", idea.id);
+            onDragIdea(idea.id);
+          }}
+          onDragEnd={onDragEnd}
+        >
+          <b>{idea.title}</b>
+          <button type="button" className="k-btn xs" disabled={busy} onClick={() => void startDraft(idea.id)}>
+            Start draft
+          </button>
+          <div className="m">
+            {idea.topic && (
+              <span className="tp" style={{ "--c": topicColor(idea.topic) } as CSSProperties}>
+                {idea.topic}
+              </span>
+            )}
+            <span>{idea.target_date ? `target ${dateLabel(idea.target_date)}` : "no date"}</span>
+            <button type="button" className="x" aria-label={`Delete the idea ${idea.title}`} onClick={() => void remove(idea.id, idea.title)}>
+              ✕
+            </button>
+          </div>
+        </div>
+      ))}
+      <div className="ct-pair">
+        <div className="k-fld">
+          <label htmlFor="idea-title">New idea</label>
+          <input id="idea-title" className="k-inp" placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} />
+        </div>
+        <div className="k-fld">
+          <label htmlFor="idea-date">Target date</label>
+          <input id="idea-date" className="k-inp mono" placeholder="2026-11-20" value={date} onChange={(e) => setDate(e.target.value)} />
+        </div>
+      </div>
+      <button type="button" className="k-btn xs" disabled={busy || !title.trim()} onClick={() => void add()}>
+        + idea
+      </button>
+      <p className="k-help">Drag a card onto a day to give it a target date. Start draft makes an empty draft; schedule it once it is written.</p>
+    </div>
+  );
+}

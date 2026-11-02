@@ -6,6 +6,7 @@ mod analytics;
 mod change_note;
 mod color;
 mod connect;
+mod content_planning;
 mod document;
 mod embedding_settings;
 mod error;
@@ -24,14 +25,17 @@ mod profile;
 mod projection;
 mod publishing;
 mod reading;
+mod redirects;
 mod related;
 mod retirement;
 mod review;
 pub mod search;
 mod series;
+mod series_template;
 pub mod site_layout;
 mod slug;
 mod social;
+mod tag_cleanup;
 mod text_diff;
 mod theme;
 mod topic;
@@ -47,6 +51,7 @@ pub use change_note::ChangeNote;
 pub use connect::{
     AUTHORED_COST, Connection, Hop, TAG_COST, WeightedEdge, semantic_cost, shortest_connection,
 };
+pub use content_planning::{Cadence, IdeaDraft, cadence};
 pub use document::{
     Document, Kind, Lifecycle, Status, WRITING_PATH, emails_subscribers, metadata_tags,
     metadata_topic, post_path, public_path, public_path_in_book, topic_path,
@@ -79,15 +84,18 @@ pub use profile::SiteProfile;
 pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
+pub use redirects::{RedirectKind, RedirectRule, find_loop};
 pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};
 pub use review::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
 pub use series::{
     Arrow, BoxTone, DiagramToken, Series, SeriesOutcome, SeriesPlacement, SeriesStatus,
 };
+pub use series_template::{SERIES_TEMPLATES, SeriesTemplate, TemplatePart, template_by_key};
 pub use site_layout::{PostRails, SiteLayout};
 pub use slug::Slug;
 pub use social::{SocialCard, SocialLayout};
+pub use tag_cleanup::{TagUse, near_duplicate_groups, parse_tag, rewrite_tags};
 pub use text_diff::{TextDiffResult, diff_paragraphs};
 pub use theme::{FAMILY_KEYS, SiteTheme};
 pub use topic::{Topic, TopicCover, TopicTone, validate_topics};

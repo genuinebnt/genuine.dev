@@ -19,11 +19,13 @@ use genuine_dev::infra::discover;
 use genuine_dev::infra::document_index::PgDocumentIndexRepository;
 use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::graph::load_graph;
+use genuine_dev::infra::redirects::PgRedirectRepository;
 use genuine_dev::infra::repo::{
     PgCommentRepository, PgContentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
     get_backlinks, get_series_neighbors, set_series_parts,
 };
 use genuine_dev::infra::series::{PartVisibility, PgSeriesRepository};
+use genuine_dev::infra::topics::PgTagRepository;
 use render::WikiLinkRef;
 use sqlx::{Connection, PgConnection, PgPool};
 use testcontainers::core::wait::LogWaitStrategy;
@@ -1914,4 +1916,122 @@ async fn related_posts_lead_with_vector_neighbours_then_tag_matches_and_skip_non
 
     let slugs: Vec<&str> = related.iter().map(|r| r.slug.as_str()).collect();
     assert_eq!(slugs, ["near", "by-tag"]);
+}
+
+#[tokio::test]
+async fn renaming_a_document_keeps_its_row_and_redirects_the_old_address() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let original = doc("old-name", Kind::Post, Status::Published, "A post", "");
+    repo.upsert(&original).await.unwrap();
+    let redirects = PgRedirectRepository::new(pool.clone());
+
+    let renamed = redirects
+        .rename_document("old-name", "new-name")
+        .await
+        .unwrap();
+
+    assert!(renamed);
+    let moved = repo
+        .get_by_slug(&Slug::parse("new-name").unwrap())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(moved.id, original.id);
+    assert!(
+        repo.get_by_slug(&Slug::parse("old-name").unwrap())
+            .await
+            .unwrap()
+            .is_none()
+    );
+    let rules = redirects.list().await.unwrap();
+    assert_eq!(rules.len(), 1);
+    assert_eq!(rules[0].rule.from_path, "/writing/old-name");
+    assert_eq!(rules[0].rule.to_path, "/writing/new-name");
+}
+
+#[tokio::test]
+async fn renaming_twice_keeps_one_hop_and_renaming_back_reclaims_the_address() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    repo.upsert(&doc("one", Kind::Post, Status::Published, "A post", ""))
+        .await
+        .unwrap();
+    let redirects = PgRedirectRepository::new(pool.clone());
+
+    redirects.rename_document("one", "two").await.unwrap();
+    redirects.rename_document("two", "three").await.unwrap();
+    let hops: Vec<_> = redirects
+        .list()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|stored| (stored.rule.from_path, stored.rule.to_path))
+        .collect();
+    assert!(hops.contains(&("/writing/one".to_owned(), "/writing/three".to_owned())));
+    assert!(hops.contains(&("/writing/two".to_owned(), "/writing/three".to_owned())));
+
+    redirects.rename_document("three", "one").await.unwrap();
+    assert!(
+        redirects
+            .list()
+            .await
+            .unwrap()
+            .iter()
+            .all(|stored| stored.rule.from_path != "/writing/one")
+    );
+}
+
+#[tokio::test]
+async fn renaming_onto_another_documents_slug_is_refused() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    repo.upsert(&doc("a", Kind::Post, Status::Published, "A", ""))
+        .await
+        .unwrap();
+    repo.upsert(&doc("b", Kind::Post, Status::Published, "B", ""))
+        .await
+        .unwrap();
+
+    let refused = PgRedirectRepository::new(pool)
+        .rename_document("a", "b")
+        .await;
+
+    assert!(refused.is_err());
+}
+
+#[tokio::test]
+async fn merging_tags_rewrites_every_document_and_keeps_the_old_spelling_as_an_alias() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let mut tagged = doc("tagged", Kind::Post, Status::Published, "Tagged", "");
+    tagged.metadata = serde_json::json!({ "tags": ["Rustlang", "async"] });
+    let mut both = doc("both", Kind::Post, Status::Draft, "Both", "");
+    both.metadata = serde_json::json!({ "tags": ["rust", "rustlang"] });
+    repo.upsert(&tagged).await.unwrap();
+    repo.upsert(&both).await.unwrap();
+    let tags = PgTagRepository::new(pool.clone());
+
+    let changed = tags
+        .rewrite(&["rustlang".to_owned()], Some("rust"))
+        .await
+        .unwrap();
+
+    assert_eq!(changed, 2);
+    let after = repo
+        .get_by_slug(&Slug::parse("tagged").unwrap())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(after.metadata["tags"], serde_json::json!(["rust", "async"]));
+    let after_both = repo
+        .get_by_slug(&Slug::parse("both").unwrap())
+        .await
+        .unwrap()
+        .unwrap();
+    assert_eq!(after_both.metadata["tags"], serde_json::json!(["rust"]));
+    assert_eq!(
+        tags.aliases().await.unwrap(),
+        [("rustlang".to_owned(), "rust".to_owned())]
+    );
 }

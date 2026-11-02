@@ -11,12 +11,21 @@ use sqlx::PgPool;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::content_ordering::{SetSeriesParts, SetSeriesPartsInput};
+use crate::app::document_use_cases::{
+    SaveDocument, SaveDocumentInput, SeriesInput as PartPlacement,
+};
 use crate::app::ports::ContentRepository;
-use crate::domain::{Series, SeriesOutcome, SeriesPlacement, SeriesStatus};
+use crate::domain::{
+    SERIES_TEMPLATES, Series, SeriesOutcome, SeriesPlacement, SeriesStatus, SeriesTemplate, Slug,
+    template_by_key,
+};
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
+use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::epub::{Book, Chapter, build_epub};
-use crate::infra::repo::PgContentOrderingRepository;
+use crate::infra::links::load_slug_index;
+use crate::infra::repo::{PgContentOrderingRepository, PgRevisionRepository};
 use crate::infra::series::{PartVisibility, PgSeriesRepository, SeriesPart, SeriesWithParts};
+use render::MarkdownRenderer;
 
 /// A document's series, as every document DTO carries it.
 #[derive(Serialize)]
@@ -287,4 +296,123 @@ pub async fn set_parts(
         .await?;
     content_repo.invalidate_all().await;
     Ok(StatusCode::NO_CONTENT)
+}
+
+/// The part outlines "New series from template" offers.
+pub async fn templates(_user: AuthUser) -> Json<&'static [SeriesTemplate]> {
+    Json(SERIES_TEMPLATES)
+}
+
+#[derive(Deserialize)]
+pub struct FromTemplateIn {
+    template: String,
+    name: String,
+    #[serde(default)]
+    description: Option<String>,
+}
+
+/// Creates a series and one draft per template part, ordered and labelled, and publishes nothing.
+/// When any piece fails, the ones already made are removed so no half-built series is left.
+pub async fn create_from_template(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+    State(content_repo): State<SharedContentRepo>,
+    Json(input): Json<FromTemplateIn>,
+) -> Result<(StatusCode, Json<SeriesOut>), ApiError> {
+    let template = template_by_key(&input.template).ok_or(ApiError::NotFound)?;
+    let description = input.description.as_deref().unwrap_or(template.description);
+    let series = Series::new(
+        &input.name,
+        description,
+        SeriesStatus::InProgress,
+        Vec::new(),
+        Vec::new(),
+    )?;
+    let repo = repo(&pool);
+    if repo
+        .get(&series.slug, PartVisibility::IncludingDrafts)
+        .await?
+        .is_some()
+    {
+        return Err(ApiError::BadRequest(format!(
+            "a series named \"{}\" already exists",
+            series.name
+        )));
+    }
+
+    let drafts = template
+        .parts
+        .iter()
+        .map(|part| {
+            let title = format!("{}: {}", series.name, part.title);
+            let slug = Slug::from_title(&title).map_err(|_| {
+                ApiError::BadRequest("the series name needs a letter or digit".to_owned())
+            })?;
+            Ok((slug, title, part))
+        })
+        .collect::<Result<Vec<_>, ApiError>>()?;
+    for (slug, _, _) in &drafts {
+        if content_repo.get_by_slug(slug).await?.is_some() {
+            return Err(ApiError::BadRequest(format!(
+                "`{}` already exists; pick another series name",
+                slug.as_str()
+            )));
+        }
+    }
+
+    repo.create(&series).await?;
+    let mut made: Vec<Slug> = Vec::new();
+    let built = build_template_drafts(&pool, &content_repo, &series, &drafts, &mut made).await;
+    if let Err(err) = built {
+        for slug in &made {
+            let _ = content_repo.delete(slug).await;
+        }
+        let _ = repo.delete(&series.slug).await;
+        content_repo.invalidate_all().await;
+        return Err(err);
+    }
+    content_repo.invalidate_all().await;
+    let created = repo
+        .get(&series.slug, PartVisibility::IncludingDrafts)
+        .await?
+        .ok_or(ApiError::NotFound)?;
+    Ok((StatusCode::CREATED, Json(created.into())))
+}
+
+async fn build_template_drafts(
+    pool: &PgPool,
+    content_repo: &SharedContentRepo,
+    series: &Series,
+    drafts: &[(Slug, String, &crate::domain::TemplatePart)],
+    made: &mut Vec<Slug>,
+) -> Result<(), ApiError> {
+    let renderer = MarkdownRenderer::new();
+    let revisions = PgRevisionRepository::new(pool.clone());
+    let links = PgDocumentIndexRepository::new(pool.clone());
+    let save = SaveDocument::new(content_repo.as_ref(), &renderer, &revisions, &links);
+    for (index, (slug, title, part)) in drafts.iter().enumerate() {
+        let targets = load_slug_index(pool).await?;
+        save.execute(
+            SaveDocumentInput {
+                slug: slug.as_str().to_owned(),
+                kind: "post".to_owned(),
+                title: title.clone(),
+                summary: String::new(),
+                status: "draft".to_owned(),
+                scheduled_at: None,
+                body_markdown: part.outline.to_owned(),
+                cover_image: None,
+                series: Some(PartPlacement {
+                    name: series.name.clone(),
+                    part: i32::try_from(index + 1).unwrap_or(i32::MAX),
+                    label: Some(part.label.to_owned()),
+                }),
+                metadata: serde_json::json!({}),
+            },
+            &targets,
+        )
+        .await?;
+        made.push(slug.clone());
+    }
+    Ok(())
 }

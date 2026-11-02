@@ -165,6 +165,21 @@ export function selectPosts(posts: PostItem[], query: WritingQuery, reader: Read
     .sort(COMPARE[query.sort]);
 }
 
+/** How many of Home's featured articles also lead the Writing page. */
+export const PINNED_ON_WRITING = 3;
+
+/**
+ * The posts to lead with and the rest. Pinned posts are the first [`PINNED_ON_WRITING`] of Home's
+ * featured list, in that order, and only those the current filters still select (an unpublished
+ * post is no longer in the list at all, so it can never be pinned).
+ */
+export function splitPinned(selected: PostItem[], featured: string[]): { pinned: PostItem[]; rest: PostItem[] } {
+  const wanted = featured.slice(0, PINNED_ON_WRITING);
+  const pinned = wanted.flatMap((slug) => selected.find((post) => post.slug === slug) ?? []);
+  const pinnedSlugs = new Set(pinned.map((post) => post.slug));
+  return { pinned, rest: selected.filter((post) => !pinnedSlugs.has(post.slug)) };
+}
+
 export type Page<T> = { items: T[]; page: number; pages: number; from: number; to: number; total: number };
 
 /** One page of `items`; a page past the end shows the last one. */

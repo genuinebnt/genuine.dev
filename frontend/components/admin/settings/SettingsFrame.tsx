@@ -17,7 +17,7 @@ import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "ai" | "newsletter" | "comments" | "security";
+export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "comments" | "security";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Services"; title: string; why: string; color: string };
 
@@ -28,6 +28,8 @@ const SECTIONS: SectionDef[] = [
   { id: "navigation", group: "Site", title: "Navigation", why: "Areas, tabs and header widgets.", color: "var(--acc)" },
   { id: "featured", group: "Site", title: "Featured", why: "Which articles Home features, and their order.", color: "var(--acc)" },
   { id: "topics", group: "Site", title: "Topics", why: "Colour, description and start-here posts.", color: "var(--grn)" },
+  { id: "tags", group: "Site", title: "Tags", why: "Merge near-duplicates, rename, delete; old tag links keep working.", color: "var(--grn)" },
+  { id: "redirects", group: "Site", title: "Redirects", why: "Old addresses that now lead somewhere else.", color: "var(--acc)" },
   { id: "ai", group: "Services", title: "AI", why: "Provider, embeddings and where AI shows up.", color: "var(--vio)" },
   { id: "newsletter", group: "Services", title: "Newsletter", why: "Sender, double opt-in copy, notify on publish.", color: "var(--grn)" },
   { id: "comments", group: "Services", title: "Analytics and comments", why: "Comments on or off, bot filter, analytics retention.", color: "var(--fnc)" },
