@@ -1,0 +1,231 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import {
+  HIGHLIGHT_COLOURS,
+  addHighlight,
+  readHighlights,
+  removeHighlight,
+  updateHighlight,
+  useHighlights,
+  type Highlight,
+  type HighlightColour,
+} from "../../lib/highlights";
+import { placeCard, type Box } from "../../lib/placement";
+import { isTyping } from "../../lib/shortcuts";
+import { drawHighlights, quoteUrl, selectionInArticle, type Selected } from "./highlightDom";
+
+export type HighlightPage = { slug: string; title: string; href: string };
+
+const SWATCH: Record<HighlightColour, { label: string; colour: string }> = {
+  y: { label: "Yellow", colour: "var(--warn)" },
+  v: { label: "Violet", colour: "var(--vio)" },
+  g: { label: "Green", colour: "var(--grn)" },
+};
+
+/** Fired when the set of this page's highlights the current version no longer contains changes. */
+export const MISSING_HIGHLIGHTS_EVENT = "highlights-missing";
+let missingOnPage = new Set<string>();
+/** The ids of this page's highlights that the last drawing couldn't place. */
+export function lastMissingHighlights(): Set<string> {
+  return missingOnPage;
+}
+
+function useFloating(anchor: Box | null, prefer: "above" | "below") {
+  const ref = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ top: number; left: number } | null>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!anchor || !el) return setAt(null);
+    setAt(
+      placeCard(anchor, { width: el.offsetWidth, height: el.offsetHeight }, { width: window.innerWidth, height: window.innerHeight }, {
+        prefer,
+        centre: true,
+      }),
+    );
+  }, [anchor, prefer]);
+  const style: CSSProperties = { top: at?.top ?? 0, left: at?.left ?? 0, visibility: at ? "visible" : "hidden" };
+  return { ref, style };
+}
+
+type BubbleDone = { made?: Highlight; openNote?: boolean };
+
+function SelectionBubble({ selected, page, onDone }: { selected: Selected; page: HighlightPage; onDone: (done?: BubbleDone) => void }) {
+  const [copied, setCopied] = useState<"link" | "quote" | null>(null);
+  // Where the selection was when the bubble opened; it stays put while the reader picks.
+  const [anchor] = useState(() => selected.range.getBoundingClientRect());
+  const { ref, style } = useFloating(anchor, "above");
+
+  const highlight = (colour: HighlightColour) =>
+    addHighlight({ ...page, block: selected.block, offset: selected.offset, quote: selected.quote, colour });
+
+  const copy = async (text: string, what: "link" | "quote") => {
+    await navigator.clipboard.writeText(text);
+    setCopied(what);
+    window.setTimeout(() => onDone(), 900);
+  };
+
+  const shareQuote = async () => {
+    const url = quoteUrl(page.href, selected.quote);
+    const text = `“${selected.quote.trim()}” — ${page.title}`;
+    if (navigator.share) {
+      await navigator.share({ text, url }).catch(() => undefined);
+      onDone();
+    } else {
+      await copy(`${text}\n${url}`, "quote");
+    }
+  };
+
+  return (
+    // Pressing a button must not clear the selection it acts on.
+    <div ref={ref} className="hl-pop hl-bub" style={style} role="toolbar" aria-label="Highlight" onMouseDown={(e) => e.preventDefault()}>
+      {HIGHLIGHT_COLOURS.map((colour) => (
+        <button key={colour} type="button" aria-label={SWATCH[colour].label} onClick={() => onDone({ made: highlight(colour) })}>
+          <span className="hl-sw" style={{ background: SWATCH[colour].colour }} />
+        </button>
+      ))}
+      <i />
+      <button type="button" onClick={() => onDone({ made: highlight("y"), openNote: true })}>
+        <span className="tx">Note</span>
+      </button>
+      <button type="button" onClick={() => copy(quoteUrl(page.href, selected.quote), "link")}>
+        <span className="tx">{copied === "link" ? "Copied" : "Copy link"}</span>
+      </button>
+      <button type="button" onClick={shareQuote}>
+        <span className="tx">{copied === "quote" ? "Copied" : "Share quote"}</span>
+      </button>
+    </div>
+  );
+}
+
+function NotePopover({ highlight, anchor, onClose }: { highlight: Highlight; anchor: Box; onClose: () => void }) {
+  const [note, setNote] = useState(highlight.note);
+  const { ref, style } = useFloating(anchor, "below");
+  return (
+    <div ref={ref} className="hl-pop hl-note" style={style} role="dialog" aria-label="Note on your highlight">
+      <div className="k-lab">Note on your highlight</div>
+      <textarea className="k-inp" aria-label="Note" value={note} autoFocus onChange={(e) => setNote(e.target.value)} />
+      <div className="hl-note-acts">
+        <button
+          className="k-btn ghost xs"
+          type="button"
+          onClick={() => {
+            removeHighlight(highlight.id);
+            onClose();
+          }}
+        >
+          Delete
+        </button>
+        <button
+          className="k-btn go xs"
+          type="button"
+          onClick={() => {
+            updateHighlight(highlight.id, { note: note.trim() });
+            onClose();
+          }}
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * Highlights and notes (ReaderPlus board) on a reading page: select text for the bubble
+ * (three colours, Note, Copy link, Share quote, or H for yellow), click a highlight for its
+ * note. Everything stays in this browser.
+ */
+export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement | null>; page: HighlightPage }) {
+  const all = useHighlights();
+  const [selected, setSelected] = useState<Selected | null>(null);
+  const [noting, setNoting] = useState<{ id: string; anchor: Box } | null>(null);
+
+  // Drawn after the article's own scripts (PostBody's effect) have run, and redrawn on any change.
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const frame = requestAnimationFrame(() => {
+      missingOnPage = drawHighlights(root, all.filter((h) => h.slug === page.slug));
+      window.dispatchEvent(new Event(MISSING_HIGHLIGHTS_EVENT));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [all, page.slug, rootRef]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const onSelect = () => window.setTimeout(() => setSelected(selectionInArticle(root)), 0);
+    const onKeySelect = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setSelected(null);
+        setNoting(null);
+        return;
+      }
+      if (e.key.toLowerCase() !== "h" || e.metaKey || e.ctrlKey || e.altKey || isTyping(e.target)) return;
+      const current = selectionInArticle(root);
+      if (!current) return;
+      e.preventDefault();
+      addHighlight({ ...page, block: current.block, offset: current.offset, quote: current.quote, colour: "y" });
+      window.getSelection()?.removeAllRanges();
+      setSelected(null);
+    };
+    const onMarkClick = (e: MouseEvent) => {
+      const mark = (e.target as Element | null)?.closest<HTMLElement>("mark[data-hl]");
+      if (!mark || !window.getSelection()?.isCollapsed) return;
+      setNoting({ id: mark.dataset.hl ?? "", anchor: mark.getBoundingClientRect() });
+    };
+    const onScroll = () => {
+      setNoting(null);
+      setSelected((s) => (s ? selectionInArticle(root) : s));
+    };
+    root.addEventListener("mouseup", onSelect);
+    root.addEventListener("touchend", onSelect);
+    root.addEventListener("click", onMarkClick);
+    window.addEventListener("keydown", onKeySelect);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      root.removeEventListener("mouseup", onSelect);
+      root.removeEventListener("touchend", onSelect);
+      root.removeEventListener("click", onMarkClick);
+      window.removeEventListener("keydown", onKeySelect);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [page, rootRef]);
+
+  // A click elsewhere (not on the bubble, which keeps the selection) closes it.
+  useEffect(() => {
+    if (!selected && !noting) return;
+    const onDown = (e: MouseEvent) => {
+      if ((e.target as Element | null)?.closest(".hl-pop")) return;
+      setSelected(null);
+      setNoting(null);
+    };
+    document.addEventListener("mousedown", onDown);
+    return () => document.removeEventListener("mousedown", onDown);
+  }, [selected, noting]);
+
+  const noted = noting ? readHighlights().find((h) => h.id === noting.id) : undefined;
+
+  return createPortal(
+    <>
+      {selected && (
+        <SelectionBubble
+          key={`${selected.block}:${selected.offset}:${selected.quote.length}`}
+          selected={selected}
+          page={page}
+          onDone={(done) => {
+            const anchor = selected.range.getBoundingClientRect();
+            window.getSelection()?.removeAllRanges();
+            setSelected(null);
+            // "Note" makes the highlight and opens its note straight away.
+            if (done?.made && done.openNote) setNoting({ id: done.made.id, anchor });
+          }}
+        />
+      )}
+      {noting && noted && <NotePopover key={noted.id} highlight={noted} anchor={noting.anchor} onClose={() => setNoting(null)} />}
+    </>,
+    document.body,
+  );
+}

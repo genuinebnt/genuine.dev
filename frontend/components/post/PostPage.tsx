@@ -227,7 +227,7 @@ export function PostPage({
           {ctf && <CtfBanner ctf={ctf} />}
 
           <div style={{ marginTop: "26px" }}>
-            <PostBody lede={doc.summary} html={doc.body_html} />
+            <PostBody lede={doc.summary} html={doc.body_html} page={{ slug: doc.slug, title: doc.title, href: `/writing/${doc.slug}` }} />
           </div>
 
           <PostEndbar title={doc.title} />
@@ -238,7 +238,7 @@ export function PostPage({
             </PostCommentsProvider>
           )}
         </article>
-        <ReadingTools headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
+        <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
       </PostFrame>
     </LikeProvider>
   );

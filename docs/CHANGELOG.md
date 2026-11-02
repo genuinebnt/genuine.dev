@@ -18,6 +18,22 @@ code changes both go here so the history is complete.
   through `SaveDocument`. `POST /api/admin/import`; gists come from the GitHub API (`infra::gist`).
 - `free_slug` is shared by duplicate and import (it was a loop inside `DuplicateDocument`).
 
+## 2026-11-02 — Redesign: highlights and notes (ReaderPlus board)
+
+- **Highlights:** selecting text in a post or wiki page opens the board's bubble: three colours, Note, Copy
+  link (a text-fragment link that opens the page scrolled to the quote) and Share quote (the system share
+  sheet, else the quote and link copied). `H` highlights the selection in yellow. Clicking a highlight opens
+  its note (Delete, Save). A highlight with a note is underlined dotted.
+- **My highlights:** a new button on the reading pill lists every highlight (this page's first, in reading
+  order, then the rest newest first) with the board's quote cards, and exports them as Markdown. A
+  highlight whose quote a later edit removed stays in the list, marked "not in this version".
+- **Stays on the device:** highlights live in this browser's `localStorage` (`highlights`), never on the
+  server. Each is anchored to its block (¶), the quoted text and its offset, and found again by the
+  nearest occurrence of the quote, so edits elsewhere don't lose it (`lib/highlights.ts`, tested).
+- **Shared placement:** the hover card and the highlight popovers use one `lib/placement.ts` (`placeCard`
+  now takes a preferred side and can centre on its anchor). The hover card takes the board's glass.
+- A draft under review (`/r/…`) has no highlights; selecting there still starts a comment.
+
 ## 2026-11-01 — Editor rebuilt from the Editor and EditorParts boards
 
 - **`/admin/edit/[slug]` and `/admin/new` are 1:1 with the boards**: doc tabs, a doc bar, the format strip,
