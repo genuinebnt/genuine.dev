@@ -53,6 +53,26 @@
   b { position: relative; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--panel); font: 800 22px var(--sans); }
 }
 .sr-done-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+// "Take it with you" (Extras board): the book on the left, its three downloads on the right.
+.sr-take { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+.sr-take-book { display: flex; gap: 12px; align-items: center; min-width: 0; b { overflow-wrap: anywhere; } }
+.sr-take-cover { width: 56px; height: 74px; flex: none; border-radius: 6px; background: linear-gradient(160deg, var(--vio), var(--acc)); }
+.sr-take-acts { display: flex; gap: 8px; }
+
+// The print view: a title page, then each part starting on a new page.
+.bk { max-width: 720px; margin: 0 auto; padding: 32px 24px 64px; }
+.bk-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 40px; }
+.bk-title { display: grid; gap: 12px; padding: 12vh 0 8vh; h1 { margin: 0; font-size: 40px; letter-spacing: -0.03em; } p { margin: 0; color: var(--mut); font-size: 17px; } }
+.bk-ch { padding-top: 40px; border-top: 1px solid var(--line2); h2 { margin: 6px 0 22px; font-size: 28px; letter-spacing: -0.02em; } }
+@media print {
+  .bk { max-width: none; padding: 0; }
+  .bk-bar { display: none; }
+  .bk-title { padding: 30vh 0 0; break-after: page; }
+  .bk-ch { border-top: 0; padding-top: 0; break-before: page; }
+  .bk-ch:first-of-type { break-before: auto; }
+  .bk .px { --px-w: none; button, .code-copy { display: none; } pre { white-space: pre-wrap; break-inside: avoid; } }
+}
+
 @keyframes sr-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .sr-medal::before { animation: none; } }
 
@@ -60,6 +80,7 @@
   .sr-hero-foot { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 700px) {
+  .sr-take { grid-template-columns: minmax(0, 1fr); }
   .sr-hero-foot .k-phase.big { letter-spacing: 0.06em; font-size: 11px; }
   .sr-follow-pop { left: 0; right: auto; }
   .sr-part { grid-template-columns: 40px minmax(0, 1fr); .no { font-size: 24px; } .st { grid-column: 2; justify-items: start; .k-cap { text-align: left; } } }

@@ -98,6 +98,11 @@ export function isEditorPath(pathname: string): boolean {
   return pathname.startsWith(`${ADMIN_PREFIX}/new`) || pathname.startsWith(`${ADMIN_PREFIX}/edit`);
 }
 
+/** `/series/{slug}/print`: a series as one clean book page, which brings neither header nor footer. */
+export function isSeriesPrintPath(pathname: string): boolean {
+  return /^\/series\/[^/]+\/print\/?$/.test(pathname);
+}
+
 function matches(pathname: string, route: string): boolean {
   return pathname === route || pathname.startsWith(`${route}/`);
 }

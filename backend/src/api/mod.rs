@@ -68,6 +68,7 @@ fn api_routes() -> Router<AppState> {
         .route("/popular", get(popular::get))
         .route("/series", get(series::list))
         .route("/series/{slug}", get(series::get))
+        .route("/series/{slug}/epub", get(series::epub))
         .route("/wiki", get(content::list_wiki))
         .route("/retired", get(content::list_retired))
         .route("/nav", get(content::nav_summary))
