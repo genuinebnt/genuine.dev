@@ -19,43 +19,46 @@ inventory in this folder. Read it with [PROGRESS.md](PROGRESS.md) and `frontend/
 
 | Board | Route | Deviations (per theme) | Missing classes | Examples |
 |---|---|---|---|---|
-| Themes | popover on `/` + preview on Settings → Appearance | 209 | 19 | .ac-copper .acs .cb .cb-h .ed-pop .fn .k-com .k-fn |
-| EditorParts | editor dialogs | 197 | 34 | .ai-acts .ai-card .ar .bad .ck .drag .dside .ed-foot |
-| ReaderPlus |  | 182 | 62 | .add .ai-del .ai-ins .amb .badge-upd .c .cap .cb-cp |
-| LibraryToday |  | 151 | 3 | .lt-g .lt-task .lt-views |
-| Editor | `/admin/edit/[slug]` | 150 | 48 | .ai-acts .ai-card .ai-del .ai-ins .ask .av .badge .bell |
-| Post | `/writing/[slug]` | 140 | 59 | .anc .au .av .avi .c .cap .cb .cb-cp |
-| Calendar | `/admin/calendar` | 110 | 20 | .av .bell .dot .drag .drop .due .g .glass |
-| Community |  | 99 | 20 | .cm-b .cm-g .cm-tag .endbar .gb-list .gb-note .ghost .k-cap |
-| Search | `⌘K overlay` | 89 | 21 | .av .behind .ct .hd-grp .hd-hint .hd-main .hd-pal .hd-prev |
-| Main | `/` | 88 | 26 | .a .an-ax .av .b .cur .done .f .g4 |
-| Extras |  | 82 | 22 | .cap .cb .cb-h .eyebrow .fn .g .go .hc |
-| Mobile | `/ at 390px` | 68 | 31 | .ai .ai-acts .ai-card .c .callout .ctitle .ed-caret .ed-sel |
-| Zen | `Z on a post` | 68 | 15 | .cap .cur .dim .fnref .lab .rdl-panel .rdl-row .rng |
-| OpsExtras |  | 67 | 14 | .at-health-list .ax-leg .ax-st .e .ed-diag .exited .i .ox |
-| Mobile2 | `/graph at 390px` | 66 | 42 | .ai-acts .ai-card .ax-kpi .ax-live .ax-log .c .chip .chips |
-| Library | `/admin` | 63 | 28 | .ai-acts .ai-card .an-dl .av .bad .bell .bulk .dis |
-| AuthorTools | `/admin/tools` | 57 | 16 | .act .avi .chips .e .ed-cm .ed-diag .i .ic |
-| Writing | `/writing` | 49 | 15 | .av .chip .done .dot .ghost .h .hd-vsep .logo |
-| Graph | `/graph` | 47 | 22 | .av .big .book .dot .dt .gn .hd-n .hd-vsep |
-| Series | `/series` | 46 | 23 | .a .ar .av .body .bx .card .cur .d |
-| Settings | `/admin/settings/ai` | 44 | 22 | .an-log .av .bell .cap .cr .dot .grow .hd-ring |
-| Discover | `/discover` | 37 | 11 | .av .c .dot .hd-n .hd-vsep .inp .logo .mk |
-| Featured |  | 37 | 21 | .bell .c .dot .fp2 .fpc .fpg .fpr .fps |
-| Analytics | `/admin/analytics` | 35 | 14 | .av .bell .ch .hd-ring .logo .ly-kv .ly-pn .ly-pnh |
-| States | `/offline` | 35 | 18 | .big .cap .draw .fr .g2 .ghost .inp .kt-row |
-| Wiki | `/wiki/[book]/[slug]` | 35 | 22 | .av .cb .cb-cp .cb-h .dot .fn .g .hd-vsep |
-| SettingsMore | `/admin/settings/site` | 34 | 23 | .av .bell .chip .chips .dot .h .hd-ring .lab |
-| Topic | `/topics/rust` | 32 | 8 | .av .done .dot .h .hd-vsep .logo .mk .skip |
-| Notifications | bell panel (signed in) | 31 | 9 | .bell .card .er .g3 .hd-ring .n .nt-behind .nt-stage |
-| Email | `/admin/settings/newsletter` | 29 | 11 | .av2 .client .cta .dim .em .foot .inbox .mail |
-| Errors | `404 page` | 25 | 17 | .acts .cd .code .dis .ef .eg .eyebrow .ghost |
-| Login | `/admin/login` | 25 | 19 | .btn .chip .dot .ed-caret .eyebrow .focus .go .inp |
-| Shortcuts | `? overlay` | 22 | 5 | .ghost .keys .ly-h1 .sk-stage .xs |
-| WikiIndex | `/wiki` | 15 | 8 | .av .book .dot .hd-vsep .logo .mk .read .skip |
+| Themes | popover on `/` + preview on Settings → Appearance | 168 | 19 | .ac-copper .acs .cb .cb-h .ed-pop .fn .k-com .k-fn |
+| ReaderPlus |  | 165 | 61 | .add .ai-del .ai-ins .amb .badge-upd .c .cap .cb-cp |
+| LibraryToday |  | 146 | 3 | .lt-g .lt-task .lt-views |
+| Post | `/writing/[slug]` | 143 | 58 | .anc .au .avi .c .cap .cb .cb-cp .cb-h |
+| EditorParts | editor dialogs | 129 | 33 | .ai-acts .ai-card .ar .bad .ck .drag .dside .ed-foot |
+| Editor | `/admin/edit/[slug]` | 111 | 42 | .ai-acts .ai-card .ai-del .ai-ins .ask .badge .bell .chat |
+| Community |  | 93 | 20 | .cm-b .cm-g .cm-tag .endbar .gb-list .gb-note .ghost .k-cap |
+| Graph | `/graph` | 85 | 28 | .big .book .cap .dot .dt .gcanvas .gfloat .gfull |
+| Calendar | `/admin/calendar` | 77 | 16 | .ai-acts .ai-card .bell .dot .drag .drop .due .g |
+| Extras |  | 74 | 22 | .cap .cb .cb-h .eyebrow .fn .g .go .hc |
+| Search | `⌘K overlay` | 69 | 18 | .behind .ct .hd-grp .hd-hint .hd-main .hd-pal .hd-prev .hd-sel |
+| OpsExtras |  | 66 | 14 | .at-health-list .ax-leg .ax-st .e .ed-diag .exited .i .ox |
+| Analytics | `/admin/analytics` | 65 | 43 | .ai-acts .ai-card .an-funnel .an-heat .ax-ax .ax-bar .ax-grid .ax-kpi |
+| AuthorTools | `/admin/tools` | 65 | 40 | .act .at .avi .cap .chip .chips .e .ed-cm |
+| Mobile | `/ at 390px` | 63 | 29 | .ai .ai-acts .ai-card .c .callout .ctitle .ed-caret .ed-sel |
+| Main | `/` | 54 | 21 | .a .b .cur .done .f .g4 .ghost .hd-vsep |
+| ContentTools |  | 51 | 17 | .bell .ct-grp .ct-idea .ct-pin .ct-red .ct-row .ct-tpl .ct2 |
+| Mobile2 | `/graph at 390px` | 49 | 37 | .ai-acts .ai-card .ax-kpi .ax-live .ax-log .c .chip .chips |
+| Library | `/admin` | 44 | 16 | .ai-acts .ai-card .an-dl .bad .bell .bulk .dis .h |
+| Zen | `Z on a post` | 41 | 16 | .cap .cur .dim .fnref .lab .rdl-panel .rdl-row .rng |
+| Status |  | 39 | 30 | .ax-ax .ax-dim .ax-grid .ax-kpi .ax-kpis .ax-leg .ax-mono .ax-st |
+| SettingsMore | `/admin/settings/site` | 37 | 19 | .bell .chip .chips .dot .h .hd-ring .lab .lb |
+| Topic | `/topics/rust` | 37 | 17 | .cap .done .hd-vsep .tp-acts .tp-body .tp-lay .tp-main .tp-no |
+| Series | `/series` | 36 | 19 | .a .ar .body .bx .card .cur .d .dia |
+| Featured |  | 35 | 21 | .bell .c .dot .fp2 .fpc .fpg .fpr .fps |
+| Wiki | `/wiki/[book]/[slug]` | 35 | 18 | .cb .cb-cp .cb-h .dot .fn .g .hd-vsep .hl |
+| Settings | `/admin/settings/ai` | 32 | 18 | .an-log .bell .cap .cr .dot .grow .hd-ring .hot |
+| Writing | `/writing` | 29 | 13 | .badge-upd .chip .dot .frow .ghost .h .hd-vsep .selbtn |
+| Security |  | 26 | 15 | .act .an-log .bell .btn .dot .hd-ring .hot .ly-dotp |
+| Notifications | bell panel (signed in) | 25 | 9 | .bell .card .er .g3 .hd-ring .n .nt-behind .nt-stage |
+| Errors | `404 page` | 24 | 17 | .acts .cd .code .dis .ef .eg .eyebrow .ghost |
+| Login | `/admin/login` | 23 | 17 | .btn .chip .dot .ed-caret .eyebrow .focus .go .inp |
+| Discover | `/discover` | 20 | 7 | .c .dot .hd-n .hd-vsep .inp .rdbar .t |
+| States | `/offline` | 20 | 18 | .big .cap .draw .fr .g2 .ghost .inp .kt-row |
+| Email | `/admin/settings/newsletter` | 15 | 11 | .av2 .client .cta .dim .em .foot .inbox .mail |
+| Shortcuts | `? overlay` | 15 | 5 | .ghost .keys .ly-h1 .sk-stage .xs |
+| WikiIndex | `/wiki` | 14 | 4 | .book .dot .hd-vsep .read |
 | Navigation |  | 11 | 10 | .g .k-tip .keys .lb2 .nv-bar .nv-fr .nv-pal .nv-stage |
 
-Total: 2475 deviations in dark across 35 boards (closest-element matching). None is at zero yet.
+Total: 2231 deviations in dark across 38 boards (closest-element matching, 2026-11-02)
 
 ## Boards with no page of their own
 
