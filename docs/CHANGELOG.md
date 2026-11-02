@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Deploying without CI
+
+- **`deploy/deploy-manual.sh`** (`just deploy-manual`, `just deploy-rollback`) builds master's images on the VM and deploys them through the existing `deploy/deploy.sh` (new `FOLIO_SKIP_PULL=1`), with a smoke test and a one-step rollback. `deploy.sh` now also keeps the replaced release's images so a rollback has something to start. Why: Actions was blocked by a billing limit, and the owner needs a way to ship that does not depend on it.
+
+---
+
 ## 2026-11-02 — Runnable code blocks in a Docker sandbox
 
 - A code fence marked `run="true"` gets a **▶ Run** button (Extras board) that shows the program's status line and output under the block, streamed as it prints, with **■ Stop**. Rust, Python, JavaScript, Go and shell. The editor's Block tab and block header have the switch (only for those languages); the flag round-trips through Markdown.
