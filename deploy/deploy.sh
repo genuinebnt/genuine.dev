@@ -32,6 +32,12 @@ main() {
   previous_commit=$(git rev-parse HEAD)
   previous_tag=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' \
     "$(compose latest ps -q backend 2>/dev/null)" 2>/dev/null || true)
+  # deploy-manual.sh moves the checkout to the new commit before it runs this script, so HEAD is then the commit
+  # being deployed, not the one running. The Caddyfile and migration comparisons below (and a restore on failure) have
+  # to start from what is running, which is the commit its backend image was built from.
+  if [ -n "$previous_tag" ] && git cat-file -e "${previous_tag}^{commit}" 2>/dev/null; then
+    previous_commit=$previous_tag
+  fi
 
   # The compose file, Caddyfile and this script come from the checkout, so bring it to the deployed commit.
   log "updating the checkout to ${tag}"

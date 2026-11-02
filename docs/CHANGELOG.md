@@ -233,6 +233,18 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Fix: a manual deploy never recreated the gateway or noticed added migrations
+
+- `deploy/deploy-manual.sh` moves the checkout to the new commit before it runs `deploy/deploy.sh`, and `deploy.sh`
+  took its "what was running" baseline from the checkout's `HEAD`, which was then the new commit. So a Caddyfile
+  change was never seen (the gateway kept its old config: the new `/feed.atom` route answered 500 until I recreated
+  Caddy by hand), and `roll_back` compared migrations between identical commits.
+- The second half was the dangerous one: an unhealthy release that had added a migration would have been rolled back
+  automatically onto an older backend that refuses to start against a newer schema.
+- `deploy.sh` now takes the baseline from the revision label of the running backend image, falling back to `HEAD` when
+  there is no label or it isn't a commit in this checkout. The CI path is unchanged (there the checkout still is the
+  running commit). Checked against a throwaway repo that reproduces a manual deploy.
+
 ## 2026-11-02 — deploy-manual trims the Docker build cache itself
 
 - `deploy/deploy-manual.sh` now runs `docker builder prune --keep-storage 4GB` after a deploy that succeeded and logs
