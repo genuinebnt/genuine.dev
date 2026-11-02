@@ -5,6 +5,7 @@ import * as cloud from "./cloud";
 import * as devops from "./devops";
 import * as microservices from "./microservices";
 import { CS_DRAWS } from "./cs";
+import { MORE_DRAWS } from "./more";
 import * as dist from "./dist";
 import * as patterns from "./patterns";
 import * as rust from "./rust";
@@ -161,4 +162,5 @@ export const MOTIF_DRAWS: Record<string, MotifDraw> = {
   "tip-feature-flag": patterns.tipFeatureFlag,
   "tip-focus": patterns.tipFocus,
   ...CS_DRAWS,
+  ...MORE_DRAWS,
 };
