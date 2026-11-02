@@ -3,7 +3,7 @@ import { EditorState } from "@tiptap/pm/state";
 import { matchSlash, parseLineRanges } from "./blocks";
 import { renameTab, withoutTab } from "./openTabs";
 import { nextSlot, titleFromSlug } from "./publishing";
-import { deadLinkCheck, documentStats, outboundLinks, publishChecklist, runChecks, type CheckInput } from "./checks";
+import { deadLinkCheck, documentStats, groupChecks, outboundLinks, passedChecks, runChecks, type CheckInput } from "./checks";
 import { findMatches, replaceMatches, type FindOptions } from "./find";
 import { highlightMarkdown, lineAndColumn, offsetOfLine } from "./markdownLines";
 import { currentEntry, outlineOf } from "./outline";
@@ -86,6 +86,8 @@ describe("runChecks", () => {
     summary: "S",
     topic: "rust",
     hasCoverAnimation: true,
+    coverImage: "/uploads/cover.png",
+    tagCount: 1,
     kind: "post",
     slugTaken: false,
     rendered: { html: "", reading_min: 1, diagnostics: [], links: [] },
@@ -94,7 +96,8 @@ describe("runChecks", () => {
   it("passes a complete document", () => {
     const checks = runChecks(base);
     expect(checks).toEqual([]);
-    expect(publishChecklist(checks, documentStats(base.doc, base.rendered)).every((row) => row.ok)).toBe(true);
+    const facts = { title: base.title, summary: base.summary, tagCount: base.tagCount, seriesName: "", seriesPart: "1", stats: documentStats(base.doc, base.rendered) };
+    expect(passedChecks(checks, facts).map((row) => row.id)).toContain("basics");
   });
 
   it("notes, without blocking, that a post falls back to its topic's cover animation", () => {
@@ -139,6 +142,7 @@ describe("runChecks", () => {
   it("orders errors before warnings before notes and lists each broken wikilink once", () => {
     const checks = runChecks({
       ...base,
+      title: "",
       topic: "",
       doc: testDoc([p({ type: "image", attrs: { src: "/x.png", alt: "" } })]),
       rendered: {
@@ -151,7 +155,37 @@ describe("runChecks", () => {
         ],
       },
     });
-    expect(checks.map((c) => c.severity)).toEqual(["error", "warning", "note"]);
+    expect(checks.map((c) => c.severity)).toEqual(["error", "warning", "warning", "note"]);
+  });
+
+  it("blocks only an empty title, an empty body or a taken slug; a missing alt text or a dead link is advice", () => {
+    const image = { type: "image", attrs: { src: "/x.png", alt: "" } };
+    const link = { type: "text", text: "the paper", marks: [{ type: "link", attrs: { href: "https://a.dev/gone" } }] };
+    const advice = runChecks({ ...base, doc: testDoc([p(image), p(link)]), linkStates: { "https://a.dev/gone": "broken" } });
+    expect(groupChecks(advice).blockers).toEqual([]);
+    expect(groupChecks(advice).warnings.map((c) => c.title)).toEqual(["Link is gone", "Image has no alt text"]);
+
+    const empty = runChecks({ ...base, title: "", doc: testDoc([{ type: "paragraph" }]), slugTaken: true });
+    expect(groupChecks(empty).blockers.map((c) => c.id)).toEqual(["empty-body", "title", "slug"]);
+  });
+
+  it("reports an unresolved wikilink once, not again as a renderer diagnostic", () => {
+    const checks = runChecks({
+      ...base,
+      rendered: {
+        html: "",
+        reading_min: 1,
+        diagnostics: [{ line: 3, message: "`[[hazard-pointers]]` links to a page that doesn't exist yet" }],
+        links: [{ target: "hazard-pointers", label: "", resolved: false }],
+      },
+    });
+    expect(checks.map((c) => c.id)).toEqual(["link-hazard-pointers"]);
+  });
+
+  it("notes a post with no cover picture or tags, but not a wiki page", () => {
+    const post = runChecks({ ...base, coverImage: null, tagCount: 0 });
+    expect(post.map((c) => c.id)).toEqual(["cover", "tags"]);
+    expect(runChecks({ ...base, kind: "wiki", coverImage: null, tagCount: 0, hasCoverAnimation: false })).toEqual([]);
   });
 });
 

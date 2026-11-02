@@ -63,6 +63,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | EditorParts | Media library: "Delete 4 unused" | built | n/a |
 | EditorParts | Toast "Merged edits from your phone, no conflicts" | not built (no cross-device merge) | Editor |
 | EditorParts | Publish dialog: "Open a GitHub Discussion" step | not built; waits on the Discussions token and the comments decision | Editor |
+| WritingFlow | Preview at phone, tablet, desktop in dark or light; publish checks (Must fix, Worth a look, Notes, Looks good, search and share previews); Published step (link, share text, card, what happened) | built (`PreviewPane`, `PublishDialog`, ADR-107) | Editor |
 | EditorParts | New document menu: "Next part of a series" | built (`Dialogs.tsx`) | n/a |
 | EditorParts | Link, image, table handles, diagram sequence, timeline, history compare, shortcuts, AI titles | built | n/a |
 | Empty | First-run checklist, empty Home, empty Analytics, graph with <3 pages, series with no parts, search with no result | built (`LibraryFirstRun`, `HomeEmpty`, `AnalyticsReaders`, `GraphEmpty`, `SeriesParts`, `SearchPalette`) | n/a |

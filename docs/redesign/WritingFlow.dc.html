@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Writing flow · preview, publish checks, after publishing</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.wf{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:28px}
+.wf>section{display:grid;gap:14px;align-content:start;padding:20px;border:1px solid var(--line2);border-radius:16px;background:var(--bg)}
+.wf>section.w2{grid-column:span 2}.wf>section.w3{grid-column:span 3}
+.wf h3{font:600 10.5px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+.modal{border:1px solid var(--line);border-radius:16px;background:var(--panel);box-shadow:0 30px 70px -30px var(--shadow);overflow:hidden}
+.modal .mh{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid var(--line2)}
+.modal .mh b{font-size:16px}
+.modal .mb{padding:16px 18px;display:grid;gap:14px}
+.modal .mf{display:flex;justify-content:flex-end;gap:8px;padding:12px 18px;border-top:1px solid var(--line2);background:var(--inset)}
+.pv-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pv-stage{display:grid;place-items:start center;padding:20px;border:1px solid var(--line2);border-radius:12px;background:var(--inset)}
+.pv-dev{border:1px solid var(--line);border-radius:14px;background:var(--bg);overflow:hidden;box-shadow:0 20px 50px -26px var(--shadow)}
+.pv-dev .tb{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;border-bottom:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim)}
+.pv-dev .pg{padding:18px 20px;display:grid;gap:10px}
+.pv-dev h1{font:700 22px/1.2 var(--sans);margin:0}
+.ln{height:8px;border-radius:4px;background:var(--line2)}
+.grp{display:grid;gap:6px}
+.grp>.lb{display:flex;align-items:center;gap:8px;font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
+.grp>.lb em{font-style:normal;color:var(--dim);letter-spacing:.04em}
+.ckr{display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line2);border-radius:10px;font-size:13px;color:var(--mut)}
+.ckr i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font:700 10px var(--mono);font-style:normal;color:var(--on-acc);background:var(--c)}
+.ckr b{display:block;color:var(--fg);font-weight:600}
+.ckr small{color:var(--dim);font-size:12px}
+.ckr button{font:600 11px var(--mono);color:var(--acc);padding:4px 8px;border-radius:6px;border:1px solid var(--line2)}
+.snip{padding:12px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);display:grid;gap:3px}
+.snip small{font:500 11px var(--mono);color:var(--grn)}
+.snip b{font-size:15px;color:var(--acc)}
+.snip span{font-size:12.5px;color:var(--mut)}
+.og{border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--bg)}
+.og .im{aspect-ratio:1200/630;background:linear-gradient(135deg,var(--acc-bg),var(--inset));display:grid;place-items:end start;padding:14px;font:700 15px var(--sans)}
+.og .tx{padding:8px 12px;border-top:1px solid var(--line2);font:500 11px var(--mono);color:var(--dim)}
+.sh{display:grid;gap:6px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;font-size:13px;color:var(--mut)}
+.sh .r{display:flex;align-items:center;gap:8px}
+.st{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mut)}
+.st i{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="wf">
+
+  <section class="w2">
+    <h3>Preview · exactly what readers get, at the width they get it</h3>
+    <div class="pv-bar">
+      <div class="seg"><button type="button" class="on">Phone · 390</button><button type="button">Tablet · 820</button><button type="button">Desktop · 1180</button></div>
+      <div class="seg"><button type="button" class="on">Dark</button><button type="button">Light</button></div>
+      <span class="cap" style="margin-left: auto">live from the draft · the site's own post page</span>
+      <button class="btn xs" type="button">Back to editing <kbd>esc</kbd></button>
+    </div>
+    <div class="pv-stage">
+      <div class="pv-dev" style="width: 390px">
+        <div class="tb"><span>●</span><span>blog.genuinebasil.dev/writing/lock-free-queue</span></div>
+        <div class="pg"><span class="pill c" style="--c: var(--acc); width: max-content">Rust · 12 min</span><h1>Writing a lock-free queue</h1><div class="ln" style="width: 90%"></div><div class="ln" style="width: 100%"></div><div class="ln" style="width: 70%"></div><div class="ln" style="width: 95%; margin-top: 8px"></div><div class="ln" style="width: 82%"></div></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Preview · where it lives</h3>
+    <p class="help" style="margin: 0">Opens from the doc bar's Preview (⌘P), replacing the page, not a new tab. The frame is the real post route fed by the draft, so fonts, rails, cover and code blocks match. Phone hides both rails like the site does; Escape returns to the same cursor.</p>
+    <div class="st" style="--c: var(--grn)"><i></i>Theme toggle only changes the frame, not your editor</div>
+    <div class="st" style="--c: var(--acc)"><i></i>Unsaved edits show immediately</div>
+  </section>
+
+  <section class="w2">
+    <h3>Publish · checks, then when</h3>
+    <div class="modal">
+      <div class="mh"><b>Publish "Writing a lock-free queue"</b><span class="pill c" style="margin-left: auto; --c: var(--warn)">3 to look at</span></div>
+      <div class="mb">
+        <div class="grp" style="--c: var(--bad)"><div class="lb">Must fix <em>0 · nothing blocks this post</em></div></div>
+        <div class="grp" style="--c: var(--warn)"><div class="lb">Worth a look <em>3</em></div>
+          <div class="ckr" style="--c: var(--warn)"><i>!</i><span><b>2 images have no alt text</b><small>Screen readers skip them</small></span><button type="button">✦ write</button></div>
+          <div class="ckr" style="--c: var(--warn)"><i>!</i><span><b>No cover picture</b><small>Share cards and lists fall back to the topic art</small></span><button type="button">add</button></div>
+          <div class="ckr" style="--c: var(--warn)"><i>!</i><span><b>Link is gone</b><small>Block 14 · https://example.com/old-paper returns 404</small></span><button type="button">show</button></div>
+        </div>
+        <div class="grp" style="--c: var(--grn)"><div class="lb">Looks good <em>7</em></div>
+          <div class="ckr" style="--c: var(--grn)"><i>✓</i><span><b>Title, summary, slug</b><small>62 of 70 characters</small></span><span></span></div>
+          <div class="ckr" style="--c: var(--grn)"><i>✓</i><span><b>3 tags · part 2 of Lock-free</b><small>12 min read · 6 headings in order</small></span><span></span></div>
+        </div>
+        <div class="g2" style="gap: 12px">
+          <div class="grp"><span class="lb" style="font: 600 10.5px var(--mono); letter-spacing: .14em; color: var(--dim)">IN SEARCH</span>
+            <div class="snip"><small>blog.genuinebasil.dev › writing › lock-free-queue</small><b>Writing a lock-free queue</b><span>The trick is a dummy node: head always points at a node whose value is already taken…</span></div></div>
+          <div class="grp"><span class="lb" style="font: 600 10.5px var(--mono); letter-spacing: .14em; color: var(--dim)">WHEN SHARED</span>
+            <div class="og"><div class="im">Writing a lock-free queue</div><div class="tx">BLOG.GENUINEBASIL.DEV</div></div></div>
+        </div>
+        <div class="g2" style="gap: 12px">
+          <div class="fld"><span class="lb">When</span><div class="seg" style="width: 100%"><button type="button" class="on">Now</button><button type="button">Schedule</button></div></div>
+          <div class="fld"><span class="lb">Then</span><span class="sw on"><span class="tr0"></span>Email 312 subscribers</span><span class="sw"><span class="tr0"></span>Feature on home</span></div>
+        </div>
+      </div>
+      <div class="mf"><button class="btn sm" type="button">Cancel</button><button class="btn go sm" type="button">Publish with 3 notes</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Publish · blocked</h3>
+    <div class="modal">
+      <div class="mh"><b>Publish "Untitled"</b><span class="pill c" style="margin-left: auto; --c: var(--bad)">2 must be fixed</span></div>
+      <div class="mb">
+        <div class="grp" style="--c: var(--bad)"><div class="lb">Must fix <em>2</em></div>
+          <div class="ckr" style="--c: var(--bad)"><i>×</i><span><b>No title</b><small>Readers and search see it first</small></span><button type="button">add</button></div>
+          <div class="ckr" style="--c: var(--bad)"><i>×</i><span><b>Nothing written yet</b><small>The body is empty</small></span><button type="button">write</button></div>
+        </div>
+      </div>
+      <div class="mf"><button class="btn sm" type="button">Cancel</button><button class="btn go sm" type="button" disabled style="opacity: .45">Publish now</button></div>
+    </div>
+    <p class="help" style="margin: 0">Only an empty title, an empty body or a taken slug blocks. Everything else is a note you can publish past. Each row's button closes the dialog and jumps to the field or block.</p>
+  </section>
+
+  <section class="w2">
+    <h3>Published · share it</h3>
+    <div class="modal">
+      <div class="mh"><b>Published "Writing a lock-free queue"</b><span class="pill c st-pub" style="margin-left: auto; --c: var(--grn)">live</span></div>
+      <div class="mb">
+        <div class="inpw"><input class="inp mono" value="https://blog.genuinebasil.dev/writing/lock-free-queue" aria-label="Link"><span class="suf">copy</span></div>
+        <div class="g2" style="gap: 12px">
+          <div class="fld"><span class="lb">Share text</span>
+            <div class="seg" style="width: 100%"><button type="button" class="on">Short</button><button type="button">Thread</button><button type="button">LinkedIn</button></div>
+            <div class="sh"><span>New post: Writing a lock-free queue. The trick is a dummy node, so head and tail never race over null. 12 min read.<br>https://blog.genuinebasil.dev/writing/lock-free-queue</span><div class="r"><span class="cap">212 / 280</span><button class="btn xs" type="button" style="margin-left: auto">Copy text</button></div></div></div>
+          <div class="fld"><span class="lb">Share card</span><div class="og"><div class="im">Writing a lock-free queue</div><div class="tx">BLOG.GENUINEBASIL.DEV</div></div></div>
+        </div>
+        <div class="grp"><span class="lb" style="font: 600 10.5px var(--mono); letter-spacing: .14em; color: var(--dim)">WHAT HAPPENED</span>
+          <div class="st" style="--c: var(--grn)"><i></i>Email: queued for 312 subscribers</div>
+          <div class="st" style="--c: var(--grn)"><i></i>GitHub: synced 2 files · 3 s ago <a href="#" style="color: var(--acc)">commit</a></div>
+          <div class="st" style="--c: var(--dim)"><i></i>Home: not featured</div>
+        </div>
+      </div>
+      <div class="mf"><button class="btn sm" type="button">Open post</button><button class="btn go sm" type="button">Done</button></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>Save state · already built</h3>
+    <p class="help" style="margin: 0">Autosave, the dirty dot, "Saved 4 s ago", the local-draft restore toast and History with compare/restore already match the Editor board; this change only checks them in the browser.</p>
+  </section>
+
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

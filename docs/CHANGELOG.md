@@ -5,6 +5,14 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Writing flow: reader preview, publish checks, share step (ADR-107)
+- **Preview is the site's post page** in a frame (`/draft-preview`, `PreviewPane`), live from the draft, at Phone 390, Tablet 820 or Desktop 1180 and in dark or light; both choices are remembered. Replaces the old title-and-body preview, which could not show breakpoints, rails, cover or series.
+- **Publish dialog rebuilt as checks, then share** (board `WritingFlow`): Must fix / Worth a look / Notes / Looks good, a search snippet and share-card preview, and a button on each row that closes the dialog and jumps to the field or block. Only an empty title, empty body or taken slug blocks; missing alt text and dead links are advice (alt text was an error before). New checks: empty body, no cover picture, no tags. A wikilink with no page is no longer reported twice.
+- **After publishing**: copy link, share text (Short with X's 280 count, Thread, LinkedIn) and the share card, plus what happened: email queued for N subscribers, the GitHub mirror run (polled), home featured. It reopens on the right step when a first publish moves the editor to the new address.
+- Save state, autosave and History with compare/restore were audited and already match the Editor board; unchanged.
+- **Fix: `Caddyfile` had committed merge-conflict markers** (runnable-code merge) that would have stopped Caddy parsing on deploy; both sides are kept. `/draft-preview` alone may be framed by the site.
+- Found while verifying in a browser: an async server component (`GithubLinks`) inside a client-rendered `PostPage` hangs the page; `PostPage` takes `preview` and skips it.
+
 ## 2026-11-02 — Search: typo tolerance, marks in the opened post, More like this (ADR-105)
 - `/api/search` falls back to trigram close matches when nothing matches exactly (`close_matches` flag; the palette says "No exact match … Showing close ones"). Why: a mistyped word returned nothing.
 - Opening a search result carries the typed words (`?hl=`); the post marks every match, scrolls to the first, and a find pill steps next/previous (Enter, Esc clears). Smooth scroll is off under reduced motion.

@@ -1,13 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { useEditorState } from "@tiptap/react";
-import { activateRenderedDoc } from "../DocInteractive";
 import { HeaderPlace } from "../header/HeaderPlace";
 import type { EditDoc, RevisionDetail } from "../../lib/admin/types";
 import { describeBlock, type InsertItem } from "../../lib/editor/blocks";
-import type { Check } from "../../lib/editor/checks";
+import type { Check, EditableField } from "../../lib/editor/checks";
 import { isZen } from "../../lib/editor/layout";
 import { loadRenderer } from "../../lib/editor/renderWasm";
 import { tabHref } from "../../lib/editor/openTabs";
@@ -16,7 +15,9 @@ import { clampWidth, DEFAULT_WIDTHS, parseWidths, WIDTHS_STORAGE_KEY, type Panel
 import { continueWriting, fieldId, requestRewrite, runCheckAction } from "./aiTasks";
 import { Canvas } from "./Canvas";
 import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
-import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, PublishDialog, ShortcutSheet, Toasts } from "./Dialogs";
+import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, ShortcutSheet, Toasts } from "./Dialogs";
+import { PreviewPane } from "./PreviewPane";
+import { PublishDialog, takeJustPublished } from "./PublishDialog";
 import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
 import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from "../../lib/editor/commands";
@@ -29,7 +30,7 @@ import { ActivityBar, DocBar, DocTabs, PhoneBar, StatusBar } from "./WorkspaceCh
 const KIND_TAB: Record<string, string> = { post: COLLECTIONS.posts.label, wiki: COLLECTIONS.wiki.label, page: COLLECTIONS.pages.label };
 
 type Overlay =
-  | { kind: "publish"; mode: "now" | "schedule" }
+  | { kind: "publish"; mode: "now" | "schedule"; resumeAt?: number }
   | { kind: "compare"; revision: RevisionDetail; label: string }
   | { kind: "shortcuts" }
   | { kind: "media"; mode: "upload" | "library" }
@@ -72,32 +73,6 @@ function useTypewriterPreference(editor: EditorSession["editor"]) {
     } catch {}
   }, [editor, on]);
   return [on, setOn] as const;
-}
-
-/** The document as readers will get it, rendered by the same WASM renderer as the site. */
-function Preview({ session, onClose }: { session: EditorSession; onClose: () => void }) {
-  const { rendered, fields } = session;
-  const body = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => (body.current ? activateRenderedDoc(body.current) : undefined), [rendered?.html]);
-  return (
-    <div className="ed-scroll">
-      <div className="ed-doc">
-        <div className="ed-meta">
-          <span className="k-pill c" style={{ "--c": "var(--fnc)" } as CSSProperties}>
-            PREVIEW
-          </span>
-          <span className="cap">as readers will see it</span>
-          <span className="sp" />
-          <button type="button" className="k-btn xs" onClick={onClose}>
-            Back to editing <kbd>esc</kbd>
-          </button>
-        </div>
-        <h1 className="ed-title">{fields.title || "Untitled"}</h1>
-        {fields.summary && <p className="ed-dek">{fields.summary}</p>}
-        <div ref={body} className="px ed-px" style={{ marginTop: 20 }} dangerouslySetInnerHTML={{ __html: rendered?.html ?? "" }} />
-      </div>
-    </div>
-  );
 }
 
 /**
@@ -151,6 +126,13 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const blockWhere = useBlockWhere(session);
   const close = useCallback(() => setOverlay(null), []);
 
+  // A first publish moves a new document to its own address and reloads the editor there;
+  // the share step carries on from the publish that caused it.
+  useEffect(() => {
+    const publishedAt = takeJustPublished(initial.slug);
+    if (publishedAt !== null) setOverlay({ kind: "publish", mode: "now", resumeAt: publishedAt });
+  }, [initial.slug]);
+
   // Code blocks' "✦ explain" asks in the AI tab.
   useEffect(() => {
     if (!editor) return;
@@ -174,7 +156,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   }, [editor]);
 
   const focusField = useCallback(
-    (field: "title" | "slug" | "summary" | "topic" | "coverart") => {
+    (field: EditableField) => {
       if (field !== "title") dispatchLayout({ type: "openRight", tab: "document" });
       window.setTimeout(() => document.getElementById(fieldId(field))?.focus(), 0);
     },
@@ -331,7 +313,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
         <LeftPanel session={session} width={widths.left} onResize={resizePanel} onResizing={setResizing} revisions={revisions} onCompare={(revision, label) => setOverlay({ kind: "compare", revision, label })} />
         <section className="pane c">
           {preview ? (
-            <Preview session={session} onClose={() => setPreview(false)} />
+            <PreviewPane session={session} onClose={() => setPreview(false)} />
           ) : visual ? (
             <Canvas session={session} />
           ) : (
@@ -356,7 +338,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
       {overlay?.kind === "insert" && <InsertMenu anchor={overlay.anchor} onInsert={insertItem} onDescribe={describeBlock} onClose={close} />}
       {overlay?.kind === "new" && <NewDocumentMenu session={session} anchor={overlay.anchor} onClose={close} onFromNotes={() => setOverlay({ kind: "fromNotes" })} />}
       {overlay?.kind === "fromNotes" && <FromNotesDialog session={session} onClose={close} />}
-      {overlay?.kind === "publish" && <PublishDialog session={session} initialMode={overlay.mode} onClose={close} />}
+      {overlay?.kind === "publish" && <PublishDialog session={session} initialMode={overlay.mode} resumeAt={overlay.resumeAt} onClose={close} onFix={onCheckAction} />}
       {overlay?.kind === "compare" && <CompareDialog session={session} revision={overlay.revision} label={overlay.label} onClose={close} />}
       {overlay?.kind === "shortcuts" && <ShortcutSheet onClose={close} />}
       {overlay?.kind === "media" && <MediaDialog session={session} initialMode={overlay.mode} onClose={close} />}
