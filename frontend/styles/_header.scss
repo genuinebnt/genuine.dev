@@ -37,7 +37,7 @@
 }
 .hd-prog-fill {
   position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--sp, 0));
-  transition: transform 0.16s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform 0.16s var(--ease);
   background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn));
   box-shadow: 0 0 10px color-mix(in oklab, var(--tipc, var(--acc)) 55%, transparent);
   will-change: transform;
@@ -46,7 +46,7 @@
   position: absolute; left: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%;
   background: var(--tipc, var(--acc)); box-shadow: 0 0 8px var(--tipc, var(--acc));
   transform: translateX(calc(var(--sp, 0) * 100cqw));
-  transition: transform 0.16s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), background 0.3s, box-shadow 0.3s;
+  transition: transform 0.16s var(--ease), background 0.3s, box-shadow 0.3s;
   will-change: transform;
 }
 html.focus-mode .hd-prog { opacity: 0; }
