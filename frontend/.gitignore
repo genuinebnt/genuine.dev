@@ -3,3 +3,5 @@
 /out
 *.tsbuildinfo
 .env*.local
+/parity/out
+/parity/.cache

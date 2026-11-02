@@ -87,9 +87,73 @@ jobs:
       # The native TypeScript 7 compiler; `next build` skips its own, slower check.
       - run: npm run typecheck
       - run: npm test
+      # Fails when old-design code (an unrendered stylesheet class, a retired token or theme) comes back.
+      - run: npm run parity:legacy
       - run: npm run build
       # Fail only on high/critical advisories (moderate transitive deps don't block).
       - run: npm audit --audit-level=high
+
+  parity:
+    name: Parity with the boards (docs/redesign)
+    runs-on: ubuntu-latest
+    # Reports until it has run green once on CI; then remove this line so a new deviation blocks the merge.
+    continue-on-error: true
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: folio
+          POSTGRES_PASSWORD: folio
+          POSTGRES_DB: folio
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U folio" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://folio:folio@localhost:5432/folio
+      JWT_SECRET: ci-parity-secret-ci-parity-secret
+      ADMIN_PASSWORD: ci-parity-pass
+      BIND_ADDR: 127.0.0.1:3001
+      SITE_URL: http://localhost:3107
+      NEXT_PUBLIC_SITE_URL: http://localhost:3107
+      API_INTERNAL_URL: http://127.0.0.1:3001
+      RENDER_WASM_PATH: ${{ github.workspace }}/backend/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm
+      PARITY_PASSPHRASE: ci-parity-pass
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: backend
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: cargo build --locked --bin genuine-dev
+        working-directory: backend
+      - run: cargo build --locked -p genuine-render-wasm --target wasm32-unknown-unknown --profile wasm
+        working-directory: backend
+      - run: npm ci
+        working-directory: frontend
+      - run: npx playwright install --with-deps chromium
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: Start the API and the site
+        run: |
+          (cd backend && ./target/debug/genuine-dev > ../api.log 2>&1 &)
+          (cd frontend && npx next start -p 3107 > ../web.log 2>&1 &)
+          for i in $(seq 1 60); do curl -fs http://127.0.0.1:3001/api/status >/dev/null && curl -fs http://localhost:3107/ >/dev/null && break; sleep 2; done
+      - name: Compare every screen with its board
+        run: npm run parity
+        working-directory: frontend
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: parity-diffs
+          path: frontend/parity/out
 
   images:
     name: Build the images (${{ matrix.name }})

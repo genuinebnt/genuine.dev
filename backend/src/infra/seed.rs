@@ -993,12 +993,15 @@ async fn insert(
     let slug = Slug::parse(slug).expect("seed slug is valid");
     let ledger_key = format!("document:{slug}");
     let existing = repo.get_by_slug(&slug).await?;
-    if skip_existing && existing.is_some() {
+    if skip_existing
+        && let Some(present) = &existing
+        && !seed_body_replaces(repo.pool(), &ledger_key, present, markdown).await?
+    {
         tracing::debug!("seed skip existing '{slug}'");
         record_seeded(repo.pool(), &ledger_key).await?;
         return backfill_glyph(repo.pool(), &slug, &metadata).await;
     }
-    if skip_existing && already_seeded(repo.pool(), &ledger_key).await? {
+    if skip_existing && existing.is_none() && already_seeded(repo.pool(), &ledger_key).await? {
         tracing::debug!("seed skip '{slug}': seeded before and since removed");
         return Ok(());
     }
@@ -1026,7 +1029,7 @@ async fn insert(
         metadata,
         updated_at: OffsetDateTime::now_utc(),
     };
-    if upsert {
+    if upsert || existing.is_some() {
         let kind_str = kind.as_str();
         let slug_log = doc.slug.clone();
         repo.upsert(&doc).await?;
@@ -1038,6 +1041,56 @@ async fn insert(
         tracing::info!("seeded {kind_str} '{slug_log}'");
     }
     record_seeded(repo.pool(), &ledger_key).await?;
+    record_seed_body(repo.pool(), &ledger_key, markdown).await
+}
+
+/// Whether the seed's body should replace the stored document's: the seed has changed since it last wrote this
+/// document and the owner has not edited it since. An owner's edit always wins; a stale seed never does.
+async fn seed_body_replaces(
+    pool: &PgPool,
+    ledger_key: &str,
+    stored: &Document,
+    seed_markdown: &str,
+) -> Result<bool, AppError> {
+    if stored.body_markdown == seed_markdown {
+        record_seed_body(pool, ledger_key, seed_markdown).await?;
+        return Ok(false);
+    }
+    let (last_seeded_sha,): (Option<String>,) =
+        sqlx::query_as("select content_sha from seeded_items where key = $1")
+            .bind(ledger_key)
+            .fetch_optional(pool)
+            .await?
+            .unwrap_or((None,));
+    match last_seeded_sha {
+        Some(sha) => Ok(sha_of(pool, &stored.body_markdown).await? == sha),
+        None => {
+            let (saved_in_editor,): (bool,) = sqlx::query_as(
+                "select exists (select 1 from document_revisions where document_id = $1)",
+            )
+            .bind(stored.id)
+            .fetch_one(pool)
+            .await?;
+            Ok(!saved_in_editor)
+        }
+    }
+}
+
+async fn sha_of(pool: &PgPool, text: &str) -> Result<String, AppError> {
+    let (sha,): (String,) = sqlx::query_as("select encode(sha256(convert_to($1, 'UTF8')), 'hex')")
+        .bind(text)
+        .fetch_one(pool)
+        .await?;
+    Ok(sha)
+}
+
+async fn record_seed_body(pool: &PgPool, ledger_key: &str, markdown: &str) -> Result<(), AppError> {
+    let sha = sha_of(pool, markdown).await?;
+    sqlx::query("update seeded_items set content_sha = $2 where key = $1")
+        .bind(ledger_key)
+        .bind(sha)
+        .execute(pool)
+        .await?;
     Ok(())
 }
 

@@ -3,6 +3,9 @@
 //!
 //! Validated because the colour is interpolated into a `<style>` block and a
 //! `data-topic` attribute, and the cover into a class name.
+//!
+//! A topic's colour is a slot of the active theme ([`TopicTone`]) so it follows every
+//! theme, as on the boards; a hex override is the exception, not the rule.
 
 use serde::{Deserialize, Serialize};
 
@@ -43,6 +46,43 @@ impl TopicCover {
     }
 }
 
+/// The theme colour slot a topic takes (`--acc`, `--fnc`, `--vio`, `--grn`, `--warn`, `--bad`).
+#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum TopicTone {
+    Acc,
+    Fnc,
+    Vio,
+    Grn,
+    Warn,
+    Bad,
+}
+
+impl TopicTone {
+    pub fn as_str(&self) -> &'static str {
+        match self {
+            TopicTone::Acc => "acc",
+            TopicTone::Fnc => "fnc",
+            TopicTone::Vio => "vio",
+            TopicTone::Grn => "grn",
+            TopicTone::Warn => "warn",
+            TopicTone::Bad => "bad",
+        }
+    }
+
+    pub fn parse(value: &str) -> Result<Self, DomainError> {
+        match value {
+            "acc" => Ok(TopicTone::Acc),
+            "fnc" => Ok(TopicTone::Fnc),
+            "vio" => Ok(TopicTone::Vio),
+            "grn" => Ok(TopicTone::Grn),
+            "warn" => Ok(TopicTone::Warn),
+            "bad" => Ok(TopicTone::Bad),
+            other => Err(DomainError::Validation(format!("unknown tone: {other}"))),
+        }
+    }
+}
+
 /// A topic key: lowercase, hyphenated, the form a post's `metadata.topic` takes.
 fn valid_topic_key(value: &str) -> bool {
     !value.is_empty()
@@ -57,7 +97,10 @@ fn valid_topic_key(value: &str) -> bool {
 pub struct Topic {
     pub key: String,
     pub label: String,
-    pub color: String,
+    pub tone: TopicTone,
+    /// A fixed `#rrggbb` that replaces the tone; `None` means the theme slot.
+    #[serde(default)]
+    pub color: Option<String>,
     #[serde(default)]
     pub description: String,
     pub cover: TopicCover,
@@ -84,7 +127,7 @@ impl Topic {
                 self.key
             )));
         }
-        if !valid_hex(&self.color) {
+        if self.color.as_deref().is_some_and(|color| !valid_hex(color)) {
             return Err(DomainError::Validation(
                 "topic colour must be a #rrggbb value".to_owned(),
             ));
@@ -137,7 +180,8 @@ mod tests {
         Topic {
             key: key.to_owned(),
             label: "Rust".to_owned(),
-            color: "#f0703c".to_owned(),
+            tone: TopicTone::Acc,
+            color: None,
             description: String::new(),
             start_here: Vec::new(),
             cover: TopicCover::Rust,
@@ -145,8 +189,15 @@ mod tests {
     }
 
     #[test]
-    fn accepts_a_lowercase_hyphenated_key_with_a_label_and_hex_colour() {
+    fn accepts_a_lowercase_hyphenated_key_with_a_label_and_a_theme_slot() {
         assert!(topic("web-security").validate().is_ok());
+    }
+
+    #[test]
+    fn accepts_a_hex_override_of_the_theme_slot() {
+        let mut custom = topic("systems");
+        custom.color = Some("#6f6a12".to_owned());
+        assert!(custom.validate().is_ok());
     }
 
     #[test]
@@ -156,7 +207,7 @@ mod tests {
         blank.label = "  ".to_owned();
         assert!(blank.validate().is_err(), "label is required");
         let mut bad = topic("rust");
-        bad.color = "orange".to_owned();
+        bad.color = Some("orange".to_owned());
         assert!(bad.validate().is_err(), "colour must be hex");
     }
 
@@ -186,6 +237,14 @@ mod tests {
         assert!(rust.validate().is_err());
         rust.start_here = vec!["Not A Slug".to_owned()];
         assert!(rust.validate().is_err());
+    }
+
+    #[test]
+    fn tones_round_trip_through_their_names() {
+        for tone in ["acc", "fnc", "vio", "grn", "warn", "bad"] {
+            assert_eq!(TopicTone::parse(tone).unwrap().as_str(), tone);
+        }
+        assert!(TopicTone::parse("teal").is_err());
     }
 
     #[test]

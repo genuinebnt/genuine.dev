@@ -159,14 +159,14 @@
 // ── buttons ─────────────────────────────────────────────────────────────────
 .k-btn {
   height: 36px; padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-  border-radius: 4px; border: 1px solid var(--line); background: none; color: var(--fg); font: 500 13px var(--sans);
+  border-radius: 4px; border: 1px solid var(--line); background: none; color: var(--fg); font-size: 13px; font-weight: 500;
   white-space: nowrap; text-decoration: none; cursor: pointer;
   transition: border-color 0.2s, background 0.2s, transform 0.2s var(--ease), box-shadow 0.25s;
   &:hover { border-color: var(--mut); transform: translateY(-1px); }
   &:active { transform: scale(0.98); }
   // The board's full-size `.btn`, for a page's main call to action.
   &.lg { height: 54px; padding: 0 26px; font-size: 16px; gap: 12px; }
-  &.xs { height: 32px; padding: 0 10px; font-size: 12px; gap: 6px; }
+  &.xs { height: 28px; padding: 0 10px; font-size: 12px; gap: 6px; }
   &.go {
     position: relative; overflow: hidden; background: var(--grn); border-color: var(--grn); color: var(--on-acc); font-weight: 700;
     &:hover { box-shadow: 0 10px 26px -12px var(--grn); }

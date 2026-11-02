@@ -6,6 +6,30 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Parity check, old styles removed, Graph from anneal
+
+- **`frontend/parity` compares every board in `docs/redesign` with its route**: computed font, size, weight, line height, colour, spacing, radius, shadow and motion per class, board keyframes, and the page's HTTP status, in dark and light. It writes a unified diff per screen to `parity/out/` and fails on any deviation not in `parity/baseline.txt`. `just parity` runs it; CI runs it (reporting only until it has passed once there). `parity/legacy.mjs` fails CI on old-design code.
+- **Boards and anneal, not the old design**: body line height 1.5, the boards' tint alphas, `--on-acc` and `--bad`, header tier-two pill tabs, buttons that inherit line height, xs button 28px. Default and Ayu themes, `--teal`, and about 120 unused stylesheet classes are deleted.
+- **Graph moves like anneal's**: written links pull tight (34 px) and tag links hold loosely (170 px), repulsion scales with node size and the stage, speed is capped, the layout settles in view and frames itself after 2.6 s, and Shake joins Reheat.
+
+## 2026-11-02 — Old-design leftovers removed
+
+- Deleted components nothing imports any more (`ui/` select, checkbox, view toggle, filter and tag chip rows, pagination, confirm dialog, schedule input, row bars, list head, wide search, plus `LinkGraphCard`, `PostRows`, `NowDocPage`, `SearchResults`, `AdminDraftDoc`) and `lib/breadcrumb.ts`, `lib/readingStats.ts`, with the ~550 lines of SCSS only they used (date picker, graph card, search results, pager, modal, view toggle).
+
+## 2026-11-02 — Fonts follow the boards and anneal
+
+- **Labels are always JetBrains Mono and code is Fira Code**, as in anneal's `design.css` and the boards'
+  `folio.css` (`--mono` for chrome, `--code` for programming text). Before, the Settings code font drove both
+  `--mono` and `--mono-code`, and the default was Lilex, so every label, number and key rendered in a different
+  face from the boards. Now `--mono` is fixed and only `--mono-code` follows Settings → Appearance; the default
+  code font is Fira Code (ADR-069).
+- **Inter loads weights 400-800** (it loaded 400 and 500, so the boards' 600/700/800 headlines were synthesized
+  bold), and JetBrains Mono 400-700 always loads.
+- **Topic colour follows the theme** (ADR-072): a topic takes one of the theme's slots (accent, function, violet, green, warn, bad), or a custom colour when it needs one. Settings shows the slot swatches with a Custom toggle; an unknown topic draws in the neutral colour. Migration 0038 adds `topics.tone`; no data is dropped.
+- **The seed refreshes stale seed pages** (ADR-073): a seeded page the owner has not edited is replaced when the seed text changes, which clears retired directives still stored on production. An edited page is never touched. Migration 0039 adds `seeded_items.content_sha`.
+- **Post page**: the rails use the board's 236 and 268 px tracks instead of the site's Library rail widths, and the reading pill has its own room beside the right rail. A `[[wikilink]]` with no label reads as the page's title.
+- **`just parity [screen…]` is fast**: pages are compared in parallel, the board side is cached by file hash, and screenshots are opt-in (`--shots`). A full run takes about 40 seconds; one screen about 4.
+
 ## 2026-11-02 — Reset the owner's passphrase
 
 - **`just prod-reset-password`** (`deploy/reset-password.sh`) sets a new passphrase on the running stack. Changing
@@ -93,6 +117,7 @@ code changes both go here so the history is complete.
   series and pages reach the live site on the next deploy with nothing to run by hand. It only adds what is
   missing: existing slugs are left as the owner edited them, and migration 0034 (`seeded_items`) records every
   seeded item so one the owner deleted is never re-created. Fabricated analytics remain dev-only.
+
 ## 2026-11-02 — Redesign: highlights and notes (ReaderPlus board)
 
 - **Highlights:** selecting text in a post or wiki page opens the board's bubble: three colours, Note, Copy

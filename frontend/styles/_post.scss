@@ -9,7 +9,8 @@
 // ── frame ───────────────────────────────────────────────────────────────────
 // Rails collapse by animating the grid track to 0 while the rail fades and slides out.
 .post-frame {
-  --rail-l: var(--rail-lw, 236px); --rail-r: var(--rail-rw, 268px); --rail-gap: 44px;
+  // The board's fixed tracks; the site's `--rail-lw`/`--rail-rw` size the Library-style layouts, not this one.
+  --rail-l: 236px; --rail-r: 268px; --rail-gap: 44px;
   max-width: 1360px; margin-inline: auto; padding: 28px 24px 64px;
   display: grid; align-items: start;
   grid-template-columns: var(--rail-l) minmax(0, 1fr) var(--rail-r); column-gap: var(--rail-gap);
@@ -27,8 +28,9 @@
   &.r.off { transform: translateX(24px); }
 }
 .post-rule { height: 1px; background: var(--line2); }
-// Pinned so it keeps the middle track when the rails are display: none on narrow screens.
-.post-main { grid-column: 2; min-width: 0; }
+// Pinned so it keeps the middle track when the rails are display: none on narrow screens. The right padding
+// keeps the reading pill (54px wide, docked in the gap beside the right rail) clear of the text.
+.post-main { grid-column: 2; min-width: 0; padding-right: 32px; }
 
 // The owner's default rails, before hydration hands them to the frame's own state.
 html[data-post-rails="none"] .post-frame:not(.ready) { --rail-l: 0px; --rail-r: 0px; --rail-gap: 0px; }
@@ -345,7 +347,7 @@ html[data-notes="hover"] .px {
 .rdl {
   position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px;
   transition: right 0.5s var(--ease);
-  &.docked { right: calc(max(24px, (100vw - 1360px) / 2 + 24px) + 268px + 44px + 8px); }
+  &.docked { right: calc(max(24px, (100vw - 1360px) / 2 + 24px) + 268px + 11px); }
 }
 .rdl-fab {
   width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center; color: var(--acc); cursor: pointer;

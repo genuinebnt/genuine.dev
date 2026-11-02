@@ -20,7 +20,7 @@
 /* Colour-named accents — the editor's card picker uses these so the label matches
    the swatch (the role names above stay for legacy NotiQ content). */
 .svc-card.blue   { border-left: 2px solid var(--fnc); }   .svc-card.blue .svc-name   { color: var(--fnc); }
-.svc-card.teal   { border-left: 2px solid var(--teal); }   .svc-card.teal .svc-name   { color: var(--teal); }
+.svc-card.teal   { border-left: 2px solid var(--grn); }   .svc-card.teal .svc-name   { color: var(--grn); }
 .svc-card.green  { border-left: 2px solid var(--grn); }  .svc-card.green .svc-name  { color: var(--grn); }
 .svc-card.purple { border-left: 2px solid var(--vio); }.svc-card.purple .svc-name { color: var(--vio); }
 .svc-card.amber  { border-left: 2px solid var(--warn); }   .svc-card.amber .svc-name  { color: var(--warn); }
@@ -49,11 +49,9 @@
 .concept-card { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; }
 .concept-domain { font-family: var(--mono); font-size: 10px; padding: 2px 8px; border-radius: 100px; display: inline-block; margin-bottom: 6px; }
 .concept-domain.dist   { background: var(--fnc-bg);   color: var(--fnc);   border: 1px solid rgba(96,165,250,0.25); }
-.concept-domain.sysdes { background: color-mix(in srgb, var(--teal) 8%, transparent); color: var(--teal); border: 1px solid color-mix(in srgb, var(--teal) 25%, transparent); }
 .concept-domain.micro  { background: var(--vio-bg); color: var(--vio); border: 1px solid rgba(167,139,250,0.25); }
 .concept-domain.rust   { background: var(--warn-bg);   color: var(--warn);   border: 1px solid rgba(245,158,11,0.25); }
 .concept-domain.perf   { background: rgba(232,121,249,0.07); color: #e879f9; border: 1px solid rgba(232,121,249,0.25); }
-.concept-domain.dsa    { background: var(--grn-bg);  color: var(--grn);  border: 1px solid rgba(52,211,153,0.25); }
 .concept-name { font-size: 13px; font-weight: 500; color: var(--fg); margin-bottom: 6px; }
 .concept-desc { font-size: 12px; color: var(--mut); line-height: 1.6; }
 
@@ -82,7 +80,6 @@
 .now-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--acc); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
 .now-h1 { font-size: 22px; font-weight: 500; margin-bottom: 5px; overflow-wrap: break-word; min-width: 0; }
 .now-meta { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--line2); }
-.now-h2 { font-size: 16px; font-weight: 500; margin: 20px 0 10px; }
 .now-p { font-size: 13px; color: var(--fg); opacity: .9; line-height: 1.75; margin-bottom: 12px; }
 .now-status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
 .now-status-card { background: var(--raise); border: 1px solid var(--line2); border-radius: var(--radius); padding: 11px 13px; }

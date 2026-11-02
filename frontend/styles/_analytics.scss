@@ -80,12 +80,6 @@
   .k-tp { margin-right: 6px; }
 }
 a.ax-tr:hover b { color: var(--acc); }
-.ax-st {
-  font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px; border-radius: 6px;
-  color: var(--dim); background: color-mix(in oklab, var(--dim) 14%, transparent);
-  &.running { color: var(--grn); background: color-mix(in oklab, var(--grn) 14%, transparent); }
-  &.exited, &.dead { color: var(--bad); background: color-mix(in oklab, var(--bad) 14%, transparent); }
-}
 // The track shares the bar's grid cell rather than the board's fixed `100% - 64px`
 // background, so a long label (a referrer host) never sits on top of it.
 .ax-bar {

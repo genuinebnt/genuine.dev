@@ -34,10 +34,11 @@ pub async fn load(settings: &SharedSiteSettingsRepo) -> Result<SiteTheme, ApiErr
     // A blob written by an older shape shouldn't break every page; fall back instead,
     // but log it — silently reverting to defaults would otherwise look like the
     // owner's saved theme just vanished.
-    Ok(serde_json::from_value(value).unwrap_or_else(|err| {
+    let stored: SiteTheme = serde_json::from_value(value).unwrap_or_else(|err| {
         tracing::warn!("stored {KEY} did not match SiteTheme shape, using default: {err}");
         SiteTheme::default()
-    }))
+    });
+    Ok(stored.without_retired_families())
 }
 
 pub async fn put(

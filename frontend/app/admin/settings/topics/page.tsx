@@ -3,11 +3,21 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState } from "../../../../components/admin/settings/controls";
-import { TOPIC_CONTRAST_MIN, suggestPassing, worstContrast, type Background } from "../../../../lib/contrast";
+import { TOPIC_CONTRAST_MIN, contrastRatio, suggestPassing, worstContrast, type Background } from "../../../../lib/contrast";
 import { fetchSiteTheme } from "../../../../lib/siteTheme";
 import { PALETTE_BY_KEY } from "../../../../lib/themePalettes";
 import { SITE_THEME_FALLBACK, THEME_FAMILIES, type SiteTheme } from "../../../../lib/theme";
-import { TOPIC_COVERS, deriveTopic, fetchTopics, saveTopics, type Topic, type TopicCover } from "../../../../lib/topic";
+import {
+  TOPIC_COVERS,
+  TOPIC_TONES,
+  deriveTopic,
+  fetchTopics,
+  saveTopics,
+  topicInk,
+  type Topic,
+  type TopicCover,
+  type TopicTone,
+} from "../../../../lib/topic";
 import { getPosts, type PostItem } from "../../../../lib/api";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
@@ -25,8 +35,25 @@ function backgroundsFor(site: SiteTheme): Background[] {
   );
 }
 
-function newTopic(key: string, color: string): Topic {
-  return { key, label: key.charAt(0).toUpperCase() + key.slice(1), color, description: "", cover: "sys", start_here: [] };
+function newTopic(key: string): Topic {
+  return {
+    key,
+    label: key.charAt(0).toUpperCase() + key.slice(1),
+    tone: "fnc",
+    color: null,
+    description: "",
+    cover: "sys",
+    start_here: [],
+  };
+}
+
+/** The active theme's value of a slot, which is what a topic on that slot is drawn in right now. */
+function slotHex(tone: TopicTone): string {
+  return getComputedStyle(document.documentElement).getPropertyValue(`--${tone}`).trim();
+}
+
+function pageBackgroundHex(): string {
+  return getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();
 }
 
 /** Settings → Topics (docs/redesign `Settings`, the Topic colours panel), editing the topic record. */
@@ -37,7 +64,6 @@ export default function TopicSettingsPage() {
   const [posts, setPosts] = useState<PostItem[]>([]);
   const [open, setOpen] = useState<string | null>(null);
   const [newKey, setNewKey] = useState("");
-  const [newColor, setNewColor] = useState("#4a90e8");
   const [addError, setAddError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +94,7 @@ export default function TopicSettingsPage() {
     if (!KEY_PATTERN.test(key)) return setAddError("Lowercase letters, numbers and hyphens, starting with a letter.");
     if (draft.some((t) => t.key === key)) return setAddError(`"${key}" is already a topic.`);
     setAddError(null);
-    setDraft((prev) => [...prev, newTopic(key, newColor)]);
+    setDraft((prev) => [...prev, newTopic(key)]);
     setOpen(key);
     setNewKey("");
   }
@@ -99,21 +125,18 @@ export default function TopicSettingsPage() {
         </h5>
         <div>
           {draft.map((topic) => {
-            const worst = worstContrast(topic.color, backgrounds);
+            const custom = topic.color;
+            const shown = custom ?? slotHex(topic.tone);
+            const worst = custom
+              ? worstContrast(custom, backgrounds)
+              : { ratio: contrastRatio(shown, pageBackgroundHex()), against: "this theme" };
             const passes = worst.ratio >= TOPIC_CONTRAST_MIN;
-            const suggestion = passes ? null : suggestPassing(topic.color, backgrounds);
+            const suggestion = passes || !custom ? null : suggestPassing(custom, backgrounds);
             const isOpen = open === topic.key;
             return (
               <div key={topic.key} className="set-topic">
-                <div className="set-colour" style={{ "--c": topic.color } as CSSProperties}>
-                  <label title={`Change the ${topic.label} colour`}>
-                    <input
-                      type="color"
-                      value={topic.color}
-                      aria-label={`${topic.label} colour`}
-                      onChange={(e) => change(topic.key, { color: e.target.value })}
-                    />
-                  </label>
+                <div className="set-colour" style={{ "--c": topicInk(topic) } as CSSProperties}>
+                  <i aria-hidden />
                   <button
                     type="button"
                     className="name"
@@ -123,7 +146,7 @@ export default function TopicSettingsPage() {
                     {topic.label}
                     {!passes && ` · on ${worst.against}`}
                   </button>
-                  <span className="cap">{topic.color}</span>
+                  <span className="cap">{shown}</span>
                   {passes ? (
                     <span className="k-pill c k-st-pub">AA {worst.ratio.toFixed(1)}</span>
                   ) : suggestion ? (
@@ -164,14 +187,13 @@ export default function TopicSettingsPage() {
               onChange={(e) => setNewKey(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && addTopic()}
             />
-            <input type="color" value={newColor} aria-label="New topic colour" onChange={(e) => setNewColor(e.target.value)} />
             <button type="button" className="k-btn xs" onClick={addTopic}>
               Add
             </button>
           </div>
           <span className={`k-help${addError ? " err" : ""}`}>
             {addError ??
-              `A colour must reach ${TOPIC_CONTRAST_MIN}:1 on every theme readers can pick, dark and light. Removing a topic keeps its posts; they fall back to a derived colour.`}
+              `A topic takes a theme colour, so it follows every theme. A custom colour must reach ${TOPIC_CONTRAST_MIN}:1 on every theme readers can pick. Removing a topic keeps its posts; they draw in the neutral colour.`}
           </span>
         </div>
       </section>
@@ -205,6 +227,7 @@ function TopicDetails({
           Posts use the key <code>{topic.key}</code>.
         </span>
       </div>
+      <TopicColourField topic={topic} onChange={onChange} />
       <div className="k-fld">
         <label htmlFor={`${id}-cover`}>Cover</label>
         <select
@@ -233,6 +256,47 @@ function TopicDetails({
         />
       </div>
       <StartHere picked={topic.start_here} posts={posts} onChange={(start_here) => onChange({ start_here })} />
+    </div>
+  );
+}
+
+/** A topic's colour: one of the theme's slots, or a custom hex for the rare topic that needs its own. */
+function TopicColourField({ topic, onChange }: { topic: Topic; onChange: (patch: Partial<Topic>) => void }) {
+  const id = `topic-${topic.key}`;
+  return (
+    <div className="k-fld wide">
+      <span className="set-lab">Colour</span>
+      <div className="set-tones" role="radiogroup" aria-label={`${topic.label} colour`}>
+        {TOPIC_TONES.map((tone) => (
+          <button
+            key={tone}
+            type="button"
+            role="radio"
+            aria-checked={topic.color === null && topic.tone === tone}
+            aria-label={tone}
+            className={topic.color === null && topic.tone === tone ? "on" : ""}
+            style={{ "--c": `var(--${tone})` } as CSSProperties}
+            onClick={() => onChange({ tone, color: null })}
+          />
+        ))}
+        <label className="set-custom">
+          <input
+            id={`${id}-custom`}
+            type="checkbox"
+            checked={topic.color !== null}
+            onChange={(e) => onChange({ color: e.target.checked ? slotHex(topic.tone) : null })}
+          />
+          Custom
+        </label>
+        {topic.color !== null && (
+          <input
+            type="color"
+            value={topic.color}
+            aria-label={`${topic.label} custom colour`}
+            onChange={(e) => onChange({ color: e.target.value })}
+          />
+        )}
+      </div>
     </div>
   );
 }

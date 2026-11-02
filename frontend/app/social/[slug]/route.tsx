@@ -36,7 +36,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ slug
     settings: socialSettings(doc.metadata),
     title: doc.title,
     topicLabel: topic?.label ?? key,
-    topicColor: topic?.color ?? null,
+    topicColor: topic ? { tone: topic.tone, color: topic.color } : null,
     readingMin: doc.reading_min,
     siteUrl: SITE_URL,
     coverUrl: doc.cover_image,

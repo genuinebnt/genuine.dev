@@ -2,7 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import type { CorpusGraph, GraphEdgeKind, GraphNode } from "../../lib/api";
-import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, stepLayout, type Body } from "../../lib/graphLayout";
+import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, shakeBodies, stepLayout, type Body } from "../../lib/graphLayout";
 import type { NodeShape } from "../../lib/graphView";
 
 /** What the canvas should show; the workspace owns it, the canvas only draws it. */
@@ -32,12 +32,15 @@ export type GraphCanvasHandle = {
   fit: (slugs?: Set<string>) => void;
   zoomBy: (factor: number) => void;
   reheat: () => void;
+  shake: () => void;
 };
 
 const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 3;
 /** Below this many pixels of movement a press is a click, not a drag. */
 const CLICK_SLOP = 4;
+/** How long the layout runs before the view frames it, as in anneal. */
+const SETTLE_FIT_DELAY_MS = 2600;
 
 /**
  * Shortens a headline from the middle: a series numbers its parts at the end, so tail
@@ -132,9 +135,10 @@ export const GraphCanvas = forwardRef<
 
   const tick = useCallback(() => {
     const { w, h } = size();
-    alphaRef.current = stepLayout(bodiesRef.current, graph.edges, bodyBySlugRef.current, forcesFor(w, h, bodiesRef.current.length), {
+    alphaRef.current = stepLayout(bodiesRef.current, graph.edges, bodyBySlugRef.current, forcesFor(w, h), {
       alpha: alphaRef.current,
       pinned: pressRef.current?.body ?? null,
+      visibleKinds: paintRef.current.visibleKinds,
     });
   }, [graph.edges]);
 
@@ -449,7 +453,7 @@ export const GraphCanvas = forwardRef<
     [onZoom, wake],
   );
 
-  useImperativeHandle(handle, () => ({ fit, zoomBy: (f) => zoomAt(f), reheat: () => reheat(0.8) }), [fit, zoomAt, reheat]);
+  useImperativeHandle(handle, () => ({ fit, zoomBy: (f) => zoomAt(f), reheat: () => reheat(0.6), shake: () => { shakeBodies(bodiesRef.current); reheat(0.9); } }), [fit, zoomAt, reheat]);
 
   useEffect(() => {
     paintRef.current = paint;
@@ -463,9 +467,10 @@ export const GraphCanvas = forwardRef<
     bodiesRef.current = seedBodies(graph.nodes, w, h, peakRank);
     bodyBySlugRef.current = new Map(bodiesRef.current.map((b) => [b.slug, b]));
     alphaRef.current = 1;
-    // Settle off-screen first, so the reader sees a laid-out graph that then fits the view.
-    for (let i = 0; i < 260 && alphaRef.current > LAYOUT_ALPHA_MIN; i += 1) tick();
-    fit();
+    // The layout settles in front of the reader, as anneal's does, and frames itself once it has.
+    wake();
+    const framing = window.setTimeout(() => fit(), SETTLE_FIT_DELAY_MS);
+    return () => window.clearTimeout(framing);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [graph.nodes, peakRank, tick]);
 
@@ -520,7 +525,7 @@ export const GraphCanvas = forwardRef<
         const world = toWorld(x, y);
         press.body.x = world.x;
         press.body.y = world.y;
-        alphaRef.current = Math.max(alphaRef.current, 0.2);
+        alphaRef.current = Math.max(alphaRef.current, 0.3);
       } else {
         viewRef.current = { ...viewRef.current, x: viewRef.current.x + x - press.lastX, y: viewRef.current.y + y - press.lastY };
         canvas.style.cursor = "grabbing";
@@ -534,7 +539,7 @@ export const GraphCanvas = forwardRef<
       pressRef.current = null;
       canvas.style.cursor = "grab";
       if (press && !press.moved) onSelect(press.body?.slug ?? null);
-      if (press?.body) reheat(0.2);
+      if (press?.body) reheat(0.3);
     };
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();

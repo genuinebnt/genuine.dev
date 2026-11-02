@@ -53,7 +53,6 @@ a.ly-tl:hover, button.ly-tl:hover { translate: 0 -2px; border-color: var(--line)
 .ly-lay {
   display: grid; grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr) clamp(270px, 20vw, 340px); gap: 20px; align-items: start;
   &.two { grid-template-columns: clamp(244px, 17vw, 290px) minmax(0, 1fr); }
-  &.tworight { grid-template-columns: minmax(0, 1fr) clamp(270px, 20vw, 340px); }
   // A page with a rail gets genuine.dev's column (360px by default, so card titles stay on
   // one line); the owner sets both rail widths in Settings → Appearance.
   &:has(> .rail) { grid-template-columns: minmax(0, var(--rail-lw, 360px)) minmax(0, 1fr) minmax(0, var(--rail-rw, 320px)); }
@@ -312,10 +311,6 @@ a.k-card:hover { transform: translateY(-2px); border-color: var(--line); box-sha
 .k-kbar {
   display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px; border: 1px solid var(--line2);
   border-radius: 14px; background: var(--panel);
-  &.sticky {
-    position: sticky; top: calc(var(--nav-h) + 10px); z-index: 6; background: color-mix(in oklab, var(--panel) 80%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
-  }
   .srch {
     flex: 1; min-width: 240px; height: 38px; display: flex; align-items: center; gap: 10px; padding: 0 12px;
     border: 1px solid var(--line); border-radius: 10px; background: var(--bg); font: 500 12.5px var(--mono); color: var(--dim);
@@ -486,7 +481,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   .k-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ly-lay, .ly-lay:has(> .rail) { grid-template-columns: minmax(0, 300px) minmax(0, 1fr); }
   .ly-lay > .ly-rp { grid-column: 1 / -1; position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
-  .ly-lay.tworight { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 900px) {
   .ly-page { padding: 14px 16px 72px; }

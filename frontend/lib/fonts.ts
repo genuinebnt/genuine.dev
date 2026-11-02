@@ -36,7 +36,7 @@ export const UI_FONTS: FontOption[] = [
     key: "inter",
     label: "Inter",
     family: "Inter",
-    googleFont: "Inter:wght@400;500",
+    googleFont: "Inter:wght@400;500;600;700;800",
     hasLigatures: true, // arrow ligatures only (->,  =>) — not != (verified)
     previewText: "The quick brown fox jumps over the lazy dog.",
   },
@@ -191,7 +191,7 @@ export interface FontSettings {
 
 export const DEFAULT_FONT_SETTINGS: FontSettings = {
   ui_font: "inter",
-  code_font: "jetbrains-mono",
+  code_font: "fira-code",
   ligatures_enabled: true,
 };
 
@@ -201,7 +201,6 @@ export function applyFonts(fonts: FontSettings) {
   const codeStack = fontFamilyStack(findCodeFont(fonts.code_font), "ui-monospace, monospace");
   const sansStack = fontFamilyStack(findUiFont(fonts.ui_font), "system-ui, sans-serif");
   root.setProperty("--sans", sansStack);
-  root.setProperty("--mono", codeStack);
   root.setProperty("--mono-code", codeStack);
   if (fonts.ligatures_enabled) {
     root.removeProperty("font-feature-settings");
@@ -215,11 +214,21 @@ export function applyFonts(fonts: FontSettings) {
   }
 }
 
-/** The Google Fonts family query for the fonts in play, for the root layout's single
- *  `<link>`. */
+/** The chrome font for labels, numbers and keys. Fixed by the design (the boards' `--mono`), so it
+ *  is not a Settings choice and always loads; only the code font is the owner's pick. */
+const CHROME_MONO_GOOGLE_FONT = "JetBrains+Mono:wght@400;500;600;700";
+
+/** The Google Fonts family query for the fonts in play plus the chrome font, for the root layout's
+ *  single `<link>`. */
 export function googleFontsQuery(fonts: FontOption[]): string {
-  const families = fonts
-    .map((f) => f.googleFont)
-    .filter((f): f is string => f !== null);
-  return families.map((f) => `family=${f}`).join("&");
+  const families = new Set([CHROME_MONO_GOOGLE_FONT]);
+  const loadedNames = new Set([CHROME_MONO_GOOGLE_FONT.split(":")[0]]);
+  for (const font of fonts) {
+    const name = font.googleFont?.split(":")[0];
+    if (font.googleFont && name && !loadedNames.has(name)) {
+      families.add(font.googleFont);
+      loadedNames.add(name);
+    }
+  }
+  return [...families].map((f) => `family=${f}`).join("&");
 }
