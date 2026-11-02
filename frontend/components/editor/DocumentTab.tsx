@@ -1,0 +1,362 @@
+"use client";
+
+import { useMemo, useRef, useState, type CSSProperties } from "react";
+import { uploadImage } from "../../lib/admin/client";
+import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
+import { topicColor } from "../../lib/topic";
+import { SITE_URL } from "../../lib/site";
+import { Popover } from "./Popover";
+import { draftSummary, fieldId } from "./aiTasks";
+import type { EditorSession } from "./useEditorSession";
+
+const SUMMARY_LIMIT = 160;
+const KINDS = [
+  { id: "post", label: "Post" },
+  { id: "wiki", label: "Wiki" },
+  { id: "page", label: "Page" },
+] as const;
+const CTF_CATEGORIES = ["pwn", "web", "crypto", "reversing", "forensics", "misc", "osint", "hardware"];
+
+/** The address a document is read at, before its slug. */
+export function pathPrefix(kind: string): string {
+  return kind === "post" ? "/writing/" : kind === "wiki" ? "/wiki/" : "/";
+}
+
+const slugify = (text: string) =>
+  text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+const Chevron = () => (
+  <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <path d="m3 4.5 3 3 3-3" />
+  </svg>
+);
+
+const Switch = ({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) => (
+  <button type="button" role="switch" aria-checked={on} className="k-switch" onClick={() => onChange(!on)}>
+    <span className="k-track" />
+    {label}
+  </button>
+);
+
+/**
+ * The Document tab: where the document lives and how it's described (slug, kind, topic,
+ * series, summary and its search preview), then everything else a document carries (tags,
+ * cover, wiki placement, CTF facts, SEO) and the publish options (Editor board, "Document").
+ */
+export function DocumentTab({ session }: { session: EditorSession }) {
+  const { fields, setField, setFields, docs, topics, series, slugTaken } = session;
+  const [menu, setMenu] = useState<{ kind: "topic" | "series"; anchor: HTMLElement } | null>(null);
+  const [summaryBusy, setSummaryBusy] = useState(false);
+  const [coverBusy, setCoverBusy] = useState(false);
+  const coverInput = useRef<HTMLInputElement>(null);
+
+  const knownTags = useMemo(() => {
+    const all = new Set<string>();
+    docs.forEach((doc) => postTags(adminMetadata(doc)).forEach((tag) => all.add(tag)));
+    return [...all].sort();
+  }, [docs]);
+  const books = useMemo(
+    () =>
+      docs
+        .filter((doc) => doc.kind === "wiki" && docWiki(adminMetadata(doc))?.parent === null)
+        .map((doc) => ({ slug: doc.slug, title: doc.title }))
+        .sort((a, b) => a.title.localeCompare(b.title)),
+    [docs],
+  );
+  const chapters = useMemo(
+    () =>
+      fields.wikiBook.trim()
+        ? docs
+            .filter((doc) => doc.kind === "wiki" && doc.slug !== fields.slug && docWiki(adminMetadata(doc))?.book === fields.wikiBook.trim())
+            .map((doc) => ({ slug: doc.slug, title: doc.title }))
+        : [],
+    [docs, fields.wikiBook, fields.slug],
+  );
+
+  const topic = topics.find((t) => t.key === fields.topic);
+  const inSeries = series.find((s) => s.name.trim().toLowerCase() === fields.seriesName.trim().toLowerCase());
+  const nextPart = (inSeries?.parts.filter((part) => part.slug !== fields.slug).length ?? 0) + 1;
+  const tagList = fields.tags.split(",").map((tag) => tag.trim()).filter(Boolean);
+  const suggestions = knownTags.filter((tag) => !tagList.some((t) => t.toLowerCase() === tag.toLowerCase())).slice(0, 12);
+  const prefix = pathPrefix(fields.kind);
+  const slugHelp = !fields.slug
+    ? { cls: "", text: `From the title: ${slugify(fields.title) || "…"}` }
+    : slugTaken
+      ? { cls: " err", text: "Taken by another document" }
+      : { cls: " ok", text: "✓ available" };
+
+  const writeSummary = () => {
+    setSummaryBusy(true);
+    draftSummary(session)
+      .then((summary) => summary && setField("summary", summary))
+      .catch(session.aiFailed)
+      .finally(() => setSummaryBusy(false));
+  };
+
+  const uploadCover = async (file: File) => {
+    setCoverBusy(true);
+    try {
+      setField("coverImage", await uploadImage(file));
+    } catch {
+      session.notify({ icon: "!", tone: "var(--bad)", text: "Couldn't upload the cover" });
+    } finally {
+      setCoverBusy(false);
+    }
+  };
+
+  return (
+    <div className="ed-ins" style={{ gap: 14 }}>
+      <div className="k-fld">
+        <label htmlFor={fieldId("slug")}>Slug</label>
+        <div className="k-inpw">
+          <span className="pre">{prefix}</span>
+          <input
+            id={fieldId("slug")}
+            className="k-inp mono"
+            style={{ "--pl": `${prefix.length * 7.2 + 16}px` } as CSSProperties}
+            value={fields.slug}
+            placeholder={slugify(fields.title)}
+            onChange={(event) => setField("slug", slugify(event.target.value) + (event.target.value.endsWith("-") ? "-" : ""))}
+          />
+        </div>
+        <span className={`k-help${slugHelp.cls}`}>{slugHelp.text}</span>
+      </div>
+
+      <div className="k-fld">
+        <span className="k-fld-l">Kind</span>
+        <div className="k-seg mono" style={{ width: "100%" }}>
+          {KINDS.map((kind) => (
+            <button key={kind.id} type="button" className={fields.kind === kind.id ? "on" : ""} onClick={() => setField("kind", kind.id)}>
+              {kind.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="k-fld">
+        <span className="k-fld-l">Topic</span>
+        <button id={fieldId("topic")} className="k-selbtn" type="button" style={{ width: "100%" }} onClick={(event) => setMenu({ kind: "topic", anchor: event.currentTarget })}>
+          {fields.topic ? (
+            <span className="tp" style={{ "--c": topicColor(fields.topic) } as CSSProperties}>
+              {topic?.label ?? fields.topic}
+            </span>
+          ) : (
+            <span className="cap">No topic</span>
+          )}
+          <Chevron />
+        </button>
+      </div>
+      {menu?.kind === "topic" && (
+        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list">
+          <button type="button" className={fields.topic ? "" : "on"} onClick={() => (setField("topic", ""), setMenu(null))}>
+            No topic
+          </button>
+          {topics.map((t) => (
+            <button key={t.key} type="button" className={t.key === fields.topic ? "on" : ""} onClick={() => (setField("topic", t.key), setMenu(null))}>
+              <span className="dot" style={{ "--c": t.color } as CSSProperties} />
+              {t.label}
+            </button>
+          ))}
+        </Popover>
+      )}
+
+      {fields.kind === "post" && (
+        <div className="k-fld">
+          <span className="k-fld-l">Series</span>
+          <button className="k-selbtn" type="button" style={{ width: "100%" }} onClick={(event) => setMenu({ kind: "series", anchor: event.currentTarget })}>
+            {fields.seriesName ? `${fields.seriesName} · part ${fields.seriesPart || nextPart}` : <span className="cap">Not in a series</span>}
+            <Chevron />
+          </button>
+          {fields.seriesName && (
+            <div style={{ display: "flex", gap: 6 }}>
+              <input className="k-inp mono" type="number" min={1} aria-label="Part" style={{ width: 72 }} value={fields.seriesPart} onChange={(event) => setField("seriesPart", event.target.value)} />
+              <input className="k-inp" placeholder="Part label, e.g. reclaim" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
+            </div>
+          )}
+        </div>
+      )}
+      {menu?.kind === "series" && (
+        <Popover anchor={menu.anchor} onClose={() => setMenu(null)} className="ed-list">
+          <button type="button" className={fields.seriesName ? "" : "on"} onClick={() => (setFields((f) => ({ ...f, seriesName: "", seriesPart: "", seriesLabel: "" })), setMenu(null))}>
+            Not in a series
+          </button>
+          {series.map((s) => {
+            const part = (s.parts.find((p) => p.slug === fields.slug)?.part ?? s.parts.length + 1).toString();
+            return (
+              <button
+                key={s.slug}
+                type="button"
+                className={s.name === fields.seriesName ? "on" : ""}
+                onClick={() => {
+                  setFields((f) => ({ ...f, seriesName: s.name, seriesPart: part }));
+                  session.dispatchSave({ type: "edited" });
+                  setMenu(null);
+                }}
+              >
+                {s.name}
+                <kbd>{s.parts.length}</kbd>
+              </button>
+            );
+          })}
+        </Popover>
+      )}
+
+      <div className="k-fld">
+        <label htmlFor={fieldId("summary")} className="ed-fldlab">
+          Summary
+          <button type="button" disabled={summaryBusy} onClick={writeSummary}>
+            {summaryBusy ? "✦ writing…" : "✦ write it"}
+          </button>
+        </label>
+        <textarea id={fieldId("summary")} className="k-inp" value={fields.summary} onChange={(event) => setField("summary", event.target.value)} />
+        <span className={`k-help${fields.summary.length > SUMMARY_LIMIT ? " err" : ""}`}>
+          {fields.summary.length} / {SUMMARY_LIMIT}
+        </span>
+      </div>
+
+      <div className="k-fld">
+        <span className="k-fld-l">Search preview</span>
+        <div className="ed-serp">
+          <div className="u">
+            {new URL(SITE_URL).host} › {[...prefix.split("/").filter(Boolean), fields.slug || slugify(fields.title)].join(" › ")}
+          </div>
+          <div className="t">{fields.title || "Untitled"}</div>
+          <div className="s">{fields.metaDescription || fields.summary || "No summary yet: search engines will pick a sentence from the page."}</div>
+        </div>
+      </div>
+
+      <div className="k-fld">
+        <label htmlFor={fieldId("tags")}>Tags</label>
+        <input id={fieldId("tags")} className="k-inp" placeholder="atomics, lock-free" value={fields.tags} onChange={(event) => setField("tags", event.target.value)} />
+        {suggestions.length > 0 && (
+          <div className="chips">
+            {suggestions.map((tag) => (
+              <button key={tag} type="button" className="k-chip sm" onClick={() => setField("tags", [...tagList, tag].join(", "))}>
+                + {tag}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="k-fld">
+        <span className="k-fld-l">Cover</span>
+        {fields.coverImage && (
+          // An uploaded or pasted URL of unknown size: next/image can't size it.
+          <div className="ed-cover" style={{ marginBottom: 0 }}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={fields.coverImage} alt={fields.coverAlt} />
+          </div>
+        )}
+        <div className="chips">
+          <button id={fieldId("cover")} type="button" className="k-btn xs" disabled={coverBusy} onClick={() => coverInput.current?.click()}>
+            {coverBusy ? "Uploading…" : fields.coverImage ? "Replace" : "Upload"}
+          </button>
+          {fields.coverImage && (
+            <button type="button" className="k-btn xs ghost" onClick={() => setField("coverImage", null)}>
+              Remove
+            </button>
+          )}
+        </div>
+        <input
+          ref={coverInput}
+          type="file"
+          accept="image/*"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void uploadCover(file);
+            event.target.value = "";
+          }}
+        />
+        {fields.coverImage && <input className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
+      </div>
+
+      {fields.kind === "post" && (
+        <div className="k-fld">
+          <label htmlFor="ed-f-glyph">Code glyph</label>
+          <textarea id="ed-f-glyph" className="k-inp mono" style={{ minHeight: 64 }} placeholder={"compare_exchange(head, A → B)\nABA: tag += 1"} value={fields.glyph} onChange={(event) => setField("glyph", event.target.value)} />
+          <span className="k-help">A few short lines drawn on the post&apos;s cover; the first is its caption.</span>
+        </div>
+      )}
+
+      {fields.kind === "wiki" && (
+        <div className="k-fld">
+          <span className="k-fld-l">Wiki book</span>
+          <select
+            className="k-inp"
+            aria-label="Book"
+            value={fields.wikiBook}
+            onChange={(event) => setFields((f) => ({ ...f, wikiBook: event.target.value, wikiParent: "" }))}
+          >
+            <option value="">This page starts a new book</option>
+            {books.map((book) => (
+              <option key={book.slug} value={book.slug}>
+                {book.title}
+              </option>
+            ))}
+          </select>
+          {fields.wikiBook && (
+            <select className="k-inp" aria-label="Parent chapter" value={fields.wikiParent} onChange={(event) => setField("wikiParent", event.target.value)}>
+              <option value="">Top level</option>
+              {chapters.map((chapter) => (
+                <option key={chapter.slug} value={chapter.slug}>
+                  {chapter.title}
+                </option>
+              ))}
+            </select>
+          )}
+          <span className="k-help">Order within the book is set on the Wiki page.</span>
+        </div>
+      )}
+
+      {fields.kind === "post" && (
+        <div className="k-fld">
+          <span className="k-fld-l">CTF write-up</span>
+          <input className="k-inp" placeholder="Event, e.g. picoCTF 2026" aria-label="CTF event" value={fields.ctfEvent} onChange={(event) => setField("ctfEvent", event.target.value)} />
+          {fields.ctfEvent && (
+            <>
+              <div style={{ display: "flex", gap: 6 }}>
+                <input className="k-inp" list="ed-ctf-categories" placeholder="Category" aria-label="CTF category" value={fields.ctfCategory} onChange={(event) => setField("ctfCategory", event.target.value)} />
+                <input className="k-inp mono" type="number" min={0} placeholder="pts" aria-label="Points" style={{ width: 80 }} value={fields.ctfPoints} onChange={(event) => setField("ctfPoints", event.target.value)} />
+              </div>
+              <datalist id="ed-ctf-categories">
+                {CTF_CATEGORIES.map((category) => (
+                  <option key={category} value={category} />
+                ))}
+              </datalist>
+              <div style={{ display: "flex", gap: 6 }}>
+                <select className="k-inp" aria-label="Difficulty" value={fields.ctfDifficulty} onChange={(event) => setField("ctfDifficulty", event.target.value)}>
+                  <option value="">Difficulty</option>
+                  {CTF_DIFFICULTIES.map((difficulty) => (
+                    <option key={difficulty} value={difficulty}>
+                      {difficulty}
+                    </option>
+                  ))}
+                </select>
+                <input className="k-inp" placeholder="Platform" aria-label="Platform" value={fields.ctfPlatform} onChange={(event) => setField("ctfPlatform", event.target.value)} />
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      <div className="k-fld">
+        <span className="k-fld-l">Search engines</span>
+        <textarea className="k-inp" style={{ minHeight: 56 }} placeholder="Meta description: the summary when empty" aria-label="Meta description" value={fields.metaDescription} onChange={(event) => setField("metaDescription", event.target.value)} />
+        <input className="k-inp" placeholder="Social image: the cover when empty" aria-label="Social image" value={fields.ogImage} onChange={(event) => setField("ogImage", event.target.value)} />
+        <input className="k-inp" placeholder="Canonical URL, for a cross-post" aria-label="Canonical URL" value={fields.canonical} onChange={(event) => setField("canonical", event.target.value)} />
+        <Switch on={fields.noindex} label="Hide from search engines" onChange={(on) => setField("noindex", on)} />
+      </div>
+
+      <div className="k-fld">
+        <span className="k-fld-l">Publish</span>
+        {fields.kind === "post" && <Switch on={fields.emailSubscribers} label="Email subscribers" onChange={(on) => setField("emailSubscribers", on)} />}
+        <Switch on={fields.featured} label="Feature on home" onChange={(on) => setField("featured", on)} />
+      </div>
+    </div>
+  );
+}

@@ -47,7 +47,8 @@ const nextConfig = {
     // it's migrated to a nonce, so we observe violations before enforcing.
     const csp = [
       "default-src 'self'",
-      "script-src 'self' 'unsafe-inline'",
+      // 'wasm-unsafe-eval' lets the editor compile its renderer (WebAssembly), nothing else.
+      "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
       // Google Fonts serves the stylesheet and the font files the layout loads.
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       "img-src 'self' data: https:",

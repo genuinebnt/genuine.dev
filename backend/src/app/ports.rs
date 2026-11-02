@@ -119,6 +119,8 @@ pub struct DueScheduledPost {
     pub kind: String,
     pub title: String,
     pub wiki_book: Option<String>,
+    /// See `Document::emails_subscribers`.
+    pub emails_subscribers: bool,
 }
 
 // ── Document adjacency (prev/next, related, series/wiki neighbors) ───────────────

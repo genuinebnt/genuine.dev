@@ -1,0 +1,205 @@
+import { describe, expect, it } from "vitest";
+import { EditorState } from "@tiptap/pm/state";
+import { matchSlash, parseLineRanges } from "./blocks";
+import { renameTab, withoutTab } from "./openTabs";
+import { nextSlot, titleFromSlug } from "./publishing";
+import { documentStats, publishChecklist, runChecks, type CheckInput } from "./checks";
+import { findMatches, replaceMatches, type FindOptions } from "./find";
+import { highlightMarkdown, lineAndColumn, offsetOfLine } from "./markdownLines";
+import { currentEntry, outlineOf } from "./outline";
+import { h, p, testDoc, text } from "./testing";
+
+const find = (query: string, extra: Partial<FindOptions> = {}): FindOptions => ({
+  query,
+  caseSensitive: false,
+  wholeWord: false,
+  regex: false,
+  ...extra,
+});
+
+describe("outlineOf", () => {
+  it("lists blocks with their codes, skips empty paragraphs and flags images without alt", () => {
+    const doc = testDoc([
+      h(2, "The Michael–Scott queue"),
+      p(),
+      { type: "codeBlock", attrs: { language: "rust", filename: "src/queue.rs" }, content: [text("struct Node;")] },
+      p({ type: "image", attrs: { src: "/uploads/aba.png", alt: "" } }),
+    ]);
+    const entries = outlineOf(doc);
+    expect(entries.map((e) => [e.code, e.label, e.detail, e.problem])).toEqual([
+      ["H2", "The Michael–Scott queue", "", false],
+      ["</>", "src/queue.rs", "rust", false],
+      ["IMG", "aba.png", "no alt", true],
+    ]);
+    expect(currentEntry(entries, entries[1].pos + 3)?.code).toBe("</>");
+  });
+});
+
+describe("findMatches", () => {
+  const doc = testDoc([
+    p(text("moves tail yet tail")),
+    { type: "directive", attrs: { name: "diagram-sequence", source: ':::diagram-sequence\n:::step "Swing tail"\n:::\n:::' } },
+    p(text("Tailor "), { type: "image", attrs: { src: "/a.png" } }, text(" tail")),
+  ]);
+
+  it("finds text and directive source, case-insensitively, counting blocks", () => {
+    const result = findMatches(doc, find("tail"));
+    expect(result.matches.map((m) => m.code)).toEqual(["P", "P", "SEQ", "P", "P"]);
+    expect(result.blocks).toBe(3);
+  });
+
+  it("whole word skips matches inside words", () => {
+    expect(findMatches(doc, find("tail", { wholeWord: true })).matches).toHaveLength(4);
+  });
+
+  it("maps positions past inline leaves exactly", () => {
+    const last = findMatches(doc, find("tail", { caseSensitive: true })).matches.at(-1);
+    expect(last && doc.textBetween(last.from, last.to)).toBe("tail");
+  });
+
+  it("reports a bad pattern instead of throwing", () => {
+    expect(findMatches(doc, find("(", { regex: true })).error).toBeTruthy();
+  });
+
+  it("replaces every match in text and source in one transaction", () => {
+    const state = EditorState.create({ doc });
+    const options = find("tail", { wholeWord: true });
+    const tr = replaceMatches(state.tr, findMatches(doc, options).matches, options, "head");
+    expect(tr.doc.child(0).textContent).toBe("moves head yet head");
+    expect(String(tr.doc.child(1).attrs.source)).toContain('"Swing head"');
+    expect(tr.doc.child(2).textContent).toBe("Tailor  head");
+  });
+
+  it("expands groups when replacing by pattern", () => {
+    const state = EditorState.create({ doc: testDoc([p(text("a1 b2"))]) });
+    const options = find("([a-z])(\\d)", { regex: true });
+    const tr = replaceMatches(state.tr, findMatches(state.doc, options).matches, options, "$2$1");
+    expect(tr.doc.textContent).toBe("1a 2b");
+  });
+});
+
+describe("runChecks", () => {
+  const base: CheckInput = {
+    doc: testDoc([p(text("Body"))]),
+    title: "T",
+    slug: "t",
+    summary: "S",
+    topic: "rust",
+    kind: "post",
+    slugTaken: false,
+    rendered: { html: "", reading_min: 1, diagnostics: [], links: [] },
+  };
+
+  it("passes a complete document", () => {
+    const checks = runChecks(base);
+    expect(checks).toEqual([]);
+    expect(publishChecklist(checks, documentStats(base.doc, base.rendered)).every((row) => row.ok)).toBe(true);
+  });
+
+  it("flags a skipped heading level with a fix to the next level", () => {
+    const checks = runChecks({ ...base, doc: testDoc([h(2, "A"), h(4, "B")]) });
+    expect(checks).toHaveLength(1);
+    expect(checks[0].action?.run).toMatchObject({ kind: "fixHeading", level: 3 });
+  });
+
+  it("orders errors before warnings before notes and lists each broken wikilink once", () => {
+    const checks = runChecks({
+      ...base,
+      topic: "",
+      doc: testDoc([p({ type: "image", attrs: { src: "/x.png", alt: "" } })]),
+      rendered: {
+        html: "",
+        reading_min: 1,
+        diagnostics: [],
+        links: [
+          { target: "hazard-pointers", label: "", resolved: false },
+          { target: "hazard-pointers", label: "", resolved: false },
+        ],
+      },
+    });
+    expect(checks.map((c) => c.severity)).toEqual(["error", "warning", "note"]);
+  });
+});
+
+describe("matchSlash", () => {
+  it("puts the best match's group first and other matches under also", () => {
+    const result = matchSlash("cal");
+    expect(result.best[0].item.id).toBe("callout");
+    expect(result.best[0].mark).toEqual([0, 3]);
+    expect(result.also.map((m) => m.item.id)).toContain("timeline");
+  });
+
+  it("matches nothing for gibberish", () => {
+    expect(matchSlash("zzqx").best).toEqual([]);
+  });
+});
+
+describe("highlightMarkdown", () => {
+  it("doesn't read headings or directives inside a code fence", () => {
+    const lines = highlightMarkdown("```md\n# not a heading\n:::callout\n```\n# heading");
+    expect(lines.map((line) => line[0].kind)).toEqual(["c", null, null, "c", "h"]);
+  });
+
+  it("splits a directive line into name, quoted title and attributes", () => {
+    const [line] = highlightMarkdown(':::callout warn "Before you start" id=x');
+    expect(line.map((t) => [t.kind, t.text])).toEqual([
+      ["d", ":::callout"],
+      [null, " warn "],
+      ["q", '"Before you start"'],
+      [null, " "],
+      ["a", "id="],
+      [null, "x"],
+    ]);
+  });
+
+  it("closes a fence only with the same marker, at least as long", () => {
+    const lines = highlightMarkdown("````\n```\n~~~~\n````\n# h");
+    expect(lines.map((line) => line[0].kind)).toEqual(["c", null, null, "c", "h"]);
+  });
+
+  it("converts between offsets and line/column", () => {
+    const md = "ab\ncde\nf";
+    expect(lineAndColumn(md, 5)).toEqual({ line: 2, column: 3 });
+    expect(offsetOfLine(md, 3)).toBe(7);
+  });
+});
+
+describe("parseLineRanges", () => {
+  it("reads ranges and single lines and skips junk", () => {
+    expect([...parseLineRanges("3-5, 8,x,10-9")]).toEqual([3, 4, 5, 8]);
+  });
+});
+
+describe("open tabs", () => {
+  it("closing the showing tab moves to its neighbour", () => {
+    expect(withoutTab(["a", "b", "c"], "b")).toEqual({ tabs: ["a", "c"], next: "c" });
+    expect(withoutTab(["a", "b"], "b")).toEqual({ tabs: ["a"], next: "a" });
+  });
+
+  it("renaming onto an open tab doesn't duplicate it", () => {
+    expect(renameTab(["__new__", "a"], "__new__", "a")).toEqual(["a"]);
+  });
+});
+
+describe("nextSlot", () => {
+  it("picks the busiest slot's next occurrence, a week on when today's has passed", () => {
+    const slots = [
+      { weekday: 2, hour: 9, lift_percent: 10 },
+      { weekday: 4, hour: 18, lift_percent: 40 },
+    ];
+    // localSlot converts from UTC; pin the zone-independent part by checking the weekday.
+    const value = nextSlot(slots, new Date(2026, 10, 1, 12));
+    expect(value).not.toBeNull();
+    expect(new Date(value as string).getTime()).toBeGreaterThan(new Date(2026, 10, 1, 12).getTime());
+  });
+
+  it("is null with no slots", () => {
+    expect(nextSlot([], new Date())).toBeNull();
+  });
+});
+
+describe("titleFromSlug", () => {
+  it("turns a slug into a sentence-case title", () => {
+    expect(titleFromSlug("hazard-pointers")).toBe("Hazard pointers");
+  });
+});

@@ -1,0 +1,297 @@
+"use client";
+
+import { useState, type CSSProperties } from "react";
+import { useEditorState } from "@tiptap/react";
+import type { Node } from "@tiptap/pm/model";
+import { describeBlock, soleImage } from "../../lib/editor/blocks";
+import { CALLOUT_VARIANTS, type CalloutVariant } from "../../lib/editor/schema";
+import { selectedBlock } from "./extensions/blockFocus";
+import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
+import { draftAlt, setImageAlt } from "./aiTasks";
+import type { EditorSession } from "./useEditorSession";
+
+type Selected = { pos: number; index: number; count: number; node: Node };
+
+/** The colour of a block's badge: what the outline and the board use for each kind. */
+function badgeColour(node: Node): string {
+  switch (node.type.name) {
+    case "callout":
+      return TONE_COLOURS[(node.attrs.variant as CalloutVariant | null) ?? "note"] ?? "var(--dim)";
+    case "aside":
+      return "var(--vio)";
+    case "codeBlock":
+      return "var(--fnc)";
+    case "heading":
+      return "var(--acc)";
+    default:
+      return soleImage(node) ? "var(--grn)" : "var(--mut)";
+  }
+}
+
+const Switch = ({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) => (
+  <button type="button" role="switch" aria-checked={on} className="k-switch" onClick={() => onChange(!on)}>
+    <span className="k-track" />
+    {label}
+  </button>
+);
+
+/**
+ * The Block tab: what the selected block is, its settings, what it can turn into, and the
+ * keys that move it (Editor board, right panel "Block").
+ */
+export function BlockTab({ session }: { session: EditorSession }) {
+  const { editor, renderer } = session;
+  const selected = useEditorState({
+    editor,
+    selector: ({ editor: e }): Selected | null => {
+      if (!e) return null;
+      const block = selectedBlock(e.state);
+      if (!block) return null;
+      return { ...block, count: e.state.doc.childCount, node: e.state.doc.child(block.index) };
+    },
+    // Nodes are persistent: an untouched block keeps its object, so identity is enough.
+    equalityFn: (a, b) => a?.node === b?.node && a?.pos === b?.pos && a?.count === b?.count,
+  });
+  const [altBusy, setAltBusy] = useState(false);
+
+  if (!editor || !selected) {
+    return <p className="cap">Put the cursor in a block to see its settings.</p>;
+  }
+  const { node, pos } = selected;
+  const description = describeBlock(node);
+  const attrs = node.attrs as Record<string, unknown>;
+
+  const setAttrs = (at: number, next: Record<string, unknown>) =>
+    editor
+      .chain()
+      .command(({ tr }) => {
+        const target = tr.doc.nodeAt(at);
+        if (!target) return false;
+        tr.setNodeMarkup(at, undefined, { ...target.attrs, ...next });
+        return true;
+      })
+      .run();
+
+  /** Rewraps the block's content in another container, or unwraps it into plain blocks. */
+  const turnInto = (target: "aside" | "blockquote" | "details" | "paragraph") => {
+    const range = { from: pos, to: pos + node.nodeSize };
+    const title = String(attrs.title ?? "");
+    if (target === "paragraph") {
+      editor.chain().focus().insertContentAt(range, node.content.toJSON() ?? []).run();
+      return;
+    }
+    if (target === "details") {
+      // A toggle is a `:::details` directive, edited as source: write the content out once.
+      const inner = renderer.serialize(editor.schema.topNodeType.create(null, node.content));
+      const source = `:::details "${title.replace(/"/g, "'") || "Details"}"\n${inner.trim()}\n:::`;
+      editor.chain().focus().replaceBlock(renderer.parse(source).content ?? []).run();
+      return;
+    }
+    editor
+      .chain()
+      .focus()
+      .command(({ tr }) => {
+        const type = editor.schema.nodes[target];
+        tr.setNodeMarkup(pos, type, target === "aside" ? { avatar: "", title } : null);
+        return true;
+      })
+      .run();
+  };
+
+  const image = node.type.name === "image" ? node : soleImage(node);
+  const imagePos = node.type.name === "image" ? pos : pos + 1;
+
+  return (
+    <div className="ed-ins">
+      <div className="ed-ins-head">
+        <span className="ic mono" style={{ "--c": badgeColour(node) } as CSSProperties}>
+          {description.code}
+        </span>
+        <div>
+          <b>{description.name}</b>
+          <div className="cap">
+            block {selected.index + 1} of {selected.count}
+          </div>
+        </div>
+      </div>
+
+      {node.type.name === "callout" && (
+        <>
+          <div className="k-fld">
+            <span className="k-fld-l">Tone</span>
+            <div className="k-seg mono" style={{ width: "100%" }}>
+              {CALLOUT_VARIANTS.map((tone) => (
+                <button
+                  key={tone}
+                  type="button"
+                  className={(attrs.variant ?? "note") === tone ? "on" : ""}
+                  style={{ "--c": TONE_COLOURS[tone] } as CSSProperties}
+                  onClick={() => setAttrs(pos, { variant: tone })}
+                >
+                  {tone}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="k-fld">
+            <label htmlFor="ins-title">Title</label>
+            <input id="ins-title" className="k-inp" value={String(attrs.title ?? "")} onChange={(event) => setAttrs(pos, { title: event.target.value })} />
+          </div>
+        </>
+      )}
+
+      {node.type.name === "aside" && (
+        <>
+          <div className="k-fld">
+            <label htmlFor="ins-avatar">Avatar</label>
+            <input id="ins-avatar" className="k-inp mono" maxLength={3} value={String(attrs.avatar ?? "")} onChange={(event) => setAttrs(pos, { avatar: event.target.value })} />
+          </div>
+          <div className="k-fld">
+            <label htmlFor="ins-who">Who</label>
+            <input id="ins-who" className="k-inp" value={String(attrs.title ?? "")} onChange={(event) => setAttrs(pos, { title: event.target.value })} />
+          </div>
+        </>
+      )}
+
+      {(node.type.name === "callout" || node.type.name === "aside" || node.type.name === "blockquote") && (
+        <div className="k-fld">
+          <span className="k-fld-l">Turn into</span>
+          <div className="chips">
+            {node.type.name !== "aside" && (
+              <button className="k-chip sm" type="button" onClick={() => turnInto("aside")}>
+                Aside
+              </button>
+            )}
+            {node.type.name !== "blockquote" && (
+              <button className="k-chip sm" type="button" onClick={() => turnInto("blockquote")}>
+                Quote
+              </button>
+            )}
+            <button className="k-chip sm" type="button" onClick={() => turnInto("details")}>
+              Toggle
+            </button>
+            <button className="k-chip sm" type="button" onClick={() => turnInto("paragraph")}>
+              Paragraph
+            </button>
+          </div>
+        </div>
+      )}
+
+      {node.type.name === "heading" && (
+        <div className="k-fld">
+          <span className="k-fld-l">Level</span>
+          <div className="k-seg mono" style={{ width: "100%" }}>
+            {[1, 2, 3, 4].map((level) => (
+              <button key={level} type="button" className={attrs.level === level ? "on" : ""} onClick={() => setAttrs(pos, { level })}>
+                H{level}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {node.type.name === "codeBlock" && (
+        <>
+          <div className="k-fld">
+            <label htmlFor="ins-file">File name</label>
+            <input id="ins-file" className="k-inp mono" placeholder="src/main.rs" value={String(attrs.filename ?? "")} onChange={(event) => setAttrs(pos, { filename: event.target.value || null })} />
+          </div>
+          <div className="k-fld">
+            <label htmlFor="ins-lang">Language</label>
+            <select id="ins-lang" className="k-inp mono" value={String(attrs.language ?? "plaintext")} onChange={(event) => setAttrs(pos, { language: event.target.value })}>
+              {[...new Set([String(attrs.language ?? "plaintext"), ...CODE_LANGUAGES])].map((language) => (
+                <option key={language} value={language}>
+                  {language}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="k-fld">
+            <label htmlFor="ins-hl">Highlighted lines</label>
+            <input id="ins-hl" className="k-inp mono" placeholder="3-6, 9" value={String(attrs.highlight ?? "")} onChange={(event) => setAttrs(pos, { highlight: event.target.value || null })} />
+          </div>
+          <div className="k-fld">
+            <span className="k-fld-l">Behaviour</span>
+            <Switch on={attrs.lineNumbers !== false} label="Line numbers" onChange={(on) => setAttrs(pos, { lineNumbers: on })} />
+            <Switch on={attrs.wrap === true} label="Wrap long lines" onChange={(on) => setAttrs(pos, { wrap: on })} />
+          </div>
+        </>
+      )}
+
+      {node.type.name === "table" && (
+        <div className="k-fld">
+          <span className="k-fld-l">Rows and columns · {description.detail}</span>
+          <div className="chips">
+            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().addRowAfter().run()}>
+              + row
+            </button>
+            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().addColumnAfter().run()}>
+              + column
+            </button>
+            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().deleteRow().run()}>
+              − row
+            </button>
+            <button className="k-chip sm" type="button" onClick={() => editor.chain().focus().deleteColumn().run()}>
+              − column
+            </button>
+          </div>
+        </div>
+      )}
+
+      {image && (
+        <div className="k-fld">
+          <label htmlFor="ins-alt" className="ed-fldlab">
+            Alt text
+            <button
+              type="button"
+              className="ai"
+              disabled={altBusy}
+              onClick={() => {
+                setAltBusy(true);
+                draftAlt(session, imagePos)
+                  .then((alt) => alt && setImageAlt(session, imagePos, alt))
+                  .catch(session.aiFailed)
+                  .finally(() => setAltBusy(false));
+              }}
+            >
+              {altBusy ? "✦ writing…" : "✦ write"}
+            </button>
+          </label>
+          <textarea id="ins-alt" className="k-inp" value={String(image.attrs.alt ?? "")} onChange={(event) => setImageAlt(session, imagePos, event.target.value)} />
+          <span className={`k-help${image.attrs.alt ? "" : " err"}`}>{image.attrs.alt ? "Read aloud in place of the image" : "Screen readers skip an image with no alt text"}</span>
+        </div>
+      )}
+
+      {node.type.name === "directive" && (
+        <div className="k-fld">
+          <label htmlFor="ins-src">Source</label>
+          <textarea id="ins-src" className="k-inp mono" rows={8} value={String(attrs.source ?? "")} onChange={(event) => setAttrs(pos, { source: event.target.value })} />
+          <span className="k-help">The site renders this block from its source.</span>
+        </div>
+      )}
+
+      <div className="ly-kv" style={{ fontSize: 12.5 }}>
+        <div>
+          <span>Duplicate</span>
+          <b>
+            <kbd>⌘D</kbd>
+          </b>
+        </div>
+        <div>
+          <span>Move</span>
+          <b>
+            <kbd>⌥↑</kbd> <kbd>⌥↓</kbd>
+          </b>
+        </div>
+        <div>
+          <span>Delete</span>
+          <b>
+            <button type="button" className="k-btn xs ghost" onClick={() => editor.chain().focus().deleteBlock().run()}>
+              <kbd>⌫</kbd>
+            </button>
+          </b>
+        </div>
+      </div>
+    </div>
+  );
+}

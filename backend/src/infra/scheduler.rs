@@ -97,7 +97,7 @@ async fn publish_one(
     )
     .await?;
 
-    if Kind::parse(&draft.kind) == Some(Kind::Post) {
+    if Kind::parse(&draft.kind) == Some(Kind::Post) && draft.emails_subscribers {
         crate::infra::newsletter::enqueue_new_post(pool, &draft.slug).await;
     }
 

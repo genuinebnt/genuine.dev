@@ -1,0 +1,356 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEditorState } from "@tiptap/react";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import { diffLines } from "diff";
+import { adminRevision, adminRevisions } from "../../lib/admin/client";
+import type { AdminItem, RevisionDetail, RevisionItem } from "../../lib/admin/types";
+import { docWiki, adminMetadata } from "../../lib/metadata";
+import { currentEntry, outlineOf } from "../../lib/editor/outline";
+import { findMatches, replaceMatches, type FindOptions } from "../../lib/editor/find";
+import { hasUnsavedChanges } from "../../lib/editor/saveState";
+import { topicColor, deriveTopic } from "../../lib/topic";
+import type { EditorSession } from "./useEditorSession";
+import { useNow } from "./WorkspaceChrome";
+
+function since(iso: string | null, now: number): string {
+  if (!iso) return "";
+  const minutes = Math.max(0, Math.round((now - new Date(iso).getTime()) / 60000));
+  if (minutes < 60) return `${minutes}m`;
+  const hours = Math.round(minutes / 60);
+  return hours < 48 ? `${hours}h` : `${Math.round(hours / 24)}d`;
+}
+
+function when(iso: string | null, now: number): string {
+  if (!iso) return "";
+  const at = new Date(iso);
+  const days = (at.getTime() - now) / 86_400_000;
+  return days < 6 ? at.toLocaleDateString(undefined, { weekday: "short" }) : at.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+/** Moves the cursor to a block (or selects it, when it can't hold a cursor) and shows it. */
+export function jumpTo(session: EditorSession, pos: number) {
+  const { editor } = session;
+  if (!editor) return;
+  const node = editor.state.doc.nodeAt(pos);
+  const selection = node?.isAtom
+    ? NodeSelection.create(editor.state.doc, pos)
+    : TextSelection.near(editor.state.doc.resolve(Math.min(pos + 1, editor.state.doc.content.size)));
+  editor.chain().focus().setMeta("addToHistory", false).command(({ tr }) => {
+    tr.setSelection(selection);
+    return true;
+  }).scrollIntoView().run();
+}
+
+/** Explorer: every document, grouped the way the Library files them. */
+function Explorer({ session }: { session: EditorSession }) {
+  const { docs, tab, save } = session;
+  const [filter, setFilter] = useState("");
+  const [openBooks, setOpenBooks] = useState<Set<string>>(new Set());
+  const now = useNow(60_000);
+  const query = filter.trim().toLowerCase();
+  const shown = docs.filter((doc) => !query || doc.slug.includes(query) || doc.title.toLowerCase().includes(query));
+  const posts = (status: AdminItem["status"]) => shown.filter((doc) => doc.kind === "post" && doc.status === status);
+  const books = shown.filter((doc) => doc.kind === "wiki" && docWiki(adminMetadata(doc))?.parent === null);
+  const pages = shown.filter((doc) => doc.kind === "page");
+  const dirty = hasUnsavedChanges(save);
+
+  const row = (doc: AdminItem, mark: string, badge: string, badgeColour?: string, indent = false) => {
+    const current = doc.slug === tab;
+    return (
+      <Link key={doc.slug} href={`/admin/edit/${encodeURIComponent(doc.slug)}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`}>
+        <span className="k" style={{ color: doc.kind === "post" ? topicColor(deriveTopic(doc.metadata)) : doc.kind === "wiki" ? "var(--grn)" : undefined }}>
+          {mark}
+        </span>
+        <span className="t">{doc.slug}</span>
+        <span className="b" style={current && dirty ? { color: "var(--warn)" } : badgeColour ? { color: badgeColour } : undefined}>
+          {current && dirty ? "M" : current ? "open" : badge}
+        </span>
+      </Link>
+    );
+  };
+
+  const drafts = posts("draft");
+  const scheduled = posts("scheduled");
+  const live = posts("published");
+  return (
+    <>
+      <input className="k-inp" placeholder="Filter files…" aria-label="Filter files" style={{ height: 34, marginBottom: 8 }} value={filter} onChange={(event) => setFilter(event.target.value)} data-page-filter="" />
+      <div className="tree">
+        {drafts.length > 0 && <div className="dir">Posts · drafts {drafts.length}</div>}
+        {drafts.map((doc) => row(doc, "●", since(doc.updated_at, now)))}
+        {scheduled.length > 0 && <div className="dir">Posts · scheduled {scheduled.length}</div>}
+        {scheduled.map((doc) => row(doc, "◷", when(doc.scheduled_at, now), "var(--vio)"))}
+        {live.length > 0 && <div className="dir">Posts · live {live.length}</div>}
+        {live.map((doc) => row(doc, "●", since(doc.published_at, now)))}
+        {books.length > 0 && <div className="dir">Wiki · {books.length} books</div>}
+        {books.map((book) => {
+          const chapters = docs.filter((doc) => doc.kind === "wiki" && doc.slug !== book.slug && docWiki(adminMetadata(doc))?.book === book.slug);
+          const open = openBooks.has(book.slug) || chapters.some((chapter) => chapter.slug === tab) || Boolean(query);
+          return (
+            <div key={book.slug}>
+              <button
+                type="button"
+                className={`it${book.slug === tab ? " on" : ""}`}
+                onClick={() =>
+                  setOpenBooks((current) => {
+                    const next = new Set(current);
+                    if (next.has(book.slug)) next.delete(book.slug);
+                    else next.add(book.slug);
+                    return next;
+                  })
+                }
+              >
+                <span className="k">{open ? "▾" : "▸"}</span>
+                <span className="t">{book.title}</span>
+                <span className="b">{chapters.length}</span>
+              </button>
+              {open && row(book, "●", "book", undefined, true)}
+              {open && chapters.map((chapter) => row(chapter, "●", since(chapter.updated_at, now), undefined, true))}
+            </div>
+          );
+        })}
+        {pages.length > 0 && <div className="dir">Pages</div>}
+        {pages.map((doc) => row(doc, "●", ""))}
+        {shown.length === 0 && <p className="cap" style={{ padding: "8px" }}>{docs.length ? "Nothing matches." : "Loading…"}</p>}
+      </div>
+    </>
+  );
+}
+
+/** Outline: every block, headings at the edge, the cursor's block lit. */
+function Outline({ session }: { session: EditorSession }) {
+  const { editor } = session;
+  const outline = useEditorState({
+    editor,
+    selector: ({ editor: e }) => {
+      if (!e) return { entries: [], current: -1 };
+      const entries = outlineOf(e.state.doc);
+      return { entries, current: currentEntry(entries, e.state.selection.from)?.pos ?? -1 };
+    },
+  });
+  if (!outline || outline.entries.length === 0) return <p className="cap">The outline fills in as you write.</p>;
+  return (
+    <div className="tree">
+      {outline.entries.map((entry) => (
+        <button key={entry.pos} type="button" className={`it${entry.heading ? "" : " ind1"}${entry.pos === outline.current ? " on" : ""}`} onClick={() => jumpTo(session, entry.pos)}>
+          <span className="k">{entry.code}</span>
+          <span className="t">{entry.label || "…"}</span>
+          {entry.detail && (
+            <span className="b" style={entry.problem ? { color: "var(--bad)" } : undefined}>
+              {entry.detail}
+            </span>
+          )}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** Find and replace, over prose and over directive sources. */
+function Find({ session }: { session: EditorSession }) {
+  const { editor } = session;
+  const [options, setOptions] = useState<FindOptions>({ query: "", caseSensitive: false, wholeWord: false, regex: false });
+  const [replacement, setReplacement] = useState("");
+  const [current, setCurrent] = useState(0);
+  const version = useEditorState({ editor, selector: ({ editor: e }) => e?.state.doc ?? null });
+  const result = useMemo(() => (version ? findMatches(version, options) : { matches: [], blocks: 0, error: null }), [version, options]);
+  const toggle = (key: "caseSensitive" | "wholeWord" | "regex") => setOptions((o) => ({ ...o, [key]: !o[key] }));
+
+  const select = (index: number) => {
+    const match = result.matches[index];
+    if (!match || !editor) return;
+    setCurrent(index);
+    if (match.source) jumpTo(session, match.from);
+    else editor.chain().focus().setTextSelection({ from: match.from, to: match.to }).scrollIntoView().run();
+  };
+  const replace = (all: boolean) => {
+    if (!editor) return;
+    const targets = all ? result.matches : result.matches.slice(current, current + 1);
+    if (targets.length === 0) return;
+    editor.view.dispatch(replaceMatches(editor.state.tr, targets, options, replacement));
+  };
+
+  return (
+    <div className="ed-find">
+      <input className="k-inp" value={options.query} placeholder="Find" aria-label="Find" autoFocus onChange={(event) => setOptions({ ...options, query: event.target.value })} onKeyDown={(event) => event.key === "Enter" && select((current + 1) % Math.max(1, result.matches.length))} />
+      <input className="k-inp" value={replacement} placeholder="Replace" aria-label="Replace" onChange={(event) => setReplacement(event.target.value)} />
+      <div className="chips">
+        <button className={`k-chip sm${options.caseSensitive ? " on" : ""}`} type="button" aria-pressed={options.caseSensitive} onClick={() => toggle("caseSensitive")}>
+          Aa
+        </button>
+        <button className={`k-chip sm${options.wholeWord ? " on" : ""}`} type="button" aria-pressed={options.wholeWord} onClick={() => toggle("wholeWord")}>
+          Whole word
+        </button>
+        <button className={`k-chip sm${options.regex ? " on" : ""}`} type="button" aria-pressed={options.regex} onClick={() => toggle("regex")}>
+          .*
+        </button>
+      </div>
+      <span className="cap" style={result.error ? { color: "var(--bad)" } : undefined}>
+        {result.error ?? (options.query ? `${result.matches.length} match${result.matches.length === 1 ? "" : "es"} in ${result.blocks} block${result.blocks === 1 ? "" : "s"}` : "Type to search this document")}
+      </span>
+      {result.matches.length > 0 && (
+        <div className="acts">
+          <button className="k-btn xs" type="button" onClick={() => replace(false)}>
+            Replace
+          </button>
+          <button className="k-btn xs" type="button" onClick={() => replace(true)}>
+            Replace all
+          </button>
+        </div>
+      )}
+      <div className="tree">
+        {result.matches.slice(0, 200).map((match, index) => (
+          <button key={`${match.from}-${match.source?.start ?? 0}`} type="button" className={`it${index === current ? " on" : ""}`} onClick={() => select(index)}>
+            <span className="k">{match.code}</span>
+            <span className="t">
+              {match.before}
+              <b style={{ color: "var(--acc)" }}>{match.match}</b>
+              {match.after}
+            </span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ago(seconds: number): string {
+  const s = Math.max(0, Date.now() / 1000 - seconds);
+  if (s < 60) return `${Math.round(s)} s ago`;
+  if (s < 3600) return `${Math.round(s / 60)} min ago`;
+  if (s < 86400) return `${Math.round(s / 3600)} h ago`;
+  return new Date(seconds * 1000).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function wordDelta(before: string, after: string): string {
+  const count = (text: string) => text.split(/\s+/).filter(Boolean).length;
+  const delta = count(after) - count(before);
+  return delta === 0 ? "±0" : delta > 0 ? `+${delta}` : `−${-delta}`;
+}
+
+/** History: the server's revisions, newest first, each comparable with now and restorable. */
+function History({ session, revisions, onCompare }: { session: EditorSession; revisions: RevisionItem[] | null; onCompare: (revision: RevisionDetail, label: string) => void }) {
+  const { initial, save, markdown } = session;
+  const [selected, setSelected] = useState<{ id: string; detail: RevisionDetail | null } | null>(null);
+
+  useEffect(() => {
+    if (!selected || selected.detail || !initial.slug) return;
+    let cancelled = false;
+    adminRevision(initial.slug, selected.id)
+      .then((detail) => !cancelled && setSelected((current) => (current?.id === detail.id ? { id: detail.id, detail } : current)))
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [selected, initial.slug]);
+
+  if (!initial.slug) return <p className="cap">Save the document once to start its history.</p>;
+  if (revisions === null) return <p className="cap">Loading…</p>;
+
+  const diff = selected?.detail ? diffLines(selected.detail.body_markdown, markdown()).filter((part) => part.added || part.removed) : [];
+  const number = (index: number) => revisions.length - index;
+  return (
+    <>
+      <div style={{ display: "grid", gap: 2 }}>
+        <button className={`ed-ver${selected === null ? " on" : ""}`} type="button" onClick={() => setSelected(null)}>
+          <i />
+          <span>
+            <b>Now{hasUnsavedChanges(save) ? " · unsaved" : ""}</b>
+            <small>{hasUnsavedChanges(save) ? "changes since the last save" : "same as the latest version"}</small>
+          </span>
+          <small>—</small>
+        </button>
+        {revisions.map((revision, index) => (
+          <button
+            key={revision.id}
+            className={`ed-ver${revision.status === "published" ? " pub" : ""}${selected?.id === revision.id ? " on" : ""}`}
+            type="button"
+            onClick={() => setSelected({ id: revision.id, detail: null })}
+          >
+            <i />
+            <span>
+              <b>
+                v{number(index)} · {revision.status}
+              </b>
+              <small>{ago(revision.created_at)}</small>
+            </span>
+            <small>{selected?.id === revision.id && selected.detail ? wordDelta(selected.detail.body_markdown, markdown()) : ""}</small>
+          </button>
+        ))}
+        {revisions.length === 0 && <p className="cap">No versions yet: the next save makes the first.</p>}
+      </div>
+      {selected?.detail && (
+        <>
+          <div className="diff" style={{ marginTop: 10 }}>
+            {diff.length === 0 && <div>No differences from now.</div>}
+            {diff.flatMap((part, partIndex) =>
+              part.value
+                .replace(/\n$/, "")
+                .split("\n")
+                .map((line, lineIndex) => (
+                  <div key={`${partIndex}-${lineIndex}`} className={part.added ? "a" : "d"}>
+                    {line || " "}
+                  </div>
+                )),
+            )}
+          </div>
+          <button
+            className="k-btn xs"
+            type="button"
+            style={{ marginTop: 10 }}
+            onClick={() => selected.detail && onCompare(selected.detail, `v${number(revisions.findIndex((r) => r.id === selected.id))}`)}
+          >
+            Compare side by side
+          </button>
+        </>
+      )}
+    </>
+  );
+}
+
+const TITLES = { files: "Explorer", outline: "Outline", find: "Find", history: "History" } as const;
+
+/** The left panel: Explorer, Outline, Find or History, per the activity bar. */
+export function LeftPanel({ session, revisions, onCompare }: { session: EditorSession; revisions: RevisionItem[] | null; onCompare: (revision: RevisionDetail, label: string) => void }) {
+  const { layout, dispatchLayout } = session;
+  return (
+    <section className={`pane l${layout.leftOpen ? "" : " gone"}`} style={{ "--pw": "272px" } as CSSProperties} aria-hidden={!layout.leftOpen}>
+      <div className="inner">
+        <div className="tabs" style={{ justifyContent: "space-between" }}>
+          <span className="lab" style={{ alignSelf: "center" }}>
+            {TITLES[layout.left]}
+          </span>
+          <button type="button" onClick={() => dispatchLayout({ type: "toggleLeft" })} aria-label="Collapse panel">
+            «
+          </button>
+        </div>
+        <div className="pbody" style={{ padding: 10 }}>
+          {layout.left === "files" && <Explorer session={session} />}
+          {layout.left === "outline" && <Outline session={session} />}
+          {layout.left === "find" && <Find session={session} />}
+          {layout.left === "history" && <History session={session} revisions={revisions} onCompare={onCompare} />}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** The document's revisions, reloaded after every save. */
+export function useRevisions(session: EditorSession): RevisionItem[] | null {
+  const { initial, historyVersion } = session;
+  const [revisions, setRevisions] = useState<RevisionItem[] | null>(initial.slug ? null : []);
+  useEffect(() => {
+    if (!initial.slug) return;
+    let cancelled = false;
+    adminRevisions(initial.slug)
+      .then((list) => !cancelled && setRevisions(list))
+      .catch(() => !cancelled && setRevisions([]));
+    return () => {
+      cancelled = true;
+    };
+  }, [initial.slug, historyVersion]);
+  return revisions;
+}

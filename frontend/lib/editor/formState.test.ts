@@ -4,7 +4,6 @@ import {
   BLANK_DOC,
   buildDocMetadata,
   fieldsFromDoc,
-  isEditorDirty,
   seriesFromFields,
 } from "./formState";
 
@@ -30,25 +29,6 @@ describe("fieldsFromDoc", () => {
     expect(fields.tags).toBe("rust");
     expect(fields.topic).toBe("rust");
     expect(fields.scheduleAt).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/);
-  });
-});
-
-describe("isEditorDirty", () => {
-  it("is clean when all fields match the loaded document", () => {
-    expect(isEditorDirty(BASE, fieldsFromDoc(BASE))).toBe(false);
-  });
-
-  it("detects metadata-only edits", () => {
-    const fields = fieldsFromDoc(BASE);
-    expect(isEditorDirty(BASE, { ...fields, topic: "go" })).toBe(true);
-    expect(isEditorDirty(BASE, { ...fields, tags: "rust, new-tag" })).toBe(true);
-    expect(isEditorDirty(BASE, { ...fields, scheduleAt: "2026-09-01T10:00" })).toBe(true);
-  });
-
-  it("detects body and status changes", () => {
-    const fields = fieldsFromDoc(BASE);
-    expect(isEditorDirty(BASE, { ...fields, body: "Changed" })).toBe(true);
-    expect(isEditorDirty(BASE, { ...fields, status: "published" })).toBe(true);
   });
 });
 
@@ -88,11 +68,22 @@ describe("buildDocMetadata", () => {
       ogImage: "",
       canonical: "",
       noindex: false,
+      emailSubscribers: true,
     });
     expect(md.topic).toBeUndefined();
     expect(md.tags).toBeUndefined();
   });
 
+});
+
+describe("email subscribers", () => {
+  it("stores notify: false only when the switch is off, and reads a missing key as on", () => {
+    const off = buildDocMetadata({}, { ...fieldsFromDoc(BASE), emailSubscribers: false });
+    expect(off.notify).toBe(false);
+    const on = buildDocMetadata({ notify: false }, { ...fieldsFromDoc(BASE), emailSubscribers: true });
+    expect(on.notify).toBeUndefined();
+    expect(fieldsFromDoc(BASE).emailSubscribers).toBe(true);
+  });
 });
 
 describe("BLANK_DOC", () => {
@@ -126,6 +117,7 @@ describe("ctf metadata", () => {
       ogImage: "",
       canonical: "",
       noindex: false,
+      emailSubscribers: true,
   };
 
   it("stores a ctf block only when event and category are both present", () => {

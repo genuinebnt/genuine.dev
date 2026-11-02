@@ -1,0 +1,583 @@
+"use client";
+
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEditor, type JSONContent } from "@tiptap/react";
+import {
+  adminAddAiMessage,
+  adminAiSuggest,
+  adminChangeLifecycle,
+  adminCreateAiConversation,
+  adminDuplicate,
+  adminGetAiSettings,
+  adminList,
+  adminListSeries,
+  adminSave,
+  failureReason,
+} from "../../lib/admin/client";
+import type { AiDocContext } from "../../lib/admin/client";
+import type { AdminItem, EditDoc } from "../../lib/admin/types";
+import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
+import { documentStats, runChecks, type Check } from "../../lib/editor/checks";
+import { buildDocMetadata, fieldsFromDoc, seriesFromFields, type EditorFields } from "../../lib/editor/formState";
+import {
+  DEFAULT_LAYOUT,
+  LAYOUT_STORAGE_KEY,
+  NARROW_LAYOUT_QUERY,
+  layoutReducer,
+  openingLayout,
+  parseLayout,
+  type Layout,
+  type LayoutAction,
+} from "../../lib/editor/layout";
+import { NEW_DOCUMENT_TAB, readOpenTabs, renameTab, withTab, writeOpenTabs } from "../../lib/editor/openTabs";
+import { titleFromSlug } from "../../lib/editor/publishing";
+import { loadedRenderer, type Rendered } from "../../lib/editor/renderWasm";
+import { INITIAL_SAVE_STATE, hasUnsavedChanges, saveReducer, type SaveState } from "../../lib/editor/saveState";
+import { lifecycleRequest, type DocStatus } from "../../lib/lifecycle";
+import { publicDocPath } from "../../lib/cmsPages";
+import { clearEditorAutosave, readEditorAutosave, writeEditorAutosave, type EditorAutosavePayload } from "../../lib/siteExtras";
+import { fetchTopics, type Topic } from "../../lib/topic";
+import type { SeriesRecord } from "../../lib/series";
+import { editorExtensions } from "./extensions";
+import type { TypedTrigger } from "./extensions/suggestions";
+
+declare global {
+  interface Window {
+    /** The open document, for ⌘K's AI (components/search/AskPanel.tsx). */
+    __getEditorDoc?: () => AiDocContext;
+  }
+}
+
+/** A notice in the corner: what happened, and the one thing you might do about it. */
+export type Toast = {
+  id: string;
+  icon: string;
+  tone: string;
+  text: string;
+  detail?: string;
+  action?: { label: string; run: () => void };
+};
+
+/** One message in the AI tab's conversation. */
+export type ChatTurn = { role: "me" | "ai"; text: string; sources?: { title: string; slug: string }[] };
+
+const AUTOSAVE_DELAY_MS = 2500;
+const LOCAL_AUTOSAVE_MS = 8000;
+const RENDER_DELAY_MS = 300;
+const RECOVERY_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
+
+/**
+ * Everything the editor workspace knows about the open document: its fields, its body (in the
+ * TipTap editor, or as Markdown while the Markdown view is open), where it stands against the
+ * server, and the derived views of it (checks, stats, rendered HTML).
+ *
+ * The body has one owner at a time. In the visual view the editor holds it and Markdown is
+ * written from the document on demand (`markdown()`); in the Markdown view the text is the
+ * body and the editor is refilled from it when the view switches back.
+ */
+export function useEditorSession(initial: EditDoc) {
+  const router = useRouter();
+  const renderer = loadedRenderer();
+  const [fields, setFields] = useState<EditorFields>(() => fieldsFromDoc(initial));
+  const fieldsRef = useRef(fields);
+  const [save, dispatchSave] = useReducer(saveReducer, INITIAL_SAVE_STATE);
+  const saveRef = useRef<SaveState>(save);
+  const [layout, dispatchLayoutState] = useReducer(layoutReducer, DEFAULT_LAYOUT);
+  const [docs, setDocs] = useState<AdminItem[]>([]);
+  const [series, setSeries] = useState<SeriesRecord[]>([]);
+  const [topics, setTopics] = useState<Topic[]>([]);
+  const [aiModel, setAiModel] = useState<string | null>(null);
+  const [historyVersion, setHistoryVersion] = useState(0);
+  const [grammarOn, setGrammarOn] = useState(true);
+  const [grammarIssues, setGrammarIssues] = useState<number | null>(null);
+  const [slash, setSlash] = useState<TypedTrigger | null>(null);
+  const [wikilink, setWikilink] = useState<TypedTrigger | null>(null);
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [markdownText, setMarkdownText] = useState<string | null>(null);
+  const markdownRef = useRef<string | null>(null);
+  const [rendered, setRendered] = useState<Rendered | null>(null);
+  const [chat, setChat] = useState<ChatTurn[]>([]);
+  const [chatBusy, setChatBusy] = useState(false);
+  const conversation = useRef<string | null>(null);
+  const [lastSavedAt, setLastSavedAt] = useState<number | null>(null);
+  const tab = initial.slug || NEW_DOCUMENT_TAB;
+  const [openTabs, setOpenTabs] = useState<string[]>([tab]);
+  const autosaveKey = tab;
+
+  // ── toasts ──
+  const notify = useCallback((toast: Omit<Toast, "id">) => {
+    const id = crypto.randomUUID();
+    setToasts((all) => [...all, { ...toast, id }]);
+    window.setTimeout(() => setToasts((all) => all.filter((t) => t.id !== id)), 8000);
+  }, []);
+  const dismissToast = useCallback((id: string) => setToasts((all) => all.filter((t) => t.id !== id)), []);
+
+  // ── the editor ──
+  const renderTimer = useRef<number | null>(null);
+  /** Renders the body a moment after the last change; `body` is read when the timer fires. */
+  const scheduleRender = useCallback(
+    (body: () => string) => {
+      if (renderTimer.current) window.clearTimeout(renderTimer.current);
+      renderTimer.current = window.setTimeout(() => setRendered(renderer.render(body())), RENDER_DELAY_MS);
+    },
+    [renderer],
+  );
+
+  // Built once per document: what changes later (grammar on or off, an open menu's keys) is
+  // read from the extensions' storage, which the workspace sets.
+  const [extensions] = useState(() =>
+    editorExtensions({
+      grammar: { onIssues: setGrammarIssues },
+      slash: { onChange: setSlash },
+      wikilink: { onChange: setWikilink },
+      paste: {
+        onPasted: ({ blocks, directives, undo }) =>
+          notify({
+            icon: "✦",
+            tone: "var(--vio)",
+            text: `Pasted markdown → ${blocks} block${blocks === 1 ? "" : "s"}`,
+            detail: directives ? `${directives} directive${directives === 1 ? "" : "s"} converted` : undefined,
+            action: { label: "Undo", run: undo },
+          }),
+      },
+    }),
+  );
+
+  const editor = useEditor({
+    extensions,
+    content: renderer.parse(initial.body_markdown),
+    immediatelyRender: true,
+    shouldRerenderOnTransaction: false,
+    editorProps: {
+      attributes: { class: "px-body", spellcheck: "false" },
+      handleKeyDown(view, event) {
+        // ⌘K over a selection makes a link; anywhere else it's the command palette's.
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !view.state.selection.empty) {
+          event.preventDefault();
+          event.stopPropagation();
+          window.dispatchEvent(new CustomEvent("editor-link"));
+          return true;
+        }
+        return false;
+      },
+    },
+    onUpdate: ({ editor: changed, transaction }) => {
+      if (!transaction.docChanged) return;
+      dispatchSave({ type: "edited" });
+      scheduleRender(() => renderer.serialize(changed.state.doc));
+    },
+  });
+
+  // Callbacks run in events and timers, after this: they see the latest render's values.
+  useLayoutEffect(() => {
+    fieldsRef.current = fields;
+    saveRef.current = save;
+    markdownRef.current = markdownText;
+  });
+
+  /** The body as Markdown, from whichever view owns it now. */
+  const markdown = useCallback(
+    (): string => markdownRef.current ?? renderer.serialize(editor.state.doc),
+    [renderer, editor],
+  );
+
+  /** The document as the AI chat's context: sent with every message, never stored. */
+  const docContext = useCallback(() => {
+    const current = fieldsRef.current;
+    return {
+      title: current.title,
+      body: markdown(),
+      kind: current.kind,
+      status: current.status,
+      tags: current.tags,
+      series_name: current.seriesName,
+      series_part: current.seriesPart,
+      wiki_book: current.wikiBook,
+    };
+  }, [markdown]);
+
+  // ── fields ──
+  const setField = useCallback(<K extends keyof EditorFields>(key: K, value: EditorFields[K]) => {
+    setFields((current) => (current[key] === value ? current : { ...current, [key]: value }));
+    dispatchSave({ type: "edited" });
+  }, []);
+
+  // ── layout, persisted per browser ──
+  useEffect(() => {
+    let stored = DEFAULT_LAYOUT;
+    try {
+      stored = parseLayout(localStorage.getItem(LAYOUT_STORAGE_KEY));
+    } catch {
+      // Blocked storage: the default layout stands.
+    }
+    dispatchLayoutState({ type: "restore", layout: openingLayout(stored, window.matchMedia(NARROW_LAYOUT_QUERY).matches) });
+  }, []);
+  useEffect(() => {
+    try {
+      // The view isn't kept: a document always opens visual.
+      localStorage.setItem(LAYOUT_STORAGE_KEY, JSON.stringify({ ...layout, view: "visual" }));
+    } catch {
+      // Blocked storage: the layout just isn't remembered.
+    }
+  }, [layout]);
+
+  /** Switching views hands the body over: Markdown out of the editor, or back into it. */
+  const dispatchLayout = useCallback(
+    (action: LayoutAction) => {
+      const next = layoutReducer(layout, action);
+      if (next.view !== layout.view) {
+        if (next.view === "markdown") {
+          setMarkdownText(renderer.serialize(editor.state.doc));
+        } else if (markdownText !== null) {
+          // Refilling isn't an edit: the text already counted as one when it was typed.
+          editor.commands.setContent(renderer.parse(markdownText), { emitUpdate: false });
+          setMarkdownText(null);
+        }
+      }
+      dispatchLayoutState(action);
+    },
+    [layout, renderer, editor, markdownText],
+  );
+
+  const editMarkdown = useCallback(
+    (text: string) => {
+      setMarkdownText(text);
+      markdownRef.current = text;
+      dispatchSave({ type: "edited" });
+      scheduleRender(() => text);
+    },
+    [scheduleRender],
+  );
+
+  // ── reference data ──
+  const refreshDocs = useCallback(async () => {
+    try {
+      const all = await adminList();
+      setDocs(all);
+      renderer.setLinkTargets(
+        all.flatMap((doc) => {
+          const href = publicDocPath(doc);
+          return href ? [{ slug: doc.slug, href, title: doc.title }] : [];
+        }),
+      );
+      scheduleRender(markdown);
+    } catch {
+      // The Library list is a convenience here (file tree, slug checks); the editor works without it.
+    }
+  }, [renderer, scheduleRender, markdown]);
+
+  useEffect(() => {
+    void refreshDocs();
+    adminListSeries().then(setSeries).catch(() => {});
+    fetchTopics().then(setTopics).catch(() => {});
+    adminGetAiSettings()
+      .then((settings) => setAiModel(settings.model || null))
+      .catch(() => setAiModel(null));
+    scheduleRender(markdown);
+  }, [refreshDocs, scheduleRender, markdown]);
+
+  // ── tabs ──
+  useEffect(() => {
+    const next = withTab(readOpenTabs(), tab);
+    writeOpenTabs(next);
+    setOpenTabs(next);
+  }, [tab]);
+  const closeTab = useCallback(
+    (closing: string) => {
+      const remaining = openTabs.filter((t) => t !== closing);
+      writeOpenTabs(remaining);
+      setOpenTabs(remaining);
+      return remaining;
+    },
+    [openTabs],
+  );
+
+  // ── saving ──
+  const saving = useRef(false);
+  const persist = useCallback(
+    async (lifecycle?: { status: DocStatus; scheduleAt: string }): Promise<boolean> => {
+      if (saving.current) return false;
+      saving.current = true;
+      const current = fieldsRef.current;
+      const { status, scheduleAt } = lifecycle ?? { status: current.status, scheduleAt: current.scheduleAt };
+      let body: string;
+      try {
+        body = markdown();
+      } catch (error) {
+        saving.current = false;
+        dispatchSave({ type: "saveStarted" });
+        dispatchSave({ type: "saveFailed", message: error instanceof Error ? error.message : "Couldn't write the document" });
+        return false;
+      }
+      dispatchSave({ type: "saveStarted" });
+      try {
+        const { slug } = await adminSave({
+          slug: current.slug,
+          kind: current.kind,
+          title: current.title,
+          summary: current.summary,
+          ...lifecycleRequest(status, scheduleAt),
+          body,
+          cover_image: current.coverImage,
+          series: seriesFromFields(current),
+          metadata: buildDocMetadata(initial.metadata ?? {}, current),
+        });
+        const at = Date.now();
+        setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));
+        dispatchSave({ type: "saveSucceeded", at });
+        setLastSavedAt(at);
+        clearEditorAutosave(autosaveKey);
+        setHistoryVersion((v) => v + 1);
+        if (slug !== initial.slug) {
+          const renamed = renameTab(readOpenTabs(), tab, slug);
+          writeOpenTabs(renamed);
+          setOpenTabs(renamed);
+          router.replace(`/admin/edit/${encodeURIComponent(slug)}`);
+        }
+        return true;
+      } catch (error) {
+        dispatchSave({ type: "saveFailed", message: failureReason(error, "Save failed") });
+        return false;
+      } finally {
+        saving.current = false;
+      }
+    },
+    [markdown, initial.metadata, initial.slug, autosaveKey, tab, router],
+  );
+
+  // Drafts that exist on the server save themselves; a new document waits for its first ⌘S (its
+  // slug comes from the title, and half a title makes a poor slug), and a live or scheduled one
+  // waits for Update, because saving it changes what readers get.
+  const autosaves = Boolean(initial.slug) && fields.status === "draft";
+  useEffect(() => {
+    if (!autosaves || save.kind !== "dirty") return;
+    const timer = window.setTimeout(() => void persist(), AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [autosaves, save, persist]);
+
+  // A local copy every few seconds while changed, for the "unsaved changes" restore.
+  useEffect(() => {
+    const id = window.setInterval(() => {
+      if (!hasUnsavedChanges(saveRef.current)) return;
+      const current = fieldsRef.current;
+      try {
+        writeEditorAutosave(autosaveKey, { title: current.title, slug: current.slug, summary: current.summary, body: markdown(), savedAt: Date.now() });
+      } catch {
+        // Storage full or blocked: the server copy is the safety net.
+      }
+    }, LOCAL_AUTOSAVE_MS);
+    return () => window.clearInterval(id);
+  }, [autosaveKey, markdown]);
+
+  const restoreLocal = useCallback(
+    (saved: EditorAutosavePayload) => {
+      setFields((current) => ({ ...current, title: saved.title, summary: saved.summary }));
+      editor.commands.setContent(renderer.parse(saved.body));
+      clearEditorAutosave(autosaveKey);
+      dispatchSave({ type: "edited" });
+    },
+    [renderer, autosaveKey, editor],
+  );
+
+  useEffect(() => {
+    const saved = readEditorAutosave(autosaveKey);
+    if (!saved || saved.savedAt < Date.now() - RECOVERY_WINDOW_MS) return;
+    if (saved.body === initial.body_markdown && saved.title === initial.title) return;
+    const minutes = Math.max(1, Math.round((Date.now() - saved.savedAt) / 60000));
+    notify({
+      icon: "↺",
+      tone: "var(--warn)",
+      text: `Unsaved changes from ${minutes} min ago`,
+      detail: "this device",
+      action: { label: "Restore", run: () => restoreLocal(saved) },
+    });
+  }, [autosaveKey, initial.body_markdown, initial.title, notify, restoreLocal]);
+
+  useEffect(() => {
+    const onLeave = (event: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges(saveRef.current)) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", onLeave);
+    return () => window.removeEventListener("beforeunload", onLeave);
+  }, []);
+
+  // ⌘K's AI answers about the open document (components/search/AskPanel.tsx).
+  useEffect(() => {
+    window.__getEditorDoc = docContext;
+    return () => {
+      delete window.__getEditorDoc;
+    };
+  }, [docContext]);
+
+  // ── lifecycle actions ──
+  const duplicate = useCallback(async () => {
+    if (!initial.slug) return;
+    try {
+      const { slug } = await adminDuplicate(initial.slug);
+      router.push(`/admin/edit/${encodeURIComponent(slug)}`);
+    } catch (error) {
+      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't duplicate", detail: failureReason(error, "") });
+    }
+  }, [initial.slug, router, notify]);
+
+  const unpublish = useCallback(async () => {
+    if (!fields.slug) return;
+    try {
+      await adminChangeLifecycle(fields.slug, "draft");
+      setFields((current) => ({ ...current, status: "draft", scheduleAt: "" }));
+      notify({ icon: "↓", tone: "var(--warn)", text: "Moved back to drafts", detail: "readers no longer see it" });
+    } catch (error) {
+      notify({ icon: "!", tone: "var(--bad)", text: "Couldn't unpublish", detail: failureReason(error, "") });
+    }
+  }, [fields.slug, notify]);
+
+  /** A draft page for a wikilink that has none yet: in this document's wiki book when it has one. */
+  const createStub = useCallback(
+    async (target: string) => {
+      const inBook = fieldsRef.current.kind === "wiki" && fieldsRef.current.wikiBook;
+      await adminSave({
+        slug: target,
+        kind: inBook ? "wiki" : "page",
+        title: titleFromSlug(target),
+        summary: "",
+        status: "draft",
+        scheduled_at: null,
+        body: "",
+        cover_image: null,
+        series: null,
+        metadata: inBook ? { wiki: { book: fieldsRef.current.wikiBook, parent: null, order: 999 } } : {},
+      });
+      await refreshDocs();
+    },
+    [refreshDocs],
+  );
+
+  // ── AI ──
+  const ask = useCallback(
+    async (instruction: string, text: string): Promise<string> => {
+      const { suggestion } = await adminAiSuggest({ text, instruction, context: markdown() });
+      return suggestion.trim();
+    },
+    [markdown],
+  );
+  const aiFailed = useCallback(
+    (error: unknown) => notify({ icon: "✦", tone: "var(--bad)", text: "AI request failed", detail: aiErrorMessage(error) }),
+    [notify],
+  );
+  /** The inline content of a Markdown answer, for replacing text inside a paragraph. */
+  const inlineFrom = useCallback(
+    (answer: string): JSONContent[] => {
+      const blocks = renderer.parse(answer).content ?? [];
+      const first = blocks[0];
+      return first?.type === "paragraph" ? (first.content ?? []) : [{ type: "text", text: answer }];
+    },
+    [renderer],
+  );
+
+  /** Asks the AI tab's conversation; `shown` is what the thread shows for a long prompt. */
+  const sendChat = useCallback(
+    async (message: string, shown: string = message) => {
+      setChat((turns) => [...turns, { role: "me", text: shown }]);
+      setChatBusy(true);
+      try {
+        const reply = conversation.current
+          ? await adminAddAiMessage(conversation.current, message, docContext())
+          : await adminCreateAiConversation(message, docContext());
+        conversation.current = reply.id;
+        const last = reply.messages.at(-1);
+        if (last?.role === "assistant") setChat((turns) => [...turns, { role: "ai", text: last.content, sources: last.sources }]);
+      } catch (error) {
+        aiFailed(error);
+      } finally {
+        setChatBusy(false);
+      }
+    },
+    [docContext, aiFailed],
+  );
+
+  // ── derived ──
+  const slugTaken = useMemo(
+    () => Boolean(fields.slug && fields.slug !== initial.slug && docs.some((doc) => doc.slug === fields.slug)),
+    [fields.slug, initial.slug, docs],
+  );
+  // The document changes on every keystroke; checks follow the debounced render instead.
+  const checks: Check[] = useMemo(
+    () =>
+      editor
+        ? runChecks({
+            doc: editor.state.doc,
+            title: fields.title,
+            slug: fields.slug,
+            summary: fields.summary,
+            topic: fields.topic,
+            kind: fields.kind,
+            slugTaken,
+            rendered,
+          })
+        : [],
+    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.kind, slugTaken, editor],
+  );
+  const stats = useMemo(
+    () => (editor ? documentStats(editor.state.doc, rendered) : { words: 0, readingMinutes: 0, links: 0, brokenLinks: 0 }),
+    [rendered, editor],
+  );
+
+  const toggleGrammar = useCallback(() => setGrammarOn((on) => !on), []);
+  useEffect(() => {
+    // The plugin reads this on its next check; run one now so the change shows at once.
+    editor.storage.grammar.enabled = grammarOn;
+    editor.storage.grammar.recheck();
+  }, [editor, grammarOn]);
+
+  return {
+    initial,
+    editor,
+    renderer,
+    fields,
+    setField,
+    setFields,
+    save,
+    lastSavedAt,
+    persist,
+    autosaves,
+    layout,
+    dispatchLayout,
+    markdownText,
+    editMarkdown,
+    markdown,
+    docs,
+    refreshDocs,
+    series,
+    topics,
+    aiModel,
+    historyVersion,
+    grammarOn,
+    toggleGrammar,
+    grammarIssues,
+    slash,
+    wikilink,
+    toasts,
+    notify,
+    dismissToast,
+    rendered,
+    checks,
+    stats,
+    slugTaken,
+    openTabs,
+    closeTab,
+    tab,
+    duplicate,
+    unpublish,
+    createStub,
+    ask,
+    aiFailed,
+    inlineFrom,
+    chat,
+    chatBusy,
+    sendChat,
+    dispatchSave,
+  };
+}
+
+export type EditorSession = ReturnType<typeof useEditorSession>;
