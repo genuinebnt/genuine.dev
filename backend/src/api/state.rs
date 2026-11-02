@@ -7,6 +7,7 @@ use sqlx::PgPool;
 
 use crate::infra::ai::reindex::Reindexer;
 use crate::infra::analytics::RequestLogWriter;
+use crate::infra::analytics_live::LiveHub;
 use crate::infra::cache::{
     CachedContentRepository, CachedSiteSettingsRepository, SharedContentRepo,
     SharedSiteSettingsRepo,
@@ -21,6 +22,7 @@ use crate::infra::system_metrics::SystemMetrics;
 pub struct AppState {
     pub pool: PgPool,
     pub notifications: NotificationHub,
+    pub live_analytics: LiveHub,
     pub rate_limiter: Arc<RateLimiter>,
     pub login_guard: Arc<LoginGuard>,
     pub request_log: RequestLogWriter,
@@ -42,6 +44,7 @@ impl AppState {
         Self {
             pool,
             notifications: NotificationHub::new(),
+            live_analytics: LiveHub::new(),
             rate_limiter: Arc::new(RateLimiter::new()),
             login_guard: Arc::new(LoginGuard::new()),
             request_log,
@@ -98,6 +101,12 @@ impl FromRef<AppState> for PgPool {
 impl FromRef<AppState> for NotificationHub {
     fn from_ref(state: &AppState) -> NotificationHub {
         state.notifications.clone()
+    }
+}
+
+impl FromRef<AppState> for LiveHub {
+    fn from_ref(state: &AppState) -> LiveHub {
+        state.live_analytics.clone()
     }
 }
 

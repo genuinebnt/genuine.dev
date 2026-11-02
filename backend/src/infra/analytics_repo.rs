@@ -82,17 +82,31 @@ impl AnalyticsRepository for PgAnalyticsRepository {
         view_id: Uuid,
         read_ms: Option<i32>,
         depth: Option<ReadDepth>,
-    ) -> Result<(), AppError> {
-        sqlx::query(
+    ) -> Result<Option<String>, AppError> {
+        let path = sqlx::query_scalar::<_, String>(
             "update page_views set read_ms = coalesce($2, read_ms), depth = coalesce($3, depth) \
-             where view_id = $1",
+             where view_id = $1 returning path",
         )
         .bind(view_id)
         .bind(read_ms)
         .bind(depth.map(ReadDepth::percent))
-        .execute(&self.pool)
+        .fetch_optional(&self.pool)
         .await?;
-        Ok(())
+        Ok(path)
+    }
+
+    async fn views_per_minute(
+        &self,
+        since: OffsetDateTime,
+    ) -> Result<Vec<(OffsetDateTime, i64)>, AppError> {
+        let rows = sqlx::query_as::<_, (OffsetDateTime, i64)>(
+            "select date_trunc('minute', occurred_at), count(*)::int8 from page_views \
+             where occurred_at >= $1 group by 1 order by 1",
+        )
+        .bind(since)
+        .fetch_all(&self.pool)
+        .await?;
+        Ok(rows)
     }
 
     async fn has_views(&self) -> Result<bool, AppError> {

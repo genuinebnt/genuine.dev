@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { areaPath, linePath, peak } from "../../../lib/admin/analytics";
 
 /** A KPI tile: label, figure, a sparkline of the period, and a note under it. */
@@ -12,7 +12,7 @@ export function Kpi({
   note,
 }: {
   label: string;
-  value: string;
+  value: ReactNode;
   spark: number[];
   color: string;
   note: string;
