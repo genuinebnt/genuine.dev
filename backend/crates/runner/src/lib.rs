@@ -4,6 +4,7 @@
 //! published block in a container with no network, a read-only root, and hard CPU, memory,
 //! process, time and output limits.
 
+pub mod budget;
 pub mod event;
 pub mod execute;
 pub mod language;

@@ -124,11 +124,10 @@ services:
       RUNNER_IMAGE_GO: ${RUNNER_IMAGE_GO:-}
       RUNNER_IMAGE_SHELL: ${RUNNER_IMAGE_SHELL:-}
       RUST_LOG: info
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock
-    # The socket's group on the host: `stat -c %g /var/run/docker.sock`, set as DOCKER_GID in `.env`.
-    group_add:
-      - "${DOCKER_GID:-999}"
+      # The runner talks to Docker only through the filtering proxy below, never the socket itself.
+      DOCKER_HOST: tcp://docker-proxy:2375
+    depends_on:
+      - docker-proxy
     networks:
       - runner
     read_only: true
@@ -142,6 +141,29 @@ services:
       timeout: 5s
       retries: 10
       start_period: 5s
+    mem_limit: 64m
+    logging: *logging
+    restart: unless-stopped
+
+  # The only container that mounts the Docker socket. It forwards just container create/start/attach/
+  # kill/delete and image inspection to the runner; exec, volumes, networks, swarm and the rest answer 403.
+  # Same compose profile as the runner, and reachable only on the internal `runner` network.
+  docker-proxy:
+    profiles: ["runner"]
+    image: tecnativa/docker-socket-proxy:0.3.0
+    environment:
+      CONTAINERS: 1
+      IMAGES: 1
+      POST: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - runner
+    read_only: true
+    tmpfs:
+      - /run
+    security_opt:
+      - no-new-privileges:true
     mem_limit: 64m
     logging: *logging
     restart: unless-stopped

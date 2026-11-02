@@ -1,0 +1,11 @@
+[Unit]
+Description=Nightly refresh of the runnable-code sandbox images
+Documentation=https://github.com/genuinebnt/genuine.dev
+
+[Timer]
+OnCalendar=*-*-* 03:30:00
+Persistent=true
+RandomizedDelaySec=20m
+
+[Install]
+WantedBy=timers.target

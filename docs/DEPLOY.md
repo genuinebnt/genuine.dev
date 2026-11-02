@@ -55,17 +55,22 @@ Code blocks fenced ` ```python run="true" ` get a Run button that executes the p
 Docker container (Rust, Python, JavaScript, Go, shell). The design and threat model are ADR-080
 (`docs/ARCHITECTURE.md`). It is off until the owner opts in on the VM, once:
 
-1. Add to `~/genuine.dev/.env`: `COMPOSE_PROFILES=runner`, `RUNNER_TOKEN=$(openssl rand -hex 32)` and
-   `DOCKER_GID=$(stat -c %g /var/run/docker.sock)`.
+1. Add to `~/genuine.dev/.env`: `COMPOSE_PROFILES=runner` and `RUNNER_TOKEN=$(openssl rand -hex 32)`.
 2. Deploy (push to master, or run `deploy.sh latest`). It starts the `runner` service and pulls the five sandbox
    images (about 1.5 GB) in the background; until an image lands, that language answers "still being prepared".
-3. Mark a block runnable in the editor (Block tab → "Runnable"), publish, and press Run.
+3. Optional, once: keep the sandbox images fresh with the nightly timer,
+   `sudo install -m644 ops/sandbox-images.service ops/sandbox-images.timer /etc/systemd/system/` then
+   `sudo systemctl daemon-reload && sudo systemctl enable --now sandbox-images.timer` (edit `WorkingDirectory` in the
+   service if the repo is not at `/home/deploy/genuine.dev`). The runner has no internet, so the host pulls.
+4. Mark a block runnable in the editor (Block tab → "Runnable"), publish, and press Run.
 
 To turn it off, remove `COMPOSE_PROFILES=runner` and redeploy; the Run button then answers that running code is
 not set up. Sandbox images are pinned by tag in `backend/crates/runner/src/language.rs`; pin one by digest with
 `RUNNER_IMAGE_PYTHON=python@sha256:…` (also `_RUST`, `_JAVASCRIPT`, `_GO`, `_SHELL`) in `.env`. Sandboxes run
 outside the compose memory limits: at most `RUNNER_MAX_CONCURRENT` (default 2) at once, each capped at 128–512 MB,
-so budget about 1 GB of headroom on the VM.
+so budget about 1 GB of headroom on the VM. Only the small `docker-proxy` service mounts the Docker socket; it passes
+the runner container and image-inspect calls only. `RUNNER_DAILY_RUNS` (default 500) caps runs per UTC day site-wide and
+the API allows each reader 10 runs a minute and 100 a day.
 
 ## Keeping data safe
 

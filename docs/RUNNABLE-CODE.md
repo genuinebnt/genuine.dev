@@ -39,10 +39,10 @@ Assume a hostile reader with unlimited requests, who can make the published code
 | Memory exhaustion | `--memory` = `--memory-swap` (128–512 MB by language), so an over-limit program is OOM-killed, never swapped. |
 | Disk fill | Read-only root; `/tmp` is a 128 MB tmpfs gone with the container; `--log-driver none` so output is not also logged to disk. |
 | Output flood | The runner relays at most 64 KB across stdout and stderr, then kills the program. |
-| Many requests | API: 10 runs per minute per IP and 60 per minute site-wide (existing `RateLimiter`, keyed on Caddy's last `X-Forwarded-For` entry). Runner: at most `RUNNER_MAX_CONCURRENT` (2) containers; the rest get 503 "busy", never queue. Disconnects free the slot at once. |
+| Many requests | API: 10 runs per minute per IP and 60 per minute site-wide (existing `RateLimiter`, keyed on Caddy's last `X-Forwarded-For` entry). Runner: at most `RUNNER_MAX_CONCURRENT` (2) containers; the rest get 503 "busy", never queue. Disconnects free the slot at once. Backstop: `RUNNER_DAILY_RUNS` (default 500) runs per UTC day across all visitors, then 429 until midnight, so many addresses cannot spend unbounded CPU. |
 | Someone calls the runner directly | It listens only on the internal `runner` compose network (`internal: true`, no internet, shared with the API only) and requires `Authorization: Bearer RUNNER_TOKEN` (constant-time compare, 16+ characters or it refuses to start). |
 | Compromised API → host | The API holds no Docker access, only the token. A stolen token lets an attacker run the *same* sandboxed containers with their own code (bounded by the limits above), not arbitrary Docker commands. |
-| Compromised runner → host | **Accepted residual risk.** The Docker socket is root on the host. The runner is a small Rust binary that only ever builds the fixed `docker run` shape (user input is the stdin payload and a language enum, never an argument), in a read-only container with no capabilities and no internet. A socket proxy that only allows `containers/create|start|kill|delete` would shrink this further; it is the next step if the site ever hosts other people's code. |
+| Compromised runner → host | **Reduced, not removed.** The runner reaches Docker only through `docker-proxy` (tecnativa socket proxy: container and image-inspect calls only; exec, volumes, networks, swarm answer 403). The proxy cannot read request bodies, so a runner that created a privileged container would still succeed; the Docker socket is root on the host. The runner is a small Rust binary that only ever builds the fixed `docker run` shape (user input is the stdin payload and a language enum, never an argument), in a read-only container with no capabilities and no internet. Filtering container-create bodies (refusing privileged, mounts) would need a custom proxy; do it if the site ever hosts other people's code. |
 | Poisoned images | Images are pinned by tag in code and can be pinned by digest in `.env` (`RUNNER_IMAGE_*`); `--pull never` stops a run from fetching anything; `deploy.sh` pulls them in the background. |
 | Leftover containers after a crash | Every container is labelled `genuine.runner=1`; the runner removes strays at start. |
 
@@ -57,8 +57,10 @@ Assume a hostile reader with unlimited requests, who can make the published code
 
 ## Not built (decisions for the owner)
 
+- **"Copy as gist" / playground link.** A new button on the code frame is a UI change with no board behind it, and a real
+  gist needs a GitHub token. Needs a mockup from the owner first (a Rust-only "Open in Playground" link would need no token).
 - **Editing before re-running** (the board's caption). It means running reader-supplied code, which turns the sandbox
   from "executes what the author published" into "free code execution for anyone", with the abuse and cost that
-  implies. Doable behind the same limits plus a per-IP daily budget; say the word.
+  implies. Doable behind the same limits plus the per-reader daily quota already in place; say the word.
 - **Compile-time status line** ("compiled in 0.8 s"): the single duration shown covers compile and run together.
 - Standard input, extra files, crates: a block is one self-contained file (Rust uses only `std`).
