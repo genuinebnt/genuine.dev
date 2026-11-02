@@ -156,3 +156,21 @@ describe("buildGroups with a recognised phrase", () => {
     expect(groups[0].items.map((i) => i.type)).toEqual(["doc", "command"]);
   });
 });
+
+describe("buildGroups with utility answers", () => {
+  const answer = { id: "calc:result", kind: "calc" as const, title: "42", sub: "6 * 7", copy: "42" };
+  const keysOf = (tools: GroupInput["tools"]) => buildGroups(input({ query: "6 * 7", tools })).map((g) => g.key);
+
+  it("puts a calculation above the documents", () => {
+    expect(keysOf({ results: [answer], forced: false, commandLike: false })[0]).toBe("tool");
+  });
+
+  it("keeps documents first when the text only starts like a command", () => {
+    const keys = buildGroups(input({ query: "que", typeahead: [{ id: "queue", field: "title", score: 1 }], tools: { results: [answer], forced: false, commandLike: true } })).map((g) => g.key);
+    expect(keys.indexOf("post")).toBeLessThan(keys.indexOf("tool"));
+  });
+
+  it("shows only the answers after a leading =", () => {
+    expect(keysOf({ results: [answer], forced: true, commandLike: false })).toEqual(["tool"]);
+  });
+});

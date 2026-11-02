@@ -176,7 +176,7 @@ async function collectSteps(page, steps) {
   return merged;
 }
 
-async function collect(browser, { url, theme, viewport, token, press, steps }) {
+async function collect(browser, { url, theme, viewport, token, press, type, steps }) {
   const context = await browser.newContext({ viewport, colorScheme: theme });
   await context.addInitScript(([mode, jwt]) => {
     try {
@@ -190,6 +190,10 @@ async function collect(browser, { url, theme, viewport, token, press, steps }) {
   if (press) {
     await page.keyboard.press(press);
     await page.waitForTimeout(700);
+    if (type) {
+      await page.keyboard.type(type);
+      await page.waitForTimeout(400);
+    }
   }
   // Fonts decide text metrics; the rest is the boards' entry animations finishing.
   await page.evaluate(() => document.fonts.ready);
@@ -284,7 +288,7 @@ for (const screen of SCREENS) {
       const prefix = `${screen.board}|${theme}|${appViewport.width}`;
       const [board, app] = await Promise.all([
         boardSide(browser, screen, theme, boardViewport),
-        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, steps: screen.steps }),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, steps: screen.steps }),
       ]);
       const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes);
       // A page that errors is the worst deviation: the board shows a working screen.
