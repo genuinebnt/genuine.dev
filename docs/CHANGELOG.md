@@ -13,6 +13,15 @@ code changes both go here so the history is complete.
 - **Plain-phrase and prefix filters** (`lib/search/intent.ts`): `>` commands only, `#tag`, and phrases like "posts about rust this month" shown as "Read as…".
 - **Page-aware commands in sections** (`lib/search/commands.ts`): This page, Go to, Reading, Author, Settings, Site; reader actions (contents, reading settings, text size, fonts, Markdown link, RSS) and, signed in, new post, author pages, every settings section, and Publish / Schedule / Unpublish / Preview / Save in the editor (`lib/editor/commands.ts`). Removed the AI commands that no code listened to.
 
+## 2026-11-02
+- Editor panels: inspector fields grouped into persisted collapsible folds (Address, Describe, Tags and cover, Wiki, CTF, Search engines, Publish) with the closed fold's value as a hint; tags are chips with remove, Enter/comma to add and suggestions filtered as you type; meta description counter.
+- Editor Explorer: groups fold (remembered), show counts, rows carry a title/slug tooltip, arrow/Home/End keys walk the tree, filter empty state names the query.
+- Editor side panels resize by dragging their edge (or arrow keys, double-click to reset); widths are remembered (`lib/editor/panelWidths.ts`, tested).
+- **Post: the right rail hides below 1360px (was 1180px)** so the article keeps a 65–75 character measure on laptops; the Series/Related content stays reachable from the contents sheet. Wider screens are unchanged: the board's 1360px frame and fixed rail tracks grow the margins, not the text.
+- Editor inspector fits its 330px panel: grid column is `minmax(0, 1fr)` and fields, SERP preview and chips shrink and wrap instead of overflowing.
+- Scrollbars hidden once in `_base.scss` (`*` + `::-webkit-scrollbar`); per-component rules and the `ui-scrollbar*` mixins removed.
+- Header progress line is compositor-driven: `--sp` written by ref per frame (no React state), `scaleX` fill and `translateX` tip with a time-based transition, reduced motion respected.
+
 ## 2026-11-02 — Discover histogram without embeddings
 
 - **Discover's right panel now shows the "all pages" histogram on the tag and full-text fallbacks too**: it was only drawn when embeddings exist, so a install with no embedding provider (prod today) never showed it. The fallback plots every page's tag-overlap or full-text score (best on the left, returned results accented); the API's `tags`/`words` internals gained `scores`. With embeddings it is still the true cosine-distance histogram.

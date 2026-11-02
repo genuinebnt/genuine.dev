@@ -138,8 +138,7 @@ a.ax-tr:hover b { color: var(--acc); }
   .ax-grid { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .ax-tbl { overflow-x: auto; overscroll-behavior: contain; scrollbar-width: none; }
-  .ax-tbl::-webkit-scrollbar { display: none; }
+  .ax-tbl { overflow-x: auto; overscroll-behavior: contain; }
   .ax-tr { min-width: 520px; }
   .an-heat { gap: 2px; }
 }

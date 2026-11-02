@@ -25,7 +25,7 @@
   &.l {
     gap: 18px; font-size: 13px;
     // Stops above the reading pill and scrolls on its own when the outline is long.
-    max-height: calc(100dvh - var(--nav-h) - 21px - 72px); overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden;
+    max-height: calc(100dvh - var(--nav-h) - 21px - 72px); overflow-y: auto; overscroll-behavior: contain;
   }
   &.off { opacity: 0; filter: blur(3px); pointer-events: none; overflow: hidden; visibility: hidden; }
   &.l.off { transform: translateX(-24px); }
@@ -163,7 +163,7 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
 // Tables and the other directive blocks, as the board draws them.
 .px table {
   display: block; overflow-x: auto; overscroll-behavior: contain; margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px;
-  border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; @include ui-scrollbar-hidden;
+  border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums;
   th { padding: 10px 16px; text-align: left; background: var(--panel); border-bottom: 1px solid var(--line2); font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   td { padding: 10px 16px; border-bottom: 1px solid var(--line2); color: var(--mut); }
   tr:last-child td { border-bottom: 0; }
@@ -459,7 +459,7 @@ html[data-notes="hover"] .px {
   }
 }
 .hl-empty { margin: 0; font-size: 13px; color: var(--mut); }
-.hlist { display: grid; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
+.hlist { display: grid; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .hitem {
   display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding: 12px 14px; border: 1px solid var(--line2);
   border-radius: 12px; background: var(--panel); color: inherit; text-align: left; text-decoration: none; font: inherit; cursor: pointer;
@@ -495,7 +495,7 @@ html[data-notes="hover"] .px {
     b { font-size: 16px; }
     .cap { font: 500 11px var(--mono); color: var(--dim); }
   }
-  .toc { --c: var(--acc); min-height: 0; overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
+  .toc { --c: var(--acc); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 }
 .rdl-sheet-seg { width: 100%; margin-top: 12px; }
 .rdl-scrim { position: fixed; inset: 0; z-index: 39; background: oklch(0 0 0 / 0.45); }
@@ -542,7 +542,8 @@ html[data-zen-page="paper"] {
 
 // ── narrower screens ─────────────────────────────────────────────────────────
 // The rails give way in turn; the pill's Contents button opens the outline instead.
-@media (max-width: 1180px) {
+// Below 1360px the middle track would drop under a 70-character measure, so the right rail gives way first.
+@media (max-width: 1360px) {
   .post-frame { --rail-r: 0px; }
   .post-rail.r { display: none; }
 }

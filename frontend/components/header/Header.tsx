@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
@@ -30,8 +30,7 @@ import {
 import { collectionCounts, type Collection } from "../../lib/library";
 import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
-import { progressTipColor } from "../../lib/scrollProgress";
-import { useScrollProgress } from "../../lib/useReadingPosition";
+import { useScrollProgressLine, useWholePercentProgress } from "../../lib/useReadingPosition";
 import { isLightTheme, setSessionMode } from "../../lib/theme";
 import NavbarClock from "../navbar/NavbarClock";
 import NavbarCountdown from "../navbar/NavbarCountdown";
@@ -113,7 +112,9 @@ export default function Header({ initials }: { initials: string }) {
   const area = areaForPath(pathname);
   const signedIn = useSignedIn();
   const light = useLightMode();
-  const progress = useScrollProgress(pathname);
+  const progress = useWholePercentProgress(pathname);
+  const progressLine = useRef<HTMLDivElement>(null);
+  useScrollProgressLine(progressLine, pathname);
   const latency = useApiLatency(admin && signedIn);
 
   const [navigation, setNavigation] = useState<NavigationSettings>(defaultNavigation);
@@ -234,15 +235,18 @@ export default function Header({ initials }: { initials: string }) {
         Skip to content
       </a>
       <header className={headerClass}>
-        <span
+        <div
           className="hd-prog"
-          style={{ width: `${progress}%`, "--tipc": progressTipColor(progress) } as CSSProperties}
+          ref={progressLine}
           role="progressbar"
           aria-label="Reading progress"
-          aria-valuenow={Math.round(progress)}
+          aria-valuenow={progress}
           aria-valuemin={0}
           aria-valuemax={100}
-        />
+        >
+          <span className="hd-prog-fill" />
+          <span className="hd-prog-tip" />
+        </div>
         <div className="hd-t1">
           <div className="hd-l">
             <Link className="hd-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
