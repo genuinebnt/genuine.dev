@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { applyReadingPrefs } from "../lib/siteExtras";
+import { installPressEffects } from "../lib/pressEffects";
 
-/** Applies the reader's reading preferences, and again whenever they change. */
+/** Applies the reader's reading preferences (and again whenever they change) and installs the press ripple. */
 export default function SiteEnhancements() {
   useEffect(() => {
     applyReadingPrefs();
@@ -11,6 +12,8 @@ export default function SiteEnhancements() {
     window.addEventListener("reading-prefs-updated", onPrefs);
     return () => window.removeEventListener("reading-prefs-updated", onPrefs);
   }, []);
+
+  useEffect(() => installPressEffects(), []);
 
   return null;
 }

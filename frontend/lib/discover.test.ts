@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { discoverHref, distanceBins, neighbourRing, parseDiscoverParams, topicRegions } from "./discover";
+import { discoverHref, distanceBins, scoreBins, neighbourRing, parseDiscoverParams, topicRegions } from "./discover";
 import type { MapPoint } from "./api";
 
 const point = (slug: string, topic: string, x: number, y: number): MapPoint => ({
@@ -58,6 +58,14 @@ describe("distanceBins", () => {
 
   it("keeps the furthest page inside the last bin", () => {
     expect(distanceBins([0, 1], [1], 3).at(-1)?.returned).toBe(true);
+  });
+});
+
+describe("scoreBins", () => {
+  it("puts the best-scoring pages on the left and marks only those returned", () => {
+    const bins = scoreBins([0, 0, 0, 2, 4], 1, 2);
+    expect(bins.map((bin) => bin.returned)).toEqual([true, false]);
+    expect(bins.map((bin) => bin.height)).toEqual([0.25, 1]);
   });
 });
 

@@ -370,7 +370,7 @@ export type DiscoverInternals =
       missed: ExactNeighbour[];
       distribution: ExactNeighbour[];
     }
-  | { signal: "tags" | "words"; reason: string; documents_scanned: number };
+  | { signal: "tags" | "words"; reason: string; documents_scanned: number; scores: number[] };
 
 export type DiscoverSource = {
   slug: string;
