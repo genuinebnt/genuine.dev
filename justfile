@@ -85,6 +85,15 @@ check:
     cargo test --manifest-path backend/Cargo.toml
     cd frontend && npm run test
 
+# Everything CI checks before a push, minus the parity browser run and the Docker-backed sandbox tests
+ci-local:
+    python3 scripts/check-migrations.py origin/master
+    cargo fmt --manifest-path backend/Cargo.toml --all -- --check
+    cargo clippy --manifest-path backend/Cargo.toml --workspace --all-targets --locked -- -D warnings
+    cargo clippy --manifest-path backend/Cargo.toml --locked -p genuine-render-wasm --target wasm32-unknown-unknown -- -D warnings
+    cargo test --manifest-path backend/Cargo.toml --workspace --locked
+    cd frontend && npm run lint && npm run typecheck && npm test && npm run parity:legacy && npm run build
+
 # Unit tests for frontend lib (Vitest)
 test-frontend:
     cd frontend && npm run test

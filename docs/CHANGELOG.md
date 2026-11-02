@@ -6,6 +6,14 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — CI path filters
+
+- `changes` job now runs on pushes and PRs and outputs backend, frontend, parity and lockfile flags; the backend job runs only for `backend/**`, the frontend job for `frontend/**`, `backend/src/api/**` or boards, parity only on UI PRs. Unknown base commits run everything.
+- `cargo audit` moved to its own `audit` job: weekly (Monday cron) and when `Cargo.lock` changes, no longer on every backend run.
+- Deploy treats path-skipped jobs as passed, so a frontend-only master commit still ships; failures and cancellations still block it.
+- New always-running `CI result` job is the single check to require, so skipped jobs never block a merge.
+- `just ci-local` mirrors the CI checks (migrations, fmt, clippy, tests, lint, types, build) for use before pushing.
+
 ## 2026-11-02 — Graph extras restored on anneal's page
 
 - Added back, as quiet extras around anneal's layout: the minimap (bottom-right of the canvas), zoom percentage, full screen, Labels and Clusters toggles in the control bar, a View panel (Reach 1/2/3 hops, Labels for every page, Hide pages I've read), From/To pickers under "Pick two pages", a Shapes legend, "What looks off" under the selected page, and on a phone a Panel drawer for the left column and a bottom sheet for the selected page.

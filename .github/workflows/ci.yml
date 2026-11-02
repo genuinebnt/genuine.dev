@@ -4,6 +4,8 @@
 name: CI
 
 # Markdown-only changes skip CI entirely (GitHub minutes are limited). The boards are .html, so they still run it.
+# The `changes` job then decides which of the expensive jobs a commit can affect; `CI result` always runs and is the
+# one check to require, so a skipped job never blocks a merge.
 on:
   push:
     branches: [master]
@@ -11,6 +13,9 @@ on:
   pull_request:
     paths-ignore: ["**.md"]
   workflow_dispatch:
+  # Weekly advisory scan: new advisories land without any commit touching Cargo.lock.
+  schedule:
+    - cron: "17 5 * * 1"
 
 # Every master commit gets its own run: sharing one group made a new merge replace the queued run behind
 # the running one, so with merges minutes apart nothing past the running commit was ever checked or deployed.
@@ -30,7 +35,9 @@ env:
 
 jobs:
   backend:
-    name: Backend (fmt, clippy, tests, audit)
+    name: Backend (fmt, clippy, tests)
+    needs: changes
+    if: needs.changes.outputs.backend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -70,13 +77,26 @@ jobs:
         run: |
           docker pull -q python:3.13-slim bash:5.2
           cargo test --locked -p genuine-runner --test docker -- --ignored --test-threads=1
+
+  # Advisories only change when the lockfile does, or over time; running on every backend commit would be waste.
+  audit:
+    name: Rust advisories
+    needs: changes
+    if: always() && (github.event_name == 'schedule' || needs.changes.outputs.lock == 'true')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
       - uses: taiki-e/install-action@v2
         with:
           tool: cargo-audit
       - run: cargo audit
+        working-directory: backend
 
   frontend:
     name: Frontend (lint, types, tests, build, audit)
+    needs: changes
+    if: needs.changes.outputs.frontend == 'true'
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -105,30 +125,44 @@ jobs:
       # Fail only on high/critical advisories (moderate transitive deps don't block).
       - run: npm audit --audit-level=high
 
-  # The parity job builds the backend and the frontend and drives a browser, the most expensive thing here, so it
-  # runs only on pull requests that touch what it measures. Master merges are not re-measured: the job only reports.
+  # Decides which jobs a commit can affect. The backend's API shapes feed the frontend's types, so `backend/src/api/`
+  # counts as frontend-relevant. Anything unknown (no base commit, manual run) runs everything.
   changes:
-    name: Does the change touch the UI?
-    if: github.event_name == 'pull_request'
+    name: What does the change touch?
+    if: github.event_name != 'schedule'
     runs-on: ubuntu-latest
     outputs:
-      ui: ${{ steps.diff.outputs.ui }}
+      backend: ${{ steps.diff.outputs.backend }}
+      frontend: ${{ steps.diff.outputs.frontend }}
+      parity: ${{ steps.diff.outputs.parity }}
+      lock: ${{ steps.diff.outputs.lock }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: diff
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if git diff --name-only "origin/${{ github.base_ref }}...HEAD" | grep -qE '^(frontend/|backend/|docs/redesign/|\.github/workflows/ci\.yml)'; then
-            echo "ui=true" >> "$GITHUB_OUTPUT"
+          matches() { grep -qE "$1" <<< "$files"; }
+          if [ -n "$BASE" ] && [ "$BASE" != 0000000000000000000000000000000000000000 ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            files=$(git diff --name-only "$BASE" HEAD)
           else
-            echo "ui=false" >> "$GITHUB_OUTPUT"
+            files="backend/ frontend/ docs/redesign/ backend/Cargo.lock"
           fi
+          workflow='^\.github/workflows/ci\.yml'
+          matches "^backend/|^scripts/check-migrations\.py|$workflow" && backend=true || backend=false
+          matches "^frontend/|^backend/src/api/|^docs/redesign/|$workflow" && frontend=true || frontend=false
+          matches "^frontend/|^backend/|^docs/redesign/|$workflow" && parity=true || parity=false
+          matches 'Cargo\.lock$' && lock=true || lock=false
+          printf 'backend=%s\nfrontend=%s\nparity=%s\nlock=%s\n' "$backend" "$frontend" "$parity" "$lock" | tee -a "$GITHUB_OUTPUT"
 
+  # The parity job builds the backend and the frontend and drives a browser, the most expensive thing here, so it
+  # runs only on pull requests that touch what it measures. Master merges are not re-measured: the job only reports.
   parity:
     name: Parity with the boards (docs/redesign)
     needs: changes
-    if: needs.changes.outputs.ui == 'true'
+    if: github.event_name == 'pull_request' && needs.changes.outputs.parity == 'true'
     runs-on: ubuntu-latest
     # Reports until it has run green once on CI; then remove this line so a new deviation blocks the merge.
     continue-on-error: true
@@ -248,8 +282,11 @@ jobs:
 
   deploy:
     name: Deploy to production
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [backend, frontend, images]
+    # A job skipped by the path filter counts as passed; a failed or cancelled one does not.
+    needs: [backend, frontend, audit, images]
+    if: >-
+      always() && github.event_name == 'push' && github.ref == 'refs/heads/master'
+      && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled')
     runs-on: ubuntu-latest
     # One deploy at a time; a newer commit waits and then ships.
     concurrency:
@@ -299,3 +336,14 @@ jobs:
           if [ -n "$post" ]; then
             curl -fsS -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors "$site$post"
           fi
+
+  # The only check to require: it fails if any job failed or was cancelled and passes when jobs were merely skipped.
+  result:
+    name: CI result
+    if: always() && github.event_name != 'schedule'
+    needs: [changes, backend, frontend, audit, parity, images]
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo '${{ toJSON(needs.*.result) }}'
+          ! echo '${{ toJSON(needs.*.result) }}' | grep -qE 'failure|cancelled'
