@@ -238,7 +238,7 @@ export default function SearchPalette() {
   }, [state.open, query, scope]);
 
   const documents = useMemo(() => index?.documents ?? [], [index]);
-  const typeahead = useMemo(() => new TypeaheadIndex(documents.map((d) => ({ id: d.slug, title: d.title, tags: d.tags }))), [documents]);
+  const typeahead = useMemo(() => new TypeaheadIndex(documents.map((d) => ({ id: d.slug, title: d.title, tags: [...d.tags, ...(d.series ? [d.series] : []), ...(d.headings ?? [])] }))), [documents]);
   const tags = useMemo(() => tagCounts(documents), [documents]);
   const tagIndex = useMemo(() => new TypeaheadIndex(tags.map((t) => ({ id: t.tag, title: t.tag, tags: [] }))), [tags]);
   const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);

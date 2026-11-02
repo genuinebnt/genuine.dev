@@ -6,6 +6,11 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Search index carries series and headings; tag input suggests
+
+- **`GET /api/search/index`** documents now include `series` (name) and `headings` (h2/h3 text, parsed from the stored HTML on a blocking thread). ⌘K's typeahead ranks them with the tags, so a section or series is found by name.
+- **The editor's tag field** is a `<Typeahead>` over the known tags not yet used; Enter, a click or a comma still adds a chip, Tab completes.
+
 ## 2026-11-02 — Master CI green again, every merge gets a run
 
 - **CI concurrency**: master commits each get their own run group. One shared group let a new merge replace the queued run behind the running one, so with merges minutes apart nearly every master run was cancelled before it started and nothing deployed. The deploy job still ships one at a time and keeps the newest waiting commit.
