@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { filterOptions, placeMenu, SEARCHABLE_FROM, stepIndex, typeaheadIndex, type MenuPlacement, type SelectOption } from "@/lib/select";
+import { filterOptions, SEARCHABLE_FROM, stepIndex, typeaheadIndex, type SelectOption } from "@/lib/select";
+import { useFloatingMenu } from "./useFloatingMenu";
 
 interface SelectProps {
   value: string;
@@ -35,7 +36,6 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
-  const [placement, setPlacement] = useState<MenuPlacement | null>(null);
 
   const filterable = searchable ?? options.length > SEARCHABLE_FROM;
   const shown = filterOptions(options, query);
@@ -44,7 +44,6 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
   const close = useCallback((returnFocus = true) => {
     setOpen(false);
     setQuery("");
-    setPlacement(null);
     if (returnFocus) triggerRef.current?.focus();
   }, []);
 
@@ -59,50 +58,11 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
     close();
   };
 
-  const place = useCallback(() => {
-    const trigger = triggerRef.current?.getBoundingClientRect();
-    const menu = menuRef.current;
-    if (!trigger || !menu) return;
-    setPlacement(
-      placeMenu({
-        trigger,
-        viewport: { width: window.innerWidth, height: window.innerHeight },
-        naturalHeight: menu.scrollHeight,
-        minWidth: 180,
-      }),
-    );
-  }, []);
-
-  // Measure before paint so the menu never flashes at the wrong spot.
-  useLayoutEffect(() => {
-    if (open) place();
-  }, [open, place, shown.length]);
+  const placement = useFloatingMenu({ open, triggerRef, menuRef, onClose: close, minWidth: 180, measureKey: shown.length });
 
   useEffect(() => {
-    if (!open) return;
-    if (filterable) searchRef.current?.focus();
-    const onPointerDown = (event: MouseEvent) => {
-      const target = event.target as Node;
-      if (!menuRef.current?.contains(target) && !triggerRef.current?.contains(target)) close(false);
-    };
-    // Capture phase, so Escape closes only the menu and not a dialog around it.
-    const onEscape = (event: globalThis.KeyboardEvent) => {
-      if (event.key !== "Escape") return;
-      event.stopPropagation();
-      close();
-    };
-    const reposition = () => place();
-    document.addEventListener("mousedown", onPointerDown);
-    document.addEventListener("keydown", onEscape, true);
-    window.addEventListener("resize", reposition);
-    window.addEventListener("scroll", reposition, true);
-    return () => {
-      document.removeEventListener("mousedown", onPointerDown);
-      document.removeEventListener("keydown", onEscape, true);
-      window.removeEventListener("resize", reposition);
-      window.removeEventListener("scroll", reposition, true);
-    };
-  }, [open, filterable, close, place]);
+    if (open && filterable) searchRef.current?.focus();
+  }, [open, filterable]);
 
   useEffect(() => {
     if (open && active >= 0) menuRef.current?.querySelector(`[data-index="${active}"]`)?.scrollIntoView({ block: "nearest" });
