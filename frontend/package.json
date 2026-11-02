@@ -15,6 +15,7 @@
     "perf": "node perf/budget.mjs",
     "parity:legacy": "node parity/legacy.mjs",
     "parity:leaks": "node parity/leaks.mjs",
+    "covers:cards": "node cover-sheet/cards.mjs",
     "smoke": "node smoke/run.mjs"
   },
   "dependencies": {

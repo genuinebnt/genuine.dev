@@ -28,11 +28,17 @@ export const rustBorrow: MotifDraw = ({ int, secs }) => {
 export const rustLifetimes: MotifDraw = ({ int, secs }) => {
   const bars = int(3, 5);
   const t = secs(4, 6);
-  return range(bars).map((i) => (
-    <g key={i}>
-      <rect className={i === bars - 1 ? "fl lit a-grow" : "fl a-grow"} x={20 + i * 14} y={28 + i * (94 / bars)} width={200 - i * 28} height={94 / bars - 8} rx={6} style={{ ...t, animationDelay: `${i * 0.35}s` }} />
-    </g>
-  ));
+  const rowHeight = 96 / bars;
+  return range(bars).map((i) => {
+    const x = 20 + i * 14;
+    const y = 24 + i * rowHeight;
+    return (
+      <g key={i}>
+        <rect className={i === bars - 1 ? "fl lit a-grow" : "fl a-grow"} x={x} y={y} width={200 - i * 28} height={rowHeight - 8} rx={6} style={{ ...t, animationDelay: `${i * 0.35}s` }} />
+        <text className="tx" x={x + 8} y={y + (rowHeight - 8) / 2 + 3.5}>{`'${String.fromCharCode(97 + i)}`}</text>
+      </g>
+    );
+  });
 };
 
 export const rustCas: MotifDraw = ({ int, secs }) => {

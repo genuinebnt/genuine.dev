@@ -114,10 +114,17 @@ export const distGossip: MotifDraw = ({ int, float, secs }) => {
 export const distReplica: MotifDraw = ({ int, secs }) => {
   const replicas = int(2, 4);
   const rowHeight = 96 / (replicas + 1);
+  const rowTop = (row: number) => 24 + row * rowHeight;
   return (
     <>
-      <rect className="fl lit" x={20} y={26} width={200} height={rowHeight - 8} rx={6} />
-      {range(replicas).map((i) => <rect key={i} className="hot a-grow" x={20} y={26 + (i + 1) * rowHeight} width={200 * (0.9 - i * 0.1)} height={rowHeight - 8} rx={6} style={{ ...secs(3, 5), animationDelay: `${i * 0.4}s`, opacity: 0.85 }} />)}
+      <rect className="fl lit" x={20} y={rowTop(0)} width={200} height={rowHeight - 8} rx={6} />
+      <text className="tx" x={28} y={rowTop(0) + (rowHeight - 8) / 2 + 3.5}>leader</text>
+      {range(replicas).map((i) => (
+        <g key={i}>
+          <rect className="hot a-grow" x={20} y={rowTop(i + 1)} width={200 * (0.9 - i * 0.1)} height={rowHeight - 8} rx={6} style={{ ...secs(3, 5), animationDelay: `${i * 0.4}s`, opacity: 0.85 }} />
+          <text className="tx on-hot" x={28} y={rowTop(i + 1) + (rowHeight - 8) / 2 + 3.5}>{`replica ${i + 1}`}</text>
+        </g>
+      ))}
     </>
   );
 };

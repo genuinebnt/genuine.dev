@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Card covers fitted whole, with a card-frame check
+- **Catalogue covers were cropped on cards.** They are drawn at 1.9:1 but a card's cover frame is about 2.6:1 on desktop, and `CoverArt` filled it with `slice`, so roughly a third of every drawing was cut off and what was left ran under the category badge, read chip and caption. `CoverArt` now fits the drawing whole (`meet`) in a zone below the badge row and above the caption (`styles/_cover-art.scss`), so nothing is cropped or overlapped at any card width. Covers are live SVG vectors (no canvas, raster or composited layer), so they stay sharp at every pixel ratio.
+- **Redrawn:** `rust-lifetimes` and `dist-replica` were a few unlabeled bars; they now carry `'a`/`'b`/`'c` and leader/replica labels (new `.tx` text style). `sys-ray-trace` rays are clamped to the frame.
+- **New check `npm run covers:cards`** (`cover-sheet/cards.mjs`, see `docs/COVER-CONTACT-SHEET.md`): renders all 349 covers inside the real card frame with badge, chip and caption, screenshots them, and exits 1 on clipping, shapes under a label or caption, a near-empty frame, or a cover that is not a plain vector.
+
 ## 2026-11-02 — Sample posts get cover animations
 - **All 25 sample posts have a catalogue cover** instead of falling back to their topic's animation. Each pick was chosen by hand from the editor's suggestion scores (`infra/seed_covers.rs`): the lock-free queue draws compare-and-swap, hazard pointers draw read-copy-update, memory ordering the store-buffer animation, Tokio's scheduler green threads, SKIP LOCKED a message queue, the eight parser parts eight different animations.
 - **Reaches prod without touching the owner's writing**: each pick is its own `cover:<slug>` ledger key, applied once and only to a post still `origin = 'seed'` with no cover; an owner edit (which relabels the post) or a cover they chose is never overwritten. Hiding the sample clears the keys with the posts. A dev refresh (`seed_refresh`) no longer drops a post's cover.

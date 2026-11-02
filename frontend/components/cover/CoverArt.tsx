@@ -29,7 +29,8 @@ function watchVisibility(element: Element) {
 
 /**
  * A post's cover animation: the chosen motif drawn from its seed, in the surrounding `--c`.
- * The motion is CSS keyframes (time-based; stilled for reduced motion in `_cover-art.scss`) and
+ * The drawing is fitted whole into the frame below the card's badge row (and above the caption), never
+ * cropped: it is a vector, so it stays sharp at any size and pixel ratio. The motion is CSS keyframes (time-based; stilled for reduced motion in `_cover-art.scss`) and
  * pauses while off-screen.
  */
 export function CoverArt({ spec, caption }: { spec: CoverSpec; caption?: string | null }) {
@@ -39,8 +40,8 @@ export function CoverArt({ spec, caption }: { spec: CoverSpec; caption?: string 
   if (!draw) return null;
   const tint = { "--c2": SECONDARY_TINTS[spec.seed % SECONDARY_TINTS.length] } as CSSProperties;
   return (
-    <span ref={ref} className="cov cva" aria-hidden="true" data-motif={spec.motif} style={tint}>
-      <svg viewBox={`0 ${TOP} ${W} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid slice">{draw(drawingTools(spec.seed))}</svg>
+    <span ref={ref} className={caption ? "cov cva has-cap" : "cov cva"} aria-hidden="true" data-motif={spec.motif} style={tint}>
+      <svg viewBox={`0 ${TOP} ${W} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{draw(drawingTools(spec.seed))}</svg>
       {caption && <em>{caption}</em>}
     </span>
   );

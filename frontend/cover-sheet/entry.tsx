@@ -13,3 +13,14 @@ export function sheetMarkup(seed: number, only?: string[]): string {
     })
     .join("");
 }
+
+/** One real card cover frame (`.k-pc .cv`: badge, read chip, caption) per catalogue animation, for `cards.mjs`. */
+export function cardMarkup(seed: number, only?: string[]): string {
+  const entries = COVER_LIBRARY.filter((entry) => !only || only.includes(entry.id));
+  return entries
+    .map((entry) => {
+      const art = renderToStaticMarkup(createElement(CoverArt, { spec: { motif: entry.id, seed }, caption: "caption → sample()" }));
+      return `<article class="k-pc" data-id="${entry.id}"><div class="cv" style="--c:var(--acc)"><span class="bdg k-tp">Distributed</span><span class="rd">✓ read</span>${art}</div></article>`;
+    })
+    .join("");
+}

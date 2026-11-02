@@ -1,4 +1,4 @@
-import { CX, CY, cycle, grid, range, row, staggered, vars, type MotifDraw } from "./draw";
+import { CX, CY, H, TOP, W, cycle, grid, range, row, staggered, vars, type MotifDraw } from "./draw";
 import { box, shuttle, travel } from "./systems-kit";
 
 // ── Hardware ────────────────────────────────────────────────────────────────
@@ -179,7 +179,8 @@ export const sysRayTrace: MotifDraw = ({ int, float }) => {
         const projection = offset[0] * direction[0] + offset[1] * direction[1];
         const discriminant = projection ** 2 - (offset[0] ** 2 + offset[1] ** 2 - radius ** 2);
         if (discriminant < 0) {
-          const end: [number, number] = [origin[0] + direction[0] * 210, origin[1] + direction[1] * 210];
+          const reach = Math.min(210, (W - 8 - origin[0]) / direction[0], (H - TOP - 6 - origin[1]) / Math.max(direction[1], 0.01), (origin[1] - TOP - 6) / Math.max(-direction[1], 0.01));
+          const end: [number, number] = [origin[0] + direction[0] * reach, origin[1] + direction[1] * reach];
           return <g key={i}><line className="ln faint" x1={origin[0]} y1={origin[1]} x2={end[0]} y2={end[1]} />{travel(origin, end, 3, i * 0.25, 2.5)}</g>;
         }
         const distance = -projection - Math.sqrt(discriminant);

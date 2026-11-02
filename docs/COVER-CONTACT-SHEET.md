@@ -11,6 +11,11 @@ node cover-sheet/analyze.mjs --out cover-sheet/out           # JSON: static cove
 node cover-sheet/perf.mjs --out cover-sheet/out              # JSON: frame rate with 12 copies of each cover on a page
 ```
 
+```
+npm run covers:cards -- --width 393 --height 150 --dpr 2 --theme dark   # every cover inside the real card frame; exit 1 on a problem
+```
+`cards.mjs` is the regression check: it fails on a drawing cropped by the frame, shapes under the badge, read chip or caption, a near-empty frame, or a cover that is not a plain SVG vector (blurry on 2x/3x). Run it at 393, 330 (phone) and light too; it writes PNG sheets to `cover-sheet/out` for a visual pass.
+
 Open `cover-sheet/out/sheet.html` in a browser to watch the whole catalogue play live. Covers are
 seeded, so `--seed n` shows another arrangement.
 
