@@ -641,6 +641,45 @@ async fn subscribe_writes_the_row_and_its_email_in_one_transaction() {
 }
 
 #[tokio::test]
+async fn archive_numbers_every_email_and_lists_only_posts_still_published() {
+    use genuine_dev::infra::{newsletter, outbox};
+
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    for (slug, title, status) in [
+        ("first", "First", Status::Published),
+        ("pulled", "Pulled", Status::Draft),
+        ("latest", "Latest", Status::Published),
+    ] {
+        repo.create(&doc(slug, Kind::Post, status, title, "s"))
+            .await
+            .unwrap();
+    }
+    // The oldest row has the shape from before posts were snapshotted; the others carry the snapshot.
+    let payloads = [
+        serde_json::json!({ "to": "a@example.com", "token": "t", "slug": "first", "title": "First" }),
+        serde_json::json!({ "to": "a@example.com", "token": "t", "post": { "title": "Pulled", "path": "/writing/pulled" } }),
+        serde_json::json!({ "to": "a@example.com", "token": "t", "post": { "title": "Latest", "path": "/writing/latest" } }),
+        serde_json::json!({ "to": "b@example.com", "token": "t", "post": { "title": "Latest", "path": "/writing/latest" } }),
+    ];
+    for payload in payloads {
+        let mut tx = pool.begin().await.unwrap();
+        outbox::enqueue(&mut tx, Uuid::now_v7(), outbox::NEW_POST, payload)
+            .await
+            .unwrap();
+        tx.commit().await.unwrap();
+    }
+
+    let issues = newsletter::sent_issues(&pool).await.unwrap();
+
+    let listed: Vec<(i64, &str)> = issues
+        .iter()
+        .map(|issue| (issue.number, issue.slug.as_str()))
+        .collect();
+    assert_eq!(listed, vec![(3, "latest"), (1, "first")]);
+}
+
+#[tokio::test]
 async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
     use genuine_dev::app::ports::{ConfirmOutcome, SubscriberRepository};
     use genuine_dev::infra::subscribers::PgSubscriberRepository;

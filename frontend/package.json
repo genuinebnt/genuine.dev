@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "parity": "node parity/run.mjs",
     "parity:legacy": "node parity/legacy.mjs",
+    "parity:leaks": "node parity/leaks.mjs",
     "smoke": "node smoke/run.mjs"
   },
   "dependencies": {

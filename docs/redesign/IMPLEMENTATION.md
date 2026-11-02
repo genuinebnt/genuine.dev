@@ -398,6 +398,8 @@ Decisions:
 - **ReaderPlus, feeds:** the board draws a section, not a page or popover, so it is `/feeds`, opened by the
   header's feeds icon. Left out for now: the TIL row (there are no TIL notes yet; it comes with them) and the
   "Email" chip (subscribing is the header's Subscribe button; a chip that only pointed at it would add nothing).
+- **Extras, newsletter archive:** it is `/newsletter`, reached from the feeds page. Each card says "1 post · N min
+  read" (every email is one post); "61% opened" is left out because nothing tracks opens, and "2 TILs" comes with TILs.
 - **Extras, take it with you:** the card sits under the series' parts. EPUB is built by the backend; PDF and Print
   are the same print view (`/series/{slug}/print`), which opens the print dialog, and the browser's Save as PDF makes
   the file (owner's choice, no PDF library). Left out: the board's "62 pages" (only a printer knows the page count)

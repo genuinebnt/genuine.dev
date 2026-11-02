@@ -1,8 +1,10 @@
 "use client";
 
+import { postSuggestions } from "../../lib/search/suggestSources";
+import { Typeahead } from "../ui/Typeahead";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { API, type PostItem } from "../../lib/api";
 import { useChangedSinceRead } from "../../lib/changesSeen";
 import { postPath } from "../../lib/cmsPages";
@@ -240,6 +242,7 @@ function WritingRail({
 }) {
   const router = useRouter();
   const [text, setText] = useState(query.q);
+  const suggestions = useMemo(() => postSuggestions(posts), [posts]);
   // Typing filters the posts; the address follows once the reader pauses.
   useEffect(() => {
     if (text.trim() === query.q) return;
@@ -262,11 +265,12 @@ function WritingRail({
     <aside className="ly-lp rail" aria-label="Topics and series">
       <div className="rail-head">
         <div className="rail-h">Browse by</div>
-        <input
+        <Typeahead
           className="rail-in"
-          type="search"
           value={text}
-          onChange={(e) => setText(e.target.value)}
+          onChange={setText}
+          items={suggestions}
+          recentScope="writing"
           placeholder="Filter posts…"
           aria-label="Filter posts"
           data-page-filter

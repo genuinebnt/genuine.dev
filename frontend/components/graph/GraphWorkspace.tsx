@@ -23,6 +23,8 @@ import {
 import { initialInteraction, interact, routeEnds } from "../../lib/graphInteraction";
 import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
+import { Typeahead } from "@/components/ui/Typeahead";
+import { graphNodeSuggestions } from "@/lib/search/suggestSources";
 import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
 
@@ -121,6 +123,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const bySlug = useMemo(() => new Map(graph.nodes.map((n) => [n.slug, n])), [graph.nodes]);
   const adjacency = useMemo(() => adjacencyOf(graph), [graph]);
   const seriesMembers = useMemo(() => seriesMembersOf(graph.edges), [graph.edges]);
+  const nodeSuggestions = useMemo(() => graphNodeSuggestions(graph.nodes), [graph.nodes]);
   const peakRank = useMemo(() => Math.max(...graph.nodes.map((n) => n.rank), Number.MIN_VALUE), [graph.nodes]);
 
   useEffect(() => {
@@ -300,7 +303,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           {startLead && (
             <button type="button" className="ly-tl hot" style={{ "--c": "var(--fnc)" } as CSSProperties} onClick={() => { select(startLead.slug); dispatch({ type: "mode", mode: "start" }); }}>
               <em>Where to start</em>
-              <strong className="gr-tlead" title={startLead.title}>{startLead.title}</strong>
+              <strong className="gr-tlead" data-tip={startLead.title}>{startLead.title}</strong>
               <small>{startLead.degree} links</small>
             </button>
           )}
@@ -433,7 +436,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                 <circle cx="7" cy="7" r="4.5" />
                 <path d="M10.5 10.5 14 14" />
               </svg>
-              <input ref={findRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a page on the graph…" aria-label="Find in the graph" />
+              <Typeahead ref={findRef} value={query} onChange={setQuery} items={nodeSuggestions} recentScope="graph" placeholder="Find a page on the graph…" aria-label="Find in the graph" />
               <kbd>/</kbd>
             </label>
             <span className="gr-sp" />

@@ -49,6 +49,7 @@ import WikiChapters from "./WikiChapters";
 import SeriesCollection from "./SeriesCollection";
 import SchedulePrompt from "./SchedulePrompt";
 import { Select } from "@/components/ui/Select";
+import { Typeahead } from "@/components/ui/Typeahead";
 
 const PAGE_SIZE = 10;
 
@@ -109,6 +110,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const now = new Date();
   const rows = useMemo(() => withViews(items ?? [], views), [items, views]);
   const inThis = useMemo(() => inCollection(rows, collection), [rows, collection]);
+  const suggestions = useMemo(() => rows.map((row) => ({ value: row.title, detail: row.kind, keywords: [row.slug] })), [rows]);
   const visible = useMemo(() => sortRows(filterRows(inThis, status, query), sort), [inThis, status, query, sort]);
   const pageRows = paginateSlice(visible, clampPage(page, visible.length, PAGE_SIZE), PAGE_SIZE);
   const bookTitles = useMemo(
@@ -234,10 +236,11 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                 <circle cx="7" cy="7" r="4.5" />
                 <path d="M10.5 10.5 14 14" />
               </svg>
-              <input
-                type="search"
+              <Typeahead
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={setQuery}
+                items={suggestions}
+                recentScope="library"
                 placeholder="Title, slug, topic or tag…"
                 aria-label="Search the library"
               />

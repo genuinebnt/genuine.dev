@@ -55,7 +55,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | ReaderPlus | Per-topic and per-series feeds page | built (`feeds/FeedsPage.tsx`); the TIL feed row waits on TIL | Extras/ReaderPlus |
 | Themes | Mode, theme list, accent, motion toggles, ⌘⇧L | built (`header/ThemePicker.tsx`) | n/a |
 | Notifications | Panel: summary tiles, Needs you, Earlier, links | built | n/a |
-| Notifications | 4th summary tile "34% AI budget" | not built (only new / scheduled / comments) | none |
+| Notifications | 4th summary tile "34% AI budget" | built (share of the monthly cap) | n/a |
 | Notifications | Footer link "Notification settings" | partial (link reads "Settings" and goes to the site section) | none |
 | Notifications | Row kinds: reindex stopped, backup took longer than usual, newsletter opened % | partial; backup and open-rate rows need backend events (the site does no open tracking, owner decision) | none |
 | EditorParts | Insert menu: Rainbow divider, Signal list (tagged), Portfolio hero, Case-study footer links | **by design**: removed with the project kind (DOCUMENT-GRAMMAR.md); the board still says "all 24 templates" and the menu has 20. Board needs updating. | none |
@@ -72,9 +72,9 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | Calendar | "Plan the month" action, goal and streak line, "Schedule Thu 13" suggestion, drag hint | partial; streak exists, the plan/suggestion copy does not | Library |
 | Library | Brief cards ("is ready", "readers asked 8×", "draft one from your notes?"), "Next Tue 09:00" | partial (`LibraryBrief`, `LibraryAside`); the readers-asked card needs search-miss data | Library |
 | Analytics | Newsletter "clicked through", GitHub comments, "awaiting your reply", requests per minute, "containers on the VPS" | partial. Containers: **by design** (Docker socket stays off the API). Others need counters. | Analytics |
-| Discover | "Save as reading list" | not built | Discover |
+| Discover | "Save as reading list" | built (bookmarks every step; Writing lists them under Saved) | n/a |
 | Discover | Similarity labels ("far, but related · 0.52", "different topic, same idea") | built (`SurpriseView`) | n/a |
-| Shortcuts | "Highlight selection" key | not built | none |
+| Shortcuts | "Highlight selection" key | built (H; it is on the sheet) | n/a |
 | Email | New-post and confirm emails | built | n/a |
 | Email | TIL email, "Updated" email (what changed) | not built; wait on TIL and What-changed notify | Extras/ReaderPlus |
 | Errors | 401, 403, 404, 410, 429, 500, 503, offline | built (`admin/layout.tsx`, `forbidden`, `not-found`, `gone`, `slow-down`, `error.tsx`, `offline`). 503 "upgrading Postgres" with migration progress: not built (500/503 share the API-unreachable screen) | Errors |

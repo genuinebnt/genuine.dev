@@ -347,13 +347,17 @@ impl AnalyticsRepository for PgAnalyticsRepository {
     }
 
     async fn last_newsletter_issue(&self) -> Result<Option<NewsletterIssue>, AppError> {
-        let issue = sqlx::query_as::<_, NewsletterIssue>(
-            "select payload->>'title' as title, min(created_at) as queued_at, \
+        let issue = sqlx::query_as::<_, NewsletterIssue>(concat!(
+            "select ",
+            outbox::new_post_title_sql!(),
+            " as title, min(created_at) as queued_at, \
                     count(*)::int8 as recipients, count(published_at)::int8 as delivered \
-             from outbox where event_type = $1 \
-             group by payload->>'slug', payload->>'title' \
-             order by queued_at desc limit 1",
-        )
+                 from outbox where event_type = $1 group by ",
+            outbox::new_post_slug_sql!(),
+            ", ",
+            outbox::new_post_title_sql!(),
+            " order by queued_at desc limit 1"
+        ))
         .bind(outbox::NEW_POST)
         .fetch_optional(&self.pool)
         .await?;

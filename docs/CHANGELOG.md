@@ -13,6 +13,24 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Native comments paused
+
+- **Comment boxes under posts are off** (`NATIVE_COMMENTS_ON` in `PostPage.tsx`) until GitHub Discussions replace them, at the owner's request. The queue page, API, table and the Settings switch stay; the queue's Library link and palette entry are hidden.
+
+## 2026-11-02 — Typeahead on the Library, Settings, editor file and media searches
+
+- Library search, Settings "Find a setting", the editor's Filter files and the media picker's search use `<Typeahead>`. The guard test's pending list is now `EXEMPT`: only Find/Replace in the document and the insert popover's block search stay raw, each with its reason. ADR 078.
+
+## 2026-11-02 — Board gaps: AI budget tile, save as reading list
+
+- **Notifications panel** shows the Notifications board's fourth tile, the share of the monthly AI cap spent, when a cap is set.
+- **Discover "Read first"** gets the board's "save as reading list": it bookmarks every step, which the Writing page lists under Saved (`saveAll` in `lib/savedPosts.ts`).
+- The Shortcuts board's highlight key (H) was already built; COVERAGE.md was wrong and is corrected.
+
+## 2026-11-02 — Typeahead on the reader-side search bars
+
+- **Wiki rail and shelf, Topic rail, Discover rail, Home Latest, Writing rail and the Graph find box** use `<Typeahead>` with suggestions from the data each page already holds (`lib/search/suggestSources.ts`: post titles + tags, book and page titles, topics and `#tags`, graph pages). Typeahead takes a `ref`, so the `/` shortcut still focuses Home's and the Graph's field.
+
 ## 2026-11-02 — Graph panel matches anneal's
 
 - The graph's side panels, legend and controls now follow anneal's graph page (owner: keep it the same as anneal; this overrides the Graph board where they differ). Modes are Start / Looks like / Path with L, S, P keys; Start shows ranked list cards with an explanation; Looks like compares by shared tags, surroundings (neighbour overlap) or meaning (Discover); Path is one "Pick two pages" button and a stepped path. Right panel is "Selected" (kind, links/state/tags, topics around it, neighbours, Open / Looks like / Path from here) plus a "What the graph holds" fact box. Topics and Links legend sits top-left, a pages-and-links badge top-right, and the bottom bar is + − | Arrange Shake Fit view with anneal's keys line.
@@ -55,8 +73,19 @@ code changes both go here so the history is complete.
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
 - **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
 
+## 2026-11-02 — Redesign: newsletter archive (Extras board)
+
+- **`/newsletter`:** "Every issue, on the web": each email sent as a card (`#N · title`, date, "1 post · N min read")
+  linking to its post, newest first; linked from the feeds page. `GET /api/newsletter/issues` is public and reads the
+  outbox, so there is no new table or migration (ADR-077).
+- **Library's "last issue" fixed:** it grouped on the old outbox payload shape only, so an email queued since posts
+  were snapshotted had no title. Both shapes now go through one SQL fragment (`outbox::new_post_slug_sql!`).
+- Left out: "61% opened" (nothing tracks opens) and "2 TILs" (no TILs yet).
+
+
 ## 2026-11-02 — Redesign: Take it with you (Extras board)
 
+- **Timeline directive entries render inline markdown** (renderer v3). Seeded timelines showed `**bold**` and `[text](/link)` as literal text; `parity/leaks.mjs` (`npm run parity:leaks`, a CI step) now fails on raw markdown, wikilink or directive source in the visible text of any public page or seeded post, which is how this was found.
 - **EPUB:** `GET /api/series/{slug}/epub` builds the published parts as one EPUB 3 book (`infra/epub.rs`, the `zip`
   crate): a stored `mimetype` first, a navigation document, one chapter per part. Each part's rendered HTML is
   re-serialised as XHTML through `scraper`, dropping what needs a browser (scripts, buttons, images, inline styles).

@@ -2,9 +2,11 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { WikiBook } from "../../lib/api";
 import { useReadSlugs } from "../../lib/readHistory";
+import { wikiSuggestions } from "../../lib/search/suggestSources";
+import { Typeahead } from "../ui/Typeahead";
 import { HeaderPlace } from "../header/HeaderPlace";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import {
@@ -38,6 +40,7 @@ export default function WikiShelf({
   const view = parseShelfView(useSearchParams().get("view"));
   const [query, setQuery] = useState("");
 
+  const suggestions = useMemo(() => wikiSuggestions(books), [books]);
   const shown = filterShelf(books, query);
   const pageCount = books.reduce((sum, book) => sum + book.pages.length, 0);
   const readTotal = books.reduce((sum, book) => sum + readCount(book, read), 0);
@@ -77,10 +80,11 @@ export default function WikiShelf({
             <circle cx="7" cy="7" r="4.5" />
             <path d="M10.5 10.5 14 14" />
           </svg>
-          <input
-            type="search"
+          <Typeahead
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
+            items={suggestions}
+            recentScope="wiki"
             placeholder="Find a page in any book…"
             aria-label="Find a page in any book"
             data-page-filter

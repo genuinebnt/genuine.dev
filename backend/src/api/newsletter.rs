@@ -321,3 +321,28 @@ pub async fn send_test(
     AppMailer::from_env().send(&email).await?;
     Ok(Json(json!({ "sent_to": to })))
 }
+
+#[derive(Serialize)]
+pub struct IssueSummary {
+    number: i64,
+    slug: String,
+    title: String,
+    reading_min: i32,
+    sent_on: String,
+}
+
+/// The archive: every email that went out, so a new reader sees what they would get before subscribing.
+pub async fn issues(State(pool): State<PgPool>) -> Result<Json<Vec<IssueSummary>>, ApiError> {
+    let sent = newsletter::sent_issues(&pool).await?;
+    Ok(Json(
+        sent.into_iter()
+            .map(|issue| IssueSummary {
+                number: issue.number,
+                slug: issue.slug,
+                title: issue.title,
+                reading_min: issue.reading_min,
+                sent_on: issue.sent_at.date().to_string(),
+            })
+            .collect(),
+    ))
+}
