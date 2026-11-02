@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — State pages checked against the Errors and States boards
+
+- 401, 410, 500 and 503 carry the board's wording, buttons and reference lines already; the only gap found was the States board's centred cards, which use 40px padding where the Errors cards use 44px. `.st-centre` now uses 40px.
+
 ## 2026-11-02 — Custom date/time, checkbox, colour and number fields
 
 - **`components/ui/DateTimeField.tsx`** (logic `lib/dateTime.ts`): month grid with arrow/PageUp/PageDown/Home/End, typed 24-hour time (Arrow Up/Down step). Replaces the four `datetime-local` inputs (publish dialog, schedule prompt, calendar reschedule).
