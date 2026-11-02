@@ -21,6 +21,22 @@ pub fn prefix_tsquery(typed: &str) -> Option<String> {
     (!terms.is_empty()).then(|| terms.join(" & "))
 }
 
+/// Fewer letters than this and every title is a near match, so a typo can't be told from a word.
+const MIN_FUZZY_CHARS: usize = 4;
+
+/// The typed words as one lowercase phrase for trigram comparison, or `None` when
+/// there are too few letters to tell a typo from a different word.
+pub fn fuzzy_phrase(typed: &str) -> Option<String> {
+    let phrase = typed
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|word| !word.is_empty())
+        .take(MAX_TERMS)
+        .map(str::to_lowercase)
+        .collect::<Vec<_>>()
+        .join(" ");
+    (phrase.chars().count() >= MIN_FUZZY_CHARS).then_some(phrase)
+}
+
 /// What a mistyped address was probably after: its last segment, lowercased, with
 /// separators as spaces so it compares with titles and slugs alike. `None` when
 /// the path has no segment to go on (`/`).
@@ -116,6 +132,15 @@ mod tests {
             prefix_tsquery("Lock free que").as_deref(),
             Some("lock:* & free:* & que:*")
         );
+    }
+
+    #[test]
+    fn a_fuzzy_phrase_needs_enough_letters_to_be_a_typo() {
+        assert_eq!(
+            fuzzy_phrase(" Retrey,  LOP! ").as_deref(),
+            Some("retrey lop")
+        );
+        assert_eq!(fuzzy_phrase("qu"), None);
     }
 
     #[test]

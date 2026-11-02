@@ -126,27 +126,6 @@ export const cloudAutoscale: MotifDraw = ({ int, float }) => {
   );
 };
 
-export const cloudCdn: MotifDraw = ({ int, float }) => {
-  const seconds = float(2.4, 3.6);
-  const edges = int(3, 5);
-  const xs = spread(edges, 32, 208);
-  return (
-    <>
-      <circle className="ln a-ripple" cx={120} cy={32} r={12} style={phase(seconds, 0)} />
-      <rect className="hot" x={110} y={22} width={20} height={20} rx={5} />
-      {xs.map((x, i) => (
-        <g key={i}>
-          <Link from={[120, 42]} to={[x, 76]} look="ln dash faint" />
-          <rect className="fl lit a-ping" x={x - 10} y={76} width={20} height={14} rx={4} style={phase(seconds, i / edges)} />
-          <Hop from={[x, 126]} to={[x, 96]} seconds={seconds} at={i / edges} />
-          <Hop from={[x + 8, 126]} to={[x + 8, 96]} seconds={seconds} at={i / edges + 0.4} />
-        </g>
-      ))}
-      <Hop from={[120, 44]} to={[xs[0], 72]} seconds={seconds * 2.2} at={0.3} size={2.5} />
-    </>
-  );
-};
-
 export const cloudRegions: MotifDraw = ({ int, float }) => {
   const seconds = float(2.6, 4);
   const failing = int(0, 2);

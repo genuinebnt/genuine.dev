@@ -1,5 +1,6 @@
 import { CX, CY, cycle, grid, range, vars, type MotifDraw } from "./draw";
 import { at, box, leg, over, slotsFrom, type Point, type SlotAnimation } from "./slots";
+import { Script, staysFrom } from "./script";
 
 const around = (index: number, count: number, rx: number, ry: number, turn = 0): Point => {
   const angle = (index / count) * Math.PI * 2 + turn;
@@ -367,30 +368,35 @@ export const tipPyramid: MotifDraw = ({ float }) => {
   );
 };
 
+/** Work forks off main onto a branch, grows a few commits, then merges back as a merge commit while main kept moving. */
 export const tipGitBranch: MotifDraw = ({ int, float }) => {
-  const seconds = float(6, 9);
-  const featureCommits = int(1, 3);
-  const mainY = 104;
-  const featureY = 40;
-  const main: Point[] = [[26, mainY], [70, mainY], [130, mainY], [206, mainY]];
-  const feature: Point[] = range(featureCommits).map((i) => [96 + (i * 78) / Math.max(featureCommits - 1, 1) * (featureCommits > 1 ? 1 : 0), featureY]);
-  const commit = (point: Point, slot: number, key: string) => (
+  const script = new Script(float(8, 11));
+  const featureCommits = int(2, 3);
+  const mainY = 100;
+  const featureY = 44;
+  const forkX = 70;
+  const mergeX = 200;
+  const main = [26, forkX, 135, mergeX];
+  const feature = range(featureCommits).map((i) => forkX + 34 + (i * (mergeX - forkX - 68)) / Math.max(featureCommits - 1, 1));
+  const commit = (x: number, y: number, when: number, key: string, merge = false) => (
     <g key={key}>
-      <circle className="fl" cx={point[0]} cy={point[1]} r={7} />
-      <circle className={`hot ${at("from", slot, seconds).className}`} style={cycle(seconds)} cx={point[0]} cy={point[1]} r={7} />
+      <circle className="fl" cx={x} cy={y} r={6.5} />
+      <circle className={merge ? "hot a-s" : "fl lit a-s"} cx={x} cy={y} r={6.5} {...script.play(staysFrom(when))} />
     </g>
   );
-  const edge = (a: Point, b: Point, key: string) => <line key={key} className="ln faint" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} />;
+  const curve = (d: string, when: number, key: string) => <path key={key} className="ln a-s" d={d} {...script.play(staysFrom(when))} />;
   return (
     <>
-      {edge(main[0], main[1], "m0")}{edge(main[1], main[2], "m1")}{edge(main[2], main[3], "m2")}
-      {edge(main[1], feature[0], "branch")}
-      {feature.slice(1).map((point, i) => edge(feature[i], point, `f${i}`))}
-      {edge(feature[feature.length - 1], main[3], "merge")}
-      {commit(main[0], 0, "c0")}{commit(main[1], 1, "c1")}
-      {feature.map((point, i) => commit(point, 2 + i, `f${i}`))}
-      {commit(main[2], 3, "c2")}
-      {commit(main[3], 5, "merge-commit")}
+      {script.sheet()}
+      <line className="ln faint" x1={main[0]} y1={mainY} x2={main[3]} y2={mainY} />
+      {commit(main[0], mainY, 0.06, "c0")}
+      {commit(main[1], mainY, 0.14, "c1")}
+      {curve(`M${forkX} ${mainY - 6} C${forkX + 16} ${mainY - 30} ${feature[0] - 16} ${featureY + 24} ${feature[0]} ${featureY + 6}`, 0.22, "fork")}
+      {feature.map((x, i) => <g key={x}>{i > 0 && curve(`M${feature[i - 1] + 6} ${featureY} H${x - 6}`, 0.3 + i * 0.1, `f${i}`)}{commit(x, featureY, 0.28 + i * 0.1, `feature${i}`)}</g>)}
+      {commit(main[2], mainY, 0.5, "c2")}
+      {curve(`M${feature[feature.length - 1]} ${featureY + 6} C${feature[feature.length - 1] + 20} ${featureY + 30} ${mergeX - 20} ${mainY - 30} ${mergeX - 4} ${mainY - 6}`, 0.66, "merge")}
+      {commit(main[3], mainY, 0.7, "merge-commit", true)}
+      <circle className="ln a-s" cx={main[3]} cy={mainY} r={9} {...script.play([{ at: 0, o: 0, sx: 1, sy: 1 }, { at: 0.7, o: 0, sx: 1, sy: 1 }, { at: 0.72, o: 0.9, sx: 1, sy: 1 }, { at: 0.8, o: 0, sx: 1.8, sy: 1.8 }])} />
     </>
   );
 };
@@ -539,7 +545,7 @@ export const tipFocus: MotifDraw = ({ int, float }) => {
   return (
     <>
       <circle className="ln faint" cx={CX} cy={CY} r={radius} />
-      <circle className="trace a-draw" style={cycle(seconds)} pathLength={1} cx={CX} cy={CY} r={radius} transform={`rotate(-90 ${CX} ${CY})`} />
+      <path className="trace a-draw" style={cycle(seconds)} pathLength={1} d={`M${CX} ${CY - radius} A${radius} ${radius} 0 1 1 ${CX} ${CY + radius} A${radius} ${radius} 0 1 1 ${CX} ${CY - radius}`} />
       <circle className="hot a-ping" style={cycle(2)} cx={CX} cy={CY} r={5} />
       {range(interruptions).map((i) => {
         const angle = (i / interruptions) * Math.PI * 2 + float(0, 0.4);

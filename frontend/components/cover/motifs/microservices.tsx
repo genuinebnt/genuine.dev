@@ -230,21 +230,6 @@ export const microCqrs: MotifDraw = ({ float }) => {
   );
 };
 
-export const microTokenBucket: MotifDraw = ({ int, float }) => {
-  const seconds = float(2.4, 3.6);
-  const requests = int(4, 6);
-  const dropped = new Set(range(requests).filter(() => float(0, 1) < 0.4));
-  return (
-    <>
-      <rect className="ln wide" x={96} y={44} width={48} height={70} rx={8} />
-      {grid(2, 4, 102, 50, 36, 58, () => "fl lit a-infect", (r, c) => phase(seconds * 3, (r * 2 + c) * 0.11))}
-      {range(2).map((i) => <Hop key={`refill${i}`} from={[120, 16]} to={[120, 44]} seconds={seconds * 1.5} at={i / 2} size={2.5} />)}
-      <circle className="fl" cx={20} cy={78} r={7} />
-      {range(requests).map((i) => <Hop key={i} from={[30, 78]} to={dropped.has(i) ? [90, 78] : [222, 78]} seconds={seconds} at={i / requests} look={dropped.has(i) ? "fl lit" : "hot"} />)}
-    </>
-  );
-};
-
 export const microStrangler: MotifDraw = ({ int, float }) => {
   const seconds = float(6, 9);
   const modules = int(4, 6);

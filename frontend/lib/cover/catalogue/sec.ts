@@ -24,7 +24,6 @@ export const SEC_CATALOGUE: CoverVariant[] = [
 
   crypto("sec-symmetric", "Symmetric", "one shared key locking and unlocking", ["symmetric", "aes", "chacha", "shared key", "secret key", "stream cipher", "des"]),
   crypto("sec-asymmetric", "Asymmetric", "a public key locking, a private key unlocking", ["asymmetric", "public key", "private key", "rsa", "elliptic", "ecc", "ecdsa", "signature", "pki"]),
-  crypto("sec-hash", "Hashing", "inputs of any size mapped to a fixed digest that flips on change", ["hash", "sha-256", "sha256", "md5", "digest", "collision", "preimage", "avalanche", "hmac", "bcrypt"]),
 
   web("sec-xss", "Cross-site scripting", "a script slipped into a page and running", ["xss", "cross-site scripting", "script injection", "dom xss", "innerhtml", "csp", "sanitiz", "reflected"]),
   web("sec-sqli", "SQL injection", "a quote breaking out of a query and returning every row", ["sql injection", "sqli", "union select", "or 1=1", "blind sql", "prepared statement", "parameteri"]),

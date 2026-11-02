@@ -63,6 +63,5 @@ export const SYSTEMS_CATALOGUE: CoverVariant[] = [
   networking("sys-sliding-window", "Sliding window", "a window of in-flight packets moving as acknowledgements return", ["sliding window", "flow control", "acknowledg", "selective ack", "window size", "in-flight", "throughput delay"]),
   networking("sys-tls-handshake", "TLS handshake", "hello messages, a key exchange, then an encrypted channel", ["tls", "https", "certificate", "ssl", "key exchange", "cipher suite", "mtls", "x.509"]),
   networking("sys-dns-resolution", "DNS resolution", "a resolver asking root, TLD and authoritative servers", ["dns", "resolver", "nameserver", "domain name", "dnssec", "record type", "ttl", "cname"]),
-  networking("sys-http-multiplexing", "HTTP multiplexing", "frames of several streams interleaved on one connection", ["http/2", "http/3", "multiplex", "quic", "head-of-line", "grpc", "server push", "websocket"]),
   networking("sys-routing", "Routing", "a packet choosing a path across a mesh of routers", ["routing", "router", "bgp", "ospf", "shortest path", "hop", "packet switching", "internet protocol", "ip address"]),
 ];

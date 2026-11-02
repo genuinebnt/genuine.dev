@@ -72,7 +72,7 @@ impl LocalDiskStorage {
 /// This is the path-traversal guard: the caller-supplied URL must be exactly one
 /// segment under `/uploads/`, so `..` and nested paths can never escape the storage
 /// root and unlink an arbitrary file.
-fn upload_file_name(url: &str) -> Option<&str> {
+pub(crate) fn upload_file_name(url: &str) -> Option<&str> {
     let name = url.strip_prefix("/uploads/")?;
     let hostile = name.is_empty()
         || name.contains('/')

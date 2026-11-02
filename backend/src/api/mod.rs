@@ -8,6 +8,7 @@ pub mod auth;
 mod changes;
 mod content;
 mod content_backup;
+mod deploy;
 mod error;
 pub(crate) mod errors;
 mod explore;
@@ -28,6 +29,7 @@ mod popular;
 mod profile;
 mod publish;
 mod redirects;
+mod restore_drill;
 mod reviews;
 mod run;
 mod sample_content;
@@ -82,7 +84,19 @@ fn api_routes() -> Router<AppState> {
             "/ops/backups/{id}/restore-check",
             post(ops::record_restore_check),
         )
+        .route("/ops/restore-drills/claim", post(restore_drill::claim))
+        .route(
+            "/ops/restore-drills/{id}/result",
+            post(restore_drill::record_result),
+        )
+        .route(
+            "/admin/restore-drills",
+            get(restore_drill::overview).post(restore_drill::start),
+        )
         .route("/admin/backups", get(ops::list_backups))
+        .route("/admin/deploy", get(deploy::overview))
+        .route("/admin/deploys/{id}/log", get(deploy::log))
+        .route("/admin/deploys/{target}", post(deploy::start))
         .route("/admin/errors", get(errors::list))
         .route(
             "/errors",
@@ -201,6 +215,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/calendar/slots", get(library::best_publishing_slots))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
+        .route(
+            "/admin/docs/{slug}/related",
+            get(content::get_related_admin),
+        )
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))
         .route(
             "/admin/series",

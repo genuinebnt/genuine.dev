@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Search in a post</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.sp-stage{display:grid;grid-template-columns:minmax(0,640px) 320px;gap:32px;justify-content:center;padding:48px 40px;min-height:900px;background:var(--bg);color:var(--fg)}
+.sp-col{display:grid;gap:20px;align-content:start}
+.sp-cap{font:600 10.5px var(--mono);letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+.sp-art p{font-size:15.5px;line-height:1.75;color:var(--fg2);margin:0 0 14px}
+.sp-art mark.hit{background:color-mix(in oklab,var(--acc) 26%,transparent);color:var(--fg);border-radius:2px;padding:0 1px}
+.sp-art mark.hit.cur{background:var(--acc);color:var(--bg)}
+.sp-find{position:sticky;top:16px;z-index:5;display:flex;align-items:center;gap:8px;padding:6px 8px 6px 14px;border:1px solid var(--line);border-radius:999px;background:var(--panel);box-shadow:0 18px 40px -22px var(--shadow);width:max-content;max-width:100%}
+.sp-find b{font:600 12px var(--mono);color:var(--acc)}
+.sp-find .q{font:500 13px var(--mono);color:var(--fg)}
+.sp-find .n{font:500 11.5px var(--mono);color:var(--dim)}
+.sp-find button{all:unset;cursor:pointer;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;color:var(--dim);font:600 13px var(--mono)}
+.sp-find button:hover{background:var(--hover);color:var(--fg)}
+.sp-res{display:grid;gap:2px;padding:6px;border:1px solid var(--line);border-radius:14px;background:var(--panel)}
+.sp-res a{display:grid;gap:3px;padding:10px 12px;border-radius:10px;color:var(--fg);text-decoration:none}
+.sp-res a.on{background:var(--acc-bg)}
+.sp-res a b{font-size:13.5px}
+.sp-res a span{font-size:12px;color:var(--dim);line-height:1.5}
+.sp-res mark{background:none;color:var(--acc);font-weight:700}
+.sp-res em{font:500 10.5px var(--mono);color:var(--dim);font-style:normal}
+.sp-fold{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px}
+.sp-fold h5{margin:0 0 10px;display:flex;justify-content:space-between;font:600 11px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.sp-fold .row{display:flex;gap:10px;align-items:center;padding:8px;border-radius:10px}
+.sp-fold .row:hover{background:var(--hover)}
+.sp-fold .row div{flex:1;min-width:0}
+.sp-fold .row b{display:block;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sp-fold .row span{font:500 10.5px var(--mono);color:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="sp-stage">
+  <div class="sp-col">
+    <span class="sp-cap">1 · Opened from a search for “retry loop”</span>
+    <div class="sp-find" role="search" aria-label="Find in this post">
+      <b>⌕</b><span class="q">retry loop</span><span class="n">2 of 5</span>
+      <button type="button" aria-label="Previous match">↑</button>
+      <button type="button" aria-label="Next match">↓</button>
+      <button type="button" aria-label="Clear highlights">×</button>
+    </div>
+    <div class="sp-art">
+      <p>A queue that never gives up on a message needs a <mark class="hit">retry</mark> <mark class="hit">loop</mark> with a ceiling, or one poison message stalls everything behind it.</p>
+      <p>Put the <mark class="hit cur">retry</mark> <mark class="hit cur">loop</mark> in the consumer, not the broker: the consumer knows which errors are worth trying again.</p>
+    </div>
+    <span class="sp-cap">Esc or × clears the marks · J / K are unchanged · reduced motion: no smooth scroll</span>
+  </div>
+  <div class="sp-col">
+    <span class="sp-cap">2 · Results show the matching passage</span>
+    <div class="sp-res">
+      <a class="on" href="#"><b>Backoff and retries</b><span>…put the <mark>retry</mark> <mark>loop</mark> in the consumer, not the broker…</span><em>Article · 9 min</em></a>
+      <a href="#"><b>Dead letter queues</b><span>…a poison message stalls the <mark>retry</mark> path…</span><em>Wiki · Queues</em></a>
+    </div>
+    <span class="sp-cap">3 · A typo still finds it</span>
+    <div class="sp-res">
+      <span style="padding:6px 12px;font:500 11.5px var(--mono);color:var(--dim)">No exact match for “retrey lop”. Showing close ones.</span>
+      <a href="#"><b>Backoff and retries</b><span>Matched “retry loop”</span><em>Article · 9 min</em></a>
+    </div>
+    <span class="sp-cap">4 · Editor, Document tab: More like this</span>
+    <div class="sp-fold">
+      <h5><span>More like this</span><span>close in meaning</span></h5>
+      <div class="row"><div><b>Backoff and retries</b><span>close in meaning</span></div><button class="btn ghost xs" type="button">Link</button></div>
+      <div class="row"><div><b>Dead letter queues</b><span>tagged #queues</span></div><button class="btn ghost xs" type="button">Link</button></div>
+    </div>
+    <span class="sp-cap">Link inserts [[slug|title]] at the cursor. Without embeddings the list falls back to shared tags.</span>
+  </div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

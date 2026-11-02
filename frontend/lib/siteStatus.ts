@@ -1,4 +1,5 @@
 import { API } from "./apiBase";
+import type { DrillAlert } from "./admin/restoreDrills";
 
 /** One day of the 90-day strip; `uptime` is null for a day with no checks. */
 export type UptimeDay = { day: string; uptime: number | null };
@@ -14,6 +15,7 @@ export type StatusHistory = {
   deploys: { sha: string; finished_at: string; seconds: number; outcome: DeployOutcome }[];
   incidents: { title: string; body: string; started_at: string; ended_at: string | null }[];
   backup: { dumped_at: string; ok: boolean; restore_ok: boolean | null; restore_checked_at: string | null } | null;
+  restore_drill: { alert: DrillAlert; passed_at: string | null };
 };
 
 /** The figures and the moment they were read, which relative times ("3 hours ago") are measured from. */
@@ -70,4 +72,26 @@ export function shortDuration(totalSeconds: number): string {
 export function dayBarHeight(uptime: number | null): number {
   if (uptime === null) return 12;
   return Math.max(12, Math.round(100 - (100 - uptime) * 20));
+}
+
+/** The Restore drill row on the public page: only the verdict, never the reason. */
+export function restoreDrillLine(
+  drill: StatusHistory["restore_drill"],
+  now: number,
+): { text: string; tone: "ok" | "bad" | "dim" } {
+  const passed = drill.passed_at ? `passed · ${relativeAge(drill.passed_at, now)}` : "passed";
+  switch (drill.alert) {
+    case "ok":
+      return { text: passed, tone: "ok" };
+    case "never_proven":
+      return { text: "not run yet", tone: "dim" };
+    case "failing":
+      return { text: "failed", tone: "bad" };
+    case "stale_backup":
+      return { text: "backup is out of date", tone: "bad" };
+    case "overdue":
+      return { text: `overdue · last ${passed}`, tone: "bad" };
+    case "stalled":
+      return { text: "waiting for the server", tone: "dim" };
+  }
 }

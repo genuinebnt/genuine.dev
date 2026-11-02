@@ -10,6 +10,32 @@ code changes both go here so the history is complete.
 - Parity harness: fake speech voice (headless Chromium has none, so Listen's highlight never showed), text-exact selection, `top`/`viewport`/`clickSelector`/`waitFor` steps, a glossary term and read history for the unseen-change banner; `PARITY_VERBOSE=1` prints why a step failed and screenshots it.
 - Reached now: `.lbx`, `.ls-say`, `.sel-def`, `.info`, `.mine`, `.add`, `.ch`, `.hk`, `.flag`, `.gap`. ReaderPlus has no board class missing from the app. Extras still lacks `.k-ty` (its runnable sample has no type annotation), `.why`, `.wl`, `.xg` (sheet scaffolding).
 
+## 2026-11-02 — Writing flow: reader preview, publish checks, share step (ADR-107)
+- **Preview is the site's post page** in a frame (`/draft-preview`, `PreviewPane`), live from the draft, at Phone 390, Tablet 820 or Desktop 1180 and in dark or light; both choices are remembered. Replaces the old title-and-body preview, which could not show breakpoints, rails, cover or series.
+- **Publish dialog rebuilt as checks, then share** (board `WritingFlow`): Must fix / Worth a look / Notes / Looks good, a search snippet and share-card preview, and a button on each row that closes the dialog and jumps to the field or block. Only an empty title, empty body or taken slug blocks; missing alt text and dead links are advice (alt text was an error before). New checks: empty body, no cover picture, no tags. A wikilink with no page is no longer reported twice.
+- **After publishing**: copy link, share text (Short with X's 280 count, Thread, LinkedIn) and the share card, plus what happened: email queued for N subscribers, the GitHub mirror run (polled), home featured. It reopens on the right step when a first publish moves the editor to the new address.
+- Save state, autosave and History with compare/restore were audited and already match the Editor board; unchanged.
+- **Fix: `Caddyfile` had committed merge-conflict markers** (runnable-code merge) that would have stopped Caddy parsing on deploy; both sides are kept. `/draft-preview` alone may be framed by the site.
+- Found while verifying in a browser: an async server component (`GithubLinks`) inside a client-rendered `PostPage` hangs the page; `PostPage` takes `preview` and skips it.
+
+## 2026-11-02 — Monthly restore drill (ADR 108)
+- **Restore drills prove the backups restore** (Settings → Backup → Restore drill, board `Backup`; migration `0078_restore_drills`): the app restores the newest GitHub content backup into a throwaway database on the same server and checks it against the live one; the host restores the newest nightly dump into the `restore-check` container. Checks: the backup loads, no live document older than the backup is missing, every published document renders, slugs are unique, every `/uploads/` image the posts use exists. Live-against-restored row counts are shown. Nothing live is written.
+- **Monthly and on demand**: the app starts a drill on the 1st at 04:00 UTC and "Run a drill now" starts one at once. The content drill runs in the API; the dump drill is queued and claimed by the new `scripts/restore-drill.sh` (cron, every five minutes), which runs `scripts/restore-check.sh --drill <id>` (extended, not replaced) and reports through `/api/ops/restore-drills`.
+- **One verdict everywhere**: `ok`, `never proven`, `failing` (with the failed check's reason), `stale backup`, `overdue`, `stalled`. Shown on the public Status page (verdict only), the content health card (a failing or stale backup ranks above broken links) and Settings → Backup. A failed drill raises a notification.
+- **Disaster recovery runbook**: `docs/DISASTER-RECOVERY.md`, a one-page rebuild on a new VM (dump or GitHub content only, env vars, DNS, cron).
+- Tests: Postgres integration tests for a faithful backup, a missing image, a document missing from the backup, and the claim/report cycle (`tests/restore_drill.rs`); verdict rules, monthly slot and check wording as unit tests; the scripts were run end to end against a real API and Postgres.
+
+---
+## 2026-11-02 — Search: typo tolerance, marks in the opened post, More like this (ADR-105)
+- `/api/search` falls back to trigram close matches when nothing matches exactly (`close_matches` flag; the palette says "No exact match … Showing close ones"). Why: a mistyped word returned nothing.
+- Opening a search result carries the typed words (`?hl=`); the post marks every match, scrolls to the first, and a find pill steps next/previous (Enter, Esc clears). Smooth scroll is off under reduced motion.
+- Editor, Document tab: "More like this" lists close published posts (`GET /api/admin/docs/{slug}/related`, vector then tags) with a Link button that inserts a `[[wikilink]]`.
+- Board: `docs/redesign/SearchInPost.dc.html`. Audit found snippets in results and the post's Related block (rail and end bar, tag fallback) already shipped, so they are unchanged.
+
+## 2026-11-02 (editor AI errors)
+- Editor "AI request failed" now shows the server's own reason (feature switched off, monthly cap spent, provider error) instead of always blaming the API key; gateway timeouts and network drops get their own copy. Why: with a working key, a 403 from the Rewrite/Continue switch or the cap read as a key problem.
+
+---
 ## 2026-11-02 (parity: more reader states reached)
 - Floating surfaces (`.ed-pop`, so the selection toolbar, note and popovers) now use the board's glass: 82% panel mix, blur, 80% border.
 - Rename: `.rdl-say` → `.ls-say`; the "updated since you read it" banner is `.callout.info` as on the board; `.diff .dh` 10.5px, `.diff` margin as drawn.
@@ -20,13 +46,28 @@ code changes both go here so the history is complete.
 - **Backup to a private GitHub repository** (Settings → Backup, board `Backup`): "Back up now" and a daily or weekly schedule export all writing as Markdown with front matter plus JSON collections and push one commit only when something changed. Token sealed with `secret_box`, public repositories refused, runs in `content_backup_runs`, failures notify and are audited. Import (preview, apply) adds what is missing and never overwrites. See `docs/CONTENT-BACKUP.md`.
 - New shared modules `infra::github_repo` (one-commit client) and `infra::secret_box` (sealed credentials), reused by Publish.
 - Tests: front matter round trip, slot scheduling, import verdicts, secret box; Postgres tests for hide/show without clashes, export → import → export identity, and import never overwriting (`tests/sample_content_and_backup.rs`, set `TEST_DATABASE_SERVER_URL` to run without Docker).
+## 2026-11-02 — Cover polish: 245 → 237 animations, bugs fixed, suggestions tuned
+- **Removed 8 near-duplicates**: `devops-branches`, `rust-branch` (→ `tip-git-branch`), `cloud-cdn` (→ `cache-cdn`), `web-load-balancer` (→ `cloud-load-balancer`), `micro-token-bucket` (→ `web-rate-limit`), `sys-http-multiplexing` (→ `web-http-versions`), `dist-mesh` (→ `dist-gossip`), `sec-hash` (→ `hash-avalanche`). Their keywords moved to the survivor, and `RETIRED_MOTIFS` maps old ids so a post that pinned one keeps a cover.
+- **Redrew** GitOps (drift → operator notices → git's version applied) and git branch/merge (fork, feature commits, merge commit) as sequenced scripts; the fragment shader is one sweeping band instead of 84 blinking cells.
+- **Fixed three covers** whose SVG `transform` was overridden by the cover animation CSS (`tip-focus` ring, `rust-cas` head, `sys-clock-replacement` highlight): positions are drawn directly now.
+- **Cost**: dropped the animated `drop-shadow` on `.trace`, `contain: layout paint style` on `.cva`, smaller knapsack table.
+- **Suggestions**: longer matched terms win ties; unmatched posts offer their topic's own family first; removed generic keywords (`explain`, `lock`, `build`, `bucket`); added Postgres/MySQL/SQLite, Rust error-handling and hash-digest terms. Tests cover 10 realistic titles, the retired-id mapping and the topic fallback.
+- **Contact sheet**: `frontend/cover-sheet/` (`render`, `analyze`, `perf`), documented in `COVER-CONTACT-SHEET.md`.
 
 ---
 ## 2026-11-02 — ReaderPlus and Extras: board names for the series bar, completion card, viewer, feeds
 - Renamed to the boards' names where they are the same element: `part-bar`/`-step`/`-next` → `pbar`/`st`/`nx`, `sr-done`/`sr-medal` → `done`/`medal`, the image viewer's `img-lightbox`/`lb-btn` → `lbx`/`nav` (`x l r n cap pic`), `fd-row` → `feed`, the Up-next block gains `upn`, the Listen rows are `ls-row`, "My highlights" uses the kit `sech`.
 - Rust primitive types (`usize`, `u8`, …) are `k-ty`; the grammar scopes them like `let`, so the token's name decides.
 - Harness: the selection toolbar and note popover open (the article body, not the lede, is the selectable root), the hover card waits for its index, and Run output is reached through a runnable TIL note added to the demo seed.
+---
+## 2026-11-02 — Deploy from the admin (ADR-106)
+- **Settings → Deploy** (new board `Deploy.dc.html`, four states and the confirm dialog): live vs latest master, the commits not yet live, Deploy latest, Roll back, live log tail and the last 10 deploys. Buttons are disabled with a reason when the agent is missing, unreachable or a deploy is running.
+- **Host-side deploy agent** (`deploy/agent/deploy_agent.py`, `ops/deploy-agent.service`): runs `deploy/deploy-manual.sh` on the VM over a unix socket with a bearer token, one deploy at a time, only commits on `origin/master`, logs and results kept on disk, token scrubbed from output, interrupted deploys marked after a restart. No container gets the Docker socket. Protocol tests in `deploy/agent/test_deploy_agent.py`.
+- **API**: `GET /api/admin/deploy`, `GET /api/admin/deploys/{id}/log`, `POST /api/admin/deploys/{latest|sha|rollback}` (passphrase asked again, wrong guesses share the sign-in lock-out, 6 starts an hour, audited by the existing middleware). `ApiError::Conflict` (409) added. An unreachable agent answers 503 and the panel says so.
+- **Optional GitHub route**: `GITHUB_DEPLOY_TOKEN` lets the panel dispatch the CI workflow; CI's `images` and `deploy` jobs now also run for a `workflow_dispatch` on master.
+- One-time VM steps are in DEPLOY.md, "Deploy from the admin UI".
 
+---
 ## 2026-11-02 — ReaderPlus and Extras: code block, selection toolbar, change dates
 - **Code blocks are the board's `.cb`** (ADR-102): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
 - **Selection toolbar, note popover and definition are the editor's popover**: `ed-pop ed-bub`, `ed-pop note-pop` and `sel-def`, as ReaderPlus draws them; `.hl-pop/.hl-bub/.hl-note/.hl-def/.hl-sw` are deleted. `.ed-pop` gets the board's entry animation.
@@ -175,6 +216,14 @@ code changes both go here so the history is complete.
 - **Listen** (`lib/readAloud.ts`, `post/useReadAloud.ts`, `post/ListenPanel.tsx`): read-aloud with `speechSynthesis` from a headphones button in the reading pill: play/pause, speed, previous/next paragraph, the paragraph being read tinted and kept in view. Code blocks are replaced by "Code block omitted", inline code is read as "code", footnote marks and the notes list are silent. Playback stops when the page is left; the button is hidden where the browser has no speech. Board: two new sections in `ReaderPlus.dc.html`.
 
 ---
+
+## 2026-11-02 — deploy-manual trims the Docker build cache itself
+
+- `deploy/deploy-manual.sh` now runs `docker builder prune --keep-storage 4GB` after a deploy that succeeded and logs
+  the free space before and after. Each from-scratch build added about 10 GB of layer cache, and the 38 GB VM went from
+  20 GB free to 8 GB after two deploys, which I had been trimming by hand.
+- Only cache is pruned, never images, so the previous release stays for `just rollback`. A failed trim is logged and
+  ignored; it can't fail a deploy that already worked. `BUILD_CACHE_KEEP` overrides the 4GB.
 
 ## 2026-11-02 — Tab title audit and route-title test
 

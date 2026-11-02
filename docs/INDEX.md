@@ -25,9 +25,11 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [REACT-MIGRATION.md](REACT-MIGRATION.md) | **Migration record (ADR-013).** Leptos → Rust JSON API + React/Next. M1–M7 ✅ complete. |
 | [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the mockup's features) — now built on React per the migration plan. |
 | [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project. |
+| [COVER-CONTACT-SHEET.md](COVER-CONTACT-SHEET.md) | **Cover animation contact sheet** — render, check and time every cover (`frontend/cover-sheet/`). |
 | [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
 | [DOCUMENT-GRAMMAR.md](DOCUMENT-GRAMMAR.md) | **Logical document grammar (v3, EBNF)** for the CRDT WYSIWYG editor — every block directive folded into a Notion-style block model, plus the CRDT-primitive mapping and semantic invariants. |
 | [CONTENT-BACKUP.md](CONTENT-BACKUP.md) | Sample-content switch and the GitHub content backup: layout, token scopes, restore steps. |
+| [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md) | **One-page runbook** to rebuild the site on a new VM, and what the monthly restore drill proves. |
 | [RUNNABLE-CODE.md](RUNNABLE-CODE.md) | Runnable code blocks: how Run works, the sandbox runner, threat model, what is not built. |
 | [AI-PROD-CHECKLIST.md](AI-PROD-CHECKLIST.md) | Manual AI checks to run on production after a deploy. |
 | [COMPANION.md](COMPANION.md) | The movable reading pill and its Companion panel: AI helpers, reader tools, privacy, the public AI endpoint. |
@@ -64,7 +66,7 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
 - Quality gate: `just ci-local`
 
 ### Deploy to production (single VPS)
-Full runbook: [DEPLOY.md](DEPLOY.md).
+Full runbook: [DEPLOY.md](DEPLOY.md). Deploying from Settings → Deploy (host agent) is set up in DEPLOY.md, "Deploy from the admin UI".
 1. **CI/CD:** `.github/workflows/ci.yml` checks every push and PR. On `master` it builds the images
    (`ghcr.io/genuinebnt/genuine.dev-{backend,frontend}:<sha>`); once every check passes, it tags them
    `latest` and runs `deploy <sha>` on the VPS over SSH with a forced-command key, the same pipeline as

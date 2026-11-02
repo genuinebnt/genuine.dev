@@ -12,6 +12,7 @@ import { Comments, PostCommentsProvider } from "../PostComments";
 import { ReadingTools } from "../ReadingTools";
 import { LikeCount, LikeProvider } from "./Like";
 import { AmbientReading } from "./AmbientReading";
+import { FindInPost } from "./FindInPost";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
@@ -188,6 +189,7 @@ export function PostPage({
   series,
   seriesList,
   commentsEnabled,
+  preview = false,
 }: {
   doc: PostDetail;
   /** Every published post, for the related cards' details. */
@@ -197,6 +199,11 @@ export function PostPage({
   /** Every series, for what to read after finishing this one. */
   seriesList: SeriesRecord[];
   commentsEnabled: boolean;
+  /**
+   * The editor's preview of a draft: nothing is on GitHub yet, and `GithubLinks` fetches on the
+   * server, which a page rendered in the browser cannot do.
+   */
+  preview?: boolean;
 }) {
   const topic = deriveTopic(doc.metadata);
   const topicClr = topicColor(topic);
@@ -216,7 +223,7 @@ export function PostPage({
       {series && <SeriesPanel series={series} currentSlug={doc.slug} />}
       {backlinks.length > 0 && <LinkedHere backlinks={backlinks} />}
       {related.length > 0 && <Related slug={doc.slug} related={related} />}
-      <GithubLinks slug={doc.slug} />
+      {!preview && <GithubLinks slug={doc.slug} />}
     </>
   );
 
@@ -243,6 +250,7 @@ export function PostPage({
               </span>
             </div>
           )}
+          <FindInPost />
           <h1 className="h-hero">{doc.title}</h1>
           <div className="post-meta lt-meta">
             {topic && (

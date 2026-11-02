@@ -1,5 +1,7 @@
 import { grid, range, row, type MotifDraw } from "./draw";
 import { Hop, Link, peak, phase, spread } from "./flow";
+import { Script, during, type Point } from "./script";
+
 
 export const devopsPipeline: MotifDraw = ({ int, float }) => {
   const stages = int(4, 5);
@@ -135,16 +137,31 @@ export const devopsIac: MotifDraw = ({ int, float }) => {
   );
 };
 
+/** Someone changes the cluster by hand; the operator notices the drift from what git says and applies git's version back. */
 export const devopsGitOps: MotifDraw = ({ int, float }) => {
-  const seconds = float(3.4, 5);
+  const script = new Script(float(9, 12));
   const drifted = int(0, 8);
+  const columns = 3;
+  const cell = { x: 172 + (drifted % columns) * 20, y: 40 + Math.floor(drifted / columns) * 24 };
+  const watcher: Point = { x: 118, y: 76 };
+  const target: Point = { x: cell.x + 8, y: cell.y + 9 };
+  const repo: Point = { x: 58, y: 76 };
+  const flight = (from: Point, to: Point, start: number, length: number) => script.play([{ at: 0, o: 0 }, { at: start, x: 0, y: 0, o: 0 }, { at: start + 0.015, x: 0, y: 0, o: 1 }, { at: start + length, x: to.x - from.x, y: to.y - from.y, o: 1 }, { at: start + length + 0.015, x: to.x - from.x, y: to.y - from.y, o: 0 }], { rest: 0 });
   return (
     <>
-      <rect className="fl" x={14} y={40} width={44} height={72} rx={6} />
-      {range(3).map((i) => <circle key={i} className="hot" cx={36} cy={56 + i * 18} r={4} />)}
-      <ellipse className="ln dash a-spin" cx={120} cy={76} rx={32} ry={20} style={phase(seconds * 3, 0)} />
-      <Hop from={[62, 76]} to={[168, 76]} seconds={seconds} at={0.3} size={2.5} />
-      {grid(3, 3, 170, 34, 56, 84, (r, c) => (r * 3 + c === drifted ? "fl lit a-blink" : "fl lit"), (r, c) => (r * 3 + c === drifted ? phase(seconds, 0) : undefined))}
+      {script.sheet()}
+      <rect className="fl" x={14} y={36} width={44} height={80} rx={7} />
+      {range(3).map((i) => <circle key={i} className="fl lit" cx={36} cy={52 + i * 18} r={4.5} />)}
+      <circle className="hot a-s" cx={36} cy={52} r={4.5} {...script.play(during(0.04, 0.9, 0.03))} />
+      <line className="ln faint dash" x1={repo.x} y1={repo.y} x2={170} y2={repo.y} />
+      <circle className="fl" cx={watcher.x} cy={watcher.y} r={11} />
+      <circle className="ln a-s" cx={watcher.x} cy={watcher.y} r={11} {...script.play([{ at: 0, o: 0 }, { at: 0.34, o: 0, sx: 1, sy: 1 }, { at: 0.4, o: 0.9, sx: 1, sy: 1 }, { at: 0.5, o: 0, sx: 2.2, sy: 2.2 }])} />
+      <circle className="hot" cx={watcher.x} cy={watcher.y} r={3} />
+      {grid(columns, 3, 172, 40, 60, 72, () => "fl lit")}
+      <rect className="hot a-s" x={cell.x} y={cell.y} width={16} height={18} rx={4} {...script.play([{ at: 0, o: 0.55 }, { at: 0.18, o: 0.55 }, { at: 0.24, o: 0 }, { at: 0.64, o: 0 }, { at: 0.7, o: 0.55 }, { at: 0.92, o: 0.55 }, { at: 0.97, o: 0 }])} />
+      <rect className="fl dashbox a-s" x={cell.x} y={cell.y} width={16} height={18} rx={4} {...script.play(during(0.24, 0.66, 0.02))} />
+      <circle className="hot a-s" cx={repo.x} cy={repo.y} r={3} {...flight(repo, watcher, 0.1, 0.1)} />
+      <circle className="hot a-s" cx={watcher.x} cy={watcher.y} r={3} {...flight(watcher, target, 0.52, 0.12)} />
     </>
   );
 };
@@ -158,24 +175,6 @@ export const devopsRolling: MotifDraw = ({ int, float }) => {
       {row(pods, 14, 54, 212, 44, () => "fl")}
       {row(pods, 14, 54, 212, 44, () => "fl lit a-fadein", (i) => phase(seconds, -i / pods))}
       {range(pods).map((i) => <Hop key={i} from={[14 + (212 / pods) * (i + 0.5), 36]} to={[14 + (212 / pods) * (i + 0.5), 52]} seconds={seconds / 2} at={i / pods} size={2.5} />)}
-    </>
-  );
-};
-
-export const devopsBranches: MotifDraw = ({ int, float }) => {
-  const seconds = float(3.6, 5.4);
-  const firstStart = int(30, 50);
-  const secondStart = int(100, 120);
-  const branch = (y: number, from: number, to: number) => `M ${from} 104 C ${from + 14} 104 ${from + 10} ${y} ${from + 24} ${y} L ${to} ${y} C ${to + 14} ${y} ${to + 10} 104 ${to + 24} 104`;
-  return (
-    <>
-      <line className="ln wide" x1={14} y1={104} x2={226} y2={104} />
-      <path className="trace a-draw" pathLength={1} d={branch(70, firstStart, firstStart + 56)} style={phase(seconds, 0)} />
-      <path className="trace a-draw" pathLength={1} d={branch(36, secondStart, secondStart + 60)} style={phase(seconds, -0.3)} />
-      {[firstStart + 36, firstStart + 56].map((x) => <circle key={x} className="fl lit" cx={x} cy={70} r={4} />)}
-      {[secondStart + 38, secondStart + 60].map((x) => <circle key={x} className="fl lit" cx={x} cy={36} r={4} />)}
-      {spread(6, 20, 220).map((x) => <circle key={x} className="fl" cx={x} cy={104} r={4} />)}
-      <circle className="hot a-blink" cx={firstStart + 80} cy={104} r={5} style={phase(seconds, 0.5)} />
     </>
   );
 };

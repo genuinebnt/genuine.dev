@@ -14,11 +14,13 @@ import { soleImage } from "./blocks";
 
 export type CheckSeverity = "error" | "warning" | "note";
 
+export type EditableField = "title" | "slug" | "summary" | "topic" | "coverart" | "tags" | "cover";
+
 export type CheckAction =
   | { kind: "writeAlt"; pos: number }
   | { kind: "createPage"; target: string }
   | { kind: "fixHeading"; pos: number; level: number }
-  | { kind: "editField"; field: "title" | "slug" | "summary" | "topic" | "coverart" }
+  | { kind: "editField"; field: EditableField }
   /** A renderer diagnostic names a Markdown line; it opens there in the Markdown view. */
   | { kind: "showLine"; line: number };
 
@@ -39,6 +41,9 @@ export type CheckInput = {
   topic: string;
   /** True once the author has chosen a cover animation; otherwise the topic's own is used. */
   hasCoverAnimation: boolean;
+  /** The cover picture's address, if one is set. */
+  coverImage: string | null;
+  tagCount: number;
   kind: string;
   slugTaken: boolean;
   rendered: Rendered | null;
@@ -51,6 +56,8 @@ export type DocumentStats = {
   readingMinutes: number;
   links: number;
   brokenLinks: number;
+  images: number;
+  headings: number;
 };
 
 const SUMMARY_LIMIT = 160;
@@ -93,10 +100,25 @@ export function deadLinkCheck(block: number, href: string, state: LinkState | un
   }
 }
 
+const wikilinkTargetOf = (message: string) => /\[\[([^\]|#]+)/.exec(message)?.[1]?.trim() ?? null;
+
+/** No text and nothing but empty paragraphs: a document that was opened and never written in. */
+function isBlank(doc: Node): boolean {
+  if (doc.textContent.trim()) return false;
+  let onlyEmptyParagraphs = true;
+  doc.forEach((node) => {
+    if (node.type.name !== "paragraph" || node.content.size > 0) onlyEmptyParagraphs = false;
+  });
+  return onlyEmptyParagraphs;
+}
+
 export function runChecks(input: CheckInput): Check[] {
   const checks: Check[] = [];
   const add = (check: Check) => checks.push(check);
 
+  if (isBlank(input.doc)) {
+    add({ id: "empty-body", severity: "error", title: "Nothing written yet", detail: "The body is empty", action: null });
+  }
   if (!input.title.trim()) {
     add({ id: "title", severity: "error", title: "No title", detail: "Readers and search see the title first", action: { label: "add", ai: false, run: { kind: "editField", field: "title" } } });
   }
@@ -110,6 +132,13 @@ export function runChecks(input: CheckInput): Check[] {
   }
   if (input.kind === "post" && !input.topic) {
     add({ id: "topic", severity: "note", title: "No topic", detail: "The post won't appear on a topic page", action: { label: "pick", ai: false, run: { kind: "editField", field: "topic" } } });
+  }
+
+  if (input.kind === "post" && !input.coverImage) {
+    add({ id: "cover", severity: "note", title: "No cover picture", detail: "Lists and share cards fall back to the topic's art", action: { label: "add", ai: false, run: { kind: "editField", field: "cover" } } });
+  }
+  if (input.kind === "post" && input.tagCount === 0) {
+    add({ id: "tags", severity: "note", title: "No tags", detail: "Tags are how readers find related posts", action: { label: "add", ai: false, run: { kind: "editField", field: "tags" } } });
   }
 
   if (input.kind === "post" && !input.hasCoverAnimation) {
@@ -128,7 +157,7 @@ export function runChecks(input: CheckInput): Check[] {
     const image = soleImage(node);
     if (image && !String(image.attrs.alt ?? "").trim()) {
       const name = String(image.attrs.src ?? "").split("/").pop() ?? "image";
-      add({ id: `alt-${pos}`, severity: "error", title: "Image has no alt text", detail: `Block ${block} · "${name}"`, action: { label: "✦ write", ai: true, run: { kind: "writeAlt", pos: pos + 1 } } });
+      add({ id: `alt-${pos}`, severity: "warning", title: "Image has no alt text", detail: `Block ${block} · "${name}"`, action: { label: "✦ write", ai: true, run: { kind: "writeAlt", pos: pos + 1 } } });
     }
     if (node.type.name === "paragraph") {
       const text = node.textContent;
@@ -174,6 +203,8 @@ export function runChecks(input: CheckInput): Check[] {
     add({ id: `link-${link.target}`, severity: "warning", title: "Broken wikilink", detail: `⟦${link.target}⟧`, action: { label: "create", ai: false, run: { kind: "createPage", target: link.target } } });
   }
   for (const diagnostic of input.rendered?.diagnostics ?? []) {
+    // The renderer also reports an unresolved wikilink as a diagnostic; the check above already says so.
+    if (seen.has(wikilinkTargetOf(diagnostic.message) ?? "")) continue;
     add({ id: `render-${diagnostic.line}-${diagnostic.message}`, severity: "warning", title: diagnostic.message, detail: `Markdown line ${diagnostic.line}`, action: { label: "show", ai: false, run: { kind: "showLine", line: diagnostic.line } } });
   }
 
@@ -189,7 +220,11 @@ export function toFix(checks: Check[]): number {
 export function documentStats(doc: Node, rendered: Rendered | null): DocumentStats {
   let words = 0;
   let links = 0;
+  let images = 0;
+  let headings = 0;
   doc.descendants((node) => {
+    if (node.type.name === "image") images += 1;
+    if (node.type.name === "heading") headings += 1;
     if (node.type.name === "codeBlock") return false;
     if (node.isText) {
       words += (node.text ?? "").split(/\s+/).filter(Boolean).length;
@@ -203,22 +238,48 @@ export function documentStats(doc: Node, rendered: Rendered | null): DocumentSta
     readingMinutes: rendered?.reading_min ?? Math.max(1, Math.round(words / 230)),
     links: links + wikilinks.length,
     brokenLinks: wikilinks.filter((link) => !link.resolved).length,
+    images,
+    headings,
   };
 }
 
-/** The publish dialog's checklist: each requirement, met or not. */
-export function publishChecklist(checks: Check[], stats: DocumentStats): { ok: boolean; text: string }[] {
+/** Only these stop a publish; every other check is advice the author may publish past. */
+const BLOCKING_IDS = new Set(["title", "slug", "empty-body"]);
+
+export const isBlocker = (check: Check) => BLOCKING_IDS.has(check.id);
+
+export type CheckGroups = { blockers: Check[]; warnings: Check[]; notes: Check[] };
+
+/** The checks split the way the publish dialog shows them. */
+export function groupChecks(checks: Check[]): CheckGroups {
+  return {
+    blockers: checks.filter(isBlocker),
+    warnings: checks.filter((check) => !isBlocker(check) && check.severity !== "note"),
+    notes: checks.filter((check) => !isBlocker(check) && check.severity === "note"),
+  };
+}
+
+export type PassedCheck = { id: string; title: string; detail: string };
+
+/** What checked out, so a clean publish dialog says why and not just "ready". */
+export function passedChecks(
+  checks: Check[],
+  facts: { title: string; summary: string; tagCount: number; seriesName: string; seriesPart: string; stats: DocumentStats },
+): PassedCheck[] {
   const has = (prefix: string) => checks.some((check) => check.id.startsWith(prefix));
-  const broken = checks.filter((check) => check.id.startsWith("link-")).map((check) => check.detail);
-  return [
-    { ok: !has("alt-"), text: has("alt-") ? "An image has no alt text" : "Every image has alt text" },
-    {
-      ok: stats.brokenLinks === 0,
-      text: stats.brokenLinks === 0 ? `${stats.links} links, all reachable` : `Wikilink ${broken.join(", ")} has no page · a stub will be created`,
-    },
-    {
-      ok: !has("summary") && !has("topic") && !has("slug") && !has("title"),
-      text: !has("summary") && !has("topic") && !has("slug") && !has("title") ? "Summary, topic and slug set" : "Summary, topic or slug missing",
-    },
-  ];
+  const { stats } = facts;
+  const passed: PassedCheck[] = [];
+  if (!has("title") && !has("slug") && !has("summary")) {
+    passed.push({ id: "basics", title: "Title, summary and slug", detail: `Title is ${facts.title.length} of ${TITLE_LIMIT} characters` });
+  }
+  if (facts.tagCount > 0 || facts.seriesName) {
+    const tags = facts.tagCount > 0 ? `${facts.tagCount} tag${facts.tagCount === 1 ? "" : "s"}` : "";
+    const series = facts.seriesName ? `part ${facts.seriesPart} of ${facts.seriesName}` : "";
+    passed.push({ id: "placement", title: [tags, series].filter(Boolean).join(" · "), detail: "Where readers will find it" });
+  }
+  if (stats.images > 0 && !has("alt-")) passed.push({ id: "alt", title: "Every image has alt text", detail: `${stats.images} image${stats.images === 1 ? "" : "s"}` });
+  if (stats.links > 0 && !has("dead-") && !has("link-")) passed.push({ id: "links", title: "No broken links", detail: `${stats.links} link${stats.links === 1 ? "" : "s"} checked` });
+  if (stats.headings > 0 && !has("heading-")) passed.push({ id: "headings", title: "Headings in order", detail: `${stats.headings} heading${stats.headings === 1 ? "" : "s"}` });
+  passed.push({ id: "length", title: `${stats.readingMinutes} min read`, detail: `${stats.words.toLocaleString("en-US")} words` });
+  return passed;
 }

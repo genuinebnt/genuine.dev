@@ -6,7 +6,7 @@
  * seed and nothing else.
  */
 
-import { COVER_LIBRARY, COVER_MOTIFS, type CoverMotif } from "./library";
+import { COVER_LIBRARY, COVER_MOTIFS, RETIRED_MOTIFS, type CoverMotif } from "./library";
 
 export type { CoverMotif };
 export { COVER_MOTIFS };
@@ -22,7 +22,7 @@ const MAX_SEED = 0xffffffff;
 export function parseCover(value: unknown): CoverSpec | undefined {
   if (!value || typeof value !== "object") return undefined;
   const { motif, seed } = value as Record<string, unknown>;
-  const known = COVER_MOTIFS.find((candidate) => candidate === motif);
+  const known = COVER_MOTIFS.find((candidate) => candidate === (typeof motif === "string" ? (RETIRED_MOTIFS[motif] ?? motif) : motif));
   if (!known || typeof seed !== "number" || !Number.isInteger(seed) || seed < 0 || seed > MAX_SEED) return undefined;
   return { motif: known, seed };
 }

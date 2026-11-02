@@ -60,6 +60,5 @@ export const SYSTEMS_DRAWS: Record<string, MotifDraw> = {
   "sys-sliding-window": net.sysSlidingWindow,
   "sys-tls-handshake": net.sysTlsHandshake,
   "sys-dns-resolution": net.sysDnsResolution,
-  "sys-http-multiplexing": net.sysHttpMultiplexing,
   "sys-routing": net.sysRouting,
 };

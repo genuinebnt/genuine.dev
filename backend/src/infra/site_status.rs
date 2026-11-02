@@ -9,6 +9,7 @@ use uuid::Uuid;
 
 use crate::error::AppError;
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
+use crate::infra::restore_drill::{self, assess::Alert};
 
 pub struct StatusFigures {
     pub db_ms: f64,
@@ -290,6 +291,15 @@ pub struct StatusHistory {
     pub deploys: Vec<DeployRecord>,
     pub incidents: Vec<IncidentRecord>,
     pub backup: Option<BackupSummary>,
+    pub restore_drill: RestoreDrillSummary,
+}
+
+/// The restore drill's verdict without its reason: failure text stays in the admin.
+#[derive(Debug, Serialize)]
+pub struct RestoreDrillSummary {
+    pub alert: Alert,
+    #[serde(with = "time::serde::rfc3339::option")]
+    pub passed_at: Option<OffsetDateTime>,
 }
 
 const DEPLOYS_SHOWN: i64 = 8;
@@ -304,6 +314,13 @@ pub async fn load_history(pool: &PgPool) -> Result<StatusHistory, AppError> {
         deploys: recent_deploys(pool).await?,
         incidents: recent_incidents(pool).await?,
         backup: newest_backup(pool).await?,
+        restore_drill: {
+            let status = restore_drill::status(pool, OffsetDateTime::now_utc()).await?;
+            RestoreDrillSummary {
+                alert: status.alert,
+                passed_at: status.last_passed_at,
+            }
+        },
     })
 }
 

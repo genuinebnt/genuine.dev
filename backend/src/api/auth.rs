@@ -122,6 +122,32 @@ pub async fn login(
     Ok(Json(TokenResp { token }))
 }
 
+/// Asks the signed-in owner for their passphrase again before an action that is hard to undo. A stolen but still
+/// valid token is then not enough, and wrong guesses count against the same lock-out as sign-in.
+pub(crate) async fn confirm_passphrase(
+    pool: &PgPool,
+    guard: &LoginGuard,
+    headers: &HeaderMap,
+    user: &AuthUser,
+    passphrase: &str,
+) -> Result<(), ApiError> {
+    let client = format!("confirm:{}", client_ip(headers));
+    if let LoginGate::Locked { retry_after } = guard.gate(&client) {
+        return Err(ApiError::LoginLocked { retry_after });
+    }
+    let hash = crate::infra::auth::find_password_hash(pool, user.user_id)
+        .await?
+        .ok_or(ApiError::Unauthorized)?;
+    if crate::infra::auth::verify_password(passphrase, &hash) {
+        guard.succeed(&client);
+        return Ok(());
+    }
+    Err(match guard.fail(&client) {
+        LoginGate::Open { attempts_left } => ApiError::LoginRefused { attempts_left },
+        LoginGate::Locked { retry_after } => ApiError::LoginLocked { retry_after },
+    })
+}
+
 pub async fn me(user: AuthUser) -> Json<serde_json::Value> {
     Json(serde_json::json!({ "user_id": user.user_id.to_string() }))
 }

@@ -118,23 +118,6 @@ export const sysDnsResolution: MotifDraw = ({ int }) => {
   );
 };
 
-export const sysHttpMultiplexing: MotifDraw = () => {
-  const lanes = [34, 75, 116];
-  const seconds = 3.6;
-  return (
-    <>
-      {lanes.map((y, i) => (
-        <g key={i}>
-          <line className="ln faint" x1={14} y1={y} x2={96} y2={CY} />
-          {[0, 1].map((frame) => travel([14, y], [100, CY], seconds, i * 0.4 + frame * 1.2, 2.6 + i * 0.5, `lane${i}-${frame}`))}
-          {[0, 1].map((frame) => travel([100, CY], [226, CY], seconds, i * 0.4 + frame * 1.2 + 0.9, 2.6 + i * 0.5, `pipe${i}-${frame}`))}
-        </g>
-      ))}
-      {box(100, 62, 126, 26, "fl lit")}
-    </>
-  );
-};
-
 export const sysRouting: MotifDraw = ({ int, float }) => {
   const columns = 5;
   const layers = range(columns).map((column) => {

@@ -33,7 +33,7 @@
       "y": 0,
       "w": 1440,
       "h": 1700,
-      "title": "Index · every page",
+      "title": "Index \u00b7 every page",
       "page": "start",
       "expand": "fill",
       "is_interactive": true
@@ -53,7 +53,7 @@
       "y": 0,
       "w": 1440,
       "h": 1900,
-      "title": "Writing · feed, heatmap, list, grid, timeline",
+      "title": "Writing \u00b7 feed, heatmap, list, grid, timeline",
       "page": "public",
       "expand": "fill",
       "is_interactive": true
@@ -73,7 +73,7 @@
       "y": 4420,
       "w": 1440,
       "h": 2000,
-      "title": "Series · index + detail",
+      "title": "Series \u00b7 index + detail",
       "page": "public",
       "expand": "fill"
     },
@@ -82,7 +82,7 @@
       "y": 4420,
       "w": 1440,
       "h": 1800,
-      "title": "Topic · curated landing",
+      "title": "Topic \u00b7 curated landing",
       "page": "public",
       "expand": "fill",
       "is_interactive": true
@@ -101,7 +101,7 @@
       "y": 6540,
       "w": 1440,
       "h": 960,
-      "title": "Graph · full screen",
+      "title": "Graph \u00b7 full screen",
       "page": "public",
       "expand": "fill",
       "is_interactive": true
@@ -111,7 +111,7 @@
       "y": 6540,
       "w": 1440,
       "h": 1500,
-      "title": "Discover · by meaning",
+      "title": "Discover \u00b7 by meaning",
       "page": "public",
       "expand": "fill",
       "is_interactive": true
@@ -129,7 +129,7 @@
       "y": 8460,
       "w": 1440,
       "h": 1100,
-      "title": "Zen reading · side notes · reading pill",
+      "title": "Zen reading \u00b7 side notes \u00b7 reading pill",
       "page": "public",
       "expand": "fill",
       "is_interactive": true
@@ -139,7 +139,7 @@
       "y": 8460,
       "w": 1440,
       "h": 900,
-      "title": "⌘K · type-ahead search",
+      "title": "\u2318K \u00b7 type-ahead search",
       "page": "public",
       "expand": "fill",
       "is_interactive": true
@@ -159,7 +159,7 @@
       "y": 9980,
       "w": 1440,
       "h": 1700,
-      "title": "Projects · index + case study",
+      "title": "Projects \u00b7 index + case study",
       "page": "public",
       "expand": "fill",
       "is_interactive": true
@@ -169,7 +169,7 @@
       "y": 9980,
       "w": 1440,
       "h": 900,
-      "title": "Wiki · the shelf",
+      "title": "Wiki \u00b7 the shelf",
       "page": "public",
       "expand": "fill"
     },
@@ -197,7 +197,7 @@
       "y": 0,
       "w": 1440,
       "h": 1500,
-      "title": "Admin · Library",
+      "title": "Admin \u00b7 Library",
       "page": "author",
       "expand": "fill",
       "is_interactive": true
@@ -207,7 +207,7 @@
       "y": 0,
       "w": 1440,
       "h": 1100,
-      "title": "Editor · block editor (Markdown view = today)",
+      "title": "Editor \u00b7 block editor (Markdown view = today)",
       "page": "author",
       "expand": "fill",
       "is_interactive": true
@@ -217,7 +217,7 @@
       "y": 1620,
       "w": 1440,
       "h": 2700,
-      "title": "Editor · every interaction",
+      "title": "Editor \u00b7 every interaction",
       "page": "author",
       "expand": "fill"
     },
@@ -226,7 +226,7 @@
       "y": 1620,
       "w": 1440,
       "h": 1800,
-      "title": "Admin · Analytics",
+      "title": "Admin \u00b7 Analytics",
       "page": "author",
       "expand": "fill",
       "is_interactive": true
@@ -236,7 +236,7 @@
       "y": 1620,
       "w": 1440,
       "h": 1900,
-      "title": "Admin · Settings (AI)",
+      "title": "Admin \u00b7 Settings (AI)",
       "page": "author",
       "expand": "fill",
       "is_interactive": true
@@ -246,7 +246,7 @@
       "y": 5940,
       "w": 1440,
       "h": 700,
-      "title": "Admin · Featured on Home",
+      "title": "Admin \u00b7 Featured on Home",
       "page": "author",
       "expand": "fill"
     },
@@ -255,7 +255,7 @@
       "y": 13520,
       "w": 1440,
       "h": 1100,
-      "title": "Admin · Settings (Publish to GitHub)",
+      "title": "Admin \u00b7 Settings (Publish to GitHub)",
       "page": "author",
       "expand": "fill"
     },
@@ -264,7 +264,7 @@
       "y": 4740,
       "w": 1440,
       "h": 1100,
-      "title": "Admin · Site, appearance, navigation, layout",
+      "title": "Admin \u00b7 Site, appearance, navigation, layout",
       "page": "author",
       "expand": "fill"
     },
@@ -336,7 +336,7 @@
       "y": 830,
       "w": 1440,
       "h": 2000,
-      "title": "Error pages · 401 403 404 410 429 500 503",
+      "title": "Error pages \u00b7 401 403 404 410 429 500 503",
       "page": "system",
       "expand": "fill"
     },
@@ -345,7 +345,7 @@
       "y": 12100,
       "w": 1440,
       "h": 1300,
-      "title": "Reader features · highlights, what changed, completion, feeds",
+      "title": "Reader features \u00b7 highlights, what changed, completion, feeds",
       "page": "public",
       "expand": "fill"
     },
@@ -354,7 +354,7 @@
       "y": 12100,
       "w": 1800,
       "h": 1000,
-      "title": "Phone · graph, discover, library, analytics",
+      "title": "Phone \u00b7 graph, discover, library, analytics",
       "page": "public"
     },
     "AuthorTools.dc.html": {
@@ -362,7 +362,7 @@
       "y": 4740,
       "w": 1440,
       "h": 1300,
-      "title": "Author tools · review links, health, goals, social card, import",
+      "title": "Author tools \u00b7 review links, health, goals, social card, import",
       "page": "author",
       "expand": "fill"
     },
@@ -439,6 +439,15 @@
       "title": "Ops extras",
       "page": "system",
       "expand": "fill"
+    },
+    "WritingFlow.dc.html": {
+      "x": 1520,
+      "y": 14740,
+      "w": 1440,
+      "h": 1900,
+      "title": "Admin \u00b7 Writing flow (preview, publish checks, share)",
+      "page": "author",
+      "expand": "fill"
     }
   },
   "order": [
@@ -462,6 +471,7 @@
     "Library.dc.html",
     "Editor.dc.html",
     "EditorParts.dc.html",
+    "WritingFlow.dc.html",
     "Analytics.dc.html",
     "Settings.dc.html",
     "SettingsMore.dc.html",
@@ -491,7 +501,7 @@
     "t_pub1": {
       "x": 0,
       "y": -300,
-      "text": "Read — home, writing, the post",
+      "text": "Read \u2014 home, writing, the post",
       "kind": "title1",
       "maxW": 4480,
       "page": "public"
@@ -499,7 +509,7 @@
     "t_pub2": {
       "x": 0,
       "y": 4120,
-      "text": "Browse — series, topics, wiki",
+      "text": "Browse \u2014 series, topics, wiki",
       "kind": "title1",
       "maxW": 4480,
       "page": "public"
@@ -507,7 +517,7 @@
     "t_pub3": {
       "x": 0,
       "y": 6240,
-      "text": "Explore — graph, discover — and phone",
+      "text": "Explore \u2014 graph, discover \u2014 and phone",
       "kind": "title1",
       "maxW": 4480,
       "page": "public"
@@ -515,7 +525,7 @@
     "t_pub4": {
       "x": 0,
       "y": 8160,
-      "text": "Reading comfort — zen, search, themes",
+      "text": "Reading comfort \u2014 zen, search, themes",
       "kind": "title1",
       "maxW": 4480,
       "page": "public"

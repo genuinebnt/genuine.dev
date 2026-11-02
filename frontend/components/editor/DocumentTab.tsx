@@ -9,6 +9,7 @@ import { topicColor } from "../../lib/topic";
 import { SITE_URL } from "../../lib/site";
 import { CoverSelector } from "../cover/CoverSelector";
 import { Fold } from "./Fold";
+import { MoreLikeThis } from "./MoreLikeThis";
 import { Popover } from "./Popover";
 import { TagInput } from "./TagInput";
 import { draftSummary, fieldId } from "./aiTasks";
@@ -380,6 +381,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         {fields.featured && <a className="k-help" href="/admin/settings/featured" target="_blank" rel="noreferrer">Set its place on Home →</a>}
       </div>
       </Fold>
+      <MoreLikeThis session={session} />
     </div>
   );
 }

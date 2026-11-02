@@ -46,7 +46,7 @@ export const rustCas: MotifDraw = ({ int, secs }) => {
           {i < nodes - 1 && <line className="ln" x1={20 + i * gap + gap - 18} y1={79} x2={20 + (i + 1) * gap + 4} y2={79} />}
         </g>
       ))}
-      <path className="hot a-head" d="M0 0 L8 0 L4 8 Z" transform={`translate(${20 + gap / 2 - 4} 46)`} style={{ ...secs(4, 6), ...vars({ "--dx": `${gap * (nodes - 2)}px` }), animationTimingFunction: `steps(${nodes - 2})` }} />
+      <path className="hot a-head" d={`M${20 + gap / 2 - 4} 46 l8 0 l-4 8 z`} style={{ ...secs(4, 6), ...vars({ "--dx": `${gap * (nodes - 2)}px` }), animationTimingFunction: `steps(${nodes - 2})` }} />
       <rect className="band a-flag" x={20 + gap * int(1, nodes - 2) + 4} y={98} width={gap - 22} height={6} rx={3} style={secs(2, 3)} />
     </>
   );
@@ -109,25 +109,6 @@ export const rustUnsafe: MotifDraw = ({ int, secs }) => {
       {range(int(3, 5)).map((i) => <rect key={i} className="fl" x={26 + (i % 2) * 38} y={38 + Math.floor(i / 2) * 30} width={30} height={20} rx={5} />)}
       {range(int(2, 4)).map((i) => <rect key={`o${i}`} className="fl lit" x={border + 24 + (i % 2) * 36} y={38 + Math.floor(i / 2) * 34} width={28} height={20} rx={5} />)}
       <circle className="hot a-move" cx={34} cy={75} r={6} style={{ ...secs(3, 5), ...vars({ "--dx": `${border + 40}px` }) }} />
-    </>
-  );
-};
-
-export const rustBranch: MotifDraw = ({ int, float, secs }) => {
-  const forks = range(int(2, 4)).map((i, _, all) => {
-    const start = 30 + (i / all.length) * 150 + float(0, 12);
-    return { start, end: start + float(40, 60), lift: (i % 2 ? 1 : -1) * int(22, 44) };
-  });
-  return (
-    <>
-      <line className="ln" x1={10} y1={CY} x2={W - 10} y2={CY} />
-      {forks.map((fork, i) => (
-        <g key={i}>
-          <path className="trace a-draw" pathLength={1} d={`M${fork.start} ${CY} C${fork.start + 14} ${CY} ${fork.start + 10} ${CY + fork.lift} ${fork.start + 24} ${CY + fork.lift} L${fork.end - 14} ${CY + fork.lift} C${fork.end} ${CY + fork.lift} ${fork.end - 4} ${CY} ${fork.end + 8} ${CY}`} style={{ ...secs(3, 5), animationDelay: `${i * 0.7}s` }} />
-          <circle className="fl lit" cx={fork.start} cy={CY} r={4} />
-          <circle className="fl lit" cx={fork.end + 8} cy={CY} r={4} />
-        </g>
-      ))}
     </>
   );
 };

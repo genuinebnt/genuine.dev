@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from "react";
 import {
-  dayBarHeight, formatUptime, relativeAge, shortDuration, siteState,
+  dayBarHeight, formatUptime, relativeAge, restoreDrillLine, shortDuration, siteState,
   type DeployOutcome, type SiteState, type StatusHistory,
 } from "../../lib/siteStatus";
 
@@ -45,6 +45,7 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
   const { tone, title, lede } = HEADLINES[state];
   const probe = history.latest_probe;
   const running = history.deploys.find((deploy) => deploy.outcome === "live");
+  const drill = restoreDrillLine(history.restore_drill, now);
 
   return (
     <div className="ly-page su">
@@ -154,6 +155,10 @@ export function SiteStatus({ history, now }: { history: StatusHistory; now: numb
                     ? `passed · ${relativeAge(history.backup.restore_checked_at ?? history.backup.dumped_at, now)}`
                     : "failed"}
               </b>
+            </div>
+            <div>
+              <span>Restore drill</span>
+              <b style={{ color: drill.tone === "ok" ? "var(--grn)" : drill.tone === "bad" ? "var(--bad)" : "var(--dim)" }}>{drill.text}</b>
             </div>
           </div>
         </section>

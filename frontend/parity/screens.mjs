@@ -38,6 +38,7 @@ export const SCREENS = [
   { board: "Analytics", route: "/admin/analytics", auth: true },
   { board: "Settings", route: "/admin/settings/ai", auth: true },
   { board: "SettingsMore", route: "/admin/settings/site", auth: true },
+  { board: "Deploy", prefixes: ["dp"], route: "/admin/settings/deploy", auth: true },
   { board: "Security", route: "/admin/settings/security", auth: true },
   // The board lays four admin tools on one sheet; the app has them on three pages, so each page is a step.
   {

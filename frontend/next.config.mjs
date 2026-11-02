@@ -50,7 +50,7 @@ const nextConfig = {
     const dev = process.env.NODE_ENV !== "production";
     // Report-Only for now: the inline theme-boot script needs 'unsafe-inline' until
     // it's migrated to a nonce, so we observe violations before enforcing.
-    const csp = [
+    const policy = (frameAncestors) => [
       "default-src 'self'",
       // 'wasm-unsafe-eval' lets the editor compile its renderer (WebAssembly), nothing else.
       "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval'",
@@ -59,12 +59,13 @@ const nextConfig = {
       "img-src 'self' data: https:",
       "font-src 'self' data: https://fonts.gstatic.com",
       `connect-src 'self' ws: wss:${dev ? " http://127.0.0.1:3001 ws://127.0.0.1:3001" : ""}`,
-      "frame-ancestors 'none'",
+      `frame-ancestors ${frameAncestors}`,
       "base-uri 'self'",
       "form-action 'self'",
       "object-src 'none'",
       "report-uri /api/csp-report",
     ].join("; ");
+    const csp = policy("'none'");
     return [
       // A review link is a bearer secret: no cache may keep the page.
       { source: "/r/:token", headers: [{ key: "Cache-Control", value: "no-store" }, { key: "X-Robots-Tag", value: "noindex, nofollow" }] },
@@ -76,6 +77,15 @@ const nextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        ],
+      },
+      // The editor's preview frames this one route; the rest of the site stays unframeable.
+      {
+        source: "/draft-preview",
+        headers: [
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy-Report-Only", value: policy("'self'") },
+          { key: "Cache-Control", value: "no-store" },
         ],
       },
     ];

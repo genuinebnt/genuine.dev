@@ -175,16 +175,6 @@ function parties(leftKey: string, rightKey: string): MotifDraw {
 export const secSymmetric: MotifDraw = parties("hot", "hot");
 export const secAsymmetric: MotifDraw = parties("ln wide", "hot");
 
-export const secHash: MotifDraw = ({ int, secs }) => (
-  <>
-    {range(3).map((i) => <rect key={i} className="fl lit a-appear" x={18} y={34 + i * 30} width={int(30, 70)} height={14} rx={4} style={cycle(6, i * 2)} />)}
-    <path className="ln faint" d="M100 30 L128 62 L128 88 L100 120" />
-    {row(8, 140, 56, 80, 38, () => "hot a-flip", () => secs(0.5, 1.4))}
-  </>
-);
-
-// ── Web ─────────────────────────────────────────────────────────────────────
-
 export const secXss: MotifDraw = ({ secs }) => (
   <>
     {box(20, 14, 200, 122, "fl")}

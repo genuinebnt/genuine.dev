@@ -131,7 +131,13 @@ export type CodeHit = {
 export type MeaningHit = { slug: string; passage: string };
 
 /** The server's three ranked tiers. `meaning` is null when meaning search isn't available. */
-export type SearchResponse = { text: SearchItem[]; code: CodeHit[]; meaning: MeaningHit[] | null };
+export type SearchResponse = {
+  text: SearchItem[];
+  code: CodeHit[];
+  meaning: MeaningHit[] | null;
+  /** `text` holds close spellings: nothing matched what was typed exactly. */
+  close_matches?: boolean;
+};
 
 export async function searchSite(q: string, signal?: AbortSignal): Promise<SearchResponse> {
   const res = await fetch(`${API}/api/search?q=${encodeURIComponent(q)}`, { cache: "no-store", signal });

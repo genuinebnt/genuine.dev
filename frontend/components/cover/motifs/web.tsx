@@ -193,29 +193,6 @@ export const webHttpVersions: MotifDraw = ({ int, float }) => {
   );
 };
 
-export const webLoadBalancer: MotifDraw = ({ int, float }) => {
-  const seconds = float(5, 8);
-  const servers = int(3, 5);
-  const gap = 88 / (servers - 1);
-  const serverY = (index: number) => 31 + index * gap;
-  const balancer: Point = [88, CY];
-  return (
-    <>
-      {box(balancer[0] - 18, CY - 18, 36, 36, "fl lit")}
-      <line className="ln faint" x1={14} y1={CY} x2={balancer[0] - 18} y2={CY} />
-      {range(servers).map((s) => (
-        <g key={s}>
-          <line className="ln faint" x1={balancer[0] + 18} y1={CY} x2={176} y2={serverY(s)} />
-          {box(176, serverY(s) - 9, 46, 18, "fl")}
-          {over("on", range(6).filter((slot) => slot % servers === s), seconds, (a, slot) => <rect key={slot} className={`fl lit ${a.className}`} style={a.style} x={176} y={serverY(s) - 9} width={46} height={18} rx={5} />)}
-        </g>
-      ))}
-      {range(6).map((slot) => leg(slot, [16, CY], [balancer[0] - 18, CY], seconds, "fl lit", 3, `in${slot}`))}
-      {range(6).map((slot) => leg(slot, [balancer[0] + 18, CY], [176, serverY(slot % servers)], seconds, "hot", 3, `out${slot}`))}
-    </>
-  );
-};
-
 export const webGraphql: MotifDraw = ({ int, float }) => {
   const seconds = float(5, 8);
   const fields = 6;

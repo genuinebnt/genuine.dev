@@ -21,6 +21,16 @@
 .run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line2);font-size:13px}
 .run small{grid-column:1/-1;color:var(--dim);font-size:12px}
 .run:first-of-type{border-top:0}
+.chk{display:grid;grid-template-columns:16px minmax(0,1fr);gap:2px 10px;padding:9px 0;border-top:1px solid var(--line2);font-size:13px}
+.chk:first-of-type{border-top:0}
+.chk i{font:700 12px var(--mono);font-style:normal;color:var(--grn)}
+.chk.bad i{color:var(--bad)}
+.chk small{grid-column:2;color:var(--dim);font-size:12px}
+.chk.bad small{color:var(--bad)}
+.dfr{display:grid;grid-template-columns:minmax(0,1fr) 70px 70px;gap:12px;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}
+.dfr:first-of-type{border-top:0}
+.dfr b{font:600 13px var(--mono);text-align:right}
+.dfh{color:var(--dim);font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -62,6 +72,24 @@
         <div class="btns"><button class="btn go sm" type="button">Back up now</button><button class="btn sm" type="button">Import from backup…</button></div>
       </section>
       <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Restore drill</span><span class="pill c st-pub">passed · 1 Nov</span></h5>
+        <p style="margin: 0 0 12px; font-size: 13px; color: var(--dim)">Once a month the newest backups are restored into a throwaway database and checked against the live one. Nothing live is touched.</p>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Content backup (GitHub)</span><b style="color: var(--grn)">passed · 1 Nov 04:00</b></div><div><span>Database dump (nightly)</span><b style="color: var(--grn)">passed · 1 Nov 04:06</b></div><div><span>Newest good dump</span><b>today 03:00</b></div><div><span>Next drill</span><b>1 Dec</b></div></div>
+        <div class="dfr dfh" style="margin-top: 12px"><span>Rows</span><b>Live</b><b>Restored</b></div>
+        <div class="dfr"><span>Posts</span><b>41</b><b>41</b></div>
+        <div class="dfr"><span>Wiki chapters</span><b>12</b><b>12</b></div>
+        <div class="dfr"><span>TIL notes</span><b>9</b><b>9</b></div>
+        <div style="margin-top: 12px">
+          <div class="chk"><i>✓</i><span>The backup imports cleanly</span><small>64 files read, 62 documents added</small></div>
+          <div class="chk"><i>✓</i><span>Every backed-up document was restored</span><small>62 in the backup, 62 restored</small></div>
+          <div class="chk"><i>✓</i><span>No live document is missing from the backup</span><small>1 written since the backup ran</small></div>
+          <div class="chk"><i>✓</i><span>Every published document renders</span><small>58 published documents rendered</small></div>
+          <div class="chk"><i>✓</i><span>Every image the posts use exists</span><small>23 referenced uploads found</small></div>
+        </div>
+        <div class="callout note" style="margin: 14px 0 0"><div class="ctitle">images</div>The GitHub backup lists images but does not copy them. Keep the uploads folder in your own backups; the drill fails when a post points at an image that is gone.</div>
+        <div class="btns"><button class="btn go sm" type="button">Run a drill now</button></div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
         <h5 class="ly-pnh"><span>Import from backup repository</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">preview · nothing changed yet</span></h5>
         <div>
           <div class="cnt"><span>New in this database</span><b>14</b></div>
@@ -77,6 +105,12 @@
         <div class="run"><span class="cap">02 Nov · 03:00</span><span class="pill c st-pub">ok</span><small>3 files changed · <a href="#">a1b2c3d</a> · 4.1 s</small></div>
         <div class="run"><span class="cap">01 Nov · 03:00</span><span class="pill c st-pub">ok</span><small>no changes, no commit · 1.2 s</small></div>
         <div class="run"><span class="cap">31 Oct · 03:00</span><span class="pill c st-draft" style="--c: var(--bad)">failed</span><small>GitHub refused to write the file tree (403): the token may not write to this repository</small></div>
+      </section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Drills</span></h5>
+        <div class="run"><span class="cap">01 Nov · 04:06 · scheduled</span><span class="pill c st-pub">passed</span><small>database dump · 20261101-030000-nightly.sql.gz</small></div>
+        <div class="run"><span class="cap">01 Nov · 04:00 · scheduled</span><span class="pill c st-pub">passed</span><small>content backup · commit a1b2c3d</small></div>
+        <div class="run"><span class="cap">01 Oct · 04:00 · scheduled</span><span class="pill c st-draft" style="--c: var(--bad)">failed</span><small>content backup · Every image the posts use exists: 2 referenced uploads are not in the uploads folder: diagram.png, cover-a.webp</small></div>
+        <div class="run"><span class="cap">02 Nov · 09:12 · manual</span><span class="pill">queued</span><small>database dump · waits for the server’s drill cron job to pick it up</small></div>
       </section>
       <section class="ly-pn"><h5 class="ly-pnh"><span>What is copied</span></h5>
         <div class="ly-kv" style="font-size: 12.5px"><div><span>Posts, wiki, TIL, pages</span><b>Markdown</b></div><div><span>Series, topics, tags</span><b>YAML</b></div><div><span>Glossary, redirects</span><b>YAML</b></div><div><span>Settings that are content</span><b>YAML</b></div><div><span>Images</span><b>list only</b></div></div>

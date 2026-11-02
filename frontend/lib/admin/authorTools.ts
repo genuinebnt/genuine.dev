@@ -1,5 +1,6 @@
 import { CARD_QUOTE_MAX, type SocialSettings } from "../socialCard";
 import { authed } from "./client";
+import { alertTone, type DrillStatus } from "./restoreDrills";
 
 // ── Review links (/api/admin/docs/{slug}/review-links, /api/admin/review-links/…) ──
 
@@ -141,6 +142,8 @@ export interface HealthReport {
   images_without_alt: (DocRef & { images: number })[];
   unindexed_pages: number;
   links_checked_at: string | null;
+  /** Whether the backups are fresh and a restore drill has proven them. */
+  backup_safety: DrillStatus;
 }
 
 export const contentHealth = async (): Promise<HealthReport> => (await authed("/api/admin/health")).json();
@@ -164,7 +167,7 @@ export function titleList(docs: DocRef[], cap = 3): string {
   return docs.length > cap ? `${shown.join(" · ")} · +${docs.length - cap}` : shown.join(" · ");
 }
 
-/** The card's rows, worst first: broken links, then each outdated crate, orphans, old posts still read. */
+/** The card's rows, worst first: unrestorable backups, broken links, then each outdated crate, orphans, old posts still read. */
 export function healthRows(report: HealthReport): HealthRow[] {
   const rows: HealthRow[] = [];
   const broken = report.broken_links;
@@ -196,6 +199,19 @@ export function healthRows(report: HealthReport): HealthRow[] {
       detail: "code blocks pin an old version",
       action: "review",
     });
+  }
+  const safetyTone = alertTone(report.backup_safety.alert);
+  if (safetyTone !== "ok") {
+    const row: HealthRow = {
+      key: "backups",
+      tone: safetyTone === "bad" ? "e" : safetyTone === "warn" ? "w" : "i",
+      title: report.backup_safety.alert === "never_proven" ? "Backups have not been proven yet" : "Backups need attention",
+      detail: report.backup_safety.reason,
+      action: "review",
+    };
+    // A backup that cannot be restored outranks a broken link.
+    if (safetyTone === "bad") rows.unshift(row);
+    else rows.push(row);
   }
   if (report.orphans.length === 1) {
     rows.push({

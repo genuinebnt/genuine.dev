@@ -30,3 +30,18 @@ export const variantsOf = (family: CoverFamily): CoverVariant[] => COVER_LIBRARY
 export const groupsOf = (family: CoverFamily): string[] => [...new Set(variantsOf(family).map((entry) => entry.group))];
 
 export const familyOf = (motif: CoverMotif): CoverFamily => COVER_LIBRARY.find((entry) => entry.id === motif)?.family ?? "sys";
+
+/**
+ * Animations that were removed as near-duplicates of another, mapped to the one that replaced
+ * them, so a post that pinned an old id keeps a cover instead of falling back to its topic's.
+ */
+export const RETIRED_MOTIFS: Record<string, CoverMotif> = {
+  "devops-branches": "tip-git-branch",
+  "rust-branch": "tip-git-branch",
+  "cloud-cdn": "cache-cdn",
+  "web-load-balancer": "cloud-load-balancer",
+  "micro-token-bucket": "web-rate-limit",
+  "sys-http-multiplexing": "web-http-versions",
+  "dist-mesh": "dist-gossip",
+  "sec-hash": "hash-avalanche",
+};

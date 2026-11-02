@@ -55,9 +55,11 @@ describe("nextSlotLabel", () => {
   });
 });
 
+const SAFE = { alert: "ok" as const, reason: "Backups restore: the latest drills passed.", newest_good_dump: null, newest_good_content_backup: null, last_passed_at: null };
+
 describe("healthRows", () => {
   const doc = (slug: string, title: string) => ({ slug, title });
-  const empty = { broken_links: [], unreachable_links: [], outdated_crates: [], orphans: [], stale: [], images_without_alt: [], unindexed_pages: 0, links_checked_at: null };
+  const empty = { broken_links: [], unreachable_links: [], outdated_crates: [], orphans: [], stale: [], images_without_alt: [], unindexed_pages: 0, links_checked_at: null, backup_safety: SAFE };
 
   it("words each problem the board's way, worst first", () => {
     const rows = healthRows({
@@ -76,6 +78,7 @@ describe("healthRows", () => {
       images_without_alt: [],
       unindexed_pages: 0,
       links_checked_at: null,
+      backup_safety: SAFE,
     });
     expect(rows.map((r) => [r.tone, r.title, r.detail])).toEqual([
       ["e", "3 external links return 404", "Consistent hashing · Raft · EXPLAIN"],
@@ -84,6 +87,19 @@ describe("healthRows", () => {
       ["w", '"Logic bugs in checkout" has no links in', "an orphan on the graph"],
       ["i", "2 posts untouched for 18 months", "still read: 1.2k views last month"],
     ]);
+  });
+
+  it("puts a backup that cannot be restored above every other problem, with the reason", () => {
+    const failing = { ...SAFE, alert: "failing" as const, reason: "The latest dump restore drill failed: documents is empty" };
+    const broken = [{ url: "https://a.dev/x", status: 404, docs: [doc("ch", "Consistent hashing")] }];
+    const rows = healthRows({ ...empty, broken_links: broken, backup_safety: failing });
+    expect(rows.map((r) => [r.key, r.tone])).toEqual([["backups", "e"], ["links", "e"]]);
+    expect(rows[0].detail).toContain("documents is empty");
+  });
+
+  it("only mentions backups that have not been proven yet as information", () => {
+    const rows = healthRows({ ...empty, backup_safety: { ...SAFE, alert: "never_proven" } });
+    expect(rows.map((r) => [r.key, r.tone])).toEqual([["backups", "i"]]);
   });
 
   it("has no rows when nothing is wrong, and counts several orphans in one row", () => {

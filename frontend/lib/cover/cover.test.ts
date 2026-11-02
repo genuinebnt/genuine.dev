@@ -6,6 +6,7 @@ import { MOTIF_DRAWS } from "../../components/cover/motifs";
 import { COVER_INSTRUCTION, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
 import { parseCover } from "./schema";
+import { RETIRED_MOTIFS } from "./library";
 import { LANGUAGE_HINTS, readMarkdown, suggestCovers, type CoverContext } from "./suggest";
 
 const post = (overrides: Partial<CoverContext>): CoverContext => ({
@@ -54,6 +55,18 @@ describe("parseCover", () => {
     expect(parseCover(value)).toBeUndefined();
   });
 
+  it("maps a retired animation id to its replacement so a pinned cover survives", () => {
+    expect(parseCover({ motif: "devops-branches", seed: 3 })).toEqual({ motif: "tip-git-branch", seed: 3 });
+  });
+
+  it("only retires ids to animations that still exist", () => {
+    const ids = new Set(COVER_LIBRARY.map((entry) => entry.id));
+    for (const [retired, replacement] of Object.entries(RETIRED_MOTIFS)) {
+      expect(ids.has(retired)).toBe(false);
+      expect(ids.has(replacement)).toBe(true);
+    }
+  });
+
   it("keeps only the motif and seed of a richer object", () => {
     expect(parseCover({ motif: "sec-rop", seed: 3, svg: "<svg onload=x>" })).toEqual({ motif: "sec-rop", seed: 3 });
   });
@@ -77,6 +90,27 @@ describe("suggestCovers", () => {
     expect(suggestCovers(post({ title: "Notes" }), 4)).toHaveLength(4);
   });
 
+  it("leads with the topic's own family when nothing matches", () => {
+    const options = suggestCovers(post({ title: "Thoughts on a quiet week", topicCover: "rust" }), 4);
+    expect(options.map(({ spec }) => spec.motif).every((motif) => motif.startsWith("rust-"))).toBe(true);
+  });
+
+  it.each([
+    ["Building a lock-free queue in Rust", "rust-cas"],
+    ["GitOps with Argo CD", "devops-gitops"],
+    ["Git branching strategies for small teams", "tip-git-branch"],
+    ["Dijkstra's algorithm explained", "alg-dijkstra"],
+    ["Dynamic programming: knapsack", "alg-knapsack"],
+    ["Why I switched my blog to Postgres", "db-planner"],
+    ["What is a monad? Option and Result in Rust", "rust-trait"],
+    ["Rate limiting APIs with token buckets", "web-rate-limit"],
+    ["Demystifying OAuth 2.0", "web-oauth"],
+    ["How HNSW makes vector search fast", "vec-hnsw"],
+  ])("suggests a fitting animation for %j", (title, expected) => {
+    const motifs = suggestCovers(post({ title, slug: title }), 4).map(({ spec }) => spec.motif);
+    expect(motifs).toContain(expected);
+  });
+
   it("reads headings and code languages from Markdown", () => {
     const read = readMarkdown("# Title\n\n## Parsing\n\n```sql\nselect 1;\n```\n");
     expect(read.headings).toEqual(["Title", "Parsing"]);
@@ -86,8 +120,8 @@ describe("suggestCovers", () => {
 
 describe("parseCoverAnswer", () => {
   it("takes a motif, seed and short reason from a JSON answer", () => {
-    const answer = parseCoverAnswer('Sure! {"motif":"sec-hash","seed":9,"why":"Any change flips the whole digest"}');
-    expect(answer).toEqual({ spec: { motif: "sec-hash", seed: 9 }, reason: "Any change flips the whole digest" });
+    const answer = parseCoverAnswer('Sure! {"motif":"sec-xss","seed":9,"why":"Any change flips the whole digest"}');
+    expect(answer).toEqual({ spec: { motif: "sec-xss", seed: 9 }, reason: "Any change flips the whole digest" });
   });
 
   it("rejects answers outside the schema", () => {

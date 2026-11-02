@@ -303,7 +303,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   .hdr.reading .hd-rd { display: flex; align-items: center; gap: 10px; height: 52px; padding: 0 14px; }
   .hd-rd-at {
     flex: 1; min-width: 0; height: 34px; text-align: center;
-    .cap { font: 500 11px var(--mono); color: var(--dim); }
+    .cap { font: 500 var(--fs-cap) var(--mono); color: var(--dim); }
   }
 
   .dock {

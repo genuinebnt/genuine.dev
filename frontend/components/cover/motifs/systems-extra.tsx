@@ -75,6 +75,7 @@ export const sysClockReplacement: MotifDraw = ({ int, secs }) => {
   const victim = int(0, frames - 1);
   referenced.delete(victim);
   const timing = secs(frames * 1.1, frames * 1.1);
+  const victimAngle = (victim / frames) * Math.PI * 2 - Math.PI / 2;
   return (
     <>
       {range(frames).map((i) => {
@@ -88,7 +89,7 @@ export const sysClockReplacement: MotifDraw = ({ int, secs }) => {
           </g>
         );
       })}
-      <rect className="band a-flag" x={CX - 12} y={CY - 44 - 10} width={24} height={20} rx={6} style={{ ...timing, transformOrigin: `${CX}px ${CY}px`, transform: `rotate(${(victim / frames) * 360}deg)` }} />
+      <rect className="band a-flag" x={CX + Math.cos(victimAngle) * 44 - 14} y={CY + Math.sin(victimAngle) * 44 - 12} width={28} height={24} rx={7} style={timing} />
       <g className="a-spin" style={{ ...timing, animationTimingFunction: `steps(${frames}, jump-none)` }}>
         <line className="trace" x1={CX} y1={CY} x2={CX} y2={CY - 30} />
       </g>
