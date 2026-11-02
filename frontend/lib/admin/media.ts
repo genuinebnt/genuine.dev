@@ -7,6 +7,8 @@ export interface MediaAsset {
   mime: string;
   byte_size: number;
   created_at: string;
+  /** Nothing refers to it, so it is safe to delete. */
+  unused: boolean;
 }
 
 export const listMedia = async (): Promise<MediaAsset[]> =>

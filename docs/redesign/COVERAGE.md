@@ -60,7 +60,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | Notifications | Row kinds: reindex stopped, backup took longer than usual, newsletter opened % | partial; backup and open-rate rows need backend events (the site does no open tracking, owner decision) | none |
 | EditorParts | Insert menu: Rainbow divider, Signal list (tagged), Portfolio hero, Case-study footer links | **by design**: removed with the project kind; the board now shows the 20 templates the menu has | n/a |
 | EditorParts | Insert menu "describe it instead" (AI block from a prompt) | not built | Editor |
-| EditorParts | Media library: "Delete 4 unused" | not built | Editor |
+| EditorParts | Media library: "Delete 4 unused" | built | n/a |
 | EditorParts | Toast "Merged edits from your phone, no conflicts" | not built (no cross-device merge) | Editor |
 | EditorParts | Publish dialog: "Open a GitHub Discussion" step | not built; waits on the Discussions token and the comments decision | Editor |
 | EditorParts | New document menu: "Next part of a series" | built (`Dialogs.tsx`) | n/a |

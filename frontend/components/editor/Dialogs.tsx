@@ -274,6 +274,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
   const [alt, setAlt] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClean, setConfirmClean] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = () =>
@@ -305,6 +306,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
   };
 
   const fileNames = useMemo(() => (assets ?? []).map((asset) => ({ value: asset.original_name })), [assets]);
+  const unused = (assets ?? []).filter((asset) => asset.unused);
   const shown = (assets ?? []).filter((asset) => asset.original_name.toLowerCase().includes(filter.toLowerCase()));
 
   return (
@@ -340,6 +342,24 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
               }}
             >
               {confirmDelete ? "Delete for good?" : "Delete"}
+            </button>
+          )}
+          {mode === "library" && !picked && unused.length > 0 && (
+            <button
+              className="k-btn xs bad"
+              type="button"
+              style={{ marginRight: "auto" }}
+              onClick={() => {
+                if (!confirmClean) return setConfirmClean(true);
+                void Promise.all(unused.map((asset) => deleteMedia(asset.url)))
+                  .catch(() => setError("Couldn't delete them all"))
+                  .finally(() => {
+                    setConfirmClean(false);
+                    void refresh();
+                  });
+              }}
+            >
+              {confirmClean ? `Delete ${unused.length} for good?` : `Delete ${unused.length} unused`}
             </button>
           )}
           <button className="k-btn sm" type="button" onClick={onClose}>

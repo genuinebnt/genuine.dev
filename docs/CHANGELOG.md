@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Delete unused media
+
+- **Media library "Delete N unused"** (EditorParts board): `GET /api/admin/media` reports `unused` per asset (no document, revision, cover or metadata refers to its URL), and the Library footer deletes them all after one confirm. Rust not compiled here (toolchain older than the dependencies); the SQL is a plain `not exists` pair.
+
 ## 2026-11-02 — Reading blocks on the Kit board, restyled
 
 - **Kit board gets a "Reading blocks" section** (accordion, tabs, concept cards, service and stack cards, matrix, timeline, icon cards, meta pills) and `folio.css` its rules, scoped under `.rb` because the board already uses `.phase` and `.tabs`.
