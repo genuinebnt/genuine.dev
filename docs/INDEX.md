@@ -57,7 +57,7 @@ just dev                # Postgres + migrate + seed + backend :3001 + frontend :
 - **Site:** http://localhost:3000 · **API:** http://localhost:3001/healthz
 - **Admin:** http://localhost:3000/admin/login — dev credentials `admin` / `admin`
 - After directive/seed changes: `just seed-refresh`
-- Quality gate: `just check` · `cd frontend && npm run lint && npm run build`
+- Quality gate: `just ci-local`
 
 ### Deploy to production (single VPS)
 Full runbook: [DEPLOY.md](DEPLOY.md).

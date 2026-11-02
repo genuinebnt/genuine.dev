@@ -78,13 +78,6 @@ frontend-clean:
 
 # ── quality ───────────────────────────────────────────────────────────────────
 
-# Format + clippy + test (backend)
-check:
-    cargo fmt --manifest-path backend/Cargo.toml --all -- --check
-    cargo clippy --manifest-path backend/Cargo.toml -- -D warnings
-    cargo test --manifest-path backend/Cargo.toml
-    cd frontend && npm run test
-
 # Everything CI checks before a push, minus the parity browser run and the Docker-backed sandbox tests
 ci-local:
     python3 scripts/check-migrations.py origin/master

@@ -28,6 +28,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Housekeeping: one quality-gate recipe, a complete recipe table
+
+- Removed `just check`, an older, weaker subset of `just ci-local` (same fmt, clippy and tests, minus the workspace and
+  WASM clippy, migration safety, lint, typecheck and build). The README, INDEX, ROADMAP and BUILD-STATE point at
+  `just ci-local`.
+- The README's recipe table now lists `ci-local`, `deploy-manual` and `rollback`.
+- No two recipes had the same name or body; `deploy-manual` and `rollback` are the manual path while GitHub Actions
+  can't start jobs (account billing).
+
 ## 2026-11-02 — Community: guestbook and reactions (K1)
 
 - **Analytics:** Readers' "Reactions and comments" panel and each post's performance panel now count likes, useful, clear and made-me-think separately (`engagement.reactions`, `reactions`); before, every kind counted as a like.

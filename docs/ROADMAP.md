@@ -588,7 +588,7 @@ CMS projects can compose case studies without bespoke React per project.
 Two tiers: **Tier 1 (MVP)** — CI fmt/clippy/test, Docker images, compose deploy ✅ artifacts written.
 **Tier 2 (Phase 7)** — Terraform, Ansible, canary, SBOM, restore drills.
 
-Local: `just dev` · `just check` · `just seed-refresh` after directive edits.
+Local: `just dev` · `just ci-local` · `just seed-refresh` after directive edits.
 
 ---
 

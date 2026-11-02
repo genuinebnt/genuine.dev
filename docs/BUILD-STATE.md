@@ -52,6 +52,6 @@ then **Phase 5** (revisions, media library, WebAuthn).
 ### Quality gate
 
 ```bash
-just check              # fmt + clippy + test (backend)
+just ci-local           # everything CI checks, locally
 cd frontend && npm run lint && npm run build
 ```

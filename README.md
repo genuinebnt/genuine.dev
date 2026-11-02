@@ -84,9 +84,11 @@ Production uses a **separate host `.env`** next to `docker-compose.prod.yml` (se
 | `just frontend-clean` | Clear the Next.js build cache (fixes HMR/500s) |
 | `just seed` | Insert missing seed documents (skips existing slugs) |
 | `just seed-refresh` | Re-render and upsert all seed documents |
-| `just check` | Backend fmt + clippy + test, then frontend Vitest |
+| `just ci-local` | Everything CI checks, locally: migration safety, fmt, clippy (workspace and WASM), backend tests, frontend lint, types, tests and build |
 | `just test-frontend` / `just lint-frontend` / `just build-frontend` | Frontend Vitest / ESLint / production build |
 | `just prod-deploy [sha]` | Deploy CI-built images (latest, or a commit to roll back to) via `deploy/deploy.sh` |
+| `just deploy-manual [sha]` | On the VM: build master's images there and deploy them, with no CI or registry (use when Actions can't run) |
+| `just rollback` | On the VM: back to the previous release's images still on the box |
 | `just prod-logs [service]` | Tail logs (all, or one service) |
 | `just prod-down` | Stop the stack (keeps volumes/data) |
 | `just prod-seed [flags]` | Seed content into the running prod stack |
@@ -94,8 +96,8 @@ Production uses a **separate host `.env`** next to `docker-compose.prod.yml` (se
 | `just prod-export` | Bundle DB + uploads + `.env` for a server move |
 | `just prod-import <bundle>` | Restore a migration bundle onto this server |
 
-**Quality gate before declaring work done:** `just check` (backend fmt/clippy/test +
-frontend Vitest), plus `cd frontend && npm run lint && npm run build`.
+**Quality gate before declaring work done:** `just ci-local` (what CI checks, minus the parity browser run
+and the Docker-backed sandbox tests).
 
 ## Production deployment
 
