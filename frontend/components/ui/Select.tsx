@@ -18,6 +18,8 @@ interface SelectProps {
   /** Filter field in the menu; on by default for long lists. */
   searchable?: boolean;
   mono?: boolean;
+  /** Typing text no option matches offers `Create "text"`, so the value can be anything. Implies a filter field. */
+  creatable?: boolean;
   className?: string;
 }
 
@@ -27,7 +29,7 @@ const TYPEAHEAD_RESET_MS = 700;
  * The site's dropdown: a listbox popover that replaces the browser's built-in dropdown. Keyboard follows the
  * WAI-ARIA select-only combobox (arrows, Home/End, type-ahead, Enter/Space, Escape returns focus to the button).
  */
-export function Select({ value, options, onChange, id, ariaLabel, placeholder = "Choose…", disabled, searchable, mono, className }: SelectProps) {
+export function Select({ value, options, onChange, id, ariaLabel, placeholder = "Choose…", disabled, searchable, mono, creatable, className }: SelectProps) {
   const listId = useId();
   const triggerRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -37,9 +39,12 @@ export function Select({ value, options, onChange, id, ariaLabel, placeholder = 
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(-1);
 
-  const filterable = searchable ?? options.length > SEARCHABLE_FROM;
-  const shown = filterOptions(options, query);
-  const selected = options.find((option) => option.value === value);
+  const filterable = creatable || (searchable ?? options.length > SEARCHABLE_FROM);
+  const matches = filterOptions(options, query);
+  const wanted = query.trim();
+  const offersCreate = creatable && wanted !== "" && !options.some((option) => option.label.toLowerCase() === wanted.toLowerCase());
+  const shown = offersCreate ? [...matches, { value: wanted, label: `Create “${wanted}”` }] : matches;
+  const selected = options.find((option) => option.value === value) ?? (creatable && value ? { value, label: value } : undefined);
 
   const close = useCallback((returnFocus = true) => {
     setOpen(false);

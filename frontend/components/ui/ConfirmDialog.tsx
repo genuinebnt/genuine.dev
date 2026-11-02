@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { useFocusTrap } from "./useFocusTrap";
 
 export interface ConfirmRequest {
   title: string;
@@ -45,6 +46,8 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 
 function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswer: (answer: boolean) => void }) {
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(dialogRef);
 
   useEffect(() => {
     const before = document.activeElement as HTMLElement | null;
@@ -65,7 +68,7 @@ function ConfirmDialog({ request, onAnswer }: { request: ConfirmRequest; onAnswe
 
   return createPortal(
     <div className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onAnswer(false)}>
-      <div className="ed-dialog narrow" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={request.body ? "confirm-body" : undefined}>
+      <div ref={dialogRef} className="ed-dialog narrow" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby={request.body ? "confirm-body" : undefined}>
         <div className="mh">
           <b id="confirm-title">{request.title}</b>
         </div>

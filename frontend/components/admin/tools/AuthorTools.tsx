@@ -52,20 +52,20 @@ export default function AuthorTools() {
   };
 
   return (
-    <div className="cal-page">
-      <div className="cal-wrap">
-        <div className="cal-title">
+    <div className="c-page">
+      <div className="c-wrap">
+        <div className="c-title">
           <div>
-            <div className="k-ly-crumb">
+            <div className="ly-crumb">
               <span>Library</span>
               <i>/</i>
               <span>Author tools</span>
             </div>
-            <h1 className="cal-h1">
+            <h1 className="c-h1">
               Author <em className="rgb">tools.</em>
             </h1>
           </div>
-          <Link className="cal-link" href="/admin">
+          <Link className="c-link" href="/admin">
             Library →
           </Link>
         </div>
