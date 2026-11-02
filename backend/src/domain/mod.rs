@@ -10,6 +10,7 @@ mod document;
 mod embedding_settings;
 mod error;
 mod fonts;
+mod glossary;
 mod goals;
 mod graph;
 mod health;
@@ -49,6 +50,7 @@ pub use document::{
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
 pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};
+pub use glossary::GlossaryEntry;
 pub use goals::{
     WEEKS_SHOWN, WeekMark, WritingGoal, next_on, published_this_month, streak_months, weekly_marks,
 };

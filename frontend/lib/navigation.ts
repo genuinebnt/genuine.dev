@@ -191,6 +191,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
         ...COLLECTION_ORDER.map((id) => ({ label: COLLECTIONS[id].label, href: COLLECTIONS[id].href, count: library?.[id] })),
         { label: "Calendar", href: CALENDAR_HREF },
         { label: "Comments", href: "/admin/comments" },
+        { label: "Glossary", href: "/admin/glossary" },
         { label: "Author tools", href: AUTHOR_TOOLS_HREF },
       ];
     case "analytics":

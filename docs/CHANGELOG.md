@@ -47,6 +47,14 @@ code changes both go here so the history is complete.
 
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
 - **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+## 2026-11-02 — Redesign: glossary (Extras board)
+
+- **Terms:** migration 0040 `glossary_terms`; `GET /api/glossary` (public, A–Z, with "used in N posts") and the owner's
+  `POST /api/admin/glossary`, `PUT` and `DELETE …/{id}`. `/admin/glossary` (Library sub-nav, command palette) edits them (ADR-078).
+- **`/glossary`:** "Terms, defined once", with a letter jump bar and one card per term.
+- **Hovercards in posts:** the first appearance of each term in an article is dotted; hovering or focusing it shows
+  the definition and a "used in N posts" chip linking to the term. Code, links and headings are skipped.
+
 ## 2026-11-02 — Redesign: newsletter archive (Extras board)
 
 - **`/newsletter`:** "Every issue, on the web": each email sent as a card (`#N · title`, date, "1 post · N min read")

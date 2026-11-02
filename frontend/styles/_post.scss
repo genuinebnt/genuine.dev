@@ -428,6 +428,10 @@ html[data-notes="hover"] .px {
   .rdbar { --c: var(--acc); margin-top: 10px; }
 }
 
+// Glossary terms (Extras board): dotted where a defined term first appears; the card is `.hc`.
+.gl-term { border-bottom: 1px dotted var(--vio); color: var(--fg); cursor: help; }
+.hc .k-chips { margin-top: 8px; }
+
 // Highlights and notes (ReaderPlus board): the marks, the selection bubble, the note
 // and the pill's "My highlights" panel. Popovers take the board's glass.
 .hl { border-radius: 2px; color: var(--fg); cursor: pointer; }
