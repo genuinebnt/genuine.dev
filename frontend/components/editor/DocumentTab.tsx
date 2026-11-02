@@ -281,6 +281,12 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         {fields.coverImage && <input className="k-inp" placeholder="Alt text" aria-label="Cover alt text" value={fields.coverAlt} onChange={(event) => setField("coverAlt", event.target.value)} />}
       </div>
 
+      <div className="k-fld">
+        <label htmlFor="ed-f-goal">Word goal</label>
+        <input id="ed-f-goal" className="k-inp mono" inputMode="numeric" placeholder="e.g. 1500" value={fields.wordGoal} onChange={(event) => setField("wordGoal", event.target.value.replace(/\D/g, ""))} />
+        <span className="k-help">The status bar shows how far the draft is. Leave empty for no goal.</span>
+      </div>
+
       {fields.kind === "post" && (
         <div className="k-fld">
           <label htmlFor="ed-f-glyph">Code glyph</label>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { COLLECTIONS } from "../../lib/library";
+import { parseWordGoal } from "../../lib/editor/formState";
 import { describeSaveState, hasUnsavedChanges } from "../../lib/editor/saveState";
 import { isZen, type LeftPanel } from "../../lib/editor/layout";
 import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
@@ -286,6 +287,7 @@ export function ActivityBar({ session, historyCount }: { session: EditorSession;
 export function StatusBar({ session, where, revisions, onShortcuts }: { session: EditorSession; where: string; revisions: number; onShortcuts: () => void }) {
   const { save, stats, checks, aiModel, dispatchLayout } = session;
   const problems = toFix(checks);
+  const goal = parseWordGoal(session.fields.wordGoal);
   const synced = !hasUnsavedChanges(save) && save.kind !== "saving";
   return (
     <div className="statusb">
@@ -293,7 +295,16 @@ export function StatusBar({ session, where, revisions, onShortcuts }: { session:
         ● {synced ? "Synced" : save.kind === "saving" ? "Saving" : "Unsaved"}
         {revisions > 0 ? ` · v${revisions}` : ""}
       </span>
-      <b>{stats.words.toLocaleString()} words</b>
+      {goal ? (
+        <span className="goal" title={`${Math.round((stats.words / goal) * 100)}% of the ${goal.toLocaleString()}-word goal`}>
+          <b>{stats.words.toLocaleString()}</b> / {goal.toLocaleString()} words
+          <span className="ed-prog" role="progressbar" aria-label="Word goal" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(stats.words, goal)}>
+            <u style={{ width: `${Math.min(100, (stats.words / goal) * 100)}%` }} className={stats.words >= goal ? "met" : undefined} />
+          </span>
+        </span>
+      ) : (
+        <b>{stats.words.toLocaleString()} words</b>
+      )}
       <span>{stats.readingMinutes} min read</span>
       {problems > 0 && (
         <button type="button" className="warn" onClick={() => dispatchLayout({ type: "openRight", tab: "checks" })}>

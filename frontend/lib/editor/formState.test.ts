@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EditDoc } from "../admin/types";
 import {
+  parseWordGoal,
   BLANK_DOC,
   buildDocMetadata,
   fieldsFromDoc,
@@ -54,6 +55,7 @@ describe("buildDocMetadata", () => {
       featured: false,
       topic: "",
       glyph: "",
+      wordGoal: "",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -102,6 +104,7 @@ describe("ctf metadata", () => {
       featured: false,
       topic: "",
       glyph: "",
+      wordGoal: "",
       wikiBook: "",
       wikiParent: "",
       ctfEvent: "",
@@ -143,5 +146,15 @@ describe("ctf metadata", () => {
       ...blank, ctfEvent: "e", ctfCategory: "web", ctfPoints: "500", ctfDifficulty: "hard",
     });
     expect(md.ctf).toEqual({ event: "e", category: "web", points: 500, difficulty: "hard" });
+  });
+});
+
+describe("parseWordGoal", () => {
+  it("accepts a whole number of words and rejects empty, zero and junk", () => {
+    expect(parseWordGoal("1500")).toBe(1500);
+    expect(parseWordGoal("")).toBeNull();
+    expect(parseWordGoal("0")).toBeNull();
+    expect(parseWordGoal("-3")).toBeNull();
+    expect(parseWordGoal("abc")).toBeNull();
   });
 });
