@@ -16,6 +16,7 @@ use crate::api::changes::ChangeOut;
 use crate::api::error::GoneNotice;
 use crate::api::series::SeriesPlacementOut;
 use crate::app::document_detail::{AssembleDocumentDetail, DocumentDetail};
+use crate::app::ports::DocumentAdjacencyRepository as _;
 use crate::app::ports::SubscriberRepository as _;
 use crate::app::ports::{
     AdjacentDoc, CommentRepository, ContentRepository, ReactionRepository, RevisionRepository,
@@ -431,6 +432,23 @@ pub async fn get_doc_admin(
         .await?
         .ok_or(ApiError::NotFound)?;
     Ok(Json(assemble_detail(pool, doc).await?))
+}
+
+/// How many posts the editor's "More like this" offers.
+const EDITOR_RELATED: usize = 6;
+
+/// Published posts close to a document as last saved, for the editor to link: nearest in
+/// meaning when the document has an embedding, shared tags otherwise (so it works with AI off).
+pub async fn get_related_admin(
+    _user: crate::api::auth::AuthUser,
+    State(pool): State<PgPool>,
+    Path(slug): Path<String>,
+) -> Result<Json<Vec<RelatedItem>>, ApiError> {
+    let slug = crate::api::parse_slug_or_404(&slug)?;
+    let related = PgDocumentAdjacencyRepository::new(pool)
+        .related_posts(slug.as_str(), EDITOR_RELATED)
+        .await?;
+    Ok(Json(related.into_iter().map(RelatedItem::from).collect()))
 }
 
 /// Attach adjacency/related/series links and build the response. Shared so the public

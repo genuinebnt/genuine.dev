@@ -12,6 +12,7 @@ import { Comments, PostCommentsProvider } from "../PostComments";
 import { ReadingTools } from "../ReadingTools";
 import { LikeCount, LikeProvider } from "./Like";
 import { AmbientReading } from "./AmbientReading";
+import { FindInPost } from "./FindInPost";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
@@ -243,6 +244,7 @@ export function PostPage({
               </span>
             </div>
           )}
+          <FindInPost />
           <h1 className="h-hero">{doc.title}</h1>
           <div className="post-meta lt-meta">
             {topic && (

@@ -201,6 +201,10 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/calendar/slots", get(library::best_publishing_slots))
         .route("/admin/docs/{slug}", get(admin::get).delete(admin::delete))
         .route("/admin/docs/{slug}/rendered", get(content::get_doc_admin))
+        .route(
+            "/admin/docs/{slug}/related",
+            get(content::get_related_admin),
+        )
         .route("/admin/docs/{slug}/duplicate", post(admin::duplicate))
         .route(
             "/admin/series",
