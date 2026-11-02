@@ -5,6 +5,7 @@
  * `components/cover/motifs/`, keyed by the same ids.
  */
 import { CLOUD_CATALOGUE } from "./catalogue/cloud";
+import { CS_CATALOGUE } from "./catalogue/cs";
 import { DB_CATALOGUE } from "./catalogue/db";
 import { DIST_CATALOGUE } from "./catalogue/dist";
 import { RUST_CATALOGUE } from "./catalogue/rust";
@@ -17,7 +18,7 @@ import type { CoverFamily, CoverVariant } from "./catalogue/types";
 export type { CoverFamily, CoverVariant } from "./catalogue/types";
 export { COVER_FAMILIES, FAMILY_LABELS, variant } from "./catalogue/types";
 
-export const COVER_LIBRARY: CoverVariant[] = [...RUST_CATALOGUE, ...DIST_CATALOGUE, ...SEC_CATALOGUE, ...DB_CATALOGUE, ...SYS_CATALOGUE, ...CLOUD_CATALOGUE, ...SYSTEMS_CATALOGUE, ...WEB_CATALOGUE];
+export const COVER_LIBRARY: CoverVariant[] = [...RUST_CATALOGUE, ...DIST_CATALOGUE, ...SEC_CATALOGUE, ...DB_CATALOGUE, ...SYS_CATALOGUE, ...CLOUD_CATALOGUE, ...SYSTEMS_CATALOGUE, ...WEB_CATALOGUE, ...CS_CATALOGUE];
 
 /** An animation id from the catalogue; checked at runtime by `parseCover`. */
 export type CoverMotif = string;
