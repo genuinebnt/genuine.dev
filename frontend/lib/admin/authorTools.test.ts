@@ -56,7 +56,7 @@ describe("nextSlotLabel", () => {
 
 describe("healthRows", () => {
   const doc = (slug: string, title: string) => ({ slug, title });
-  const empty = { broken_links: [], outdated_crates: [], orphans: [], stale: [], links_checked_at: null };
+  const empty = { broken_links: [], outdated_crates: [], orphans: [], stale: [], images_without_alt: [], unindexed_pages: 0, links_checked_at: null };
 
   it("words each problem the board's way, worst first", () => {
     const rows = healthRows({
@@ -71,6 +71,8 @@ describe("healthRows", () => {
         { ...doc("old", "Old"), updated_at: "2024-01-01T00:00:00Z", views_30d: 900 },
         { ...doc("older", "Older"), updated_at: "2023-01-01T00:00:00Z", views_30d: 300 },
       ],
+      images_without_alt: [],
+      unindexed_pages: 0,
       links_checked_at: null,
     });
     expect(rows.map((r) => [r.tone, r.title, r.detail])).toEqual([

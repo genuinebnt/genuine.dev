@@ -11,6 +11,7 @@ pub mod changes;
 pub mod connect;
 pub mod db;
 pub mod discover;
+pub mod discussions;
 pub mod document_index;
 pub mod email_templates;
 pub mod embeddings_repo;

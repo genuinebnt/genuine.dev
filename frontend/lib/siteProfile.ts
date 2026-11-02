@@ -17,6 +17,8 @@ export interface SiteProfile {
   twitter_url: string | null;
   twitter_enabled: boolean;
   comments_enabled: boolean;
+  /** `owner/name` of the repository whose GitHub Discussions the Library lists. */
+  discussions_repo: string | null;
 }
 
 export const DEFAULT_SITE_PROFILE: SiteProfile = {
@@ -31,6 +33,7 @@ export const DEFAULT_SITE_PROFILE: SiteProfile = {
   twitter_url: null,
   twitter_enabled: false,
   comments_enabled: true,
+  discussions_repo: null,
 };
 
 /** Server default, same "never fail a page render over this" reasoning as

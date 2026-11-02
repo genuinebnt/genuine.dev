@@ -9,14 +9,43 @@ code changes both go here so the history is complete.
 ## 2026-11-02 — Discover histogram without embeddings
 
 - **Discover's right panel now shows the "all pages" histogram on the tag and full-text fallbacks too**: it was only drawn when embeddings exist, so a install with no embedding provider (prod today) never showed it. The fallback plots every page's tag-overlap or full-text score (best on the left, returned results accented); the API's `tags`/`words` internals gained `scores`. With embeddings it is still the true cosine-distance histogram.
+## 2026-11-02 — Graph canvas: visible nodes, anneal's effects, frame-rate independence
+
+- Fixed nodes painting black: topic colours arrive as `var(--t-x, var(--dim))` and the canvas colour resolver only understood a bare `var(--x)`, so the invalid value was dropped. It now follows fallbacks (this also restores the minimap dots).
+- Added the effects anneal's graph has: selecting a page lets non-neighbours recede, links of the selected page flow, node glow on dark themes, eased hover growth, staggered entrance, a hover tooltip, and cluster outlines drawn as hulls rather than circles.
+- Physics now advances in fixed 60 Hz steps from elapsed time and the camera/hover easing uses time constants (`lib/graphClock.ts`), so a 120 or 144 Hz display settles in the same time as 60 Hz; the zoom readout no longer re-renders React every frame. The canvas draws between the last two physics steps (render interpolation), so every frame moves on a 120/144 Hz display. `prefers-reduced-motion` skips the entrance, flow and easing. Test: `lib/graphClock.test.ts`.
+
+---
 
 ## 2026-11-02 — Error and state pages fill the window
 
 - **State pages (404, 401, 403, 410, 429, 500, 503, offline and the newsletter screens) are full width**: the card was capped at 1000px (newsletter ones 760px) and centred inside the "Index pages" shell, so it read as a small rectangle. It now fills the window with the page gutters and the height under the header, as the Errors board's cards do. The shell around a state page drops its width cap (`main.shell:has(.st-page)`) because a 404 can render at any path.
 - **`parity/bounds.mjs` (`node parity/bounds.mjs`)**: measures each screen's content band at 1280, 1440 and 1800px against its board. Errors is gated; other screens print for review.
 
+## 2026-11-02 — Home and Series match the boards' names
+
+- **Series part rows are `.k-part`** (the board's `.part`; was `sr-part`), so the parity check finds them.
+- **The seeded "Crafting a parser" and "Caching algorithms" series have outcome cards** (Series board, "What you'll be able to do"); an existing series the owner edited is not touched.
+- **The cover link on a post card has no underline**, as on the board's `.pc .cv` (parity: two Main deviations removed from the baseline).
+
+## 2026-11-02 — Library Discussions panel
+
+- **Discussions panel** (Library board): the repository's five most recently active GitHub Discussions, each with its comment count or "awaiting reply" (a reader spoke last) and its age. The repository is a new `discussions_repo` (`owner/name`) in Settings → Site; the token is the server's `GITHUB_DISCUSSIONS_TOKEN`, because GitHub serves Discussions only through GraphQL, which refuses anonymous requests. With either missing the panel says what to set instead of showing nothing. `GET /api/admin/library/discussions`; no migration (the profile is a settings blob).
+
+## 2026-11-02 — Library right rail: Site health and the This week brief
+
+- **Site health panel** (Library board): images without alt text (counted from each published page's rendered HTML), broken links (the existing link checker) and the search index (published documents with no indexed text). `GET /api/admin/health` gains `images_without_alt` and `unindexed_pages`; each row opens Author tools.
+- **"This week" brief** (Library board, AI on only): `POST /api/admin/library/brief` gives the model the drafts, scheduled documents and the most-read posts, and returns up to three cards (title, tag, sentence, button). A card's button opens its document; links to documents that don't exist are dropped. New AI feature `brief` ("This week on the Library") with its own switch in Settings → AI and a line in the usage log. The page asks once per browser session and on "refresh", because each write is billed.
+
+## 2026-11-02 — Topic header matches its board
+
+- **The Topics tab shows its count and is current on a topic page**: `NavSummary` gains `topics` (distinct topics across published posts), the Writing and Home tabs show it, and the Topic page names its tab so the pill is drawn as on the board.
+- **The pencil in the header opens topic settings on a topic page**, as the board draws it for the signed-in owner.
+
 ## 2026-11-02 — Parity check, old styles removed, Graph from anneal
 
+- **`docs/redesign/STATUS.md`: per-board status** (deviations per theme, missing classes, boards not yet compared), generated from the parity baseline, so the owner can see what is not built or changed yet.
+- **Post page: the reading pill moved to the bottom-left** (owner request). The Post board floats it bottom-right, where it covered the right rail and meta; it now sits over the left margin, its panel opens to the right, and the rail-docking logic is gone.
 - **`frontend/parity` compares every board in `docs/redesign` with its route**: computed font, size, weight, line height, colour, spacing, radius, shadow and motion per class, board keyframes, and the page's HTTP status, in dark and light. It writes a unified diff per screen to `parity/out/` and fails on any deviation not in `parity/baseline.txt`. `just parity` runs it; CI runs it (reporting only until it has passed once there). `parity/legacy.mjs` fails CI on old-design code.
 - **Boards and anneal, not the old design**: body line height 1.5, the boards' tint alphas, `--on-acc` and `--bad`, header tier-two pill tabs, buttons that inherit line height, xs button 28px. Default and Ayu themes, `--teal`, and about 120 unused stylesheet classes are deleted.
 - **Graph moves like anneal's**: written links pull tight (34 px) and tag links hold loosely (170 px), repulsion scales with node size and the stage, speed is capped, the layout settles in view and frames itself after 2.6 s, and Shake joins Reheat.
@@ -47,7 +76,6 @@ code changes both go here so the history is complete.
   argument, an env var or a log. `MIN_PASSWORD_LEN` is now shared with the settings page's change-password check.
   Steps are in `docs/DEPLOY.md`, "Forgot the passphrase".
 
-
 ## 2026-11-02 — Redesign: feeds (ReaderPlus board)
 
 - **Per-series feeds:** `/series/{slug}.xml` and `.json` carry a series' published parts, newest first; a series with
@@ -56,6 +84,7 @@ code changes both go here so the history is complete.
   something published, each with a copy button, and RSS / JSON Feed chips. The header's feeds icon opens it instead
   of downloading `feed.xml`.
 - `k-cp` (the board's copy button) joins the kit.
+
 ## 2026-11-02 — Library: Series collection, Read to end, Newsletter panel
 
 - **Series is a Library collection** (`/admin/series`): every series with its parts in order and the posts in no
@@ -71,6 +100,7 @@ code changes both go here so the history is complete.
 - **Newsletter panel** in the Library aside: subscribers, the last send (delivered of emailed; there is no
   open tracking) and pending confirmations, from `GET /api/admin/newsletter/stats`, which now returns
   `pending` and `last_issue` too.
+
 ## 2026-11-02 — Redesign: Author tools, import
 
 - **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by
@@ -112,6 +142,7 @@ code changes both go here so the history is complete.
 - **Seed posts that predate card glyphs get their glyph** once, only where `metadata.glyph` is missing.
 - **Not faked:** subscribers (they would be emailed) and AI spend (it counts against the real monthly cap).
 - `seed --analytics` is now `seed --demo`.
+
 ## 2026-11-02 — Redesign: series completion card (ReaderPlus board)
 
 - **Completion card:** once a reader has read every published part, the series page and the last part show
@@ -404,8 +435,6 @@ code changes both go here so the history is complete.
 - `ArticleTable` (only the old tag page used it) is deleted.
 - **Kit:** `.k-strip` (board `.strip`) and `.k-kbar .lab` added to `_reading-kit.scss`. `/topics` joins AppChrome's frame pages.
 
-
-
 ## 2026-11-01 — Redesign: Analytics and Notifications
 
 - **Analytics is two pages from the board, 1:1.** `/admin/analytics` (Readers) and `/admin/analytics/server`
@@ -443,7 +472,6 @@ code changes both go here so the history is complete.
 - **Outcome cards** (migration 0023, ADR-053): `series.outcomes`, validated by `domain::SeriesOutcome`, returned on `/api/series*`, seeded for the lock-free series as on the board.
 - **Kit:** `k-phase`, `k-segs` (one copy; `.plan` for a planned part), `k-grow`, `k-card` with `.dia/.bx/.ar` in `_reading-kit.scss`; `k-btn.lg` (the board's full-size `.btn`) in `_kit.scss`. `/series` is a frame page in `AppChrome` with no footer, as the board ends.
 - **Removed:** `SeriesList`, `SeriesPartsList`, `SeriesGridCard`, `SeriesPartGridCard`, the `.series-card/.series-part/.series-shell` and `post-table--series*` styles, the `series` list-table and view-mode variants, and the Series page-width setting (the page draws its own frame). The tag pages' leftover `series-page/series-back` classes are renamed `tag-page/tag-back`.
-
 
 ## 2026-11-01 — Remove projects and the About page
 

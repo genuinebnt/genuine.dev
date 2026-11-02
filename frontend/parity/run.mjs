@@ -268,7 +268,7 @@ if (flag("update")) {
 }
 if (fixed.length) console.log(`\n${fixed.length} known deviations are fixed; run with --update to shrink baseline.txt.`);
 if (fresh.length) {
-  console.error(`\n${fresh.length} NEW deviations from the boards (see parity/out/*.diff):\n${fresh.slice(0, 60).join("\n")}${fresh.length > 60 ? "\n…" : ""}`);
+  console.error(`\n${fresh.length} NEW deviations from the boards (see parity/out/*.diff):\n${fresh.join("\n")}`);
   process.exit(1);
 }
 console.log("\nNo deviations beyond the baseline.");

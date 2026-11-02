@@ -40,6 +40,13 @@ export const FEATURE_COPY: Record<
     readersSee: false,
     usageLabel: "Ask your analytics",
   },
+  brief: {
+    title: "This week on the Library",
+    detail: "Three cards on what to schedule, revisit or write next, from your documents and views.",
+    where: "library",
+    readersSee: false,
+    usageLabel: "Library brief",
+  },
 };
 
 /** Dollars as the Usage panel shows them: cents under a dollar, two decimals above. */
