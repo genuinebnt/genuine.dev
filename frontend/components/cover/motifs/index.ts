@@ -1,4 +1,6 @@
 import type { MotifDraw } from "./draw";
+import * as cache from "./cache";
+import * as db from "./db";
 import * as dist from "./dist";
 import * as rust from "./rust";
 import * as sec from "./sec";
@@ -44,4 +46,30 @@ export const MOTIF_DRAWS: Record<string, MotifDraw> = {
   "sec-sqli": sec.secSqli,
   "sec-pcap": sec.secPcap,
   "sec-scan": sec.secScan,
+
+  "db-btree": db.dbBtree,
+  "db-btree-split": db.dbBtreeSplit,
+  "db-lsm": db.dbLsm,
+  "db-wal": db.dbWal,
+  "db-mvcc": db.dbMvcc,
+  "db-slotted-page": db.dbSlottedPage,
+  "db-buffer-pool": db.dbBufferPool,
+  "db-columnar": db.dbColumnar,
+  "db-index-vs-scan": db.dbIndexVsScan,
+  "db-planner": db.dbPlanner,
+  "db-hash-join": db.dbHashJoin,
+  "db-nested-loop": db.dbNestedLoop,
+  "db-merge-join": db.dbMergeJoin,
+  "db-isolation": db.dbIsolation,
+  "db-deadlock": db.dbDeadlock,
+  "db-replication-stream": db.dbReplicationStream,
+  "cache-lru": cache.cacheLru,
+  "cache-lfu": cache.cacheLfu,
+  "cache-aside": cache.cacheAside,
+  "cache-write-through": cache.cacheWriteThrough,
+  "cache-write-back": cache.cacheWriteBack,
+  "cache-invalidation": cache.cacheInvalidation,
+  "cache-cdn": cache.cacheCdn,
+  "cache-stampede": cache.cacheStampede,
+  "cache-ttl": cache.cacheTtl,
 };
