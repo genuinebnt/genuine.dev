@@ -84,7 +84,7 @@
 .rv-badge { margin-bottom: 14px; }
 .rv-side {
   position: sticky; top: 84px; display: grid; gap: 14px; max-height: calc(100vh - 100px);
-  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  overflow-y: auto; overscroll-behavior: contain;
 }
 .rv-quote {
   position: relative; margin: 0; padding: 8px 28px 8px 12px; border-left: 2px solid var(--vio);
@@ -110,7 +110,7 @@
 .at-suggest { color: var(--vio) !important; }
 .at-health-list {
   margin: 0 0 4px; padding: 0 0 0 18px; list-style: none; display: grid; gap: 8px;
-  max-height: 280px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  max-height: 280px; overflow-y: auto; overscroll-behavior: contain;
   li { display: grid; gap: 2px; font-size: 12.5px; color: var(--mut); min-width: 0; }
   li > a, li > span { overflow-wrap: anywhere; }
   a { color: var(--fg); text-decoration: none; &:hover { color: var(--acc); } }
