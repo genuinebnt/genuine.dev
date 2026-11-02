@@ -132,6 +132,10 @@ prod-down:
 prod-backup:
     ./scripts/backup.sh
 
+# Restore the newest dump (or the one given) into a throwaway database and report pass or fail.
+backup-check *dump:
+    ./scripts/restore-check.sh {{dump}}
+
 # Export a full migration bundle (DB + uploads + .env) to move to a new server.
 prod-export:
     ./scripts/migrate-export.sh

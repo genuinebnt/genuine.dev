@@ -538,3 +538,19 @@ export type NewsletterStats = {
 
 export const adminNewsletterStats = async (): Promise<NewsletterStats> =>
   (await authed("/api/admin/newsletter/stats")).json();
+
+/** One database dump and whether it was proven restorable; the host scripts report these. */
+export type BackupRun = {
+  id: string;
+  kind: string;
+  started_at: string;
+  finished_at: string;
+  bytes: number;
+  ok: boolean;
+  error: string | null;
+  restore_checked_at: string | null;
+  restore_ok: boolean | null;
+  restore_error: string | null;
+};
+
+export const adminBackups = async (): Promise<BackupRun[]> => (await authed("/api/admin/backups")).json();

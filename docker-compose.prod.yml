@@ -52,6 +52,8 @@ services:
       # button to work; unset, it answers that running code isn't set up.
       RUNNER_URL: http://runner:3002
       RUNNER_TOKEN: ${RUNNER_TOKEN:-}
+      # Shared secret for the host's backup scripts (scripts/lib-ops.sh); 16+ characters, blank disables.
+      OPS_TOKEN: ${OPS_TOKEN:-}
       BIND_ADDR: 0.0.0.0:3001
       RUST_LOG: info
       UPLOAD_DIR: /app/uploads
@@ -83,6 +85,25 @@ services:
     networks:
       - default
       - runner
+
+  # Throwaway database that scripts/restore-check.sh restores a dump into. Its own container on tmpfs, no
+  # published port and no link to the real data, started only by that script and removed after.
+  restore-check:
+    profiles: ["restore-check"]
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: folio
+      POSTGRES_PASSWORD: restore-check
+      POSTGRES_DB: folio
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U folio -d folio"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+    mem_limit: 512m
+    logging: *logging
 
   # Optional: starts only with COMPOSE_PROFILES=runner in `.env` (docs/DEPLOY.md, "Runnable code").
   # The only container with the Docker socket, which is root on the host, so it is boxed in:

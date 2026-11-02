@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState, Switch } from "../../../../components/admin/settings/controls";
-import { adminList, failureReason, uploadImage } from "../../../../lib/admin/client";
+import { adminBackups, adminList, failureReason, uploadImage, type BackupRun } from "../../../../lib/admin/client";
+import { summariseBackups } from "../../../../lib/admin/backups";
 import { IMAGE_ACCEPT, imageFileProblem } from "../../../../lib/admin/media";
 import { SITE_URL } from "../../../../lib/site";
 import {
@@ -152,6 +153,8 @@ export default function SiteSettingsPage() {
         </div>
       </section>
 
+      <BackupsPanel />
+
       <PassphrasePanel />
     </SettingsFrame>
   );
@@ -216,6 +219,33 @@ function ImageField({
         }}
       />
     </div>
+  );
+}
+
+function BackupsPanel() {
+  const [runs, setRuns] = useState<BackupRun[] | null>(null);
+
+  useEffect(() => {
+    void adminBackups()
+      .then(setRuns)
+      .catch(() => setRuns([]));
+  }, []);
+
+  if (!runs) return null;
+  const summary = summariseBackups(runs, new Date());
+  return (
+    <section className="ly-pn set-pn">
+      <h5 className="ly-pnh">
+        <span>Backups</span>
+      </h5>
+      <div className="k-fld">
+        <span className="k-fld-l">Database</span>
+        <span style={{ color: summary.tone === "warn" ? "var(--bad)" : undefined }}>{summary.text}</span>
+        <span className="k-help">
+          Written nightly by scripts/backup.sh; scripts/restore-check.sh then restores each dump into a throwaway database.
+        </span>
+      </div>
+    </section>
   );
 }
 

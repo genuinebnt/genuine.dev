@@ -91,12 +91,20 @@ them yet if it stops at 0015):
 | `0017_search` | `documents.search_tsv`, the old search column it replaces |
 | `0020_newsletter_lifecycle` | unsubscribed subscribers (ADR-046) |
 
-**Backups:** `scripts/backup.sh [label]` writes `backups/<timestamp>-<label>.sql.gz` and keeps the newest 14.
-Schedule a nightly one with cron and copy `backups/` off the box (offsite upload isn't automated):
+**Backups:** `scripts/backup.sh [label]` writes `backups/<timestamp>-<label>.sql.gz`, keeps the newest 14 nightly dumps
+plus the newest 8 Sunday ones, and reports the outcome to the app. Set `OPS_TOKEN` (16+ random characters) in the
+host `.env` so the report is accepted; without it the scripts still work and just do not report. `SITE_URL` is already there.
+`scripts/restore-check.sh` (or `just backup-check`) restores the newest dump into a throwaway database and records
+pass or fail; a failure, a failed dump or an unusually slow dump raises a notification, and Settings → Profile and SEO shows
+the latest state. Offsite upload is not automated yet (ADR-082); copy `backups/` off the box for real safety.
 
 ```sh
-0 3 * * * cd ~/genuine.dev && ./scripts/backup.sh nightly >> backups/backup.log 2>&1
+0 3 * * * cd ~/genuine.dev && ./scripts/backup.sh nightly >> backups/backup.log 2>&1 && ./scripts/restore-check.sh >> backups/backup.log 2>&1
 ```
+
+**Restore drill** (run on a clean machine; date it here once done): copy a dump and `.env` over, `docker compose -f
+docker-compose.prod.yml up -d postgres`, load it with the `gunzip -c ... | psql` command below, then `up -d` the rest and
+open the site. Drill done: _not yet_.
 
 To restore one (stop the backend first so it doesn't write meanwhile):
 

@@ -85,3 +85,10 @@ pub fn runner_endpoint() -> Option<(String, String)> {
         .filter(|v| !v.trim().is_empty())?;
     Some((url.trim_end_matches('/').to_owned(), token))
 }
+
+/// Shared secret the host's backup scripts present to `/api/ops/*`. Unset disables those endpoints.
+pub fn ops_token() -> Option<String> {
+    std::env::var("OPS_TOKEN")
+        .ok()
+        .filter(|token| token.trim().len() >= 16)
+}

@@ -18,6 +18,7 @@ mod library;
 mod navigation;
 mod newsletter;
 mod notifications;
+mod ops;
 mod popular;
 mod profile;
 mod reviews;
@@ -59,6 +60,12 @@ fn api_routes() -> Router<AppState> {
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
         .route("/status", get(status::get))
+        .route("/ops/backups", post(ops::record_backup))
+        .route(
+            "/ops/backups/{id}/restore-check",
+            post(ops::record_restore_check),
+        )
+        .route("/admin/backups", get(ops::list_backups))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
         .route("/til", get(content::list_til))

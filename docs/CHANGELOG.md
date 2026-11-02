@@ -56,6 +56,11 @@ code changes both go here so the history is complete.
 - Deploy treats path-skipped jobs as passed, so a frontend-only master commit still ships; failures and cancellations still block it.
 - New always-running `CI result` job is the single check to require, so skipped jobs never block a merge.
 - `just ci-local` mirrors the CI checks (migrations, fmt, clippy, tests, lint, types, build) for use before pushing.
+## 2026-11-02 — Backups with a restore check (ADR-085)
+
+- `scripts/backup.sh` keeps 14 nightly and 8 weekly dumps, detects a failed `pg_dump`, and reports each run to the app; new `scripts/restore-check.sh` (`just backup-check`) restores a dump into a throwaway `restore-check` compose container and reports pass or fail.
+- Migration 0042 `backup_runs`; `POST /api/ops/backups` and `.../{id}/restore-check` (guarded by `OPS_TOKEN`), `GET /api/admin/backups`; notifications for a failed dump, a failed restore and a slow dump.
+- Settings → Profile and SEO shows a one-line backup status. Why: a dump nobody has restored is a hope, not a backup.
 
 ## 2026-11-02 — Graph extras restored on anneal's page
 
