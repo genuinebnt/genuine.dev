@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Typed CTF categories, LiveReading lint fix
+
+- **`Select` `creatable`**: typing text no option matches offers `Create "text"`; the CTF category field uses it, so custom categories work again.
+- **`useAnalyticsLive`** no longer calls `Date.now()` during render (react-hooks/purity); the snapshot clock is set on mount. `eslint .` is clean.
+- Range sliders stay as they are: the boards draw none and both (`k-rng`, `rdl-rng`) are already custom-styled.
+
 ## 2026-11-02 — Home page frame uses the board's class names
 
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
