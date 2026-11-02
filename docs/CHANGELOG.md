@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Phone: tables get the board's single frame
+- **Renderer wraps every table in `.tbl-x`** (`frame_tables` in `html.rs`, `RENDERER_VERSION` 6 so stored posts re-render at startup): the frame was on a `display: block` `<table>`, which WebKit draws twice (outer box plus inner table box). The board's `.tbl-x > table` structure is now the real one; `_post.scss` styles that and drops the old `.px table`.
+- Inline code chips in table cells no longer wrap mid-chip (`white-space: nowrap`; the frame scrolls instead). Oversized table text and tall rows on the phone were the same iOS text inflation fixed above.
+- The 390px post smoke check now also fails on an unframed table, table text over 14px, or a wrapped chip.
+
 ## 2026-11-02 — Phone: code no longer inflated by iOS, post floats docked
 - **`text-size-adjust: 100%` on `html`** (`_tokens.scss`): iOS Safari was auto-inflating the wide, scrolling code blocks to about 1.3x (13.5px drawn at about 18px), so lines clipped after ~25 characters. Nothing set it before.
 - **Next-part bar and contents pill share one bottom row** (`_post.scss`): the bar floated 80px up, over the article text. Both now sit at 16px plus the safe-area inset, side by side, and the post frame pads its bottom so the last lines clear them.

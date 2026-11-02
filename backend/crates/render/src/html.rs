@@ -23,7 +23,7 @@
 
 use std::collections::HashSet;
 
-use comrak::nodes::{Ast, AstNode, NodeValue};
+use comrak::nodes::{Ast, AstNode, NodeHtmlBlock, NodeValue};
 use comrak::{Arena, Options, format_html, markdown_to_html, parse_document};
 
 use crate::directive::{self, Args, Block, Node};
@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 5;
+pub const RENDERER_VERSION: i64 = 6;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -89,6 +89,7 @@ impl Renderer for MarkdownRenderer {
         let arena = Arena::new();
         let root = parse_document(&arena, &preprocessed, &options);
         let links = resolve_wikilinks(root, &arena, targets, &mut diagnostics);
+        frame_tables(root, &arena);
 
         let mut html = String::new();
         format_html(root, &options, &mut html).expect("formatting into a String cannot fail");
@@ -100,6 +101,33 @@ impl Renderer for MarkdownRenderer {
             links,
             code_blocks,
         }
+    }
+}
+
+// ── Tables ────────────────────────────────────────────────────────────────────
+
+/// Wraps every table in the frame the boards draw (`.tbl-x`: the border, the rounded
+/// corners and the sideways scroll). A frame on the `<table>` itself is not safe: WebKit
+/// draws a block-level table's border twice, once on it and once on its inner table box.
+fn frame_tables<'a>(root: &'a AstNode<'a>, arena: &'a Arena<'a>) {
+    // Collected up front: inserting siblings mid-walk would disturb the traversal.
+    let tables: Vec<&'a AstNode<'a>> = root
+        .descendants()
+        .filter(|node| matches!(node.data().value, NodeValue::Table(_)))
+        .collect();
+    for table in tables {
+        let line = table.data().sourcepos.start;
+        let html_block = |html: &str| {
+            arena.alloc(AstNode::new(std::cell::RefCell::new(Ast::new(
+                NodeValue::HtmlBlock(NodeHtmlBlock {
+                    block_type: 6,
+                    literal: format!("{html}\n"),
+                }),
+                line,
+            ))))
+        };
+        table.insert_before(html_block(r#"<div class="tbl-x">"#));
+        table.insert_after(html_block("</div>"));
     }
 }
 
@@ -1560,6 +1588,15 @@ mod wikilink_tests {
 mod tests {
     use super::*;
     use crate::types::NoLinkTargets;
+
+    #[test]
+    fn frames_each_table_in_one_wrapper() {
+        let out =
+            MarkdownRenderer::new().render("| a | b |\n|---|---|\n| 1 | 2 |\n", &NoLinkTargets);
+        let html = out.html.trim();
+        assert!(html.starts_with("<div class=\"tbl-x\">\n<table>"), "{html}");
+        assert!(html.ends_with("</table>\n</div>"), "{html}");
+    }
 
     #[test]
     #[cfg(feature = "highlight")]

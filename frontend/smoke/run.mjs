@@ -102,7 +102,7 @@ const checks = [
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
-  ["a post at 390px keeps text-size-adjust off, code at its styled size, and the floats clear of each other", async (page) => {
+  ["a post at 390px keeps text-size-adjust off, code, tables and chips at their styled size, and the floats clear of each other", async (page) => {
     await page.goto(base + "/writing");
     const href = await page.locator("main a[href^='/writing/']").first().getAttribute("href");
     await page.goto(base + href);
@@ -115,10 +115,16 @@ const checks = [
         fab: rect(".rdl-fab"),
         bar: rect(".pbar:not(.away)"),
         viewportHeight: window.innerHeight,
+        unframedTables: [...document.querySelectorAll(".px-body table")].filter((table) => !table.parentElement?.classList.contains("tbl-x")).length,
+        tableTextSize: document.querySelector(".px-body td") ? parseFloat(getComputedStyle(document.querySelector(".px-body td")).fontSize) : null,
+        splitChips: [...document.querySelectorAll(".px-body td code")].filter((chip) => chip.getClientRects().length > 1).length,
       };
     });
     assert(["100%", ""].includes(measured.sizeAdjust), `text-size-adjust is ${measured.sizeAdjust}, iOS would inflate code`);
     if (measured.codeSize !== null) assert(measured.codeSize <= 13.5, `code font-size ${measured.codeSize}px, the board draws 13.5px`);
+    assert(measured.unframedTables === 0, `${measured.unframedTables} table(s) not inside the .tbl-x frame, so WebKit draws a double border`);
+    if (measured.tableTextSize !== null) assert(measured.tableTextSize <= 14, `table text ${measured.tableTextSize}px, the board draws 14px`);
+    assert(measured.splitChips === 0, `${measured.splitChips} inline code chip(s) in tables wrap across lines`);
     for (const [name, box] of [["contents pill", measured.fab], ["next-part bar", measured.bar]]) {
       if (box) assert(measured.viewportHeight - box.bottom >= 16 - 0.5, `${name} sits ${measured.viewportHeight - box.bottom}px from the bottom, under the browser toolbar`);
     }
