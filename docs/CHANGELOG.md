@@ -89,6 +89,17 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Fix: the runner's docker-proxy crash-looped in production
+
+- The socket proxy (N1) was set `read_only: true`, but its entrypoint renders `haproxy.cfg` from a template in the same
+  directory on every start, so it exited at once and restarted forever. The runner talks to Docker only through it, so
+  **Run was down** in production while the runner container still reported healthy and the deploy's smoke test passed
+  (it checks the site, not the sandbox).
+- Reproduced locally with Docker, and checked the alternatives: a tmpfs over the config directory hides the template
+  and fails too. The fix is a writable filesystem with `cap_drop: [ALL]` and `no-new-privileges`. Checked through the
+  proxy: containers and images are allowed; starting an exec, builds, volumes, networks, swarm and info answer 403.
+- Not yet covered: a post-deploy check that the sandbox itself works, which would have caught this.
+
 ## 2026-11-02 — Housekeeping: one quality-gate recipe, a complete recipe table
 
 - Removed `just check`, an older, weaker subset of `just ci-local` (same fmt, clippy and tests, minus the workspace and
