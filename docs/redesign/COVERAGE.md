@@ -59,14 +59,14 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | Notifications | Footer link "Notification settings" | partial (link reads "Settings" and goes to the site section) | none |
 | Notifications | Row kinds: reindex stopped, backup took longer than usual, newsletter opened % | partial; backup and open-rate rows need backend events (the site does no open tracking, owner decision) | none |
 | EditorParts | Insert menu: Rainbow divider, Signal list (tagged), Portfolio hero, Case-study footer links | **by design**: removed with the project kind; the board now shows the 20 templates the menu has | n/a |
-| EditorParts | Insert menu "describe it instead" (AI block from a prompt) | not built | Editor |
+| EditorParts | Insert menu "describe it instead" (AI block from a prompt) | built | n/a |
 | EditorParts | Media library: "Delete 4 unused" | built | n/a |
 | EditorParts | Toast "Merged edits from your phone, no conflicts" | not built (no cross-device merge) | Editor |
 | EditorParts | Publish dialog: "Open a GitHub Discussion" step | not built; waits on the Discussions token and the comments decision | Editor |
 | EditorParts | New document menu: "Next part of a series" | built (`Dialogs.tsx`) | n/a |
 | EditorParts | Link, image, table handles, diagram sequence, timeline, history compare, shortcuts, AI titles | built | n/a |
 | Empty | First-run checklist, empty Home, empty Analytics, graph with <3 pages, series with no parts, search with no result | built (`LibraryFirstRun`, `HomeEmpty`, `AnalyticsReaders`, `GraphEmpty`, `SeriesParts`, `SearchPalette`) | n/a |
-| Empty | Search "Suggest it as a topic" | not built | none |
+| Empty | Search "Suggest it as a topic" | not built: needs a suggestions table and endpoint plus a change in `SearchPalette.tsx`, which the palette thread owns | palette |
 | Empty | Analytics "See a full example" | not built | none |
 | Kit | Component sheet. Skeleton / shimmer row, tooltip, avatars, ring, pagination | partial: `k-shim` exists but no skeleton component; avatars and rings are page-local | none |
 | Calendar | "Plan the month" action, goal and streak line, "Schedule Thu 13" suggestion, drag hint | partial; streak exists, the plan/suggestion copy does not | Library |

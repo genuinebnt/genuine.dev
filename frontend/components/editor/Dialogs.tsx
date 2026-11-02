@@ -463,7 +463,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
 }
 
 /** Every template, in the board's five columns, searchable (EditorParts, "Insert"). */
-export function InsertMenu({ anchor, onInsert, onClose }: { anchor: HTMLElement; onInsert: (item: InsertItem) => void; onClose: () => void }) {
+export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: HTMLElement; onInsert: (item: InsertItem) => void; onDescribe: (description: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => {
     if (!query.trim()) return new Set(INSERT_ITEMS.map((item) => item.id));
@@ -478,6 +478,16 @@ export function InsertMenu({ anchor, onInsert, onClose }: { anchor: HTMLElement;
           <path d="M10.5 10.5 14 14" />
         </svg>
         <input autoFocus placeholder="Search blocks…" aria-label="Search blocks" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <button
+          type="button"
+          className="chip sm"
+          style={{ marginLeft: "auto", color: "var(--vio)" }}
+          disabled={!query.trim()}
+          data-tip="Type what you want, then let the AI write the block"
+          onClick={() => onDescribe(query.trim())}
+        >
+          ✦ describe it instead
+        </button>
       </div>
       <div className="ins">
         {INSERT_COLUMNS.map((groups) => (

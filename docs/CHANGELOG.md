@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Insert menu: describe it instead
+
+- **"✦ describe it instead"** in the editor's Insert menu: the typed text goes to the AI, which answers with one block of site Markdown, inserted after the cursor.
+
 ## 2026-11-02 — Delete unused media
 
 - **Media library "Delete N unused"** (EditorParts board): `GET /api/admin/media` reports `unused` per asset (no document, revision, cover or metadata refers to its URL), and the Library footer deletes them all after one confirm. Rust not compiled here (toolchain older than the dependencies); the SQL is a plain `not exists` pair.
