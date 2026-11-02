@@ -87,11 +87,11 @@ export default function LibraryRail({
   const router = useRouter();
   const total = Math.max(1, rows.length);
   return (
-    <aside className="k-ly-lp k-rail" aria-label="Collections">
-      <div className="k-rail-head">
-        <div className="k-rail-h">Collections</div>
+    <aside className="ly-lp rail" aria-label="Collections">
+      <div className="rail-head">
+        <div className="rail-h">Collections</div>
         <Select
-          className="k-rail-in"
+          className="rail-in"
           searchable
           ariaLabel="Find a document"
           placeholder="Find a document…"
@@ -100,8 +100,9 @@ export default function LibraryRail({
           options={rows.map((r) => ({ value: r.slug, label: r.title || r.slug, detail: r.kind }))}
         />
       </div>
-      <div className="k-rail-list">
-        <div className="k-rail-gh">
+      <div className="rail-list">
+        <div className="rail-g">
+        <div className="rail-gh">
           <span>Content</span>
           <span>{COLLECTION_ORDER.length}</span>
         </div>
@@ -116,29 +117,30 @@ export default function LibraryRail({
             <Link
               key={id}
               href={def.href}
-              className={`k-rail-row${id === collection ? " on" : ""}`}
+              className={`rail-row${id === collection ? " on" : ""}`}
               aria-current={id === collection ? "page" : undefined}
               style={{ "--c": def.color, "--w": `${Math.round(((id === "everything" ? live : own.length) / total) * 100)}%`, "--i": i } as CSSProperties}
             >
-              <span className="k-rail-top">
-                <span className="k-rail-t">{def.label}</span>
-                <span className="k-rail-m">{count}</span>
+              <span className="rail-top">
+                <span className="rail-t">{def.label}</span>
+                <span className="rail-m">{count}</span>
               </span>
-              <span className="k-rail-bar">
+              <span className="rail-bar">
                 <u />
               </span>
-              <span className="k-rail-why">{why}</span>
-              <span className="k-rail-tags">
+              <span className="rail-why">{why}</span>
+              <span className="rail-tags">
                 {tag && (
-                  <span className="k-rail-tp" style={{ "--c": tag.color } as CSSProperties}>
+                  <span className="rail-tp" style={{ "--c": tag.color } as CSSProperties}>
                     {tag.label}
                   </span>
                 )}
-                <span className="k-rail-k">{kind}</span>
+                <span className="rail-k">{kind}</span>
               </span>
             </Link>
           );
         })}
+        </div>
       </div>
     </aside>
   );

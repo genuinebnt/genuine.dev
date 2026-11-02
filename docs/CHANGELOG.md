@@ -125,6 +125,12 @@ code changes both go here so the history is complete.
 - **The seeded "Crafting a parser" and "Caching algorithms" series have outcome cards** (Series board, "What you'll be able to do"); an existing series the owner edited is not touched.
 - **The cover link on a post card has no underline**, as on the board's `.pc .cv` (parity: two Main deviations removed from the baseline).
 
+## 2026-11-02 — Library, Calendar and header use the board's class names
+
+- **Library and Calendar draw with the reading kit's board names** (`ly-page`, `ly-lay`, `rail*`, `ly-pn`, `ly-ps`, `ly-kv`, `ly-it`): the duplicate `k-ly-*`, `k-pn`, `k-rail*` set is no longer used by them. The Calendar's `cal-*` classes are the board's `c-*`. Bulk bar, row checkbox and chip row take the board names (`k-bulk`, `k-rowck`, `k-chips`).
+- **Header**: logo, mark, avatar and skip link are `k-logo`, `k-mk`, `k-av`, `k-skip`, the names the parity check finds on every screen.
+- **Parity**: the check knows the board's `.tblw` is the kit's `k-tbl`.
+
 ## 2026-11-02 — Library Discussions panel
 
 - **Discussions panel** (Library board): the repository's five most recently active GitHub Discussions, each with its comment count or "awaiting reply" (a reader spoke last) and its age. The repository is a new `discussions_repo` (`owner/name`) in Settings → Site; the token is the server's `GITHUB_DISCUSSIONS_TOKEN`, because GitHub serves Discussions only through GraphQL, which refuses anonymous requests. With either missing the panel says what to set instead of showing nothing. `GET /api/admin/library/discussions`; no migration (the profile is a settings blob).

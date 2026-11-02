@@ -92,8 +92,8 @@ export default function Login() {
       <section className="lg-art" aria-label="The site right now">
         <span className="lg-orb" style={{ width: 380, height: 380, left: -80, top: 120, background: "var(--acc-bg)" }} />
         <span className="lg-orb" style={{ width: 320, height: 320, right: -60, bottom: 80, background: "var(--vio-bg)" }} />
-        <Link className="hd-logo" href="/" aria-label={`${brand} home`}>
-          <span className="hd-mk" aria-hidden="true">
+        <Link className="k-logo" href="/" aria-label={`${brand} home`}>
+          <span className="k-mk" aria-hidden="true">
             <span style={{ background: "var(--acc)" }} />
             <span style={{ background: "var(--vio)" }} />
             <span style={{ background: "var(--grn)" }} />

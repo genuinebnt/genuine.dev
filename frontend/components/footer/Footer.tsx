@@ -34,8 +34,8 @@ export default async function Footer({
     <footer className="ft2">
       <div className="ft2-top">
         <div className="ft2-brand">
-          <Link className="hd-logo" href="/" aria-label={`${profile.brand} home`}>
-            <span className="hd-mk" aria-hidden="true">
+          <Link className="k-logo" href="/" aria-label={`${profile.brand} home`}>
+            <span className="k-mk" aria-hidden="true">
               <span style={{ background: "var(--acc)" }} />
               <span style={{ background: "var(--vio)" }} />
               <span style={{ background: "var(--grn)" }} />
