@@ -246,7 +246,7 @@ jobs:
         if: ${{ !cancelled() }}
         run: npm run smoke
         working-directory: frontend
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: parity-diffs
