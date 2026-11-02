@@ -12,7 +12,7 @@ Next.js 16 + React 19 + TypeScript (`frontend/`). ⛔ Supersedes the Leptos/maud
 (ADR-009); see [REACT-MIGRATION.md](REACT-MIGRATION.md).
 
 > **Next wave (planned, not built):** [IMPROVEMENT-PLAN.md](IMPROVEMENT-PLAN.md) — reading, discovery, author tools,
-> reliability, reach, UI/UX and the Harper false-positive fix, with a recommended sequence.
+> reliability, reach, UI/UX and the Harper false-positive fix, with a recommended sequence and a prioritised top 10.
 
 ---
 

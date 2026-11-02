@@ -8,6 +8,13 @@ today" lines are facts and "to confirm" lines are not. Sizes: **S** under a day,
 Migrations are numbered from the next free number (0042 at time of writing; gaps 0025 and 0028 stay empty, never filled).
 Every schema change is additive, and every item that ships UI gets a board first (project rule: never build from memory).
 
+## Contents
+
+0. Facts that shape the plan · 1. Recommended sequence and prioritised top 10 · 2. Discovery · 3. Author tools ·
+4. Reliability · 5. Reading · 6. Reach · 7. Polish · 8. What else (8b: the four picked groups) ·
+ 10. UI/UX (10 to 10c) · 10b. Performance, privacy, content, community,
+security · 11. Harper in the WYSIWYG editor · 12. ADR stubs
+
 ## 0. Facts that shape the plan
 
 - **There are no reader accounts.** Auth is the owner's JWT. Readers are anonymous, or are newsletter subscribers
@@ -52,6 +59,19 @@ The owner named Discovery, Author tools and Reliability as priorities, so they c
 | any | 10 UI/UX quick wins (empty states, skeletons, error pattern) | S | Cheap, touches every screen. |
 | any | 10b performance, content, community, security ideas (image pipeline, redirects, passkeys, audit log first) | S–M | Pick per theme; redirects and audit log are the safest. |
 | any | 11 Harper false-positive fix: spike, fallback, placeholders | S then M | Independent; the fallback ships in a day. |
+
+### Prioritised top 10
+
+1. **Backups with a restore check** (4.1): the one thing that cannot be recovered later.
+2. **CI cost cuts** (4.4): unblocks every other item.
+3. **Harper fallback, then placeholders** (11): stops false warnings in the editor you use daily; the fallback ships in a day.
+4. **Related posts from vectors** (2.1): visible on every article.
+5. **Post performance view** (3.2): the data is already collected.
+6. **UI/UX base layer** (10.7 step 1): skeletons, recovery errors, Undo toasts, focus on route change.
+7. **Redirect manager + audit log** (10b): protects links and records changes, both small.
+8. **Continue reading + adaptive reading time** (5.1, 5.2): browser-only, no accounts.
+9. **Status and deploy page** (4.2): builds on the backup and deploy records.
+10. **Scheduled-publishing and draft-link finish** (3.1, 3.3): closes real gaps in what is built.
 
 **Top 5 for the owner** (value over effort): (1) backups with a restore check, (2) CI cost cuts, (3) related posts from vectors,
 (4) post performance view, (5) Continue reading plus adaptive reading time (both are browser-only, so no accounts needed).
@@ -491,6 +511,75 @@ These extend 10.6; sizes and precedents as there.
   Fix the header trust at the same time: only trust the proxy's header when the request came from the Caddy address.
 - **Security headers and CSP report-only — S.** A strict CSP in report-only first with a `/api/csp-report` sink feeding the
   error list (8b), then enforced; `Referrer-Policy`, `Permissions-Policy`, HSTS already via Caddy (verify).
+
+## 10c. A further UI/UX round
+
+Same rules as 10: a board first, anneal file read first, reduced-motion and keyboard parity for every item.
+
+### Motion and feel
+- **Page-load choreography — S.** A short staggered reveal (40-60 ms steps, max ~400 ms total, transform+opacity only) for
+  Home cards, Library rows and post header parts; skipped on repeat visits within a session and under reduced motion. The
+  motion layer (#72, `docs/redesign/MOTION.md`) is the home for it; time-based, not frame-counted (60/120/144 Hz rule).
+- **Skeleton-to-content morph — S.** The skeleton (10.5) fades into the real content with the same box, so there is no jump:
+  keep skeleton dimensions equal to the final layout and cross-fade 150 ms. Depends on layout-matched skeletons.
+- **Scroll-linked effects, sparingly — S.** Only: header shadow after scroll, progress bar, parallax-free contents highlight.
+  A written rule in `MOTION.md`: no effect may move text or delay reading; each one has an off switch in comfort settings.
+- **Haptics-like sound option — S.** Off by default; a very quiet tick on toggle, save and timer end (the timer chime
+  exists in anneal: `chime` in `focusStore.ts`). Web Audio only after a user gesture, one volume setting, never on
+  scroll. Accept: no sound plays until enabled, and none when the tab is hidden.
+
+### Tooltips, tables, selection
+- **Smart tooltips with shortcuts — S.** One `Tip` component shows the label and its shortcut (read from `lib/shortcuts.ts`,
+  so it cannot drift), delay 400 ms, instant on keyboard focus, hides on scroll, never covers the control. Replaces ad-hoc
+  `title=` attributes. Accept: every icon-only button has one.
+- **Inline editing in admin tables — M.** Click (or Enter) on title, slug, topic, tags or schedule cell edits in place;
+  Esc cancels, Enter saves, a failed save restores the value with a toast. Uses the existing save path per field; no
+  new endpoint if `PATCH` metadata exists (to confirm). Accept: editing a title updates the row without a reload and is
+  one undoable action (toast Undo, 10.5).
+- **Multi-select with shift-click — S.** Range select in Library with shift-click, ctrl/cmd toggle, `Shift+Arrow` extend, a
+  sticky bar showing the count and bulk actions with Undo (extends the existing bulk selection in `LibraryTable.tsx`).
+- **Drag-and-drop with a keyboard alternative — M.** Wherever drag exists (outline reorder, series parts, navigation
+  settings, wiki chapters, calendar cards): pick up with Space, move with arrows, drop with Space, Esc cancels, with live-region
+  announcements ("moved to position 3 of 7"). One shared hook so every list behaves the same; the keyboard path is the
+  definition of done, the mouse path is the add-on.
+- **Split view / compare for revisions — M.** Revisions list on the left, two-pane diff on the right (before/after or inline
+  toggle), restore a revision or copy a hunk. Shares the diff engine from 2.2. Accept: comparing any two revisions works,
+  restoring creates a new revision rather than overwriting history.
+
+### Reading modes and sync
+- **Ambient reading mode — S.** A mode (distinct from Zen, which hides everything) that dims the chrome to 30% and fades it
+  further while scrolling down, restoring on scroll up or hover; toggled from the reading tools and remembered. Accept: text
+  contrast is unchanged and the mode is off under high-contrast.
+- **Reading-position sync across devices — M.** "Continue on your phone": position per document stored server-side for
+  signed-in readers (needs ADR-081), written at most every 10 s and on leave; falls back to the browser-only position.
+  Data: `reader_positions(reader_id, document_id, percent, block_index, updated_at)`. Privacy: private, deletable, off by
+  default until a reader signs in.
+- **Picture-in-picture timer — M.** The focus timer as a small floating pill that stays visible when the tab is hidden,
+  using the Document Picture-in-Picture API where available and falling back to the in-page pill and the tab-title time
+  (10.8). Accept: continues counting in the background and the pill matches the theme and accent.
+- **Quick capture (floating note) — M.** A hotkey (e.g. `N`) opens a small floating box anywhere in admin or while reading
+  to jot a thought; admin captures become draft ideas on the content calendar (10b), a reader's capture becomes a private note
+  on the page (browser-only until ADR-081). Accept: capture works offline and survives a reload.
+
+### Personalisation and navigation state
+- **Customisable home sections — M.** The owner chooses which Home sections show and in what order (continue reading,
+  latest, series, topics, TIL, graph teaser, newsletter), stored in `site_settings`; readers can collapse sections (browser).
+  Accept: removing a section leaves no empty gap and the order matches the settings page's preview.
+- **Pinned posts — S.** The owner pins up to three posts; they lead Home and the Writing page with a pin mark. Data:
+  `documents.pinned_at timestamptz` (additive) or a settings list. Accept: unpublishing a pinned post removes it from pins.
+- **Sticky filters in the URL — S.** Writing, Library, Search, Graph and Calendar filters live in the query string (shareable,
+  survive reload and back), with a "clear filters" chip; a small helper `useUrlState` shared by all. Accept: copying the URL
+  reproduces the view, and invalid params are ignored, not errors.
+
+### Accessibility and language
+- **High-contrast and dyslexia-friendly font option — S.** Two toggles in comfort settings: a high-contrast theme overlay
+  (AAA text, 3 px focus rings, no translucency) and a readable-font option (a dyslexia-friendly typeface such as
+  Atkinson Hyperlegible or OpenDyslexic, self-hosted, with wider letter and word spacing). Applies to reading and admin;
+  verified with the contrast helper (`lib/contrast.ts`). Accept: every theme passes AAA text contrast in high-contrast mode.
+- **RTL support — M.** Use CSS logical properties (`margin-inline`, `inset-inline`, `text-align: start`) in the SCSS, set
+  `dir` per document from its `lang` (needs the per-document `lang` field from 8 "i18n"), mirror icons that imply direction
+  (arrows, chevrons, progress), and keep code blocks and graphs LTR. Convert in passes as files are touched; add a lint rule
+  against physical `left/right` in new SCSS. Defer the full pass until there is a second language to write in.
 
 ## 11. Harper in the WYSIWYG editor: what exists, what is wrong, how to fix it
 
