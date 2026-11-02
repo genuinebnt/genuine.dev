@@ -36,9 +36,11 @@ const nextConfig = {
     return [
       { source: "/uploads/:path*", destination: `${api}/uploads/:path*` },
       { source: "/api/csp-report", destination: `${api}/api/csp-report` },
-      // Per-topic feeds are backend routes beside a frontend one (`/topics/[topic]`);
-      // in prod Caddy sends them to the backend, this does the same in dev.
+      // Per-topic and per-series feeds are backend routes beside frontend pages
+      // (`/topics/[topic]`, `/series/[slug]`); in prod Caddy sends them to the backend,
+      // this does the same in dev.
       { source: "/topics/:file([^/]+\\.(?:xml|json))", destination: `${api}/topics/:file` },
+      { source: "/series/:file([^/]+\\.(?:xml|json))", destination: `${api}/series/:file` },
     ];
   },
   async headers() {

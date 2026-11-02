@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: feeds (ReaderPlus board)
+
+- **Per-series feeds:** `/series/{slug}.xml` and `.json` carry a series' published parts, newest first; a series with
+  none is a 404, like a topic with none. Caddy and the dev proxy send them to the backend.
+- **`/feeds` page:** the board's "Feeds for exactly what you read": everything, each topic and series that has
+  something published, each with a copy button, and RSS / JSON Feed chips. The header's feeds icon opens it instead
+  of downloading `feed.xml`.
+- `k-cp` (the board's copy button) joins the kit.
+
 ## 2026-11-02 — Redesign: what changed (ReaderPlus board)
 
 - **Notes for readers:** a live document's History panel in the editor gets a "Notes for readers" list: one line

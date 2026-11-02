@@ -64,3 +64,20 @@
   .sr-follow-pop { left: 0; right: auto; }
   .sr-part { grid-template-columns: 40px minmax(0, 1fr); .no { font-size: 24px; } .st { grid-column: 2; justify-items: start; .k-cap { text-align: left; } } }
 }
+
+// The feeds page (ReaderPlus board "Feeds for exactly what you read").
+.fd {
+  max-width: 760px; margin: 0 auto; padding-top: 24px; display: grid; gap: 16px;
+  h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+}
+.fd-list { padding: 6px 18px; }
+.fd-row {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0;
+  border-top: 1px solid var(--line2); font-size: 13.5px;
+  &:first-child { border-top: 0; }
+  code { font: 500 12px var(--mono-code, var(--mono)); color: var(--mut); }
+  a { text-decoration: none; }
+}
+@media (max-width: 600px) {
+  .fd-row { grid-template-columns: minmax(0, 1fr) auto; code { grid-column: 1; grid-row: 2; } button { grid-row: 1 / span 2; grid-column: 2; } }
+}
