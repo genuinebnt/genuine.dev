@@ -5,6 +5,12 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Mobile: featured row, mobile parity, phone smoke checks
+- Home featured on phones: the lead title no longer overflows or clips (the card's grid column and the title link were sized by a nowrap inline-flex anchor), and the next three picks show as the Mobile board's rail rows instead of disappearing.
+- Settings → Featured on phones: the preview stacks, rows get 44px targets and up/down buttons replace drag handles (HTML5 drag does not work on touch).
+- Parity harness: `--widths` (and `npm run parity:mobile`: 820, 390, 360) compares every screen with its board at those widths; baseline lines are scoped by width so desktop entries survive.
+- Smoke: every key public page is checked at 390px for sideways overflow and for touch targets under 44px.
+
 ## 2026-11-02 — Ops extras: link checker, error tracking, monthly dependency PRs (X1)
 
 - **Link checker rebuilt** (`infra/linkcheck.rs`, ADR-094): never fetches a loopback, private or link-local address (also after a redirect or through DNS), honours robots.txt, one request a second per host, five at once, 10 s timeout. A timeout, an unreachable host, a refused address and a 404 are now stored and shown as different things (migration 0071). Links are rechecked daily instead of weekly. A newly gone link rings the bell once per run.

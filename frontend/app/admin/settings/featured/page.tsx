@@ -52,7 +52,7 @@ export default function FeaturedSettingsPage() {
     setQuery("");
   }
 
-  // Dragging needs a pointer; the handle also takes arrow keys so the order is reachable without one.
+  // Dragging needs a mouse; the handle takes arrow keys and the up/down buttons (shown on touch screens) cover phones.
   function onHandleKey(event: KeyboardEvent, index: number) {
     if (event.key === "ArrowUp" || event.key === "ArrowDown") {
       event.preventDefault();
@@ -137,6 +137,19 @@ export default function FeaturedSettingsPage() {
                 <span className="fp-title">
                   {post ? post.title : `${slug} (not published)`}
                   {look && <span className="k-cap">{look.label}</span>}
+                </span>
+                <span className="fp-mv">
+                  <button type="button" aria-label={`Move ${post?.title ?? slug} up`} disabled={index === 0} onClick={() => move(index, index - 1)}>
+                    ▲
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Move ${post?.title ?? slug} down`}
+                    disabled={index === draft.length - 1}
+                    onClick={() => move(index, index + 1)}
+                  >
+                    ▼
+                  </button>
                 </span>
                 <button
                   type="button"

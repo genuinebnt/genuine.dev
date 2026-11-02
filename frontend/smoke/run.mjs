@@ -80,6 +80,24 @@ const checks = [
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
+  ...PHONE_PAGES.map((path) => [
+    `${path} does not scroll sideways at ${PHONE.width}px`,
+    async (page) => {
+      await page.setViewportSize(PHONE);
+      await page.goto(base + path, { waitUntil: "networkidle" });
+      const { overflow, wide } = await horizontalOverflow(page);
+      assert(overflow <= 1, `${overflow}px too wide: ${wide.join(", ")}`);
+    },
+  ]),
+  ...PHONE_PAGES.map((path) => [
+    `${path} has touch targets of at least ${MIN_TAP}px at ${PHONE.width}px`,
+    async (page) => {
+      await page.setViewportSize(PHONE);
+      await page.goto(base + path, { waitUntil: "networkidle" });
+      const small = await smallTapTargets(page, MIN_TAP);
+      assert(small.length === 0, small.join("; "));
+    },
+  ]),
   ["focus moves to the page after a client-side navigation", async (page) => {
     await page.goto(base + "/");
     await page.locator("header a[href='/writing']").first().click();
@@ -87,6 +105,56 @@ const checks = [
     await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
 ];
+
+/** Smallest comfortable touch target in CSS pixels (Apple HIG 44, Material 48); links inside running text are exempt. */
+const MIN_TAP = 44;
+const PHONE = { width: 390, height: 844 };
+const PHONE_PAGES = ["/", "/writing", "/series", "/wiki", "/topics", "/discover", "/graph", "/status", "/newsletter", "/glossary", "/til", "/changelog", "/admin/login"];
+
+/** Reports content wider than the viewport, naming the widest offenders so the fix is findable. */
+async function horizontalOverflow(page) {
+  return page.evaluate(() => {
+    const viewport = document.documentElement.clientWidth;
+    const wide = [...document.querySelectorAll("body *")]
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        if (r.width === 0 || r.right <= viewport + 1) return false;
+        // A scroller clips what it holds; only the scroller's own box matters.
+        for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+          const o = getComputedStyle(p).overflowX;
+          if (o !== "visible") return false;
+        }
+        return true;
+      })
+      .slice(0, 5)
+      .map((el) => `${el.tagName.toLowerCase()}${el.className && typeof el.className === "string" ? "." + el.className.trim().split(/\s+/)[0] : ""}`);
+    return { overflow: document.documentElement.scrollWidth - viewport, wide };
+  });
+}
+
+/** Buttons and standalone links smaller than the minimum touch target; inline text links are not counted. */
+async function smallTapTargets(page, min) {
+  return page.evaluate((limit) => {
+    const visible = (el) => {
+      const r = el.getBoundingClientRect();
+      const s = getComputedStyle(el);
+      return r.width > 0 && r.height > 0 && s.visibility !== "hidden" && s.display !== "none" && !el.closest("[hidden],[aria-hidden='true'],[inert]");
+    };
+    const ownText = (node) => [...node.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
+    const inline = (el) => el.tagName === "A" && getComputedStyle(el).display === "inline" && ownText(el.parentElement).length > 0;
+    return [...document.querySelectorAll("a[href], button, [role='button'], summary, input:not([type='hidden']), select")]
+      .filter((el) => visible(el) && !inline(el) && !el.classList.contains("k-skip"))
+      .filter((el) => {
+        const r = el.getBoundingClientRect();
+        return Math.min(r.width, r.height) < limit;
+      })
+      .slice(0, 8)
+      .map((el) => {
+        const r = el.getBoundingClientRect();
+        return `${el.tagName.toLowerCase()}${typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : ""} ${Math.round(r.width)}x${Math.round(r.height)} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 24)}"`;
+      });
+  }, min);
+}
 
 function assert(condition, message) {
   if (!condition) throw new Error(message);
