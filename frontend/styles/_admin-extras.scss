@@ -1,62 +1,7 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// ── Media library ───────────────────────────────────────────────────────────────
-.media-modal { max-width: 720px; display: flex; flex-direction: column; max-height: 78dvh; }
-.media-toolbar { display: flex; align-items: center; gap: 10px; padding: 12px 14px 4px; }
-.media-count { font-family: var(--mono); font-size: 11px; color: var(--dim); }
 .media-error { margin: 6px 14px; padding: 7px 10px; border-radius: var(--radius); font-family: var(--mono); font-size: 11px; color: var(--bad); background: var(--bad-bg); border: 1px solid var(--bad); }
-.media-empty { grid-column: 1 / -1; padding: 34px 0; text-align: center; font-family: var(--mono); font-size: 11px; color: var(--dim); }
-.media-grid {
-  display: grid; gap: 10px; padding: 12px 14px 16px; overflow-y: auto; overscroll-behavior: contain;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-}
-.media-tile { position: relative; border: 1px solid var(--line2); border-radius: var(--radius); overflow: hidden; background: var(--raise); }
-.media-thumb { display: block; width: 100%; aspect-ratio: 4 / 3; padding: 0; border: 0; background: none; cursor: pointer; }
-.media-thumb:disabled { cursor: default; }
-.media-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform var(--dur-2) var(--ease-out); }
-.media-thumb:not(:disabled):hover img { transform: scale(1.04); }
-.media-meta { display: flex; align-items: baseline; gap: 6px; padding: 6px 8px; border-top: 1px solid var(--line2); }
-.media-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; color: var(--mut); }
-.media-size { font-family: var(--mono); font-size: 9.5px; color: var(--dim); flex: none; }
-.media-rm {
-  position: absolute; top: 6px; right: 6px; width: 22px; height: 22px; border-radius: 100px;
-  border: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 72%, transparent);
-  backdrop-filter: blur(6px); color: var(--mut); font-size: 10px; cursor: pointer;
-  opacity: 0; transition: opacity var(--dur-2) var(--ease-out), color var(--dur-1) var(--ease-out);
-}
-.media-tile:hover .media-rm, .media-rm:focus-visible { opacity: 1; }
-.media-rm:hover { color: var(--bad); border-color: var(--bad); }
-.media-confirm { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6px; background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: blur(3px); }
-.media-confirm-btn { font-size: 11px; padding: 5px 10px; }
-
-// ── Directive diagnostics (editor preview) ──────────────────────────────────────
-// Warnings, never errors: the block rendered, it just probably isn't what was meant.
-// Bounded scroll container, same fix as `.sb-body`/`.tt-content` elsewhere in
-// this file — without it, `overflow: hidden` ancestors don't stop the browser's
-// search for a scrollable target and a long diagnostics list scrolls the page.
-.render-diags {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--line2);
-  background: color-mix(in srgb, var(--warn) 7%, transparent);
-  max-height: 30vh;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-.render-diag {
-  display: flex; align-items: baseline; gap: 8px; width: 100%; text-align: left;
-  padding: 4px 6px; border: 0; border-radius: 4px; background: none; cursor: pointer;
-  font-family: var(--mono); font-size: 11px; line-height: 1.5; color: var(--fg);
-  transition: background var(--dur-1) var(--ease-out);
-}
-.render-diag:hover { background: color-mix(in srgb, var(--warn) 14%, transparent); }
-.rd-line { flex: none; color: var(--warn); }
-
-.diag-jumpable { cursor: pointer; transition: background var(--dur-1) var(--ease-out); }
-.diag-jumpable:hover { background: color-mix(in srgb, var(--acc) 8%, transparent); }
 
 // ── Admin draft preview banner ──────────────────────────────────────────────────
 .draft-preview-banner {
@@ -73,14 +18,6 @@
 // buttons competing with "+ New".
 .admin-page .wide-search { margin-top: 22px; }
 
-// ── Admin content table (mockup: list view) ──────────────────────────────────
-// One bordered card rather than a bare table on the page ground, matching the
-// grid cards it toggles with.
-.admin-page .table-scroll {
-  margin-top: 22px;
-  border: 1px solid var(--line2);
-  border-radius: 12px;
-}
 .admin-page .post-table { min-width: 720px; }
 .admin-page .post-table th {
   padding: 12px 18px;

@@ -208,7 +208,7 @@ pub async fn save(
 
     spawn_reembed(&pool, &hub, &saved.doc);
 
-    if saved.went_live {
+    if saved.went_live && saved.doc.emails_subscribers() {
         spawn_publish_notification(&pool, &saved.doc.slug);
     }
     Ok(Json(SaveOut {

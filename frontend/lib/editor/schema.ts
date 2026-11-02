@@ -4,13 +4,15 @@
  * converted to and from this schema by the WASM renderer only (`renderWasm.ts`), so the
  * attributes here are exactly the ones the Rust codec reads and writes.
  *
- * The schema carries no views: the editor component adds its NodeViews with `.extend()`,
- * which keeps this file usable where React isn't (the benchmarks).
+ * The schema carries no views and no editing behaviour (undo, drop cursor, placeholders): the
+ * editor adds those, and its NodeViews, on top, which keeps this file usable where React
+ * isn't (the benchmarks, the tests).
  */
 
 import { Mark, Node, mergeAttributes, type Extensions } from "@tiptap/core";
 import StarterKit from "@tiptap/starter-kit";
-import CodeBlock from "@tiptap/extension-code-block";
+import CodeBlockLowlight from "@tiptap/extension-code-block-lowlight";
+import { common, createLowlight } from "lowlight";
 import Link from "@tiptap/extension-link";
 import Image from "@tiptap/extension-image";
 import { BulletList, OrderedList, TaskItem, TaskList } from "@tiptap/extension-list";
@@ -50,8 +52,9 @@ export const EditorLink = Link.extend({
   },
 }).configure({ openOnClick: false, autolink: false });
 
-/** A fenced code block and its info string, field by field. */
-export const EditorCodeBlock = CodeBlock.extend({
+/** A fenced code block and its info string, field by field, highlighted with lowlight as you type
+ *  (the site highlights with syntect when it renders; see `renderWasm.ts` for why not here). */
+export const EditorCodeBlock = CodeBlockLowlight.extend({
   addAttributes() {
     return {
       language: { default: null, rendered: false },
@@ -61,7 +64,7 @@ export const EditorCodeBlock = CodeBlock.extend({
       lineNumbers: { default: true, rendered: false },
     };
   },
-});
+}).configure({ lowlight: createLowlight(common), defaultLanguage: "plaintext" });
 
 /** `:::callout tone "Title"`: prose inside, editable in place. */
 export const Callout = Node.create({
@@ -194,6 +197,10 @@ export function schemaExtensions(): Extensions {
       link: false,
       // Markdown has no underline; a Cmd+U would make text the codec can't write.
       underline: false,
+      dropcursor: false,
+      gapcursor: false,
+      undoRedo: false,
+      trailingNode: false,
     }),
     EditorBulletList,
     EditorOrderedList,

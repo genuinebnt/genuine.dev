@@ -1,0 +1,103 @@
+"use client";
+
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { highlightMarkdown, lineAndColumn, offsetOfLine } from "../../lib/editor/markdownLines";
+import type { EditorSession } from "./useEditorSession";
+
+const ROUND_TRIP_DELAY_MS = 600;
+
+/**
+ * The Markdown view: the body as text, coloured line by line, typed into a transparent
+ * textarea laid over the colours (Editor board, `.mdsrc`). The status line says where the
+ * cursor is and whether the text survives a trip through the editor unchanged.
+ */
+export function MarkdownView({
+  session,
+  jumpLine,
+  onJumped,
+  onWhere,
+}: {
+  session: EditorSession;
+  /** A line to put the cursor on, from a check that names one. */
+  jumpLine: number | null;
+  onJumped: () => void;
+  onWhere: (where: string) => void;
+}) {
+  const { markdownText, editMarkdown, renderer, editor } = session;
+  const text = markdownText ?? "";
+  const area = useRef<HTMLTextAreaElement>(null);
+  const [cursor, setCursor] = useState(0);
+  const [roundTrips, setRoundTrips] = useState<boolean | null>(null);
+  const lines = useMemo(() => highlightMarkdown(text), [text]);
+  const current = lineAndColumn(text, cursor);
+
+  // The editor normalises some spellings (`*` lists become `-`); saying so before a switch
+  // back is kinder than a surprise diff.
+  useEffect(() => {
+    if (!editor) return;
+    const timer = window.setTimeout(() => {
+      try {
+        const again = renderer.serialize(editor.schema.nodeFromJSON(renderer.parse(text)));
+        setRoundTrips(again.trim() === text.trim());
+      } catch {
+        setRoundTrips(false);
+      }
+    }, ROUND_TRIP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [text, renderer, editor]);
+
+  useEffect(() => {
+    const trip = roundTrips === null ? "" : roundTrips ? " · markdown round-trips" : " · the editor rewrites some of this on switch";
+    onWhere(`Ln ${current.line}, Col ${current.column}${trip}`);
+  }, [current.line, current.column, roundTrips, onWhere]);
+
+  useLayoutEffect(() => {
+    if (jumpLine === null || !area.current) return;
+    const offset = offsetOfLine(text, jumpLine);
+    area.current.focus();
+    area.current.setSelectionRange(offset, offset);
+    setCursor(offset);
+    area.current.closest(".mdsrc-wrap")?.querySelector(`[data-line="${jumpLine}"]`)?.scrollIntoView({ block: "center" });
+    onJumped();
+  }, [jumpLine, text, onJumped]);
+
+  const track = () => setCursor(area.current?.selectionStart ?? 0);
+
+  return (
+    <div className="mdsrc-wrap">
+      <div className="mdsrc">
+        {lines.map((tokens, index) => (
+          <div key={index} className={`ln${index + 1 === current.line ? " cur" : ""}`} data-line={index + 1}>
+            <span className="g">{index + 1}</span>
+            <span className="tx">
+              {tokens.map((token, at) => (token.kind ? <span key={at} className={token.kind}>{token.text}</span> : token.text))}
+              {tokens.every((token) => !token.text) && " "}
+            </span>
+          </div>
+        ))}
+        <textarea
+          ref={area}
+          aria-label="Markdown"
+          spellCheck={false}
+          value={text}
+          onChange={(event) => {
+            editMarkdown(event.target.value);
+            setCursor(event.target.selectionStart);
+          }}
+          onSelect={track}
+          onKeyUp={track}
+          onClick={track}
+          onKeyDown={(event) => {
+            // Tab indents, as in any code editor, instead of leaving the field.
+            if (event.key !== "Tab") return;
+            event.preventDefault();
+            const target = event.currentTarget;
+            const { selectionStart, selectionEnd } = target;
+            editMarkdown(`${text.slice(0, selectionStart)}  ${text.slice(selectionEnd)}`);
+            window.requestAnimationFrame(() => target.setSelectionRange(selectionStart + 2, selectionStart + 2));
+          }}
+        />
+      </div>
+    </div>
+  );
+}

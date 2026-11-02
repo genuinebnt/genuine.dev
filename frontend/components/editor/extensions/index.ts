@@ -1,0 +1,56 @@
+import type { AnyExtension, Extensions } from "@tiptap/core";
+import { ReactNodeViewRenderer, type ReactNodeViewProps } from "@tiptap/react";
+import { Dropcursor, Gapcursor, Placeholder, TrailingNode, UndoRedo } from "@tiptap/extensions";
+import type { ComponentType } from "react";
+import { schemaExtensions } from "../../../lib/editor/schema";
+import { AsideView, CalloutView, CodeBlockView, DirectiveView, RawBlockView } from "../nodeViews";
+import { AiSuggestion } from "./aiSuggestion";
+import { BlockCommands } from "./blockCommands";
+import { BlockFocus } from "./blockFocus";
+import { Bridge } from "./bridge";
+import { Grammar, type GrammarOptions } from "./grammar";
+import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
+import { SlashTrigger, WikilinkTrigger, type TriggerOptions } from "./suggestions";
+
+const VIEWS: Record<string, ComponentType<ReactNodeViewProps>> = {
+  callout: CalloutView,
+  aside: AsideView,
+  codeBlock: CodeBlockView,
+  directive: DirectiveView,
+  rawBlock: RawBlockView,
+};
+
+function withView(extension: AnyExtension): AnyExtension {
+  const view = VIEWS[extension.name];
+  if (!view || extension.type !== "node") return extension;
+  return (extension as AnyExtension & { extend: (config: object) => AnyExtension }).extend({
+    addNodeView: () => ReactNodeViewRenderer(view),
+  });
+}
+
+export type EditorExtensionOptions = {
+  grammar: GrammarOptions;
+  slash: TriggerOptions;
+  wikilink: TriggerOptions;
+  paste: MarkdownPasteOptions;
+};
+
+/** The editor: the document schema with its NodeViews, and every editing behaviour on top. */
+export function editorExtensions(options: EditorExtensionOptions): Extensions {
+  return [
+    ...schemaExtensions().map(withView),
+    UndoRedo,
+    Dropcursor.configure({ class: "ProseMirror-dropcursor", width: 3, color: false }),
+    Gapcursor,
+    TrailingNode,
+    Placeholder.configure({ placeholder: "Write, or type / for blocks…", showOnlyCurrent: true }),
+    BlockFocus,
+    BlockCommands,
+    AiSuggestion,
+    Bridge,
+    Grammar.configure(options.grammar),
+    SlashTrigger.configure(options.slash),
+    WikilinkTrigger.configure(options.wikilink),
+    MarkdownPaste.configure(options.paste),
+  ];
+}

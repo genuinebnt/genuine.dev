@@ -62,6 +62,15 @@ until the Writing page is rebuilt.
 
 **Graph:** done, checked against the real backend. Interaction is a reducer (`lib/graphInteraction.ts`), layout is `lib/graphLayout.ts` with a perf budget, and the empty cell is built. Not ported: anneal's PNG export (no control on the board). `/graph?node=<slug>` works but nothing links to it yet.
 
+## Editor (2026-11-01)
+
+Built 1:1 from the `Editor` and `EditorParts` boards (ADR-059 codec, ADR-064 workspace); the old split
+editor and its parts are deleted. Deviations are in IMPLEMENTATION.md. The codec benchmark
+(`frontend/bench/editorCodec.mjs`) fails if the WASM path is slower than the recorded JS figures.
+
+**Next:** structured forms for directive blocks in the Block tab (they edit source today), and the
+"@ post" trigger if `[[` turns out not to be enough.
+
 ## Analytics and Notifications (2026-11-01)
 
 Built 1:1 from the `Analytics` and `Notifications` boards and checked in dark, light and 390 px; the
@@ -103,7 +112,7 @@ instead of a container list. Newsletter open rates would need open tracking, whi
 - **Author tools, part 2 (2026-11-01):** content health with a background link and crate checker
   (migration 0032). ADR-060.
 - **Author tools, part 3 (2026-11-01):** social card and generated share images. ADR-062.
-- **Author tools, part 4 (2026-11-02):** import from a gist, a notebook or a Markdown file. ADR-064. The
+- **Author tools, part 4 (2026-11-02):** import from a gist, a notebook or a Markdown file. ADR-065. The
   AuthorTools board is complete.
 
 - **Mockup:** committed as `9b656c1` on branch `redesign-mockup`. It holds the boards, `folio.css`,

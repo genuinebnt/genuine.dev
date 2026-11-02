@@ -10,13 +10,43 @@ code changes both go here so the history is complete.
 
 - **Import on Author tools** (`components/admin/tools/ImportCard.tsx`): start a draft from a GitHub gist (by
   address), a Jupyter or Rust notebook, or a Markdown file. The toast reports what came across ("1 heading,
-  3 code blocks, 2 paragraphs") and opens the new draft. ADR-064.
+  3 code blocks, 2 paragraphs") and opens the new draft. ADR-065.
 - `domain::import`: the three parsers. Gist code files become fenced blocks with their filename; notebook
   outputs become `text` blocks or figures; Markdown frontmatter fills title, summary, topic and tags, and
   GitHub alerts (`> [!TIP]`) become callouts.
 - `app::ImportDraft` stores notebook figures in uploads and the media library, picks a free slug and saves
   through `SaveDocument`. `POST /api/admin/import`; gists come from the GitHub API (`infra::gist`).
 - `free_slug` is shared by duplicate and import (it was a loop inside `DuplicateDocument`).
+
+## 2026-11-01 — Editor rebuilt from the Editor and EditorParts boards
+
+- **`/admin/edit/[slug]` and `/admin/new` are 1:1 with the boards**: doc tabs, a doc bar, the format strip,
+  an activity bar with Outline, Files, Search and History panels, the WYSIWYG canvas (meta chips, cover,
+  title, dek, hover gutter with + and drag), a Markdown view with a round-trip check, and a right panel
+  with Block, Document, Checks and ✦ AI tabs. One session hook (`useEditorSession.ts`) owns the editor,
+  fields, layout and save state; the parts only read it (ADR-064).
+- **Menus and dialogs from EditorParts**: the `/` block menu, `[[` wikilinks and the link popover; the
+  Publish dialog (checklist, now or schedule with the best slot, stubs for missing links), Compare with a
+  revision, Media (upload with progress, library, alt text), the shortcut sheet and the toasts.
+- **New documents** start from a series (next part), the bug-bounty template, or notes (AI draft):
+  `lib/editor/newDocument.ts`, tested.
+- **"Email subscribers"** is a per-post switch in the Publish dialog, stored as `metadata.notify` (no
+  migration); the save, Library and scheduler paths skip the newsletter when it is off.
+- **Uploads report progress** (`uploadImage` uses XHR). The CSP allows `'wasm-unsafe-eval'` for the codec.
+- **Benchmark gate**: `bench/editorCodec.mjs` now measures the WASM path against the recorded JS figures
+  (`bench/editorCodec.baseline.json`) and fails when WASM is slower. `API` moved to `lib/apiBase.ts` (re-exported by
+  `lib/api.ts`) so the WASM loader, and the benchmark that bundles it, don't pull in Next.
+- **Phone editor from the Mobile board**: at phone width the editor takes the whole screen with its own top bar
+  (×, status, saved, Publish) and a formatting toolbar kept above the keyboard by sizing the workspace to the
+  visual viewport; the doc tabs, doc bar, format strip and status bar give way.
+- **Phones**: the editor opens with both panels closed below 900px, where they slide over the canvas, and
+  the workspace grid uses named areas so the canvas keeps its column when the activity bar is hidden.
+- **Removed**: `EditorForm.tsx`, 22 old `components/editor/*` parts (RichEditor, Toolbar, SlashMenu,
+  EditorInspector and the tabs, PublishModal, RevisionDiffModal, GrammarCheck and others),
+  `components/admin/MediaLibrary.tsx`, `lib/directives`, `lib/editorDiagnostics`, `lib/editor/blockLocator`,
+  `editorMarkdown.ts`, `useAiRequest.ts`, `isEditorDirty`, the packages `tiptap-markdown`,
+  `markdown-it-container` and five TipTap extension packages, and the dead editor, media and theme-builder
+  styles.
 
 ## 2026-11-02 — Redesign: hover previews (Extras board)
 

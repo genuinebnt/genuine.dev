@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import type { SeriesRecord } from "../series";
+import { newDocument } from "./newDocument";
+
+const lockFree: SeriesRecord = {
+  slug: "lock-free",
+  name: "Lock-free data structures",
+  description: "",
+  status: "in_progress",
+  planned_parts: [],
+  outcomes: [],
+  parts: [1, 2, 3].map((part) => ({ slug: `p${part}`, title: `Part ${part}`, summary: null, part, label: null, reading_min: 5, status: "published", date: null, topic: "rust" })),
+};
+
+describe("newDocument", () => {
+  it("starts the next part of a series at the part after its last, in the series' topic", () => {
+    const doc = newDocument({ series: "lock-free", template: null, body: null }, [lockFree]);
+    expect(doc.series).toEqual({ slug: "lock-free", name: "Lock-free data structures", part: 4, label: null });
+    expect(doc.metadata.topic).toBe("rust");
+  });
+
+  it("starts blank when the series named is not there", () => {
+    const doc = newDocument({ series: "gone", template: null, body: null }, [lockFree]);
+    expect(doc.series).toBeNull();
+    expect(doc.body_markdown).toBe("");
+  });
+
+  it("fills a bug-bounty write-up with its sections and tag", () => {
+    const doc = newDocument({ series: null, template: "bug-bounty", body: null }, []);
+    expect(doc.body_markdown).toContain("## Reproduction");
+    expect(doc.metadata.tags).toEqual(["bug-bounty"]);
+  });
+
+  it("uses a drafted body as the document's text", () => {
+    expect(newDocument({ series: null, template: null, body: "## Draft" }, []).body_markdown).toBe("## Draft");
+  });
+});

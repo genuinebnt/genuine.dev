@@ -334,12 +334,27 @@ export const adminReorderBook = (book: string, nodes: { slug: string; parent: st
     body: JSON.stringify({ book, nodes }),
   });
 
-export async function uploadImage(file: File): Promise<string> {
-  const form = new FormData();
-  form.append("file", file);
-  const res = await authed("/api/admin/upload", { method: "POST", body: form });
-  const { url } = (await res.json()) as { url: string };
-  return url;
+/** Uploads an image and returns its public URL. XHR rather than fetch: only XHR reports
+ *  upload progress, which the editor's media dialog shows. */
+export function uploadImage(file: File, onProgress?: (fraction: number) => void): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const form = new FormData();
+    form.append("file", file);
+    const request = new XMLHttpRequest();
+    request.open("POST", `${API}/api/admin/upload`);
+    request.setRequestHeader("authorization", `Bearer ${getToken() ?? ""}`);
+    request.responseType = "json";
+    request.upload.onprogress = (event) => {
+      if (event.lengthComputable) onProgress?.(event.loaded / event.total);
+    };
+    request.onload = () => {
+      const body = request.response as { url?: string; error?: string } | null;
+      if (request.status >= 200 && request.status < 300 && body?.url) resolve(body.url);
+      else reject(new ApiRequestError(`/api/admin/upload → ${request.status}`, request.status, body?.error ?? null));
+    };
+    request.onerror = () => reject(new Error("Upload failed: the connection dropped"));
+    request.send(form);
+  });
 }
 
 export type { AdminNotification } from "./types";
@@ -393,7 +408,7 @@ export interface AiConversationDetail {
 }
 
 /** The document currently open in the editor, if any — see `window.__getEditorDoc`
- *  in `EditorForm.tsx`. Sent fresh per-message, never stored server-side. Field
+ *  in `useEditorSession.ts`. Sent fresh per-message, never stored server-side. Field
  *  names are snake_case to match the backend's `DocContext` JSON shape directly
  *  (no camelCase conversion layer in between). */
 export interface AiDocContext {

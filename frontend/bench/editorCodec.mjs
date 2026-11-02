@@ -1,4 +1,6 @@
-// Benchmarks the editor's WASM paths against the JavaScript they replaced, in Chromium.
+// Benchmarks the editor's WASM paths in Chromium, against the JavaScript they replaced
+// (recorded in editorCodec.baseline.json when that code was deleted). Exits 1 when WASM is
+// slower than the JavaScript was: the WASM path must never be the slower one.
 //
 //   just render-wasm && node bench/editorCodec.mjs [repeats]
 //
@@ -22,6 +24,7 @@ const { output } = await bundle.generate({ format: "iife" });
 const script = output[0].code;
 
 const wasm = await readFile(here("../../backend/target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm"));
+const baseline = JSON.parse(await readFile(here("./editorCodec.baseline.json"), "utf8"));
 const article = await readFile(here("../../backend/benches/fixtures/article.md"), "utf8");
 const markdown = Array.from({ length: repeats }, () => article).join("\n\n");
 
@@ -38,7 +41,11 @@ const results = await page.evaluate(
 await browser.close();
 
 console.log(`Document: fixture × ${repeats} (${markdown.length.toLocaleString()} chars)\n`);
-for (const { name, js, wasm: w } of results) {
-  const ratio = Number.isNaN(js) ? "no JS path (was a server round trip)" : `${(js / w).toFixed(1)}× ${js > w ? "faster" : "SLOWER"}`;
-  console.log(`${name.padEnd(56)} JS ${Number.isNaN(js) ? "   —   " : js.toFixed(3).padStart(7)} ms   WASM ${w.toFixed(3).padStart(7)} ms   ${ratio}`);
+let slower = false;
+for (const { id, name, ms } of results) {
+  const js = baseline[id]?.[String(repeats)];
+  const verdict = js === undefined ? "no recorded JS figure at this size" : `${(js / ms).toFixed(1)}× ${js > ms ? "faster" : "SLOWER"} than JS (${js.toFixed(2)} ms)`;
+  if (js !== undefined && ms > js) slower = true;
+  console.log(`${name.padEnd(48)} WASM ${ms.toFixed(3).padStart(7)} ms   ${verdict}`);
 }
+process.exit(slower ? 1 : 0);

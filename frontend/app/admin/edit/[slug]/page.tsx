@@ -1,37 +1,36 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
-import EditorForm from "../../../../components/EditorForm";
-import { adminGet, type EditDoc } from "../../../../lib/auth";
+import { EditorScreen } from "../../../../components/editor/EditorWorkspace";
+import { adminGet } from "../../../../lib/admin/client";
+import type { EditDoc } from "../../../../lib/admin/types";
 
-export default function EditDocPage({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
+export default function EditDocumentPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = use(params);
   const [doc, setDoc] = useState<EditDoc | null | "error">(null);
 
   useEffect(() => {
-    // Switching `slug` (e.g. via series prev/next) can fire a new fetch before
-    // the previous one resolves; without this guard, whichever response lands
-    // last wins the race and can overwrite the current doc with a stale one
-    // for a slug the user has already navigated away from.
+    // Switching documents (a tab, the Explorer) can start a fetch before the last one lands;
+    // without the guard the slower response wins and opens the wrong document.
     let cancelled = false;
     setDoc(null);
     adminGet(slug)
-      .then((d) => {
-        if (!cancelled) setDoc(d);
-      })
-      .catch(() => {
-        if (!cancelled) setDoc("error");
-      });
+      .then((loaded) => !cancelled && setDoc(loaded))
+      .catch(() => !cancelled && setDoc("error"));
     return () => {
       cancelled = true;
     };
   }, [slug]);
 
-  if (doc === "error") return <p className="muted">Not found or not authorized.</p>;
-  if (doc === null) return <p className="muted">Loading…</p>;
-  return <EditorForm initial={doc} />;
+  if (doc === "error") {
+    return (
+      <div className="ed-ws ed-state">
+        <b>No document called “{slug}”</b>
+        <span className="cap">It may have been renamed or deleted, or your session ended.</span>
+      </div>
+    );
+  }
+  if (doc === null) return <div className="ed-ws ed-state" aria-busy="true"><span className="cap">Opening the editor…</span></div>;
+  // A new key per document: the editor, its history and its timers belong to one document.
+  return <EditorScreen key={doc.slug} initial={doc} />;
 }
