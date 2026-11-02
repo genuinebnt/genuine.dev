@@ -554,6 +554,9 @@
     flex: none; height: 34px; min-width: 36px; padding: 0 8px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut);
     &.on { background: var(--acc-bg); color: var(--acc); }
     &.mono { font: 600 11px var(--mono); }
+    // The board draws 34px buttons in a 44px bar; the touch target fills the bar without changing the look.
+    position: relative;
+    &::before { content: ""; position: absolute; inset: -5px -2px; }
     &.callout { color: var(--warn); }
     &.ai { color: var(--vio); }
     &:disabled { opacity: 0.4; }
