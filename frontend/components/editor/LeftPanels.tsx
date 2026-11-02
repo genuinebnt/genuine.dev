@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useEditorState } from "@tiptap/react";
+import { Typeahead } from "../ui/Typeahead";
 import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { diffLines } from "diff";
 import { adminRevision, adminRevisions } from "../../lib/admin/client";
@@ -85,6 +86,7 @@ function Explorer({ session }: { session: EditorSession }) {
   const [filter, setFilter] = useState("");
   const [openBooks, setOpenBooks] = useState<Set<string>>(new Set());
   const now = useNow(60_000);
+  const suggestions = useMemo(() => docs.map((doc) => ({ value: doc.title, detail: doc.kind, keywords: [doc.slug] })), [docs]);
   const query = filter.trim().toLowerCase();
   const shown = docs.filter((doc) => !query || doc.slug.includes(query) || doc.title.toLowerCase().includes(query));
   const posts = (status: AdminItem["status"]) => shown.filter((doc) => doc.kind === "post" && doc.status === status);
@@ -112,7 +114,7 @@ function Explorer({ session }: { session: EditorSession }) {
   const live = posts("published");
   return (
     <>
-      <input className="k-inp" placeholder="Filter files…" aria-label="Filter files" style={{ height: 34, marginBottom: 8 }} value={filter} onChange={(event) => setFilter(event.target.value)} data-page-filter="" />
+      <Typeahead className="k-inp" placeholder="Filter files…" aria-label="Filter files" style={{ height: 34, marginBottom: 8 }} value={filter} onChange={setFilter} items={suggestions} recentScope="editor-files" data-page-filter="" />
       <div className="tree" onKeyDown={walkTree}>
         {drafts.length > 0 && (
           <Group id="drafts" label="Posts · drafts" count={drafts.length} searching={Boolean(query)}>

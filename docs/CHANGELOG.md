@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Typeahead on the Library, Settings, editor file and media searches
+
+- Library search, Settings "Find a setting", the editor's Filter files and the media picker's search use `<Typeahead>`. The guard test's pending list is now `EXEMPT`: only Find/Replace in the document and the insert popover's block search stay raw, each with its reason. ADR 078.
+
 ## 2026-11-02 — Board gaps: AI budget tile, save as reading list
 
 - **Notifications panel** shows the Notifications board's fourth tile, the share of the monthly AI cap spent, when a cap is set.

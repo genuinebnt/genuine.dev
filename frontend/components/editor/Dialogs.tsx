@@ -1,6 +1,7 @@
 "use client";
 
 import { DateTimeField } from "@/components/ui/DateTimeField";
+import { Typeahead } from "@/components/ui/Typeahead";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -303,6 +304,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
     }
   };
 
+  const fileNames = useMemo(() => (assets ?? []).map((asset) => ({ value: asset.original_name })), [assets]);
   const shown = (assets ?? []).filter((asset) => asset.original_name.toLowerCase().includes(filter.toLowerCase()));
 
   return (
@@ -403,7 +405,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
         </>
       ) : (
         <>
-          <input className="k-inp" placeholder={`Search ${assets?.length ?? 0} files…`} aria-label="Search media" value={filter} onChange={(event) => setFilter(event.target.value)} />
+          <Typeahead className="k-inp" placeholder={`Search ${assets?.length ?? 0} files…`} aria-label="Search media" value={filter} onChange={setFilter} items={fileNames} />
           {assets === null ? (
             <p className="cap">Loading…</p>
           ) : shown.length === 0 ? (

@@ -5,14 +5,12 @@ import { describe, expect, it } from "vitest";
 /**
  * Every search or filter field on the site is the shared `<Typeahead>`. A raw `<input>` that looks like a search
  * field (type="search", or a placeholder/label saying search, filter, find) fails here, so a new bar can't skip
- * the suggestions. Fields still waiting to be converted are listed in PENDING; the list only ever shrinks.
+ * the suggestions. The few fields that filter in place instead of suggesting are in EXEMPT, each with its reason.
  */
 const ROOT = join(__dirname, "..", "..");
-const PENDING = new Set([
-    "components/admin/library/LibraryBoard.tsx",
-    "components/admin/settings/SettingsFrame.tsx",
-    "components/editor/LeftPanels.tsx",
-    "components/editor/Dialogs.tsx",
+const EXEMPT = new Map([
+    ["components/editor/LeftPanels.tsx", "Find / Replace inside the open document: matches are highlighted in the text, not listed"],
+    ["components/editor/Dialogs.tsx", "the insert popover narrows its own block grid with a ranking that marks matches in place"],
 ]);
 
 function sourceFiles(dir: string): string[] {
@@ -35,12 +33,12 @@ describe("search fields", () => {
         .map((file) => ({ file: relative(ROOT, file), count: rawSearchInputs(readFileSync(file, "utf8")) }))
         .filter(({ count }) => count > 0);
 
-    it("uses <Typeahead> instead of a raw input outside the pending list", () => {
-        expect(offenders.filter(({ file }) => !PENDING.has(file)).map(({ file }) => file)).toEqual([]);
+    it("uses <Typeahead> instead of a raw input outside the exempt list", () => {
+        expect(offenders.filter(({ file }) => !EXEMPT.has(file)).map(({ file }) => file)).toEqual([]);
     });
 
-    it("keeps PENDING honest: a converted file leaves the list", () => {
-        const stale = [...PENDING].filter((file) => !offenders.some((o) => o.file === file));
+    it("keeps EXEMPT honest: a file with no raw search field leaves the list", () => {
+        const stale = [...EXEMPT.keys()].filter((file) => !offenders.some((o) => o.file === file));
         expect(stale).toEqual([]);
     });
 });
