@@ -11,6 +11,7 @@ import { Bridge } from "./bridge";
 import { Grammar, type GrammarOptions } from "./grammar";
 import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
+import { Typewriter } from "./typewriter";
 import { SlashTrigger, WikilinkTrigger, type TriggerOptions } from "./suggestions";
 
 const VIEWS: Record<string, ComponentType<ReactNodeViewProps>> = {
@@ -47,6 +48,7 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     TrailingNode,
     Placeholder.configure({ placeholder: "Write, or type / for blocks…", showOnlyCurrent: true }),
     BlockFocus,
+    Typewriter,
     BlockCommands,
     AiSuggestion,
     Bridge,

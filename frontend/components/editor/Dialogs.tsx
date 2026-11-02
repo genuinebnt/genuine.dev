@@ -234,6 +234,7 @@ const SHORTCUTS: [string, string[]][] = [
   ["Insert block", ["/"]],
   ["Toggle left / right panel", ["⌘B", "⌥⌘B"]],
   ["Zen", ["⌘."]],
+  ["Typewriter mode", ["⌘K → typewriter"]],
   ["Visual / Markdown", ["⌘⇧M"]],
   ["Move block", ["⌥↑", "⌥↓"]],
   ["Duplicate block", ["⌘D"]],

@@ -55,6 +55,25 @@ function useBlockWhere(session: EditorSession): string {
   );
 }
 
+/** Typewriter mode is a habit, so it is remembered; the extension reads it from its storage. */
+function useTypewriterPreference(editor: EditorSession["editor"]) {
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    try {
+      setOn(localStorage.getItem("ed-typewriter") === "1");
+    } catch {}
+  }, []);
+  useEffect(() => {
+    if (!editor) return;
+    editor.storage.typewriter.enabled = on;
+    editor.view.dispatch(editor.state.tr);
+    try {
+      localStorage.setItem("ed-typewriter", on ? "1" : "0");
+    } catch {}
+  }, [editor, on]);
+  return [on, setOn] as const;
+}
+
 /** The document as readers will get it, rendered by the same WASM renderer as the site. */
 function Preview({ session, onClose }: { session: EditorSession; onClose: () => void }) {
   const { rendered, fields } = session;
@@ -126,6 +145,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const revisions = useRevisions(session);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [preview, setPreview] = useState(false);
+  const [typewriter, setTypewriter] = useTypewriterPreference(editor);
   const [markdownWhere, setMarkdownWhere] = useState("");
   const [jumpLine, setJumpLine] = useState<number | null>(null);
   const blockWhere = useBlockWhere(session);
@@ -243,6 +263,8 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
           return void persist();
         case "preview":
           return setPreview((on) => !on);
+        case "typewriter":
+          return setTypewriter((on) => !on);
         case "publish":
           return fields.status !== "published" ? openPublish("now") : undefined;
         case "schedule":
@@ -284,7 +306,7 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
   const visual = layout.view === "visual";
 
   return (
-    <div className={`ed-ws${zen ? " zen" : ""}`}>
+    <div className={`ed-ws${zen ? " zen" : ""}${typewriter ? " typewriter" : ""}`}>
       <HeaderPlace tab={KIND_TAB[fields.kind] ?? COLLECTIONS.everything.label} here={fields.title || "Untitled"} />
       <PhoneBar session={session} onPublish={() => openPublish("now")} />
       <DocTabs session={session} onNew={(anchor) => setOverlay({ kind: "new", anchor })} onClose={closeTab} />
