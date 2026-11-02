@@ -75,7 +75,9 @@ export const SCREENS = [
   { board: "Navigation", route: "/admin/settings/navigation", auth: true },
   { board: "Community", route: "/guestbook" },
   { board: "LibraryToday", route: "/admin", auth: true },
-  { board: "OpsExtras", route: "/admin/settings/site", auth: true },
+  // The board draws three surfaces: the Errors list (Settings → Site, filled by a crash the run reports first),
+  // and the content-health rows with their lists (Author tools). The editor's link checks are compared on Editor.
+  { board: "OpsExtras", route: "/admin/settings/site", auth: true, seedsError: true, steps: [{ name: "health", goto: "/admin/tools" }] },
   { board: "Extras", route: ({ slug }) => `/writing/${slug}` },
   { board: "ReaderPlus", route: ({ slug }) => `/writing/${slug}` },
   { board: "Errors", route: "/this-page-does-not-exist", expectStatus: 404 },

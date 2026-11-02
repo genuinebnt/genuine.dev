@@ -134,6 +134,15 @@ async function resolveRoutes() {
   return { slug };
 }
 
+/** Reports one browser crash so the Errors list has a group to draw; the parity database is a throwaway one. */
+async function reportParityError() {
+  await fetch(`${api}/api/errors`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: "Cannot read properties of undefined (reading 'map')", page: "/writing/raft", kind: "render" }),
+  }).catch(() => {});
+}
+
 async function resolveWikiPage(browser) {
   const page = await browser.newPage();
   await page.goto(`${base}/wiki`, { waitUntil: "networkidle" });
@@ -272,6 +281,7 @@ const known = new Set(existsSync(baselinePath) ? readFileSync(baselinePath, "utf
 const routeData = await resolveRoutes();
 routeData.wikiPage = await resolveWikiPage(browser);
 const token = await login();
+if (SCREENS.some((screen) => screen.seedsError && (!only.length || only.includes(screen.board)))) await reportParityError();
 
 const all = new Set();
 const summary = [];

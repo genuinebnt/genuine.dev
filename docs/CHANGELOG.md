@@ -5,6 +5,10 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — LibraryToday and OpsExtras parity
+- Library: the Today panel and saved-views row take the board's own classes (`lt-task`, `lt-views`) in place of the old `lb-*` ones, and a post going out today now shows its countdown (`in 2h`) with its title linking to the editor, as drawn.
+- Parity harness: OpsExtras also visits Author tools for the content-health rows, and reports one browser crash to the throwaway parity database first so the Errors list has a group to compare (it was always empty, so its rows counted as missing).
+---
 ## 2026-11-02 — ⌘K utilities: calculator, units, dates, zones, bases, colours, writing helpers (ADR 097)
 - New pure module `frontend/lib/tools/` (unit-tested): safe expression parser with percentages, functions and bit operations; unit conversion (length, mass, temperature, data decimal/binary, time, speed, volume, area); date maths ("in 3 weeks", "days until christmas", between, weekday, ISO week, unix); time zones through `Intl`; number bases; hex/rgb/hsl/oklch colours and WCAG contrast; word count and reading time (200 wpm, as the renderer), slugs, case conversion; base64, URL, HTML, JSON, UUID and SHA hashes.
 - The palette shows the answer as a Result group with a preview of other forms; ↵ copies (with a toast), ⌘↵ inserts into the open editor; used lines go to recents. `=` asks for tools alone. In the editor, "Insert <template>" commands appear once searched for.
