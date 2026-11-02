@@ -155,7 +155,11 @@ fn resolve_wikilinks<'a>(
                 escape_html(&target_slug),
                 escape_html(&target.title),
                 // A link with no label of its own reads as the page's title, not its slug.
-                escape_html(if label == target_slug { &target.title } else { &label }),
+                escape_html(if label == target_slug {
+                    &target.title
+                } else {
+                    &label
+                }),
             ),
             None => format!(
                 r#"<span class="wikilink is-unresolved" data-wikilink="{}" title="No page with slug “{}” yet">{}</span>"#,
