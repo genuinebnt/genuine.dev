@@ -101,7 +101,7 @@
   background: color-mix(in oklab, var(--c) 30%, transparent);
 }
 .dsc-blab {
-  position: absolute; translate: 0 -100%; font: 700 11px var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
+  position: absolute; translate: 0 -100%; font: 700 var(--fs-lab) var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
   color: var(--c); opacity: 0.9; pointer-events: none;
   .dsc & { text-transform: uppercase; }
 }

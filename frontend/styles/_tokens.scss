@@ -151,6 +151,8 @@ $themes: (
   // Chrome (labels, numbers, keys) is JetBrains Mono and code is its own font, as on the boards'
   // `--mono` and `--code`. Only `--mono-code` follows the owner's Settings → Appearance choice.
   --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  // Small-text scale shared with the boards' folio.css: crumbs, section labels, captions, page subtitles.
+  --fs-crumb: 13px; --fs-sub: 16px; --fs-lab: 12px; --fs-cap: 12px;
   // A self-hosted Nerd Font supplies just the icon glyphs (see the @font-face below) so pasted
   // terminal/tool output with Nerd Font icons renders instead of showing tofu boxes.
   --mono-code: 'Fira Code', 'FiraCode Nerd Font Mono', ui-monospace, SFMono-Regular, Menlo, monospace;

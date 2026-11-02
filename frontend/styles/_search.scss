@@ -37,7 +37,7 @@
   > ul { list-style: none; margin: 0; padding: 6px; max-height: 380px; overflow: auto; overscroll-behavior: contain; }
   ul ul { list-style: none; margin: 0; padding: 0; }
 }
-.sp-grp { display: block; padding: 8px 12px 4px; font: 600 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+.sp-grp { display: block; padding: 8px 12px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
 .sp-recent { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 12px; }
 .sp-opt {
   display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none;
@@ -62,7 +62,7 @@
   background: color-mix(in oklab, var(--panel) 70%, var(--bg));
 }
 .sp-prev-k {
-  display: flex; align-items: center; gap: 8px; font: 600 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase;
+  display: flex; align-items: center; gap: 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase;
   i { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
 }
 .sp-prev-t { font-size: 18px; line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; color: var(--fg); overflow-wrap: anywhere; }

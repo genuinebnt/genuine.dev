@@ -37,15 +37,15 @@
     &:hover { border-color: var(--line); transform: translateY(-1px); }
   }
   b { font: 600 20px var(--mono); color: var(--fg); line-height: 1.1; letter-spacing: -0.02em; }
-  span { font: 500 10px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
+  span { font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); white-space: nowrap; }
 }
 .nt-bar {
   position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in oklab, var(--acc) 14%, transparent);
   u { display: block; height: 100%; width: var(--p); background: var(--acc); border-radius: 0 3px 3px 0; transform-origin: left; animation: nt-grow 0.9s var(--ease) 0.4s both; }
 }
-.nt-lab { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font: 600 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+.nt-lab { display: flex; justify-content: space-between; align-items: center; margin-top: 6px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
 .nt-pop .nt-clear {
-  font: 600 11px var(--mono); color: var(--dim); letter-spacing: 0.06em; text-transform: uppercase; transition: color 0.15s;
+  font: 600 var(--fs-lab) var(--mono); color: var(--dim); letter-spacing: 0.06em; text-transform: uppercase; transition: color 0.15s;
   &:hover:not(:disabled) { color: var(--acc); }
   &:disabled { opacity: 0.4; cursor: default; }
 }

@@ -61,7 +61,7 @@
 .set-tones .k-check { margin-left: 8px; }
 
 // A small caps heading inside a panel (the boards' `.lab`).
-.set-lab { font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+.set-lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 
 // A header area: drag handle, colour, name, switch.
 .set-area {
@@ -157,7 +157,7 @@
   padding: 9px 10px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg); margin-bottom: 6px;
   transition: border-color 0.15s, opacity 0.15s, transform 0.15s;
   .h { color: var(--dim); cursor: grab; user-select: none; background: none; border: 0; padding: 0; font: inherit; }
-  .tg { font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); &.on { color: var(--c); } }
+  .tg { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase; color: var(--dim); &.on { color: var(--c); } }
   .tt { min-width: 0; display: flex; flex-direction: column; gap: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
   .x { background: none; border: 0; color: var(--dim); cursor: pointer; padding: 0; font: inherit; &:hover { color: var(--bad); } }
   &.dragging { opacity: 0.5; }

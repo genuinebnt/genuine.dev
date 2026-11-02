@@ -67,7 +67,7 @@ html.focus-mode .hd-prog { opacity: 0; }
 .hd-scope {
   padding: 2px 7px 3px; border: 1px solid color-mix(in srgb, var(--acc) 40%, transparent); border-radius: 6px;
   background: color-mix(in srgb, var(--acc) 12%, transparent); color: var(--acc);
-  font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
+  font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
 }
 .k-mk {
   display: grid; grid-template-columns: repeat(2, 6px); gap: 2px; transition: transform 0.5s var(--ease);

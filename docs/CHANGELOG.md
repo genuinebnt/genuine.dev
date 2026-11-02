@@ -5,6 +5,13 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Small header text bumped everywhere
+
+- Added a small-text scale (`--fs-crumb` 13px, `--fs-sub` 16px, `--fs-lab` 12px, `--fs-cap` 12px) in `_tokens.scss` and the boards' `folio.css`. The owner found breadcrumbs ("Admin / Library") and page subtitles too small.
+- Breadcrumbs (`.ly-crumb`, `.crumb`) 11 to 13px, page subtitle (`.ly-sub`) 14 to 16px, uppercase section/field/table labels (10 to 11px) to 12px, captions (`.cap`, `.k-cap`) 11 to 12px. Applied in both the app styles and `folio.css` so parity stays 1:1.
+- Not changed: chips, pills, kbd, tree rows, status bars (dense controls, not headers).
+
+---
 ## 2026-11-02 — Wheel no longer trapped by sideways scrollers
 - Code blocks, tables, diagrams, math, tab strips and toolbars used `overscroll-behavior: contain` on both axes, so the vertical wheel over them never reached the page. They now contain only the x axis (`overscroll-behavior-x`); the Run output pane chains at its edges. `lib/scrollChaining.test.ts` guards against the pattern returning.
 

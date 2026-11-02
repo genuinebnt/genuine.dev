@@ -26,7 +26,7 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
 .st-code {
   font: 800 132px/0.9 var(--sans); letter-spacing: -0.06em; text-align: right;
   small {
-    display: block; margin-top: 10px; font: 600 11px var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
+    display: block; margin-top: 10px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.16em; text-transform: uppercase;
     color: var(--c); -webkit-text-fill-color: var(--c);
   }
 }
@@ -122,7 +122,7 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
 .su-none { padding: 22px; }
 .su-kv { font-size: 12.5px; }
 .ax-st {
-  font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px;
+  font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px;
   border-radius: 6px; color: var(--dim); background: color-mix(in oklab, var(--dim) 14%, transparent);
   &.running { color: var(--grn); background: color-mix(in oklab, var(--grn) 14%, transparent); }
   &.exited { color: var(--bad); background: color-mix(in oklab, var(--bad) 14%, transparent); }

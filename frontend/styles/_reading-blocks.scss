@@ -35,7 +35,7 @@
   font: 500 11px var(--mono); color: var(--mut); background: var(--inset);
 }
 .svc-details, .concept-desc, .cov-impl, .stack-role, .decision p { font-size: 13px; color: var(--mut); line-height: 1.6; margin: 0; }
-.cov-service, .decision-title { font: 600 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); margin-bottom: 6px; }
+.cov-service, .decision-title { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); margin-bottom: 6px; }
 .concept-name { font-size: 14px; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
 .concept-domain {
   --c: var(--dim);
@@ -92,7 +92,7 @@
 .comm-matrix-wrap {
   margin: 20px 0; overflow-x: auto; overscroll-behavior-x: contain; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
   table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
-  th { padding: 9px 14px; text-align: left; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line2); }
+  th { padding: 9px 14px; text-align: left; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line2); }
   td { padding: 10px 14px; color: var(--mut); border-top: 1px solid var(--line2); }
   tr:first-child td { border-top: 0; }
   td:first-child { color: var(--fg); font: 600 12.5px var(--mono); white-space: nowrap; }

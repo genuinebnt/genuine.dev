@@ -58,7 +58,7 @@
 }
 .lb-colh {
   display: flex; align-items: center; justify-content: space-between; padding: 2px 4px 6px;
-  font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c);
+  font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c);
   span:last-child { color: var(--dim); }
 }
 .lb-card {

@@ -28,7 +28,7 @@
 }
 .keys {
   display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px;
-  h4 { margin: 0 0 8px; font: 600 10.5px var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
+  h4 { margin: 0 0 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
   div div {
     display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 7px 0;
     border-top: 1px solid var(--line2); font-size: 13px; color: var(--mut);
