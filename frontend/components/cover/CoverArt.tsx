@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { CoverSpec } from "../../lib/cover/schema";
-import { H, TOP, WIDE, drawingTools } from "./motifs/draw";
+import { H, TOP, W, WIDE, drawingTools } from "./motifs/draw";
 import { MOTIF_DRAWS } from "./motifs";
 import { NATIVE_WIDE_MOTIFS } from "./motifs/cs";
 import { widen } from "./motifs/wide";
@@ -31,20 +31,24 @@ function watchVisibility(element: Element) {
 
 /**
  * A post's cover animation: the chosen motif drawn from its seed, in the surrounding `--c`.
- * The drawing is fitted whole into the frame below the card's badge row (and above the caption), never
- * cropped: it is a vector, so it stays sharp at any size and pixel ratio. The motion is CSS keyframes (time-based; stilled for reduced motion in `_cover-art.scss`) and
- * pauses while off-screen.
+ * The drawing is fitted whole into the frame below the card's badge row, never cropped: it is a vector,
+ * so it stays sharp at any size and pixel ratio. Two drawings are emitted and the frame's own shape
+ * picks one (`_cover-art.scss`): the wide canvas for the wide cards, the narrow one for near-square
+ * frames such as the Library grid. The motion is CSS keyframes (time-based; stilled for reduced motion)
+ * and pauses while off-screen.
  */
 export function CoverArt({ spec, caption }: { spec: CoverSpec; caption?: string | null }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => (ref.current ? watchVisibility(ref.current) : undefined), []);
   const draw = MOTIF_DRAWS[spec.motif];
   if (!draw) return null;
-  const drawn = draw(drawingTools(spec.seed));
+  const native = NATIVE_WIDE_MOTIFS.has(spec.motif);
   const tint = { "--c2": SECONDARY_TINTS[spec.seed % SECONDARY_TINTS.length] } as CSSProperties;
+  const rows = `${TOP} `;
   return (
     <span ref={ref} className="cov cva" aria-hidden="true" data-motif={spec.motif} style={tint}>
-      <svg viewBox={`0 ${TOP} ${WIDE} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{NATIVE_WIDE_MOTIFS.has(spec.motif) ? drawn : widen(drawn)}</svg>
+      <svg className="cva-wide" viewBox={`0 ${rows}${WIDE} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{native ? draw(drawingTools(spec.seed)) : widen(draw(drawingTools(spec.seed)))}</svg>
+      {!native && <svg className="cva-narrow" viewBox={`0 ${rows}${W} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{draw(drawingTools(spec.seed))}</svg>}
       {caption && <em>{caption}</em>}
     </span>
   );

@@ -52,7 +52,7 @@ export const vecHnsw: MotifDraw = ({ int }) => {
 
 /** Vectors are bucketed by nearest centroid; a query only searches the few closest buckets. */
 export const vecIvf: MotifDraw = ({ int, float }) => {
-  const centroids = [{ x: 60, y: 50 }, { x: 170, y: 48 }, { x: 56, y: 104 }, { x: 176, y: 102 }];
+  const centroids = [{ x: 64, y: 54 }, { x: 166, y: 52 }, { x: 60, y: 104 }, { x: 172, y: 102 }];
   const query = { x: float(90, 150), y: float(60, 90) };
   const ranked = centroids.map((c, i) => ({ i, d: distance(c, query) })).sort((a, b) => a.d - b.d);
   const probed = new Set(ranked.slice(0, 2).map((r) => r.i));
@@ -60,8 +60,8 @@ export const vecIvf: MotifDraw = ({ int, float }) => {
     <>
       {centroids.map((center, i) => (
         <g key={i}>
-          <circle className={probed.has(i) ? "fl lit a-blink" : "ln faint dash"} cx={center.x} cy={center.y} r={32} style={probed.has(i) ? cycle(3) : undefined} />
-          {scatter(center, int(4, 6), 26, float).map((point, k) => dot(point.x, point.y, 3, probed.has(i) ? "hot" : "fl", k))}
+          <circle className={probed.has(i) ? "fl lit a-blink" : "ln faint dash"} cx={center.x} cy={center.y} r={28} style={probed.has(i) ? cycle(3) : undefined} />
+          {scatter(center, int(4, 6), 23, float).map((point, k) => dot(point.x, point.y, 3, probed.has(i) ? "hot" : "fl", k))}
           {dot(center.x, center.y, 4.5, "fl lit", "c")}
         </g>
       ))}

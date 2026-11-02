@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Covers pick their drawing from the frame's shape; real-page check
+- **`CoverArt` emits both canvases** and the frame decides (`@container (max-aspect-ratio: 9/5)` in `_cover-art.scss`): near-square frames such as the Library grid (about 183x150) show the narrow drawing at full size, wide ones (Home Latest 394x150, phone 328x150) show the wide one. The per-canvas keyframe constants (`--span`, `--shift`) make sweeps and rotating hands correct in both. Hand-laid-out wide motifs have only the wide drawing.
+- **New `npm run` check for the real pages:** `node cover-sheet/pages.mjs` loads Home Latest and the Library grid of a running site (backend seeded + frontend) at 1440 dark/light and 390 and fails on any cover cut by its frame or under the badge or read chip. Run `cards.mjs` first at 393, 330, 300 and 183 wide, dark and light.
+- Fixed at source: clock-replacement ring, IVF centroids.
+
 ## 2026-11-02 — Caption plate, full-height covers, bolder strokes
 - **The caption now sits on a plate over the drawing's corner** (`.cva em`) instead of reserving a strip, so a cover uses the whole frame below the badge row and read chip (36px). `SPREAD` is 1.6, dots grow 1.25x with the spread and cover strokes are heavier, so drawings read bolder next to the topic animations.
 - Edge-spilling covers were fixed at source (B-tree centres, queue/deque entry points, LRU slots, LSH planes clamped to the frame, parser tree depth). Rotating groups (`a-spin`) are only moved, never stretched, so an arm cannot outgrow the circle it sweeps.

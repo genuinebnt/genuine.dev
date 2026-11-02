@@ -6,6 +6,14 @@
   // The top inset clears the card's category badge and read chip. The caption sits on a plate over the
   // drawing's corner instead of shrinking the drawing, so the art uses the whole height below the chips.
   svg { position: absolute; inset: 36px 0 4px; width: 100%; height: calc(100% - 40px); overflow: visible; }
+  // The frame's own shape picks the drawing: near-square frames (the Library grid) get the narrow canvas, which
+  // would otherwise shrink to a third of the frame; wide ones get the wide canvas. Hand-laid-out wide motifs have no narrow drawing.
+  container-type: size;
+  // Per-canvas constants the keyframes read: how far the wide canvas spreads travel (`SPREAD`) and how far its centre sits from the narrow one's.
+  .cva-wide { --span: 1.6; --shift: 60px; }
+  .cva-narrow { --span: 1; --shift: 0px; }
+  .cva-narrow { display: none; }
+  @container (max-aspect-ratio: 9 / 5) { .cva-narrow { display: block; } .cva-wide:has(~ .cva-narrow) { display: none; } }
   em { z-index: 1; padding: 2px 7px; border-radius: 6px; background: color-mix(in oklab, var(--bg) 82%, transparent); backdrop-filter: none; }
   background-image: radial-gradient(color-mix(in oklab, var(--c) 16%, transparent) 1px, transparent 1.4px); background-size: 16px 16px;
   .ln { fill: none; stroke: color-mix(in oklab, var(--c) 60%, var(--line)); stroke-width: 2; stroke-linecap: round; &.faint { stroke: color-mix(in oklab, var(--c) 28%, transparent); } &.wide { stroke-width: 2.8; } &.dash { stroke-dasharray: 3 5; } }
@@ -18,7 +26,7 @@
   .gate { fill: color-mix(in oklab, var(--c) 55%, transparent); }
 
   [class*="a-"] { transform-box: fill-box; transform-origin: center; animation-duration: var(--t, 3s); animation-delay: var(--d, 0s); animation-iteration-count: infinite; animation-timing-function: var(--ease, ease-in-out); }
-  .a-spin { transform-box: view-box; transform-origin: 180px 75px; animation-name: cva-spin; animation-timing-function: linear; &.rev { animation-direction: reverse; } }
+  .a-spin { transform-box: view-box; transform-origin: calc(120px + var(--shift)) 75px; animation-name: cva-spin; animation-timing-function: linear; &.rev { animation-direction: reverse; } }
   .a-ping { animation-name: cva-ping; }
   .a-head { animation-name: cva-head; animation-direction: alternate; }
   .a-scan { animation-name: cva-scan; }
@@ -56,7 +64,7 @@
 @keyframes cva-wave { to { transform: translateX(var(--dx)); } }
 @keyframes cva-pulse { 0%, 100% { opacity: 0.25; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1.5); } }
 @keyframes cva-slide { from { transform: translateX(calc(var(--dx) * -1)); } to { transform: translateX(var(--dx)); } }
-@keyframes cva-flow { from { transform: translateX(0); } to { transform: translateX(420px); } }
+@keyframes cva-flow { from { transform: translateX(0); } to { transform: translateX(calc(280px * var(--span))); } }
 @keyframes cva-flip { 0%, 40% { opacity: 0.08; } 60%, 100% { opacity: 0.85; } }
 
 @keyframes cva-blink { 0%, 100% { opacity: 0.25; } 50% { opacity: 1; } }
@@ -65,7 +73,7 @@
 @keyframes cva-grow { 0% { transform: scaleX(0); } 60%, 100% { transform: scaleX(1); } }
 @keyframes cva-appear { 0%, 5% { opacity: 0; } 20%, 80% { opacity: 1; } 100% { opacity: 0; } }
 @keyframes cva-infect { 0%, 8% { opacity: 0.1; } 30%, 85% { opacity: 1; } 100% { opacity: 0.1; } }
-@keyframes cva-sweepx { from { transform: translateX(0); } to { transform: translateX(322px); } }
+@keyframes cva-sweepx { from { transform: translateX(0); } to { transform: translateX(calc(215px * var(--span))); } }
 @keyframes cva-ripple { from { opacity: 0.8; transform: scale(0.4); } to { opacity: 0; transform: scale(3.2); } }
 @keyframes cva-wrap { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 80% { opacity: 0.25; } 90% { opacity: 1; } 100% { transform: scaleX(0); } }
 @keyframes cva-fadein { 0%, 45% { opacity: 0; } 60%, 100% { opacity: 1; } }

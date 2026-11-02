@@ -16,6 +16,8 @@ npm run covers:cards -- --width 393 --height 150 --dpr 2 --theme dark   # every 
 ```
 `cards.mjs` is the regression check: it fails on a drawing cropped by the frame, shapes under the badge, read chip or caption, a near-empty frame, or a cover that is not a plain SVG vector (blurry on 2x/3x). Run it at 393, 330 (phone) and light too; it writes PNG sheets to `cover-sheet/out` for a visual pass.
 
+`node cover-sheet/pages.mjs [outDir] [baseUrl]` runs the same checks on the real Home Latest and Library grid pages (backend with seed data + `npm run dev`); give a few posts a catalogue cover first, since sample posts use their topic animation.
+
 Open `cover-sheet/out/sheet.html` in a browser to watch the whole catalogue play live. Covers are
 seeded, so `--seed n` shows another arrangement.
 
