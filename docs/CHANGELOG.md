@@ -6,6 +6,16 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: Take it with you (Extras board)
+
+- **EPUB:** `GET /api/series/{slug}/epub` builds the published parts as one EPUB 3 book (`infra/epub.rs`, the `zip`
+  crate): a stored `mimetype` first, a navigation document, one chapter per part. Each part's rendered HTML is
+  re-serialised as XHTML through `scraper`, dropping what needs a browser (scripts, buttons, images, inline styles).
+  A series with no published part is a 404. No migration.
+- **PDF and Print:** both open `/series/{slug}/print`, a bare book page (no header or footer) with a title page and
+  each part on its own page, which opens the browser's print dialog; Save as PDF makes the file. No PDF library.
+- **Series page:** the board's download card under the parts, with a cover tile and "N parts · M min".
+
 ## 2026-11-02 — One tooltip layer replaces native `title` bubbles
 
 - **`components/ui/TooltipLayer.tsx`** (mounted by `SiteEnhancements`, placement `placeTip` in `lib/select.ts`): any element with `data-tip` shows a board-style tip on hover (350ms) or keyboard focus, flips below near the top edge, stays in the viewport, skipped on touch, honours reduced motion.
