@@ -355,6 +355,7 @@
 .ed-pop {
   position: fixed; z-index: 60; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--fg);
   box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
+  animation: nt-in 0.22s var(--ease) both;
   max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }

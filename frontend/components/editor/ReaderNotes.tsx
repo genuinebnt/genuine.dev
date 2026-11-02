@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { adminAddChange, adminChanges, adminRemoveChange } from "../../lib/admin/client";
 import type { ChangeEntry } from "../../lib/changes";
-import { ChangeNoteText, changeDay } from "../post/ChangeNotes";
+import { changeDay } from "../../lib/changes";
+import { ChangeNoteText } from "../post/ChangeNotes";
 
 /**
  * "Notes for readers" on a live document: the lines its readers see under "What changed"

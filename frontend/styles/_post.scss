@@ -142,25 +142,25 @@ html[data-font-family="serif"] .px { font-family: Georgia, "Iowan Old Style", se
 html[data-font-family="mono"] .px { font-family: var(--mono); }
 html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, "liga" 0, "calt" 0, "dlig" 0; }
 
-// Code blocks: the renderer's frame, drawn as the board's `.cb`. Global, like the directive
+// Code blocks: the renderer's frame, the board's `.cb` (Extras, ReaderPlus). Global, like the directive
 // blocks below: the editor and every page that shows rendered markdown draw them the same way.
-.code {
+.cb {
   margin: 24px 0; border: 1px solid var(--line2); border-radius: 8px; overflow: hidden; background: var(--inset);
-  .chead {
+  .cb-h {
     display: flex; align-items: center; gap: 12px; height: 38px; padding: 0 8px 0 16px; border-bottom: 1px solid var(--line2);
     background: var(--panel); font: 500 12px var(--mono); color: var(--dim);
   }
-  .cfile { color: var(--fg); }
-  .clang { padding: 1px 7px; border-radius: 3px; background: var(--raise); font-size: 11px; letter-spacing: 0.06em; }
-  .csp { flex: 1; }
-  .ccopy {
+  .fn { color: var(--fg); }
+  .lang { padding: 1px 7px; border-radius: 3px; background: var(--raise); font-size: 11px; letter-spacing: 0.06em; }
+  .sp { flex: 1; }
+  .cb-cp {
     height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2);
     border-radius: 4px; background: none; font: 500 11px var(--mono); color: var(--dim); cursor: pointer;
     transition: color 0.15s, border-color 0.15s;
     &:hover { color: var(--fg); border-color: var(--line); }
-    &.is-copied { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
+    &.ok { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
   }
-  .crun { height: 26px; }
+  .cb-h .k-btn { height: 26px; }
   // Output of a Run (Extras board `.out`): a status line, then what the program printed.
   .out {
     padding: 10px 14px; border-top: 1px solid var(--line2); background: var(--panel); font: 400 12px/1.7 var(--mono-code); color: var(--mut);
@@ -170,16 +170,23 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     .o .err { color: var(--bad); }
   }
   pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
-  // Lines are blocks, not flex rows: a flex row drops whitespace-only text, which eats indentation.
-  .code-line { display: block; padding-right: 20px; white-space: pre; }
-  .ln { display: inline-block; width: 46px; vertical-align: top; text-align: right; padding-right: 16px; color: var(--dim); user-select: none; } // physical: code gutters stay left-to-right
-  .code-txt { white-space: pre; }
-  .code-line.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
-  .code-line.hl-flash { background: color-mix(in oklab, var(--acc) 18%, transparent); }
-  &.wrap .code-txt { white-space: pre-wrap; overflow-wrap: anywhere; }
-  &.nolines .ln { display: none; }
-  &.nolines .code-line { padding-left: 16px; }
+  .ln { display: flex; padding-right: 20px; white-space: pre; }
+  .ln .g { width: 46px; flex: none; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; user-select: none; } // physical: code gutters stay left-to-right
+  .ln .tx { white-space: pre; }
+  .ln.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); }
+  .ln.hl-flash { background: color-mix(in oklab, var(--acc) 18%, transparent); }
+  &.wrap .ln .tx { white-space: pre-wrap; overflow-wrap: anywhere; }
+  &.nolines .ln .g { display: none; }
+  &.nolines .ln { padding-left: 16px; }
 }
+.k-kw { color: var(--kw); }
+.k-ty { color: var(--ty); }
+.k-fn { color: var(--fn); }
+.k-str { color: var(--str); }
+.k-num { color: var(--num); }
+.k-mac { color: var(--mac); }
+.k-lt { color: var(--lt); }
+.k-com { color: var(--com); font-style: italic; }
 
 // Tables and the other directive blocks, as the board draws them.
 .px table {
@@ -549,35 +556,30 @@ html.ambient:not([data-contrast="high"]) {
 .hl-g { background: color-mix(in oklab, var(--grn) 24%, transparent); }
 .hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(--fg) 45%, transparent); text-underline-offset: 3px; }
 
-.hl-pop {
-  position: fixed; z-index: 46; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px;
-  background: color-mix(in oklab, var(--panel) 82%, transparent);
-  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
-  box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
-  animation: nt-in 0.22s var(--ease) both; font-family: var(--sans);
-}
-.hl-bub {
-  display: flex; align-items: center; gap: 1px; padding: 4px;
+// The selection toolbar and note are the editor's popover (`.ed-pop`, `.ed-bub`, `.note-pop`), as the ReaderPlus board draws them.
+.ed-bub {
+  display: flex; align-items: center; gap: 1px; padding: 4px; overflow: visible;
   button {
     height: 30px; min-width: 30px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
-    border: 0; border-radius: 7px; background: none; color: var(--mut); font: 600 13px var(--sans); cursor: pointer;
+    border-radius: 7px; font: 600 13px var(--sans); color: var(--mut);
     &:hover { background: var(--raise); color: var(--fg); }
+    &.on { background: var(--acc-bg); color: var(--acc); }
+    svg { width: 15px; height: 15px; }
   }
   i { width: 1px; height: 18px; background: var(--line2); margin: 0 4px; }
   .tx { font: 600 11.5px var(--mono); }
 }
-.hl-def {
-  position: absolute; left: 0; bottom: calc(100% + 8px); width: 280px; padding: 12px 14px; display: grid; gap: 6px;
-  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px; background: var(--panel);
-  box-shadow: 0 24px 60px -20px var(--shadow); animation: nt-in 0.18s var(--ease) both;
-  b { font-size: 14px; color: var(--vio); }
-  p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--mut); }
-  a { font: 600 11px var(--mono); color: var(--vio); text-decoration: none; }
-}
-.hl-sw { width: 14px; height: 14px; border-radius: 50%; }
-.hl-note {
+.note-pop {
   width: 300px; padding: 12px; display: grid; gap: 10px;
   textarea { min-height: 64px; resize: vertical; }
+}
+.sel-def {
+  position: absolute; left: 0; bottom: calc(100% + 8px); width: 280px; padding: 12px 14px; display: grid; gap: 6px;
+  border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
+  box-shadow: 0 24px 60px -20px var(--shadow); animation: nt-in 0.18s var(--ease) both;
+  b { color: var(--vio); font-size: 14px; }
+  p { margin: 0; font-size: 13px; line-height: 1.55; color: var(--mut); }
+  a { font: 600 11px var(--mono); color: var(--vio); text-decoration: none; }
 }
 .hl-share { width: 360px; }
 .hl-share-card { width: 100%; height: auto; display: block; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
@@ -694,7 +696,7 @@ html[data-zen-page="paper"] {
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .part-bar, .part-bar-hint, .rdl-sheet, .hc, .hl-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .part-bar, .part-bar-hint, .rdl-sheet, .hc, .ed-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
   .part-bar-hint { display: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }

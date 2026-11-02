@@ -85,7 +85,7 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
   if (sharing) {
     const cardUrl = `/social/${encodeURIComponent(page.slug)}/quote?q=${encodeURIComponent(selected.quote.trim().slice(0, QUOTE_QUERY_MAX))}`;
     return (
-      <div ref={ref} className="hl-pop hl-note hl-share" style={style} role="dialog" aria-label="Share quote" onMouseDown={(e) => e.preventDefault()}>
+      <div ref={ref} className="ed-pop note-pop hl-share" style={style} role="dialog" aria-label="Share quote" onMouseDown={(e) => e.preventDefault()}>
         <div className="k-lab">Quote card</div>
         {/* The card is drawn by the server; next/image has nothing to optimise in a generated PNG. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -104,10 +104,10 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
 
   return (
     // Pressing a button must not clear the selection it acts on.
-    <div ref={ref} className="hl-pop hl-bub" style={style} role="toolbar" aria-label="Highlight" onMouseDown={(e) => e.preventDefault()}>
+    <div ref={ref} className="ed-pop ed-bub" style={style} role="toolbar" aria-label="Highlight" onMouseDown={(e) => e.preventDefault()}>
       {HIGHLIGHT_COLOURS.map((colour) => (
         <button key={colour} type="button" aria-label={SWATCH[colour].label} onClick={() => onDone({ made: highlight(colour) })}>
-          <span className="hl-sw" style={{ background: SWATCH[colour].colour }} />
+          <span style={{ width: 14, height: 14, borderRadius: "50%", background: SWATCH[colour].colour }} />
         </button>
       ))}
       <i />
@@ -126,7 +126,7 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
         <span className="tx">Share quote</span>
       </button>
       {term && defining && (
-        <div className="hl-def" role="note">
+        <div className="sel-def" role="note">
           <b>{term.term}</b>
           <p>{term.definition}</p>
           <Link href={`/glossary#${term.id}`}>{usedInLabel(term.used_in)} →</Link>
@@ -140,7 +140,7 @@ function NotePopover({ highlight, anchor, onClose }: { highlight: Highlight; anc
   const [note, setNote] = useState(highlight.note);
   const { ref, style } = useFloating(anchor, "below");
   return (
-    <div ref={ref} className="hl-pop hl-note" style={style} role="dialog" aria-label="Note on your highlight">
+    <div ref={ref} className="ed-pop note-pop" style={style} role="dialog" aria-label="Note on your highlight">
       <div className="k-lab">Note on your highlight</div>
       <textarea className="k-inp" aria-label="Note" value={note} autoFocus onChange={(e) => setNote(e.target.value)} />
       <div className="hl-note-acts">
@@ -235,7 +235,7 @@ export function Highlighter({ rootRef, page }: { rootRef: RefObject<HTMLElement 
   useEffect(() => {
     if (!selected && !noting) return;
     const onDown = (e: MouseEvent) => {
-      if ((e.target as Element | null)?.closest(".hl-pop")) return;
+      if ((e.target as Element | null)?.closest(".ed-pop")) return;
       setSelected(null);
       setNoting(null);
     };

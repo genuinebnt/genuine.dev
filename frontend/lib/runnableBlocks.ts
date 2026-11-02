@@ -16,7 +16,7 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
     const live = running.get(button);
     if (live) return live.abort();
     const block = Number(button.dataset.run);
-    const frame = button.closest<HTMLElement>(".code");
+    const frame = button.closest<HTMLElement>(".cb");
     if (!frame || !Number.isInteger(block)) return;
     void run(button, frame, block);
   };
@@ -64,7 +64,7 @@ export function activateRunnableBlocks(root: HTMLElement, slug: string | undefin
     }
   }
 
-  const buttons = root.querySelectorAll<HTMLButtonElement>(".crun");
+  const buttons = root.querySelectorAll<HTMLButtonElement>("button[data-run]");
   buttons.forEach((button) => button.addEventListener("click", onClick));
   return () => {
     buttons.forEach((button) => button.removeEventListener("click", onClick));

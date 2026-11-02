@@ -50,7 +50,7 @@ fn is_not_prose(element: &ElementRef<'_>) -> bool {
         "svg" | "script" | "style" | "button" | "template"
     ) || element
         .classes()
-        .any(|class| matches!(class, "code" | "mermaid-wrap" | "math-block"))
+        .any(|class| matches!(class, "cb" | "mermaid-wrap" | "math-block"))
 }
 
 fn is_block(element: &ElementRef<'_>) -> bool {
@@ -95,7 +95,7 @@ mod tests {
     #[test]
     fn keeps_inline_code_but_leaves_out_code_blocks() {
         let text = reader_text(
-            r#"<p>Call <code>enqueue</code> first.</p><div class="code"><pre>fn enqueue() {}</pre></div>"#,
+            r#"<p>Call <code>enqueue</code> first.</p><figure class="cb"><pre>fn enqueue() {}</pre></figure>"#,
         );
         assert_eq!(text, "Call enqueue first.");
     }

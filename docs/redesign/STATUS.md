@@ -102,3 +102,22 @@ Built: the popover (reader's, header) and the live sample post (owner's, Setting
 class is missing. What is left are first-element-wins matches: the app has earlier `.ly-pn`, `.sm` and `.ln` elements
 than the preview's, and the renderer's code block differs from the board's `.cb` (a Post-board item). The board's
 embedded header is not drawn in the preview. Accent and mode stay session-scoped per the existing picker rules.
+
+## Update: ReaderPlus and Extras (2026-11-02)
+
+Both sheets now run against the post that carries change notes, and visit the pages and states that hold each
+feature (hover card, `/til`, `/newsletter`, highlights panel, Listen, reading settings, `/changelog`, `/feeds`,
+`/glossary`, `/writing`). Deviations per theme, dark / light, before and after:
+
+| Board | Before | After |
+|---|---|---|
+| Extras | 74 / 74 | 63 / 59 |
+| ReaderPlus | 165 / 165 | 162 / 164 |
+| Post | 143 / 144 | 132 / 131 |
+
+The count barely moves on ReaderPlus because the steps now reach states that were never compared, which adds
+their deviations. Still open: the selection toolbar and note popover steps do not open in the harness (`.ed-bub`,
+`.ed-pop`, `.note-pop`, `.sel-def` stay missing); the series pieces (`.upn`, `.pbar`, `.done`, `.medal`), the image
+viewer (`.lbx`), ambient reading (`.amb`), Listen layout (`.ls*`) and `.lt-meta` are built under page-prefixed
+names (`part-bar`, `sr-done`, `lb-*`) or need state the harness does not seed; the hover card step finds no link
+to hover; `.out` needs a runnable block.

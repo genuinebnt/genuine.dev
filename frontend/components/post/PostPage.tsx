@@ -20,8 +20,9 @@ import { PartStepper } from "../series/PartStepper";
 import { ReadAhead } from "./ReadAhead";
 import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
+import { changeDay } from "../../lib/changes";
 import { GithubLinks } from "./GithubLinks";
-import { ChangesList, changeDay } from "./ChangeNotes";
+import { ChangesList } from "./ChangeNotes";
 import { UpdatedSinceRead } from "./WhatChanged";
 
 const NATIVE_COMMENTS_ON = false;

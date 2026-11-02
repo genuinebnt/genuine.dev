@@ -16,7 +16,7 @@ highlight = ["dep:syntect", "dep:two-face"]
 [dependencies]
 # No CLI, syntect adapter or shortcodes: the renderer highlights code itself.
 comrak = { version = "0.59", default-features = false }
-syntect = { version = "5.3", default-features = false, features = ["parsing", "html", "regex-onig"], optional = true }
+syntect = { version = "5.3", default-features = false, features = ["parsing", "regex-onig"], optional = true }
 two-face = { version = "0.5.2", default-features = false, features = ["syntect-onig"], optional = true }
 ansi-to-html = "0.2.4"
 strip-ansi-escapes = "0.2.1"

@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { useState } from "react";
 import { fetchChangelog, groupByDay, type ChangelogPage } from "../../lib/changelog";
-import { ChangeNoteText, changeDay } from "../post/ChangeNotes";
+import { changeDay } from "../../lib/changes";
+import { ChangeNoteText } from "../post/ChangeNotes";
 
 /** Notes grouped by day, with "Load older" fetching the next page. `topic` is the active filter, if any. */
 export function ChangelogList({ first, topic }: { first: ChangelogPage; topic?: string }) {

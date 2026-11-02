@@ -221,7 +221,7 @@ function attachHeadingAnchors(proseRoot: HTMLElement) {
 
 function attachImageLightbox(proseRoot: HTMLElement) {
   const images = Array.from(proseRoot.querySelectorAll<HTMLImageElement>(".px img, .prose img, .panel-prose img")).filter(
-    (img) => !img.closest(".code, .mermaid-wrap"),
+    (img) => !img.closest(".cb, .mermaid-wrap"),
   );
   images.forEach((img, at) => {
     img.style.cursor = "zoom-in";
@@ -315,8 +315,8 @@ export function highlightCodeLineFromHash() {
   const match = raw.match(/^L(\d+)$/i);
   if (!match) return;
   const lineNo = match[1];
-  document.querySelectorAll<HTMLElement>(".code-line.hl-flash").forEach((el) => el.classList.remove("hl-flash"));
-  const line = document.querySelector<HTMLElement>(`.code-line[data-line="${lineNo}"]`);
+  document.querySelectorAll<HTMLElement>(".cb .ln.hl-flash").forEach((el) => el.classList.remove("hl-flash"));
+  const line = document.querySelector<HTMLElement>(`.cb .ln[data-line="${lineNo}"]`);
   if (!line) return;
   line.classList.add("hl-flash");
   line.scrollIntoView({ block: "center", behavior: "smooth" });
@@ -336,7 +336,7 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
   root.querySelectorAll<HTMLElement>("pre:not(.mermaid)").forEach((block) => {
     block.tabIndex = 0;
   });
-  const copyBtns = root.querySelectorAll<HTMLButtonElement>(".ccopy");
+  const copyBtns = root.querySelectorAll<HTMLButtonElement>(".cb-cp[data-copy]");
   const handleCopy = async (e: Event) => {
     const btn = e.currentTarget as HTMLButtonElement;
     const code = btn.getAttribute("data-copy") ?? "";
@@ -345,10 +345,10 @@ export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: stri
       await navigator.clipboard.writeText(code);
       const originalText = btn.innerText;
       btn.innerText = "✓ Copied";
-      btn.classList.add("is-copied");
+      btn.classList.add("ok");
       setTimeout(() => {
         btn.innerText = originalText;
-        btn.classList.remove("is-copied");
+        btn.classList.remove("ok");
       }, 2000);
     } catch (err) {
       console.error("Failed to copy", err);

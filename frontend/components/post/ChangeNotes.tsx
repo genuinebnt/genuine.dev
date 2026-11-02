@@ -1,13 +1,8 @@
 "use client";
 
 import { Fragment, useState } from "react";
-import { diffSummary, editsHighlight, fetchChangeDiff, parseChangeNote, type ChangeDiff, type ChangeEntry, type DiffHunk } from "../../lib/changes";
+import { changeDay, diffSummary, editsHighlight, fetchChangeDiff, parseChangeNote, type ChangeDiff, type ChangeEntry, type DiffHunk } from "../../lib/changes";
 import { useHighlights } from "../../lib/highlights";
-
-/** "Oct 31", as the board dates changes; `day` is `YYYY-MM-DD`. */
-export function changeDay(day: string): string {
-  return new Date(`${day}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
-}
 
 export function ChangeNoteText({ note }: { note: string }) {
   return (

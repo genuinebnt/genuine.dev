@@ -149,7 +149,9 @@ function compare(prefix, boardData, appData, prefixes, scaffold = []) {
 async function resolveRoutes() {
   const posts = await (await fetch(`${api}/api/posts`)).json();
   const slug = posts[0]?.slug;
-  return { slug };
+  // The post the demo seed gives change notes and internal links, which the reader-feature sheets need.
+  const featured = posts.find((post) => post.slug === "writing-a-lock-free-queue-from-scratch") ?? posts[0];
+  return { slug, featured: featured?.slug, featuredTitle: featured?.title ?? featured?.slug };
 }
 
 /** Reports one browser crash so the Errors list has a group to draw; the parity database is a throwaway one. */
@@ -173,6 +175,20 @@ async function login() {
   if (!passphrase) return null;
   const response = await fetch(`${api}/api/auth/login`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ passphrase }) });
   return response.ok ? (await response.json()).token : null;
+}
+
+/** Selects the first words of the first element matching `selector`, as a reader dragging across a sentence does. */
+function selectWords(selector) {
+  const element = document.querySelector(selector);
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const node = walker.nextNode();
+  const range = document.createRange();
+  range.setStart(node, 0);
+  range.setEnd(node, Math.min(node.textContent.length, 40));
+  const selection = getSelection();
+  selection.removeAllRanges();
+  selection.addRange(range);
+  document.dispatchEvent(new Event("selectionchange"));
 }
 
 /**
@@ -217,6 +233,9 @@ async function collectSteps(page, steps) {
       if (step.focusCanvas) await page.locator(".ProseMirror").first().click();
       if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
       if (step.click) await page.getByRole(step.click.role, { name: step.click.name }).first().click({ timeout: 4000 });
+      if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
+      if (step.select) await page.evaluate(selectWords, step.select);
+      if (step.then) await page.getByRole(step.then.role, { name: step.then.name }).first().click({ timeout: 4000 });
       if (step.press) await page.keyboard.press(step.press);
       await page.waitForTimeout(700);
       record(await page.evaluate(extractInPage));
@@ -229,14 +248,15 @@ async function collectSteps(page, steps) {
   return merged;
 }
 
-async function collect(browser, { url, theme, viewport, token, press, type, steps }) {
+async function collect(browser, { url, theme, viewport, token, press, type, steps, storage = {} }) {
   const context = await browser.newContext({ viewport, colorScheme: theme });
-  await context.addInitScript(([mode, jwt]) => {
+  await context.addInitScript(([mode, jwt, extra]) => {
     try {
       localStorage.setItem("folio-mode", mode);
       if (jwt) localStorage.setItem("folio_token", jwt);
+      for (const [key, value] of Object.entries(extra)) localStorage.setItem(key, value);
     } catch { /* storage unavailable: the page renders without it */ }
-  }, [theme, token]);
+  }, [theme, token, storage]);
   const page = await context.newPage();
   const response = await page.goto(url, { waitUntil: "networkidle" }).catch(() => null);
   const status = response?.status() ?? 0;
@@ -343,7 +363,7 @@ for (const screen of SCREENS) {
       const prefix = `${screen.board}|${theme}|${appViewport.width}`;
       const [board, app] = await Promise.all([
         boardSide(browser, screen, theme, boardViewport),
-        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, steps: screen.steps?.map((step) => (typeof step.goto === "function" ? { ...step, goto: step.goto(routeData) } : step)) }),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, storage: screen.storage?.(routeData), steps: screen.steps?.map((step) => (typeof step.goto === "function" ? { ...step, goto: step.goto(routeData) } : step)) }),
       ]);
       const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes, screen.scaffold);
       // A page that errors is the worst deviation: the board shows a working screen.

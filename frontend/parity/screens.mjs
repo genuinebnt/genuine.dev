@@ -98,12 +98,39 @@ export const SCREENS = [
   // The board draws three surfaces: the Errors list (Settings → Site, filled by a crash the run reports first),
   // and the content-health rows with their lists (Author tools). The editor's link checks are compared on Editor.
   { board: "OpsExtras", route: "/admin/settings/site", auth: true, seedsError: true, steps: [{ name: "health", goto: "/admin/tools" }] },
-  { board: "Extras", route: ({ slug }) => `/writing/${slug}` },
+  // Sheets of reader features. Each feature lives on the page or state that carries it, so the steps visit them
+  // in turn (a hover card needs a hover, the changelog is its own page); `storage` seeds what a reader would have
+  // made already (highlights).
+  {
+    board: "Extras",
+    route: ({ featured }) => `/writing/${featured}`,
+    steps: [
+      { name: "hover-card", hover: ".px a[href^='/writing/'], .px a[href^='/wiki/']" },
+      { name: "til", goto: "/til" },
+      { name: "newsletter-archive", goto: "/newsletter" },
+    ],
+  },
   {
     board: "ReaderPlus",
-    route: ({ slug }) => `/writing/${slug}`,
-    // The board is one sheet for features that live on different pages of the app.
-    steps: [{ name: "changelog", goto: "/changelog" }, { name: "feeds", goto: "/feeds" }, { name: "glossary", goto: "/glossary" }, { name: "til", goto: "/til" }],
+    route: ({ featured }) => `/writing/${featured}`,
+    storage: ({ featured: slug, featuredTitle: title }) => ({
+      highlights: JSON.stringify([
+        { id: "p1", slug, title, href: `/writing/${slug}`, block: 0, quote: "A highlight the reader made.", offset: 0, colour: "y", note: "Why it matters.", at: new Date().toISOString() },
+        { id: "p2", slug: "elsewhere", title: "Another post", href: "/writing/elsewhere", block: 5, quote: "Marked in a different post.", offset: 0, colour: "v", note: "", at: "2026-10-27T10:00:00Z" },
+      ]),
+    }),
+    steps: [
+      { name: "highlights-panel", click: { role: "button", name: /My highlights/ } },
+      { name: "selection-toolbar", select: ".px p" },
+      { name: "note-popover", select: ".px p", then: { role: "button", name: /^Note$/ } },
+      { name: "listen", click: { role: "button", name: /^Listen$/ } },
+      { name: "reading-settings", click: { role: "button", name: /Reading settings/ } },
+      { name: "changelog", goto: "/changelog" },
+      { name: "feeds", goto: "/feeds" },
+      { name: "glossary", goto: "/glossary" },
+      { name: "til", goto: "/til" },
+      { name: "writing-index", goto: "/writing" },
+    ],
   },
   { board: "Errors", route: "/this-page-does-not-exist", expectStatus: 404 },
   { board: "States", route: "/offline" },
