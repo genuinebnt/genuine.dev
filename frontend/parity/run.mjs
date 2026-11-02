@@ -13,7 +13,8 @@
  */
 import { chromium } from "playwright";
 import { createTwoFilesPatch } from "diff";
-import { mkdirSync, readFileSync, writeFileSync, existsSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync, existsSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { SCREENS, NOT_A_PAGE, THEMES, DEFAULT_VIEWPORT } from "./screens.mjs";
@@ -22,6 +23,7 @@ import { extractInPage } from "./extract.mjs";
 const here = dirname(fileURLToPath(import.meta.url));
 const boardsDir = resolve(here, "../../docs/redesign");
 const outDir = join(here, "out");
+const cacheDir = join(here, ".cache");
 const baselinePath = join(here, "baseline.txt");
 
 const args = process.argv.slice(2);
@@ -34,6 +36,10 @@ const base = option("base", process.env.PARITY_BASE ?? "http://localhost:3107");
 const api = option("api", process.env.PARITY_API ?? "http://127.0.0.1:3001");
 const only = option("only", "")?.split(",").filter(Boolean);
 const passphrase = process.env.PARITY_PASSPHRASE ?? "";
+/** Pages compared at once; each needs its own browser context, so this is bounded by memory, not CPU. */
+const workers = Number(option("workers", process.env.PARITY_WORKERS ?? 6));
+/** Screenshots and the pixel figure are for review only and cost most of a run, so they are opt-in. */
+const withShots = flag("shots");
 
 /** Board classes that exist only to scope the board's own page. */
 const IGNORED_CLASSES = new Set(["fx", "t-dark", "t-light"]);
@@ -136,11 +142,50 @@ async function collect(browser, { url, theme, viewport, token, press }) {
     await page.keyboard.press(press);
     await page.waitForTimeout(700);
   }
-  await page.waitForTimeout(1200);
+  // Fonts decide text metrics; the rest is the boards' entry animations finishing.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForTimeout(900);
   const data = await page.evaluate(extractInPage);
-  const shot = await page.screenshot();
+  const shot = withShots ? await page.screenshot() : null;
   await context.close();
   return { data, shot, status };
+}
+
+/**
+ * The board side of a comparison only changes when the board file or the extractor does, so it is read from
+ * `.cache/` keyed by their hashes instead of being loaded again.
+ */
+function boardKey(boardFile, theme, viewport, press) {
+  const hash = createHash("sha1");
+  hash.update(readFileSync(boardFile));
+  hash.update(readFileSync(join(here, "extract.mjs")));
+  hash.update(readFileSync(join(boardsDir, "folio.css")));
+  hash.update(JSON.stringify([theme, viewport, press ?? null]));
+  return hash.digest("hex");
+}
+
+async function boardSide(browser, screen, theme, viewport) {
+  const boardFile = join(boardsDir, `${screen.board}.dc.html`);
+  const file = join(cacheDir, `${boardKey(boardFile, theme, viewport, null)}.json`);
+  if (existsSync(file) && !withShots) return JSON.parse(readFileSync(file, "utf8"));
+  const collected = await collect(browser, { url: pathToFileURL(boardFile).href, theme, viewport });
+  writeFileSync(file, JSON.stringify({ data: collected.data, status: collected.status }));
+  return collected;
+}
+
+/** Runs `jobs` with at most `limit` in flight, keeping the results in order. */
+async function pool(jobs, limit) {
+  const results = new Array(jobs.length);
+  let next = 0;
+  await Promise.all(
+    Array.from({ length: Math.min(limit, jobs.length) }, async () => {
+      while (next < jobs.length) {
+        const index = next++;
+        results[index] = await jobs[index]();
+      }
+    }),
+  );
+  return results;
 }
 
 /** Percentage of pixels that differ by more than a small tolerance, computed in a blank page's canvas. */
@@ -163,6 +208,7 @@ async function pixelDifference(browser, boardShot, appShot) {
 }
 
 mkdirSync(outDir, { recursive: true });
+mkdirSync(cacheDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: process.env.PARITY_CHROMIUM });
 const known = new Set(existsSync(baselinePath) ? readFileSync(baselinePath, "utf8").split("\n").filter(Boolean) : []);
 const routeData = await resolveRoutes();
@@ -171,6 +217,7 @@ const token = await login();
 
 const all = new Set();
 const summary = [];
+const jobs = [];
 for (const screen of SCREENS) {
   if (only.length && !only.includes(screen.board)) continue;
   if (screen.auth && !token) { summary.push(`${screen.board}: skipped (set PARITY_PASSPHRASE)`); continue; }
@@ -178,28 +225,36 @@ for (const screen of SCREENS) {
   const appViewport = screen.viewport ?? DEFAULT_VIEWPORT;
   const boardViewport = screen.phoneFrame ? DEFAULT_VIEWPORT : appViewport;
   for (const theme of THEMES) {
-    const prefix = `${screen.board}|${theme}|${appViewport.width}`;
-    const boardUrl = pathToFileURL(join(boardsDir, `${screen.board}.dc.html`)).href;
-    const [board, app] = [
-      await collect(browser, { url: boardUrl, theme, viewport: boardViewport }),
-      await collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press }),
-    ];
-    const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data);
-    // A page that errors is the worst deviation: the board shows a working screen.
-    const expected = screen.expectStatus ?? 200;
-    if (app.status !== expected) deviations.push(`${prefix}|status|${route}|${app.status}`);
-    deviations.forEach((d) => all.add(d));
-    const name = `${screen.board}-${theme}-${appViewport.width}`;
-    writeFileSync(join(outDir, `${name}.diff`), createTwoFilesPatch(`board/${screen.board}`, `app${route}`, boardText, appText, "", "", { context: 2 }));
-    writeFileSync(join(outDir, `${name}.values.txt`), details.join("\n") + "\n");
-    writeFileSync(join(outDir, `${name}.board.png`), board.shot);
-    writeFileSync(join(outDir, `${name}.app.png`), app.shot);
-    const pixels = (await pixelDifference(browser, board.shot, app.shot)).toFixed(1);
-    const added = deviations.filter((d) => !known.has(d)).length;
-    summary.push(`${name}: ${deviations.length} deviations (${added} new), ${pixels}% pixels differ (review only)`);
+    jobs.push(async () => {
+      const prefix = `${screen.board}|${theme}|${appViewport.width}`;
+      const [board, app] = await Promise.all([
+        boardSide(browser, screen, theme, boardViewport),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press }),
+      ]);
+      const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data);
+      // A page that errors is the worst deviation: the board shows a working screen.
+      const expected = screen.expectStatus ?? 200;
+      if (app.status !== expected) deviations.push(`${prefix}|status|${route}|${app.status}`);
+      deviations.forEach((d) => all.add(d));
+      const name = `${screen.board}-${theme}-${appViewport.width}`;
+      writeFileSync(join(outDir, `${name}.diff`), createTwoFilesPatch(`board/${screen.board}`, `app${route}`, boardText, appText, "", "", { context: 2 }));
+      writeFileSync(join(outDir, `${name}.values.txt`), details.join("\n") + "\n");
+      let pixels = "";
+      if (withShots && board.shot) {
+        writeFileSync(join(outDir, `${name}.board.png`), board.shot);
+        writeFileSync(join(outDir, `${name}.app.png`), app.shot);
+        pixels = `, ${(await pixelDifference(browser, board.shot, app.shot)).toFixed(1)}% pixels differ (review only)`;
+      }
+      const added = deviations.filter((d) => !known.has(d)).length;
+      return { order: jobs.length, line: `${name}: ${deviations.length} deviations (${added} new)${pixels}` };
+    });
   }
 }
+const started = Date.now();
+const done = await pool(jobs, workers);
+summary.push(...done.map((d) => d.line));
 await browser.close();
+summary.push(`\n${jobs.length} comparisons in ${((Date.now() - started) / 1000).toFixed(1)}s with ${workers} workers`);
 
 const fresh = [...all].filter((d) => !known.has(d)).sort();
 const fixed = [...known].filter((d) => !all.has(d) && (!only.length || only.some((o) => d.startsWith(`${o}|`))));

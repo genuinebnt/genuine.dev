@@ -65,8 +65,8 @@ render-wasm:
     gzip -9 -k -f target/wasm32-unknown-unknown/wasm/genuine_render_wasm.wasm
 
 # Compare every screen with its board in docs/redesign (needs the API on :3001 and a production build on :3107)
-parity:
-    cd frontend && npm run parity:legacy && npm run parity
+parity *screens:
+    cd frontend && npm run parity:legacy && npm run parity -- {{ if screens == "" { "" } else { "--only " + replace(screens, " ", ",") } }}
 
 # Run frontend only (Next.js dev server)
 frontend:
