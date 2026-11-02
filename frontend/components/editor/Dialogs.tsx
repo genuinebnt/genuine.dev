@@ -1,5 +1,6 @@
 "use client";
 
+import { DateTimeField } from "@/components/ui/DateTimeField";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
@@ -140,7 +141,7 @@ export function PublishDialog({ session, initialMode, onClose }: { session: Edit
           </div>
           {mode === "schedule" && (
             <>
-              <input className="k-inp mono" type="datetime-local" aria-label="Date" value={at} onChange={(event) => setAt(event.target.value)} />
+              <DateTimeField ariaLabel="Date" value={at} onChange={setAt} />
               <button type="button" className={`k-help${past ? " err" : ""}`} style={{ textAlign: "left", color: past ? undefined : "var(--vio)" }} onClick={() => void bestSlot()}>
                 {past ? "That time has passed" : slotNote}
               </button>

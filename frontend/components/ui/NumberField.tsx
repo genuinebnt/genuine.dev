@@ -1,0 +1,24 @@
+"use client";
+
+import { digitsOnly, stepDigits } from "@/lib/numberField";
+
+/** Replaces the browser number input for whole numbers: no browser spinner; Arrow Up/Down step. */
+export function NumberField({ value, onChange, ariaLabel, min = 0, placeholder, width }: { value: string; onChange: (value: string) => void; ariaLabel: string; min?: number; placeholder?: string; width?: number }) {
+  return (
+    <input
+      className="k-inp mono"
+      inputMode="numeric"
+      autoComplete="off"
+      aria-label={ariaLabel}
+      placeholder={placeholder}
+      style={width ? { width } : undefined}
+      value={value}
+      onChange={(event) => onChange(digitsOnly(event.target.value))}
+      onKeyDown={(event) => {
+        if (event.key !== "ArrowUp" && event.key !== "ArrowDown") return;
+        event.preventDefault();
+        onChange(stepDigits(value, event.key === "ArrowUp" ? 1 : -1, min));
+      }}
+    />
+  );
+}

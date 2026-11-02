@@ -12,6 +12,20 @@ code changes both go here so the history is complete.
 - All 50 `title=` attributes on elements and links became `data-tip`; the iframe keeps `title` as its accessible name. Removed the unused `.k-hinted` CSS-only tooltip.
 - `lib/nativeControls.test.ts` now fails on a `title` attribute on a lowercase element or `Link`.
 
+## 2026-11-02 — Settings unsaved-changes guard
+
+- **Settings warns before losing edits**: any panel whose save control shows unsaved changes now makes the browser warn on tab close or reload, and the section rail asks to confirm (shared confirm dialog) before navigating away. Panels report through `SaveState`, so every section got it without per-page changes.
+## 2026-11-02 — State pages checked against the Errors and States boards
+
+- 401, 410, 500 and 503 carry the board's wording, buttons and reference lines already; the only gap found was the States board's centred cards, which use 40px padding where the Errors cards use 44px. `.st-centre` now uses 40px.
+
+## 2026-11-02 — Custom date/time, checkbox, colour and number fields
+
+- **Post: article optically centred, rails quiet by default** (owner request; the board left-aligns the column and draws the rails at full strength). The column is as wide as the owner's measure and centred in its track, shifted 16px to offset the unequal rails (236/268px), so text sits at the page's centre on wide screens. The rails sit at 86% opacity and return to full on hover or focus.
+- **`components/ui/DateTimeField.tsx`** (logic `lib/dateTime.ts`): month grid with arrow/PageUp/PageDown/Home/End, typed 24-hour time (Arrow Up/Down step). Replaces the four `datetime-local` inputs (publish dialog, schedule prompt, calendar reschedule).
+- **`Checkbox`**, **`ColorField`** (hex field + topic swatches, `lib/colorField.ts`), **`NumberField`** (digits only, arrow stepping): replace the topic Custom checkbox/colour input and the editor's Part and Points number inputs. Popovers share `useFloatingMenu` with `Select`.
+- `lib/nativeControls.test.ts` now also bans native date/time/colour/number/checkbox/radio input types. Hidden `type="file"` inputs behind our own buttons and the board-styled range sliders stay.
+
 ## 2026-11-02 — Admin header lockup
 
 - **The admin header's left label is now a lockup**: the logo mark, the `genuine` wordmark and an accent-tinted `ADMIN` scope badge in mono caps, all one link to `/admin` with the shared hover and press motion. The public header is unchanged; the badge and wordmark hide on phones like the old label.
