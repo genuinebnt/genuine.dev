@@ -204,6 +204,20 @@ impl Document {
     pub fn published_at(&self) -> Option<OffsetDateTime> {
         self.lifecycle.published_at()
     }
+
+    /// Whether going live emails the newsletter's subscribers: yes unless the publish dialog's
+    /// "Email subscribers" switch was turned off (`metadata.notify: false`).
+    pub fn emails_subscribers(&self) -> bool {
+        emails_subscribers(&self.metadata)
+    }
+}
+
+/// [`Document::emails_subscribers`] for callers holding only the metadata.
+pub fn emails_subscribers(metadata: &JsonValue) -> bool {
+    metadata
+        .get("notify")
+        .and_then(JsonValue::as_bool)
+        .unwrap_or(true)
 }
 
 /// The public URL path a document is served at, or `None` when it isn't
@@ -422,5 +436,14 @@ mod tests {
             public_path(Kind::Page, "uses", &metadata).as_deref(),
             Some("/uses")
         );
+    }
+
+    #[test]
+    fn emails_subscribers_unless_notify_is_false() {
+        assert!(emails_subscribers(&serde_json::json!({})));
+        assert!(emails_subscribers(&serde_json::json!({ "notify": true })));
+        assert!(!emails_subscribers(&serde_json::json!({ "notify": false })));
+        // Only a real `false` turns it off: a malformed value keeps the default.
+        assert!(emails_subscribers(&serde_json::json!({ "notify": "no" })));
     }
 }

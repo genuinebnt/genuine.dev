@@ -1,0 +1,5 @@
+{
+  "about": "Median ms per call of the JavaScript paths the WASM codec replaced (tiptap-markdown with the old directive rule), measured in Chromium on 2026-11-01 before they were deleted. The bench fails when WASM is slower than these. Keyed by fixture repeats.",
+  "open": { "1": 3.0, "8": 10.8 },
+  "save": { "1": 0.84, "8": 0.62, "16": 1.4, "32": 5.0 }
+}

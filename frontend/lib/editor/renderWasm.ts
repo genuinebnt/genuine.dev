@@ -14,7 +14,7 @@
 
 import type { JSONContent } from "@tiptap/core";
 import type { Node } from "@tiptap/pm/model";
-import { API } from "../api";
+import { API } from "../apiBase";
 import { encodeDocument } from "./wire";
 
 /** Something the renderer understood, but probably not as the author meant it. */
@@ -89,15 +89,23 @@ export function rendererFromInstance(instance: WebAssembly.Instance): Renderer {
 }
 
 let loading: Promise<Renderer> | null = null;
+let loaded: Renderer | null = null;
 
 /** The renderer, loaded on first use and shared by everything in the editor. */
 export function loadRenderer(): Promise<Renderer> {
   loading ??= WebAssembly.instantiateStreaming(fetch(`${API}/api/editor/render.wasm`))
-    .then(({ instance }) => rendererFromInstance(instance))
+    .then(({ instance }) => (loaded = rendererFromInstance(instance)))
     .catch((error: unknown) => {
       // A failed load (offline, a deploy mid-flight) must be retryable, not cached forever.
       loading = null;
       throw error;
     });
   return loading;
+}
+
+/** The renderer once `loadRenderer` has finished. The editor mounts only after that, so its
+ *  NodeViews can render synchronously. */
+export function loadedRenderer(): Renderer {
+  if (!loaded) throw new Error("The editor's renderer is used before it has loaded.");
+  return loaded;
 }

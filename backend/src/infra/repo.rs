@@ -365,9 +365,10 @@ impl ContentRepository for PgContentRepository {
             kind: String,
             title: String,
             wiki_book: Option<String>,
+            metadata: serde_json::Value,
         }
         let rows = sqlx::query_as::<_, DueDraftRow>(
-            "select slug, scheduled_at, kind, title, metadata->'wiki'->>'book' as wiki_book \
+            "select slug, scheduled_at, kind, title, metadata->'wiki'->>'book' as wiki_book, metadata \
              from documents where status = 'scheduled' and scheduled_at <= now()",
         )
         .fetch_all(&self.pool)
@@ -380,6 +381,7 @@ impl ContentRepository for PgContentRepository {
                 kind: r.kind,
                 title: r.title,
                 wiki_book: r.wiki_book,
+                emails_subscribers: crate::domain::emails_subscribers(&r.metadata),
             })
             .collect())
     }

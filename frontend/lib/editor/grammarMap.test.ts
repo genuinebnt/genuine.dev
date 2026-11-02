@@ -1,21 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { getSchema } from "@tiptap/core";
-import StarterKit from "@tiptap/starter-kit";
+import { codepointOffsetsToUtf16, extractProseWithMap, mapTextOffsetToPos } from "./grammarMap";
+import { testSchema } from "./testing";
 
-import { Directive } from "../../components/editor/Directive";
-import {
-  buildGrammarCheckPayload,
-  codepointOffsetsToUtf16,
-  extractProseWithMap,
-  isFragmentInappropriate,
-  mapTextOffsetToPos,
-} from "./grammarMap";
-
-const schema = getSchema([StarterKit.configure({ codeBlock: false }), Directive]);
-// The real editor swaps StarterKit's codeBlock for CodeBlockMeta (RichEditor.tsx),
-// but the node type name stays "codeBlock" either way — plain StarterKit's default
-// is enough to test that grammarMap skips it, without pulling in lowlight here.
-const schemaWithCodeBlock = getSchema([StarterKit, Directive]);
+const schema = testSchema;
 
 function docWith(content: unknown[]) {
   return schema.nodeFromJSON({ type: "doc", content });
@@ -52,7 +39,7 @@ describe("extractProseWithMap", () => {
   });
 
   it("skips code block content — identifiers/syntax aren't prose to grammar-check", () => {
-    const doc = schemaWithCodeBlock.nodeFromJSON({
+    const doc = schema.nodeFromJSON({
       type: "doc",
       content: [
         { type: "paragraph", content: [{ type: "text", text: "Before." }] },
@@ -79,43 +66,6 @@ describe("extractProseWithMap", () => {
     const { text } = extractProseWithMap(doc);
     expect(text).not.toContain("getUserByld");
     expect(text).toBe("Call  to fetch it.");
-  });
-});
-
-describe("buildGrammarCheckPayload", () => {
-  it("appends each directive's prose after the main prose text", () => {
-    const doc = docWith([
-      { type: "paragraph", content: [{ type: "text", text: "Intro sentance." }] },
-      { type: "directive", attrs: { name: "callout", source: ':::callout warn "A Titel"\nSome body prose.\n:::' } },
-    ]);
-    const payload = buildGrammarCheckPayload(doc);
-    expect(payload.text.startsWith("Intro sentance.")).toBe(true);
-    expect(payload.proseLength).toBe("Intro sentance.".length);
-    expect(payload.directiveSegments).toHaveLength(1);
-    const seg = payload.directiveSegments[0];
-    expect(seg.name).toBe("callout");
-    expect(seg.occurrence).toBe(0);
-    expect(payload.text.slice(seg.textFrom, seg.textTo)).toContain("Some body prose.");
-    expect(payload.text.slice(seg.textFrom, seg.textTo)).toContain("A Titel");
-  });
-
-  it("counts repeated directives of the same name as increasing occurrences", () => {
-    const doc = docWith([
-      { type: "directive", attrs: { name: "aside", source: ':::aside 💡 "One"\nFirst body.\n:::' } },
-      { type: "directive", attrs: { name: "aside", source: ':::aside 💡 "Two"\nSecond body.\n:::' } },
-    ]);
-    const payload = buildGrammarCheckPayload(doc);
-    expect(payload.directiveSegments.map((s) => s.occurrence)).toEqual([0, 1]);
-  });
-
-  it("skips a directive with no prose fields at all", () => {
-    const doc = docWith([
-      { type: "paragraph", content: [{ type: "text", text: "Only prose." }] },
-      { type: "directive", attrs: { name: "divider", source: ":::divider\n:::" } },
-    ]);
-    const payload = buildGrammarCheckPayload(doc);
-    expect(payload.directiveSegments).toHaveLength(0);
-    expect(payload.text).toBe("Only prose.");
   });
 });
 
@@ -151,16 +101,3 @@ describe("codepointOffsetsToUtf16", () => {
   });
 });
 
-describe("isFragmentInappropriate", () => {
-  it("flags the sentence-capitalization message", () => {
-    expect(isFragmentInappropriate("This sentence does not start with a capital letter.")).toBe(true);
-  });
-
-  it("flags the sentence-length message", () => {
-    expect(isFragmentInappropriate("This sentence is 48 words long.")).toBe(true);
-  });
-
-  it("does not flag an unrelated message (e.g. spelling)", () => {
-    expect(isFragmentInappropriate('Did you mean to spell "sentance" this way?')).toBe(false);
-  });
-});

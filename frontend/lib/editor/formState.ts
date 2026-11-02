@@ -1,9 +1,8 @@
 /**
  * Editor field state ↔ API document shape.
  *
- * `fieldsFromDoc` / `buildDocMetadata` are the only mapping between TipTap form state
- * and the save payload. `isEditorDirty` compares every editable field (including metadata)
- * so the status-bar unsaved indicator stays accurate.
+ * `fieldsFromDoc` / `buildDocMetadata` are the only mapping between the editor's fields and
+ * the save payload. Whether anything changed is the save state machine's (`saveState.ts`).
  */
 import type { DocMetadata, EditDoc, SaveReq } from "../admin/types";
 import { docWiki, postCtf } from "../metadata";
@@ -58,6 +57,8 @@ export type EditorFields = {
   ogImage: string;
   canonical: string;
   noindex: boolean;
+  /** The publish dialog's "Email subscribers": off stores `metadata.notify: false`. */
+  emailSubscribers: boolean;
 };
 
 type SeoMeta = { description?: string; image?: string; canonical?: string; noindex?: boolean };
@@ -94,6 +95,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     ogImage: seo.image ?? "",
     canonical: seo.canonical ?? "",
     noindex: Boolean(seo.noindex),
+    emailSubscribers: md.notify !== false,
   };
 }
 
@@ -118,6 +120,7 @@ export function buildDocMetadata(
     | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
+    | "emailSubscribers"
   >,
 ): DocMetadata {
   const next: DocMetadata = { ...base };
@@ -165,33 +168,7 @@ export function buildDocMetadata(
   if (fields.noindex) seo.noindex = true;
   if (Object.keys(seo).length) next.seo = seo;
   else delete next.seo;
+  if (fields.emailSubscribers) delete next.notify;
+  else next.notify = false;
   return next;
-}
-
-export function isEditorDirty(initial: EditDoc, current: EditorFields): boolean {
-  const baseline = fieldsFromDoc(initial);
-  return (
-    current.title !== baseline.title ||
-    current.slug !== baseline.slug ||
-    current.summary !== baseline.summary ||
-    current.kind !== baseline.kind ||
-    current.status !== baseline.status ||
-    current.body !== baseline.body ||
-    current.coverImage !== baseline.coverImage ||
-    current.coverAlt !== baseline.coverAlt ||
-    current.featured !== baseline.featured ||
-    current.tags !== baseline.tags ||
-    current.topic !== baseline.topic ||
-    current.glyph !== baseline.glyph ||
-    current.seriesName !== baseline.seriesName ||
-    current.seriesPart !== baseline.seriesPart ||
-    current.seriesLabel !== baseline.seriesLabel ||
-    current.wikiBook !== baseline.wikiBook ||
-    current.wikiParent !== baseline.wikiParent ||
-    current.scheduleAt !== baseline.scheduleAt ||
-    current.metaDescription !== baseline.metaDescription ||
-    current.ogImage !== baseline.ogImage ||
-    current.canonical !== baseline.canonical ||
-    current.noindex !== baseline.noindex
-  );
 }
