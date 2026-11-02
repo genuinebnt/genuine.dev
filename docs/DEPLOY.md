@@ -211,31 +211,22 @@ Every start needs your passphrase again, is limited to 6 per hour, and appears i
 (`POST /admin/deploys/<latest|sha|rollback>`). The admin API authenticates with a bearer token, not a cookie, so there
 is no cross-site request to forge. The agent's token is never written to the log.
 
-### One-time setup on the VM (as the deploy user, in `~/genuine.dev`)
+### One-time setup on the VM
 
-1. Get the new files onto the box: `just deploy-manual` (or any deploy). Python 3.8+ and git are needed; the deploy
-   user must already be able to run `docker` and `git fetch` (deploys need both).
-2. Create the agent's secret and keep a copy for the app:
-   ```sh
-   TOKEN=$(openssl rand -hex 32)
-   echo "DEPLOY_AGENT_TOKEN=$TOKEN" | sudo tee /etc/genuine-deploy-agent.env >/dev/null
-   sudo chmod 600 /etc/genuine-deploy-agent.env
-   echo "DEPLOY_AGENT_TOKEN=$TOKEN" >> .env
-   ```
-3. Install and start the service:
-   ```sh
-   sudo cp ops/deploy-agent.service /etc/systemd/system/genuine-deploy-agent.service
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now genuine-deploy-agent
-   ```
-   Check it: `sudo systemctl status genuine-deploy-agent`, and
-   `curl --unix-socket /run/genuine-deploy-agent/agent.sock -H "Authorization: Bearer $TOKEN" http://agent/v1/state`
-   should print JSON.
-4. Give the API the token and the socket: `just deploy-manual` once more (it recreates the backend with
-   `DEPLOY_AGENT_TOKEN` and the socket mounted, both already in `docker-compose.prod.yml`).
-5. Open Settings → Deploy. The pill says "agent ready".
+Run this on the VM as the deploy user (SSH in first):
 
-Unit paths assume the checkout is `/home/deploy/genuine.dev`; edit `ops/deploy-agent.service` if it is elsewhere.
+```sh
+cd ~/genuine.dev && git pull --ff-only origin master && scripts/install-deploy-agent.sh
+```
+
+`scripts/install-deploy-agent.sh` checks the prerequisites (Python 3.8+, git, docker, sudo), creates the agent's token
+once and puts it in `/etc/genuine-deploy-agent.env` (root, mode 600) and in `.env`, installs and starts the systemd
+unit fitted to this checkout and user, checks the socket answers, and runs `deploy/deploy-manual.sh` once so the API
+container gets the token and the socket. Then open Settings → Deploy: the pill says "agent ready".
+
+It is safe to run again (it keeps the token, restarts the service, and skips the redeploy when the API already has the
+token). Run it again after changing `ops/deploy-agent.service`. If the agent stops answering:
+`sudo systemctl status genuine-deploy-agent` and `sudo journalctl -u genuine-deploy-agent -n 50`.
 After a change under `deploy/agent/`, run `sudo systemctl restart genuine-deploy-agent` when no deploy is running (a
 restart does not kill a deploy in flight).
 

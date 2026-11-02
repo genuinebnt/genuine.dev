@@ -277,7 +277,9 @@ function ReleasePanel(props: {
       {agent?.status === "not_configured" && (
         <div className="empty dp-none">
           <h4>The deploy agent is not installed</h4>
-          <p>Nothing here can start a deploy until it is. The steps are in docs/DEPLOY.md, “Deploy from the admin UI”.</p>
+          <p>Nothing here can start a deploy until it is. On the server, as the deploy user, run:</p>
+          <p><code>cd ~/genuine.dev &amp;&amp; git pull --ff-only origin master &amp;&amp; scripts/install-deploy-agent.sh</code></p>
+          <p>It sets everything up and takes a few minutes. Details: docs/DEPLOY.md, “Deploy from the admin UI”.</p>
         </div>
       )}
       {agent?.status === "ready" && overview?.state && (

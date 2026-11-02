@@ -4,6 +4,10 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Deploy agent installs with one command
+- **`scripts/install-deploy-agent.sh`** replaces the five manual setup steps: checks prerequisites, creates or reuses the token (`/etc/genuine-deploy-agent.env` and `.env`), installs the systemd unit fitted to the checkout and user, verifies the socket answers, and redeploys once only if the API lacks the token. Idempotent.
+- DEPLOY.md leads with the command, and Settings → Deploy shows it when the agent is not installed.
+
 ## 2026-11-02 — Phone: tables get the board's single frame
 - **Renderer wraps every table in `.tbl-x`** (`frame_tables` in `html.rs`, `RENDERER_VERSION` 6 so stored posts re-render at startup): the frame was on a `display: block` `<table>`, which WebKit draws twice (outer box plus inner table box). The board's `.tbl-x > table` structure is now the real one; `_post.scss` styles that and drops the old `.px table`.
 - Inline code chips in table cells no longer wrap mid-chip (`white-space: nowrap`; the frame scrolls instead). Oversized table text and tall rows on the phone were the same iOS text inflation fixed above.
