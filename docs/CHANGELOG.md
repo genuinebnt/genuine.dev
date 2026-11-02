@@ -80,6 +80,13 @@ code changes both go here so the history is complete.
 - Migration 0042 `backup_runs`; `POST /api/ops/backups` and `.../{id}/restore-check` (guarded by `OPS_TOKEN`), `GET /api/admin/backups`; notifications for a failed dump, a failed restore and a slow dump.
 - Settings → Profile and SEO shows a one-line backup status. Why: a dump nobody has restored is a hope, not a backup.
 
+## 2026-11-02 — Related posts from vectors
+
+- `GET /api/content/{slug}` now fills `related` with the posts nearest in embedding space (centroid of each post's chunks, as on /discover), then tag matches for any remaining slots; a post with no embedding gets tag matches only. Each item carries a `reason` ("same series", "shares 3 links", "close in meaning", "tagged #rust"). Pure ranking and wording live in `domain::related`; never suggests itself, a draft, a TIL or a page. Computed per request, no migration or cache table (a few dozen posts; revisit at thousands).
+- Post page: a "Keep reading" row under the end bar, and the right-rail Related cards show the reason. The old tag-only `get_related_posts` query is gone.
+
+---
+
 ## 2026-11-02 — Graph extras restored on anneal's page
 
 - Added back, as quiet extras around anneal's layout: the minimap (bottom-right of the canvas), zoom percentage, full screen, Labels and Clusters toggles in the control bar, a View panel (Reach 1/2/3 hops, Labels for every page, Hide pages I've read), From/To pickers under "Pick two pages", a Shapes legend, "What looks off" under the selected page, and on a phone a Panel drawer for the left column and a bottom sheet for the selected page.

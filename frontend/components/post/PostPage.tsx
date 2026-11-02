@@ -98,7 +98,7 @@ function LinkedHere({ backlinks }: { backlinks: Backlink[] }) {
   );
 }
 
-function Related({ slug, related }: { slug: string; related: PostItem[] }) {
+function Related({ slug, related }: { slug: string; related: RelatedPost[] }) {
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">
@@ -106,7 +106,7 @@ function Related({ slug, related }: { slug: string; related: PostItem[] }) {
         <Link href={`/discover?from=${slug}`}>more like this →</Link>
       </h5>
       <div className="ly-cards">
-        {related.map((post) => {
+        {related.map(({ post, reason }) => {
           const color = topicColor(deriveTopic(post.metadata));
           return (
             <Link key={post.slug} className="ly-it" href={postPath(post.slug)} style={{ "--c": color } as React.CSSProperties}>
@@ -115,6 +115,7 @@ function Related({ slug, related }: { slug: string; related: PostItem[] }) {
                 <span>{post.reading_min}m</span>
               </div>
               <div className="ly-itm">
+                <span className="ly-reason">{reason}</span>
                 {postTags(post.metadata).slice(0, 2).map((tag) => (
                   <span key={tag} className="ly-pat" style={{ "--c": color } as React.CSSProperties}>
                     #{tag}
@@ -128,6 +129,9 @@ function Related({ slug, related }: { slug: string; related: PostItem[] }) {
     </section>
   );
 }
+
+/** A related post's card details, with why it is suggested. */
+export type RelatedPost = { post: PostItem; reason: string };
 
 /** Where to go after the last line: the series overview and the next part, or the neighbouring posts. */
 function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null }) {
@@ -192,7 +196,10 @@ export function PostPage({
   const ctf = postCtf(doc.metadata);
   const position = series ? series.parts.findIndex((p) => p.slug === doc.slug) + 1 : 0;
   const bySlug = new Map(posts.map((p) => [p.slug, p]));
-  const related = (doc.related ?? []).flatMap((r) => bySlug.get(r.slug) ?? []);
+  const related: RelatedPost[] = (doc.related ?? []).flatMap((r) => {
+    const post = bySlug.get(r.slug);
+    return post ? [{ post, reason: r.reason }] : [];
+  });
   const backlinks = doc.backlinks ?? [];
   const published = formatDate(doc.date);
 
@@ -255,7 +262,7 @@ export function PostPage({
           </div>
 
           {doc.changes.length > 0 && <ChangesList changes={doc.changes} published={doc.date} />}
-          <PostEndbar title={doc.title} />
+          <PostEndbar title={doc.title} related={related} />
           {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
           <NextUp doc={doc} series={series} />
           {/* Native comments are off until GitHub Discussions replace them (owner, 2026-11-02): drop NATIVE_COMMENTS_ON to bring them back. */}

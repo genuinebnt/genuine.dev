@@ -4,7 +4,7 @@
 //! `docs/ROADMAP.md` §13 "Known gap: full hexagonal refactor").
 
 use crate::app::ports::{AdjacentDoc, Backlink, DocumentAdjacencyRepository};
-use crate::domain::{Document, Kind};
+use crate::domain::{Document, Kind, Related};
 use crate::error::AppError;
 
 /// A document plus every navigation link its detail page can show. Kept
@@ -14,7 +14,7 @@ pub struct DocumentDetail {
     pub doc: Document,
     pub prev: Option<AdjacentDoc>,
     pub next: Option<AdjacentDoc>,
-    pub related: Vec<AdjacentDoc>,
+    pub related: Vec<Related>,
     /// Documents whose body links here with `[[this-slug]]` — the reverse of
     /// the links in this document's own body (ADR-032).
     pub backlinks: Vec<Backlink>,

@@ -144,8 +144,13 @@ pub trait DocumentAdjacencyRepository {
         slug: &str,
         kind: &str,
     ) -> Result<(Option<AdjacentDoc>, Option<AdjacentDoc>), AppError>;
-    /// Up to `limit` published posts sharing a tag with `slug`.
-    async fn related_posts(&self, slug: &str, limit: i64) -> Result<Vec<AdjacentDoc>, AppError>;
+    /// Up to `limit` published posts to read after `slug`: nearest in embedding
+    /// space first, then tag matches. Never `slug` itself, nor a non-post.
+    async fn related_posts(
+        &self,
+        slug: &str,
+        limit: usize,
+    ) -> Result<Vec<crate::domain::Related>, AppError>;
     /// (prev, next) within the same named series, ordered by `part`.
     async fn series_neighbors(
         &self,

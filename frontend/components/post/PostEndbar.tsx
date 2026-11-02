@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
+import { postPath } from "../../lib/cmsPages";
+import { deriveTopic, topicColor } from "../../lib/topic";
 import { LikeButton } from "./Like";
+import type { RelatedPost } from "./PostPage";
 
-/** The bar under the article: like, copy the link, and the system share sheet where there is one. */
-export function PostEndbar({ title }: { title: string }) {
+/** The bar under the article: like, copy the link and the system share sheet where there is one, then a "Keep reading" row of related posts. */
+export function PostEndbar({ title, related }: { title: string; related: RelatedPost[] }) {
   const [copied, setCopied] = useState(false);
   const [canShare, setCanShare] = useState(false);
 
@@ -17,6 +21,7 @@ export function PostEndbar({ title }: { title: string }) {
   }
 
   return (
+    <>
     <div className="endbar">
       <LikeButton />
       <span className="endbar-sp" />
@@ -36,5 +41,23 @@ export function PostEndbar({ title }: { title: string }) {
         </button>
       )}
     </div>
+    {related.length > 0 && (
+      <nav className="keep-reading" aria-label="Keep reading">
+        <h5>Keep reading</h5>
+        <ul>
+          {related.slice(0, 4).map(({ post, reason }) => (
+            <li key={post.slug} style={{ "--c": topicColor(deriveTopic(post.metadata)) } as React.CSSProperties}>
+              <Link href={postPath(post.slug)}>
+                <b>{post.title}</b>
+                <small>
+                  {reason} · {post.reading_min} min
+                </small>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    )}
+    </>
   );
 }

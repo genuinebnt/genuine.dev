@@ -22,6 +22,7 @@ mod profile;
 mod projection;
 mod publishing;
 mod reading;
+mod related;
 mod retirement;
 mod review;
 pub mod search;
@@ -73,6 +74,7 @@ pub use profile::SiteProfile;
 pub use projection::project_to_plane;
 pub use publishing::{BestSlot, HourlyViews, MIN_VIEWS_FOR_SLOTS, best_slots};
 pub use reading::{OrderedBy, ReadingPath, ReadingStep, reading_path};
+pub use related::{Related, RelatedReason, merge_related};
 pub use retirement::{Retirement, RetirementLink};
 pub use review::{ReviewAccess, ReviewComment, ReviewExpiry, ReviewLinkState};
 pub use series::{

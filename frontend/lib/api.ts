@@ -26,6 +26,9 @@ export type PostItem = {
 
 export type PostNavItem = { slug: string; title: string };
 
+/** A suggested post with the one-line reason it is suggested ("shares 3 links"). */
+export type RelatedItem = PostNavItem & { reason: string };
+
 export type Backlink = PostNavItem & { href: string; kind: string };
 
 /** One `h2`/`h3` of a rendered page, with the anchor id comrak gave it. */
@@ -40,7 +43,7 @@ export type PostDetail = PostItem & {
   cover_image: string | null;
   prev: PostNavItem | null;
   next: PostNavItem | null;
-  related?: PostNavItem[];
+  related?: RelatedItem[];
   /** Documents whose body links here with `[[this-slug]]`. Carries its own
    *  `href` because a backlink can come from any kind, not just a post. */
   backlinks?: Backlink[];

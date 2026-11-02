@@ -7,7 +7,9 @@ use time::OffsetDateTime;
 use uuid::Uuid;
 
 use crate::app::ports::{Backlink, ContentRepository, DueScheduledPost};
-use crate::domain::{Document, Kind, Lifecycle, SeriesPlacement, Slug, Status};
+use crate::domain::{
+    Document, Kind, Lifecycle, Related, RelatedReason, SeriesPlacement, Slug, Status, merge_related,
+};
 use crate::error::AppError;
 use crate::infra::search_text::reader_text;
 
@@ -434,30 +436,95 @@ pub async fn get_adjacent_docs(
     Ok((prev, next))
 }
 
-/// Up to four published posts sharing at least one tag with the given slug.
-pub async fn get_related_posts(
+/// Published posts nearest to `slug` in embedding space, nearest first, each
+/// with the most concrete reason it qualifies. A post is placed by the centroid
+/// of its chunks, as on `/discover`.
+///
+/// Computed per request: the centroids of a corpus this size are a few hundred
+/// kilobytes. Cache in `related_posts` if the corpus grows to thousands.
+/// Empty when `slug` has no embedding yet.
+pub async fn get_vector_neighbours(
     pool: &PgPool,
     slug: &str,
     limit: i64,
-) -> Result<Vec<AdjacentPost>, AppError> {
-    let rows = sqlx::query_as::<_, AdjacentPost>(
-        "select d.slug, d.title from documents d \
-         where d.status = 'published' and d.kind = 'post' and d.slug != $1 \
-           and exists ( \
-             select 1 from jsonb_array_elements_text(d.metadata->'tags') dt(tag) \
-             where dt.tag in ( \
-               select jsonb_array_elements_text(coalesce(src.metadata->'tags', '[]'::jsonb)) \
-               from documents src where src.slug = $1 \
-             ) \
-           ) \
-         order by d.published_at desc nulls last \
+) -> Result<Vec<Related>, AppError> {
+    let rows: Vec<(String, String, bool, i64)> = sqlx::query_as(
+        "with src as ( \
+           select d.id, d.series_id, e.model, avg(e.embedding)::vector as centroid \
+           from documents d join document_embeddings e on e.document_id = d.id \
+           where d.slug = $1 \
+           group by d.id, d.series_id, e.model \
+           order by count(*) desc limit 1 \
+         ), centroids as ( \
+           select e.document_id, avg(e.embedding)::vector as centroid \
+           from document_embeddings e where e.model = (select model from src) \
+           group by e.document_id \
+         ) \
+         select d.slug, d.title, \
+                d.series_id is not null and d.series_id = src.series_id, \
+                (select count(*) from document_links mine \
+                   join document_links theirs on theirs.to_slug = mine.to_slug \
+                  where mine.from_document_id = src.id and theirs.from_document_id = d.id) \
+         from src, centroids c \
+         join documents d on d.id = c.document_id \
+         where d.status = 'published' and d.kind = 'post' and d.slug <> $1 \
+         order by c.centroid <=> src.centroid \
          limit $2",
     )
     .bind(slug)
     .bind(limit)
     .fetch_all(pool)
     .await?;
-    Ok(rows)
+    Ok(rows
+        .into_iter()
+        .map(|(slug, title, same_series, shared_links)| Related {
+            slug,
+            title,
+            reason: RelatedReason::for_neighbour(
+                same_series,
+                u32::try_from(shared_links).unwrap_or(u32::MAX),
+            ),
+        })
+        .collect())
+}
+
+/// Published posts sharing at least one tag with `slug`, most shared tags
+/// first, then newest. The fallback for posts that have no embedding yet.
+pub async fn get_tag_matches(
+    pool: &PgPool,
+    slug: &str,
+    limit: i64,
+) -> Result<Vec<Related>, AppError> {
+    let rows: Vec<(String, String, Vec<String>)> = sqlx::query_as(
+        "select d.slug, d.title, shared.tags \
+         from documents d \
+         cross join lateral ( \
+           select coalesce(array_agg(dt.tag order by dt.tag), '{}') as tags \
+           from jsonb_array_elements_text(coalesce(d.metadata->'tags', '[]'::jsonb)) dt(tag) \
+           where dt.tag in ( \
+             select jsonb_array_elements_text(coalesce(src.metadata->'tags', '[]'::jsonb)) \
+             from documents src where src.slug = $1 \
+           ) \
+         ) shared \
+         where d.status = 'published' and d.kind = 'post' and d.slug <> $1 \
+           and cardinality(shared.tags) > 0 \
+         order by cardinality(shared.tags) desc, d.published_at desc nulls last \
+         limit $2",
+    )
+    .bind(slug)
+    .bind(limit)
+    .fetch_all(pool)
+    .await?;
+    Ok(rows
+        .into_iter()
+        .filter_map(|(slug, title, tags)| {
+            Some(Related {
+                slug,
+                title,
+                reason: RelatedReason::SharedTag(tags.into_iter().next()?),
+            })
+        })
+        .collect())
 }
 
 /// One search hit: the document, plus the passage that matched.
@@ -678,13 +745,16 @@ impl crate::app::ports::DocumentAdjacencyRepository for PgDocumentAdjacencyRepos
         Ok((prev.map(Into::into), next.map(Into::into)))
     }
 
-    async fn related_posts(
-        &self,
-        slug: &str,
-        limit: i64,
-    ) -> Result<Vec<crate::app::ports::AdjacentDoc>, AppError> {
-        let rows = get_related_posts(&self.pool, slug, limit).await?;
-        Ok(rows.into_iter().map(Into::into).collect())
+    async fn related_posts(&self, slug: &str, limit: usize) -> Result<Vec<Related>, AppError> {
+        let wanted = i64::try_from(limit).unwrap_or(i64::MAX);
+        let neighbours = get_vector_neighbours(&self.pool, slug, wanted).await?;
+        // Over-fetch tag matches so dedupe against the neighbours still fills the row.
+        let tag_matches = if neighbours.len() < limit {
+            get_tag_matches(&self.pool, slug, wanted.saturating_mul(2)).await?
+        } else {
+            Vec::new()
+        };
+        Ok(merge_related(neighbours, tag_matches, limit))
     }
 
     async fn series_neighbors(

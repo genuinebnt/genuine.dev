@@ -11,7 +11,8 @@
 use std::sync::OnceLock;
 
 use genuine_dev::app::ports::{
-    CommentRepository, ContentRepository, DocumentIndexRepository, ReactionRepository,
+    CommentRepository, ContentRepository, DocumentAdjacencyRepository, DocumentIndexRepository,
+    ReactionRepository,
 };
 use genuine_dev::domain::{Document, EdgeKind, Kind, Lifecycle, SeriesPlacement, Slug, Status};
 use genuine_dev::infra::discover;
@@ -19,8 +20,8 @@ use genuine_dev::infra::document_index::PgDocumentIndexRepository;
 use genuine_dev::infra::embeddings_repo::{self, EmbeddingRow};
 use genuine_dev::infra::graph::load_graph;
 use genuine_dev::infra::repo::{
-    PgCommentRepository, PgContentRepository, PgReactionRepository, get_backlinks,
-    get_series_neighbors, set_series_parts,
+    PgCommentRepository, PgContentRepository, PgDocumentAdjacencyRepository, PgReactionRepository,
+    get_backlinks, get_series_neighbors, set_series_parts,
 };
 use genuine_dev::infra::series::{PartVisibility, PgSeriesRepository};
 use render::WikiLinkRef;
@@ -1873,4 +1874,44 @@ async fn reseeding_fills_a_missing_glyph_once() {
     strip_glyph().await;
     seed::seed_missing(&pool).await.expect("reseed");
     assert!(!has_glyph().await);
+}
+
+#[tokio::test]
+async fn related_posts_lead_with_vector_neighbours_then_tag_matches_and_skip_non_posts() {
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let tagged = |slug: &str, kind, status, tags: &[&str]| {
+        let mut d = doc(slug, kind, status, slug, "");
+        d.metadata = serde_json::json!({ "tags": tags });
+        d
+    };
+    let source = tagged("source", Kind::Post, Status::Published, &["rust"]);
+    let near = tagged("near", Kind::Post, Status::Published, &[]);
+    let by_tag = tagged("by-tag", Kind::Post, Status::Published, &["rust"]);
+    let draft = tagged("draft", Kind::Post, Status::Draft, &["rust"]);
+    let til = tagged("til", Kind::Til, Status::Published, &["rust"]);
+    for d in [&source, &near, &by_tag, &draft, &til] {
+        repo.create(d).await.unwrap();
+    }
+    for (d, axis) in [(&source, 0), (&near, 0), (&draft, 0), (&til, 0)] {
+        embeddings_repo::replace_embeddings(
+            &pool,
+            d.id,
+            "current",
+            vec![EmbeddingRow {
+                chunk_text: "chunk".to_owned(),
+                embedding: unit_vector(axis),
+            }],
+        )
+        .await
+        .unwrap();
+    }
+
+    let related = PgDocumentAdjacencyRepository::new(pool)
+        .related_posts("source", 4)
+        .await
+        .unwrap();
+
+    let slugs: Vec<&str> = related.iter().map(|r| r.slug.as_str()).collect();
+    assert_eq!(slugs, ["near", "by-tag"]);
 }

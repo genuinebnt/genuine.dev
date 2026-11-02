@@ -103,6 +103,24 @@ impl From<AdjacentDoc> for PostNavItem {
     }
 }
 
+/// A suggested post, with the reason it is suggested.
+#[derive(Serialize)]
+pub struct RelatedItem {
+    slug: String,
+    title: String,
+    reason: String,
+}
+
+impl From<crate::domain::Related> for RelatedItem {
+    fn from(r: crate::domain::Related) -> Self {
+        RelatedItem {
+            slug: r.slug,
+            title: r.title,
+            reason: r.reason.label(),
+        }
+    }
+}
+
 /// A backlink carries its own path — see `ports::Backlink` for why prev/next
 /// don't need to.
 #[derive(Serialize)]
@@ -142,7 +160,7 @@ pub struct PostDetail {
     metadata: JsonValue,
     prev: Option<PostNavItem>,
     next: Option<PostNavItem>,
-    related: Vec<PostNavItem>,
+    related: Vec<RelatedItem>,
     backlinks: Vec<BacklinkItem>,
     series_prev: Option<PostNavItem>,
     series_next: Option<PostNavItem>,
@@ -188,7 +206,7 @@ impl From<DocumentDetail> for PostDetail {
             metadata: doc.metadata,
             prev: d.prev.map(PostNavItem::from),
             next: d.next.map(PostNavItem::from),
-            related: d.related.into_iter().map(PostNavItem::from).collect(),
+            related: d.related.into_iter().map(RelatedItem::from).collect(),
             backlinks: d.backlinks.into_iter().map(BacklinkItem::from).collect(),
             series_prev: d.series_prev.map(PostNavItem::from),
             series_next: d.series_next.map(PostNavItem::from),

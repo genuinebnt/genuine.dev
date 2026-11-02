@@ -91,7 +91,7 @@ pub struct StalePost {
 
 /// "Untouched for 18 months" on the board.
 const STALE_AFTER: Duration = Duration::days(548);
-const SUGGESTIONS_PER_ORPHAN: i64 = 3;
+const SUGGESTIONS_PER_ORPHAN: usize = 3;
 
 pub async fn report(
     _user: AuthUser,
