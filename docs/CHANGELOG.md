@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Default site name is "Genuine's blog"
+
+- **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.
+
 ## 2026-11-02 — Settings unsaved-changes guard
 
 - **Settings warns before losing edits**: any panel whose save control shows unsaved changes now makes the browser warn on tab close or reload, and the section rail asks to confirm (shared confirm dialog) before navigating away. Panels report through `SaveState`, so every section got it without per-page changes.

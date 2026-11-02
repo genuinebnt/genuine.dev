@@ -1,10 +1,11 @@
 import type { MetadataRoute } from "next";
+import { DEFAULT_BRAND } from "@/lib/pageTitle";
 
 /** Web app manifest — served at `/manifest.webmanifest`. */
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "genuine.dev — systems engineering notes",
-    short_name: "genuine.dev",
+    name: DEFAULT_BRAND,
+    short_name: DEFAULT_BRAND,
     description:
       "Portfolio and technical blog on Rust, distributed systems, and the things that break.",
     start_url: "/",

@@ -1,5 +1,6 @@
 "use client";
 
+import { DEFAULT_BRAND } from "@/lib/pageTitle";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type CSSProperties } from "react";
@@ -26,7 +27,7 @@ function changeVersusWeekAgo(today: number, weekAgo: number): string | null {
 /** Sign-in (docs/redesign Login board): the live site on the left, the passphrase on the right. */
 export default function Login() {
   const router = useRouter();
-  const [brand, setBrand] = useState("genuine.dev");
+  const [brand, setBrand] = useState(DEFAULT_BRAND);
   const [typed, setTyped] = useState("");
   const [status, setStatus] = useState<SiteStatus | null>(null);
   const [passphrase, setPassphrase] = useState("");
