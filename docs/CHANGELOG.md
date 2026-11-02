@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Search: suggest it as a topic
+
+- **Empty search shows the board's "Suggest it as a topic"** to everyone: `POST /api/search/suggestions` (5 a minute per address) stores the wording in `search_suggestions` (migration 0040) counting repeats, and the first ask of a wording rings the bell. Rust not compiled here.
+
 ## 2026-11-02 — Insert menu: describe it instead
 
 - **"✦ describe it instead"** in the editor's Insert menu: the typed text goes to the AI, which answers with one block of site Markdown, inserted after the cursor.

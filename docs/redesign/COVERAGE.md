@@ -66,7 +66,7 @@ Status key: **built** (verified in source), **partial**, **not built**, **by des
 | EditorParts | New document menu: "Next part of a series" | built (`Dialogs.tsx`) | n/a |
 | EditorParts | Link, image, table handles, diagram sequence, timeline, history compare, shortcuts, AI titles | built | n/a |
 | Empty | First-run checklist, empty Home, empty Analytics, graph with <3 pages, series with no parts, search with no result | built (`LibraryFirstRun`, `HomeEmpty`, `AnalyticsReaders`, `GraphEmpty`, `SeriesParts`, `SearchPalette`) | n/a |
-| Empty | Search "Suggest it as a topic" | not built: needs a suggestions table and endpoint plus a change in `SearchPalette.tsx`, which the palette thread owns | palette |
+| Empty | Search "Suggest it as a topic" | built (`search_suggestions`, `POST /api/search/suggestions`, rings the bell once per wording) | n/a |
 | Empty | Analytics "See a full example" | not built | none |
 | Kit | Component sheet. Skeleton / shimmer row, tooltip, avatars, ring, pagination | partial: `k-shim` exists but no skeleton component; avatars and rings are page-local | none |
 | Calendar | "Plan the month" action, goal and streak line, "Schedule Thu 13" suggestion, drag hint | partial; streak exists, the plan/suggestion copy does not | Library |
