@@ -39,6 +39,7 @@ import { publicDocPath } from "../../lib/cmsPages";
 import { clearEditorAutosave, readEditorAutosave, writeEditorAutosave, type EditorAutosavePayload } from "../../lib/siteExtras";
 import { fetchTopics, type Topic } from "../../lib/topic";
 import type { SeriesRecord } from "../../lib/series";
+import { isNetworkError, markConnectionDown } from "../../lib/connection";
 import { editorExtensions } from "./extensions";
 import type { TypedTrigger } from "./extensions/suggestions";
 
@@ -337,6 +338,7 @@ export function useEditorSession(initial: EditDoc) {
         }
         return true;
       } catch (error) {
+        if (isNetworkError(error)) markConnectionDown();
         dispatchSave({ type: "saveFailed", message: failureReason(error, "Save failed") });
         return false;
       } finally {

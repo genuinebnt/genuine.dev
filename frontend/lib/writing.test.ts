@@ -9,7 +9,6 @@ import {
   paginate,
   parseWritingQuery,
   selectPosts,
-  suggestPosts,
   writingHref,
   writingTiles,
 } from "./writing";
@@ -112,20 +111,5 @@ describe("activityGrid", () => {
   it("counts posts on their day and drops those older than the grid", () => {
     expect(grid.flat().find((c) => c.date === "2026-10-29")?.count).toBe(1);
     expect(activityTotal(grid)).toBe(2);
-  });
-});
-
-describe("suggestPosts", () => {
-  const titled = [
-    { ...post("a", "2026-01-01", 5), title: "Lock-free queues" },
-    { ...post("b", "2026-02-01", 5), title: "Why queues stall" },
-    { ...post("c", "2026-03-01", 5, { tags: ["queues"] }), title: "Raft" },
-  ];
-  it("puts title prefixes before substrings before tag matches", () => {
-    expect(suggestPosts(titled, "queue").map((p) => p.slug)).toEqual(["b", "a", "c"]);
-    expect(suggestPosts(titled, "lock").map((p) => p.slug)).toEqual(["a"]);
-  });
-  it("offers nothing for blank text", () => {
-    expect(suggestPosts(titled, "  ")).toEqual([]);
   });
 });

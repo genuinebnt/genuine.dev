@@ -33,7 +33,7 @@ use crate::types::{CodeBlock, Diagnostic, LinkTargets, Rendered, Renderer, WikiL
 /// Bump whenever rendering output changes in a way stored documents should pick
 /// up: markup, a directive, or a new derived output. Startup re-renders the
 /// corpus once when it changes (`infra::rerender`).
-pub const RENDERER_VERSION: i64 = 2;
+pub const RENDERER_VERSION: i64 = 3;
 
 pub struct MarkdownRenderer {
     highlighter: Highlighter,
@@ -887,18 +887,28 @@ fn render_timeline(body: &str, open_line: usize, diagnostics: &mut Vec<Diagnosti
                 r#"<div class="tl-item{current}"><div class="tl-icon">{icon}</div><div class="tl-body"><div class="tl-top"><span class="tl-title">{title}</span><span class="tl-year">{year}</span></div>{desc}</div></div>"#,
                 current = if entry.current { " current" } else { "" },
                 icon = icon_svg(icon),
-                title = escape_html(&entry.title),
+                title = inline_markdown(&entry.title),
                 year = escape_html(&entry.year),
                 desc = if entry.desc.is_empty() {
                     String::new()
                 } else {
-                    format!(r#"<p class="tl-desc">{}</p>"#, escape_html(&entry.desc))
+                    format!(r#"<p class="tl-desc">{}</p>"#, inline_markdown(&entry.desc))
                 }
             )
         })
         .collect();
 
     format!(r#"<div class="timeline">{items}</div>"#)
+}
+
+/// One line of author text rendered as inline markdown (emphasis, code, links) without a wrapping `<p>`.
+fn inline_markdown(text: &str) -> String {
+    let html = markdown_to_html(text, &Options::default());
+    let html = html.trim();
+    html.strip_prefix("<p>")
+        .and_then(|inner| inner.strip_suffix("</p>"))
+        .unwrap_or(html)
+        .to_owned()
 }
 
 /// `:::uses-section #f0703c Languages` — gear list for `/uses`.
@@ -1683,6 +1693,19 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
         let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
         assert!(out.html.contains("<code>unsafe</code>"), "{}", out.html);
         assert!(!out.html.contains('`'), "{}", out.html);
+    }
+
+    #[test]
+    fn timeline_entries_render_inline_markdown_in_title_and_description() {
+        let md = ":::timeline\n2024 | **Big** change | see [the post](/writing/x) and `code`\n:::";
+        let out = MarkdownRenderer::new().render(md, &NoLinkTargets);
+        assert!(out.html.contains("<strong>Big</strong>"), "{}", out.html);
+        assert!(
+            out.html.contains(r#"<a href="/writing/x">the post</a>"#),
+            "{}",
+            out.html
+        );
+        assert!(out.html.contains("<code>code</code>"), "{}", out.html);
     }
 
     #[test]

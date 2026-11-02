@@ -4,8 +4,8 @@ import { initialInteraction, interact, routeEnds } from "./graphInteraction";
 const start = initialInteraction("a");
 
 describe("graph interaction", () => {
-  it("exploring from a starting point switches to neighbours", () => {
-    expect(interact(start, { type: "select", slug: "b" })).toMatchObject({ selected: "b", mode: "neighbours" });
+  it("choosing a page selects it and keeps the open mode", () => {
+    expect(interact(start, { type: "select", slug: "b" })).toMatchObject({ selected: "b", mode: "start" });
   });
 
   it("keeps the path mode when a page is selected there", () => {

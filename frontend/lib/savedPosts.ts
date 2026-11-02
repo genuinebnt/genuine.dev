@@ -27,6 +27,24 @@ export function withToggled(saved: string[], slug: string): string[] {
   return saved.includes(slug) ? saved.filter((s) => s !== slug) : [slug, ...saved];
 }
 
+/** `saved` with every slug of `slugs` added, keeping the order given ahead of what was already saved. */
+export function withAllAdded(saved: string[], slugs: string[]): string[] {
+  return [...slugs.filter((s) => !saved.includes(s)), ...saved];
+}
+
+/** Saves every slug of `slugs`; returns how many were new. */
+export function saveAll(slugs: string[]): number {
+  const before = savedSlugs();
+  const next = withAllAdded(before, slugs);
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+  } catch {
+    return 0;
+  }
+  window.dispatchEvent(new Event(SAVED_POSTS_EVENT));
+  return next.length - before.length;
+}
+
 /** Saves or unsaves `slug`; returns whether it is saved now. */
 export function toggleSaved(slug: string): boolean {
   const next = withToggled(savedSlugs(), slug);

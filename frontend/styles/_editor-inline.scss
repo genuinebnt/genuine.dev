@@ -1,28 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// Admin comment moderation (/admin/comments)
-.cmt-mod-list { display: flex; flex-direction: column; gap: 8px; }
-.cmt-mod {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  padding: 12px 14px;
-  border: 1px solid var(--line2);
-  border-radius: var(--radius);
-  background: var(--panel);
-}
-.cmt-mod-av { width: 30px; height: 30px; border-radius: 50%; background: var(--raise); border: 1px solid var(--line); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: var(--mono); font-size: 11px; color: var(--mut); }
-.cmt-mod-main { flex: 1; min-width: 0; }
-.cmt-mod-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
-.cmt-mod-name { font-weight: 500; font-size: 13px; }
-.cmt-mod-date { font-family: var(--mono); font-size: 10px; color: var(--dim); }
-.cmt-mod-on { font-size: 11px; color: var(--dim); }
-.cmt-mod-post { font-family: var(--mono); font-size: 11px; color: var(--mut); text-decoration: none; }
-.cmt-mod-post:hover { color: var(--acc); }
-.cmt-mod-text { font-size: 13px; color: var(--mut); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
-.cmt-mod > .ra.del { flex-shrink: 0; }
-
 // A proper timeline: a vertical rail with a dot per entry, year + text to the right.
 // `:::timeline` — icon, title, year, description. The rail-and-dot version this
 // replaced put the year in a fixed 48px gutter, which read as a table of dates;

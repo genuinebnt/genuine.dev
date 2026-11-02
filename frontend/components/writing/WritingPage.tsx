@@ -1,8 +1,10 @@
 "use client";
 
+import { postSuggestions } from "../../lib/search/suggestSources";
+import { Typeahead } from "../ui/Typeahead";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, useEffect, useState, type CSSProperties, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { Fragment, useEffect, useMemo, useState, type CSSProperties } from "react";
 import { API, type PostItem } from "../../lib/api";
 import { useChangedSinceRead } from "../../lib/changesSeen";
 import { postPath } from "../../lib/cmsPages";
@@ -24,7 +26,6 @@ import {
   readPercent,
   selectPosts,
   recentlyRevised,
-  suggestPosts,
   writingHref,
   writingTiles,
   type Density,
@@ -258,6 +259,7 @@ function WritingRail({
 }) {
   const router = useRouter();
   const [text, setText] = useState(query.q);
+  const suggestions = useMemo(() => postSuggestions(posts), [posts]);
   // Typing filters the posts; the address follows once the reader pauses.
   useEffect(() => {
     if (text.trim() === query.q) return;
@@ -265,22 +267,6 @@ function WritingRail({
     return () => clearTimeout(timer);
   }, [text, query, router]);
   useEffect(() => setText(query.q), [query.q]);
-
-  const [focused, setFocused] = useState(false);
-  const [cursor, setCursor] = useState(0);
-  const suggestions = focused ? suggestPosts(posts, text) : [];
-  const onSuggestKey = (e: ReactKeyboardEvent<HTMLInputElement>) => {
-    if (suggestions.length === 0) return;
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      setCursor((cursor + (e.key === "ArrowDown" ? 1 : suggestions.length - 1)) % suggestions.length);
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      router.push(postPath(suggestions[cursor % suggestions.length].slug));
-    } else if (e.key === "Escape") {
-      setFocused(false);
-    }
-  };
 
   const postsByTopic = new Map<string, PostItem[]>();
   for (const post of posts) {
@@ -296,43 +282,16 @@ function WritingRail({
     <aside className="ly-lp rail" aria-label="Topics and series">
       <div className="rail-head">
         <div className="rail-h">Browse by</div>
-        <input
+        <Typeahead
           className="rail-in"
-          type="search"
           value={text}
-          onChange={(e) => {
-            setText(e.target.value);
-            setCursor(0);
-          }}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          onKeyDown={onSuggestKey}
+          onChange={setText}
+          items={suggestions}
+          recentScope="writing"
           placeholder="Filter posts…"
           aria-label="Filter posts"
-          role="combobox"
-          aria-expanded={suggestions.length > 0}
-          aria-controls="wri-suggest"
           data-page-filter
         />
-        {suggestions.length > 0 && (
-          <ul className="wri-suggest" id="wri-suggest" role="listbox">
-            {suggestions.map((post, i) => (
-              <li key={post.slug} role="presentation">
-                <Link
-                  href={postPath(post.slug)}
-                  role="option"
-                  aria-selected={i === cursor % suggestions.length}
-                  onMouseDown={(e) => e.preventDefault()}
-                >
-                  <b>{post.title}</b>
-                  <span>
-                    {day(post.date)} · {post.reading_min} min
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        )}
       </div>
       <div className="rail-list">
         <div className="rail-g">

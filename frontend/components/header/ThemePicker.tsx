@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { ZOOM_STEPS, readComfortPrefs, writeComfortPrefs, type ComfortPrefs } from "../../lib/comfort";
 import { readMotionPrefs, writeMotionPrefs, type MotionPrefs } from "../../lib/motion";
 import {
   ACCENT_PRESETS,
@@ -34,7 +35,7 @@ const MODES: { mode: ThemeMode; label: string }[] = [
   { mode: "light", label: "Light" },
 ];
 
-type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs };
+type Look = { mode: ThemeMode; light: boolean; family: string; accent: string; motion: MotionPrefs; comfort: ComfortPrefs };
 
 function readLook(): Look {
   const sessionAccent = sessionStorage.getItem(STORAGE.sessionAccent);
@@ -44,6 +45,7 @@ function readLook(): Look {
     family: familyOfVariant(currentTheme().theme),
     accent: isAccentPreset(sessionAccent) ? sessionAccent : "theme",
     motion: readMotionPrefs(),
+    comfort: readComfortPrefs(),
   };
 }
 
@@ -53,6 +55,7 @@ const INITIAL: Look = {
   family: "genuine",
   accent: "theme",
   motion: { accentWords: null, reduceMotion: false },
+  comfort: { zoom: "100", highContrast: false },
 };
 
 /** ⌘⇧L (Ctrl+Shift+L elsewhere), as the board's popover shows. */
@@ -78,7 +81,7 @@ export function ThemePicker() {
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-accent", "data-accent-words", "data-motion"],
+      attributeFilter: ["data-theme", "data-accent", "data-accent-words", "data-motion", "data-zoom", "data-contrast"],
     });
     return () => observer.disconnect();
   }, [sync]);
@@ -220,6 +223,32 @@ export function ThemePicker() {
             >
               <span className="k-track" />
               Reduce motion
+            </button>
+          </div>
+          <div className="thp-fld">
+            <span className="k-lab">Comfort</span>
+            <div className="thp-seg" role="group" aria-label="Page size">
+              {ZOOM_STEPS.map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  className={look.comfort.zoom === step ? "on" : ""}
+                  aria-pressed={look.comfort.zoom === step}
+                  onClick={() => writeComfortPrefs({ zoom: step })}
+                >
+                  {step}%
+                </button>
+              ))}
+            </div>
+            <button
+              type="button"
+              className="k-switch"
+              role="switch"
+              aria-checked={look.comfort.highContrast}
+              onClick={() => writeComfortPrefs({ highContrast: !look.comfort.highContrast })}
+            >
+              <span className="k-track" />
+              High contrast
             </button>
           </div>
         </div>

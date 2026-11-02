@@ -164,3 +164,36 @@ async fn try_enqueue_new_post(pool: &PgPool, slug: &str) -> Result<(), AppError>
     );
     Ok(())
 }
+
+/// One new-post email that went out, as the public archive lists it.
+#[derive(sqlx::FromRow)]
+pub struct SentIssue {
+    pub number: i64,
+    pub slug: String,
+    pub title: String,
+    pub reading_min: i32,
+    pub sent_at: time::OffsetDateTime,
+}
+
+/// Every new-post email sent, newest first, whose post is still published. An issue's number is its
+/// place among all emails ever queued, counted before the filter, so deleting or unpublishing a post
+/// leaves a gap rather than renumbering the issues after it.
+pub async fn sent_issues(pool: &PgPool) -> Result<Vec<SentIssue>, AppError> {
+    let issues = sqlx::query_as::<_, SentIssue>(concat!(
+        "with issues as ( select ",
+        outbox::new_post_slug_sql!(),
+        " as slug, min(created_at) as sent_at, row_number() over (order by min(created_at), ",
+        outbox::new_post_slug_sql!(),
+        ") as number from outbox where event_type = $1 group by ",
+        outbox::new_post_slug_sql!(),
+        " ) \
+         select issues.number, issues.slug, documents.title, documents.reading_min, issues.sent_at \
+         from issues join documents on documents.slug = issues.slug \
+         where documents.status = 'published' and documents.kind = 'post' \
+         order by issues.number desc"
+    ))
+    .bind(outbox::NEW_POST)
+    .fetch_all(pool)
+    .await?;
+    Ok(issues)
+}

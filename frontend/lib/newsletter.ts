@@ -139,3 +139,29 @@ export async function setNewsletterTopics(token: string, topic: string): Promise
     return "failed";
   }
 }
+
+/** One email that went out (`GET /api/newsletter/issues`), newest first. */
+export type NewsletterIssue = {
+  number: number;
+  slug: string;
+  title: string;
+  reading_min: number;
+  /** `YYYY-MM-DD`. */
+  sent_on: string;
+};
+
+/** The archive of sent emails; empty when the API is unreachable, like the other listings. */
+export async function fetchNewsletterIssues(): Promise<NewsletterIssue[]> {
+  try {
+    const res = await fetch(`${API}/api/newsletter/issues`, { cache: "no-store" });
+    if (!res.ok) return [];
+    return (await res.json()) as NewsletterIssue[];
+  } catch {
+    return [];
+  }
+}
+
+/** "Oct 27", the archive card's date. */
+export function issueDay(sentOn: string): string {
+  return new Date(`${sentOn}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
+}

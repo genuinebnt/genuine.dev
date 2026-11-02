@@ -289,29 +289,6 @@ export function activityTotal(grid: HeatCell[][]): number {
   return grid.reduce((sum, week) => sum + week.reduce((inner, cell) => inner + cell.count, 0), 0);
 }
 
-const SUGGESTIONS = 5;
-
-/**
- * Posts to offer while the reader types: title matches first (prefix before
- * substring), then summary and tag matches. Empty for a blank query.
- */
-export function suggestPosts(posts: PostItem[], text: string): PostItem[] {
-  const needle = text.trim().toLowerCase();
-  if (!needle) return [];
-  const rank = (post: PostItem): number => {
-    const title = post.title.toLowerCase();
-    if (title.startsWith(needle)) return 0;
-    if (title.includes(needle)) return 1;
-    return matchesText(post, needle) ? 2 : 3;
-  };
-  return posts
-    .map((post) => ({ post, rank: rank(post) }))
-    .filter((entry) => entry.rank < 3)
-    .sort((a, b) => a.rank - b.rank || byDate(b.post, a.post))
-    .slice(0, SUGGESTIONS)
-    .map((entry) => entry.post);
-}
-
 /** Posts with a "what changed" note, newest note first: what was revised, not what is new. */
 export function recentlyRevised(posts: PostItem[], limit = 3): PostItem[] {
   return posts

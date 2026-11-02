@@ -9,23 +9,12 @@
   h1 { font-size: 24px; }
   main.shell { padding: 0 var(--gutter); }
   main.page { padding-block: 32px 44px; }
-
-  .page-header { flex-direction: column; align-items: flex-start; }
-  .ph-title { font-size: 20px; }
   .chip.clickable { padding: 5px 12px; font-size: 11px; }
-
-  .art-prevnext { flex-direction: column; }
-  .prevnext { grid-template-columns: 1fr; }
 
   .hero { max-width: none; }
   .phase-header { grid-template-columns: 40px 1fr; }
-  .post-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
-  .toc-col { display: none; }
   .article-col { overflow: visible; }
-  .now-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
-  .now-toc { display: none; }
   .now-body { overflow: visible; padding: 20px var(--gutter) 40px; }
-  .uses-shell { grid-template-columns: 1fr; height: auto; overflow: visible; }
   .uses-body { overflow: visible; padding: 20px var(--gutter) 40px; }
   .uses-item { flex-direction: column; gap: 4px; }
   .ui-name { width: auto; }
