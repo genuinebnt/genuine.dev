@@ -26,8 +26,11 @@ Method: real backend with the seed, production frontend build, headless Chromium
 - [x] Contrast, dark theme: only the decorative "/" crumb separator is below 4.5:1 (1.39); it is not read as text. Light-theme figures from the sweep were unreliable (my theme override), so light is still unchecked.
 - [x] API down: public pages still render (200). `/topics/*` returns 404 instead of an error page when the API is unreachable.
 
-## Still open
-- [ ] Contrast in the light theme: measure with the app's own theme switch, not a forced attribute.
-- [ ] `/topics/*` shows 404 when the API is down; it should show the unreachable state.
-- [ ] Empty/loading states of each admin page with no data (the seed fills every list).
-- [ ] Editor at 360 (the phone layout in the Mobile board) and the Graph canvas by keyboard.
+## Follow-up pass (same day)
+- [x] Contrast, both themes at 360 and 1440, public and admin: passes. Only the decorative "/" crumb separator is low (1.4:1).
+- [x] `/topics/*` with the API down: it now shows the site's error page ("Something broke on our side") instead of a 404, via `getPostsOrThrow`. A topic exists only if posts carry it, so an empty fallback read as "not found". Posts and wiki pages keep the documented "degrade to not-found" behaviour in `getDoc`.
+- [x] Empty database: Home ("Coming soon"), Writing ("Nothing published yet" plus an empty heatmap), Wiki, Discover, Graph ("The graph grows as pages link to each other"), and the admin Library ("Let's get the site ready" setup card), Calendar, Analytics, Tools and Settings all show a designed state; none is blank.
+- [x] Editor at 360 with a real post: the phone layout (close, status, Update, bottom toolbar) fits with no sideways scroll. The failure state ("The editor couldn't start") touched the screen edge; it now has padding, is centred and is announced as an alert.
+- [x] Graph by keyboard: every control (view tabs, path list, filter, legend, zoom, arrange) is a tab stop in a sensible order and the canvas is `role="img"` with a label. Selecting a node still needs the list or the "Find in the graph" box; there is no arrow-key node walk on the canvas itself.
+- [ ] Phone toolbar buttons in the editor are 34px tall as the Mobile board draws them; they have no 44px hit area yet.
+- [ ] Arrow-key walk between nodes on the graph canvas (not built; propose before adding).

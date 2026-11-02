@@ -21,7 +21,7 @@
 }
 
 // Loading or failing to load the renderer: one line in the middle of the shell.
-.ed-ws.ed-state { align-items: center; justify-content: center; gap: 8px; b { font-size: 15px; } }
+.ed-ws.ed-state { align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; b { font-size: 15px; } }
 
 // ── the strip of open documents ─────────────────────────────────────────────
 .ed-ws .vtabs { height: 38px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line2); background: var(--inset); }

@@ -98,7 +98,7 @@ export function EditorScreen({ initial }: { initial: EditDoc }) {
   }, []);
   if (state === "failed") {
     return (
-      <div className="ed-ws ed-state">
+      <div className="ed-ws ed-state" role="alert">
         <b>The editor couldn&apos;t start</b>
         <span className="cap">Its renderer didn&apos;t load. Check the connection and reload the page.</span>
       </div>

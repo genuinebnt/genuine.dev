@@ -72,6 +72,9 @@ async function listOrEmpty<T>(path: string): Promise<T[]> {
 }
 
 export const getPosts = () => listOrEmpty<PostItem>("/api/posts");
+/** Like `getPosts`, but a failed fetch throws. For a page that derives its own existence from the
+ *  list (a topic is "found" only if posts carry it), where an empty fallback would read as "not found". */
+export const getPostsOrThrow = () => get<PostItem[]>("/api/posts");
 /** A wiki book: its root page's title, summary and metadata, and every page in reading order. */
 export type WikiBook = {
   slug: string;
