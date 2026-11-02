@@ -5,6 +5,9 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Mobile: Settings → Appearance no longer widens the page
+- `.k-seg` scrolls inside its own box (and contains overscroll) when its segments are wider than the screen: the seven theme families made Appearance 199px wider than a phone.
+
 ## 2026-11-02 — Mobile parity baseline
 - `parity/baseline.txt` now holds the known deviations at 820, 390 and 360 (dark and light) as well as 1440, so the mobile layout can only get closer to the boards. Run `npm run parity:mobile`; a width run judges only its own widths and leaves desktop and phone-frame entries alone.
 ## 2026-11-02 — LibraryToday and OpsExtras parity
