@@ -254,6 +254,13 @@
 .ed-ws .ProseMirror-dropcursor {
   height: 3px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg);
 }
+.ed-ws .ed-upload {
+  display: flex; align-items: center; gap: 12px; margin: 12px 0; padding: 10px 14px;
+  border: 1px dashed var(--line2); border-radius: 8px; background: var(--raise);
+  font: 11px/1 var(--mono); color: var(--dim);
+  .ed-prog { flex: none; width: 160px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.2s linear; } }
+}
+@media (prefers-reduced-motion: reduce) { .ed-ws .ed-upload .ed-prog u { transition: none; } }
 .ed-ws .ed-gut {
   position: absolute; z-index: 4; display: flex; gap: 2px;
   button { width: 26px; height: 26px; display: grid; place-items: center; border-radius: 6px; color: var(--dim); }

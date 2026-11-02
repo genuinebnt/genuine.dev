@@ -9,6 +9,7 @@ import { BlockCommands } from "./blockCommands";
 import { BlockFocus } from "./blockFocus";
 import { Bridge } from "./bridge";
 import { Grammar, type GrammarOptions } from "./grammar";
+import { ImageUpload, type ImageUploadOptions } from "./imageUpload";
 import { MarkdownPaste, type MarkdownPasteOptions } from "./markdownPaste";
 import { SlashTrigger, WikilinkTrigger, type TriggerOptions } from "./suggestions";
 
@@ -33,6 +34,7 @@ export type EditorExtensionOptions = {
   slash: TriggerOptions;
   wikilink: TriggerOptions;
   paste: MarkdownPasteOptions;
+  images: ImageUploadOptions;
 };
 
 /** The editor: the document schema with its NodeViews, and every editing behaviour on top. */
@@ -52,5 +54,6 @@ export function editorExtensions(options: EditorExtensionOptions): Extensions {
     SlashTrigger.configure(options.slash),
     WikilinkTrigger.configure(options.wikilink),
     MarkdownPaste.configure(options.paste),
+    ImageUpload.configure(options.images),
   ];
 }

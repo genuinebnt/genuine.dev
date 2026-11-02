@@ -14,6 +14,7 @@ import {
   adminListSeries,
   adminSave,
   failureReason,
+  uploadImage,
 } from "../../lib/admin/client";
 import type { AiDocContext } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
@@ -132,6 +133,10 @@ export function useEditorSession(initial: EditDoc) {
       grammar: { onIssues: setGrammarIssues },
       slash: { onChange: setSlash },
       wikilink: { onChange: setWikilink },
+      images: {
+        upload: (file, onProgress) => uploadImage(file, onProgress),
+        onProblem: (fileName, reason) => notify({ icon: "!", tone: "var(--bad)", text: `Couldn't add ${fileName}`, detail: reason }),
+      },
       paste: {
         onPasted: ({ blocks, directives, undo }) =>
           notify({
