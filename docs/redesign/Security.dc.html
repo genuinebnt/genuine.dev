@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Security</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.sec-log div{grid-template-columns:92px 74px minmax(0,1fr) 54px 36px}
+.sec-log .act{color:var(--fg)}
+.sec-filter{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.sec-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line2);font-size:13px;color:var(--mut)}
+.sec-row:first-of-type{border-top:0}
+.sec-row b{display:block;font:600 12.5px var(--mono);color:var(--fg)}
+.sec-row small{display:block;margin-top:2px;font-size:12px;color:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="settings" tab="Security" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--bad)"><span>Settings</span><i>/</i><span>Security</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl"><em>Changes · 7 days</em><strong>41</strong><small>2 sign-ins</small></div><div class="ly-tl hot" style="--c: var(--bad)"><em>Blocked now</em><strong>1</strong><small><span class="ly-dotp"></span>comment · 3 refusals</small></div><div class="ly-tl"><em>CSP reports</em><strong>3</strong><small>distinct, report-only</small></div></div>
+  </div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Site</span><span>4</span></div>
+          <button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Profile and SEO</span><span class="rail-m">site</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Name, tagline, canonical domain, social card.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Appearance</span><span class="rail-m">7 themes</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Default theme family, accents readers can pick, fonts.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Navigation</span><span class="rail-m">header</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Areas, tabs and header widgets.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Topics</span><span class="rail-m">5</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Colour, description and start-here posts.</span></button>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>4</span></div>
+          <button type="button" class="rail-row" style="--c: var(--vio)"><span class="rail-top"><span class="rail-t">AI</span><span class="rail-m">on</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Provider, embeddings and where AI shows up.</span><span class="rail-tags"><span class="rail-tp">Anthropic</span><span class="rail-k">voyage-3</span></span></button>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Newsletter</span><span class="rail-m">312</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Sender, double opt-in copy, notify on publish.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Analytics and comments</span><span class="rail-m">GitHub</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Retention, bot filter, Discussions repo.</span></button>
+          <button type="button" class="rail-row on" style="--c: var(--bad)"><span class="rail-top"><span class="rail-t">Security</span><span class="rail-m">1 blocked</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Audit log, rate limits and CSP reports.</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Audit log</span><span class="pill">append-only</span></h5>
+        <div class="sec-filter">
+          <div class="seg"><button type="button" class="on">All</button><button type="button">Sign-ins</button><button type="button">Changes</button><button type="button">Deletes</button></div>
+        </div>
+        <div class="an-log sec-log">
+          <div><span>14:02:11</span><span class="act">DELETE</span><span>/docs/old-draft</span><span>owner</span><span class="s2">204</span></div>
+          <div><span>13:58:40</span><span class="act">PUT</span><span>/featured</span><span>owner</span><span class="s2">200</span></div>
+          <div><span>13:41:03</span><span class="act">POST</span><span>/glossary</span><span>owner</span><span class="s2">201</span></div>
+          <div><span>13:12:55</span><span class="act">login</span><span>/auth/login</span><span>owner</span><span class="s2">200</span></div>
+          <div><span>03:20:18</span><span class="act">login_failed</span><span>/auth/login</span><span>unknown</span><span class="s4">401</span></div>
+          <div><span>02:00:07</span><span class="act">POST</span><span>/ops/backups</span><span>ops</span><span class="s2">201</span></div>
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 12px"><button class="btn xs" type="button">Older</button></div>
+        <span class="help">Rows cannot be edited or removed. Addresses are stored as a daily hash, never a body or query string.</span>
+      </section>
+    </div>
+
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Rate limits</span><span class="cap">since restart</span></h5>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>comment</span><b>3 refused</b></div><div><span>search-meaning</span><b>1 refused</b></div></div>
+        <div class="lab" style="margin-top: 10px">Blocked now</div>
+        <div class="sec-row"><div><b>comment · a41f…</b><small>3 refusals · free in 42 s</small></div><button class="btn xs" type="button">Release</button></div>
+        <div class="lab" style="margin-top: 10px">Sign-in locked</div>
+        <div class="sec-row"><div><b>login · 07cd…</b><small>free in 11 min</small></div><button class="btn xs" type="button">Release</button></div>
+      </section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>CSP reports</span><span class="cap">report-only</span></h5>
+        <div class="sec-row"><div><b>img-src</b><small>https://images.example · /writing/a</small></div><span class="num">12</span></div>
+        <div class="sec-row"><div><b>script-src-elem</b><small>inline · /</small></div><span class="num">4</span></div>
+        <div class="sec-row"><div><b>connect-src</b><small>https://api.example · /discover</small></div><span class="num">1</span></div>
+      </section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

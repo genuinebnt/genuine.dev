@@ -26,6 +26,7 @@ export const SCREENS = [
   { board: "Analytics", route: "/admin/analytics", auth: true },
   { board: "Settings", route: "/admin/settings/ai", auth: true },
   { board: "SettingsMore", route: "/admin/settings/site", auth: true },
+  { board: "Security", route: "/admin/settings/security", auth: true },
   { board: "Email", route: "/admin/settings/newsletter", auth: true },
   { board: "AuthorTools", prefixes: ["at"], route: "/admin/tools", auth: true },
   { board: "Editor", route: ({ slug }) => `/admin/edit/${slug}`, auth: true },

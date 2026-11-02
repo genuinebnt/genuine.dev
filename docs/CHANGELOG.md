@@ -51,6 +51,11 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Choose and order the featured articles on Home
 
+## 2026-11-02 — Settings → Security screen (S1)
+
+- New board `docs/redesign/Security.dc.html` and the screen `/admin/settings/security`: the audit log (filter by sign-ins, changes, deletes; older pages), rate-limit refusals, blocked clients and locked sign-ins with Release, and CSP reports. Reuses the Settings frame; a Security row joins the Services group. `lib/security.ts` has the client and its tested row formatting.
+- Parity: `parity:legacy` is clean; the browser run needs the Docker stack and was not run in the cloud session, so the Security board is listed in `frontend/parity/screens.mjs` for the next `just parity`.
+
 ## 2026-11-02 — Audit log, rate-limit dashboard, proxy trust fix, CSP sink (S1)
 
 - **Audit log** (`infra/audit.rs`, migration 0067 `audit_events`): one middleware records sign-ins and every successful admin change with the route, path, status and a hashed address; append-only (database trigger) and read through `GET /api/admin/security/audit` with action/actor/before filters. ADR-090.
