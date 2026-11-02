@@ -18,6 +18,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | Doc | What it's for |
 |---|---|
 | [`../README.md`](../README.md) | Repo front door — quickstart, stack summary, links into this folder. |
+| [IMPROVEMENT-PLAN.md](IMPROVEMENT-PLAN.md) | **Next-wave plan** (2026-11-02, planning only): per-item goal, precedent, data, API, risks, size, acceptance, and the recommended sequence. |
 | [ROADMAP.md](ROADMAP.md) | **The plan.** Tech stack, architecture, DB model, hosting, MVP milestones, post-MVP phases, theming, DevOps, extensibility. Start here. |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | **Living architecture.** System / layer / flow / ER diagrams (Mermaid) + the decision log (ADRs). Kept in sync with the code. |
 | [REACT-MIGRATION.md](REACT-MIGRATION.md) | **Migration record (ADR-013).** Leptos → Rust JSON API + React/Next. M1–M7 ✅ complete. |
