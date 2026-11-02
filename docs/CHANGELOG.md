@@ -6,6 +6,7 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Deploy agent installs with one command
 - **`scripts/install-deploy-agent.sh`** replaces the five manual setup steps: checks prerequisites, creates or reuses the token (`/etc/genuine-deploy-agent.env` and `.env`), installs the systemd unit fitted to the checkout and user, verifies the socket answers, and redeploys once only if the API lacks the token. Idempotent.
+- Works from a root shell too (key-only boxes whose deploy user has no sudo password); it then runs git, docker and the unit's user as the checkout's owner.
 - DEPLOY.md leads with the command, and Settings → Deploy shows it when the agent is not installed.
 
 ## 2026-11-02 — Phone: tables get the board's single frame

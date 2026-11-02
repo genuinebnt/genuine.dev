@@ -213,11 +213,19 @@ is no cross-site request to forge. The agent's token is never written to the log
 
 ### One-time setup on the VM
 
-Run this on the VM as the deploy user (SSH in first):
+SSH into the VM and run one of these. As the deploy user, if it has passwordless sudo:
 
 ```sh
 cd ~/genuine.dev && git pull --ff-only origin master && scripts/install-deploy-agent.sh
 ```
+
+If the box is key-only and the deploy user has no sudo password (sudo asks for one), log in as root instead:
+
+```sh
+cd /home/deploy/genuine.dev && runuser -u deploy -- git pull --ff-only origin master && scripts/install-deploy-agent.sh
+```
+
+The script works out which user owns the checkout and runs the agent, git and docker as that user either way.
 
 `scripts/install-deploy-agent.sh` checks the prerequisites (Python 3.8+, git, docker, sudo), creates the agent's token
 once and puts it in `/etc/genuine-deploy-agent.env` (root, mode 600) and in `.env`, installs and starts the systemd
