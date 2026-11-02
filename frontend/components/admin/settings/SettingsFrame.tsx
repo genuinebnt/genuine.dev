@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useConfirm } from "../../ui/ConfirmDialog";
+import { UnsavedChangesContext } from "./controls";
 import {
   adminGetAiSettings,
   adminGetEmbeddingSettings,
@@ -82,6 +85,34 @@ export default function SettingsFrame({
 }) {
   const [facts, setFacts] = useState<RailFacts>({ meta: {}, aiTags: null });
   const [query, setQuery] = useState("");
+  const router = useRouter();
+  const confirm = useConfirm();
+  const dirtyPanels = useRef(new Set<string>());
+
+  const reportUnsavedChanges = useCallback((panelId: string, dirty: boolean) => {
+    if (dirty) dirtyPanels.current.add(panelId);
+    else dirtyPanels.current.delete(panelId);
+  }, []);
+
+  useEffect(() => {
+    const warnBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (dirtyPanels.current.size > 0) event.preventDefault();
+    };
+    window.addEventListener("beforeunload", warnBeforeUnload);
+    return () => window.removeEventListener("beforeunload", warnBeforeUnload);
+  }, []);
+
+  async function leaveFor(event: React.MouseEvent, href: string) {
+    if (dirtyPanels.current.size === 0) return;
+    event.preventDefault();
+    const leave = await confirm({
+      title: "Leave without saving?",
+      body: "This section has changes that are not saved yet.",
+      confirmLabel: "Discard changes",
+      danger: true,
+    });
+    if (leave) router.push(href);
+  }
 
   useEffect(() => {
     void loadRailFacts().then(setFacts);
@@ -150,6 +181,7 @@ export default function SettingsFrame({
                     className={`rail-row${row.id === section ? " on" : ""}`}
                     style={{ "--c": row.color } as CSSProperties}
                     aria-current={row.id === section ? "page" : undefined}
+                    onClick={(event) => void leaveFor(event, `/admin/settings/${row.id}`)}
                   >
                     <span className="rail-top">
                       <span className="rail-t">{row.title}</span>
@@ -171,7 +203,9 @@ export default function SettingsFrame({
             ))}
           </div>
         </aside>
-        <div className="ly-cp">{children}</div>
+        <UnsavedChangesContext.Provider value={reportUnsavedChanges}>
+          <div className="ly-cp">{children}</div>
+        </UnsavedChangesContext.Provider>
         {aside && <aside className="ly-rp">{aside}</aside>}
       </div>
     </div>

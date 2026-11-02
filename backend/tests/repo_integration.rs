@@ -654,7 +654,7 @@ async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
         .expect("subscribe");
     assert_eq!(
         repo.confirm(&token).await.expect("confirm"),
-        ConfirmOutcome::Confirmed
+        ConfirmOutcome::Confirmed { newly: true }
     );
 
     // Clear the first confirmation so only a second one could show up.
@@ -985,7 +985,7 @@ async fn confirmation_link_expires_and_a_second_subscribe_issues_a_fresh_one() {
     );
     assert_eq!(
         repo.confirm(&fresh_token).await.expect("confirm fresh"),
-        ConfirmOutcome::Confirmed
+        ConfirmOutcome::Confirmed { newly: true }
     );
 }
 
@@ -1025,7 +1025,7 @@ async fn a_subscriber_narrowed_to_one_topic_only_gets_that_topic_and_untopiced_p
         let (token, _) = repo.subscribe(email).await.expect("subscribe");
         assert_eq!(
             repo.confirm(&token).await.expect("confirm"),
-            genuine_dev::app::ports::ConfirmOutcome::Confirmed
+            genuine_dev::app::ports::ConfirmOutcome::Confirmed { newly: true }
         );
         if email.starts_with("rust") {
             assert!(repo.set_topics(&token, Some("rust")).await.expect("narrow"));

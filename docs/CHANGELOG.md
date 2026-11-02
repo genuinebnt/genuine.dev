@@ -6,6 +6,29 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: Take it with you (Extras board)
+
+- **EPUB:** `GET /api/series/{slug}/epub` builds the published parts as one EPUB 3 book (`infra/epub.rs`, the `zip`
+  crate): a stored `mimetype` first, a navigation document, one chapter per part. Each part's rendered HTML is
+  re-serialised as XHTML through `scraper`, dropping what needs a browser (scripts, buttons, images, inline styles).
+  A series with no published part is a 404. No migration.
+- **PDF and Print:** both open `/series/{slug}/print`, a bare book page (no header or footer) with a title page and
+  each part on its own page, which opens the browser's print dialog; Save as PDF makes the file. No PDF library.
+- **Series page:** the board's download card under the parts, with a cover tile and "N parts · M min".
+
+## 2026-11-02 — One tooltip layer replaces native `title` bubbles
+
+- **`components/ui/TooltipLayer.tsx`** (mounted by `SiteEnhancements`, placement `placeTip` in `lib/select.ts`): any element with `data-tip` shows a board-style tip on hover (350ms) or keyboard focus, flips below near the top edge, stays in the viewport, skipped on touch, honours reduced motion.
+- All 50 `title=` attributes on elements and links became `data-tip`; the iframe keeps `title` as its accessible name. Removed the unused `.k-hinted` CSS-only tooltip.
+- `lib/nativeControls.test.ts` now fails on a `title` attribute on a lowercase element or `Link`.
+
+## 2026-11-02 — Settings unsaved-changes guard
+
+- **Settings warns before losing edits**: any panel whose save control shows unsaved changes now makes the browser warn on tab close or reload, and the section rail asks to confirm (shared confirm dialog) before navigating away. Panels report through `SaveState`, so every section got it without per-page changes.
+## 2026-11-02 — State pages checked against the Errors and States boards
+
+- 401, 410, 500 and 503 carry the board's wording, buttons and reference lines already; the only gap found was the States board's centred cards, which use 40px padding where the Errors cards use 44px. `.st-centre` now uses 40px.
+
 ## 2026-11-02 — Custom date/time, checkbox, colour and number fields
 
 - **Post: article optically centred, rails quiet by default** (owner request; the board left-aligns the column and draws the rails at full strength). The column is as wide as the owner's measure and centred in its track, shifted 16px to offset the unequal rails (236/268px), so text sits at the page's centre on wide screens. The rails sit at 86% opacity and return to full on hover or focus.

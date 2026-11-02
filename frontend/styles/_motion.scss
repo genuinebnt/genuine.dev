@@ -71,20 +71,9 @@ html[data-accent-words="off"] .rgb { animation: none; }
 .fx-rip { position: absolute; border-radius: 50%; background: currentColor; opacity: 0.25; transform: scale(0); pointer-events: none; animation: fx-ripple 0.6s var(--ease) forwards; }
 @keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
 
-// Tooltip on any element with `data-tip`.
-.k-hinted { position: relative; cursor: help; text-decoration: underline dotted color-mix(in oklab, var(--dim) 60%, transparent); text-underline-offset: 4px; }
-.k-hinted::after {
-  content: attr(data-tip); position: absolute; z-index: 30; left: 0; top: calc(100% + 8px); width: max-content; max-width: 260px;
-  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
-  box-shadow: 0 10px 30px -12px var(--shadow); font: 500 12px/1.45 var(--sans); letter-spacing: 0; text-transform: none;
-  opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--ease);
-}
-.k-hinted:hover::after, .k-hinted:focus-visible::after { opacity: 1; transform: none; }
-
 @media (prefers-reduced-motion: reduce) {
   .k-route, .k-stag > *, .k-sheen, .k-halo, .fx-rip, .k-shine:hover::after { animation: none; }
   .k-sheen { background-position: 30% 0; }
-  .k-hinted::after { transition: none; }
 }
 
 // The reader's own "Reduce motion" switch (Appearance popover): the same as the OS

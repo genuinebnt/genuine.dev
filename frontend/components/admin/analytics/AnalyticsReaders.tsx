@@ -376,7 +376,7 @@ function ReadingHours({ hours }: { hours: Readers["hours"] }) {
               <i
                 key={hour}
                 style={{ "--o": heatLevel(views, busiest) } as CSSProperties}
-                title={`${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${views} views`}
+                data-tip={`${WEEKDAY_LABELS[day]} ${String(hour).padStart(2, "0")}:00 · ${views} views`}
               />
             ))}
           </div>

@@ -115,7 +115,7 @@ export function ThemePicker() {
         className={`hd-ib${open ? " is-open" : ""}`}
         type="button"
         onClick={() => setOpen((v) => !v)}
-        title="Appearance · ⌘⇧L"
+        data-tip="Appearance · ⌘⇧L"
         aria-label="Appearance"
         aria-expanded={open}
       >

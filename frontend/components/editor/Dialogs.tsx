@@ -415,7 +415,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
                   key={asset.url}
                   type="button"
                   className={picked === asset.url ? "on" : ""}
-                  title={`${asset.original_name} · ${formatBytes(asset.byte_size)}`}
+                  data-tip={`${asset.original_name} · ${formatBytes(asset.byte_size)}`}
                   onClick={() => {
                     setPicked(asset.url);
                     setConfirmDelete(false);
