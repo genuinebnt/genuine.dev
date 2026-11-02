@@ -146,6 +146,14 @@ export function AiTab({ session }: { session: EditorSession }) {
           "Check the code claims",
         ),
     },
+    {
+      label: "Suggest an outline",
+      go: () =>
+        void sendChat(
+          "Suggest an outline for this draft: the headings in order, each with one line on what it should cover. Point out sections that are missing or out of order.",
+          "Suggest an outline",
+        ),
+    },
     { label: "Tighten section", go: tightenSection },
     { label: "Continue writing", go: continueFromCursor },
   ];
@@ -159,7 +167,7 @@ export function AiTab({ session }: { session: EditorSession }) {
           </button>
         ))}
       </div>
-      {!aiModel && <p className="cap">No AI provider is set up. Add one in Settings → AI.</p>}
+      {!aiModel && session.aiReason && <p className="cap">{session.aiReason}</p>}
 
       <div className="chat" ref={thread}>
         {chat.map((turn, index) => (

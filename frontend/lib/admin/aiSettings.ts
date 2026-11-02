@@ -1,4 +1,4 @@
-import type { AiFeature } from "./client";
+import { ApiRequestError, type AiFeature } from "./client";
 
 /** How each AI feature is described in Settings → AI (copy from the `Settings` board). */
 export const FEATURE_COPY: Record<
@@ -54,6 +54,13 @@ export const FEATURE_COPY: Record<
     readersSee: true,
     usageLabel: "Reading companion",
   },
+  reply: {
+    title: "Draft replies",
+    detail: "A first reply to a comment or guestbook note for you to edit. Only that message and the post's title are sent.",
+    where: "comments · guestbook",
+    readersSee: false,
+    usageLabel: "Reply drafts",
+  },
 };
 
 /** Dollars as the Usage panel shows them: cents under a dollar, two decimals above. */
@@ -65,4 +72,14 @@ export function formatCost(usd: number): string {
 
 export function monthName(date: Date): string {
   return date.toLocaleString("en", { month: "long", timeZone: "UTC" });
+}
+
+/** What the connection test tells the owner when it fails: the server's own sentence when it sent one, else the likely cause by status. */
+export function testFailureReason(error: unknown): string {
+  if (error instanceof ApiRequestError) {
+    if (error.reason) return error.reason;
+    if (error.status === 429) return "The provider is rate-limiting this key. Wait a minute and test again.";
+    if (error.status === 401) return "You are signed out. Sign in again and retry.";
+  }
+  return "Couldn't reach the provider. Check the key, the model name and, for a compatible server, the base URL.";
 }

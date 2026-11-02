@@ -24,6 +24,7 @@ import { parseSnippet } from "../../lib/searchSnippet";
 import { readableSlug } from "../../lib/navigation";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
+import { useAiGate } from "../../lib/ai/useAiGate";
 import { AskPanel, type AskQuestion } from "./AskPanel";
 
 /** Long enough to skip the keystrokes of a word being typed, short enough to feel live. */
@@ -198,7 +199,10 @@ export default function SearchPalette() {
   const query = intent.text;
   // A leading `>` is the commands scope typed from the keyboard.
   const scope: Scope = intent.commandsOnly ? "cmd" : state.scope;
-  const scopes: Scope[] = signedIn ? ["all", "post", "wiki", "code", "cmd", "ask"] : ["all", "post", "wiki", "code", "cmd"];
+  const askGate = useAiGate("ask", signedIn);
+  const scopes: Scope[] = askGate.ready ? ["all", "post", "wiki", "code", "cmd", "ask"] : ["all", "post", "wiki", "code", "cmd"];
+  // The Ask tab stays visible to the owner while AI can't answer, disabled with the reason.
+  const tabs: Scope[] = signedIn ? [...scopes.filter((tab) => tab !== "ask"), "ask"] : scopes;
 
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
@@ -369,7 +373,7 @@ export default function SearchPalette() {
         break;
       case "?":
         // An empty box and `?` switch to asking, the board's shortcut for it.
-        if (!state.query && signedIn) {
+        if (!state.query && askGate.ready) {
           e.preventDefault();
           dispatch({ type: "scope", scope: "ask" });
         }
@@ -415,12 +419,14 @@ export default function SearchPalette() {
           <kbd>esc</kbd>
         </div>
         <div className="sp-scope" role="tablist" aria-label="Search in">
-          {scopes.map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab}
               type="button"
               role="tab"
               aria-selected={scope === tab}
+              disabled={tab === "ask" && !askGate.ready}
+              title={tab === "ask" ? (askGate.reason ?? undefined) : undefined}
               className={`k-chip sm${scope === tab ? " on" : ""}`}
               style={{ "--c": tab === "ask" ? "var(--vio)" : "var(--fg)" } as CSSProperties}
               onClick={() => {
@@ -512,9 +518,9 @@ export default function SearchPalette() {
                 <li role="presentation">
                   <div className="k-empty sp-none">
                     <h4>Nothing on that yet</h4>
-                    <p>{signedIn ? "Try a broader word, or ask: the answer cites the closest paragraphs it can find." : "Try a broader word."}</p>
+                    <p>{askGate.ready ? "Try a broader word, or ask: the answer cites the closest paragraphs it can find." : "Try a broader word."}</p>
                     <div style={{ display: "flex", gap: 8 }}>
-                      {signedIn && (
+                      {askGate.ready && (
                         <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
                           ✦ Ask instead
                         </button>

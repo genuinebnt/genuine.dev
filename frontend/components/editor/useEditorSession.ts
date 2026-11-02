@@ -10,7 +10,6 @@ import {
   adminCheckLinks,
   adminCreateAiConversation,
   adminDuplicate,
-  adminGetAiSettings,
   adminList,
   adminListSeries,
   adminSave,
@@ -19,6 +18,7 @@ import {
 } from "../../lib/admin/client";
 import type { AiDocContext, LinkState } from "../../lib/admin/client";
 import type { AdminItem, EditDoc } from "../../lib/admin/types";
+import { useAiGate } from "../../lib/ai/useAiGate";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
 import { buildDocMetadata, fieldsFromDoc, seriesFromFields, type EditorFields } from "../../lib/editor/formState";
@@ -90,7 +90,8 @@ export function useEditorSession(initial: EditDoc) {
   const [docs, setDocs] = useState<AdminItem[]>([]);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
   const [topics, setTopics] = useState<Topic[]>([]);
-  const [aiModel, setAiModel] = useState<string | null>(null);
+  const aiGate = useAiGate("rewrite");
+  const aiModel = aiGate.ready ? aiGate.model : null;
   const [historyVersion, setHistoryVersion] = useState(0);
   const [grammarOn, setGrammarOn] = useState(true);
   const [grammarIssues, setGrammarIssues] = useState<number | null>(null);
@@ -279,9 +280,6 @@ export function useEditorSession(initial: EditDoc) {
     void refreshDocs();
     adminListSeries().then(setSeries).catch(() => {});
     fetchTopics().then(setTopics).catch(() => {});
-    adminGetAiSettings()
-      .then((settings) => setAiModel(settings.model || null))
-      .catch(() => setAiModel(null));
     scheduleRender(markdown);
   }, [refreshDocs, scheduleRender, markdown]);
 
@@ -580,6 +578,7 @@ export function useEditorSession(initial: EditDoc) {
     series,
     topics,
     aiModel,
+    aiReason: aiGate.reason,
     historyVersion,
     grammarOn,
     toggleGrammar,

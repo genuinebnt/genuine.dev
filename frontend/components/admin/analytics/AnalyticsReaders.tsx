@@ -1,6 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import AskAiButton from "../../ai/AskAiButton";
+import { useAiGate } from "../../../lib/ai/useAiGate";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import {
   READER_RANGES,
@@ -459,20 +461,22 @@ function Newsletter({ newsletter }: { newsletter: Readers["newsletter"] }) {
   );
 }
 
+const EXPLAIN_TREND = "What changed most in this period compared with the one before, and what likely explains it?";
 const SAMPLE_QUESTION = "Which posts do readers finish but never share?";
 
 /** A question about these figures, answered by the AI from the same data. */
 function AskAnalytics({ query }: { query: ReadersQuery }) {
+  const gate = useAiGate("analytics");
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState<string | null>(null);
   const [asking, setAsking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  async function ask() {
+  async function ask(text = question.trim() || SAMPLE_QUESTION) {
     setAsking(true);
     setError(null);
     try {
-      setAnswer(await askAnalytics(question.trim() || SAMPLE_QUESTION, query));
+      setAnswer(await askAnalytics(text, query));
     } catch {
       setError("The AI couldn't answer. Check the provider in Settings → AI.");
     } finally {
@@ -498,7 +502,7 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
         onKeyDown={(e) => {
           if (e.key === "Enter" && !e.shiftKey) {
             e.preventDefault();
-            void ask();
+            if (gate.ready) void ask();
           }
         }}
       />
@@ -512,9 +516,13 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
       {answer && !asking && <p className="ax-answer">{answer}</p>}
       {error && <p className="ax-empty">{error}</p>}
       <div className="k-ai-acts">
-        <button className="go" type="button" onClick={() => void ask()} disabled={asking}>
+        <button className="go" type="button" onClick={() => void ask()} disabled={asking || !gate.ready} title={gate.reason ?? gate.budget ?? undefined}>
           Ask
         </button>
+        <AskAiButton feature="analytics" kind="ghost" busy={asking} onAsk={() => void ask(EXPLAIN_TREND)}>
+          Explain the trend
+        </AskAiButton>
+        {gate.reason && <span className="k-help">{gate.reason}</span>}
       </div>
     </section>
   );

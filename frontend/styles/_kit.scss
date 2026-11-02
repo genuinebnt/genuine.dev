@@ -567,6 +567,15 @@ html[data-motion="reduce"] .k-menu { animation: none; }
     &:disabled { opacity: 0.45; cursor: not-allowed; }
   }
 }
+.ask-ai {
+  display: inline-flex; align-items: center; gap: 6px;
+  .k-spark { width: 12px; height: 12px; flex: none; }
+  &:disabled .k-spark { color: var(--dim); }
+}
+.rd {
+  display: grid; gap: 8px; margin-top: 8px;
+  .rd-text { min-height: 96px; padding: 10px 12px; resize: none; overscroll-behavior: contain; }
+}
 .k-msg {
   padding: 10px 12px; border-radius: 12px; line-height: 1.55; font-size: 13.5px;
   &.me { justify-self: end; max-width: 86%; background: var(--raise); color: var(--fg); border-bottom-right-radius: 4px; }

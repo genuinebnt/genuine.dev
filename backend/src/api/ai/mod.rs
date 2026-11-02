@@ -13,17 +13,19 @@ mod brief;
 mod budget;
 mod chat;
 mod companion;
+mod reply;
 mod settings;
 mod suggest;
 
 pub use analytics::ask as ask_analytics;
 pub use brief::brief;
-pub use budget::{get_features, put_features, test_connection, usage};
+pub use budget::{availability, get_features, put_features, test_connection, usage};
 pub use chat::{
     add_message, create_conversation, delete_conversation, get_conversation, list_conversations,
     regenerate_last,
 };
 pub use companion::{ask as ask_companion, status as companion_status};
+pub use reply::draft as draft_reply;
 pub use settings::{
     get_embedding_settings, get_settings, index_status, pause_reindex, put_embedding_settings,
     put_settings, reembed_document, reindex,

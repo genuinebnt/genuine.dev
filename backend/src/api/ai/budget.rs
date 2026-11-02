@@ -14,7 +14,7 @@ use super::{check_ai_rate_limit, load};
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{AiMessage, AiRequest, Role, SiteSettingsRepository};
-use crate::domain::{AiFeature, AiFeatures};
+use crate::domain::{AiAvailability, AiFeature, AiFeatures};
 use crate::infra::ai;
 use crate::infra::ai_usage::{self, CallKind, UsageSummary};
 use crate::infra::ratelimit::RateLimiter;
@@ -135,4 +135,42 @@ pub async fn test_connection(
     )
     .await;
     Ok(Json(ConnectionTest { latency_ms }))
+}
+
+#[derive(Serialize)]
+pub struct FeatureAvailability {
+    feature: AiFeature,
+    state: AiAvailability,
+}
+
+/// What every "Ask AI" control reads: whether each feature can run right now, with the
+/// model and the month's cap and spend for the cost hint.
+#[derive(Serialize)]
+pub struct AiAvailabilityView {
+    model: String,
+    monthly_cap_cents: u32,
+    spent_cents: u32,
+    features: Vec<FeatureAvailability>,
+}
+
+pub async fn availability(
+    _user: AuthUser,
+    State(pool): State<PgPool>,
+) -> Result<Json<AiAvailabilityView>, ApiError> {
+    let settings = load(&pool).await?;
+    let features = ai_usage::load_features(&pool).await;
+    let spent_usd = ai_usage::month_spend(&pool).await?;
+    let key_present = ai::resolve_api_key(&settings).is_some();
+    Ok(Json(AiAvailabilityView {
+        model: settings.model,
+        monthly_cap_cents: features.monthly_cap_cents,
+        spent_cents: (spent_usd * 100.0).round() as u32,
+        features: AiFeature::ALL
+            .into_iter()
+            .map(|feature| FeatureAvailability {
+                feature,
+                state: features.availability(feature, key_present, spent_usd),
+            })
+            .collect(),
+    }))
 }

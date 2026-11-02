@@ -610,7 +610,7 @@ export function FromNotesDialog({ session, onClose }: { session: EditorSession; 
       }
     >
       <textarea className="k-inp" style={{ minHeight: 220, padding: 12 }} placeholder="Paste an outline, bullet notes, or a rough brain dump…" value={notes} onChange={(event) => setNotes(event.target.value)} />
-      {!session.aiModel && <p className="err">No AI provider is set up. Add one in Settings → AI.</p>}
+      {!session.aiModel && session.aiReason && <p className="err">{session.aiReason}</p>}
     </Dialog>
   );
 }

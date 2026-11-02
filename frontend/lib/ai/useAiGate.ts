@@ -1,0 +1,92 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { authed, type AiFeature } from "../admin/client";
+import { fetchCompanionState } from "../companion/client";
+import { budgetHint, reasonFor, stateOf, type AiAvailability, type AiState } from "./gate";
+
+const FRESH_FOR_MS = 30_000;
+
+let cached: { at: number; value: AiAvailability | null } | null = null;
+let inflight: Promise<AiAvailability | null> | null = null;
+const listeners = new Set<(value: AiAvailability | null) => void>();
+
+async function load(): Promise<AiAvailability | null> {
+  try {
+    const res = await authed("/api/admin/ai/availability");
+    return res.ok ? ((await res.json()) as AiAvailability) : null;
+  } catch {
+    return null;
+  }
+}
+
+function fetchAvailability(force: boolean): Promise<AiAvailability | null> {
+  if (!force && cached && Date.now() - cached.at < FRESH_FOR_MS) return Promise.resolve(cached.value);
+  inflight ??= load().then((value) => {
+    cached = { at: Date.now(), value };
+    inflight = null;
+    listeners.forEach((listener) => listener(value));
+    return value;
+  });
+  return inflight;
+}
+
+/** Drops what was learned, so every control re-asks. Call it after Settings → AI saves or a call is refused. */
+export function refreshAiGate() {
+  void fetchAvailability(true);
+}
+
+export interface AiGate {
+  state: AiState;
+  ready: boolean;
+  model: string | null;
+  /** Why the feature cannot be used, null while it can (or while still checking). */
+  reason: string | null;
+  /** "$1.20 of $10 used this month", for the cost hint. */
+  budget: string | null;
+}
+
+/**
+ * The one answer to "may this place offer AI?" for the signed-in owner: a key resolves, the
+ * feature's switch is on and the month's cap has room. Every Ask AI control reads it, so a
+ * rule changed in Settings → AI changes all of them together. `enabled: false` (signed out)
+ * skips the lookup and reports "checking".
+ */
+export function useAiGate(feature: AiFeature, enabled = true): AiGate {
+  const [answer, setAnswer] = useState<{ value: AiAvailability | null } | null>(cached ? { value: cached.value } : null);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const listener = (value: AiAvailability | null) => alive && setAnswer({ value });
+    listeners.add(listener);
+    void fetchAvailability(false).then(listener);
+    const onFocus = () => void fetchAvailability(false);
+    window.addEventListener("focus", onFocus);
+    return () => {
+      alive = false;
+      listeners.delete(listener);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [enabled]);
+
+  const availability = answer?.value ?? null;
+  const state = enabled ? stateOf(availability, answer !== null, feature) : "checking";
+  return {
+    state,
+    ready: state === "ready",
+    model: availability?.model || null,
+    reason: reasonFor(state),
+    budget: budgetHint(availability),
+  };
+}
+
+/** The reader-side gate: the public companion endpoint, which only ever says off, ready or paused. */
+export function useReaderAiGate(): { state: AiState; ready: boolean; reason: string | null } {
+  const [state, setState] = useState<AiState>("checking");
+  const check = useCallback(() => {
+    void fetchCompanionState().then((next) => setState(next === "ready" ? "ready" : next === "paused" ? "cap-reached" : "switched-off"));
+  }, []);
+  useEffect(check, [check]);
+  return { state, ready: state === "ready", reason: state === "cap-reached" ? "AI answers are paused until next month." : null };
+}

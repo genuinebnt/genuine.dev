@@ -25,7 +25,8 @@ import {
   type EmbeddingSettingsView,
   type IndexStatus,
 } from "../../../../lib/admin/client";
-import { FEATURE_COPY, formatCost, monthName } from "../../../../lib/admin/aiSettings";
+import { refreshAiGate } from "../../../../lib/ai/useAiGate";
+import { FEATURE_COPY, formatCost, monthName, testFailureReason } from "../../../../lib/admin/aiSettings";
 
 const PROVIDERS: { value: AiProviderKind; label: string }[] = [
   { value: "anthropic", label: "Anthropic" },
@@ -126,6 +127,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
       });
       await load();
       setTest({ state: "idle" });
+      refreshAiGate();
     } catch {
       setError("check the model");
       throw new Error("save failed");
@@ -140,9 +142,10 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
       const { latency_ms } = await adminTestAi();
       setTest({ state: "ok", ms: latency_ms });
     } catch (err) {
-      setTest({ state: "failed", detail: err instanceof Error ? err.message : String(err) });
+      setTest({ state: "failed", detail: testFailureReason(err) });
     } finally {
       onCall();
+      refreshAiGate();
     }
   }
 
@@ -200,10 +203,20 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
             onSave={(key) => save(key)}
             extraAction={
               <button className="k-btn xs" type="button" disabled={test.state === "testing"} onClick={() => void runTest()}>
-                Test
+                Test connection
               </button>
             }
           />
+        )}
+        {test.state === "failed" && (
+          <p className="k-help err" role="alert" style={{ gridColumn: "1 / -1" }}>
+            {test.detail}
+          </p>
+        )}
+        {test.state === "ok" && (
+          <p className="k-help" role="status" style={{ gridColumn: "1 / -1" }}>
+            {model} answered in {test.ms} ms. Every Ask AI control that is switched on below now works.
+          </p>
         )}
       </div>
     </section>

@@ -32,10 +32,12 @@ pub enum AiFeature {
     /// reader. Opt-in, because unlike every other feature it spends the owner's money
     /// on requests from the public.
     Companion,
+    /// Draft replies to reader comments and guestbook notes, for the owner to edit and send.
+    Reply,
 }
 
 impl AiFeature {
-    pub const ALL: [AiFeature; 7] = [
+    pub const ALL: [AiFeature; 8] = [
         AiFeature::Rewrite,
         AiFeature::Continue,
         AiFeature::Ask,
@@ -43,6 +45,7 @@ impl AiFeature {
         AiFeature::Analytics,
         AiFeature::Brief,
         AiFeature::Companion,
+        AiFeature::Reply,
     ];
 
     /// The stable name stored in `ai_calls.feature`.
@@ -55,6 +58,7 @@ impl AiFeature {
             AiFeature::Analytics => "analytics",
             AiFeature::Brief => "brief",
             AiFeature::Companion => "companion",
+            AiFeature::Reply => "reply",
         }
     }
 
@@ -111,6 +115,18 @@ pub enum AiRefusal {
     CapReached,
 }
 
+/// Whether a feature can be used right now, for the controls that offer it. Ordered by
+/// what the owner must do first: no key is fixed before a switch, a switch before waiting
+/// for next month.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum AiAvailability {
+    Ready,
+    NoKey,
+    SwitchedOff,
+    CapReached,
+}
+
 impl AiFeatures {
     pub fn validate(&self) -> Result<(), DomainError> {
         if self.monthly_cap_cents > MAX_MONTHLY_CAP_CENTS {
@@ -139,6 +155,25 @@ impl AiFeatures {
             return Err(AiRefusal::CapReached);
         }
         Ok(())
+    }
+
+    /// What a control offering `feature` should do: `key_present` is whether a model key
+    /// resolves, `spent_usd` this month's spend.
+    pub fn availability(
+        &self,
+        feature: AiFeature,
+        key_present: bool,
+        spent_usd: f64,
+    ) -> AiAvailability {
+        if !key_present {
+            AiAvailability::NoKey
+        } else if !self.is_on(feature) {
+            AiAvailability::SwitchedOff
+        } else if !self.within_cap(spent_usd) {
+            AiAvailability::CapReached
+        } else {
+            AiAvailability::Ready
+        }
     }
 
     /// Whether the month's spend so far leaves room for another call.
@@ -201,6 +236,32 @@ mod tests {
         assert_eq!(
             features.admit(AiFeature::Continue, 0.0),
             Err(AiRefusal::CapReached)
+        );
+    }
+
+    #[test]
+    fn availability_names_the_first_thing_to_fix() {
+        let off = AiFeatures {
+            disabled: BTreeSet::from([AiFeature::Ask]),
+            monthly_cap_cents: 0,
+            ..AiFeatures::default()
+        };
+        assert_eq!(
+            off.availability(AiFeature::Ask, false, 0.0),
+            AiAvailability::NoKey
+        );
+        assert_eq!(
+            off.availability(AiFeature::Ask, true, 0.0),
+            AiAvailability::SwitchedOff
+        );
+        assert_eq!(
+            off.availability(AiFeature::Rewrite, true, 0.0),
+            AiAvailability::CapReached
+        );
+        let open = AiFeatures::default();
+        assert_eq!(
+            open.availability(AiFeature::Rewrite, true, 0.5),
+            AiAvailability::Ready
         );
     }
 

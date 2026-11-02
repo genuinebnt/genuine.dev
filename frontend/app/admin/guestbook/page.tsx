@@ -1,5 +1,6 @@
 "use client";
 
+import ReplyDraft from "../../../components/ai/ReplyDraft";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -58,6 +59,7 @@ export default function AdminGuestbookPage() {
               {note.email && <span>{note.email}</span>}
             </div>
             <p>{note.body}</p>
+            <ReplyDraft source="guestbook" message={note.body} />
           </div>
           <div className="mod-acts">
             {canApprove && (

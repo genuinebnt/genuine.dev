@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
+import { useAiGate } from "../../../lib/ai/useAiGate";
 import { adminLibraryBrief, type BriefCard } from "../../../lib/admin/client";
 
 const CACHE_KEY = "library-brief";
@@ -28,11 +29,12 @@ function cacheCards(cards: BriefCard[]) {
 
 /**
  * The board's "This week" card, shown when AI is on. It is written once per browser session
- * and again on "refresh", since each write is a billed call; with AI off, paused or
- * unconfigured the server refuses and the card does not appear.
+ * and again on "refresh", since each write is a billed call; the shared gate keeps the
+ * card (and the call) away while AI is off, paused or unconfigured.
  */
 export default function LibraryBrief() {
   const router = useRouter();
+  const gate = useAiGate("brief");
   const [cards, setCards] = useState<BriefCard[] | null>(null);
   const [writing, setWriting] = useState(false);
 
@@ -52,12 +54,13 @@ export default function LibraryBrief() {
   }, []);
 
   useEffect(() => {
+    if (!gate.ready) return;
     const cached = cachedCards();
     if (cached) setCards(cached);
     else write();
-  }, [write]);
+  }, [gate.ready, write]);
 
-  if (!cards || cards.length === 0) return null;
+  if (!gate.ready || !cards || cards.length === 0) return null;
   return (
     <section className="k-ai-card" style={{ padding: "16px 18px" }}>
       <div className="h">

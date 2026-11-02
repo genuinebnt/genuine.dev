@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminComments, adminDeleteComment, getToken, type AdminComment } from "../../../lib/auth";
+import ReplyDraft from "../../../components/ai/ReplyDraft";
 import { initials } from "../../../lib/avatar";
 import { postPath } from "../../../lib/cmsPages";
 
@@ -82,6 +83,7 @@ export default function AdminCommentsPage() {
                   </Link>
                 </div>
                 <p className="cm-text">{c.body}</p>
+                <ReplyDraft source="comment" message={c.body} postTitle={c.post_title} />
               </div>
               <button type="button" className="k-btn xs ghost" onClick={() => remove(c.id)}>
                 Delete

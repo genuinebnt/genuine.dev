@@ -41,7 +41,7 @@ mod theme;
 mod topic;
 mod wiki;
 
-pub use ai_features::{AiFeature, AiFeatures, AiRefusal, MAX_MONTHLY_CAP_CENTS};
+pub use ai_features::{AiAvailability, AiFeature, AiFeatures, AiRefusal, MAX_MONTHLY_CAP_CENTS};
 pub use ai_settings::{AiProviderKind, AiSettings, AiSettingsView, is_disallowed_ip};
 pub use analytics::{
     Bucket, DepthCounts, MIN_REFERRER_VISITS, ReadDepth, ReaderRange, ServerRange, average_by_step,

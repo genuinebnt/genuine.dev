@@ -23,7 +23,7 @@ use super::{check_ai_rate_limit, check_max_len, load};
 use crate::api::ApiError;
 use crate::api::content::readable_doc;
 use crate::app::ports::{AiMessage, AiRequest, Role};
-use crate::domain::AiFeature;
+use crate::domain::{AiAvailability, AiFeature};
 use crate::infra::ai::{self, Streamed};
 use crate::infra::ai_usage::{self, CallKind};
 use crate::infra::cache::SharedContentRepo;
@@ -72,14 +72,13 @@ pub struct CompanionStatus {
 /// Whether the companion can answer right now, so the panel knows what to show.
 pub async fn status(State(pool): State<PgPool>) -> Result<Json<CompanionStatus>, ApiError> {
     let features = ai_usage::load_features(&pool).await;
-    let state = if !features.is_on(AiFeature::Companion)
-        || ai::resolve_api_key(&load(&pool).await?).is_none()
-    {
-        CompanionState::Off
-    } else if features.within_cap(ai_usage::month_spend(&pool).await?) {
-        CompanionState::Ready
-    } else {
-        CompanionState::Paused
+    let key_present = ai::resolve_api_key(&load(&pool).await?).is_some();
+    let spent = ai_usage::month_spend(&pool).await?;
+    // The public panel learns only "off" or "paused", never whether a key is missing.
+    let state = match features.availability(AiFeature::Companion, key_present, spent) {
+        AiAvailability::Ready => CompanionState::Ready,
+        AiAvailability::CapReached => CompanionState::Paused,
+        AiAvailability::NoKey | AiAvailability::SwitchedOff => CompanionState::Off,
     };
     Ok(Json(CompanionStatus { state }))
 }

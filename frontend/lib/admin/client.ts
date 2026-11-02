@@ -211,7 +211,7 @@ export const adminPutEmbeddingSettings = (settings: EmbeddingSettingsUpdate) =>
   authed("/api/admin/ai/embedding-settings", { method: "PUT", body: JSON.stringify(settings) });
 
 /** A switchable place AI shows up; mirrors `domain::AiFeature`. */
-export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics" | "brief" | "companion";
+export type AiFeature = "rewrite" | "continue" | "ask" | "passages" | "analytics" | "brief" | "companion" | "reply";
 
 /** One card of the Library's "This week" brief. */
 export interface BriefCard {
@@ -224,6 +224,15 @@ export interface BriefCard {
 
 export const adminLibraryBrief = async (): Promise<BriefCard[]> =>
   ((await (await authed("/api/admin/library/brief", { method: "POST" })).json()) as { cards: BriefCard[] }).cards;
+
+/** A reply for the owner to edit and send themselves; nothing is posted. */
+export async function adminDraftReply(source: "comment" | "guestbook", message: string, postTitle?: string): Promise<string> {
+  const res = await authed("/api/admin/ai/reply-draft", {
+    method: "POST",
+    body: JSON.stringify({ source, message, post_title: postTitle ?? null }),
+  });
+  return ((await res.json()) as { draft: string }).draft;
+}
 
 export interface GithubDiscussion {
   title: string;
