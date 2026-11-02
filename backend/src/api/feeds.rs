@@ -1,4 +1,4 @@
-//! Machine-facing routes: health, RSS + JSON feeds (site-wide and per topic), sitemap.
+//! Machine-facing routes: health, RSS + JSON feeds (site-wide, per topic, per series), sitemap.
 
 use std::collections::BTreeSet;
 
@@ -34,10 +34,12 @@ fn xml_escape(s: &str) -> String {
         .replace('>', "&gt;")
 }
 
-/// Which posts a feed carries: everything, or one topic's (`/topics/{key}.xml`).
+/// Which posts a feed carries: everything, one topic's (`/topics/{key}.xml`) or one
+/// series' parts (`/series/{slug}.xml`).
 enum FeedScope {
     All,
     Topic(String),
+    Series { slug: String, name: String },
 }
 
 impl FeedScope {
@@ -45,6 +47,7 @@ impl FeedScope {
         match self {
             FeedScope::All => "genuine·folio".to_owned(),
             FeedScope::Topic(key) => format!("genuine·folio · {key}"),
+            FeedScope::Series { name, .. } => format!("genuine·folio · {name} (series)"),
         }
     }
 
@@ -52,6 +55,7 @@ impl FeedScope {
         match self {
             FeedScope::All => format!("/feed.{}", format.extension()),
             FeedScope::Topic(key) => format!("{}.{}", topic_path(key), format.extension()),
+            FeedScope::Series { slug, .. } => format!("/series/{slug}.{}", format.extension()),
         }
     }
 }
@@ -71,8 +75,8 @@ impl FeedFormat {
     }
 }
 
-/// Splits a topic feed's file name (`rust.xml`, `rust.json`) into its topic key and format.
-fn parse_topic_feed_file(file: &str) -> Option<(String, FeedFormat)> {
+/// Splits a feed's file name (`rust.xml`, `lock-free.json`) into its key and format.
+fn parse_feed_file(file: &str) -> Option<(String, FeedFormat)> {
     let (key, extension) = file.rsplit_once('.')?;
     let format = match extension {
         "xml" => FeedFormat::Rss,
@@ -100,7 +104,18 @@ fn in_scope(posts: Vec<Document>, scope: &FeedScope) -> Vec<Document> {
             .into_iter()
             .filter(|post| metadata_topic(&post.metadata) == *key)
             .collect(),
+        FeedScope::Series { slug, .. } => series_parts(posts, slug),
     }
+}
+
+/// A series' published parts, newest first like the other feeds, not in reading order.
+fn series_parts(posts: Vec<Document>, slug: &str) -> Vec<Document> {
+    let mut parts: Vec<Document> = posts
+        .into_iter()
+        .filter(|post| post.series.as_ref().is_some_and(|s| s.slug == slug))
+        .collect();
+    parts.sort_by_key(|part| std::cmp::Reverse(part.published_at()));
+    parts
 }
 
 pub async fn feed(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
@@ -119,9 +134,36 @@ pub async fn topic_feed(
     State(content_repo): State<SharedContentRepo>,
     Path(file): Path<String>,
 ) -> Result<Response, ApiError> {
-    let (key, format) = parse_topic_feed_file(&file).ok_or(ApiError::NotFound)?;
-    let scope = FeedScope::Topic(key);
-    let posts = in_scope(published_posts(&content_repo).await, &scope);
+    let (key, format) = parse_feed_file(&file).ok_or(ApiError::NotFound)?;
+    scoped_feed(&content_repo, FeedScope::Topic(key), format).await
+}
+
+/// `GET /series/{slug}.xml` and `/series/{slug}.json`: one series' published parts. A
+/// series with none is a 404, like a topic with none.
+pub async fn series_feed(
+    State(content_repo): State<SharedContentRepo>,
+    Path(file): Path<String>,
+) -> Result<Response, ApiError> {
+    let (slug, format) = parse_feed_file(&file).ok_or(ApiError::NotFound)?;
+    let parts = series_parts(published_posts(&content_repo).await, &slug);
+    let name = parts
+        .first()
+        .and_then(|part| part.series.as_ref())
+        .map(|placement| placement.name.clone())
+        .ok_or(ApiError::NotFound)?;
+    Ok(render_feed(
+        &FeedScope::Series { slug, name },
+        format,
+        &parts,
+    ))
+}
+
+async fn scoped_feed(
+    content_repo: &SharedContentRepo,
+    scope: FeedScope,
+    format: FeedFormat,
+) -> Result<Response, ApiError> {
+    let posts = in_scope(published_posts(content_repo).await, &scope);
     if posts.is_empty() {
         return Err(ApiError::NotFound);
     }
@@ -251,20 +293,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn topic_feed_file_names_its_topic_and_format() {
-        let (key, format) = parse_topic_feed_file("Rust.json").expect("parses");
+    fn feed_file_names_its_key_and_format() {
+        let (key, format) = parse_feed_file("Rust.json").expect("parses");
         assert_eq!(key, "rust");
         assert!(matches!(format, FeedFormat::Json));
         assert!(matches!(
-            parse_topic_feed_file("distributed.xml"),
+            parse_feed_file("distributed.xml"),
             Some((_, FeedFormat::Rss))
         ));
     }
 
     #[test]
-    fn topic_feed_file_rejects_other_extensions_and_blank_keys() {
-        assert!(parse_topic_feed_file("rust.atom").is_none());
-        assert!(parse_topic_feed_file("rust").is_none());
-        assert!(parse_topic_feed_file(".xml").is_none());
+    fn feed_file_rejects_other_extensions_and_blank_keys() {
+        assert!(parse_feed_file("rust.atom").is_none());
+        assert!(parse_feed_file("rust").is_none());
+        assert!(parse_feed_file(".xml").is_none());
     }
 }

@@ -224,6 +224,14 @@
 .ai-ins { background: var(--grn-bg); color: var(--fg); border-radius: 2px; box-shadow: inset 0 -1.5px 0 var(--grn); }
 .badge-upd { display: inline-flex; align-items: center; gap: 6px; height: 24px; padding: 0 9px; border-radius: 999px; background: var(--fnc-bg); color: var(--fnc); font: 600 11px var(--mono); white-space: nowrap; }
 
+// ── copy button (ReaderPlus board `.cb-cp`) ──────────────────────────────
+.k-cp {
+  height: 26px; display: inline-flex; align-items: center; gap: 6px; padding: 0 9px; border: 1px solid var(--line2); border-radius: 4px;
+  background: none; font: 500 11px var(--mono); color: var(--dim); cursor: pointer; transition: color 0.15s, border-color 0.15s;
+  &:hover { color: var(--fg); border-color: var(--line); }
+  &.ok { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
+}
+
 // ── chips ───────────────────────────────────────────────────────────────────
 .k-chip {
   height: 30px; padding: 0 12px; display: inline-flex; align-items: center; gap: 7px; border-radius: 12px;

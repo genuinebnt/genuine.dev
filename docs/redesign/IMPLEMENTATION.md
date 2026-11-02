@@ -395,6 +395,9 @@ Decisions:
   "thanks, mrkline" and "line 8" are just the author's words. "Updated" means: the reader read some of the page,
   and the newest note is later than their last progress and last look at the notes; it is worked out in the
   browser. The archive shows the badge in the list and the grid.
+- **ReaderPlus, feeds:** the board draws a section, not a page or popover, so it is `/feeds`, opened by the
+  header's feeds icon. Left out for now: the TIL row (there are no TIL notes yet; it comes with them) and the
+  "Email" chip (subscribing is the header's Subscribe button; a chip that only pointed at it would add nothing).
 - **Extras, hover previews:** links and wikilinks get the card. Footnotes keep the reading pill's Notes
   setting (Side, Hover, End), which already shows a footnote on hover, so they don't get a second card. The
   topic line shows the topic's key, as the topic chips do until the topic record lands.

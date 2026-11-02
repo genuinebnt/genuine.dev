@@ -32,7 +32,7 @@ flowchart TD
 ```
 
 **Split stack (ADR-013).** Single VPS, docker-compose: Caddy terminates TLS and
-routes `/api`, `/feed.xml`, `/feed.json`, the per-topic feeds `/topics/{key}.xml|json`,
+routes `/api`, `/feed.xml`, `/feed.json`, the per-topic feeds `/topics/{key}.xml|json`, the per-series feeds `/series/{slug}.xml|json`,
 `/sitemap.xml`, `/healthz` to the
 **Rust axum JSON API** (`backend/`), everything else to the **Next.js frontend**
 (`frontend/`). Frontend SSR fetches the API server-side (`API_INTERNAL_URL`); the
