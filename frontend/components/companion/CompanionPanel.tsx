@@ -280,7 +280,7 @@ export function CompanionPanel({
               type="button"
               className="cmp-chip"
               disabled={askDisabled || !selection}
-              title={selection ? undefined : "Select a passage first"}
+              data-tip={selection ? undefined : "Select a passage first"}
               onClick={() => selection && void ask({ slug, task: "explain", selection }, "Explained")}
             >
               Explain selection

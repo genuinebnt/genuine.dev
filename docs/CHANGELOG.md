@@ -5,7 +5,6 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
-## 2026-11-02 — Post performance view (plan 3.2, package A2)
 
 ## 2026-11-02 — Reading companion: a movable pill with AI helpers
 
@@ -13,6 +12,10 @@ code changes both go here so the history is complete.
 - New Companion panel on the pill: progress and time left, section jump, ask about the post, TL;DR so far, explain a selection, define glossary terms, highlight and note, listen, focus timer, next in series (`components/companion/`, `docs/COMPANION.md`).
 - New public `POST /api/ai/companion` streams answers (NDJSON) from the post's own text with `[§ section]` citations; `GET` reports off, ready or paused. Opt-in per Settings → AI ("Reading companion"), bounded by the monthly cap and per-IP limits (ADR-086).
 - `infra::ai::stream` adds streamed completions beside `complete`.
+
+---
+
+## 2026-11-02 — Post performance view (plan 3.2, package A2)
 
 - **Drilldown** (`components/admin/analytics/PostPerformancePanel.tsx`): a post row in Analytics → Top content now opens a panel above the table with readers, read-through (share of measured views that reached the end), median time on the page against the reading estimate, a readers-per-day chart, the depth distribution (0/25/50/75/100), referrer classes and hosts, and subscribers confirmed in the 24 hours after publishing. Board: `docs/redesign/AnalyticsPost.html`. Other rows (Home, Writing) stay links; the panel carries "Open post".
 - **API** `GET /api/admin/analytics/posts/{slug}?range=&include_demo=`; queries in `infra/analytics_repo.rs` (`post_totals`, `post_readers_by_step`, `post_referrers`, `subscribers_confirmed_between`) on the `AnalyticsRepository` port. Demo rows (`is_demo`) are excluded unless the panel's switch asks for them.
