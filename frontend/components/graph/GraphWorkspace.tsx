@@ -25,6 +25,7 @@ import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
 import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
+import { Select } from "@/components/ui/Select";
 
 const MODES: { id: GraphMode; label: string; key: string }[] = [
   { id: "start", label: "Start", key: "1" },
@@ -112,6 +113,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const adjacency = useMemo(() => adjacencyOf(graph, kinds), [graph, kinds]);
   const seriesMembers = useMemo(() => seriesMembersOf(graph.edges), [graph.edges]);
   const sortedTitles = useMemo(() => [...graph.nodes].sort((a, b) => a.title.localeCompare(b.title)), [graph.nodes]);
+  const routeChoices = useMemo(() => [{ value: "", label: "Choose a page…" }, ...sortedTitles.map((n) => ({ value: n.slug, label: n.title }))], [sortedTitles]);
 
   useEffect(() => {
     const sync = () => setRead(readSlugs());
@@ -358,35 +360,21 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               <h4 className="gr-h">Path between two pages</h4>
               <div className="k-fld">
                 <label htmlFor="g-from">From</label>
-                <select
+                <Select
                   id="g-from"
-                  className="k-select"
                   value={pathFrom}
-                  onChange={(e) => {
-                    dispatch({ type: "set-route", from: e.target.value, to: pathTo });
-                  }}
-                >
-                  <option value="">Choose a page…</option>
-                  {sortedTitles.map((n) => (
-                    <option key={n.slug} value={n.slug}>{n.title}</option>
-                  ))}
-                </select>
+                  onChange={(from) => dispatch({ type: "set-route", from, to: pathTo })}
+                  options={routeChoices}
+                />
               </div>
               <div className="k-fld">
                 <label htmlFor="g-to">To</label>
-                <select
+                <Select
                   id="g-to"
-                  className="k-select"
                   value={pathTo}
-                  onChange={(e) => {
-                    dispatch({ type: "set-route", from: pathFrom, to: e.target.value });
-                  }}
-                >
-                  <option value="">Choose a page…</option>
-                  {sortedTitles.map((n) => (
-                    <option key={n.slug} value={n.slug}>{n.title}</option>
-                  ))}
-                </select>
+                  onChange={(to) => dispatch({ type: "set-route", from: pathFrom, to })}
+                  options={routeChoices}
+                />
               </div>
               <button type="button" className="k-btn xs" onClick={() => dispatch({ type: "pick-route" })}>
                 {picking === "from" ? "Click the first page…" : picking === "to" ? "Now click the second page…" : "Pick on the graph"}

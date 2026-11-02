@@ -2,6 +2,7 @@ import "../styles/globals.scss";
 import type { Metadata, Viewport } from "next";
 import ServiceWorkerRegister from "../components/ServiceWorkerRegister";
 import Header from "../components/header/Header";
+import { ConfirmProvider } from "@/components/ui/ConfirmDialog";
 import AppChrome from "../components/AppChrome";
 import Footer from "../components/footer/Footer";
 import SearchPalette from "../components/search/SearchPalette";
@@ -100,12 +101,14 @@ export default async function RootLayout({
       </head>
       <body>
         <SiteEnhancements />
-        <AppChrome
-          header={<Header />}
-          footer={<Footer profile={profile} />}
-        >
-          {children}
-        </AppChrome>
+        <ConfirmProvider>
+          <AppChrome
+            header={<Header />}
+            footer={<Footer profile={profile} />}
+          >
+            {children}
+          </AppChrome>
+        </ConfirmProvider>
         <SearchPalette />
         <KeyboardShortcuts />
         <Analytics />

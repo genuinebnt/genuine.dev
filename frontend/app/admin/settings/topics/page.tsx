@@ -19,6 +19,7 @@ import {
   type TopicTone,
 } from "../../../../lib/topic";
 import { getPosts, type PostItem } from "../../../../lib/api";
+import { Select } from "@/components/ui/Select";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
 const START_HERE_MAX = 3;
@@ -230,18 +231,12 @@ function TopicDetails({
       <TopicColourField topic={topic} onChange={onChange} />
       <div className="k-fld">
         <label htmlFor={`${id}-cover`}>Cover</label>
-        <select
+        <Select
           id={`${id}-cover`}
-          className="k-select"
           value={topic.cover}
-          onChange={(e) => onChange({ cover: e.target.value as TopicCover })}
-        >
-          {TOPIC_COVERS.map((cover) => (
-            <option key={cover} value={cover}>
-              {cover}
-            </option>
-          ))}
-        </select>
+          onChange={(cover) => onChange({ cover: cover as TopicCover })}
+          options={TOPIC_COVERS.map((cover) => ({ value: cover, label: cover }))}
+        />
       </div>
       <div className="k-fld wide">
         <label htmlFor={`${id}-description`}>Description</label>
@@ -347,20 +342,14 @@ function StartHere({
         </ol>
       )}
       {picked.length < START_HERE_MAX && (
-        <select
-          className="k-select"
-          aria-label="Add a post to Start here"
+        <Select
+          ariaLabel="Add a post to Start here"
           value=""
+          placeholder={choices.length === 0 ? "No other published posts in this topic" : "Add a post…"}
           disabled={choices.length === 0}
-          onChange={(e) => e.target.value && onChange([...picked, e.target.value])}
-        >
-          <option value="">{choices.length === 0 ? "No other published posts in this topic" : "Add a post…"}</option>
-          {choices.map((post) => (
-            <option key={post.slug} value={post.slug}>
-              {post.title}
-            </option>
-          ))}
-        </select>
+          onChange={(slug) => onChange([...picked, slug])}
+          options={choices.map((post) => ({ value: post.slug, label: post.title }))}
+        />
       )}
       <span className="k-help">Up to {START_HERE_MAX} posts, in the order a newcomer should read them.</span>
     </div>

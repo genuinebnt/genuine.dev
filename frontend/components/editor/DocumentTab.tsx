@@ -10,6 +10,7 @@ import { Popover } from "./Popover";
 import { TagInput } from "./TagInput";
 import { draftSummary, fieldId } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
+import { Select } from "@/components/ui/Select";
 
 const SUMMARY_LIMIT = 160;
 const KINDS = [
@@ -288,28 +289,19 @@ export function DocumentTab({ session }: { session: EditorSession }) {
         <Fold id="wiki" title="Wiki placement" hint={fields.wikiBook || "new book"}>
         <div className="k-fld">
           <span className="k-fld-l">Book</span>
-          <select
-            className="k-inp"
-            aria-label="Book"
+          <Select
+            ariaLabel="Book"
             value={fields.wikiBook}
-            onChange={(event) => setFields((f) => ({ ...f, wikiBook: event.target.value, wikiParent: "" }))}
-          >
-            <option value="">This page starts a new book</option>
-            {books.map((book) => (
-              <option key={book.slug} value={book.slug}>
-                {book.title}
-              </option>
-            ))}
-          </select>
+            onChange={(wikiBook) => setFields((f) => ({ ...f, wikiBook, wikiParent: "" }))}
+            options={[{ value: "", label: "This page starts a new book" }, ...books.map((book) => ({ value: book.slug, label: book.title }))]}
+          />
           {fields.wikiBook && (
-            <select className="k-inp" aria-label="Parent chapter" value={fields.wikiParent} onChange={(event) => setField("wikiParent", event.target.value)}>
-              <option value="">Top level</option>
-              {chapters.map((chapter) => (
-                <option key={chapter.slug} value={chapter.slug}>
-                  {chapter.title}
-                </option>
-              ))}
-            </select>
+            <Select
+              ariaLabel="Parent chapter"
+              value={fields.wikiParent}
+              onChange={(parent) => setField("wikiParent", parent)}
+              options={[{ value: "", label: "Top level" }, ...chapters.map((chapter) => ({ value: chapter.slug, label: chapter.title }))]}
+            />
           )}
           <span className="k-help">Order within the book is set on the Wiki page.</span>
         </div>
@@ -324,23 +316,24 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           {fields.ctfEvent && (
             <>
               <div style={{ display: "flex", gap: 6 }}>
-                <input className="k-inp" list="ed-ctf-categories" placeholder="Category" aria-label="CTF category" value={fields.ctfCategory} onChange={(event) => setField("ctfCategory", event.target.value)} />
+                <Select
+                  ariaLabel="CTF category"
+                  placeholder="Category"
+                  value={fields.ctfCategory}
+                  onChange={(category) => setField("ctfCategory", category)}
+                  options={[...new Set([...(fields.ctfCategory ? [fields.ctfCategory] : []), ...CTF_CATEGORIES])].map((category) => ({ value: category, label: category }))}
+                />
                 <input className="k-inp mono" type="number" min={0} placeholder="pts" aria-label="Points" style={{ width: 80 }} value={fields.ctfPoints} onChange={(event) => setField("ctfPoints", event.target.value)} />
               </div>
-              <datalist id="ed-ctf-categories">
-                {CTF_CATEGORIES.map((category) => (
-                  <option key={category} value={category} />
-                ))}
-              </datalist>
+              
               <div style={{ display: "flex", gap: 6 }}>
-                <select className="k-inp" aria-label="Difficulty" value={fields.ctfDifficulty} onChange={(event) => setField("ctfDifficulty", event.target.value)}>
-                  <option value="">Difficulty</option>
-                  {CTF_DIFFICULTIES.map((difficulty) => (
-                    <option key={difficulty} value={difficulty}>
-                      {difficulty}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  ariaLabel="Difficulty"
+                  placeholder="Difficulty"
+                  value={fields.ctfDifficulty}
+                  onChange={(difficulty) => setField("ctfDifficulty", difficulty)}
+                  options={[{ value: "", label: "Difficulty" }, ...CTF_DIFFICULTIES.map((difficulty) => ({ value: difficulty, label: difficulty }))]}
+                />
                 <input className="k-inp" placeholder="Platform" aria-label="Platform" value={fields.ctfPlatform} onChange={(event) => setField("ctfPlatform", event.target.value)} />
               </div>
             </>

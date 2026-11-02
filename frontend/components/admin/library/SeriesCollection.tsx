@@ -1,5 +1,6 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { Fragment, useState, type DragEvent, type KeyboardEvent } from "react";
 import Link from "next/link";
 import {
@@ -48,6 +49,7 @@ export default function SeriesCollection({
   onError: (message: string | null) => void;
   onSaved: () => void;
 }) {
+  const confirm = useConfirm();
   const [dragging, setDragging] = useState<Dragging | null>(null);
   const [target, setTarget] = useState<string | null>(null);
   const [editing, setEditing] = useState<Editing>(null);
@@ -133,7 +135,7 @@ export default function SeriesCollection({
   }
 
   async function remove(record: SeriesRecord) {
-    if (!confirm(`Delete the series "${record.name}"? Its parts stay as standalone posts.`)) return;
+    if (!(await confirm({ title: `Delete the series "${record.name}"?`, body: "Its parts stay as standalone posts.", confirmLabel: "Delete", danger: true }))) return;
     setEditing(null);
     await write(() => adminDeleteSeries(record.slug), `Couldn't delete "${record.name}".`);
   }

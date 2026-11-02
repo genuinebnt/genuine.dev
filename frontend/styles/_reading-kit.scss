@@ -524,12 +524,6 @@ a.k-tr { transition: background 0.15s; &:hover { background: color-mix(in oklab,
   }
   svg { width: 15px; height: 15px; }
 }
-// `.k-selbtn` wrapping a native select: the board's look, the platform's menu.
-label.k-selbtn {
-  position: relative; cursor: pointer;
-  select { flex: 1; min-width: 0; appearance: none; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; outline: none; }
-  &:focus-within { outline: 2px solid var(--acc); outline-offset: 2px; }
-}
 .k-vr { width: 1px; height: 18px; background: var(--line); flex: none; }
 .k-tbar {
   display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px solid var(--line2); border-radius: 14px;
