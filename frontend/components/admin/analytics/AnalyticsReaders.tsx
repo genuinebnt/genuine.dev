@@ -516,7 +516,7 @@ function AskAnalytics({ query }: { query: ReadersQuery }) {
       {answer && !asking && <p className="ax-answer">{answer}</p>}
       {error && <p className="ax-empty">{error}</p>}
       <div className="k-ai-acts">
-        <button className="go" type="button" onClick={() => void ask()} disabled={asking || !gate.ready} title={gate.reason ?? gate.budget ?? undefined}>
+        <button className="go" type="button" onClick={() => void ask()} disabled={asking || !gate.ready} data-tip={gate.reason ?? gate.budget ?? undefined}>
           Ask
         </button>
         <AskAiButton feature="analytics" kind="ghost" busy={asking} onAsk={() => void ask(EXPLAIN_TREND)}>

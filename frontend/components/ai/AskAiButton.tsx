@@ -33,7 +33,7 @@ export default function AskAiButton({ feature, onAsk, children, busy = false, ki
       className={`${base} ask-ai${className ? ` ${className}` : ""}`}
       disabled={!gate.ready || busy || rest.disabled}
       aria-busy={busy || undefined}
-      title={tooltip}
+      data-tip={tooltip}
       onClick={onAsk}
     >
       <svg className="k-spark" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">

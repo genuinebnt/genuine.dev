@@ -250,6 +250,15 @@
       "page": "author",
       "expand": "fill"
     },
+    "Publish.dc.html": {
+      "x": 1520,
+      "y": 13520,
+      "w": 1440,
+      "h": 1100,
+      "title": "Admin · Settings (Publish to GitHub)",
+      "page": "author",
+      "expand": "fill"
+    },
     "SettingsMore.dc.html": {
       "x": 0,
       "y": 4740,
@@ -438,6 +447,7 @@
     "Analytics.dc.html",
     "Settings.dc.html",
     "SettingsMore.dc.html",
+    "Publish.dc.html",
     "Featured.dc.html",
     "Kit.dc.html",
     "States.dc.html",

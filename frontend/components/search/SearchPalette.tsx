@@ -485,7 +485,7 @@ export default function SearchPalette() {
               role="tab"
               aria-selected={scope === tab}
               disabled={tab === "ask" && !askGate.ready}
-              title={tab === "ask" ? (askGate.reason ?? undefined) : undefined}
+              data-tip={tab === "ask" ? (askGate.reason ?? undefined) : undefined}
               className={`k-chip sm${scope === tab ? " on" : ""}`}
               style={{ "--c": tab === "ask" ? "var(--vio)" : "var(--fg)" } as CSSProperties}
               onClick={() => {

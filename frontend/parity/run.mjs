@@ -72,7 +72,7 @@ function sameValue(prop, a, b) {
 }
 
 /** Board classes the kit names differently, by the naming contract in docs/redesign/IMPLEMENTATION.md. */
-const KIT_NAMES = { tblw: "k-tbl" };
+const KIT_NAMES = { tblw: "k-tbl", lb: "k-fld-l" };
 
 /**
  * The app prefixes some boards' page-local classes (`c-card` is `cal-card`). `prefixes` lists the app prefixes a
@@ -80,8 +80,8 @@ const KIT_NAMES = { tblw: "k-tbl" };
  * reported in the diff, so a renamed class is compared instead of counted missing, and the rename itself is a
  * naming-rule deviation to fix per screen.
  */
-function appClass(appClasses, boardClass, prefixes = [], aliases = {}) {
-  const direct = appClasses[boardClass] ?? appClasses[`k-${boardClass}`] ?? appClasses[KIT_NAMES[boardClass]] ?? appClasses[aliases[boardClass]];
+function appClass(appClasses, boardClass, prefixes = []) {
+  const direct = appClasses[boardClass] ?? appClasses[`k-${boardClass}`] ?? appClasses[KIT_NAMES[boardClass]];
   if (direct || !prefixes.length) return direct;
   const rest = boardClass.includes("-") ? boardClass.slice(boardClass.indexOf("-") + 1) : boardClass;
   for (const appPrefix of prefixes) {
@@ -108,14 +108,14 @@ function closestPair(boardVariants, appVariants) {
 }
 
 /** Compares one extraction pair; returns the deviation keys and the two texts for the unified diff. */
-function compare(prefix, boardData, appData, prefixes, aliases) {
+function compare(prefix, boardData, appData, prefixes, scaffold = []) {
   const deviations = [];
   const details = [];
   const boardLines = [];
   const appLines = [];
   for (const [name, boardRecord] of Object.entries(boardData.classes).sort(([a], [b]) => a.localeCompare(b))) {
-    if (IGNORED_CLASSES.has(name)) continue;
-    const appEntry = appClass(appData.classes, name, prefixes, aliases);
+    if (IGNORED_CLASSES.has(name) || scaffold.includes(name)) continue;
+    const appEntry = appClass(appData.classes, name, prefixes);
     boardLines.push(`.${name} <${boardRecord.tag}>`);
     if (!appEntry) {
       deviations.push(`${prefix}|missing|.${name}`);
@@ -191,6 +191,31 @@ function selectWords(selector) {
   document.dispatchEvent(new Event("selectionchange"));
 }
 
+/**
+ * Features, Community and the moderation list only show their pieces when there is something to list, and a fresh
+ * database has neither a Home order nor guestbook notes. Fills each only when it is empty, so a database the owner
+ * has arranged is left alone.
+ */
+async function ensureFixtures(token) {
+  const headers = { "content-type": "application/json", authorization: `Bearer ${token}` };
+  const { slugs } = await (await fetch(`${api}/api/featured`)).json();
+  if (slugs.length === 0) {
+    const posts = await (await fetch(`${api}/api/posts`)).json();
+    await fetch(`${api}/api/admin/featured`, { method: "PUT", headers, body: JSON.stringify({ slugs: posts.slice(0, 3).map((post) => post.slug) }) });
+  }
+  const known = await (await fetch(`${api}/api/admin/guestbook`, { headers })).json();
+  if (known.length === 0) {
+    const notes = [
+      { name: "Maya", body: "Found you through the lock-free queue post. The step-through player is the best explanation of ABA I have seen." },
+      { name: "Tomas", body: "Reading in the Aa panel at 18px on the train. Lovely." },
+      { name: "Dana", email: "dana@example.com", body: "Hello! Your post on pacing in async Rust finally made select! click for me." },
+    ];
+    for (const note of notes) await fetch(`${api}/api/guestbook`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(note) });
+    const waiting = await (await fetch(`${api}/api/admin/guestbook`, { headers })).json();
+    for (const note of waiting.slice(0, 2)) await fetch(`${api}/api/admin/guestbook/${note.id}/approve`, { method: "POST", headers });
+  }
+}
+
 /** Opens each overlay in turn (a step can also move to another page of the app), records what it shows and closes it; the first element seen for a class wins. */
 async function collectSteps(page, steps) {
   const merged = { classes: {}, keyframes: {}, failed: [] };
@@ -206,6 +231,7 @@ async function collectSteps(page, steps) {
         await page.evaluate(() => document.fonts.ready);
       }
       if (step.focusCanvas) await page.locator(".ProseMirror").first().click();
+      if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
       if (step.click) await page.getByRole(step.click.role, { name: step.click.name }).first().click({ timeout: 4000 });
       if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
       if (step.select) await page.evaluate(selectWords, step.select);
@@ -320,6 +346,7 @@ const routeData = await resolveRoutes();
 routeData.wikiPage = await resolveWikiPage(browser);
 const token = await login();
 if (SCREENS.some((screen) => screen.seedsError && (!only.length || only.includes(screen.board)))) await reportParityError();
+if (token) await ensureFixtures(token);
 
 const all = new Set();
 const summary = [];
@@ -336,9 +363,9 @@ for (const screen of SCREENS) {
       const prefix = `${screen.board}|${theme}|${appViewport.width}`;
       const [board, app] = await Promise.all([
         boardSide(browser, screen, theme, boardViewport),
-        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, steps: screen.steps, storage: screen.storage?.(routeData) }),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, storage: screen.storage?.(routeData), steps: screen.steps?.map((step) => (typeof step.goto === "function" ? { ...step, goto: step.goto(routeData) } : step)) }),
       ]);
-      const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes, screen.aliases);
+      const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes, screen.scaffold);
       // A page that errors is the worst deviation: the board shows a working screen.
       const expected = screen.expectStatus ?? 200;
       for (const step of app.data.failed ?? []) deviations.push(`${prefix}|step|${step}`);

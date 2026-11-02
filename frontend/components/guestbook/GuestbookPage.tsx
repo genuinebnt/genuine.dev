@@ -6,7 +6,7 @@ import { GuestbookForm } from "./GuestbookForm";
 export function GuestbookPage({ notes }: { notes: GuestbookNote[] }) {
   return (
     <div className="ly-page">
-      <section className="fd gb">
+      <div className="gb">
         <div className="k-eyebrow" style={{ "--c": "var(--acc)" } as CSSProperties}>
           <span className="dot" />
           Guestbook
@@ -36,7 +36,7 @@ export function GuestbookPage({ notes }: { notes: GuestbookNote[] }) {
             ))}
           </div>
         )}
-      </section>
+      </div>
     </div>
   );
 }

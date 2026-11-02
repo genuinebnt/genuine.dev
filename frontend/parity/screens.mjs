@@ -70,10 +70,30 @@ export const SCREENS = [
       { name: "preview", goto: "/admin/settings/appearance" },
     ],
   },
-  // The boards below are sheets of newer features; each is compared with the route that carries them.
-  { board: "Featured", route: "/admin/settings/featured", auth: true },
-  { board: "Navigation", route: "/admin/settings/navigation", auth: true },
-  { board: "Community", route: "/guestbook" },
+  // The boards below are sheets of newer features laid out on one stage. `scaffold` lists the classes that only frame
+  // the sheet (the stage, the labelled frames, the section tags); the features themselves are compared on the
+  // route that carries them, one step per piece of the sheet.
+  { board: "Featured", route: "/admin/settings/featured", auth: true, scaffold: ["fp2", "over"] },
+  {
+    board: "Navigation",
+    route: ({ slug }) => `/writing/${slug}`,
+    scaffold: ["nv-stage", "nv-fr", "nv-bar", "nv-pal", "lb2"],
+    steps: [
+      { name: "palette", press: "Control+k" },
+      { name: "tooltip", hover: "[data-tip]" },
+      { name: "shortcuts", press: "?" },
+    ],
+  },
+  {
+    board: "Community",
+    route: "/guestbook",
+    auth: true,
+    scaffold: ["cm-g", "cm-b", "cm-tag"],
+    steps: [
+      { name: "reactions", goto: ({ slug }) => `/writing/${slug}` },
+      { name: "moderation", goto: "/admin/guestbook" },
+    ],
+  },
   { board: "LibraryToday", route: "/admin", auth: true },
   // The board draws three surfaces: the Errors list (Settings → Site, filled by a crash the run reports first),
   // and the content-health rows with their lists (Author tools). The editor's link checks are compared on Editor.

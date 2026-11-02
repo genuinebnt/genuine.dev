@@ -25,6 +25,7 @@ mod notifications;
 mod ops;
 mod popular;
 mod profile;
+mod publish;
 mod redirects;
 mod reviews;
 mod run;
@@ -89,6 +90,7 @@ fn api_routes() -> Router<AppState> {
         .route("/changes/{id}/diff", get(changes::diff))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
+        .route("/posts/{slug}/github", get(publish::post_links))
         .route("/til", get(content::list_til))
         .route("/til/{slug}", get(content::get_doc))
         .route(
@@ -137,6 +139,14 @@ fn api_routes() -> Router<AppState> {
         .route("/auth/me", get(auth::me))
         .route("/admin/auth/password", put(auth::change_password))
         .route("/admin/docs", get(admin::list).post(admin::save))
+        .route(
+            "/admin/publish/settings",
+            get(publish::get_settings).put(publish::put_settings),
+        )
+        .route("/admin/publish/test", post(publish::test_connection))
+        .route("/admin/publish/sync", post(publish::sync_now))
+        .route("/admin/publish/preview", get(publish::preview))
+        .route("/admin/publish/history", get(publish::history))
         .route("/admin/preview", post(admin::preview))
         .route("/admin/grammar-check", post(grammar::check))
         .route("/admin/grammar/settings", get(grammar::settings))

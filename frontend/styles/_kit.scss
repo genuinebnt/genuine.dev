@@ -12,23 +12,23 @@
 }
 .k-pnh {
   margin: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  font: 600 10.5px var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim);
+  font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim);
   a, button { font: 600 11px var(--mono); letter-spacing: 0; text-transform: none; color: var(--acc); background: none; border: 0; padding: 0; cursor: pointer; }
 }
-.k-lab { font: 600 10.5px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
-.k-cap { font: 400 11px var(--mono); color: var(--dim); }
+.k-lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+.k-cap { font: 400 var(--fs-cap) var(--mono); color: var(--dim); }
 
 // ── fields and controls ─────────────────────────────────────────────────────
 .k-fld {
   display: grid; gap: 6px;
-  > label, > .k-fld-l { font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  > label, > .k-fld-l { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 }
 .k-seg {
   display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2px; padding: 3px;
   border: 1px solid var(--line2); border-radius: 12px; background: var(--panel);
   &.wide { width: 100%; }
   // A long set (seven theme families) scrolls inside its own box instead of widening the page on a phone.
-  max-width: 100%; overflow-x: auto; overscroll-behavior: contain;
+  max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain;
   // Links as well as buttons: a segment that changes the URL (Discover's views) is a link.
   :is(button, a) {
     display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 30px; padding: 0 12px;
@@ -321,7 +321,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   div { display: grid; min-width: 0; }
   b { font-size: 13.5px; font-weight: 600; }
   span { font-size: 12px; color: var(--dim); }
-  em { margin-left: auto; font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c, var(--acc)); }
+  em { margin-left: auto; font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.12em; text-transform: uppercase; color: var(--c, var(--acc)); }
 }
 .k-path > li:not(:last-child) .k-step > i::after {
   content: ""; position: absolute; left: 50%; top: 12px; width: 2px; height: 34px; translate: -50% 0; background: var(--line2);
@@ -372,7 +372,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 .k-ly-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
 .k-ly-ttl { display: grid; gap: 6px; min-width: 0; }
 .k-ly-crumb {
-  font: 600 11px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c, var(--acc));
+  font: 600 var(--fs-crumb) var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c, var(--acc));
   display: flex; gap: 8px; flex-wrap: wrap;
   i { font-style: normal; color: var(--dim); }
 }
@@ -382,7 +382,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   display: grid; gap: 2px; align-content: start; min-width: 128px; padding: 11px 15px; border: 1px solid var(--line2);
   border-radius: 14px; background: var(--panel); text-align: left;
   transition: translate 0.3s var(--ease), border-color 0.2s, box-shadow 0.3s;
-  em { font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
+  em { font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
   strong { font: 700 23px/1.1 var(--mono); letter-spacing: -0.02em; color: var(--fg); }
   small { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); }
   &.hot { border-color: color-mix(in oklab, var(--c, var(--vio)) 38%, var(--line2)); strong { color: var(--c, var(--vio)); } }
@@ -460,7 +460,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 .k-rail-k { font: 500 11px var(--mono); color: var(--dim); }
 @media (max-width: 1100px) {
   .k-ly-lp.k-rail { height: auto; }
-  .k-rail-list { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior: contain; mask-image: none; padding: 4px 0 8px; }
+  .k-rail-list { display: flex; gap: 10px; overflow-x: auto; overflow-y: hidden; overscroll-behavior-x: contain; mask-image: none; padding: 4px 0 8px; }
   .k-rail-row { flex: 0 0 240px; margin-bottom: 0; }
   // In a sideways strip the group heading would sit as a card of its own.
   .k-rail-gh { display: none; }
@@ -487,9 +487,9 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 .k-tr {
   display: grid; gap: 0 16px; align-items: center; min-height: 60px; padding: 8px 24px; border-bottom: 1px solid var(--line2);
   .k-tbl > &:last-child { border-bottom: 0; }
-  &.th { min-height: 42px; font: 500 11px var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
+  &.th { min-height: 42px; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
   &.cur { background: color-mix(in oklab, var(--acc) 7%, transparent); }
-  &.grp { min-height: 40px; background: var(--inset); font: 600 11px var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
+  &.grp { min-height: 40px; background: var(--inset); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.2em; color: var(--dim); text-transform: uppercase; }
 }
 .k-num { font: 500 12px var(--mono); color: var(--dim); }
 .k-best { text-align: right; font: 500 12px var(--mono); color: var(--mut); }
@@ -557,7 +557,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 .k-ai-card {
   display: grid; gap: 10px; padding: 12px 14px; border: 1px solid color-mix(in oklab, var(--vio) 35%, var(--line2)); border-radius: 12px;
   background: color-mix(in oklab, var(--vio) 6%, var(--panel));
-  .h { display: flex; align-items: center; gap: 8px; font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--vio); }
+  .h { display: flex; align-items: center; gap: 8px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--vio); }
   p, .k-ai-body { margin: 0; font-size: 14px; line-height: 1.6; color: var(--fg); }
 }
 .k-ai-acts {
@@ -605,7 +605,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 .k-ly-head { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-bottom: 16px; }
 .k-ly-ttl { display: grid; gap: 6px; min-width: 0; }
 .k-ly-crumb {
-  font: 600 11px var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c, var(--acc));
+  font: 600 var(--fs-crumb) var(--mono); letter-spacing: 0.16em; text-transform: uppercase; color: var(--c, var(--acc));
   display: flex; gap: 8px; flex-wrap: wrap;
   i { font-style: normal; color: var(--dim); }
 }
@@ -614,7 +614,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
 .k-ly-tl {
   display: grid; gap: 2px; align-content: start; min-width: 128px; padding: 11px 15px; border: 1px solid var(--line2);
   border-radius: 14px; background: var(--panel); text-align: left;
-  em { font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
+  em { font: 600 var(--fs-lab) var(--mono); font-style: normal; letter-spacing: 0.15em; text-transform: uppercase; color: var(--dim); }
   strong { font: 700 23px/1.1 var(--mono); letter-spacing: -0.02em; color: var(--fg); }
   strong span { font-size: 14px; color: var(--dim); font-weight: 600; }
   small { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--mut); }

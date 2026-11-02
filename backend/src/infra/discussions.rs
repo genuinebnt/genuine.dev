@@ -124,6 +124,97 @@ pub async fn recent(repo: &str, token: &str) -> Result<Vec<Discussion>, AppError
         .collect())
 }
 
+const REPOSITORY_QUERY: &str = "query($owner: String!, $name: String!) { \
+    repository(owner: $owner, name: $name) { id discussionCategories(first: 25) { nodes { id name } } } }";
+
+const CREATE_MUTATION: &str = "mutation($repositoryId: ID!, $categoryId: ID!, $title: String!, $body: String!) { \
+    createDiscussion(input: {repositoryId: $repositoryId, categoryId: $categoryId, title: $title, body: $body}) { \
+      discussion { url } } }";
+
+/// The category new discussions are filed under when the repository has it.
+const PREFERRED_CATEGORY: &str = "General";
+
+/// Opens a discussion in `repo` and returns its address. Callers record the address so the
+/// same post never gets a second thread.
+pub async fn create(repo: &str, token: &str, title: &str, body: &str) -> Result<String, AppError> {
+    let (owner, name) = repo
+        .split_once('/')
+        .ok_or_else(|| AppError::Validation("discussions repository must be owner/name".into()))?;
+    let client = reqwest::Client::builder()
+        .timeout(Duration::from_secs(15))
+        .user_agent(format!(
+            "genuine.dev publish (+{})",
+            crate::config::site_url()
+        ))
+        .build()
+        .map_err(|err| AppError::Config(format!("discussions http client: {err}")))?;
+    let repository = graphql(
+        &client,
+        token,
+        REPOSITORY_QUERY,
+        serde_json::json!({ "owner": owner, "name": name }),
+    )
+    .await?;
+    let repository = &repository["repository"];
+    let categories = repository["discussionCategories"]["nodes"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    let category = categories
+        .iter()
+        .find(|node| node["name"] == PREFERRED_CATEGORY)
+        .or_else(|| categories.first())
+        .and_then(|node| node["id"].as_str())
+        .ok_or_else(|| AppError::Validation(format!("turn on Discussions in {repo} first")))?;
+    let repository_id = repository["id"]
+        .as_str()
+        .ok_or_else(|| AppError::Validation(format!("{repo} was not found")))?;
+    let created = graphql(
+        &client,
+        token,
+        CREATE_MUTATION,
+        serde_json::json!({
+            "repositoryId": repository_id, "categoryId": category, "title": title, "body": body,
+        }),
+    )
+    .await?;
+    created["createDiscussion"]["discussion"]["url"]
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| AppError::Validation("GitHub did not return the new discussion".into()))
+}
+
+async fn graphql(
+    client: &reqwest::Client,
+    token: &str,
+    query: &str,
+    variables: serde_json::Value,
+) -> Result<serde_json::Value, AppError> {
+    let unreachable = |err: reqwest::Error| {
+        tracing::warn!("github graphql: {err}");
+        AppError::Validation("GitHub could not be reached; try again".to_owned())
+    };
+    let response: serde_json::Value = client
+        .post("https://api.github.com/graphql")
+        .bearer_auth(token)
+        .json(&serde_json::json!({ "query": query, "variables": variables }))
+        .send()
+        .await
+        .map_err(unreachable)?
+        .error_for_status()
+        .map_err(|err| {
+            tracing::warn!("github graphql: {err}");
+            AppError::Validation("GitHub refused the token; give it Discussions access".to_owned())
+        })?
+        .json()
+        .await
+        .map_err(unreachable)?;
+    if let Some(message) = response["errors"][0]["message"].as_str() {
+        return Err(AppError::Validation(format!("GitHub: {message}")));
+    }
+    Ok(response["data"].clone())
+}
+
 fn into_discussion(node: Node, owner: &str) -> Discussion {
     let last_word = node
         .comments

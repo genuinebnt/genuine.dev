@@ -31,7 +31,7 @@ article h1 { margin-bottom: 12px; }
 .prose blockquote p:last-child { margin-bottom: 0; }
 .prose hr { border: none; border-top: 1px solid var(--line2); margin: 34px 0; }
 .prose img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 22px auto; }
-.prose pre { border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; overscroll-behavior: contain; margin: 18px 0; font-size: 13px; }
+.prose pre { border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; overscroll-behavior-x: contain; margin: 18px 0; font-size: 13px; }
 .prose :not(pre) > code { font-family: var(--mono-code); font-size: 0.88em; background: var(--raise); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 5px; }
 .prose pre code { font-family: var(--mono-code); }
 .prose table { border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 13.5px; }

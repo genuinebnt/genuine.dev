@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings · Publish</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line2)}
+.srow:first-of-type{border-top:0}
+.srow b{display:block;font-size:14px;font-weight:600;color:var(--fg)}
+.srow small{display:block;margin-top:2px;font-size:12.5px;color:var(--dim)}
+.tree{font:12.5px/1.7 'JetBrains Mono',monospace;color:var(--fg);padding:12px 14px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);max-height:300px;overflow:auto;overscroll-behavior:contain;scrollbar-width:none}
+.tree::-webkit-scrollbar{display:none}
+.tree .d{color:var(--dim)}.tree .n{color:var(--grn)}.tree .m{color:var(--acc)}.tree .x{color:var(--bad);text-decoration:line-through}
+.run{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line2);font-size:12.5px}
+.run:first-of-type{border-top:0}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="settings" tab="Publish" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Settings</span><i>/</i><span>Publish</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl hot" style="--c: var(--grn)"><em>Publish</em><strong>Synced</strong><small><span class="ly-dotp"></span>2 min ago</small></div><div class="ly-tl"><em>Posts in repo</em><strong>24</strong><small>of 24 published</small></div></div>
+  </div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>4</span></div>
+          <button type="button" class="rail-row" style="--c: var(--vio)"><span class="rail-top"><span class="rail-t">AI</span><span class="rail-m">on</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Provider, embeddings and where AI shows up.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Newsletter</span><span class="rail-m">312</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Sender, double opt-in copy, notify on publish.</span></button>
+          <button type="button" class="rail-row on" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Publish</span><span class="rail-m">GitHub</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Mirror published posts and their code to a public repo.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Analytics and comments</span><span class="rail-m">GitHub</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Comments on or off, bot filter, analytics retention.</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Public repository</span><span class="pill c st-pub">connected</span></h5>
+        <div class="g2" style="gap: 14px">
+          <div class="fld"><label for="r">Repository</label><div class="inpw"><span class="pre">github.com/</span><input id="r" class="inp mono" value="genuinebnt/articles" style="--pl: 92px"></div><span class="help">One repo for every article. Must be public.</span></div>
+          <div class="fld"><label for="k">Token</label><div class="inpw"><input id="k" class="inp mono ok" value="github_pat_•••••••••••••••9c1e"><span class="suf">replace</span></div><span class="help">Fine-grained, this repo only: Contents and Discussions read and write.</span></div>
+          <div class="fld" style="grid-column: span 2"><span class="lb">What goes in the repo</span><div class="seg" style="width: 100%"><button type="button" class="on" style="--c: var(--grn)">Articles and code</button><button type="button">Code only</button><button type="button">Articles only</button></div><span class="help">Articles are Markdown with front matter. Code blocks become real files under code/&lt;post&gt;/ so readers can clone and run them. Drafts, scheduled and private posts never go in.</span></div>
+          <div class="fld"><span class="lb">License</span><div class="seg" style="width: 100%"><button type="button" class="on">MIT</button><button type="button">CC BY 4.0</button><button type="button">None</button></div></div>
+          <div class="fld"><span class="lb">Discussions</span><span class="sw on"><span class="tr0"></span>One GitHub Discussion per post</span><span class="sw on"><span class="tr0"></span>Sync automatically on every publish</span></div>
+        </div>
+        <div style="display: flex; gap: 8px; margin-top: 4px"><button class="btn xs" type="button">Test connection</button><button class="btn xs pri" type="button">Sync now</button></div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>What the repo will contain</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">preview · 3 changes since last sync</span></h5>
+        <div class="tree">
+<div><span class="d">README.md</span> <span class="m">~ updated index</span></div>
+<div><span class="d">LICENSE</span></div>
+<div><span class="d">posts/</span></div>
+<div>&nbsp;&nbsp;<span class="n">posts/lock-free-queue.md</span> <span class="n">+ new</span></div>
+<div>&nbsp;&nbsp;<span class="d">posts/write-ahead-log.md</span></div>
+<div>&nbsp;&nbsp;<span class="m">posts/raft-in-rust.md</span> <span class="m">~ edited</span></div>
+<div>&nbsp;&nbsp;<span class="x">posts/old-draft-notes.md</span> <span class="x">unpublished</span></div>
+<div><span class="d">code/</span></div>
+<div>&nbsp;&nbsp;<span class="n">code/lock-free-queue/1-queue.rs</span> <span class="n">+ new</span></div>
+<div>&nbsp;&nbsp;<span class="d">code/write-ahead-log/1-wal.rs</span></div>
+        </div>
+        <span class="help">Anything else in the repo (issues, pull requests, other files) is left alone. Pull requests are suggestions you review here; nothing is imported on its own.</span>
+      </section>
+    </div>
+
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Last sync</span><span class="pill c st-pub">ok</span></h5>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>When</span><b>2 min ago</b></div><div><span>Commit</span><b class="mono">a41c9e2</b></div><div><span>Changed</span><b>3 files</b></div><div><span>Discussions</span><b>24 linked</b></div></div>
+      </section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>History</span></h5>
+        <div class="an-log" style="font-size: 11px">
+          <div class="run"><span>14:02</span><span>Published lock-free-queue</span><span class="s2">a41c9e2</span></div>
+          <div class="run"><span>11:40</span><span>Edited raft-in-rust</span><span class="s2">7be0d13</span></div>
+          <div class="run"><span>09:15</span><span style="color: var(--bad)">Token refused (401)</span><span class="s2">failed</span></div>
+        </div>
+      </section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>On each post page</span></h5>
+        <div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="chip sm on" style="--c: var(--grn)">Discuss on GitHub</span><span class="chip sm on" style="--c: var(--grn)">View source</span><span class="chip sm on" style="--c: var(--grn)">Open on GitHub</span></div>
+      </section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+</body>
+</html>

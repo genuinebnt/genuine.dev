@@ -14,7 +14,7 @@
 
   button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); background: var(--panel); }
-  .lab { font: 600 10.5px var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
+  .lab { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); text-transform: uppercase; }
   .cap { font: 400 11px var(--mono); color: var(--dim); }
   .hd-n { font: 600 11px var(--mono); padding: 1px 6px; border-radius: 999px; background: var(--raise); color: var(--mut); }
   .sp { flex: 1; }
@@ -25,7 +25,7 @@
 
 // ── the strip of open documents ─────────────────────────────────────────────
 .ed-ws .vtabs { height: 38px; flex: none; display: flex; align-items: stretch; border-bottom: 1px solid var(--line2); background: var(--inset); }
-.ed-ws .vtabs .scroll { display: flex; min-width: 0; overflow-x: auto; overscroll-behavior: contain; }
+.ed-ws .vtabs .scroll { display: flex; min-width: 0; overflow-x: auto; overscroll-behavior-x: contain; }
 .ed-ws .vtab {
   position: relative; display: flex; align-items: center; gap: 8px; padding: 0 10px 0 14px; border-right: 1px solid var(--line2);
   font: 500 12px var(--mono); color: var(--dim); white-space: nowrap; text-decoration: none; transition: color 0.15s, background 0.15s;
@@ -47,10 +47,10 @@
 // ── the document bar ────────────────────────────────────────────────────────
 .ed-ws .subbar {
   height: 46px; flex: none; display: flex; align-items: center; gap: 14px; padding: 0 16px 0 20px; border-bottom: 1px solid var(--line2);
-  background: var(--panel); overflow-x: auto; overscroll-behavior: contain;
+  background: var(--panel); overflow-x: auto; overscroll-behavior-x: contain;
 }
 .ed-ws .crumb {
-  display: flex; gap: 8px; font: 500 11px var(--mono); letter-spacing: 0.14em; color: var(--dim); white-space: nowrap; text-transform: uppercase;
+  display: flex; gap: 8px; font: 500 var(--fs-lab) var(--mono); letter-spacing: 0.14em; color: var(--dim); white-space: nowrap; text-transform: uppercase;
   a { color: inherit; text-decoration: none; &:hover { color: var(--fg); } }
 }
 .ed-ws .wtitle { font-weight: 600; font-size: 14px; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
@@ -64,7 +64,7 @@
 // ── the formatting strip ────────────────────────────────────────────────────
 .ed-ws .tstrip {
   flex: none; display: flex; align-items: center; gap: 2px; height: 42px; padding: 0 10px; border-bottom: 1px solid var(--line2); background: var(--panel);
-  overflow-x: auto; overscroll-behavior: contain;
+  overflow-x: auto; overscroll-behavior-x: contain;
   > button, .ed-menu > button {
     flex: none; height: 30px; min-width: 30px; padding: 0 8px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border-radius: 7px;
     font: 600 12.5px var(--sans); color: var(--mut); white-space: nowrap; transition: background 0.15s, color 0.15s;
@@ -159,7 +159,7 @@
 }
 .ed-ws .tree .ind1 { padding-left: 22px; }
 .ed-ws .tree .dir {
-  color: var(--dim); font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; display: flex; width: 100%;
+  color: var(--dim); font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; height: 28px; display: flex; width: 100%;
   align-items: center; gap: 6px; padding: 0 8px; margin-top: 6px; text-align: left; transition: color 0.15s;
   svg { width: 11px; height: 11px; flex: none; transition: transform 0.18s; }
   &[aria-expanded="true"] svg { transform: rotate(90deg); }
@@ -237,7 +237,7 @@
   > .ed-selb { box-shadow: 0 0 0 2px var(--acc), 0 0 0 6px var(--acc-bg); }
   > .ed-selb[data-kind]::after {
     content: attr(data-kind); position: absolute; right: 8px; top: -11px; z-index: 2; display: flex; align-items: center; height: 22px; padding: 0 8px;
-    border-radius: 6px; background: var(--acc); color: var(--on-acc); font: 600 10px/22px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none;
+    border-radius: 6px; background: var(--acc); color: var(--on-acc); font: 600 var(--fs-lab)/22px var(--mono); letter-spacing: 0.1em; text-transform: uppercase; pointer-events: none;
   }
   p.is-empty:first-child:last-child::before, p.is-empty.has-focus::before {
     content: attr(data-placeholder); position: absolute; color: var(--dim); pointer-events: none;
@@ -256,7 +256,7 @@
   td, th { position: relative; vertical-align: top; p { margin: 0; } }
   .selectedCell::after { content: ""; position: absolute; inset: 0; background: var(--sel); pointer-events: none; }
   .column-resize-handle { position: absolute; right: -2px; top: 0; bottom: 0; width: 4px; background: var(--acc); pointer-events: none; }
-  .tableWrapper { overflow-x: auto; overscroll-behavior: contain; }
+  .tableWrapper { overflow-x: auto; overscroll-behavior-x: contain; }
 }
 .ed-ws .ProseMirror-dropcursor {
   height: 3px; border-radius: 2px; background: var(--acc); box-shadow: 0 0 0 3px var(--acc-bg);
@@ -325,7 +325,7 @@
   .cb-gutter { flex: none; padding: 14px 0; font: 400 13.5px/1.72 var(--mono-code); user-select: none; }
   .cb-gutter span { display: block; width: 46px; text-align: right; padding-right: 16px; color: var(--dim); opacity: 0.7; }
   .cb-gutter span.hl { background: var(--sel); box-shadow: inset 3px 0 0 var(--acc); opacity: 1; }
-  pre { flex: 1; min-width: 0; margin: 0; padding: 14px 20px 14px 0; overflow-x: auto; overscroll-behavior: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
+  pre { flex: 1; min-width: 0; margin: 0; padding: 14px 20px 14px 0; overflow-x: auto; overscroll-behavior-x: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
   &.nolines pre { padding-left: 16px; }
   &.wrap pre code { overflow-wrap: anywhere; }
   pre code { font: inherit; background: none; padding: 0; }
@@ -359,7 +359,7 @@
   max-height: min(460px, calc(100dvh - 24px)); overflow-y: auto; overscroll-behavior: contain;
   button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
   kbd { font: 600 10px var(--mono); padding: 1px 5px; border: 1px solid var(--line); border-radius: 4px; color: var(--dim); }
-  .gh { display: block; padding: 8px 10px 4px; font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
+  .gh { display: block; padding: 8px 10px 4px; font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
 }
 .ed-slash { width: 340px; padding: 6px; display: grid; gap: 1px; }
 .ed-slash .q {
@@ -440,7 +440,7 @@
 }
 .ed-ws .ed-fold-h {
   display: flex; align-items: center; gap: 8px; width: 100%; height: 34px; text-align: left; color: var(--fg);
-  font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
+  font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase;
   svg { width: 12px; height: 12px; flex: none; color: var(--dim); transition: transform 0.18s; }
   &[aria-expanded="true"] svg { transform: rotate(90deg); }
   span { flex: none; }
@@ -569,7 +569,7 @@
 }
 .ed-ws .ed-mtool {
   flex: none; align-items: center; gap: 2px; height: 44px; padding: 0 6px; border-top: 1px solid var(--line2); background: var(--panel);
-  overflow-x: auto; overscroll-behavior: contain;
+  overflow-x: auto; overscroll-behavior-x: contain;
   button {
     flex: none; height: 34px; min-width: 36px; padding: 0 8px; border-radius: 8px; font: 600 13px var(--sans); color: var(--mut);
     &.on { background: var(--acc-bg); color: var(--acc); }

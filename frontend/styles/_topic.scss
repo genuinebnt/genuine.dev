@@ -37,7 +37,7 @@
   &:hover { border-color: var(--c, var(--acc)); transform: translateY(-1px); }
   &.cur { border-color: var(--c, var(--acc)); background: color-mix(in oklab, var(--c, var(--acc)) 7%, var(--bg)); }
   &.done { opacity: 0.7; }
-  em { font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c, var(--acc)); }
+  em { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c, var(--acc)); }
 }
 .topic-no {
   display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;

@@ -17,7 +17,7 @@ import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "comments" | "security";
+export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "publish" | "comments" | "security";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Services"; title: string; why: string; color: string };
 
@@ -32,6 +32,7 @@ const SECTIONS: SectionDef[] = [
   { id: "redirects", group: "Site", title: "Redirects", why: "Old addresses that now lead somewhere else.", color: "var(--acc)" },
   { id: "ai", group: "Services", title: "AI", why: "Provider, embeddings and where AI shows up.", color: "var(--vio)" },
   { id: "newsletter", group: "Services", title: "Newsletter", why: "Sender, double opt-in copy, notify on publish.", color: "var(--grn)" },
+  { id: "publish", group: "Services", title: "Publish", why: "Mirror published posts and their code to a public repo.", color: "var(--grn)" },
   { id: "comments", group: "Services", title: "Analytics and comments", why: "Comments on or off, bot filter, analytics retention.", color: "var(--fnc)" },
   { id: "security", group: "Services", title: "Security", why: "Audit log, rate limits and CSP reports.", color: "var(--bad)" },
 ];
@@ -67,6 +68,7 @@ async function loadRailFacts(): Promise<RailFacts> {
       topics: String(topics.length),
       ai: ai?.api_key_masked ? "on" : "off",
       newsletter: subscribers ? subscribers.confirmed.toLocaleString() : "",
+      publish: "GitHub",
       comments: profile.comments_enabled ? "on" : "off",
     },
     aiTags: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : null,

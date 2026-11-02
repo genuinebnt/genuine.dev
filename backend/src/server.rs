@@ -36,6 +36,7 @@ pub async fn run() -> Result<(), BoxError> {
         state.content_repo.clone(),
         state.notifications.clone(),
     );
+    state.github_publisher.spawn_worker();
     crate::infra::outbox::spawn_outbox_worker(state.pool.clone());
     crate::infra::health::spawn_health_checks(
         state.pool.clone(),

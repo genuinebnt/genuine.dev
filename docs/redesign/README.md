@@ -28,7 +28,7 @@ backend work, with a phased build order.
 | Start | `Index` — every page, one place |
 | Read | `Main` (home) · `Writing` · `Post` · `Series` · `Topic` · `Wiki` · `WikiIndex` · `Projects` |
 | Explore and comfort | `Graph` · `Discover` · `Zen` · `Search` (⌘K) · `Themes` · `Mobile` · `Mobile2` · `Extras` · `ReaderPlus` (highlights, what changed, series completion, feeds) |
-| Admin | `Login` · `Library` · `Calendar` · `Editor` · `EditorParts` · `Analytics` (Readers + anneal's Server view) · `Notifications` · `Settings` (AI) · `SettingsMore` · `ContentTools` (tags, redirects, series templates, ideas lane, pins) · `AuthorTools` · `Email` |
+| Admin | `Login` · `Library` · `Calendar` · `Editor` · `EditorParts` · `Analytics` (Readers + anneal's Server view) · `Notifications` · `Settings` (AI) · `SettingsMore` · `Publish` (public GitHub mirror) · `ContentTools` (tags, redirects, series templates, ideas lane, pins) · `AuthorTools` · `Email` |
 | System | `Kit` · `States` · `Empty` (first run) · `Errors` (401 403 404 410 429 500 503, offline) · `Shortcuts` · `Header` · `Footer` |
 
 `folio.css` is the one stylesheet every board uses: anneal's tokens, header, page frame, cards,

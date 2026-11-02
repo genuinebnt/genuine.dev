@@ -30,6 +30,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [RUNNABLE-CODE.md](RUNNABLE-CODE.md) | Runnable code blocks: how Run works, the sandbox runner, threat model, what is not built. |
 | [AI-PROD-CHECKLIST.md](AI-PROD-CHECKLIST.md) | Manual AI checks to run on production after a deploy. |
 | [COMPANION.md](COMPANION.md) | The movable reading pill and its Companion panel: AI helpers, reader tools, privacy, the public AI endpoint. |
+| [PUBLISH-TO-GITHUB.md](PUBLISH-TO-GITHUB.md) | Setup and behaviour of the public GitHub mirror (Settings → Publish). |
 | [BLOG-PAGES-PLAN.md](BLOG-PAGES-PLAN.md) | **Planned, not built.** Six pages from the v5 mockup (series, archive, newsletter, topic page, like + GitHub-Discussions comments), preceded by aligning the blog with the genuinebasil.dev family look. Visual target: [mockups/blog-mockups-v6/](mockups/blog-mockups-v6/). |
 | [redesign/PROGRESS.md](redesign/PROGRESS.md) | **Start here when resuming the redesign build:** what's done, what's in progress (CI/CD), the next steps and the owner's standing rules. |
 | [redesign/IMPLEMENTATION.md](redesign/IMPLEMENTATION.md) | **Build plan for the redesign:** board → route → reuse → backend work, removals, phased order. |

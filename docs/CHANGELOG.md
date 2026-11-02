@@ -6,15 +6,30 @@ code changes both go here so the history is complete.
 
 ---
 ## 2026-11-02 — ReaderPlus and Extras: code block, selection toolbar, change dates
-- **Code blocks are the board's `.cb`** (ADR-100): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
+- **Code blocks are the board's `.cb`** (ADR-101): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
 - **Selection toolbar, note popover and definition are the editor's popover**: `ed-pop ed-bub`, `ed-pop note-pop` and `sel-def`, as ReaderPlus draws them; `.hl-pop/.hl-bub/.hl-note/.hl-def/.hl-sw` are deleted. `.ed-pop` gets the board's entry animation.
 - **Fixed a server crash on any post with change notes**: `changeDay` lived in a `"use client"` module and the server-rendered post page called it. It is a plain helper in `lib/changes.ts` now.
 - **Demo seed**: two change notes (one with a kept diff) on the lock-free post and a TIL note, so the post's "What changed", "Show changes", `/changelog` and `/til` have rows to show.
 - **Parity harness**: `hover`, `select` and seeded `storage` steps; the Extras sheet visits a hover card, `/til` and `/newsletter`; ReaderPlus opens the highlights panel, selection toolbar, note popover, Listen and reading settings and visits `/changelog`, `/feeds`, `/glossary`, `/til` and `/writing`. Both boards run against the post that has change notes.
 
+## 2026-11-02 — Small header text bumped everywhere
+
+- Added a small-text scale (`--fs-crumb` 13px, `--fs-sub` 16px, `--fs-lab` 12px, `--fs-cap` 12px) in `_tokens.scss` and the boards' `folio.css`. The owner found breadcrumbs ("Admin / Library") and page subtitles too small.
+- Breadcrumbs (`.ly-crumb`, `.crumb`) 11 to 13px, page subtitle (`.ly-sub`) 14 to 16px, uppercase section/field/table labels (10 to 11px) to 12px, captions (`.cap`, `.k-cap`) 11 to 12px. Applied in both the app styles and `folio.css` so parity stays 1:1.
+- Not changed: chips, pills, kbd, tree rows, status bars (dense controls, not headers).
+
+---
+## 2026-11-02 — Wheel no longer trapped by sideways scrollers
+- Code blocks, tables, diagrams, math, tab strips and toolbars used `overscroll-behavior: contain` on both axes, so the vertical wheel over them never reached the page. They now contain only the x axis (`overscroll-behavior-x`); the Run output pane chains at its edges. `lib/scrollChaining.test.ts` guards against the pattern returning.
+
+---
 ## 2026-11-02 — Post end spacing
 - Everything under the article (reactions bar, series completion card, up-next nav) sits in one `.post-end` grid with a single 14px gap; the completion card used to touch Keep reading because a sibling-margin rule never matched.
 - Copy link and Share wrap together so Share no longer strands alone; Keep reading shows 3 cards so the grid fills evenly.
+## 2026-11-02 — Publish posts to a public GitHub repo
+- Settings → Publish (board `Publish`): one public repository mirrors published posts; modes Articles and code / Code only / Articles only, licence, automatic sync on publish, edit, unpublish and delete, "Sync now", a preview of the file tree and the sync history (migration `0076_github_publish`, ADR-100, [PUBLISH-TO-GITHUB.md](PUBLISH-TO-GITHUB.md)).
+- One GitHub Discussion per post, created on first sync and linked from the post page with "Discuss on GitHub", "View source" and "Open on GitHub".
+- `render::code_blocks` returns every fenced block; `runnable_code_blocks` now filters it.
 
 ---
 ## 2026-11-02 — Saved views on the server; legacy check green
