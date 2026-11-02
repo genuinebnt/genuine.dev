@@ -6,6 +6,18 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Demo activity reaches production
+
+- **Production now gets the demo activity the boards show** (ADR-067): about two months of page views and request
+  logs (Analytics, Home counters, Calendar best slots, Library figures), the Notifications board's seven items, a
+  draft ("PACELC in practice") and a scheduled post ("OAuth redirect bugs", never emailed), a review link with
+  comments, three comments and likes on posts, editor revisions, and Discover's "Others asked". `infra::seed_demo`
+  runs each block once ever, recorded in `seeded_items` as `demo:<block>`, so restarts add nothing and deletions stick.
+- **`is_demo` on page_views, request_logs, notifications, comments, reactions and discover_question_asks**
+  (migration 0036), so demo rows can be hidden or excluded later without deleting them.
+- **Seed posts that predate card glyphs get their glyph** once, only where `metadata.glyph` is missing.
+- **Not faked:** subscribers (they would be emailed) and AI spend (it counts against the real monthly cap).
+- `seed --analytics` is now `seed --demo`.
 ## 2026-11-02 — Redesign: series completion card (ReaderPlus board)
 
 - **Completion card:** once a reader has read every published part, the series page and the last part show

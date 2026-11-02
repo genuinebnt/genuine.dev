@@ -230,6 +230,7 @@ erDiagram
         text question "latest wording is shown"
         text nearest_slug "by SLUG; only a published page is recorded"
         timestamptz asked_at
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     document_embeddings {
         uuid id PK
@@ -307,6 +308,7 @@ erDiagram
         text name "display-only; no auth"
         text body
         timestamptz created_at
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     document_revisions {
         uuid id PK
@@ -327,6 +329,7 @@ erDiagram
         smallint status
         int latency_ms
         text ip_masked "coarsened, not identifying"
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     page_views {
         bigserial id PK
@@ -340,6 +343,7 @@ erDiagram
         int read_ms
         uuid view_id "pairs the open and close reports"
         smallint depth "0, 25, 50, 75 or 100"
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     notifications {
         uuid id PK
@@ -350,6 +354,7 @@ erDiagram
         text document_slug
         timestamptz read_at
         timestamptz created_at
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     reactions {
         uuid id PK
@@ -357,6 +362,7 @@ erDiagram
         text kind
         text reactor "client-generated id, not identifying"
         timestamptz created_at
+        boolean is_demo "seeded demo row (ADR-067)"
     }
     media {
         uuid id PK
@@ -449,6 +455,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 067 | 2026-11-02 | **Demo activity is seeded in production too, once per block, with demo rows tagged `is_demo`** | ✅ | The owner wants the live site to look like the boards before it has readers, and keeps the dev seed in prod for now. Content alone (ADR-065) left every activity screen empty: Analytics, Home counters, Calendar best slots, Library figures, Notifications, Author tools, Discover's "Others asked". `infra::seed_demo` adds those on every start in every build: the fabricated analytics (formerly dev-only), a draft and a scheduled post (`metadata.notify = false`, so the scheduler never emails anyone), a review link with comments, post comments, likes, editor revisions, Discover questions and the board's notifications. Each block is recorded in `seeded_items` under `demo:<block>` and runs once ever, so a restart adds nothing and a deletion sticks. Tables real readers also fill gain `is_demo` (migration 0036) so a later switch or report can leave demo rows out without deleting them. Subscribers and AI spend are deliberately not faked: a fake subscriber would be emailed on publish, and fake spend would count against the monthly AI cap. Seed posts already in the database that predate card glyphs get the seed's `metadata.glyph` once, only where the key is missing (`glyph:<slug>` in the ledger). Supersedes the "fabricated analytics stay dev-only" part of ADR-065. |
 | 066 | 2026-11-02 | **A series' completion sentence is a column the author writes, not built from its outcomes** | ✅ | The ReaderPlus board's completion card reads "48 minutes across three parts. You can now build a queue, reclaim its memory, and pick the weakest correct ordering." The length is counted from the parts, but the outcome cards' labels are noun phrases ("Queue", "Reclaim") that can't be joined into that sentence without guessing grammar, so migration 0035 adds `series.completion` (text, default empty, ≤ 280 characters, `Series::with_completion`). Empty leaves the sentence out. Whether a reader finished is their own read history, so nothing about the card is stored per reader. Parts now carry their tags in the series API for the card's chips. |
 | 065 | 2026-11-02 | **The backend seeds demo content in production too, and never brings back what the owner deleted** | ✅ | The owner keeps the demo seed on the live site for now, but release builds skipped seeding, so seed posts, series and pages added since the site was first filled never reached production. `server::seed_content` now runs `seed_if_empty` and `seed_missing` on every start in every build; fabricated analytics stay dev-only. Skipping existing slugs already protected the owner's edits. Deletions needed more: a re-seed on every start would put back a seed post or series the owner removed. Migration 0034 adds `seeded_items`, a ledger keyed `document:<slug>` / `series:<slug>`: an item is recorded when inserted or first found present, and `seed_missing` skips anything recorded. The whole-corpus link pass runs only when a start actually added documents, so a normal start never re-renders the owner's pages. Supersedes the "dev-only" half of the seed's original design. |
 | 064 | 2026-11-01 | **The editor is one workspace over one session hook; "Email subscribers" is per-document metadata (`metadata.notify`), on unless set false** | ✅ | The Editor and EditorParts boards replace the split editor (`EditorForm.tsx` and its 22 parts are deleted). `components/editor/useEditorSession.ts` owns the TipTap editor, the fields, the layout reducer and the save reducer (`lib/editor/saveState.ts`); the canvas, Markdown view, panels and dialogs read it and never hold copies. The Publish dialog's "Email subscribers" switch needs one bit per document, so it rides in the metadata JSON rather than a column (no migration); the save handler, Library status change and scheduler skip the newsletter when it is false. |
