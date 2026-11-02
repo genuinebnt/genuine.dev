@@ -622,7 +622,7 @@ html.ambient:not([data-contrast="high"]) {
   header {
     display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;
     b { font-size: 16px; }
-    .cap { font: 500 11px var(--mono); color: var(--dim); }
+    .cap { font: 500 var(--fs-cap) var(--mono); color: var(--dim); }
   }
   .toc { --c: var(--acc); min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 }
