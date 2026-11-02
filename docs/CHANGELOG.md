@@ -11,6 +11,13 @@ code changes both go here so the history is complete.
 - **Topic is a curated landing, not a smaller Writing.** The topic rail, tag filters and full post table are gone; in their place: hero with a Start/Continue button and reading-time stat, a numbered reading path, series in the topic with progress, a mini "neighbourhood" graph of topics sharing tags (`TopicNeighbourhood`, static SVG), most read (last 30 days) and latest, posts-per-year bars, tags that link into Writing, and a chip row to hop to other topics. The exhaustive list lives on Writing (`/writing?topic=…`).
 - **Writing is the feed.** Added a year-long publishing heatmap, month-grouped list, a series/standalone filter, a roomy/compact density toggle (both in the URL), and "Recently revised" in place of "Start here" (which moved to Topic; `startHerePath` deleted).
 - Pure logic with tests: `activityGrid`, `groupByMonth`, `suggestPosts`, `recentlyRevised`, `relatedTopics`, `topicFacts`, `popularIn`. No board draws these additions; they follow the kit's panels, chips and rows. Not checked in a browser (parity harness needs a built backend).
+## 2026-11-02 — Native comments paused
+
+- **Comment boxes under posts are off** (`NATIVE_COMMENTS_ON` in `PostPage.tsx`) until GitHub Discussions replace them, at the owner's request. The queue page, API, table and the Settings switch stay; the queue's Library link and palette entry are hidden.
+## 2026-11-02 — Typeahead on the Library, Settings, editor file and media searches
+
+- Library search, Settings "Find a setting", the editor's Filter files and the media picker's search use `<Typeahead>`. The guard test's pending list is now `EXEMPT`: only Find/Replace in the document and the insert popover's block search stay raw, each with its reason. ADR 078.
+
 ## 2026-11-02 — Board gaps: AI budget tile, save as reading list
 
 - **Notifications panel** shows the Notifications board's fourth tile, the share of the monthly AI cap spent, when a cap is set.
