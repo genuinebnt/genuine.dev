@@ -96,6 +96,13 @@ describe("runChecks", () => {
     expect(publishChecklist(checks, documentStats(base.doc, base.rendered)).every((row) => row.ok)).toBe(true);
   });
 
+  it("notes a wall of text, a vague link and warns on an http link", () => {
+    const wall = Array.from({ length: 160 }, (_, i) => `word${i}`).join(" ") + ".";
+    const link = (label: string, href: string) => ({ type: "text", text: label, marks: [{ type: "link", attrs: { href } }] });
+    const checks = runChecks({ ...base, doc: testDoc([p(text(wall)), p(link("here", "http://example.com"))]) });
+    expect(checks.map((c) => c.id.split("-")[0])).toEqual(["insecure", "wall", "vague"]);
+  });
+
   it("flags a skipped heading level with a fix to the next level", () => {
     const checks = runChecks({ ...base, doc: testDoc([h(2, "A"), h(4, "B")]) });
     expect(checks).toHaveLength(1);
