@@ -5,6 +5,14 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Per-article cover animations (batch 1, ADR-093)
+
+- **`metadata.cover`** (`{motif, seed}`) picks an animation from the new catalogue (`lib/cover/`): 37 parametric animations in Rust (9), Distributed (9) and Security (19: stack/heap/integer overflow, format string, UAF, ROP, canary, disassembly, CFG, ARM vs x86 registers, debugger, symmetric vs asymmetric, hashing, XSS, SQLi, packet capture, scanner). Cards on Home, Writing and the featured lead draw it via `PostCover`; no choice falls back to the topic's own animation.
+- **Editor → Document → "Cover animation"** (`CoverSelector`): with an AI provider it reads the article and proposes one (accept or regenerate); without one, the author picks from content-ranked suggestions (Shuffle re-rolls) or the whole catalogue (search + group filter). The answer is validated by `parseCover`, so only a catalogue id and an integer seed can reach a page.
+- **Publish checklist** notes "Using the topic's cover animation" (a note, not an error) with a "choose" action.
+- Board `CoverArt.dc.html`. Plan and remaining groups: `docs/redesign/COVER-CATALOGUE.md`.
+
+---
 ## 2026-11-02 — Browser-only reading features (V1)
 
 - **Continue reading** (5.1) was already on Home (`ContinueStrip`): finished posts (≥90%) drop out and a deleted post never appears, so nothing was added.
