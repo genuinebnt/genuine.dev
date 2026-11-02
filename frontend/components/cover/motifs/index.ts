@@ -9,6 +9,7 @@ import * as rust from "./rust";
 import * as search from "./search";
 import * as sec from "./sec";
 import * as vector from "./vector";
+import { SYSTEMS_DRAWS } from "./systems";
 
 /** Drawing code by catalogue id. A catalogue row without an entry here fails `cover.test.ts`. */
 export const MOTIF_DRAWS: Record<string, MotifDraw> = {
@@ -125,4 +126,5 @@ export const MOTIF_DRAWS: Record<string, MotifDraw> = {
   "vec-lsh": vector.vecLsh,
   "vec-pq": vector.vecProductQuantization,
   "vec-cosine": vector.vecCosine,
+  ...SYSTEMS_DRAWS,
 };

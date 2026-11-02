@@ -31,6 +31,11 @@ code changes both go here so the history is complete.
 
 - **34 parametric animations** (`lib/cover/catalogue/cloud.ts`, drawings in `components/cover/motifs/{cloud,devops,microservices}.tsx`, shared `flow.tsx`): cloud (VPC, IAM, queue, serverless, object store, load balancer, autoscaling, CDN, regions, pub/sub, storage tiers) under Distributed, DevOps (pipeline, containers, k8s scheduling, blue/green, canary, observability, IaC, GitOps, rolling update, branching, chaos) under Systems, microservices (mesh, circuit breaker, saga, event sourcing, gateway, backpressure, discovery, bulkhead, retry/backoff, CQRS, token bucket, strangler) under Distributed. Each is seed-driven, CSS-keyframe based and reads the shared palette.
 - **`a-third` keyframe** in `_cover-art.scss`: visible for the first third of a cycle, so three states (circuit breaker closed/open/half-open) can take turns.
+---
+## 2026-11-02 — Cover animations, systems batch (batch 6)
+
+- 42 parametric animations under Systems (`sys-*`): operating systems (scheduler, paging, page walk, interrupt, syscall, allocator, fork, deadlock, mutex, producer/consumer), architecture (pipeline, cache levels and sets, branch prediction, out-of-order, SIMD), hardware (logic gate, ALU, ripple-carry, SRAM, DRAM refresh, bus, CPU vs GPU), graphics (rasterisation, ray tracing, fragment shader, GPU pipeline), performance (flame graph, cache line, false sharing, traversal order, latency ladder), low-level (call stack, endianness, address space) and networking (TCP/TLS handshakes, congestion control, sliding window, DNS, HTTP multiplexing, routing).
+- Own files so threads don't collide: `lib/cover/catalogue/systems.ts` and `components/cover/motifs/systems*.tsx`; one registration line each in `library.ts` and `motifs/index.ts`. Existing keyframes only; no new CSS.
 
 ---
 ## 2026-11-02 — Per-article cover animations (batch 1, ADR-093)

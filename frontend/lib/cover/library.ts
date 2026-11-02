@@ -10,12 +10,13 @@ import { DIST_CATALOGUE } from "./catalogue/dist";
 import { RUST_CATALOGUE } from "./catalogue/rust";
 import { SEC_CATALOGUE } from "./catalogue/sec";
 import { SYS_CATALOGUE } from "./catalogue/sys";
+import { SYSTEMS_CATALOGUE } from "./catalogue/systems";
 import type { CoverFamily, CoverVariant } from "./catalogue/types";
 
 export type { CoverFamily, CoverVariant } from "./catalogue/types";
 export { COVER_FAMILIES, FAMILY_LABELS, variant } from "./catalogue/types";
 
-export const COVER_LIBRARY: CoverVariant[] = [...RUST_CATALOGUE, ...DIST_CATALOGUE, ...SEC_CATALOGUE, ...DB_CATALOGUE, ...SYS_CATALOGUE, ...CLOUD_CATALOGUE];
+export const COVER_LIBRARY: CoverVariant[] = [...RUST_CATALOGUE, ...DIST_CATALOGUE, ...SEC_CATALOGUE, ...DB_CATALOGUE, ...SYS_CATALOGUE, ...CLOUD_CATALOGUE, ...SYSTEMS_CATALOGUE];
 
 /** An animation id from the catalogue; checked at runtime by `parseCover`. */
 export type CoverMotif = string;
