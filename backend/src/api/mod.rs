@@ -252,6 +252,10 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/notifications/ws", get(notifications::ws))
         .route("/glossary", get(glossary::list))
+        .route(
+            "/ai/companion",
+            get(ai::companion_status).post(ai::ask_companion),
+        )
         .route("/newsletter/issues", get(newsletter::issues))
         .route("/newsletter/subscribe", post(newsletter::subscribe))
         .route("/newsletter/follow", post(newsletter::follow))

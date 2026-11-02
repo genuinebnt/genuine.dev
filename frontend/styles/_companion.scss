@@ -1,0 +1,115 @@
+// ── the reading companion ────────────────────────────────────────────────────
+// The reading pill can sit in either bottom corner (the strip under a rail), and its Companion panel adds the
+// AI helpers and reader tools. Motion here is time-based (CSS durations, Web Animations), never per frame.
+
+.rdl-fab { touch-action: none; cursor: grab; }
+.rdl.dragging {
+  .rdl-fab { cursor: grabbing; transform: scale(1.1); transition: none; }
+  .rdl-bar, .rdl-panel { opacity: 0.6; pointer-events: none; }
+  user-select: none;
+}
+
+// Right corner: the same strip under the right rail, mirrored.
+.rdl.rdl-r {
+  left: auto; right: max(24px, calc((100vw - 1360px) / 2 + 24px)); flex-direction: row;
+  .rdl-panel { left: auto; right: 0; transform-origin: bottom right; }
+}
+@media (max-width: 900px) {
+  .rdl.rdl-r { left: auto; right: 16px; }
+}
+// The right rail stops short of the pill too, so the pill can sit under it.
+.post-rail.r { max-height: calc(100dvh - var(--nav-h) - 21px - 72px); overflow-y: auto; overscroll-behavior: contain; }
+
+.rdl-panel.cmp {
+  width: 296px; max-width: calc(100vw - 32px); max-height: min(72dvh, 600px); overflow-y: auto; overscroll-behavior: contain; gap: 10px;
+}
+
+.cmp-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.cmp-prog { display: flex; align-items: baseline; gap: 8px; b { font: 700 20px var(--mono); color: var(--fg); } }
+.cmp-move {
+  display: flex; gap: 2px;
+  button {
+    width: 28px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 7px; background: none; color: var(--dim); cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+    &:hover { color: var(--fg); background: var(--raise); }
+    &.on { color: var(--acc); background: var(--acc-bg); }
+    svg { width: 16px; height: 16px; }
+  }
+}
+.cmp-bar { height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s var(--ease); } }
+
+.cmp-jump { display: grid; gap: 6px; }
+.cmp-sel {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 10px; height: 34px; padding: 0 10px; cursor: pointer;
+  border: 1px solid var(--line2); border-radius: 8px; background: var(--raise); color: var(--fg); text-align: left;
+  transition: border-color 0.15s;
+  &:hover, &[aria-expanded="true"] { border-color: var(--line); }
+  .cmp-sel-v { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; }
+  .cmp-chev { color: var(--dim); font-size: 11px; transition: transform 0.2s var(--ease); }
+  &[aria-expanded="true"] .cmp-chev { transform: rotate(180deg); }
+}
+.cmp-list {
+  display: grid; max-height: 180px; overflow-y: auto; overscroll-behavior: contain; padding: 4px; border: 1px solid var(--line2); border-radius: 8px;
+  animation: nt-in 0.18s var(--ease) both;
+  a {
+    padding: 6px 8px; border-radius: 6px; color: var(--mut); font-size: 12.5px; text-decoration: none; border-left: 2px solid transparent;
+    &:hover { background: var(--raise); color: var(--fg); }
+    &.l3 { padding-left: 18px; }
+    &.read { color: var(--dim); }
+    &.on { color: var(--acc); border-left-color: var(--acc); background: var(--acc-bg); }
+  }
+}
+
+.cmp-ask {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px;
+  input {
+    height: 34px; padding: 0 10px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); color: var(--fg); font: 400 13px var(--sans);
+    &:focus { outline: none; border-color: var(--acc); }
+    &:disabled { opacity: 0.5; }
+  }
+  .k-btn.xs { height: 34px; }
+}
+.cmp-chips, .cmp-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.cmp-tools { padding-top: 10px; border-top: 1px solid var(--line2); }
+.cmp-chip {
+  height: 28px; padding: 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--line2); border-radius: 999px; cursor: pointer;
+  background: var(--raise); color: var(--mut); font: 500 12px var(--sans); transition: border-color 0.15s, color 0.15s, background 0.15s;
+  svg { width: 14px; height: 14px; }
+  &:hover:not(:disabled) { color: var(--fg); border-color: var(--line); }
+  &.on { background: var(--acc-bg); border-color: color-mix(in oklab, var(--acc) 45%, transparent); color: var(--acc); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+.cmp-link { border: 0; background: none; padding: 0; color: var(--dim); font: 500 11px var(--mono); cursor: pointer; &:hover { color: var(--fg); } }
+
+.cmp-answer, .cmp-pick { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; background: color-mix(in oklab, var(--raise) 60%, transparent); }
+.cmp-answer-h, .cmp-pick-h { display: flex; justify-content: space-between; align-items: center; }
+.cmp-text { margin: 0; font-size: 13.5px; line-height: 1.55; color: var(--fg); white-space: pre-wrap; }
+.cmp-cite {
+  display: inline-block; padding: 0 6px; margin: 0 1px; border-radius: 999px; background: var(--acc-bg); color: var(--acc); font: 600 11px var(--mono);
+  text-decoration: none; white-space: nowrap; &:hover { text-decoration: underline; }
+}
+.cmp-caret { display: inline-block; width: 7px; height: 14px; margin-left: 2px; vertical-align: -2px; background: var(--acc); animation: cmp-blink 1s steps(1) infinite; }
+.cmp-dots { display: inline-flex; gap: 4px; i { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); animation: cmp-dot 1.2s ease-in-out infinite; &:nth-child(2) { animation-delay: 0.15s; } &:nth-child(3) { animation-delay: 0.3s; } } }
+.cmp-note { margin: 0; padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+.cmp-err { margin: 0; font-size: 12.5px; color: var(--bad); }
+.cmp-pick q { font-size: 12.5px; line-height: 1.5; color: var(--mut); quotes: "“" "”"; }
+.cmp-def { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); b { color: var(--fg); } }
+.cmp-next {
+  display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line2); border-radius: 10px; text-decoration: none; color: var(--fg);
+  transition: border-color 0.15s, transform 0.2s var(--ease);
+  small { font: 500 11px var(--mono); color: var(--acc); }
+  b { font-size: 13.5px; font-weight: 600; }
+  &:hover { border-color: var(--acc); transform: translateY(-1px); }
+}
+
+@keyframes cmp-blink { 50% { opacity: 0; } }
+@keyframes cmp-dot { 0%, 80%, 100% { opacity: 0.3; transform: scale(0.8); } 40% { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .cmp-caret, .cmp-dots i, .cmp-list { animation: none; }
+  .cmp-bar u, .cmp-next { transition: none; }
+}
+html[data-motion="reduce"] {
+  .cmp-caret, .cmp-dots i, .cmp-list { animation: none; }
+  .cmp-bar u, .cmp-next { transition: none; }
+}
+@media print { .cmp { display: none !important; } }

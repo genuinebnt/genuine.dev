@@ -28,16 +28,21 @@ pub enum AiFeature {
     Analytics,
     /// The Library's "This week" card: what to schedule, revisit or write next.
     Brief,
+    /// The reading companion on a post: answers, summaries and explanations for any
+    /// reader. Opt-in, because unlike every other feature it spends the owner's money
+    /// on requests from the public.
+    Companion,
 }
 
 impl AiFeature {
-    pub const ALL: [AiFeature; 6] = [
+    pub const ALL: [AiFeature; 7] = [
         AiFeature::Rewrite,
         AiFeature::Continue,
         AiFeature::Ask,
         AiFeature::Passages,
         AiFeature::Analytics,
         AiFeature::Brief,
+        AiFeature::Companion,
     ];
 
     /// The stable name stored in `ai_calls.feature`.
@@ -49,7 +54,14 @@ impl AiFeature {
             AiFeature::Passages => "passages",
             AiFeature::Analytics => "analytics",
             AiFeature::Brief => "brief",
+            AiFeature::Companion => "companion",
         }
+    }
+
+    /// Whether the owner has to switch it on: it stays off until then, even for a stored
+    /// setting that predates it.
+    pub fn opt_in(self) -> bool {
+        self == AiFeature::Companion
     }
 }
 
@@ -70,6 +82,9 @@ pub struct AiFeatures {
     /// by default, like the ones before it.
     #[serde(default)]
     pub disabled: BTreeSet<AiFeature>,
+    /// Opt-in features the owner switched on (see [`AiFeature::opt_in`]).
+    #[serde(default)]
+    pub enabled_opt_in: BTreeSet<AiFeature>,
     /// AI pauses once the month's spend reaches this; the site keeps working.
     #[serde(default = "default_cap_cents")]
     pub monthly_cap_cents: u32,
@@ -82,6 +97,7 @@ impl Default for AiFeatures {
     fn default() -> Self {
         Self {
             disabled: BTreeSet::new(),
+            enabled_opt_in: BTreeSet::new(),
             monthly_cap_cents: default_cap_cents(),
             selection_only: true,
         }
@@ -107,7 +123,11 @@ impl AiFeatures {
     }
 
     pub fn is_on(&self, feature: AiFeature) -> bool {
-        !self.disabled.contains(&feature)
+        if feature.opt_in() {
+            self.enabled_opt_in.contains(&feature)
+        } else {
+            !self.disabled.contains(&feature)
+        }
     }
 
     /// Whether a call for `feature` may run, given what this month has spent so far.
@@ -147,6 +167,20 @@ mod tests {
             features.admit(AiFeature::Ask, 0.0),
             Err(AiRefusal::FeatureOff(AiFeature::Ask))
         );
+    }
+
+    #[test]
+    fn an_opt_in_feature_stays_off_until_the_owner_enables_it() {
+        let off = AiFeatures::default();
+        assert_eq!(
+            off.admit(AiFeature::Companion, 0.0),
+            Err(AiRefusal::FeatureOff(AiFeature::Companion))
+        );
+        let on = AiFeatures {
+            enabled_opt_in: BTreeSet::from([AiFeature::Companion]),
+            ..AiFeatures::default()
+        };
+        assert_eq!(on.admit(AiFeature::Companion, 0.0), Ok(()));
     }
 
     #[test]

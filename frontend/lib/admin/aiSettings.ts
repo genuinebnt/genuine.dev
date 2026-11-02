@@ -47,6 +47,13 @@ export const FEATURE_COPY: Record<
     readersSee: false,
     usageLabel: "Library brief",
   },
+  companion: {
+    title: "Reading companion",
+    detail: "Readers can ask about a post, get a TL;DR or have a passage explained. Off until you switch it on; it spends from the cap below.",
+    where: "public · every post",
+    readersSee: true,
+    usageLabel: "Reading companion",
+  },
 };
 
 /** Dollars as the Usage panel shows them: cents under a dollar, two decimals above. */

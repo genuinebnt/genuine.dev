@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import type { Heading } from "../lib/api";
+import type { Heading, PostNavItem } from "../lib/api";
 import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigation";
 import { sectionStates } from "../lib/postOutline";
 import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
@@ -11,6 +11,9 @@ import { useReadingPrefs } from "./post/useReadingPrefs";
 import { WIDTH_LABELS } from "./post/WidthSeg";
 import { HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
+import { CompanionPanel } from "./companion/CompanionPanel";
+import { useArticleSelection } from "./companion/useArticleSelection";
+import { useDock } from "./companion/useDock";
 
 const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face?: string }[] = [
   { id: "sans", label: "Sans" },
@@ -218,27 +221,31 @@ function ContentsSheet({ headings, prefs, onClose }: { headings: Heading[]; pref
 /**
  * The reading pill (Post board): a button that opens a column of reading tools —
  * contents, copy link, print, zen, the reader's highlights — and the Aa
- * reading settings. It docks beside the side rail while that rail is open.
- * `title` and `readingMin` feed zen's bar.
+ * reading settings, and the companion panel. It can be dragged between the two bottom
+ * corners (see `useDock`). `title` and `readingMin` feed zen's bar.
  */
 export function ReadingTools({
   slug,
   headings,
   title,
   readingMin,
+  seriesNext,
 }: {
   slug: string;
   headings: Heading[];
   title?: string;
   readingMin?: number;
+  seriesNext?: PostNavItem | null;
 }) {
   const prefs = useReadingPrefs();
   const [open, setOpen] = useState(true);
   // At most one of the pill's panels is open.
-  const [panel, setPanel] = useState<"settings" | "highlights" | null>(null);
+  const [panel, setPanel] = useState<"settings" | "highlights" | "companion" | null>(null);
   const [outline, setOutline] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
+  const dock = useDock(wrapRef);
+  const selection = useArticleSelection();
 
   // On a phone the open column would sit over the prose, so it starts folded.
   useEffect(() => {
@@ -277,7 +284,8 @@ export function ReadingTools({
   }, [panel, outline]);
 
   useEffect(() => {
-    if (!panel) return;
+    // The companion stays open while the reader selects text in the article, which is how they hand it a passage.
+    if (!panel || panel === "companion") return;
     const onPointer = (e: MouseEvent) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target as Node)) setPanel(null);
     };
@@ -295,7 +303,7 @@ export function ReadingTools({
     <>
       <ZenMode prefs={prefs} title={title} readingMin={readingMin} onExit={leaveZen} />
       {outline && <ContentsSheet headings={headings} prefs={prefs} onClose={() => setOutline(false)} />}
-      <div className="rdl" ref={wrapRef}>
+      <div className={`rdl${dock.side === "right" ? " rdl-r" : ""}${dock.dragging ? " dragging" : ""}`} ref={wrapRef}>
         {open && (
           <div className="rdl-bar">
             {headings.length > 0 && (
@@ -343,6 +351,18 @@ export function ReadingTools({
               </svg>
               <span className="tl">Highlights · H</span>
             </button>
+            <button
+              className={`rdl-b${panel === "companion" ? " on" : ""}`}
+              type="button"
+              aria-label="Reading companion"
+              aria-expanded={panel === "companion"}
+              onClick={() => setPanel((p) => (p === "companion" ? null : "companion"))}
+            >
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M8 2.5 9.4 6.6 13.5 8 9.4 9.4 8 13.5 6.6 9.4 2.5 8 6.6 6.6z" />
+              </svg>
+              <span className="tl">Companion</span>
+            </button>
             <span className="rdl-sep" />
             <button
               className={`rdl-b${panel === "settings" ? " on" : ""}`}
@@ -356,13 +376,28 @@ export function ReadingTools({
           </div>
         )}
         {open && panel === "settings" && <ReadingSettings prefs={prefs} />}
+        {open && panel === "companion" && (
+          <CompanionPanel
+            slug={slug}
+            title={title ?? slug}
+            headings={headings}
+            readingMin={readingMin}
+            seriesNext={seriesNext}
+            picked={selection.picked}
+            onForgetPicked={selection.forget}
+            side={dock.side}
+            onMove={dock.moveTo}
+          />
+        )}
         {open && panel === "highlights" && <HighlightsPanel slug={slug} onPick={() => setPanel(null)} />}
         <button
           className={`rdl-fab${open ? " open" : ""}`}
           type="button"
-          aria-label="Reading tools"
+          aria-label="Reading tools. Drag, or use the arrow keys, to move it to the other corner."
           aria-expanded={open}
+          {...dock.handlers}
           onClick={() => {
+            if (dock.consumeDragClick()) return;
             setOpen((o) => !o);
             setPanel(null);
           }}

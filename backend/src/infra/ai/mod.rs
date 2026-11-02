@@ -8,7 +8,10 @@ pub mod pipeline;
 pub mod reindex;
 pub mod tools;
 
+use futures_util::stream::{BoxStream, StreamExt};
+use rig_agent::agent::MultiTurnStreamItem;
 use rig_agent::run::response::PromptError;
+use rig_agent::streaming::{Item, StreamEvent};
 use rig_agent::{Agent, AgentBuilder};
 use rig_core::DynModel;
 use rig_core::completion::Message;
@@ -202,6 +205,44 @@ fn openai_base_url(settings: &AiSettings) -> Option<&str> {
     (settings.provider == AiProviderKind::OpenAiCompatible)
         .then_some(settings.base_url.as_deref())
         .flatten()
+}
+
+/// One step of a streamed answer: a piece of text, then the call's usage once it ends.
+pub enum Streamed {
+    Text(String),
+    Finished(AiUsage),
+}
+
+/// Starts one completion against the configured provider and yields it as it is written.
+/// Setup problems (no key, a refused address) fail here, before any text; a failure
+/// mid-answer arrives as the stream's `Err`.
+pub async fn stream(
+    settings: &AiSettings,
+    req: AiRequest,
+) -> Result<BoxStream<'static, Result<Streamed, AppError>>, AppError> {
+    let api_key = resolve_api_key(settings)
+        .ok_or_else(|| AppError::Ai("no API key configured for the active AI provider".into()))?;
+    let max_tokens = u64::from(req.max_tokens);
+    let (preamble, history, prompt) = split_request(req);
+    let model = completion_model(settings, api_key).await?;
+    let agent = build_agent(model, &preamble, max_tokens, None);
+    let provider = provider_name(settings);
+    let steps = agent.prompt(prompt).history(history).max_turns(1).stream();
+    Ok(steps
+        .filter_map(move |step| async move {
+            match step {
+                Ok(MultiTurnStreamItem::StreamAssistantItem(Item::Event(StreamEvent::Text {
+                    text,
+                    ..
+                }))) => Some(Ok(Streamed::Text(text))),
+                Ok(MultiTurnStreamItem::FinalResponse(response)) => {
+                    Some(Ok(Streamed::Finished(usage_of(&response.usage))))
+                }
+                Ok(_) => None,
+                Err(err) => Some(Err(map_prompt_error(provider, err))),
+            }
+        })
+        .boxed())
 }
 
 /// Runs one completion against the configured provider.

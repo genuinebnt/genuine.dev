@@ -2956,6 +2956,7 @@ dependencies = [
  "base64 0.22.1",
  "divan",
  "dotenvy",
+ "futures-util",
  "genuine-render",
  "genuine-runner",
  "harper-core",

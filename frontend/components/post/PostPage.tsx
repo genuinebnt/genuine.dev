@@ -272,7 +272,7 @@ export function PostPage({
             </PostCommentsProvider>
           )}
         </article>
-        <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} />
+        <ReadingTools slug={doc.slug} headings={doc.headings} title={doc.title} readingMin={doc.reading_min} seriesNext={doc.series_next} />
       </PostFrame>
     </LikeProvider>
   );

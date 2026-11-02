@@ -93,6 +93,7 @@ url = "2"
 base64 = "0.22"
 rig-core = { version = "0.46", features = ["reqwest"] }
 rig-agent = "0.46"
+futures-util = "0.3"
 sysinfo = "0.40.1"
 
 [dev-dependencies]

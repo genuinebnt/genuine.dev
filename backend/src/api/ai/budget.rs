@@ -53,12 +53,18 @@ impl From<&AiFeatures> for AiFeaturesView {
 
 impl From<AiFeaturesView> for AiFeatures {
     fn from(view: AiFeaturesView) -> Self {
+        let (switches_on, switches_off): (Vec<_>, Vec<_>) =
+            view.features.into_iter().partition(|switch| switch.on);
         Self {
-            disabled: view
-                .features
+            disabled: switches_off
                 .into_iter()
-                .filter(|switch| !switch.on)
                 .map(|switch| switch.feature)
+                .filter(|feature| !feature.opt_in())
+                .collect(),
+            enabled_opt_in: switches_on
+                .into_iter()
+                .map(|switch| switch.feature)
+                .filter(|feature| feature.opt_in())
                 .collect(),
             monthly_cap_cents: view.monthly_cap_cents,
             selection_only: view.selection_only,
