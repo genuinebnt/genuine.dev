@@ -5,11 +5,13 @@ import * as cloud from "./cloud";
 import * as devops from "./devops";
 import * as microservices from "./microservices";
 import * as dist from "./dist";
+import * as patterns from "./patterns";
 import * as rust from "./rust";
 import * as search from "./search";
 import * as sec from "./sec";
 import * as vector from "./vector";
 import { SYSTEMS_DRAWS } from "./systems";
+import * as web from "./web";
 
 /** Drawing code by catalogue id. A catalogue row without an entry here fails `cover.test.ts`. */
 export const MOTIF_DRAWS: Record<string, MotifDraw> = {
@@ -127,4 +129,41 @@ export const MOTIF_DRAWS: Record<string, MotifDraw> = {
   "vec-pq": vector.vecProductQuantization,
   "vec-cosine": vector.vecCosine,
   ...SYSTEMS_DRAWS,
+  "web-request": web.webRequest,
+  "web-ssr-csr": web.webSsrCsr,
+  "web-websocket": web.webWebsocket,
+  "web-oauth": web.webOauth,
+  "web-jwt": web.webJwt,
+  "web-session-cookie": web.webSessionCookie,
+  "web-cache-headers": web.webCacheHeaders,
+  "web-http-versions": web.webHttpVersions,
+  "web-load-balancer": web.webLoadBalancer,
+  "web-graphql": web.webGraphql,
+  "web-cors": web.webCors,
+  "web-rate-limit": web.webRateLimit,
+  "pat-observer": patterns.patObserver,
+  "pat-strategy": patterns.patStrategy,
+  "pat-factory": patterns.patFactory,
+  "pat-decorator": patterns.patDecorator,
+  "pat-adapter": patterns.patAdapter,
+  "pat-state-machine": patterns.patStateMachine,
+  "pat-chain": patterns.patChain,
+  "pat-builder": patterns.patBuilder,
+  "idi-memoize": patterns.idiMemoize,
+  "idi-lazy": patterns.idiLazy,
+  "idi-batching": patterns.idiBatching,
+  "idi-debounce": patterns.idiDebounce,
+  "idi-pool": patterns.idiPool,
+  "idi-zero-copy": patterns.idiZeroCopy,
+  "idi-cow": patterns.idiCow,
+  "idi-arena": patterns.idiArena,
+  "idi-simd": patterns.idiSimd,
+  "tip-pyramid": patterns.tipPyramid,
+  "tip-git-branch": patterns.tipGitBranch,
+  "tip-git-internals": patterns.tipGitInternals,
+  "tip-rebase": patterns.tipRebase,
+  "tip-tdd": patterns.tipTdd,
+  "tip-bisect": patterns.tipBisect,
+  "tip-feature-flag": patterns.tipFeatureFlag,
+  "tip-focus": patterns.tipFocus,
 };

@@ -90,3 +90,48 @@ html[data-motion="reduce"] .cva * { animation: none !important; }
   display: grid; gap: 12px; max-height: 300px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
 }
+
+// ── six-step sequences ─────────────────────────────────────────────────────
+// A sequenced concept (request → hop → response) runs one shared cycle split into six equal slots;
+// an element joins the story at its slot. `leg` moves a packet by (--dx, --dy) during the slot,
+// `on` lights an element only during it, `from`/`until` keep it shown after/before it. With motion
+// reduced the resting state is the finished picture (legs and highlights hidden, results shown).
+$cva-slot: 16.6667%;
+.cva {
+  [class*="a-leg-"], [class*="a-on-"], [class*="a-from-"], [class*="a-until-"], .a-half-a, .a-half-b { animation-timing-function: linear; }
+  [class*="a-leg-"], [class*="a-on-"], [class*="a-until-"], .a-half-a { opacity: 0; }
+  @for $slot from 0 through 5 {
+    .a-leg-#{$slot} { animation-name: cva-leg-#{$slot}; }
+    .a-on-#{$slot} { animation-name: cva-on-#{$slot}; }
+    .a-from-#{$slot} { animation-name: cva-from-#{$slot}; }
+    .a-until-#{$slot} { animation-name: cva-until-#{$slot}; }
+  }
+  .a-half-a { animation-name: cva-half-a; }
+  .a-half-b { animation-name: cva-half-b; }
+}
+@for $slot from 0 through 5 {
+  $start: $slot * $cva-slot;
+  $end: ($slot + 1) * $cva-slot;
+  @keyframes cva-leg-#{$slot} {
+    0%, #{$start} { opacity: 0; transform: none; }
+    #{$start + 0.8%} { opacity: 1; transform: none; }
+    #{$end - 0.8%} { opacity: 1; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+    #{$end}, 100% { opacity: 0; transform: translate(var(--dx, 0px), var(--dy, 0px)); }
+  }
+  @keyframes cva-on-#{$slot} {
+    0%, #{$start} { opacity: 0; }
+    #{$start + 1%}, #{$end - 1%} { opacity: 1; }
+    #{$end}, 100% { opacity: 0; }
+  }
+  @keyframes cva-from-#{$slot} {
+    0%, #{$start} { opacity: 0; }
+    #{$start + 1%}, 97% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes cva-until-#{$slot} {
+    0%, #{$end - 1%} { opacity: 1; }
+    #{$end}, 100% { opacity: 0; }
+  }
+}
+@keyframes cva-half-a { 0%, 47% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes cva-half-b { 0%, 47% { opacity: 0; } 50%, 97% { opacity: 1; } 100% { opacity: 0; } }
