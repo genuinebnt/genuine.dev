@@ -12,7 +12,7 @@ code changes both go here so the history is complete.
 - **Error tracking** (migration 0072): server 5xx, handler panics and browser crashes (render boundary, `window.onerror`, unhandled rejections) are grouped by fingerprint with a count, listed under Settings → Site → Errors; a new group notifies once. Queries, emails and tokens are stripped before storage; no IP, cookie or user agent is kept.
 - **Dependabot** now opens one grouped patch/minor PR a month per ecosystem and `dependabot-merge.yml` auto-merges it when checks pass; majors arrive separately. `audit.toml` is reviewed with it.
 
-## 2026-11-02 — Per-article cover animations (batch 1, ADR-094)
+## 2026-11-02 — Per-article cover animations (batch 1, ADR-093)
 
 - **`metadata.cover`** (`{motif, seed}`) picks an animation from the new catalogue (`lib/cover/`): 37 parametric animations in Rust (9), Distributed (9) and Security (19: stack/heap/integer overflow, format string, UAF, ROP, canary, disassembly, CFG, ARM vs x86 registers, debugger, symmetric vs asymmetric, hashing, XSS, SQLi, packet capture, scanner). Cards on Home, Writing and the featured lead draw it via `PostCover`; no choice falls back to the topic's own animation.
 - **Editor → Document → "Cover animation"** (`CoverSelector`): with an AI provider it reads the article and proposes one (accept or regenerate); without one, the author picks from content-ranked suggestions (Shuffle re-rolls) or the whole catalogue (search + group filter). The answer is validated by `parseCover`, so only a catalogue id and an integer seed can reach a page.
