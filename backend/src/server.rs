@@ -3,7 +3,7 @@
 
 use axum::Router;
 use axum::extract::MatchedPath;
-use axum::http::{HeaderValue, Request, header};
+use axum::http::{HeaderName, HeaderValue, Request, header};
 use tower::ServiceBuilder;
 use tower_http::cors::CorsLayer;
 use tower_http::request_id::{MakeRequestUuid, PropagateRequestIdLayer, SetRequestIdLayer};
@@ -46,9 +46,12 @@ pub async fn run() -> Result<(), BoxError> {
     let app = build_router(state, upload_dir);
     let listener = tokio::net::TcpListener::bind(&config.bind_addr).await?;
     tracing::info!("listening on http://{}", config.bind_addr);
-    axum::serve(listener, app.into_make_service())
-        .with_graceful_shutdown(shutdown_signal())
-        .await?;
+    axum::serve(
+        listener,
+        app.into_make_service_with_connect_info::<std::net::SocketAddr>(),
+    )
+    .with_graceful_shutdown(shutdown_signal())
+    .await?;
     Ok(())
 }
 
@@ -84,6 +87,12 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         .service(ServeFile::new(crate::config::render_wasm_path()).precompressed_gzip());
 
     crate::api::router()
+        // Route-level, not router-level: the audit log needs the matched route pattern, which
+        // only exists once routing has run.
+        .route_layer(axum::middleware::from_fn_with_state(
+            state.pool.clone(),
+            crate::infra::audit::capture,
+        ))
         .nest_service("/uploads", uploads)
         .route_service("/api/editor/render.wasm", render_wasm)
         // Production's Caddyfile already sets these at the TLS-terminating edge
@@ -105,6 +114,10 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
         .layer(SetResponseHeaderLayer::overriding(
             header::REFERRER_POLICY,
             HeaderValue::from_static("strict-origin-when-cross-origin"),
+        ))
+        .layer(SetResponseHeaderLayer::overriding(
+            HeaderName::from_static("permissions-policy"),
+            HeaderValue::from_static("camera=(), microphone=(), geolocation=()"),
         ))
         // First-party request metrics for the analytics dashboard (off the hot path).
         // Scoped to just these routes so Prometheus scraping /metrics below doesn't
@@ -137,6 +150,10 @@ fn build_router(state: AppState, upload_dir: String) -> Router {
                 .layer(PropagateRequestIdLayer::new(request_id_header)),
         )
         .layer(cors_layer())
+        // Outermost, so every layer above this one sees the resolved client address.
+        .layer(axum::middleware::from_fn(
+            crate::infra::ratelimit::stamp_client_ip,
+        ))
         .with_state(state)
 }
 

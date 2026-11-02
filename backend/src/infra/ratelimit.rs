@@ -1,16 +1,66 @@
 //! Tiny in-memory fixed-window rate limiter keyed by client IP — enough to blunt
 //! abuse of the unauthenticated public endpoints (comments, newsletter subscribe).
-//! Behind the reverse proxy the client IP arrives via `X-Forwarded-For`.
+//! Behind the reverse proxy the client IP arrives via `X-Forwarded-For`, which
+//! [`stamp_client_ip`] resolves once per request so nothing else has to trust it.
+//! Every refusal is also remembered, for the admin's rate-limit dashboard.
 
 use std::collections::{HashMap, VecDeque};
+use std::net::{IpAddr, SocketAddr};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
-use axum::http::HeaderMap;
+use axum::extract::{ConnectInfo, Request};
+use axum::http::{HeaderMap, HeaderName, HeaderValue};
+use axum::middleware::Next;
+use axum::response::Response;
+use serde::Serialize;
+
+use crate::infra::analytics::visitor_hash;
+
+/// Above this many remembered offenders, those no longer blocked are dropped.
+const OFFENDERS_PRUNE_ABOVE: usize = 1_000;
+
+/// The one header handlers read the client address from. [`stamp_client_ip`] overwrites it
+/// on every request, so a client cannot supply its own.
+const CLIENT_IP_HEADER: HeaderName = HeaderName::from_static("x-client-ip");
 
 #[derive(Default)]
 pub struct RateLimiter {
     hits: Mutex<HashMap<String, VecDeque<Instant>>>,
+    refusals: Mutex<Refusals>,
+}
+
+#[derive(Default)]
+struct Refusals {
+    by_bucket: HashMap<String, u64>,
+    by_key: HashMap<String, Offender>,
+}
+
+struct Offender {
+    refusals: u64,
+    blocked_until: Instant,
+}
+
+/// What the dashboard shows: refusals since the server started, and who is blocked now.
+#[derive(Debug, Serialize)]
+pub struct RateLimitReport {
+    pub by_bucket: Vec<BucketCount>,
+    pub blocked_now: Vec<BlockedClient>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BucketCount {
+    pub bucket: String,
+    pub refusals: u64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct BlockedClient {
+    /// Pass back to release the client; the address itself is never shown.
+    pub id: String,
+    pub bucket: String,
+    pub refusals: u64,
+    pub retry_after_seconds: u64,
 }
 
 impl RateLimiter {
@@ -43,31 +93,155 @@ impl RateLimiter {
             let wait = entry.front().map_or(window, |&oldest| {
                 window.saturating_sub(now.duration_since(oldest))
             });
+            drop(hits);
+            self.remember_refusal(key, now + wait);
             return Err(wait);
         }
         entry.push_back(now);
         Ok(())
     }
+
+    /// Lets a blocked client through again straight away.
+    pub fn release(&self, id: &str) -> bool {
+        let key = {
+            let mut refusals = self.lock_refusals();
+            let key = refusals
+                .by_key
+                .keys()
+                .find(|key| offender_id(key) == id)
+                .cloned();
+            if let Some(key) = &key {
+                refusals.by_key.remove(key);
+            }
+            key
+        };
+        let Some(key) = key else { return false };
+        self.hits
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .remove(&key);
+        true
+    }
+
+    pub fn report(&self) -> RateLimitReport {
+        let now = Instant::now();
+        let refusals = self.lock_refusals();
+        let mut by_bucket: Vec<BucketCount> = refusals
+            .by_bucket
+            .iter()
+            .map(|(bucket, &refusals)| BucketCount {
+                bucket: bucket.clone(),
+                refusals,
+            })
+            .collect();
+        by_bucket.sort_by(|a, b| b.refusals.cmp(&a.refusals).then(a.bucket.cmp(&b.bucket)));
+        let mut blocked_now: Vec<BlockedClient> = refusals
+            .by_key
+            .iter()
+            .filter(|(_, offender)| offender.blocked_until > now)
+            .map(|(key, offender)| BlockedClient {
+                id: offender_id(key),
+                bucket: bucket_of(key).to_owned(),
+                refusals: offender.refusals,
+                retry_after_seconds: (offender.blocked_until - now).as_secs() + 1,
+            })
+            .collect();
+        blocked_now.sort_by(|a, b| b.refusals.cmp(&a.refusals).then(a.id.cmp(&b.id)));
+        RateLimitReport {
+            by_bucket,
+            blocked_now,
+        }
+    }
+
+    fn remember_refusal(&self, key: &str, blocked_until: Instant) {
+        let mut refusals = self.lock_refusals();
+        *refusals
+            .by_bucket
+            .entry(bucket_of(key).to_owned())
+            .or_default() += 1;
+        if refusals.by_key.len() > OFFENDERS_PRUNE_ABOVE {
+            let now = Instant::now();
+            refusals
+                .by_key
+                .retain(|_, offender| offender.blocked_until > now);
+        }
+        let offender = refusals.by_key.entry(key.to_owned()).or_insert(Offender {
+            refusals: 0,
+            blocked_until,
+        });
+        offender.refusals += 1;
+        offender.blocked_until = blocked_until;
+    }
+
+    fn lock_refusals(&self) -> std::sync::MutexGuard<'_, Refusals> {
+        self.refusals
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+    }
 }
 
-/// Best-effort client IP for rate-limit keys — trusts the proxy's forwarded header.
+/// The limiter's keys read `<route>:<client>`; the route is what the dashboard groups by.
+/// (The AI endpoints share one `ai` group.)
+fn bucket_of(key: &str) -> &str {
+    key.split_once(':').map_or(key, |(bucket, _)| bucket)
+}
+
+/// A stable, anonymised handle for one key. It rotates daily like every other visitor hash.
+pub(crate) fn offender_id(key: &str) -> String {
+    format!("{}-{}", bucket_of(key), visitor_hash(key, "ratelimit"))
+}
+
+/// The client's address as the rate limits and the audit log see it.
 ///
-/// Caddy appends to `X-Forwarded-For` rather than replacing it, so only the
-/// *last* entry is trustworthy — earlier entries are client-controlled and
-/// can be rotated to dodge the rate limit.
+/// Only [`stamp_client_ip`] writes the header, so this is the connecting address unless that
+/// address is our own reverse proxy, in which case it is what the proxy says it saw.
 pub fn client_ip(headers: &HeaderMap) -> String {
+    headers
+        .get(&CLIENT_IP_HEADER)
+        .and_then(|value| value.to_str().ok())
+        .map_or_else(|| "unknown".to_owned(), str::to_owned)
+}
+
+/// Resolves the client address once per request and replaces any `x-client-ip` the caller sent.
+pub async fn stamp_client_ip(
+    ConnectInfo(peer): ConnectInfo<SocketAddr>,
+    mut request: Request,
+    next: Next,
+) -> Response {
+    let resolved = resolve_client_ip(peer.ip(), request.headers());
+    if let Ok(value) = HeaderValue::from_str(&resolved) {
+        request.headers_mut().insert(CLIENT_IP_HEADER, value);
+    }
+    next.run(request).await
+}
+
+/// `X-Forwarded-For` is believed only when the connection came from our own network (the
+/// proxy and the Next.js server sit on the private Docker network). From anywhere else the
+/// header is the client's own claim, so the connecting address wins.
+///
+/// Caddy appends to `X-Forwarded-For` rather than replacing it, so only the *last* entry is
+/// trustworthy — earlier entries are client-controlled and can be rotated to dodge the limit.
+fn resolve_client_ip(peer: IpAddr, headers: &HeaderMap) -> String {
+    if !is_internal(peer) {
+        return peer.to_string();
+    }
     headers
         .get("x-forwarded-for")
         .and_then(|value| value.to_str().ok())
         .and_then(|value| value.rsplit(',').next())
         .map(|value| value.trim().to_owned())
-        .or_else(|| {
-            headers
-                .get("x-real-ip")
-                .and_then(|value| value.to_str().ok())
-                .map(str::to_owned)
-        })
-        .unwrap_or_else(|| "unknown".to_owned())
+        .filter(|value| value.parse::<IpAddr>().is_ok())
+        .unwrap_or_else(|| peer.to_string())
+}
+
+fn is_internal(address: IpAddr) -> bool {
+    match address {
+        IpAddr::V4(v4) => v4.is_loopback() || v4.is_private() || v4.is_link_local(),
+        IpAddr::V6(v6) => {
+            // fc00::/7 is the unique-local range, the IPv6 counterpart of 10.0.0.0/8.
+            v6.is_loopback() || (v6.segments()[0] & 0xfe00) == 0xfc00
+        }
+    }
 }
 
 #[cfg(test)]
@@ -166,12 +340,57 @@ mod tests {
         assert!(limiter.check("k", 1, Duration::from_secs(60)).is_ok());
     }
 
-    #[test]
-    fn client_ip_trusts_the_last_forwarded_for_entry_not_the_first() {
+    fn forwarded(value: &str) -> HeaderMap {
         let mut headers = HeaderMap::new();
+        headers.insert("x-forwarded-for", value.parse().unwrap());
+        headers
+    }
+
+    #[test]
+    fn behind_the_proxy_the_last_forwarded_for_entry_is_the_client() {
+        let proxy: IpAddr = "172.18.0.4".parse().unwrap();
         // A client can freely prepend anything to X-Forwarded-For; Caddy appends the
         // address it actually saw as the last entry, which is the only trustworthy one.
-        headers.insert("x-forwarded-for", "9.9.9.9, 203.0.113.5".parse().unwrap());
-        assert_eq!(client_ip(&headers), "203.0.113.5");
+        let headers = forwarded("9.9.9.9, 203.0.113.5");
+        assert_eq!(resolve_client_ip(proxy, &headers), "203.0.113.5");
+    }
+
+    #[test]
+    fn a_direct_connection_cannot_claim_another_address() {
+        let stranger: IpAddr = "198.51.100.9".parse().unwrap();
+        let headers = forwarded("203.0.113.5");
+        assert_eq!(resolve_client_ip(stranger, &headers), "198.51.100.9");
+    }
+
+    #[test]
+    fn an_unparseable_forwarded_value_falls_back_to_the_proxy_address() {
+        let proxy: IpAddr = "10.0.0.2".parse().unwrap();
+        assert_eq!(
+            resolve_client_ip(proxy, &forwarded("not-an-ip")),
+            "10.0.0.2"
+        );
+    }
+
+    #[test]
+    fn a_refusal_shows_up_on_the_dashboard_and_can_be_released() {
+        let limiter = RateLimiter::new();
+        let window = Duration::from_secs(60);
+        assert!(limiter.check("comment:1.2.3.4", 1, window).is_ok());
+        assert!(limiter.check("comment:1.2.3.4", 1, window).is_err());
+
+        let report = limiter.report();
+        assert_eq!(report.by_bucket[0].bucket, "comment");
+        assert_eq!(report.by_bucket[0].refusals, 1);
+        let blocked = &report.blocked_now[0];
+        assert!(!blocked.id.contains("1.2.3.4"), "the address must not leak");
+
+        assert!(limiter.release(&blocked.id));
+        assert!(limiter.check("comment:1.2.3.4", 1, window).is_ok());
+        assert!(limiter.report().blocked_now.is_empty());
+    }
+
+    #[test]
+    fn releasing_an_unknown_id_does_nothing() {
+        assert!(!RateLimiter::new().release("comment-0000"));
     }
 }

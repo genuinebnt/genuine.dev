@@ -25,6 +25,7 @@ mod profile;
 mod reviews;
 mod run;
 mod search;
+mod security;
 pub(crate) mod series;
 mod state;
 mod status;
@@ -111,7 +112,15 @@ fn api_routes() -> Router<AppState> {
         .route("/discover/questions", post(explore::post_discover_question))
         .route("/discover/surprise", get(explore::get_discover_surprise))
         .route("/analytics/collect", post(analytics::collect))
-        .route("/csp-report", post(feeds::csp_report))
+        .route(
+            "/csp-report",
+            post(security::csp_report)
+                .layer(DefaultBodyLimit::max(security::CSP_REPORT_BODY_MAX_BYTES)),
+        )
+        .route("/admin/security/audit", get(security::audit_log))
+        .route("/admin/security/rate-limits", get(security::rate_limits))
+        .route("/admin/security/release", post(security::release))
+        .route("/admin/security/csp", get(security::csp_violations))
         .route("/auth/login", post(auth::login))
         .route("/auth/me", get(auth::me))
         .route("/admin/auth/password", put(auth::change_password))

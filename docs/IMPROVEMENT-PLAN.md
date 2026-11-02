@@ -778,7 +778,7 @@ numbers stay gaps. ADR numbers start at 085 (081-084 are the proposed ones above
 | M1 | GATED on ADR-083: webmentions and Bluesky replies | 6.3 | new `api/mentions.rs`, `infra/mentions.rs`, `PostComments.tsx` | 0085-0087 · ADR 083 | owner decision | M |
 | B1 | GATED on ADR-082: backup offsite copy and encryption | 4.1 | `scripts/backup.sh` (offsite step) | within R1's range | owner decision | S |
 
-Next free migration after this table: **0088**. Next free ADR: **091**.
+Next free migration after this table: **0088**. Next free ADR: **092**.
 
 ### Dependencies
 R1 → R2, S1. R3 → P1, X1. D1, D2 → U3. D2 → U4 (compare view). U1 → U2, U5, Q1. U3 → V1. Everything else is independent.
@@ -786,7 +786,7 @@ R1 → R2, S1. R3 → P1, X1. D1, D2 → U3. D2 → U4 (compare view). U1 → U2
 ### Status (tick in the PR that finishes the package)
 - [ ] R1 · [ ] R2 · [ ] R3 · [ ] D1 · [ ] D2 · [x] A1 · [x] A2
 - [ ] U1 · [x] U2 · [x] U3 · [ ] U4 · [ ] U5 · [~] H1 (placeholders, dictionary, rule switches, ignore done; WASM move and Checks list UI open)
-- [ ] V1 · [x] V2 · [ ] P1 · [ ] C1 · [ ] S1 · [ ] X1 · [x] E1 · [~] Q1 (readable font, print, axe coverage done; microcopy audit, RTL pass open) · [ ] K1 · [x] N1 (gist/playground link waits on a board)
+- [ ] V1 · [x] V2 · [ ] P1 · [ ] C1 · [x] S1 (API only; admin screen needs a board) · [ ] X1 · [x] E1 · [~] Q1 (readable font, print, axe coverage done; microcopy audit, RTL pass open) · [ ] K1 · [x] N1 (gist/playground link waits on a board)
 - [ ] G1 (gated) · [ ] M1 (gated) · [ ] B1 (gated)
 
 Acceptance for each package is the **Accept** line of its plan section (2.1-2.3, 3.1-3.3, 4.1-4.4, 5.x, 6.x, 11.8).

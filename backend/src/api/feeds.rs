@@ -23,15 +23,6 @@ pub async fn healthz() -> &'static str {
     "ok"
 }
 
-/// Receiver for `Content-Security-Policy-Report-Only` violation reports. Logs the
-/// (truncated) report so we can tune the policy before enforcing it.
-pub async fn csp_report(body: axum::body::Bytes) -> axum::http::StatusCode {
-    let text = String::from_utf8_lossy(&body);
-    let snippet: String = text.chars().take(2000).collect();
-    tracing::warn!(target: "csp", "CSP report: {snippet}");
-    axum::http::StatusCode::NO_CONTENT
-}
-
 fn xml_escape(s: &str) -> String {
     s.replace('&', "&amp;")
         .replace('<', "&lt;")

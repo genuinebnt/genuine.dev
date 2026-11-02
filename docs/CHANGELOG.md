@@ -38,6 +38,14 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Choose and order the featured articles on Home
 
+## 2026-11-02 — Audit log, rate-limit dashboard, proxy trust fix, CSP sink (S1)
+
+- **Audit log** (`infra/audit.rs`, migration 0067 `audit_events`): one middleware records sign-ins and every successful admin change with the route, path, status and a hashed address; append-only (database trigger) and read through `GET /api/admin/security/audit` with action/actor/before filters. ADR-090.
+- **Client address fix**: `X-Forwarded-For` is trusted only when the connection comes from the private network, resolved once into `x-client-ip`; direct callers can no longer spoof the rate-limit key. ADR-090.
+- **Rate-limit dashboard API**: refusals per route group, who is blocked now (hashed) and who is locked out of sign-in, with `POST /api/admin/security/release`.
+- **CSP report sink** stores deduplicated violations (migration 0068 `csp_violations`), rate-limited and capped; `GET /api/admin/security/csp`. Backend also sends `Permissions-Policy`. ADR-091.
+- The admin screen for these views needs a board first; only the API is built.
+
 ## 2026-11-02 — Public status page, uptime probe, deploy history (R2)
 
 - **`/status`** (board `Status.dc.html`): 30/90-day uptime, a 90-day strip, deploy history, incidents and backup health, with down and no-recent-check states. Public, so only a 7-character sha, times and outcomes.

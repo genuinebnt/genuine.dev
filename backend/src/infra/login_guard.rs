@@ -8,10 +8,21 @@ use std::collections::HashMap;
 use std::sync::Mutex;
 use std::time::Instant;
 
+use serde::Serialize;
+
 use crate::domain::{LoginAttempts, LoginGate};
+use crate::infra::analytics::visitor_hash;
 
 /// Above this many tracked clients, records that no longer matter are dropped.
 const PRUNE_ABOVE: usize = 1024;
+
+/// A client whose sign-in form is locked, as the dashboard lists it.
+#[derive(Debug, Serialize)]
+pub struct LockedClient {
+    /// Pass back to release the client; the address itself is never shown.
+    pub id: String,
+    pub retry_after_seconds: u64,
+}
 
 #[derive(Default)]
 pub struct LoginGuard {
@@ -46,6 +57,31 @@ impl LoginGuard {
         self.with_clients(|clients| clients.remove(client));
     }
 
+    pub fn locked(&self) -> Vec<LockedClient> {
+        let now = Instant::now();
+        self.with_clients(|clients| {
+            clients
+                .iter()
+                .filter_map(|(client, attempts)| match attempts.gate(now) {
+                    LoginGate::Locked { retry_after } => Some(LockedClient {
+                        id: client_id(client),
+                        retry_after_seconds: retry_after.as_secs() + 1,
+                    }),
+                    LoginGate::Open { .. } => None,
+                })
+                .collect()
+        })
+    }
+
+    /// Opens a locked form again before its time, for the owner who locked themselves out.
+    pub fn release(&self, id: &str) -> bool {
+        self.with_clients(|clients| {
+            let before = clients.len();
+            clients.retain(|client, _| client_id(client) != id);
+            clients.len() != before
+        })
+    }
+
     fn with_clients<T>(&self, f: impl FnOnce(&mut HashMap<String, LoginAttempts>) -> T) -> T {
         // A poisoned lock only means another request panicked mid-update; the map is
         // still a valid map, and refusing every sign-in afterwards would be worse.
@@ -55,4 +91,8 @@ impl LoginGuard {
             .unwrap_or_else(|poisoned| poisoned.into_inner());
         f(&mut clients)
     }
+}
+
+fn client_id(client: &str) -> String {
+    format!("login-{}", visitor_hash(client, "login-guard"))
 }

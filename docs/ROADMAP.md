@@ -636,7 +636,7 @@ Also deferred from the same audit, lower priority: split `frontend/styles/global
 2026-07-19 changelog entry); enable `noUncheckedIndexedAccess` in
 `tsconfig.json`; split oversized components (`EditorForm` ~970 LOC, `AnalyticsDashboard`
 ~870, the theme settings page ~780); add a trusted-proxy IP allowlist to
-`infra/ratelimit.rs` (it currently trusts `X-Forwarded-For` unconditionally).
+`infra/ratelimit.rs` (done in S1, ADR-090: trusted only from the private network).
 
 Event bus (`DocumentPublished`, …) — start with `tokio::broadcast`, grow to outbox + worker.
 
