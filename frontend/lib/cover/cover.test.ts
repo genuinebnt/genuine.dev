@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createElement } from "react";
 import { describe, expect, it } from "vitest";
@@ -5,7 +6,7 @@ import { CoverArt } from "../../components/cover/CoverArt";
 import { MOTIF_DRAWS } from "../../components/cover/motifs";
 import { COVER_INSTRUCTION, parseCoverAnswer } from "./ai";
 import { COVER_LIBRARY } from "./library";
-import { parseCover } from "./schema";
+import { hashText, parseCover } from "./schema";
 import { RETIRED_MOTIFS } from "./library";
 import { LANGUAGE_HINTS, readMarkdown, suggestCovers, type CoverContext } from "./suggest";
 
@@ -135,5 +136,18 @@ describe("parseCoverAnswer", () => {
 
   it("lists every catalogue animation in the instruction", () => {
     for (const { id } of COVER_LIBRARY) expect(COVER_INSTRUCTION).toContain(id);
+  });
+});
+
+describe("sample post covers", () => {
+  const table = readFileSync(new URL("../../../backend/src/infra/seed_covers.rs", import.meta.url), "utf8");
+  const picks = [...table.matchAll(/\(\s*"([a-z0-9-]+)",\s*"([a-z0-9-]+)",\s*(\d+),?\s*\)/g)].map(([, slug, motif, seed]) => ({ slug, motif, seed: Number(seed) }));
+
+  it("names only animations that exist, with the seed the editor would offer first", () => {
+    expect(picks.length).toBeGreaterThan(20);
+    for (const { slug, motif, seed } of picks) {
+      expect(parseCover({ motif, seed }), slug).toEqual({ motif, seed });
+      expect(seed, slug).toBe(hashText(`${slug}|${motif}|0`));
+    }
   });
 });

@@ -305,3 +305,50 @@ async fn importing_into_a_database_with_writing_never_overwrites_it() {
         .unwrap();
     assert_eq!(topic, "kept here");
 }
+
+#[tokio::test(flavor = "multi_thread")]
+async fn sample_posts_get_a_cover_once_and_an_owner_edit_keeps_theirs() {
+    let (pool, _server) = fresh_database().await;
+    seed_control::apply_choice(&pool).await.unwrap();
+    let covered = "select count(*) from documents \
+                   where kind = 'post' and origin = 'seed' and metadata ? 'cover'";
+    let sample_posts = count(
+        &pool,
+        "select count(*) from documents where kind = 'post' and origin = 'seed'",
+    )
+    .await;
+    assert!(sample_posts >= 25);
+    assert_eq!(count(&pool, covered).await, 25);
+
+    // A deploy before the pick existed: strip a cover and its ledger key, and the next start restores it.
+    sqlx::query("update documents set metadata = metadata - 'cover' where slug = 'raft-leader-election-walkthrough'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    sqlx::query("delete from seeded_items where key = 'cover:raft-leader-election-walkthrough'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    seed_control::apply_choice(&pool).await.unwrap();
+    assert_eq!(count(&pool, covered).await, 25);
+
+    // The owner's own cover survives, and so does their post when their edit lands first.
+    let repo = PgContentRepository::new(pool.clone());
+    let mut edited = repo
+        .get_by_slug(&slug("raft-leader-election-walkthrough"))
+        .await
+        .unwrap()
+        .unwrap();
+    edited.metadata["cover"] = json!({ "motif": "dist-quorum", "seed": 7 });
+    repo.upsert(&edited).await.unwrap();
+    sqlx::query("delete from seeded_items where key = 'cover:raft-leader-election-walkthrough'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    seed_control::apply_choice(&pool).await.unwrap();
+    let motif: String = sqlx::query_scalar("select metadata->'cover'->>'motif' from documents where slug = 'raft-leader-election-walkthrough'")
+        .fetch_one(&pool)
+        .await
+        .unwrap();
+    assert_eq!(motif, "dist-quorum");
+}

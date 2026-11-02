@@ -769,6 +769,7 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
 
     seed_series(pool, mode).await?;
     seed_home_featured(pool).await?;
+    crate::infra::seed_covers::seed_covers(pool).await?;
     // The link pass re-renders the whole corpus, the owner's pages included, so
     // a start that added nothing must not run it.
     if !skip_existing || repo.count().await? > documents_before {
@@ -1099,6 +1100,7 @@ async fn insert(
     // whole corpus is in: seeding inserts one document at a time, so a page
     // that links to one seeded after it has nothing to resolve against yet.
     let rendered = renderer.render(markdown, &NoLinkTargets);
+    let metadata = keep_existing_cover(metadata, existing.as_ref());
     let doc = Document {
         id: existing.as_ref().map(|d| d.id).unwrap_or_else(Uuid::now_v7),
         slug: slug.as_str().to_owned(),
@@ -1137,6 +1139,19 @@ async fn insert(
 
 /// Whether the seed's body should replace the stored document's: the seed has changed since it last wrote this
 /// document and the owner has not edited it since. An owner's edit always wins; a stale seed never does.
+/// A refresh replaces a seed post's metadata, which must not drop the cover `seed_covers`
+/// (or the owner's editor) already set.
+fn keep_existing_cover(
+    mut metadata: serde_json::Value,
+    existing: Option<&Document>,
+) -> serde_json::Value {
+    let existing_cover = existing.and_then(|doc| doc.metadata.get("cover"));
+    if let (Some(cover), Some(fields)) = (existing_cover, metadata.as_object_mut()) {
+        fields.entry("cover").or_insert_with(|| cover.clone());
+    }
+    metadata
+}
+
 async fn seed_body_replaces(
     pool: &PgPool,
     ledger_key: &str,
