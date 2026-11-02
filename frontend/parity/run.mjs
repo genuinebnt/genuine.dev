@@ -134,6 +134,15 @@ async function resolveRoutes() {
   return { slug };
 }
 
+/** Reports one browser crash so the Errors list has a group to draw; the parity database is a throwaway one. */
+async function reportParityError() {
+  await fetch(`${api}/api/errors`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ message: "Cannot read properties of undefined (reading 'map')", page: "/writing/raft", kind: "render" }),
+  }).catch(() => {});
+}
+
 async function resolveWikiPage(browser) {
   const page = await browser.newPage();
   await page.goto(`${base}/wiki`, { waitUntil: "networkidle" });
@@ -176,7 +185,7 @@ async function collectSteps(page, steps) {
   return merged;
 }
 
-async function collect(browser, { url, theme, viewport, token, press, steps }) {
+async function collect(browser, { url, theme, viewport, token, press, type, steps }) {
   const context = await browser.newContext({ viewport, colorScheme: theme });
   await context.addInitScript(([mode, jwt]) => {
     try {
@@ -190,6 +199,10 @@ async function collect(browser, { url, theme, viewport, token, press, steps }) {
   if (press) {
     await page.keyboard.press(press);
     await page.waitForTimeout(700);
+    if (type) {
+      await page.keyboard.type(type);
+      await page.waitForTimeout(400);
+    }
   }
   // Fonts decide text metrics; the rest is the boards' entry animations finishing.
   await page.evaluate(() => document.fonts.ready);
@@ -268,6 +281,7 @@ const known = new Set(existsSync(baselinePath) ? readFileSync(baselinePath, "utf
 const routeData = await resolveRoutes();
 routeData.wikiPage = await resolveWikiPage(browser);
 const token = await login();
+if (SCREENS.some((screen) => screen.seedsError && (!only.length || only.includes(screen.board)))) await reportParityError();
 
 const all = new Set();
 const summary = [];
@@ -284,7 +298,7 @@ for (const screen of SCREENS) {
       const prefix = `${screen.board}|${theme}|${appViewport.width}`;
       const [board, app] = await Promise.all([
         boardSide(browser, screen, theme, boardViewport),
-        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, steps: screen.steps }),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, type: screen.type, steps: screen.steps }),
       ]);
       const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes);
       // A page that errors is the worst deviation: the board shows a working screen.
@@ -316,7 +330,10 @@ const fresh = [...all].filter((d) => !known.has(d)).sort();
 /** A baseline line is `Board|theme|width|…`; a run only judges the boards and widths it compared. */
 const inScope = (line) => {
   const [board, , width] = line.split("|");
-  return (!only.length || only.includes(board)) && (!widths.length || widths.includes(Number(width)));
+  const screen = SCREENS.find((candidate) => candidate.board === board);
+  // Screens with a fixed viewport (the phone-frame boards) are not repeated per width: only a default run judges them.
+  const judgedWidths = screen?.viewport ? (widths.length ? [] : [screen.viewport.width]) : widths.length ? widths : [DEFAULT_VIEWPORT.width];
+  return (!only.length || only.includes(board)) && judgedWidths.includes(Number(width));
 };
 const fixed = [...known].filter((d) => !all.has(d) && inScope(d));
 console.log(summary.join("\n"));

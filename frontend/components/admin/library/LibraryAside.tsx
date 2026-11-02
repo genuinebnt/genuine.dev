@@ -34,21 +34,24 @@ export default function LibraryAside({
             <Link href={CALENDAR_HREF}>calendar</Link>
           </h5>
           {today.map((task) => (
-            <div key={task.title} className="lb-task" style={{ "--c": `var(--${task.tone})` } as CSSProperties}>
+            <div key={task.title} className="lt-task" style={{ "--c": `var(--${task.tone})` } as CSSProperties}>
               <i className="ly-dotp" />
               <div>
-                <b>{task.title}</b>
+                <b>{task.href ? <Link href={task.href}>{task.title}</Link> : task.title}</b>
+                <br />
                 <span>{task.detail}</span>
               </div>
-              {task.action.href ? (
-                <Link className="k-btn xs" href={task.action.href}>
-                  {task.action.label}
-                </Link>
-              ) : (
-                <button className="k-btn xs" type="button" onClick={() => onShowStatus(task.action.status ?? "all")}>
-                  {task.action.label}
-                </button>
-              )}
+              {task.countdown && <em className="k-cap">{task.countdown}</em>}
+              {task.action &&
+                (task.action.href ? (
+                  <Link className="k-btn xs" href={task.action.href}>
+                    {task.action.label}
+                  </Link>
+                ) : (
+                  <button className="k-btn xs" type="button" onClick={() => onShowStatus(task.action?.status ?? "all")}>
+                    {task.action.label}
+                  </button>
+                ))}
             </div>
           ))}
         </section>

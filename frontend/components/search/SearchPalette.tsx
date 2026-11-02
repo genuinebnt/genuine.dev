@@ -5,7 +5,10 @@ import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } 
 import { SuggestTopic } from "./SuggestTopic";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
-import { paletteCommands } from "../../lib/search/commands";
+import { insertIntoEditor } from "../../lib/editor/commands";
+import { hashResult, parseHashRequest, runTools, type ToolKind, type ToolResult } from "../../lib/tools";
+import { showToast } from "../../lib/toast";
+import { isEditor, paletteCommands } from "../../lib/search/commands";
 import { headingCommands, readPageHeadings, type PageHeading } from "../../lib/search/headings";
 import { fuzzyMatch, highlightRuns } from "../../lib/search/fuzzy";
 import { parseIntent } from "../../lib/search/intent";
@@ -32,6 +35,8 @@ const SERVER_DEBOUNCE_MS = 140;
 
 const KIND_LABEL: Record<string, string> = { post: "Post", wiki: "Wiki", page: "Page" };
 const KIND_ICON: Record<string, string> = { post: "P", wiki: "W", page: "□" };
+const TOOL_ICON: Record<ToolKind, string> = { calc: "=", convert: "⇄", date: "◷", zone: "◷", base: "0x", colour: "", text: "Aa", encode: "{}" };
+const TOOL_LABEL: Record<ToolKind, string> = { calc: "Calculator", convert: "Conversion", date: "Date", zone: "Time zone", base: "Number base", colour: "Colour", text: "Text", encode: "Encoding" };
 
 function topicOf(doc: { topic: string | null; tags: string[] }): string {
   return deriveTopic({ topic: doc.topic ?? undefined, tags: doc.tags });
@@ -102,10 +107,12 @@ function rowOf(item: PaletteItem): { icon: string; color: string; title: string;
       };
     case "command":
       return { icon: "⌘", color: "var(--mut)", title: item.command.label, sub: item.command.sub ?? "", meta: item.command.keys ?? "" };
+    case "tool":
+      return { icon: TOOL_ICON[item.tool.kind], color: "var(--acc)", title: item.tool.title, sub: item.tool.sub, meta: "↵ copy" };
   }
 }
 
-function Preview({ item }: { item: PaletteItem | undefined }) {
+function Preview({ item, insertable }: { item: PaletteItem | undefined; insertable: boolean }) {
   if (!item) return <div className="sp-prev" style={{ visibility: "hidden" }} />;
   let kind: string, title: string, color: string;
   let body: React.ReactNode = null;
@@ -138,6 +145,13 @@ function Preview({ item }: { item: PaletteItem | undefined }) {
       color = topicColor(item.tag);
       body = `${item.count} ${item.count === 1 ? "page carries" : "pages carry"} this tag.`;
       break;
+    case "tool":
+      kind = TOOL_LABEL[item.tool.kind];
+      title = item.tool.title;
+      color = "var(--acc)";
+      body = item.tool.sub;
+      facts = item.tool.facts ?? [];
+      break;
     case "command":
       kind = "Command";
       title = item.command.label;
@@ -165,7 +179,15 @@ function Preview({ item }: { item: PaletteItem | undefined }) {
         </div>
       )}
       <div className="sp-prev-keys">
-        <kbd>↵</kbd> open{item.type === "doc" || item.type === "code" ? <> · <kbd>⌘↵</kbd> new tab</> : null}
+        {item.type === "tool" ? (
+          <>
+            <kbd>↵</kbd> copy{insertable && <> · <kbd>⌘↵</kbd> insert into the post</>}
+          </>
+        ) : (
+          <>
+            <kbd>↵</kbd> open{item.type === "doc" || item.type === "code" ? <> · <kbd>⌘↵</kbd> new tab</> : null}
+          </>
+        )}
       </div>
     </div>
   );
@@ -197,6 +219,28 @@ export default function SearchPalette() {
 
   const intent = useMemo(() => parseIntent(state.query), [state.query]);
   const query = intent.text;
+  const editing = signedIn && isEditor(pathname);
+  const insertable = editing;
+  // Recomputed per keystroke: cheap, and the clock is read once per answer.
+  const tools = useMemo(() => {
+    if (!state.open || intent.commandsOnly) return null;
+    return runTools(state.query, { now: new Date(), timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone, uuid: () => crypto.randomUUID() });
+  }, [state.open, state.query, intent.commandsOnly]);
+  // Hashes are the one utility that waits (Web Crypto is asynchronous).
+  const [hashed, setHashed] = useState<{ query: string; result: ToolResult } | null>(null);
+  useEffect(() => {
+    const request = state.open ? parseHashRequest(state.query.replace(/^\s*=/, "")) : null;
+    if (!request) return;
+    let current = true;
+    void hashResult(request, (algorithm, data) => crypto.subtle.digest(algorithm, data)).then((result) => current && setHashed({ query: state.query, result }));
+    return () => {
+      current = false;
+    };
+  }, [state.open, state.query]);
+  const toolAnswer = useMemo(() => {
+    if (hashed && hashed.query === state.query) return { results: [hashed.result], forced: state.query.trimStart().startsWith("="), commandLike: true };
+    return tools;
+  }, [tools, hashed, state.query]);
   // A leading `>` is the commands scope typed from the keyboard.
   const scope: Scope = intent.commandsOnly ? "cmd" : state.scope;
   const askGate = useAiGate("ask", signedIn);
@@ -305,9 +349,10 @@ export default function SearchPalette() {
       tags: query ? tagIndex.search(query, 3).flatMap((hit) => tagById.get(hit.id) ?? []) : [],
       server: server?.query === query ? server.response : null,
       commands: found.commands,
+      tools: scope === "all" ? toolAnswer : null,
     });
     return result;
-  }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found]);
+  }, [query, scope, intent, usage, documents, typeahead, ahead, tags, tagIndex, server, found, toolAnswer]);
 
   const items = useMemo(() => groups.flatMap((g) => g.items), [groups]);
   const selectedIndex = Math.min(state.selected, items.length - 1);
@@ -330,6 +375,20 @@ export default function SearchPalette() {
   }
 
   function activate(item: PaletteItem, newTab = false) {
+    if (item.type === "tool") {
+      rememberSearch(state.query);
+      close();
+      // ⌘↵ writes the answer into the post being edited; anywhere else it is just copied.
+      if (newTab && insertable) insertIntoEditor(item.tool.copy);
+      else {
+        const shown = item.tool.copy.length > 60 ? `${item.tool.copy.slice(0, 60)}…` : item.tool.copy;
+        navigator.clipboard.writeText(item.tool.copy).then(
+          () => showToast({ text: "Copied", detail: shown }),
+          () => showToast({ tone: "error", text: "Could not copy", detail: "The browser blocked clipboard access." }),
+        );
+      }
+      return;
+    }
     if (item.type === "command") {
       recordUse(`cmd:${item.command.id}`);
       close();
@@ -406,7 +465,7 @@ export default function SearchPalette() {
             value={state.query}
             onChange={(e) => typeQuery(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder={asking ? "Ask a question…" : "Search posts, wiki, code, commands…"}
+            placeholder={asking ? "Ask a question…" : "Search, calculate, convert, dates, colours…"}
             aria-label={asking ? "Ask a question" : "Search"}
             role="combobox"
             aria-expanded="true"
@@ -439,7 +498,7 @@ export default function SearchPalette() {
             </button>
           ))}
         </div>
-        {intent.reading.length > 0 && (
+        {intent.reading.length > 0 && !(intent.tag && toolAnswer) && (
           <p className="sp-reading">
             Read as <b>{intent.reading.join(" · ")}</b>
             {query && <> about “{query}”</>}
@@ -490,7 +549,7 @@ export default function SearchPalette() {
                             onMouseMove={() => at !== selectedIndex && dispatch({ type: "select", index: at })}
                             onClick={(e) => activate(item, e.metaKey || e.ctrlKey)}
                           >
-                            <span className="ic">{row.icon}</span>
+                            {item.type === "tool" && item.tool.swatch ? <span className="ic tl-swatch" style={{ "--sw": item.tool.swatch } as CSSProperties} /> : <span className="ic">{row.icon}</span>}
                             <span className="tx">
                               <span className={item.type === "code" ? "sp-code" : undefined}>
                                 {commandMarks ? (
@@ -531,7 +590,7 @@ export default function SearchPalette() {
                 </li>
               )}
             </ul>
-            <Preview item={selected} />
+            <Preview item={selected} insertable={insertable} />
           </div>
         )}
         <div className="sp-hint">
@@ -548,7 +607,7 @@ export default function SearchPalette() {
           </span>
           {!asking && (
             <span>
-              <kbd>&gt;</kbd> commands · <kbd>#</kbd> tag
+              <kbd>&gt;</kbd> commands · <kbd>#</kbd> tag · <kbd>=</kbd> tools
             </span>
           )}
           {signedIn && !asking && (

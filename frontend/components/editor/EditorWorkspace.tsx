@@ -19,7 +19,7 @@ import { LinkPopover, SlashMenu, WikilinkMenu } from "./CanvasMenus";
 import { CompareDialog, FromNotesDialog, InsertMenu, MediaDialog, NewDocumentMenu, PublishDialog, ShortcutSheet, Toasts } from "./Dialogs";
 import { selectedBlock } from "./extensions/blockFocus";
 import { FormatStrip, PhoneToolbar, type AiAction } from "./FormatStrip";
-import { EDITOR_COMMAND_EVENT, type EditorCommand } from "../../lib/editor/commands";
+import { EDITOR_COMMAND_EVENT, EDITOR_INSERT_EVENT, type EditorCommand } from "../../lib/editor/commands";
 import { LeftPanel, useRevisions } from "./LeftPanels";
 import { MarkdownView } from "./MarkdownView";
 import { RightPanel } from "./RightPanel";
@@ -276,6 +276,13 @@ export function EditorWorkspace({ initial }: { initial: EditDoc }) {
     window.addEventListener(EDITOR_COMMAND_EVENT, onCommand);
     return () => window.removeEventListener(EDITOR_COMMAND_EVENT, onCommand);
   }, [session, persist, fields.status]);
+
+  // ⌘K's "insert into the post" (utility answers and block templates).
+  useEffect(() => {
+    const onInsert = (event: Event) => insertMarkdown((event as CustomEvent<string>).detail);
+    window.addEventListener(EDITOR_INSERT_EVENT, onInsert);
+    return () => window.removeEventListener(EDITOR_INSERT_EVENT, onInsert);
+  });
 
   useVisualViewportPin();
   const [widths, setWidths] = useState<PanelWidths>(DEFAULT_WIDTHS);

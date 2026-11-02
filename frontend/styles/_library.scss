@@ -317,11 +317,13 @@
 }
 @media (prefers-reduced-motion: reduce) { .lb-step:hover { transform: none; } }
 
-.lb-views { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.lb-views-name { display: flex; gap: 6px; align-items: center; }
-.lb-views-name input { font: 500 12px var(--mono); color: var(--fg); background: var(--inset); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; width: 150px; }
-.lb-task { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line2); }
-.lb-task:first-of-type { border-top: 0; }
-.lb-task b { display: block; font-size: 13px; }
-.lb-task span { font: 500 11px var(--mono); color: var(--dim); }
-.lb-task .ly-dotp { background: var(--c); }
+// Today and saved views (docs/redesign LibraryToday).
+.lt-views { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.lt-views-name { display: flex; gap: 6px; align-items: center; }
+.lt-views-name input { font: 500 12px var(--mono); color: var(--fg); background: var(--inset); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; width: 150px; }
+.lt-task { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line2); }
+.lt-task:first-of-type { border-top: 0; }
+.lt-task b { font-size: 13px; }
+.lt-task b a { color: inherit; text-decoration: none; }
+.lt-task span { font: 500 11px var(--mono); color: var(--dim); }
+.lt-task .ly-dotp { background: var(--c); }

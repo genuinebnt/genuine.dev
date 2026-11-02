@@ -4,6 +4,7 @@
  */
 
 import type { CodeHit, IndexDocument, SearchResponse } from "../api";
+import type { ToolResult } from "../tools";
 import type { TypeaheadHit } from "./typeahead";
 
 export type Scope = "all" | "post" | "wiki" | "code" | "cmd" | "ask";
@@ -111,7 +112,8 @@ export type PaletteItem =
   | { type: "doc"; doc: IndexDocument; match: MatchKind | null; snippet: string | null }
   | { type: "code"; hit: CodeHit; doc: IndexDocument | undefined }
   | { type: "tag"; tag: string; count: number }
-  | { type: "command"; command: Command };
+  | { type: "command"; command: Command }
+  | { type: "tool"; tool: ToolResult };
 
 export type PaletteGroup = { key: string; label: string; items: PaletteItem[] };
 
@@ -148,6 +150,8 @@ export type GroupInput = {
   server: SearchResponse | null;
   /** Already filtered to the query. */
   commands: Command[];
+  /** What the utilities made of the text: answers above the results, or below the documents for command-like text. */
+  tools?: { results: ToolResult[]; forced: boolean; commandLike: boolean } | null;
 };
 
 function inScope(scope: Scope, kind: string): boolean {
@@ -198,6 +202,12 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
   }
 
   const groups: PaletteGroup[] = [];
+  const toolGroup: PaletteGroup | null = input.tools
+    ? { key: "tool", label: input.tools.commandLike ? "Tools" : "Result", items: input.tools.results.map((tool): PaletteItem => ({ type: "tool", tool })) }
+    : null;
+  // A leading "=" asks for the utilities alone.
+  if (toolGroup && input.tools?.forced) return [toolGroup];
+  if (toolGroup && !input.tools?.commandLike) groups.push(toolGroup);
   if (!typed && !filtered && scope === "all") {
     const recent: PaletteItem[] = [
       ...pick(input.recentDocs, bySlug, 4).map((doc): PaletteItem => ({ type: "doc", doc, match: null, snippet: null })),
@@ -222,6 +232,8 @@ export function buildGroups(input: GroupInput): PaletteGroup[] {
   if (typed && !filtered && scope === "all") {
     groups.push({ key: "tag", label: "Tags", items: input.tags.slice(0, 3).map((t) => ({ type: "tag", ...t })) });
   }
+  // Text that starts like a command ("hash map") must not push the documents it may mean off the top.
+  if (toolGroup && input.tools?.commandLike && scope === "all") groups.push(toolGroup);
   if ((scope === "all" || scope === "cmd") && !filtered) {
     const inCommandScope = scope === "cmd";
     for (const { section, label } of COMMAND_SECTIONS) {
