@@ -8,6 +8,7 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Deploying without CI
 
+- **Parity harness covers the Notifications and Themes boards** (the app side opens the bell panel and the Appearance popover; a missing control is itself a deviation). Baselined at 63 and 368 lines. Extras and ReaderPlus are the boards still not scripted.
 - **CI costs less**: markdown-only pushes and PRs skip CI, and the parity job (backend and frontend builds plus a browser, the most expensive job) runs only on pull requests that touch `frontend/`, `backend/`, `docs/redesign/` or the workflow, via a `changes` job. Master merges are not re-measured by parity, which only reports.
 - **`deploy/deploy-manual.sh`** (`just deploy-manual`, `just deploy-rollback`) builds master's images on the VM and deploys them through the existing `deploy/deploy.sh` (new `FOLIO_SKIP_PULL=1`), with a smoke test and a one-step rollback. `deploy.sh` now also keeps the replaced release's images so a rollback has something to start. Why: Actions was blocked by a billing limit, and the owner needs a way to ship that does not depend on it.
 
