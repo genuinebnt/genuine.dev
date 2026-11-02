@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { fetchSeriesList } from "../../../lib/series";
 import { fetchTopics } from "../../../lib/topic";
+import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../../../lib/socialCard";
 import { SeriesPage } from "../../../components/series/SeriesPage";
 import { topicLabels } from "../../../components/series/topicLabel";
 
@@ -13,7 +14,17 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
   const series = (await fetchSeriesList()).find((s) => s.slug === slug);
   if (!series) return { title: "Series not found" };
-  return { title: series.name, description: series.description };
+  const image = {
+    url: sectionImagePath(`series/${encodeURIComponent(slug)}`, [series.name, series.parts.length]),
+    width: CARD_WIDTH,
+    height: CARD_HEIGHT,
+  };
+  return {
+    title: series.name,
+    description: series.description,
+    openGraph: { title: series.name, description: series.description, type: "website", images: [image] },
+    twitter: { card: "summary_large_image", title: series.name, description: series.description, images: [image.url] },
+  };
 }
 
 export default async function SeriesDetail({ params }: Params) {

@@ -21,6 +21,7 @@ import ToastHost from "../components/ui/ToastHost";
 import RouteFocus from "../components/ui/RouteFocus";
 import Analytics from "../components/Analytics";
 import { SITE_URL } from "../lib/site";
+import { CARD_HEIGHT, CARD_WIDTH, sectionImagePath } from "../lib/socialCard";
 
 const siteUrl = SITE_URL;
 const description = "Articles on Rust, systems, and security.";
@@ -28,6 +29,8 @@ const description = "Articles on Rust, systems, and security.";
 export async function generateMetadata(): Promise<Metadata> {
   const profile = await fetchSiteProfile();
   const brand = profile.brand;
+  // The default share image of every route that doesn't set its own: the site's card.
+  const image = { url: sectionImagePath("home", [brand, profile.tagline]), width: CARD_WIDTH, height: CARD_HEIGHT };
   return {
     metadataBase: new URL(siteUrl),
     title: { default: brand, template: `%s · ${brand}` },
@@ -38,9 +41,9 @@ export async function generateMetadata(): Promise<Metadata> {
       url: siteUrl,
       title: brand,
       description,
-      ...(profile.logo_url ? { images: [{ url: profile.logo_url }] } : {}),
+      images: [image],
     },
-    twitter: { card: "summary", title: brand, description },
+    twitter: { card: "summary_large_image", title: brand, description, images: [image.url] },
     alternates: {
       types: {
         "application/rss+xml": "/feed.xml",

@@ -16,6 +16,9 @@ import { placeCard, type Box } from "../../lib/placement";
 import { isTyping } from "../../lib/shortcuts";
 import { drawHighlights, quoteUrl, selectionInArticle, type Selected } from "./highlightDom";
 
+/** Matches the quote route's limit; the card truncates the quote itself. */
+const QUOTE_QUERY_MAX = 2000;
+
 export type HighlightPage = { slug: string; title: string; href: string };
 
 const SWATCH: Record<HighlightColour, { label: string; colour: string }> = {
@@ -52,7 +55,8 @@ function useFloating(anchor: Box | null, prefer: "above" | "below") {
 type BubbleDone = { made?: Highlight; openNote?: boolean };
 
 function SelectionBubble({ selected, page, onDone }: { selected: Selected; page: HighlightPage; onDone: (done?: BubbleDone) => void }) {
-  const [copied, setCopied] = useState<"link" | "quote" | null>(null);
+  const [copied, setCopied] = useState<"link" | null>(null);
+  const [sharing, setSharing] = useState(false);
   // Where the selection was when the bubble opened; it stays put while the reader picks.
   const [anchor] = useState(() => selected.range.getBoundingClientRect());
   const { ref, style } = useFloating(anchor, "above");
@@ -60,22 +64,31 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
   const highlight = (colour: HighlightColour) =>
     addHighlight({ ...page, block: selected.block, offset: selected.offset, quote: selected.quote, colour });
 
-  const copy = async (text: string, what: "link" | "quote") => {
+  const copy = async (text: string, what: "link") => {
     await navigator.clipboard.writeText(text);
     setCopied(what);
     window.setTimeout(() => onDone(), 900);
   };
 
-  const shareQuote = async () => {
-    const url = quoteUrl(page.href, selected.quote);
-    const text = `“${selected.quote.trim()}” — ${page.title}`;
-    if (navigator.share) {
-      await navigator.share({ text, url }).catch(() => undefined);
-      onDone();
-    } else {
-      await copy(`${text}\n${url}`, "quote");
-    }
-  };
+  if (sharing) {
+    const cardUrl = `/social/${encodeURIComponent(page.slug)}/quote?q=${encodeURIComponent(selected.quote.trim().slice(0, QUOTE_QUERY_MAX))}`;
+    return (
+      <div ref={ref} className="hl-pop hl-note hl-share" style={style} role="dialog" aria-label="Share quote" onMouseDown={(e) => e.preventDefault()}>
+        <div className="k-lab">Quote card</div>
+        {/* The card is drawn by the server; next/image has nothing to optimise in a generated PNG. */}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img className="hl-share-card" src={cardUrl} alt={`Quote card: ${selected.quote.trim()}`} width={1200} height={630} />
+        <div className="hl-note-acts">
+          <button className="k-btn ghost xs" type="button" onClick={() => copy(quoteUrl(page.href, selected.quote), "link")}>
+            {copied === "link" ? "Copied" : "Copy link"}
+          </button>
+          <a className="k-btn go xs" href={`${cardUrl}&download`} download={`${page.slug}-quote.png`} onClick={() => window.setTimeout(() => onDone(), 400)}>
+            Download PNG
+          </a>
+        </div>
+      </div>
+    );
+  }
 
   return (
     // Pressing a button must not clear the selection it acts on.
@@ -92,8 +105,8 @@ function SelectionBubble({ selected, page, onDone }: { selected: Selected; page:
       <button type="button" onClick={() => copy(quoteUrl(page.href, selected.quote), "link")}>
         <span className="tx">{copied === "link" ? "Copied" : "Copy link"}</span>
       </button>
-      <button type="button" onClick={shareQuote}>
-        <span className="tx">{copied === "quote" ? "Copied" : "Share quote"}</span>
+      <button type="button" onClick={() => setSharing(true)}>
+        <span className="tx">Share quote</span>
       </button>
     </div>
   );
