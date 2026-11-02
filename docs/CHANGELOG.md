@@ -15,6 +15,10 @@ code changes both go here so the history is complete.
 ---
 
 
+## 2026-11-02 — Reader layout controls moved out of the post header
+
+- The panel toggles (⌘B, ⌥⌘B unchanged) and the Narrow/Standard/Wide switch left the post meta row, which was a distraction beside "min read ♥". Width was already in the Aa panel; the panel toggles are now its "Panels" row. Deleted `WidthSeg` and the header-only CSS; `Post.dc.html` board updated to match.
+
 ## 2026-11-02 — What-changed diff and public changelog
 
 - Each change note can now "Show changes": a paragraph diff (word-level inside edited paragraphs) between the note's kept revisions, with a flag on paragraphs the reader highlighted. Notes pin their revisions (migration 0050) so pruning cannot remove them; older notes have no button. ADR-087.

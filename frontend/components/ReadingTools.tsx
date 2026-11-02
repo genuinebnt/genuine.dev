@@ -8,13 +8,18 @@ import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } f
 import { isLightTheme } from "../lib/theme";
 import { useCurrentSection } from "../lib/useReadingPosition";
 import { useReadingPrefs } from "./post/useReadingPrefs";
-import { WIDTH_LABELS } from "./post/WidthSeg";
+import { RailToggles } from "./post/PostFrame";
 import { HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
 import { CompanionPanel } from "./companion/CompanionPanel";
 import { useArticleSelection } from "./companion/useArticleSelection";
 import { useDock } from "./companion/useDock";
 
+const WIDTHS: { id: ReadingPrefs["proseWidth"]; label: string }[] = [
+  { id: "narrow", label: "Narrow" },
+  { id: "standard", label: "Std" },
+  { id: "wide", label: "Wide" },
+];
 const FONTS: { id: ReadingPrefs["fontFamily"]; label: string; face?: string }[] = [
   { id: "sans", label: "Sans" },
   { id: "serif", label: "Serif", face: "Georgia, serif" },
@@ -103,10 +108,14 @@ function ReadingSettings({ prefs }: { prefs: ReadingPrefs }) {
         <span className="k-lab">Width</span>
         <Seg
           label="Width"
-          options={WIDTH_LABELS.map((w) => ({ id: w.id, label: w.short }))}
+          options={WIDTHS}
           value={prefs.proseWidth}
           onPick={(proseWidth) => writeReadingPrefs({ proseWidth })}
         />
+      </div>
+      <div className="rdl-row rdl-panels">
+        <span className="k-lab">Panels</span>
+        <RailToggles />
       </div>
       {zen ? (
         <div className="rdl-row">

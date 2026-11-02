@@ -64,7 +64,6 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
 .post-meta {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px;
   font: 500 12px var(--mono); color: var(--dim);
-  .k-lay { margin-left: auto; border: 1px solid var(--line2); border-radius: 10px; padding: 2px; }
 }
 .post-cover { margin-top: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line2); img { display: block; width: 100%; height: auto; } }
 
@@ -441,6 +440,7 @@ html[data-notes="hover"] .px {
   display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center;
   .k-seg { width: 100%; }
   .k-seg button { padding: 0 6px; height: 28px; font-size: 11.5px; }
+  .k-lay { justify-self: start; border: 1px solid var(--line2); border-radius: 10px; padding: 2px; }
 }
 .rdl-rng {
   width: 100%; height: 28px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer;
@@ -603,12 +603,12 @@ html[data-zen-page="paper"] {
 @media (max-width: 900px) {
   .post-frame { --rail-l: 0px; --rail-gap: 0px; padding: 20px 16px 48px; }
   .post-rail.l { display: none; }
-  .post-meta .k-lay { display: none; }
+  .rdl-panels { display: none; }
   .px .heading-anchor { display: none; }
   .rdl { left: 16px; bottom: 16px; }
 }
 @media print {
-  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .keep-reading, .sr-done, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
+  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .keep-reading, .sr-done, .post-pnav, .post-comments { display: none !important; }
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {

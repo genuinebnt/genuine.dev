@@ -13,12 +13,11 @@ import { LikeCount, LikeProvider } from "./Like";
 import { PostBody } from "./PostBody";
 import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
-import { PostFrame, RailToggles } from "./PostFrame";
+import { PostFrame } from "./PostFrame";
 import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
 import { ChangesList, changeDay } from "./ChangeNotes";
 import { UpdatedSinceRead } from "./WhatChanged";
-import { WidthSeg } from "./WidthSeg";
 
 const NATIVE_COMMENTS_ON = false;
 
@@ -243,8 +242,6 @@ export function PostPage({
             {published && <span>{published}</span>}
             <span>{doc.reading_min} min read</span>
             <LikeCount />
-            <RailToggles />
-            <WidthSeg />
           </div>
 
           {doc.cover_image && (
