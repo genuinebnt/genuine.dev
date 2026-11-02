@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../SmoothFill";
 import { useEffect } from "react";
 import { applyTheme, resolveVariantForMode } from "../../lib/theme";
 import type { ReadingPrefs } from "../../lib/siteExtras";
@@ -100,7 +101,7 @@ export function ZenMode({
         </button>
       </div>
       <div className="zprog" aria-hidden="true">
-        <u style={{ width: `${progress}%` }} />
+        <SmoothFill percent={progress} />
       </div>
     </>
   );

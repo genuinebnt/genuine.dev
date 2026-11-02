@@ -186,7 +186,7 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   display: grid; gap: 6px;
   .t { display: flex; justify-content: space-between; font: 500 11px var(--mono); color: var(--dim); b { color: var(--fg); } }
   i { display: block; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; }
-  u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; transition: width 0.4s var(--ease); }
+  u { display: block; height: 100%; background: var(--c, var(--acc)); border-radius: 2px; }
 }
 
 // A range slider drawn as the board's track, fill and thumb over a real <input type=range>.

@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../../SmoothFill";
 import { useEffect, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { adminGetAiSettings } from "../../../lib/admin/client";
@@ -76,7 +77,7 @@ export default function LibraryFirstRun() {
             </b>
           </div>
           <i>
-            <u style={{ width: `${Math.round((done / steps.length) * 100)}%` }} />
+            <SmoothFill percent={Math.round((done / steps.length) * 100)} />
           </i>
         </div>
         <div className="lb-steps">
