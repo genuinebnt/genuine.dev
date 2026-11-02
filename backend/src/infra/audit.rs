@@ -116,6 +116,25 @@ pub async fn capture(State(pool): State<PgPool>, request: Request, next: Next) -
     response
 }
 
+/// An event with no request behind it, such as the scheduled content backup. A failed write is logged.
+pub async fn record_system_event(
+    pool: &PgPool,
+    action: &str,
+    target: &str,
+    detail: serde_json::Value,
+) {
+    let event = NewEvent {
+        actor: "scheduler".to_owned(),
+        action: action.to_owned(),
+        target: target.to_owned(),
+        detail,
+        ip_hash: String::new(),
+    };
+    if let Err(error) = insert(pool, &event).await {
+        tracing::error!(%error, action, "could not write audit event");
+    }
+}
+
 fn event(
     action: &str,
     pattern: &str,

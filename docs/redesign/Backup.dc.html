@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Settings · Backup</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.srow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line2)}
+.srow:first-of-type{border-top:0}
+.srow b{display:block;font-size:14px;font-weight:600;color:var(--fg)}
+.srow small{display:block;margin-top:2px;font-size:12.5px;color:var(--dim)}
+.cnt{display:grid;grid-template-columns:minmax(0,1fr) 70px;gap:12px;padding:8px 0;border-top:1px solid var(--line2);font-size:13px}
+.cnt:first-of-type{border-top:0}
+.cnt b{font:600 13px var(--mono);text-align:right}
+.run{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:9px 0;border-top:1px solid var(--line2);font-size:13px}
+.run small{grid-column:1/-1;color:var(--dim);font-size:12px}
+.run:first-of-type{border-top:0}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="settings" tab="Backup" theme="dark" hint-size="100%,103px"></dc-import>
+<main class="ly-page">
+  <div class="ly-head"><div class="ly-ttl"><div class="ly-crumb" style="--c: var(--grn)"><span>Settings</span><i>/</i><span>Backup</span></div><h1 class="ly-h1">Settings</h1></div>
+    <div class="ly-tiles"><div class="ly-tl hot"><em>Last backup</em><strong>Today</strong><small>03:00 · 3 files</small></div><div class="ly-tl"><em>Schedule</em><strong>Daily</strong><small>03:00</small></div></div>
+  </div>
+  <div class="ly-lay">
+    <aside class="ly-lp rail" aria-label="Settings sections">
+      <div class="rail-head"><div class="rail-h">Settings</div><input class="rail-in" type="search" placeholder="Find a setting…" aria-label="Find a setting"></div>
+      <div class="rail-list">
+        <div class="rail-g"><div class="rail-gh"><span>Site</span><span>8</span></div>
+          <button type="button" class="rail-row" style="--c: var(--fnc)"><span class="rail-top"><span class="rail-t">Profile and SEO</span><span class="rail-m">site</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Name, tagline, canonical domain, social card.</span></button>
+          <button type="button" class="rail-row" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Appearance</span><span class="rail-m">7 themes</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Default theme family, accents readers can pick, fonts.</span></button>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Content</span><span>2</span></div>
+          <button type="button" class="rail-row" style="--c: var(--acc)"><span class="rail-top"><span class="rail-t">Sample content</span><span class="rail-m">shown</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Show or hide the demo posts, wiki and activity.</span></button>
+          <button type="button" class="rail-row on" style="--c: var(--grn)"><span class="rail-top"><span class="rail-t">Backup</span><span class="rail-m">daily</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Copy all writing to a private GitHub repository.</span></button>
+        </div>
+        <div class="rail-g"><div class="rail-gh"><span>Services</span><span>4</span></div>
+          <button type="button" class="rail-row" style="--c: var(--vio)"><span class="rail-top"><span class="rail-t">AI</span><span class="rail-m">on</span></span><span class="rail-bar"><u></u></span><span class="rail-why">Provider, embeddings and where AI shows up.</span></button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="ly-cp">
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Repository</span><span class="pill c st-pub">connected · 380 ms</span></h5>
+        <div class="g2" style="gap: 14px">
+          <div class="fld"><label for="r">Private repository</label><div class="inpw"><span class="pre">github.com/</span><input id="r" class="inp mono ok" value="genuinebnt/blog-backup" style="--pl: 90px"></div><span class="help">Use a private repo. Everything you write is copied there as Markdown.</span></div>
+          <div class="fld" style="grid-column: span 2"><label for="t">Access token</label><div class="inpw"><input id="t" class="inp mono ok" value="github_pat_••••••••••••••••••••9c1e" aria-label="Access token"><span class="suf" style="display: flex; gap: 6px"><button class="btn xs" type="button">Test</button><button class="btn xs" type="button">Replace</button></span></div><span class="help ok">✓ Stored encrypted on the server. Never sent to the browser.</span></div>
+        </div>
+        <div class="callout note" style="margin: 14px 0 0"><div class="ctitle">token</div>A fine-grained token for that one repository with Contents: read and write. Nothing else.</div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Schedule</span></h5>
+        <div class="fld"><span class="lb">Back up</span><div class="seg" style="width: 100%"><button type="button">Only when I ask</button><button type="button" class="on" style="--c: var(--grn)">Daily</button><button type="button">Weekly</button></div><span class="help">Runs at 03:00. A run with no changes makes no commit.</span></div>
+        <div class="btns"><button class="btn go sm" type="button">Back up now</button><button class="btn sm" type="button">Import from backup…</button></div>
+      </section>
+      <section class="ly-pn" style="padding: 20px 22px">
+        <h5 class="ly-pnh"><span>Import from backup repository</span><span style="letter-spacing: 0; text-transform: none; font-weight: 500">preview · nothing changed yet</span></h5>
+        <div>
+          <div class="cnt"><span>New in this database</span><b>14</b></div>
+          <div class="cnt"><span>Already here, identical</span><b>41</b></div>
+          <div class="cnt"><span>Differ · kept as they are here</span><b>2</b></div>
+        </div>
+        <div class="callout tip" style="margin: 14px 0 0"><div class="ctitle">safe</div>Import only adds what is missing. It never overwrites or deletes anything you have now.</div>
+        <div class="btns" style="margin-top: 14px"><button class="btn sm" type="button">Cancel</button><button class="btn go sm" type="button">Import 14 items</button></div>
+      </section>
+    </div>
+    <aside class="ly-rp">
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Last runs</span></h5>
+        <div class="run"><span class="cap">02 Nov · 03:00</span><span class="pill c st-pub">ok</span><small>3 files changed · <a href="#">a1b2c3d</a> · 4.1 s</small></div>
+        <div class="run"><span class="cap">01 Nov · 03:00</span><span class="pill c st-pub">ok</span><small>no changes, no commit · 1.2 s</small></div>
+        <div class="run"><span class="cap">31 Oct · 03:00</span><span class="pill c st-draft" style="--c: var(--bad)">failed</span><small>GitHub refused to write the file tree (403): the token may not write to this repository</small></div>
+      </section>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>What is copied</span></h5>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Posts, wiki, TIL, pages</span><b>Markdown</b></div><div><span>Series, topics, tags</span><b>YAML</b></div><div><span>Glossary, redirects</span><b>YAML</b></div><div><span>Settings that are content</span><b>YAML</b></div><div><span>Images</span><b>list only</b></div></div>
+        <span class="help">Tokens and secrets are never copied. Sample content is skipped.</span>
+      </section>
+    </aside>
+  </div>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1250}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

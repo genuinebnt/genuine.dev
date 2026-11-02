@@ -12,14 +12,15 @@ import {
   adminNewsletterStats,
   type AiProviderKind,
 } from "../../../lib/admin/client";
+import { getBackup, getSampleContent } from "../../../lib/admin/contentSafety";
 import { fetchSiteTheme } from "../../../lib/siteTheme";
 import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "publish" | "comments" | "security";
+export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "tags" | "redirects" | "ai" | "newsletter" | "publish" | "comments" | "security" | "sample-content" | "backup";
 
-type SectionDef = { id: SettingsSection; group: "Site" | "Services"; title: string; why: string; color: string };
+type SectionDef = { id: SettingsSection; group: "Site" | "Content" | "Services"; title: string; why: string; color: string };
 
 /** The rail, in the board's order and copy (docs/redesign `Settings`). */
 const SECTIONS: SectionDef[] = [
@@ -30,6 +31,8 @@ const SECTIONS: SectionDef[] = [
   { id: "topics", group: "Site", title: "Topics", why: "Colour, description and start-here posts.", color: "var(--grn)" },
   { id: "tags", group: "Site", title: "Tags", why: "Merge near-duplicates, rename, delete; old tag links keep working.", color: "var(--grn)" },
   { id: "redirects", group: "Site", title: "Redirects", why: "Old addresses that now lead somewhere else.", color: "var(--acc)" },
+  { id: "sample-content", group: "Content", title: "Sample content", why: "Show or hide the demo posts, wiki and activity.", color: "var(--acc)" },
+  { id: "backup", group: "Content", title: "Backup", why: "Copy all writing to a private GitHub repository.", color: "var(--grn)" },
   { id: "ai", group: "Services", title: "AI", why: "Provider, embeddings and where AI shows up.", color: "var(--vio)" },
   { id: "newsletter", group: "Services", title: "Newsletter", why: "Sender, double opt-in copy, notify on publish.", color: "var(--grn)" },
   { id: "publish", group: "Services", title: "Publish", why: "Mirror published posts and their code to a public repo.", color: "var(--grn)" },
@@ -50,7 +53,7 @@ type RailFacts = {
 };
 
 async function loadRailFacts(): Promise<RailFacts> {
-  const [theme, topics, profile, featured, ai, embeddings, subscribers] = await Promise.all([
+  const [theme, topics, profile, featured, ai, embeddings, subscribers, sample, backup] = await Promise.all([
     fetchSiteTheme(),
     fetchTopics(),
     fetchSiteProfile(),
@@ -58,6 +61,8 @@ async function loadRailFacts(): Promise<RailFacts> {
     adminGetAiSettings().catch(() => null),
     adminGetEmbeddingSettings().catch(() => null),
     adminNewsletterStats().catch(() => null),
+    getSampleContent().catch(() => null),
+    getBackup().catch(() => null),
   ]);
   return {
     meta: {
@@ -70,6 +75,8 @@ async function loadRailFacts(): Promise<RailFacts> {
       newsletter: subscribers ? subscribers.confirmed.toLocaleString() : "",
       publish: "GitHub",
       comments: profile.comments_enabled ? "on" : "off",
+      "sample-content": sample ? (sample.enabled ? "shown" : "hidden") : "",
+      backup: backup ? (backup.repo ? (backup.schedule === "off" ? "manual" : backup.schedule) : "off") : "",
     },
     aiTags: ai && embeddings ? [PROVIDER_LABEL[ai.provider], embeddings.model] : null,
   };
@@ -134,7 +141,7 @@ export default function SettingsFrame({
   const visible = SECTIONS.filter(
     (s) => !needle || s.title.toLowerCase().includes(needle) || s.why.toLowerCase().includes(needle),
   );
-  const groups = (["Site", "Services"] as const)
+  const groups = (["Site", "Content", "Services"] as const)
     .map((group) => ({ group, rows: visible.filter((s) => s.group === group) }))
     .filter((g) => g.rows.length > 0);
 

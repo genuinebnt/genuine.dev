@@ -33,6 +33,14 @@ pub struct CommittedSync {
     pub files_changed: usize,
 }
 
+/// What a token may do in a repository, as GitHub reports it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepositoryAccess {
+    pub default_branch: String,
+    pub private: bool,
+    pub can_push: bool,
+}
+
 pub struct GithubRepoClient {
     owner: String,
     repo: String,
@@ -67,13 +75,42 @@ impl GithubRepoClient {
         })
     }
 
-    /// The default branch, so a backup follows whatever the repository uses.
-    pub async fn default_branch(&self) -> Result<String, AppError> {
+    /// What the token can see and do in the repository.
+    pub async fn inspect(&self) -> Result<RepositoryAccess, AppError> {
         let repository: Value = self.get("", "read the repository").await?;
-        Ok(repository["default_branch"]
-            .as_str()
-            .unwrap_or("main")
-            .to_owned())
+        Ok(RepositoryAccess {
+            default_branch: repository["default_branch"]
+                .as_str()
+                .unwrap_or("main")
+                .to_owned(),
+            private: repository["private"].as_bool().unwrap_or(false),
+            can_push: repository["permissions"]["push"].as_bool().unwrap_or(false),
+        })
+    }
+
+    /// The content of every file under `prefix` on `branch`.
+    pub async fn read_files_under(
+        &self,
+        branch: &str,
+        prefix: &str,
+    ) -> Result<BTreeMap<String, Vec<u8>>, AppError> {
+        let mut files = BTreeMap::new();
+        for (path, blob_sha) in self.files_under(branch, prefix).await? {
+            let response = self
+                .authorized(
+                    self.http
+                        .get(self.url(&format!("/git/blobs/{blob_sha}")))
+                        .header("Accept", "application/vnd.github.raw+json"),
+                )
+                .send()
+                .await
+                .map_err(unreachable)?;
+            if !response.status().is_success() {
+                return Err(refused(response.status().as_u16(), "read a file"));
+            }
+            files.insert(path, response.bytes().await.map_err(unreachable)?.to_vec());
+        }
+        Ok(files)
     }
 
     /// Every file under `prefix` on `branch` as path → git blob sha. Empty

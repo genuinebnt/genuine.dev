@@ -94,6 +94,8 @@ wrong; fix it).
 | `Errors`, `States`, `Empty` | `not-found.tsx`, `error.tsx`, `/offline`, newsletter routes | existing | 401/403/410/429/503 pages; first-run checklist. |
 | `Login` | `/admin/login` | current page logic (attempts, show/hide) | Two-column layout. |
 | `Library` | `/admin` | `adminDocs.ts`, `adminSeries.ts`, `adminWiki.ts`, `AdminGridCard.tsx` | One table/board for all kinds; bulk actions; replaces `/admin/series`, `/admin/wiki`. |
+| `SampleContent` | `/admin/settings/sample-content` | `app/admin/settings/sample-content/page.tsx`, `lib/admin/contentSafety.ts` | ✅ Built (ADR-103): show or hide the demo content, with a counted preview before hiding. |
+| `Backup` | `/admin/settings/backup` | `app/admin/settings/backup/page.tsx` | ✅ Built (ADR-104): private repo, sealed token, schedule, Back up now, run list, import preview. |
 | `Calendar` | `/admin/calendar` | `scheduleDateTime.ts`, `PublishModal.tsx` | Month grid (anneal's calendar), drag to reschedule. |
 | `Editor`, `EditorParts` | `/admin/edit/[slug]`, `/admin/new` | `EditorForm.tsx`, `components/editor/*` (TipTap) | One WYSIWYG canvas instead of the split view (below); activity bar, collapsible panels, block NodeViews per `DOCUMENT-GRAMMAR.md`, AI surfaces. Keep TipTap. |
 | `Analytics` | `/admin/settings/analytics` → `/admin/analytics` | `/admin/analytics*` APIs | Readers + Server (anneal's widgets); replace the `AnalyticsDashboard.tsx` grid per the widget layout rule below. |

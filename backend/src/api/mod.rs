@@ -7,6 +7,7 @@ mod analytics_live;
 pub mod auth;
 mod changes;
 mod content;
+mod content_backup;
 mod error;
 pub(crate) mod errors;
 mod explore;
@@ -29,6 +30,7 @@ mod publish;
 mod redirects;
 mod reviews;
 mod run;
+mod sample_content;
 mod saved_views;
 mod search;
 mod security;
@@ -258,6 +260,24 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/newsletter/test", post(newsletter::send_test))
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
+        .route(
+            "/admin/sample-content",
+            get(sample_content::get).put(sample_content::put),
+        )
+        .route(
+            "/admin/sample-content/preview",
+            get(sample_content::preview_hide),
+        )
+        .route(
+            "/admin/backup",
+            get(content_backup::get).put(content_backup::put),
+        )
+        .route("/admin/backup/test", get(content_backup::test))
+        .route("/admin/backup/run", post(content_backup::run_now))
+        .route(
+            "/admin/backup/import",
+            get(content_backup::import_preview).post(content_backup::import_apply),
+        )
         .route("/admin/featured", put(featured::put))
         .route("/admin/featured/{slug}", put(featured::put_one))
         .route(

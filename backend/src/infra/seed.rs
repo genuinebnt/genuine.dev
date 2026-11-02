@@ -20,6 +20,7 @@ use crate::error::AppError;
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
 use crate::infra::repo::{PgContentRepository, label_series_parts, set_series_parts};
+use crate::infra::seed_control;
 use crate::infra::series::{PartVisibility, PgSeriesRepository};
 use render::MarkdownRenderer;
 
@@ -1009,6 +1010,7 @@ async fn seed_series(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
         record_seeded(pool, &ledger_key).await?;
         if !exists {
             series_repo.create(&series).await?;
+            seed_control::mark_series_as_seed(pool, series.slug.as_str()).await?;
         } else if matches!(mode, SeedMode::Upsert) {
             series_repo.update(&series.slug, &series).await?;
         }
@@ -1038,6 +1040,8 @@ async fn resolve_seed_links(pool: &PgPool) -> Result<(), AppError> {
     let link_repo = PgDocumentIndexRepository::new(pool.clone());
     let targets = load_slug_index(pool).await?;
 
+    // Saving a document labels it the owner's; this pass saves sample documents too.
+    let sample_slugs = seed_control::seed_slugs(pool).await?;
     for mut doc in repo.list_all().await? {
         let rendered = renderer.render(&doc.body_markdown, &targets);
         link_repo
@@ -1050,7 +1054,7 @@ async fn resolve_seed_links(pool: &PgPool) -> Result<(), AppError> {
         repo.upsert(&doc).await?;
         link_repo.replace_outgoing(doc.id, &rendered.links).await?;
     }
-    Ok(())
+    seed_control::restore_seed_marks(pool, &sample_slugs).await
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -1070,6 +1074,15 @@ async fn insert(
     let slug = Slug::parse(slug).expect("seed slug is valid");
     let ledger_key = format!("document:{slug}");
     let existing = repo.get_by_slug(&slug).await?;
+    // The owner's own post at this slug wins, whether they wrote it before or after the seed
+    // was hidden: the seed never touches it and does not claim the slug.
+    if existing.is_some()
+        && kind != Kind::Page
+        && seed_control::is_owned_by_owner(repo.pool(), slug.as_str()).await?
+    {
+        tracing::debug!("seed skip '{slug}': the owner's own {}", kind.as_str());
+        return Ok(());
+    }
     if skip_existing
         && let Some(present) = &existing
         && !seed_body_replaces(repo.pool(), &ledger_key, present, markdown).await?
@@ -1117,6 +1130,7 @@ async fn insert(
         repo.create(&doc).await?;
         tracing::info!("seeded {kind_str} '{slug_log}'");
     }
+    seed_control::mark_document_as_seed(repo.pool(), slug.as_str()).await?;
     record_seeded(repo.pool(), &ledger_key).await?;
     record_seed_body(repo.pool(), &ledger_key, markdown).await
 }
