@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { StatusFrame } from "../../components/status/StatusFrame";
+import ConnectionBar from "../../components/ui/ConnectionBar";
 import { getToken } from "../../lib/auth";
 
 const PUBLIC_ADMIN_PATHS = ["/admin/login"];
@@ -24,7 +25,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     setGate(getToken() ? "open" : "signed-out");
   }, [isPublic, pathname]);
 
-  if (isPublic || gate === "open") return <>{children}</>;
+  if (isPublic || gate === "open") {
+    return (
+      <>
+        <ConnectionBar />
+        {children}
+      </>
+    );
+  }
   if (gate === "checking") return null;
   return (
     <StatusFrame
