@@ -115,11 +115,16 @@ pub enum DiscoverInternals {
         /// Why the semantic path wasn't used — shown verbatim to the reader.
         reason: String,
         documents_scanned: i64,
+        /// Relevance of every other page (0 = nothing shared), the fallback's
+        /// stand-in for the distance distribution the right panel plots.
+        scores: Vec<i64>,
     },
     /// A question answered by full-text search, because there are no vectors.
     Words {
         reason: String,
         documents_scanned: i64,
+        /// Full-text rank of every page, 0 for pages with no matching word.
+        scores: Vec<i64>,
     },
 }
 
@@ -762,7 +767,7 @@ fn by_tag_overlap(
     let source_tags = source.tags();
     let source_topic = source.topic();
 
-    let mut scored: Vec<(usize, &Candidate)> = candidates
+    let every_page: Vec<(usize, &Candidate)> = candidates
         .iter()
         .filter(|c| c.slug != source.slug)
         .map(|c| {
@@ -770,6 +775,10 @@ fn by_tag_overlap(
             let topic_bonus = usize::from(!source_topic.is_empty() && c.topic() == source_topic);
             (shared * 2 + topic_bonus, c)
         })
+        .collect();
+    let scores = every_page.iter().map(|(score, _)| *score as i64).collect();
+    let mut scored: Vec<(usize, &Candidate)> = every_page
+        .into_iter()
         .filter(|(score, _)| *score > 0)
         .collect();
     scored.sort_by(|a, b| b.0.cmp(&a.0).then_with(|| a.1.slug.cmp(&b.1.slug)));
@@ -785,6 +794,7 @@ fn by_tag_overlap(
         internals: DiscoverInternals::Tags {
             reason,
             documents_scanned: candidates.len() as i64,
+            scores,
         },
     }
 }
@@ -798,14 +808,15 @@ async fn by_words(
     k: usize,
     reason: String,
 ) -> Result<SearchOutcome, AppError> {
-    let internals = DiscoverInternals::Words {
-        reason,
-        documents_scanned: candidates.len() as i64,
-    };
+    let documents_scanned = candidates.len() as i64;
     let Some(tsquery) = any_word_tsquery(question) else {
         return Ok(SearchOutcome {
             results: Vec::new(),
-            internals,
+            internals: DiscoverInternals::Words {
+                reason,
+                documents_scanned,
+                scores: vec![0; candidates.len()],
+            },
         });
     };
     let rows = sqlx::query(
@@ -823,14 +834,24 @@ async fn by_words(
 
     let by_slug: HashMap<&str, &Candidate> =
         candidates.iter().map(|c| (c.slug.as_str(), c)).collect();
-    let hits: Vec<(&Candidate, f64, String)> = rows
+    let matched: Vec<(&Candidate, f64, String)> = rows
         .iter()
         .filter_map(|row| {
             let candidate = by_slug.get(row.get::<String, _>("slug").as_str())?;
             Some((*candidate, row.get("rank"), row.get("snippet")))
         })
-        .take(k)
         .collect();
+    let mut scores: Vec<i64> = matched
+        .iter()
+        .map(|(_, rank, _)| (rank * 1000.0).round() as i64)
+        .collect();
+    scores.resize(candidates.len().max(scores.len()), 0);
+    let internals = DiscoverInternals::Words {
+        reason,
+        documents_scanned,
+        scores,
+    };
+    let hits: Vec<(&Candidate, f64, String)> = matched.into_iter().take(k).collect();
     let best = hits
         .first()
         .map(|hit| hit.1)

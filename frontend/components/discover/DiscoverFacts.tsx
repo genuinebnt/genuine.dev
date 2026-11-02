@@ -1,6 +1,26 @@
 import Link from "next/link";
 import type { Discovery } from "../../lib/api";
-import { type DiscoverState, discoverHref, distanceBins } from "../../lib/discover";
+import { type DiscoverState, type DistanceBin, discoverHref, distanceBins, scoreBins } from "../../lib/discover";
+
+/** The right panel's bar histogram: every page, best match on the left, the returned ones accented. */
+function HistogramCard({ title, label, bins }: { title: string; label: string; bins: DistanceBin[] }) {
+  return (
+    <section className="ly-pn">
+      <h5 className="ly-pnh">
+        <span>{title}</span>
+      </h5>
+      <div className="dsc-hist" role="img" aria-label={label}>
+        {bins.map((bin, index) => (
+          <i key={index} className={bin.returned ? "k" : ""} style={{ height: `${8 + bin.height * 84}px` }} />
+        ))}
+      </div>
+      <div className="dsc-ax">
+        <span>near</span>
+        <span>far</span>
+      </div>
+    </section>
+  );
+}
 
 const millis = (micros: number) => `${(micros / 1000).toFixed(1)} ms`;
 
@@ -59,25 +79,17 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
               </div>
             </div>
           </section>
-          <section className="ly-pn">
-            <h5 className="ly-pnh">
-              <span>Distance, all pages</span>
-            </h5>
-            <div className="dsc-hist" role="img" aria-label={`Distance from the search to ${internals.distribution.length} pages`}>
-              {distanceBins(
-                internals.distribution.map((page) => page.distance),
-                results.flatMap((result) => (result.distance === null ? [] : [result.distance])),
-              ).map((bin, index) => (
-                <i key={index} className={bin.returned ? "k" : ""} style={{ height: `${8 + bin.height * 84}px` }} />
-              ))}
-            </div>
-            <div className="dsc-ax">
-              <span>near</span>
-              <span>far</span>
-            </div>
-          </section>
+          <HistogramCard
+            title="Distance, all pages"
+            label={`Distance from the search to ${internals.distribution.length} pages`}
+            bins={distanceBins(
+              internals.distribution.map((page) => page.distance),
+              results.flatMap((result) => (result.distance === null ? [] : [result.distance])),
+            )}
+          />
         </>
       ) : (
+        <>
         <section className="ly-pn">
           <h5 className="ly-pnh">
             <span>How these were found</span>
@@ -94,6 +106,12 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
             </div>
           </div>
         </section>
+        <HistogramCard
+          title={internals.signal === "tags" ? "Shared tags, all pages" : "Word match, all pages"}
+          label={`How well each of ${internals.scores.length} pages matches`}
+          bins={scoreBins(internals.scores, results.length)}
+        />
+        </>
       )}
       {others_asked.length > 0 && (
         <section className="ly-pn">
