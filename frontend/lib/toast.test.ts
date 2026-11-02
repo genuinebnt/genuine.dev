@@ -1,0 +1,24 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { TOAST_LIMIT, TOAST_MS, TOAST_WITH_ACTION_MS, dismissToast, getToasts, showToast } from "./toast";
+
+describe("toasts", () => {
+  beforeEach(() => vi.useFakeTimers());
+  afterEach(() => {
+    getToasts().forEach((toast) => dismissToast(toast.id));
+    vi.useRealTimers();
+  });
+
+  it("leaves on its own, later when it carries an action", () => {
+    showToast({ text: "Saved" });
+    const withUndo = showToast({ text: "Moved to trash", action: { label: "Undo", run: () => {} } });
+    vi.advanceTimersByTime(TOAST_MS);
+    expect(getToasts().map((toast) => toast.id)).toEqual([withUndo]);
+    vi.advanceTimersByTime(TOAST_WITH_ACTION_MS - TOAST_MS);
+    expect(getToasts()).toHaveLength(0);
+  });
+
+  it("drops the oldest when the stack is full", () => {
+    const ids = Array.from({ length: TOAST_LIMIT + 1 }, (_, i) => showToast({ text: `n${i}` }));
+    expect(getToasts().map((toast) => toast.id)).toEqual(ids.slice(1));
+  });
+});

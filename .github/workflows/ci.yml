@@ -149,6 +149,12 @@ jobs:
       - name: Compare every screen with its board
         run: npm run parity
         working-directory: frontend
+      # Reports only until it has run green on CI; then drop continue-on-error so a broken page blocks the merge.
+      - name: Browser smoke test
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        run: npm run smoke
+        working-directory: frontend
       - uses: actions/upload-artifact@v4
         if: always()
         with:
