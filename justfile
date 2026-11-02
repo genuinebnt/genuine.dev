@@ -102,6 +102,15 @@ build-frontend:
 prod-deploy tag="latest":
     deploy/deploy.sh {{tag}}
 
+# Build master on this box and deploy it without GitHub Actions (docs/DEPLOY.md, "Deploying without CI").
+# Pass a commit sha to deploy that commit instead.
+deploy-manual *sha:
+    deploy/deploy-manual.sh {{sha}}
+
+# Go back to the release before the current one, from the images still on this box.
+deploy-rollback:
+    deploy/deploy-manual.sh rollback
+
 # Tail logs for all services (or one: `just prod-logs backend`)
 prod-logs *service:
     docker compose -f docker-compose.prod.yml logs -f {{service}}

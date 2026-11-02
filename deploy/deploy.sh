@@ -5,6 +5,8 @@
 #   deploy/deploy.sh <git-sha>     deploy that commit's images
 #   deploy/deploy.sh latest        redeploy master's latest images
 #
+# FOLIO_SKIP_PULL=1 skips the registry pull because the images were built on this box (deploy/deploy-manual.sh).
+#
 # A registry token for ghcr.io may arrive on stdin (CI passes its short-lived GITHUB_TOKEN). It is used for the pull
 # and then logged out, so nothing long-lived is stored on the server.
 set -euo pipefail
@@ -54,8 +56,12 @@ main() {
     fi
   fi
 
-  log "pulling images"
-  compose "$tag" pull --quiet $services
+  if [ "${FOLIO_SKIP_PULL:-}" = 1 ]; then
+    log "using the images already on this box"
+  else
+    log "pulling images"
+    compose "$tag" pull --quiet $services
+  fi
 
   compose "$tag" up -d --wait postgres
   scripts/backup.sh "pre-${tag:0:12}"
@@ -76,7 +82,7 @@ main() {
     compose "$tag" up -d --no-deps caddy
   fi
 
-  prune_images "$tag"
+  prune_images "$tag" "$previous_tag"
   log "done: $(compose "$tag" ps --format '{{.Service}} {{.Status}}' | tr '\n' ' ')"
 }
 
@@ -107,12 +113,13 @@ roll_back() {
   compose "$previous_tag" up -d --remove-orphans --wait --wait-timeout 180 backend frontend
 }
 
-# Keep the disk clean: images from earlier deploys, and dangling layers.
+# Keep the disk clean: images from earlier deploys, and dangling layers. The release just replaced stays so a
+# manual rollback (deploy/deploy-manual.sh rollback) has an image to start.
 prune_images() {
-  local keep=$1
+  local keep=$1 previous=${2:-}
   docker image prune -f >/dev/null
   for repo in ghcr.io/genuinebnt/genuine.dev-backend ghcr.io/genuinebnt/genuine.dev-frontend ghcr.io/genuinebnt/genuine.dev-runner; do
-    docker images "$repo" --format '{{.Tag}} {{.ID}}' | awk -v keep="$keep" '$1 != keep && $1 != "latest" {print $2}' |
+    docker images "$repo" --format '{{.Tag}} {{.ID}}' | awk -v keep="$keep" -v previous="$previous" '$1 != keep && $1 != previous && $1 != "latest" {print $2}' |
       xargs -r docker rmi >/dev/null 2>&1 || true
   done
 }

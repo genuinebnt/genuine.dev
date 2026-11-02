@@ -125,6 +125,27 @@ likes and the rest) once per block (ADR-067); demo rows carry `is_demo`.
 By hand, the pull needs `docker login ghcr.io` once (a token with only `read:packages`), because the packages
 are private. CI passes its own token instead.
 
+## Deploying without CI
+
+When GitHub Actions can't run (billing, an outage) the VM can build and ship master itself. On the VM, in
+`~/genuine.dev`, as the deploy user:
+
+```sh
+just deploy-manual            # fetch origin/master, build the images here, back up, deploy, smoke test
+just deploy-manual <sha>      # the same for one commit
+just deploy-rollback          # back to the previous release's images, still on the box
+```
+
+Without `just`: `deploy/deploy-manual.sh`, `deploy/deploy-manual.sh <sha>`, `deploy/deploy-manual.sh rollback`.
+
+It builds the backend and frontend images (and the runner when `COMPOSE_PROFILES` in `.env` includes `runner`) with the
+Dockerfiles and tags CI uses, then runs `deploy/deploy.sh` with `FOLIO_SKIP_PULL=1`, so the registry is not involved.
+That script takes the pre-deploy backup, starts the stack (the backend applies migrations), and rolls back itself if
+the backend never becomes healthy. The smoke test then fetches `/healthz`, `/` and the first post from `SITE_URL`.
+Nothing from `.env` is printed. The first build takes several minutes; later ones reuse Docker's layer cache. The
+release a deploy replaces is kept, which is what `deploy-rollback` starts. As with CI, a rollback across a release that
+added a migration needs the backup instead (see "Keeping data safe").
+
 ## Forgot the passphrase
 
 There is one account, and sign-in asks only for the passphrase. `ADMIN_PASSWORD` in `.env` only seeds that account
