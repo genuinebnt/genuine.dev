@@ -13,6 +13,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Writing and Topic pages made distinct
+
+- **Topic is a curated landing, not a smaller Writing.** The topic rail, tag filters and full post table are gone; in their place: hero with a Start/Continue button and reading-time stat, a numbered reading path, series in the topic with progress, a mini "neighbourhood" graph of topics sharing tags (`TopicNeighbourhood`, static SVG), most read (last 30 days) and latest, posts-per-year bars, tags that link into Writing, and a chip row to hop to other topics. The exhaustive list lives on Writing (`/writing?topic=…`).
+- **Writing is the feed.** Added a year-long publishing heatmap, month-grouped list, a series/standalone filter, a roomy/compact density toggle (both in the URL), and "Recently revised" in place of "Start here" (which moved to Topic; `startHerePath` deleted).
+- Pure logic with tests: `activityGrid`, `groupByMonth`, `suggestPosts`, `recentlyRevised`, `relatedTopics`, `topicFacts`, `popularIn`. No board draws these additions; they follow the kit's panels, chips and rows. Not checked in a browser (parity harness needs a built backend).
+
 ## 2026-11-02 — Native comments paused
 
 - **Comment boxes under posts are off** (`NATIVE_COMMENTS_ON` in `PostPage.tsx`) until GitHub Discussions replace them, at the owner's request. The queue page, API, table and the Settings switch stay; the queue's Library link and palette entry are hidden.
