@@ -134,7 +134,7 @@ html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
 .ctf-banner-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
 .ctf-banner-label {
   font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.08em; text-transform: uppercase;
-  color: var(--acc); background: var(--acc-bg); border: 1px solid var(--acc-border);
+  color: var(--acc); background: var(--acc-bg); border: 1px solid color-mix(in oklab, var(--acc) 38%, transparent);
   border-radius: 100px; padding: 2px 8px;
 }
 .ctf-banner-event { font-size: 14px; font-weight: 500; color: var(--fg); }

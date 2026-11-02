@@ -19,7 +19,6 @@ export type HeaderWidgets = {
   reading: boolean;
   clock: boolean;
   pomodoro: boolean;
-  countdown: boolean;
 };
 export type NavigationSettings = { areas: AreaSetting[]; widgets: HeaderWidgets };
 
@@ -58,7 +57,7 @@ const PUBLIC_ORDER: PublicArea[] = ["writing", "series", "wiki", "explore"];
 export function defaultNavigation(): NavigationSettings {
   return {
     areas: PUBLIC_ORDER.map((area) => ({ area, enabled: true, label: "" })),
-    widgets: { search: true, theme: true, reading: true, clock: false, pomodoro: false, countdown: false },
+    widgets: { search: true, theme: true, reading: true, clock: true, pomodoro: true },
   };
 }
 

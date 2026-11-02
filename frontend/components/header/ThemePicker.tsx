@@ -21,12 +21,15 @@ import {
 import { PALETTE_BY_KEY } from "../../lib/themePalettes";
 
 const ACCENT_LABELS: Record<(typeof ACCENT_PRESETS)[number], string> = {
-  copper: "Copper",
+  red: "Red",
   teal: "Teal",
-  violet: "Violet",
+  orange: "Orange",
   blue: "Blue",
+  purple: "Purple",
+  yellow: "Yellow",
+  copper: "Copper",
   rose: "Rose",
-  gold: "Gold",
+  sky: "Sky",
 };
 
 const MODES: { mode: ThemeMode; label: string }[] = [

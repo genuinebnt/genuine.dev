@@ -119,11 +119,10 @@ $themes: (
   // override or the accent picker sets it explicitly.
   --acc-base: #{map.get($t, acc)};
   --acc: var(--acc-base);
-  // Alpha blends run through CSS `color-mix` against the var (not Sass `color.change`
-  // on the map value) so this works whether the field is a literal hex (hand-authored
-  // named themes) or a derived `hsl(from …)`/`color-mix(…)` expression (invented themes).
-  --acc-bg: color-mix(in srgb, var(--acc) 14%, transparent);
-  --acc-border: color-mix(in srgb, var(--acc) 22%, transparent);
+  // How much accent the tints below carry: anneal's 14% / 7% on dark grounds, 11% / 6% on light
+  // (`--acc-bg` and `--sel` in design.css). The tints themselves are declared once, after the themes.
+  --acc-mix: 14%;
+  --sel-mix: 7%;
   --fnc: #{map.get($t, blue)};
   --fnc-bg: color-mix(in srgb, var(--fnc) 13%, transparent);
   --vio: #{map.get($t, purple)};
@@ -256,7 +255,7 @@ $light-selector: list.join($light-selectors, (), $separator: comma);
 #{$light-selector} {
   color-scheme: light; --shadow: oklch(0.3 0.02 255 / 0.14);
   --on-acc: #fbfcfd; --bad: #ba2b2e;
-  --acc-bg: color-mix(in srgb, var(--acc) 11%, transparent);
+  --acc-mix: 11%; --sel-mix: 6%;
   --fnc-bg: color-mix(in srgb, var(--fnc) 10%, transparent);
   --vio-bg: color-mix(in srgb, var(--vio) 10%, transparent);
   --grn-bg: color-mix(in srgb, var(--grn) 11%, transparent);
@@ -264,16 +263,28 @@ $light-selector: list.join($light-selectors, (), $separator: comma);
   --bad-bg: color-mix(in srgb, var(--bad) 9%, transparent);
 }
 
+// Accent tints, anneal's: `--acc-bg` for chips, hovers, glows and the rings round selected cards;
+// `--sel` for the faint wash on a selected row or highlighted line. Declared on every scope that
+// can re-point `--acc` (a topic's page), so the tint follows the accent that is in force there.
+// Borders and outlines take the accent inline (`color-mix(in oklab, var(--acc) 38%, transparent)`).
+:root, [data-topic] {
+  --acc-bg: color-mix(in oklab, var(--acc) var(--acc-mix), transparent);
+  --sel: color-mix(in oklab, var(--acc) var(--sel-mix), transparent);
+}
+
 // Named accents a reader can pick in the header (`html[data-accent]`, set by
 // `applyTheme`). Each has a dark and a light value, so one choice reads well
 // in both modes; a single inline hex can't, which is why presets aren't hex.
 $accent-presets: (
+  "red": (dark: oklch(0.68 0.13 28), light: oklch(0.52 0.16 27)),
+  "teal": (dark: oklch(0.73 0.095 185), light: oklch(0.49 0.09 190)),
+  "orange": (dark: oklch(0.74 0.12 55), light: oklch(0.53 0.14 50)),
+  "blue": (dark: oklch(0.71 0.11 255), light: oklch(0.49 0.14 258)),
+  "purple": (dark: oklch(0.71 0.12 296), light: oklch(0.50 0.17 298)),
+  "yellow": (dark: oklch(0.83 0.11 90), light: oklch(0.52 0.11 85)),
   "copper": (dark: oklch(0.76 0.11 55), light: oklch(0.50 0.13 50)),
-  "teal": (dark: oklch(0.76 0.12 165), light: oklch(0.47 0.12 165)),
-  "violet": (dark: oklch(0.72 0.14 290), light: oklch(0.50 0.17 290)),
-  "blue": (dark: oklch(0.74 0.12 240), light: oklch(0.48 0.14 245)),
-  "rose": (dark: oklch(0.74 0.14 10), light: oklch(0.52 0.18 12)),
-  "gold": (dark: oklch(0.82 0.13 85), light: oklch(0.52 0.12 80)),
+  "rose": (dark: oklch(0.75 0.12 350), light: oklch(0.52 0.16 350)),
+  "sky": (dark: oklch(0.76 0.10 238), light: oklch(0.49 0.13 245)),
 );
 @each $name, $values in $accent-presets {
   html[data-accent="#{$name}"] { --acc: #{map.get($values, dark)}; }

@@ -32,11 +32,9 @@ import { useHeaderPlace } from "./HeaderPlace";
 import { recordProgress, unfinished, useReadHistory, useReadSlugs } from "../../lib/readHistory";
 import { useScrollProgress, useScrollProgressLine } from "../../lib/useReadingPosition";
 import { isLightTheme, setSessionMode } from "../../lib/theme";
-import NavbarClock from "../navbar/NavbarClock";
-import NavbarCountdown from "../navbar/NavbarCountdown";
+import { HeaderClock } from "./HeaderClock";
+import { HeaderTimer } from "./HeaderTimer";
 import Notifications from "./Notifications";
-import NavbarPomodoro from "../navbar/NavbarPomodoro";
-import { NavbarProviders } from "../navbar/NavbarProviders";
 import { Dock } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
 import { ThemePicker } from "./ThemePicker";
@@ -231,7 +229,7 @@ export default function Header() {
   };
 
   return (
-    <NavbarProviders>
+    <>
       <div className="hdr-spacer" aria-hidden="true" />
       <a className="k-skip" href="#main" onClick={skipToContent}>
         Skip to content
@@ -305,9 +303,8 @@ export default function Header() {
           )}
 
           <div className="hdr-r">
-            {widgets.clock && <span className="hd-opt"><NavbarClock /></span>}
-            {widgets.pomodoro && <span className="hd-opt"><NavbarPomodoro /></span>}
-            {widgets.countdown && <span className="hd-opt"><NavbarCountdown /></span>}
+            {widgets.clock && <span className="hd-opt"><HeaderClock /></span>}
+            {widgets.pomodoro && <span className="hd-opt"><HeaderTimer /></span>}
 
             {admin ? (
               <>
@@ -419,6 +416,6 @@ export default function Header() {
         </div>
       </header>
       {showDock && <Dock areas={pills} current={area} admin={admin} />}
-    </NavbarProviders>
+    </>
   );
 }

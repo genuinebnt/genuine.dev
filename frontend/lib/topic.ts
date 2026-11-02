@@ -61,14 +61,7 @@ export function topicsCss(topics: Topic[]): string {
     (t) => TOPIC_KEY.test(t.key) && (TOPIC_TONES as readonly string[]).includes(t.tone) && (t.color === null || HEX.test(t.color)),
   );
   const vars = valid.map((t) => `--t-${t.key}:${topicInk(t)}`).join(";");
-  const scopes = valid
-    .map(
-      (t) =>
-        `[data-topic="${t.key}"]{--acc:var(--t-${t.key});` +
-        `--acc-bg:color-mix(in srgb,var(--t-${t.key}) 9%,transparent);` +
-        `--acc-border:color-mix(in srgb,var(--t-${t.key}) 28%,transparent)}`,
-    )
-    .join("");
+  const scopes = valid.map((t) => `[data-topic="${t.key}"]{--acc:var(--t-${t.key})}`).join("");
   return `:root{${vars}}${scopes}`;
 }
 

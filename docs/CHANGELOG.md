@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Header clock, focus timer and accent tints from anneal
+
+- **Clock and focus timer** replace the old navbar widgets. `lib/focusTimer.ts` is anneal's `focusStore` (pomodoro with a long break after four sessions, countdown, stopwatch; clock-based so a throttled tab catches up; optional two-note chime). `HeaderClock` shows the time over the short date; `HeaderTimer` is the ring/time/reset pill with anneal's card (mode, lengths, chime, session summary) under the time. Lengths and chime persist in this browser (`genuine:focus.cfg`); nothing goes to the server.
+- **Countdown widget removed** (the timer's Timer mode is the countdown); the field is dropped from `HeaderWidgets` in the API and Settings → Navigation. Clock and timer now default on, as in anneal.
+- **Accent tints**: `--acc-bg` and the new `--sel` come from one rule (14%/7% dark, 11%/6% light, `color-mix` in oklab) on `:root` and `[data-topic]`, so a topic page tints with its own colour. The old `--acc-border` token and the topic-specific 9%/28% overrides are deleted; borders use anneal's inline 38% mix. `--sel` was used by the editor and code highlights but never defined.
+- **Accent presets** are anneal's nine (red, teal, orange, blue, purple, yellow, copper, rose, sky) with its exact dark and light values, replacing violet and gold.
+
+---
+
 ## 2026-11-02 — Deploying without CI
 
 - **`docs/redesign/STATUS.md` refreshed** from the re-measured baseline (28 boards compared, 1,821 deviations in dark); the Themes board is recorded as a missing feature (theme editor with live preview).

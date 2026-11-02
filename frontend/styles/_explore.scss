@@ -3,7 +3,7 @@
 
 // ── [[wikilinks]] in prose, and the backlinks they produce ──────────────────────
 .prose .wikilink {
-  border-bottom: 1px solid var(--acc-border);
+  border-bottom: 1px solid color-mix(in oklab, var(--acc) 38%, transparent);
   text-decoration: none;
   color: var(--acc);
 
