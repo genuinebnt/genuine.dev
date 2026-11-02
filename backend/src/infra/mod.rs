@@ -14,6 +14,7 @@ pub mod discover;
 pub mod document_index;
 pub mod email_templates;
 pub mod embeddings_repo;
+pub mod gist;
 pub mod grammar;
 pub mod graph;
 pub mod health;

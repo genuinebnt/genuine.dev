@@ -11,6 +11,7 @@ mod explore;
 mod feeds;
 mod grammar;
 mod health;
+mod import;
 mod library;
 mod navigation;
 mod newsletter;
@@ -193,6 +194,12 @@ fn api_routes() -> Router<AppState> {
         )
         .route("/admin/writing/stats", get(writing::stats))
         .route("/admin/health", get(health::report))
+        // A notebook carries its figures inline as base64, so it can outgrow the
+        // default 2 MB body; the use case still caps each figure at 5 MB.
+        .route(
+            "/admin/import",
+            post(import::import).layer(DefaultBodyLimit::max(16 * 1024 * 1024)),
+        )
         .route("/admin/docs/{slug}/social", put(library::set_social_card))
         .route("/review/{token}", get(reviews::open_review))
         .route("/review/{token}/comments", post(reviews::leave_comment))

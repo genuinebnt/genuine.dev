@@ -7,11 +7,16 @@ use uuid::Uuid;
 
 use render::{LinkTarget, LinkTargets, Renderer};
 
+use base64::Engine;
+use base64::prelude::BASE64_STANDARD;
+
 use crate::app::ports::{
-    ContentRepository, DocumentIndexRepository, RevisionRepository, RevisionSnapshot,
+    ContentRepository, DocumentIndexRepository, MediaRepository, RevisionRepository,
+    RevisionSnapshot, StorageBackend,
 };
 use crate::domain::{
-    Document, Kind, Lifecycle, SeriesPlacement, Slug, SocialCard, Status, public_path,
+    Document, ImportCounts, ImportedDraft, Kind, Lifecycle, NotebookFigure, SeriesPlacement, Slug,
+    SocialCard, Status, count_blocks, public_path,
 };
 use crate::error::AppError;
 
@@ -302,23 +307,11 @@ where
             return Ok(None);
         };
 
-        let base = format!("{}-copy", source.slug);
-        let mut candidate = base.clone();
-        let mut n = 2u32;
-        while self
-            .content_repo
-            .get_by_slug(&Slug::parse(&candidate).expect("generated candidate slug is valid"))
-            .await?
-            .is_some()
-        {
-            candidate = format!("{base}-{n}");
-            n += 1;
-        }
-
+        let slug = free_slug(self.content_repo, &format!("{}-copy", source.slug)).await?;
         let rendered = self.renderer.render(&source.body_markdown, targets);
         let doc = Document {
             id: Uuid::now_v7(),
-            slug: candidate,
+            slug: slug.as_str().to_owned(),
             kind: source.kind,
             title: format!("{} (copy)", source.title),
             summary: source.summary,
@@ -337,6 +330,135 @@ where
         self.content_repo.upsert(&doc).await?;
         Ok(Some(doc))
     }
+}
+
+/// A notebook's figure may not be larger than an image the owner uploads by hand.
+const MAX_FIGURE_BYTES: usize = 5 * 1024 * 1024;
+
+/// What an import made: the new draft, and the block counts its toast reports.
+#[derive(Debug)]
+pub struct ImportedDocument {
+    pub doc: Document,
+    pub counts: ImportCounts,
+}
+
+/// Saves an [`ImportedDraft`] as a new draft post: stores the notebook's figures and
+/// points the body at them, picks a slug no document has, and files the topic and tags
+/// in the metadata the document panel reads.
+pub struct ImportDraft<'a, C, R, V, L, S, M> {
+    save: SaveDocument<'a, C, R, V, L>,
+    content_repo: &'a C,
+    storage: &'a S,
+    media: &'a M,
+}
+
+impl<'a, C, R, V, L, S, M> ImportDraft<'a, C, R, V, L, S, M>
+where
+    C: ContentRepository,
+    R: Renderer,
+    V: RevisionRepository,
+    L: DocumentIndexRepository,
+    S: StorageBackend,
+    M: MediaRepository,
+{
+    pub fn new(save: SaveDocument<'a, C, R, V, L>, storage: &'a S, media: &'a M) -> Self {
+        Self {
+            content_repo: save.content_repo,
+            save,
+            storage,
+            media,
+        }
+    }
+
+    pub async fn execute(
+        &self,
+        draft: ImportedDraft,
+        targets: &dyn LinkTargets,
+    ) -> Result<ImportedDocument, AppError> {
+        let mut body = draft.body;
+        for figure in &draft.figures {
+            let url = self.store_figure(figure).await?;
+            body = body.replace(&format!("({})", figure.placeholder), &format!("({url})"));
+        }
+        let counts = count_blocks(&body);
+
+        let base = Slug::from_title(&draft.title)
+            .map_or_else(|_| "imported".to_owned(), |slug| slug.as_str().to_owned());
+        let slug = free_slug(self.content_repo, &base).await?;
+        let mut metadata = serde_json::Map::new();
+        if let Some(topic) = draft.topic {
+            metadata.insert("topic".to_owned(), topic.into());
+        }
+        if !draft.tags.is_empty() {
+            metadata.insert("tags".to_owned(), draft.tags.into());
+        }
+
+        let saved = self
+            .save
+            .execute(
+                SaveDocumentInput {
+                    slug: slug.as_str().to_owned(),
+                    kind: Kind::Post.as_str().to_owned(),
+                    title: draft.title,
+                    summary: draft.summary.unwrap_or_default(),
+                    status: Status::Draft.as_str().to_owned(),
+                    scheduled_at: None,
+                    body_markdown: body,
+                    cover_image: None,
+                    series: None,
+                    metadata: serde_json::Value::Object(metadata),
+                },
+                targets,
+            )
+            .await?;
+        Ok(ImportedDocument {
+            doc: saved.doc,
+            counts,
+        })
+    }
+
+    /// Stores one figure and records it in the media library, so it can be found and
+    /// reused like any image the owner uploaded.
+    async fn store_figure(&self, figure: &NotebookFigure) -> Result<String, AppError> {
+        let bytes = BASE64_STANDARD
+            .decode(&figure.png_base64)
+            .ok()
+            .filter(|bytes| bytes.starts_with(PNG_SIGNATURE))
+            .ok_or_else(|| {
+                AppError::Validation(format!("{} is not a readable PNG", figure.placeholder))
+            })?;
+        if bytes.len() > MAX_FIGURE_BYTES {
+            return Err(AppError::Validation(format!(
+                "{} is larger than 5MB",
+                figure.placeholder
+            )));
+        }
+        let url = self.storage.put(&bytes, "png").await?;
+        self.media
+            .insert(
+                &url,
+                &format!("{}.png", figure.placeholder),
+                "image/png",
+                bytes.len() as i64,
+            )
+            .await?;
+        Ok(url)
+    }
+}
+
+const PNG_SIGNATURE: &[u8] = b"\x89PNG\r\n\x1a\n";
+
+/// The first of `base`, `base-2`, `base-3`… that no document has yet, for the
+/// drafts a duplicate or an import creates beside what already exists.
+async fn free_slug<C: ContentRepository>(content_repo: &C, base: &str) -> Result<Slug, AppError> {
+    let invalid = |_| AppError::Validation(format!("invalid slug {base:?}"));
+    let mut candidate = Slug::parse(base).map_err(invalid)?;
+    let mut n = 2u32;
+    while content_repo.get_by_slug(&candidate).await?.is_some() {
+        candidate = Slug::parse(&format!("{base}-{n}")).map_err(invalid)?;
+        n += 1;
+    }
+    Ok(candidate)
 }
 
 /// Moves a document through its lifecycle without touching its content: the
@@ -950,5 +1072,133 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(saved.went_live);
+    }
+
+    #[derive(Default)]
+    struct FakeStorage {
+        stored: Mutex<Vec<Vec<u8>>>,
+    }
+
+    impl StorageBackend for FakeStorage {
+        async fn put(&self, bytes: &[u8], extension: &str) -> Result<String, AppError> {
+            let mut stored = self.stored.lock().unwrap();
+            stored.push(bytes.to_vec());
+            Ok(format!("/uploads/{}.{extension}", stored.len()))
+        }
+
+        async fn delete(&self, _url: &str) -> Result<(), AppError> {
+            Ok(())
+        }
+    }
+
+    #[derive(Default)]
+    struct FakeMedia {
+        names: Mutex<Vec<String>>,
+    }
+
+    impl MediaRepository for FakeMedia {
+        async fn insert(
+            &self,
+            _url: &str,
+            original_name: &str,
+            _mime: &str,
+            _byte_size: i64,
+        ) -> Result<(), AppError> {
+            self.names.lock().unwrap().push(original_name.to_owned());
+            Ok(())
+        }
+
+        async fn list(&self) -> Result<Vec<crate::app::ports::MediaAsset>, AppError> {
+            Ok(Vec::new())
+        }
+
+        async fn delete(&self, _url: &str) -> Result<bool, AppError> {
+            Ok(false)
+        }
+    }
+
+    fn imported(title: &str, body: &str) -> ImportedDraft {
+        ImportedDraft {
+            title: title.to_owned(),
+            body: body.to_owned(),
+            ..ImportedDraft::default()
+        }
+    }
+
+    async fn import(
+        repo: &FakeContentRepo,
+        storage: &FakeStorage,
+        media: &FakeMedia,
+        draft: ImportedDraft,
+    ) -> Result<ImportedDocument, AppError> {
+        let links = FakeLinkRepo::default();
+        let save = SaveDocument::new(repo, &FakeRenderer, &FakeRevisionRepo, &links);
+        ImportDraft::new(save, storage, media)
+            .execute(draft, &NoLinkTargets)
+            .await
+    }
+
+    #[tokio::test]
+    async fn an_import_is_a_new_draft_beside_a_post_with_the_same_title() {
+        let repo = FakeContentRepo::new(vec![sample_doc("ms-queue", Status::Published)]);
+        let mut draft = imported("MS queue", "## Push\n\nText.\n\n```rust\nfn push() {}\n```");
+        draft.topic = Some("rust".to_owned());
+        draft.tags = vec!["atomics".to_owned()];
+        let imported = import(&repo, &FakeStorage::default(), &FakeMedia::default(), draft)
+            .await
+            .unwrap();
+        assert_eq!(imported.doc.slug, "ms-queue-2");
+        assert_eq!(imported.doc.lifecycle, Lifecycle::Draft);
+        assert_eq!(
+            imported.doc.metadata,
+            serde_json::json!({ "topic": "rust", "tags": ["atomics"] })
+        );
+        assert_eq!(
+            (
+                imported.counts.headings,
+                imported.counts.code_blocks,
+                imported.counts.paragraphs
+            ),
+            (1, 1, 1)
+        );
+    }
+
+    #[tokio::test]
+    async fn an_imported_notebook_figure_is_stored_and_the_body_points_at_it() {
+        let repo = FakeContentRepo::new(vec![]);
+        let storage = FakeStorage::default();
+        let media = FakeMedia::default();
+        let png = b"\x89PNG\r\n\x1a\nrest";
+        let mut draft = imported(
+            "Plot",
+            "![Output 1](notebook-figure-1)\n\n![Output 10](notebook-figure-10)",
+        );
+        for n in [1, 10] {
+            draft.figures.push(NotebookFigure {
+                placeholder: format!("notebook-figure-{n}"),
+                png_base64: BASE64_STANDARD.encode(png),
+            });
+        }
+        let imported = import(&repo, &storage, &media, draft).await.unwrap();
+        assert_eq!(
+            imported.doc.body_markdown,
+            "![Output 1](/uploads/1.png)\n\n![Output 10](/uploads/2.png)"
+        );
+        assert_eq!(storage.stored.lock().unwrap()[0], png);
+        assert_eq!(media.names.lock().unwrap().len(), 2);
+        assert_eq!(imported.counts.figures, 2);
+    }
+
+    #[tokio::test]
+    async fn an_import_with_a_figure_that_is_not_a_png_saves_nothing() {
+        let repo = FakeContentRepo::new(vec![]);
+        let mut draft = imported("Plot", "![Output 1](notebook-figure-1)");
+        draft.figures.push(NotebookFigure {
+            placeholder: "notebook-figure-1".to_owned(),
+            png_base64: BASE64_STANDARD.encode(b"GIF89a"),
+        });
+        let result = import(&repo, &FakeStorage::default(), &FakeMedia::default(), draft).await;
+        assert!(matches!(result, Err(AppError::Validation(_))));
+        assert!(repo.docs.lock().unwrap().is_empty());
     }
 }
