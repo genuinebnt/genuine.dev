@@ -4,7 +4,7 @@ import * as db from "./db";
 import * as cloud from "./cloud";
 import * as devops from "./devops";
 import * as microservices from "./microservices";
-import { CS_DRAWS } from "./cs";
+import { CS_DRAWS, WIDE_CS_MOTIFS } from "./cs";
 import { MORE_DRAWS } from "./more";
 import * as dist from "./dist";
 import * as patterns from "./patterns";
@@ -16,6 +16,9 @@ import { SYSTEMS_DRAWS } from "./systems";
 import * as web from "./web";
 
 /** Drawing code by catalogue id. A catalogue row without an entry here fails `cover.test.ts`. */
+/** Motifs drawn on the wide canvas; `CoverArt` sizes the viewBox to match. */
+export const WIDE_MOTIFS: ReadonlySet<string> = WIDE_CS_MOTIFS;
+
 export const MOTIF_DRAWS: Record<string, MotifDraw> = {
   "rust-tape": rust.rustTape,
   "rust-borrow": rust.rustBorrow,

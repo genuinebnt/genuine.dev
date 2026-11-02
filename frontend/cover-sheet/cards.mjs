@@ -80,6 +80,14 @@ const failures = await tab.evaluate((busiestShapes) => {
     }
     return bad;
 }, Object.fromEntries(busiest));
+// Width the drawing spans across the frame, at the busiest of several moments (the topic animations reach about 85%).
+const fill = await tab.evaluate(() => Object.fromEntries([...document.querySelectorAll("article.k-pc:not([data-id^=topic-])")].map((card) => {
+    const frame = card.querySelector(".cv").getBoundingClientRect();
+    const boxes = [...card.querySelectorAll("svg *")].filter((el) => el instanceof SVGGraphicsElement && el.tagName !== "g" && !el.classList.contains("band") && +getComputedStyle(el).opacity >= 0.15).map((el) => el.getBoundingClientRect()).filter((r) => r.width > 0);
+    const span = boxes.length ? Math.max(...boxes.map((r) => r.right)) - Math.min(...boxes.map((r) => r.left)) : 0;
+    return [card.dataset.id, Math.round((100 * span) / frame.width)];
+})));
+const values = Object.values(fill).sort((a, b) => a - b);
 await browser.close();
-console.log(JSON.stringify({ total: cards.length, failing: failures.length, failures }));
+console.log(JSON.stringify({ total: cards.length, failing: failures.length, medianFillPercent: values[Math.floor(values.length / 2)], failures }));
 process.exitCode = failures.length ? 1 : 0;

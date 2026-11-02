@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Wide canvas pilot: compilers covers fill the card
+- **Covers can now be authored on a wide canvas** (`WIDE = 360` in `motifs/draw.tsx`, about 3:1 against the visible rows, the proportion of a card's cover frame) instead of the narrow 240-wide one every motif shared. `CoverArt` sizes the viewBox from `WIDE_MOTIFS`, so a wide motif is fitted whole like any other.
+- **Pilot: the 12 scripted compilers motifs in `compilers.tsx`** (lexer, parser, const-fold, dead-code, inline, cfg, regalloc, isel, mark-sweep, copying-gc, jit, pipeline) were re-laid out on it: positions spread across the width, shapes and icons larger. The old narrow layouts are replaced, not kept. The 16 in `compilers-more.tsx` and the other families are still narrow.
+- `cards.mjs` now reports `medianFillPercent` (width the drawing spans across the card frame): the 12 wide motifs reach about 60% (up from about 41% for the catalogue as a whole); the topic animations reach about 85%.
+
 ## 2026-11-02 — Sample posts back on their topic animation
 - **The 25 sample posts no longer carry article covers.** Next to the topic animations (the quality bar) the catalogue drawings read small and sparse on a card, so `infra/seed_covers.rs` now withdraws exactly the cover each post was seeded with (`cover-withdrawn:<slug>` ledger key, only `origin = 'seed'` posts whose cover still equals the seeded pick); a cover the owner chose, or any edited post, is untouched. The posts show their topic's animation again.
 - Catalogue covers keep a faint dot backdrop and sit lower in the frame (tighter top/bottom insets); `cards.mjs --topics 1` renders the topic animations beside them for side-by-side review. Known gap: the drawings are ~2:1 and a card cover is ~2.6:1, so they fill the frame's height but only about 55-60% of its width until they are redrawn wide.

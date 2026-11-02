@@ -6,6 +6,9 @@ export const H = 150;
 /** Rows above and below this inset are cropped, giving the cover an ~1.9:1 frame like the cards. */
 export const TOP = 12;
 export const CX = W / 2;
+/** Canvas of the wide covers: about 3:1 against the visible rows, the proportion of a card's cover frame. */
+export const WIDE = 360;
+export const WIDE_CX = WIDE / 2;
 export const CY = H / 2;
 
 /** Seeded helpers each motif draws with, so one seed always yields one arrangement. */

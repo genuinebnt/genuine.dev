@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import type { CoverSpec } from "../../lib/cover/schema";
-import { H, TOP, W, drawingTools } from "./motifs/draw";
-import { MOTIF_DRAWS } from "./motifs";
+import { H, TOP, W, WIDE, drawingTools } from "./motifs/draw";
+import { MOTIF_DRAWS, WIDE_MOTIFS } from "./motifs";
 
 /** Secondary tints a seed can pick, so two posts with one motif differ in palette too. */
 const SECONDARY_TINTS = ["var(--acc)", "var(--vio)", "var(--fnc)", "var(--grn)"];
@@ -41,7 +41,7 @@ export function CoverArt({ spec, caption }: { spec: CoverSpec; caption?: string 
   const tint = { "--c2": SECONDARY_TINTS[spec.seed % SECONDARY_TINTS.length] } as CSSProperties;
   return (
     <span ref={ref} className={caption ? "cov cva has-cap" : "cov cva"} aria-hidden="true" data-motif={spec.motif} style={tint}>
-      <svg viewBox={`0 ${TOP} ${W} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{draw(drawingTools(spec.seed))}</svg>
+      <svg viewBox={`0 ${TOP} ${WIDE_MOTIFS.has(spec.motif) ? WIDE : W} ${H - 2 * TOP}`} preserveAspectRatio="xMidYMid meet">{draw(drawingTools(spec.seed))}</svg>
       {caption && <em>{caption}</em>}
     </span>
   );
