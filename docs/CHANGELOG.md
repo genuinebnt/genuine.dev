@@ -6,6 +6,15 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Reset the owner's passphrase
+
+- **`just prod-reset-password`** (`deploy/reset-password.sh`) sets a new passphrase on the running stack. Changing
+  `ADMIN_PASSWORD` never did: it only seeds the account on an empty database. The script prompts twice without echo
+  and pipes the passphrase over stdin to the new `reset-password` binary in the backend image, so it never reaches an
+  argument, an env var or a log. `MIN_PASSWORD_LEN` is now shared with the settings page's change-password check.
+  Steps are in `docs/DEPLOY.md`, "Forgot the passphrase".
+
+
 ## 2026-11-02 — Redesign: feeds (ReaderPlus board)
 
 - **Per-series feeds:** `/series/{slug}.xml` and `.json` carry a series' published parts, newest first; a series with
