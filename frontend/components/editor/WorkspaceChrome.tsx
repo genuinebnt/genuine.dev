@@ -51,7 +51,7 @@ export function DocTabs({ session, onNew, onClose }: { session: EditorSession; o
               <span className="k" />
               {tabName(current && fields.slug ? fields.slug : open, kind)}
               {current && dirty ? (
-                <span className="dirty" title="Unsaved changes" />
+                <span className="dirty" data-tip="Unsaved changes" />
               ) : (
                 <span
                   className="x"
@@ -83,13 +83,13 @@ export function DocTabs({ session, onNew, onClose }: { session: EditorSession; o
           </button>
         </div>
         <i />
-        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} title="Toggle left panel ⌘B" aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
+        <button type="button" className={layout.leftOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleLeft" })} data-tip="Toggle left panel ⌘B" aria-label="Toggle left panel" aria-pressed={layout.leftOpen}>
           <PanelIcon side="left" />
         </button>
-        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} title="Toggle right panel ⌥⌘B" aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
+        <button type="button" className={layout.rightOpen ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleRight" })} data-tip="Toggle right panel ⌥⌘B" aria-label="Toggle right panel" aria-pressed={layout.rightOpen}>
           <PanelIcon side="right" />
         </button>
-        <button type="button" className={isZen(layout) ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleZen" })} title="Zen: hide both panels ⌘." aria-label="Zen">
+        <button type="button" className={isZen(layout) ? "on" : ""} onClick={() => dispatchLayout({ type: "toggleZen" })} data-tip="Zen: hide both panels ⌘." aria-label="Zen">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" aria-hidden="true">
             <circle cx="8" cy="8" r="5.5" />
             <path d="M5.5 9.5c1.4 1.4 3.6 1.4 5 0" />
@@ -126,7 +126,7 @@ export function PhoneBar({ session, onPublish }: { session: EditorSession; onPub
         {live ? "LIVE" : status.toUpperCase()}
       </span>
       <span className="sp" />
-      <span className="cap" style={{ color: savedColour }} title={save.kind === "failed" ? save.message : undefined}>
+      <span className="cap" style={{ color: savedColour }} data-tip={save.kind === "failed" ? save.message : undefined}>
         ● {saved}
       </span>
       {live ? (
@@ -176,7 +176,7 @@ export function DocBar({
         {live ? "LIVE" : status.toUpperCase()}
       </span>
       <div className="sbr">
-        <span className="ed-saved" style={{ "--c": savedColour } as CSSProperties} title={save.kind === "failed" ? save.message : undefined}>
+        <span className="ed-saved" style={{ "--c": savedColour } as CSSProperties} data-tip={save.kind === "failed" ? save.message : undefined}>
           {save.kind === "failed" ? `Not saved · ${save.message}` : describeSaveState(save, now)}
         </span>
         <span className="k-vr" />
@@ -265,14 +265,14 @@ export function ActivityBar({ session, historyCount }: { session: EditorSession;
           className={layout.leftOpen && layout.left === activity.id ? "on" : ""}
           onClick={() => dispatchLayout({ type: "activity", panel: activity.id })}
           aria-label={activity.label}
-          title={activity.label}
+          data-tip={activity.label}
         >
           {activity.icon}
           {activity.id === "history" && historyCount > 0 && <span className="badge">{historyCount}</span>}
         </button>
       ))}
       <span className="sp" />
-      <Link href="/admin/settings" aria-label="Editor settings" title="Editor settings">
+      <Link href="/admin/settings" aria-label="Editor settings" data-tip="Editor settings">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M6.9 1.5h2.2l.4 1.8 1.2.5 1.6-1 1.5 1.5-1 1.6.5 1.2 1.8.4v2.2l-1.8.4-.5 1.2 1 1.6-1.5 1.5-1.6-1-1.2.5-.4 1.8H6.9l-.4-1.8-1.2-.5-1.6 1-1.5-1.5 1-1.6-.5-1.2-1.8-.4V6.9l1.8-.4.5-1.2-1-1.6 1.5-1.5 1.6 1 1.2-.5z" />
           <circle cx="8" cy="8" r="2.2" />

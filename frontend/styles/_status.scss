@@ -45,7 +45,7 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
 .st-links { display: grid; gap: 8px; margin-top: 14px; max-width: 460px; }
 
 // Centred variant: the States board's newsletter screens.
-.st-centre { grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 520px; text-align: center;
+.st-centre { grid-template-columns: minmax(0, 1fr); place-items: center; min-height: 520px; padding: 40px; text-align: center;
   &::before { -webkit-mask-image: radial-gradient(60% 55% at 50% 40%, #000, transparent 75%); mask-image: radial-gradient(60% 55% at 50% 40%, #000, transparent 75%); }
   background: radial-gradient(70% 60% at 50% 30%, color-mix(in oklab, var(--c) 10%, transparent), transparent 70%), var(--bg);
   h1 { margin: 0; font-size: 34px; }

@@ -24,7 +24,7 @@ export function TagInput({ tags, known, onChange, id }: { tags: string[]; known:
       <div className="ed-tags">
         {tags.map((tag) => (
           <span key={tag} className="k-chip sm on">
-            <span title={tag}>{tag}</span>
+            <span data-tip={tag}>{tag}</span>
             <button type="button" aria-label={`Remove ${tag}`} onClick={() => onChange(tags.filter((t) => t !== tag))}>
               ×
             </button>
