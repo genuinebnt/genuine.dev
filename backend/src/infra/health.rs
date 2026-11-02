@@ -97,6 +97,15 @@ impl PgContentHealth {
         .await?)
     }
 
+    /// Published documents whose text never reached the search index.
+    pub async fn unindexed_pages(&self) -> Result<i64, AppError> {
+        Ok(sqlx::query_scalar(
+            "select count(*) from documents where status = 'published' and search_text = ''",
+        )
+        .fetch_one(&self.pool)
+        .await?)
+    }
+
     pub async fn link_checks(&self) -> Result<Vec<LinkCheck>, AppError> {
         Ok(
             sqlx::query_as::<_, LinkCheck>("select url, status, checked_at from link_checks")
@@ -199,6 +208,22 @@ pub fn external_links(body_html: &str, own_host: Option<&str>) -> Vec<String> {
         })
         .collect();
     links.into_iter().collect()
+}
+
+/// How many images in a rendered page have no alt text. An empty `alt=""` counts as missing:
+/// the editor writes one only for a decorative image it was never asked about.
+pub fn images_without_alt(body_html: &str) -> usize {
+    let Ok(images) = Selector::parse("img") else {
+        return 0;
+    };
+    Html::parse_fragment(body_html)
+        .select(&images)
+        .filter(|img| {
+            img.value()
+                .attr("alt")
+                .is_none_or(|alt| alt.trim().is_empty())
+        })
+        .count()
 }
 
 /// Every crate pinned across `blocks`, each name once.
@@ -380,5 +405,16 @@ mod tests {
             external_links(html, Some("example.dev")),
             ["https://doc.rust-lang.org/std/"]
         );
+    }
+}
+
+#[cfg(test)]
+mod alt_tests {
+    use super::images_without_alt;
+
+    #[test]
+    fn counts_images_with_missing_or_blank_alt() {
+        let html = r#"<img src="a" alt="a diagram"><img src="b"><img src="c" alt=" ">"#;
+        assert_eq!(images_without_alt(html), 2);
     }
 }

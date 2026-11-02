@@ -15,6 +15,7 @@ import {
   type NewsletterStats,
 } from "../../../lib/admin/client";
 import type { AdminItem, DocumentViews } from "../../../lib/admin/types";
+import { contentHealth, type HealthReport } from "../../../lib/admin/authorTools";
 import { getToken } from "../../../lib/auth";
 import type { DocStatus } from "../../../lib/lifecycle";
 import type { SeriesRecord } from "../../../lib/series";
@@ -66,6 +67,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const [views, setViews] = useState<DocumentViews | null>(null);
   const [series, setSeries] = useState<SeriesRecord[]>([]);
   const [newsletter, setNewsletter] = useState<NewsletterStats | null>(null);
+  const [health, setHealth] = useState<HealthReport | null>(null);
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState<SortKey>("updated");
@@ -80,6 +82,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     adminDocumentViews().then(setViews, () => setViews(null));
     adminListSeries().then(setSeries, () => setSeries([]));
     adminNewsletterStats().then(setNewsletter, () => setNewsletter(null));
+    contentHealth().then(setHealth, () => setHealth(null));
   }, [router]);
 
   useEffect(() => {
@@ -348,7 +351,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           )}
         </div>
 
-        <LibraryAside rows={items} newsletter={newsletter} now={now} />
+        <LibraryAside rows={items} newsletter={newsletter} health={health} now={now} />
       </div>
     </div>
   );

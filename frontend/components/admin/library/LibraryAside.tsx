@@ -4,16 +4,19 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { NewsletterStats } from "../../../lib/admin/client";
 import type { AdminItem } from "../../../lib/admin/types";
-import { CALENDAR_HREF, countdown, formatCount, slotLabel, upNext } from "../../../lib/library";
+import type { HealthReport } from "../../../lib/admin/authorTools";
+import { AUTHOR_TOOLS_HREF, CALENDAR_HREF, countdown, formatCount, slotLabel, upNext } from "../../../lib/library";
 
 /** The right column: what goes out next, linking to the Calendar, and the newsletter at a glance. */
 export default function LibraryAside({
   rows,
   newsletter,
+  health,
   now,
 }: {
   rows: AdminItem[];
   newsletter: NewsletterStats | null;
+  health: HealthReport | null;
   now: Date;
 }) {
   const queue = upNext(rows).slice(0, 3);
@@ -44,6 +47,7 @@ export default function LibraryAside({
         )}
       </section>
       {newsletter && <NewsletterPanel stats={newsletter} />}
+      {health && <SiteHealthPanel report={health} />}
     </aside>
   );
 }
@@ -75,6 +79,43 @@ function NewsletterPanel({ stats }: { stats: NewsletterStats }) {
           <b>{formatCount(stats.pending)}</b>
         </div>
       </div>
+    </section>
+  );
+}
+
+/** What needs fixing across the published site, each row opening the Author tools that list it. */
+function SiteHealthPanel({ report }: { report: HealthReport }) {
+  const images = report.images_without_alt.reduce((total, page) => total + page.images, 0);
+  const broken = report.broken_links.length;
+  const unindexed = report.unindexed_pages;
+  return (
+    <section className="k-pn">
+      <h5 className="k-pnh">
+        <span>Site health</span>
+      </h5>
+      <ul className="gr-nb">
+        <li>
+          <Link href={AUTHOR_TOOLS_HREF}>
+            <i style={{ background: images > 0 ? "var(--bad)" : "var(--grn)" }} />
+            <span>Images without alt</span>
+            <em>{images > 0 ? images : "none"}</em>
+          </Link>
+        </li>
+        <li>
+          <Link href={AUTHOR_TOOLS_HREF}>
+            <i style={{ background: broken > 0 ? "var(--warn)" : "var(--grn)" }} />
+            <span>Broken links</span>
+            <em>{broken > 0 ? broken : "none"}</em>
+          </Link>
+        </li>
+        <li>
+          <Link href={AUTHOR_TOOLS_HREF}>
+            <i style={{ background: unindexed > 0 ? "var(--warn)" : "var(--grn)" }} />
+            <span>Search index</span>
+            <em>{unindexed > 0 ? `${unindexed} missing` : "fresh"}</em>
+          </Link>
+        </li>
+      </ul>
     </section>
   );
 }

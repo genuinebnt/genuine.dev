@@ -135,6 +135,8 @@ export interface HealthReport {
   outdated_crates: { name: string; pinned: string[]; latest: string; docs: DocRef[] }[];
   orphans: (DocRef & { link_from: DocRef[] })[];
   stale: (DocRef & { updated_at: string; views_30d: number })[];
+  images_without_alt: (DocRef & { images: number })[];
+  unindexed_pages: number;
   links_checked_at: string | null;
 }
 
