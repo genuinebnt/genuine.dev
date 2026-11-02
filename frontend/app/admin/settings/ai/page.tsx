@@ -150,7 +150,7 @@ function ModelPanel({ onConnected, onCall }: { onConnected: (on: boolean) => voi
   ) : test.state === "ok" ? (
     <span className="k-pill c k-st-pub">connected · {test.ms} ms</span>
   ) : test.state === "failed" ? (
-    <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties} title={test.detail}>
+    <span className="k-pill c" style={{ "--c": "var(--bad)" } as CSSProperties} data-tip={test.detail}>
       failed
     </span>
   ) : test.state === "testing" ? (
@@ -498,7 +498,7 @@ function UsageAside({ usage, cap }: { usage: AiUsageSummary | null; cap: number 
           {(usage?.recent ?? []).map((call) => (
             <div key={`${call.at}-${call.label}`}>
               <span>{new Date(call.at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false })}</span>
-              <span title={call.label}>{call.label}</span>
+              <span data-tip={call.label}>{call.label}</span>
               <span className="cost">{call.cost_usd === null ? "—" : formatCost(call.cost_usd)}</span>
             </div>
           ))}

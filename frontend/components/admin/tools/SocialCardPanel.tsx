@@ -119,7 +119,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
                   type="button"
                   className={card.layout === layout ? "on" : ""}
                   disabled={layout === "diagram" && !doc?.cover_image}
-                  title={layout === "diagram" && !doc?.cover_image ? "Needs a cover image" : undefined}
+                  data-tip={layout === "diagram" && !doc?.cover_image ? "Needs a cover image" : undefined}
                   onClick={() => choose(layout)}
                 >
                   {LAYOUT_LABEL[layout]}

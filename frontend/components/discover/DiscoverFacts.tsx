@@ -124,7 +124,7 @@ export function DiscoverFacts({ discovery, state }: { discovery: Discovery; stat
                 <Link href={discoverHref(state, { question: asked.question, mode: "passages" })}>
                   <i style={{ background: asked.recent ? "var(--fnc)" : "var(--dim)" }} />
                   <span>{asked.question}</span>
-                  <em title={`Asked by ${asked.askers} readers`}>{asked.askers}</em>
+                  <em data-tip={`Asked by ${asked.askers} readers`}>{asked.askers}</em>
                 </Link>
               </li>
             ))}

@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — One tooltip layer replaces native `title` bubbles
+
+- **`components/ui/TooltipLayer.tsx`** (mounted by `SiteEnhancements`, placement `placeTip` in `lib/select.ts`): any element with `data-tip` shows a board-style tip on hover (350ms) or keyboard focus, flips below near the top edge, stays in the viewport, skipped on touch, honours reduced motion.
+- All 50 `title=` attributes on elements and links became `data-tip`; the iframe keeps `title` as its accessible name. Removed the unused `.k-hinted` CSS-only tooltip.
+- `lib/nativeControls.test.ts` now fails on a `title` attribute on a lowercase element or `Link`.
+
 ## 2026-11-02 — Settings unsaved-changes guard
 
 - **Settings warns before losing edits**: any panel whose save control shows unsaved changes now makes the browser warn on tab close or reload, and the section rail asks to confirm (shared confirm dialog) before navigating away. Panels report through `SaveState`, so every section got it without per-page changes.

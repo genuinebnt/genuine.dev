@@ -3,8 +3,9 @@
 import { useEffect } from "react";
 import { applyReadingPrefs } from "../lib/siteExtras";
 import { installPressEffects } from "../lib/pressEffects";
+import { TooltipLayer } from "./ui/TooltipLayer";
 
-/** Applies the reader's reading preferences (and again whenever they change) and installs the press ripple. */
+/** Applies the reader's reading preferences (and again whenever they change) installs the press ripple and draws tooltips. */
 export default function SiteEnhancements() {
   useEffect(() => {
     applyReadingPrefs();
@@ -15,5 +16,5 @@ export default function SiteEnhancements() {
 
   useEffect(() => installPressEffects(), []);
 
-  return null;
+  return <TooltipLayer />;
 }
