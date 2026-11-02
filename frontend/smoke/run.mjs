@@ -2,7 +2,7 @@
  * Browser smoke test against a running site: the pages load, the shared chrome works, and the
  * reader's comfort settings stick across a reload.
  *
- *   node smoke/run.mjs [--base http://localhost:3107]
+ *   node smoke/run.mjs [--base http://localhost:3107] [--only <text in a check's name>]
  *
  * Needs the site and API running (CI starts them for the parity job). Prints one line per check
  * and exits 1 if any fails.
@@ -13,8 +13,12 @@ import { chromium } from "playwright";
 const baseFlag = process.argv.indexOf("--base");
 const base = baseFlag > 0 ? process.argv[baseFlag + 1] : "http://localhost:3107";
 
-/** Smallest comfortable touch target in CSS pixels (Apple HIG 44, Material 48); links inside running text are exempt. */
+/**
+ * Smallest touch target in CSS pixels. Buttons and fields get Apple's 44; links, which sit in lists and rows with
+ * gaps between them, get 32 (WCAG 2.5.8 asks 24 and the boards draw rows about 32 high); links in running text are exempt.
+ */
 const MIN_TAP = 44;
+const MIN_LINK_TAP = 32;
 const PHONE = { width: 390, height: 844 };
 const PHONE_PAGES = ["/", "/writing", "/series", "/wiki", "/topics", "/discover", "/graph", "/status", "/newsletter", "/glossary", "/til", "/changelog", "/admin/login"];
 
@@ -82,21 +86,18 @@ const checks = [
   ...PHONE_PAGES.map((path) => [
     `${path} does not scroll sideways at ${PHONE.width}px`,
     async (page) => {
-      await page.setViewportSize(PHONE);
       await page.goto(base + path, { waitUntil: "networkidle" });
       const { overflow, wide } = await horizontalOverflow(page);
       assert(overflow <= 1, `${overflow}px too wide: ${wide.join(", ")}`);
     },
   ]),
   ...PHONE_PAGES.map((path) => [
-    `${path} has touch targets of at least ${MIN_TAP}px at ${PHONE.width}px`,
+    `${path} has touch targets of at least ${MIN_TAP}px (${MIN_LINK_TAP}px for links) at ${PHONE.width}px`,
     async (page) => {
-      await page.setViewportSize(PHONE);
       await page.goto(base + path, { waitUntil: "networkidle" });
-      const small = await smallTapTargets(page, MIN_TAP);
+      const small = await smallTapTargets(page, MIN_TAP, MIN_LINK_TAP);
       assert(small.length === 0, small.join("; "));
     },
-    "advisory",
   ]),
   ["focus moves to the page after a client-side navigation", async (page) => {
     await page.goto(base + "/");
@@ -128,8 +129,8 @@ async function horizontalOverflow(page) {
 }
 
 /** Buttons and standalone links smaller than the minimum touch target; inline text links are not counted. */
-async function smallTapTargets(page, min) {
-  return page.evaluate((limit) => {
+async function smallTapTargets(page, min, linkMin) {
+  return page.evaluate(([limit, linkLimit]) => {
     const visible = (el) => {
       const r = el.getBoundingClientRect();
       const s = getComputedStyle(el);
@@ -137,18 +138,30 @@ async function smallTapTargets(page, min) {
     };
     const ownText = (node) => [...node.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join("").trim();
     const inline = (el) => el.tagName === "A" && getComputedStyle(el).display === "inline" && ownText(el.parentElement).length > 0;
+    // The kit gives small controls an invisible hit area (a positioned ::before/::after), so the target is the larger of the two.
+    const tapSize = (el) => {
+      const r = el.getBoundingClientRect();
+      let [w, h] = [r.width, r.height];
+      for (const pseudo of ["::before", "::after"]) {
+        const s = getComputedStyle(el, pseudo);
+        if (s.position !== "absolute" || s.content === "none") continue;
+        w = Math.max(w, parseFloat(s.width) || 0);
+        h = Math.max(h, parseFloat(s.height) || 0);
+      }
+      return [w, h];
+    };
     return [...document.querySelectorAll("a[href], button, [role='button'], summary, input:not([type='hidden']), select")]
       .filter((el) => visible(el) && !inline(el) && !el.classList.contains("k-skip"))
       .filter((el) => {
-        const r = el.getBoundingClientRect();
-        return Math.min(r.width, r.height) < limit;
+        return Math.round(Math.min(...tapSize(el))) < (el.tagName === "A" ? linkLimit : limit);
       })
       .slice(0, 8)
       .map((el) => {
-        const r = el.getBoundingClientRect();
-        return `${el.tagName.toLowerCase()}${typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : ""} ${Math.round(r.width)}x${Math.round(r.height)} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 24)}"`;
+        const [w, h] = tapSize(el);
+        const parent = el.parentElement?.className && typeof el.parentElement.className === "string" ? ` in .${el.parentElement.className.trim().split(/\s+/)[0]}` : "";
+        return `${el.tagName.toLowerCase()}${typeof el.className === "string" && el.className ? "." + el.className.trim().split(/\s+/)[0] : ""} ${Math.round(w)}x${Math.round(h)}${parent} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 24)}"`;
       });
-  }, min);
+  }, [min, linkMin]);
 }
 
 /**
@@ -170,10 +183,16 @@ function assert(condition, message) {
   if (!condition) throw new Error(message);
 }
 
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+const onlyFlag = process.argv.indexOf("--only");
+const only = onlyFlag > 0 ? process.argv[onlyFlag + 1] : "";
+
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH ?? process.env.PARITY_CHROMIUM });
 let failed = 0;
 for (const [name, run, severity] of checks) {
-  const context = await browser.newContext();
+  if (only && !name.includes(only)) continue;
+  // Phone checks run as a touch phone so `(pointer: coarse)` rules, such as the invisible hit areas, apply.
+  const phone = name.includes("390px");
+  const context = await browser.newContext(phone ? { viewport: PHONE, hasTouch: true, isMobile: true } : {});
   const page = await context.newPage();
   try {
     await run(page);
