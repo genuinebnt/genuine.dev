@@ -52,7 +52,7 @@ describe("pickableFamilies", () => {
  */
 function runBootScript(
   theme: SiteTheme,
-  session: { family?: string; mode?: string; accent?: string } = {},
+  session: { family?: string; mode?: string; accent?: string; tones?: string } = {},
   systemLight = false,
   motion: string | null = null,
 ) {
@@ -81,6 +81,7 @@ function runBootScript(
   if (session.family) sessionValues.set(STORAGE.sessionFamily, session.family);
   if (session.mode) sessionValues.set(STORAGE.sessionMode, session.mode);
   if (session.accent) sessionValues.set(STORAGE.sessionAccent, session.accent);
+  if (session.tones) sessionValues.set(STORAGE.sessionAccentTones, session.tones);
 
   const run = new Function(
     "document",
@@ -118,6 +119,13 @@ describe("themeBootScript / resolveTheme parity", () => {
       expect(applied.attrs["data-theme"]).toBe(expected.theme);
       expect(applied.attrs["data-accent"]).toBe(expected.accent);
     }
+  });
+
+  it("applies a custom accent's adjusted dark and light values, and ignores one without them", () => {
+    const applied = runBootScript(site, { accent: "#336699", tones: "#6699cc,#224466" });
+    expect(applied.attrs["data-accent"]).toBe("custom");
+    expect(applied.style).toMatchObject({ "--acc-custom-dark": "#6699cc", "--acc-custom-light": "#224466" });
+    expect(runBootScript(site, { accent: "#336699" }).attrs["data-accent"]).toBeUndefined();
   });
 
   it("stills the accent words when the owner switched them off, unless the reader turned them on", () => {

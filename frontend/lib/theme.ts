@@ -1,3 +1,4 @@
+import { customAccent } from "./accentCustom";
 import { COMFORT_PREFS_KEY } from "./comfort";
 import { MOTION_PREFS_KEY, applyMotion, readMotionPrefs } from "./motion";
 import { saveSiteTheme } from "./siteTheme";
@@ -92,6 +93,8 @@ export const STORAGE = {
   sessionFamily: "themeFamilySession",
   sessionMode: "themeModeSession",
   sessionAccent: "accentSession",
+  // The dark and light values a custom accent was adjusted to, so the boot script applies them without recomputing.
+  sessionAccentTones: "accentTonesSession",
 } as const;
 
 /** Resolve `wanted` (light/dark) against the *current* theme family, so a mode
@@ -179,11 +182,24 @@ export function isAccentPreset(value: string | null | undefined): value is Accen
   return (ACCENT_PRESETS as readonly string[]).includes(value ?? "");
 }
 
+/** A reader-picked colour rather than one of the named presets. */
+export function isCustomAccent(value: string | null | undefined): value is string {
+  return /^#[0-9a-f]{6}$/.test(value ?? "");
+}
+
 /** Applies the reader's accent pick by attribute (per-mode CSS), or the theme's own. */
 function applyAccent(accent: string | null) {
   const root = document.documentElement;
+  const tones = sessionStorage.getItem(STORAGE.sessionAccentTones)?.split(",");
   if (isAccentPreset(accent)) root.setAttribute("data-accent", accent);
-  else root.removeAttribute("data-accent");
+  else if (isCustomAccent(accent) && tones?.length === 2) {
+    root.setAttribute("data-accent", "custom");
+    root.style.setProperty("--acc-custom-dark", tones[0]);
+    root.style.setProperty("--acc-custom-light", tones[1]);
+    return;
+  } else root.removeAttribute("data-accent");
+  root.style.removeProperty("--acc-custom-dark");
+  root.style.removeProperty("--acc-custom-light");
 }
 
 /** Re-applies the theme and accent; the topic tint is reapplied by the post that owns it. */
@@ -200,7 +216,8 @@ export function applyTheme() {
  */
 export function applyPostTopic(topic: string) {
   if (typeof window === "undefined") return;
-  if (sessionStorage.getItem(STORAGE.sessionAccent)) return;
+  // A named accent outranks the topic's colour; a custom one yields to it (the CSS drops it where a topic is set).
+  if (isAccentPreset(sessionStorage.getItem(STORAGE.sessionAccent))) return;
 
   const normalized = topic.toLowerCase();
   const root = document.documentElement;
@@ -255,6 +272,10 @@ export function siteAccentWords(): boolean {
 export function setSessionAccent(accent: string) {
   if (accent) sessionStorage.setItem(STORAGE.sessionAccent, accent);
   else sessionStorage.removeItem(STORAGE.sessionAccent);
+  if (isCustomAccent(accent)) {
+    const { dark, light } = customAccent(accent);
+    sessionStorage.setItem(STORAGE.sessionAccentTones, `${dark.hex},${light.hex}`);
+  } else sessionStorage.removeItem(STORAGE.sessionAccentTones);
   applyTheme();
 }
 
@@ -303,7 +324,11 @@ function __applyRouteTheme(){
   var f=__fam[sessionFamily]||__fam[__site.theme]||__fam.genuine;
   var light=sessionMode==='light'||sessionMode==='dark'?sessionMode==='light':matchMedia('(prefers-color-scheme: light)').matches;
   __setTheme(light?(f.l||f.d):(f.d||f.l));
-  if(sessionAccent&&__presets.indexOf(sessionAccent)>=0)d.setAttribute('data-accent',sessionAccent);else d.removeAttribute('data-accent');
+  var tones=(sessionStorage.getItem('${STORAGE.sessionAccentTones}')||'').split(',');
+  d.style.removeProperty('--acc-custom-dark');d.style.removeProperty('--acc-custom-light');
+  if(sessionAccent&&__presets.indexOf(sessionAccent)>=0)d.setAttribute('data-accent',sessionAccent);
+  else if(/^#[0-9a-f]{6}$/.test(sessionAccent||'')&&tones.length===2){d.setAttribute('data-accent','custom');d.style.setProperty('--acc-custom-dark',tones[0]);d.style.setProperty('--acc-custom-light',tones[1]);}
+  else d.removeAttribute('data-accent');
 }
 window.__setTheme=__setTheme;window.__applyRouteTheme=__applyRouteTheme;
 try{__applyRouteTheme();}catch(e){}
