@@ -48,6 +48,7 @@ pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
     once(pool, "demo:notifications", seed_notifications(pool)).await?;
     once(pool, "demo:change-notes", seed_change_notes(pool)).await?;
     once(pool, "demo:til", seed_til(pool)).await?;
+    once(pool, "demo:runnable-til", seed_runnable_til(pool)).await?;
     Ok(())
 }
 
@@ -565,24 +566,55 @@ async fn insert_pinned_revision(
 
 /// A short note for the TIL feed (Extras board).
 async fn seed_til(pool: &PgPool) -> Result<(), AppError> {
+    insert_til(
+        pool,
+        "cargo-nextest-retries-flaky-tests",
+        "cargo nextest retries flaky tests",
+        "--retries 2",
+        "`cargo nextest run --retries 2` reruns a failing test before it reports a failure, and marks it flaky when it passes the second time.",
+        3,
+    )
+    .await
+}
+
+/// A note with a runnable block, the Extras board's "Run Rust snippets in place".
+async fn seed_runnable_til(pool: &PgPool) -> Result<(), AppError> {
+    insert_til(
+        pool,
+        "run-rust-snippets-in-place",
+        "Run Rust snippets in place",
+        "Readers can edit and re-run",
+        "A runnable block has a Run button:\n\n```rust run=\"true\"\nlet a = std::sync::atomic::AtomicUsize::new(0);\na.fetch_add(1, std::sync::atomic::Ordering::Relaxed);\nprintln!(\"{}\", a.load(std::sync::atomic::Ordering::Relaxed));\n```",
+        5,
+    )
+    .await
+}
+
+async fn insert_til(
+    pool: &PgPool,
+    slug: &str,
+    title: &str,
+    summary: &str,
+    markdown: &str,
+    days_ago: i64,
+) -> Result<(), AppError> {
     let repo = PgContentRepository::new(pool.clone());
-    let slug = Slug::parse("cargo-nextest-retries-flaky-tests").expect("demo slug is valid");
+    let slug = Slug::parse(slug).expect("demo slug is valid");
     if repo.get_by_slug(&slug).await?.is_some() {
         return Ok(());
     }
-    let markdown = "`cargo nextest run --retries 2` reruns a failing test before it reports a failure, and marks it flaky when it passes the second time.";
     let rendered = MarkdownRenderer::new().render(markdown, &NoLinkTargets);
     repo.create(&Document {
         id: Uuid::now_v7(),
         slug: slug.as_str().to_owned(),
         kind: Kind::Til,
-        title: "cargo nextest retries flaky tests".to_owned(),
-        summary: Some("--retries 2".to_owned()),
+        title: title.to_owned(),
+        summary: Some(summary.to_owned()),
         body_markdown: markdown.to_owned(),
         body_html: rendered.html,
         reading_min: rendered.reading_min,
         lifecycle: Lifecycle::Published {
-            at: OffsetDateTime::now_utc() - Duration::days(3),
+            at: OffsetDateTime::now_utc() - Duration::days(days_ago),
         },
         cover_image: None,
         series: None,

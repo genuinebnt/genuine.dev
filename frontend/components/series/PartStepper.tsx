@@ -73,30 +73,30 @@ export function PartStepper({ previous, next, position, total }: { previous: Ser
 
   if (!previous && !next) return null;
   return (
-    <nav className={`part-bar${endInView ? " away" : ""}`} aria-label="Series parts">
+    <nav className={`pbar${endInView ? " away" : ""}`} aria-label="Series parts">
       {previous ? (
-        <Link className="part-bar-step" href={postPath(previous.slug)} aria-label={`Previous: part ${previous.part}, ${previous.title}`}>
+        <Link className="st" href={postPath(previous.slug)} aria-label={`Previous: part ${previous.part}, ${previous.title}`}>
           ‹
         </Link>
       ) : (
-        <span className="part-bar-step off" aria-hidden="true">
+        <span className="st off" aria-hidden="true">
           ‹
         </span>
       )}
       {next ? (
-        <Link className="part-bar-next" href={postPath(next.slug)}>
+        <Link className="nx" href={postPath(next.slug)}>
           <small>
             Next · Part {next.part} of {total} · {next.reading_min} min
           </small>
           <b>{next.title}</b>
         </Link>
       ) : (
-        <span className="part-bar-next">
+        <span className="nx">
           <small>Part {position} of {total}</small>
           <b>Last part of the series</b>
         </span>
       )}
-      {hint && <em className="part-bar-hint">Swipe in from the screen edge to change part</em>}
+      {hint && <em className="pbar-hint">Swipe in from the screen edge to change part</em>}
     </nav>
   );
 }

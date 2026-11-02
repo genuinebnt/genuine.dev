@@ -35,7 +35,7 @@
 }
 
 // The series completion card (ReaderPlus board `.done`).
-.sr-done {
+section.done {
   position: relative; overflow: hidden; display: grid; gap: 12px; justify-items: center; padding: 28px; text-align: center;
   border: 1px solid var(--line); border-radius: 16px;
   background: radial-gradient(80% 120% at 50% 0%, var(--vio-bg), transparent 65%), var(--panel);
@@ -44,7 +44,7 @@
   .k-chips { justify-content: center; }
 }
 // The board spins the whole medal; only the ring turns here, so the count stays upright.
-.sr-medal {
+section.done .medal {
   position: relative; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%;
   &::before {
     content: ""; position: absolute; inset: 0; border-radius: 50%;
@@ -52,7 +52,6 @@
   }
   b { position: relative; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--panel); font: 800 22px var(--sans); }
 }
-.sr-done-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 // "Take it with you" (Extras board): the book on the left, its three downloads on the right.
 .sr-take { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
 .sr-take-book { display: flex; gap: 12px; align-items: center; min-width: 0; b { overflow-wrap: anywhere; } }
@@ -74,7 +73,7 @@
 }
 
 @keyframes sr-spin { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .sr-medal::before { animation: none; } }
+@media (prefers-reduced-motion: reduce) { section.done .medal::before { animation: none; } }
 
 @media (max-width: 900px) {
   .sr-hero-foot { grid-template-columns: minmax(0, 1fr); }
@@ -111,7 +110,7 @@
 .gl-list { padding: 6px 18px; }
 .gl-row { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line2); p { margin: 4px 0 0; font-size: 13px; color: var(--mut); } &:first-child { border-top: 0; } }
 .fd-list { padding: 6px 18px; }
-.fd-row {
+.feed {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0;
   border-top: 1px solid var(--line2); font-size: 13.5px;
   &:first-child { border-top: 0; }
@@ -119,7 +118,7 @@
   a { text-decoration: none; }
 }
 @media (max-width: 600px) {
-  .fd-row { grid-template-columns: minmax(0, 1fr) auto; code { grid-column: 1; grid-row: 2; } button { grid-row: 1 / span 2; grid-column: 2; } }
+  .feed { grid-template-columns: minmax(0, 1fr) auto; code { grid-column: 1; grid-row: 2; } button { grid-row: 1 / span 2; grid-column: 2; } }
 }
 
 // Guestbook (Community board): the public form and wall, and the owner's queue.

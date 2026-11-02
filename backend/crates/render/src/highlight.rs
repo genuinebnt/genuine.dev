@@ -62,7 +62,7 @@ mod syntect_highlighter {
                     if text.is_empty() {
                         continue;
                     }
-                    let class = token_class(scope_stack.as_slice());
+                    let class = token_class(scope_stack.as_slice(), text);
                     match tokens.last_mut() {
                         // A string's quotes and body are separate scopes but one token to the eye.
                         Some((last, merged)) if *last == class => merged.push_str(text),
@@ -90,11 +90,27 @@ mod syntect_highlighter {
 
     /// The kit's token class for the innermost scope that has one (`k-kw`, `k-ty`, `k-fn`,
     /// `k-str`, `k-num`, `k-mac`, `k-lt`, `k-com`); `None` leaves the text in the code colour.
-    fn token_class(stack: &[Scope]) -> Option<&'static str> {
-        stack
-            .iter()
-            .rev()
-            .find_map(|scope| class_for_scope(&scope.build_string()))
+    fn token_class(stack: &[Scope], text: &str) -> Option<&'static str> {
+        stack.iter().rev().find_map(|scope| {
+            let scope = scope.build_string();
+            // Rust's grammar scopes `let` and `usize` alike as `storage.type.rust`, so the
+            // scope alone cannot tell a keyword from a type; the primitive's name can.
+            if is_bare_storage_type(&scope) && PRIMITIVE_TYPES.contains(&text) {
+                return Some("k-ty");
+            }
+            class_for_scope(&scope)
+        })
+    }
+
+    /// Built-in type names the grammars scope as plain storage, indistinguishable from keywords.
+    const PRIMITIVE_TYPES: [&str; 17] = [
+        "i8", "i16", "i32", "i64", "i128", "isize", "u8", "u16", "u32", "u64", "u128", "usize",
+        "f32", "f64", "bool", "char", "str",
+    ];
+
+    /// `storage.type.<language>` with no further qualifier (`storage.type.function.rust` is `fn`).
+    fn is_bare_storage_type(scope: &str) -> bool {
+        scope.starts_with("storage.type.") && scope.matches('.').count() == 2
     }
 
     fn class_for_scope(scope: &str) -> Option<&'static str> {

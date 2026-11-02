@@ -144,7 +144,7 @@ function NextUp({ doc, series }: { doc: PostDetail; series: SeriesRecord | null 
     const position = series.parts.findIndex((p) => p.slug === doc.slug) + 1;
     const next = series.parts[position] ?? null;
     return (
-      <nav id="up-next" className="k-pnav post-pnav" aria-label="Series">
+      <nav id="up-next" className="k-pnav upn post-pnav" aria-label="Series">
         <Link href={`/series/${series.slug}`}>
           <small>↑ Series overview</small>
           <b>{series.name}</b>
@@ -244,7 +244,7 @@ export function PostPage({
             </div>
           )}
           <h1 className="h-hero">{doc.title}</h1>
-          <div className="post-meta">
+          <div className="post-meta lt-meta">
             {topic && (
               <span className="k-tp" style={{ "--c": topicClr } as React.CSSProperties}>
                 {topic}

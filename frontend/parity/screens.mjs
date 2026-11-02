@@ -105,13 +105,16 @@ export const SCREENS = [
     board: "Extras",
     route: ({ featured }) => `/writing/${featured}`,
     steps: [
-      { name: "hover-card", hover: ".px a[href^='/writing/'], .px a[href^='/wiki/']" },
+      { name: "hover-card", hover: ".px a[href^='/writing/']", wait: 2000 },
       { name: "til", goto: "/til" },
       { name: "newsletter-archive", goto: "/newsletter" },
+      { name: "run-output", goto: "/til/run-rust-snippets-in-place", click: { role: "button", name: /Run/ }, wait: 2000 },
     ],
   },
   {
     board: "ReaderPlus",
+    // The board's own layout scaffolding (the sheet, its labels, the ambient-reading demo rows), not product parts.
+    scaffold: ["rp", "lbl", "amb", "chrome", "down", "row"],
     route: ({ featured }) => `/writing/${featured}`,
     storage: ({ featured: slug, featuredTitle: title }) => ({
       highlights: JSON.stringify([
@@ -121,8 +124,9 @@ export const SCREENS = [
     }),
     steps: [
       { name: "highlights-panel", click: { role: "button", name: /My highlights/ } },
-      { name: "selection-toolbar", select: ".px p" },
-      { name: "note-popover", select: ".px p", then: { role: "button", name: /^Note$/ } },
+      { name: "selection-toolbar", select: ".px-body > p" },
+      { name: "note-popover", select: ".px-body > p", then: { role: "button", name: /^Note$/ } },
+      { name: "show-changes", click: { role: "button", name: /Show changes/ }, wait: 1200 },
       { name: "listen", click: { role: "button", name: /^Listen$/ } },
       { name: "reading-settings", click: { role: "button", name: /Reading settings/ } },
       { name: "changelog", goto: "/changelog" },

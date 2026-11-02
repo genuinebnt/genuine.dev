@@ -121,3 +121,13 @@ their deviations. Still open: the selection toolbar and note popover steps do no
 viewer (`.lbx`), ambient reading (`.amb`), Listen layout (`.ls*`) and `.lt-meta` are built under page-prefixed
 names (`part-bar`, `sr-done`, `lb-*`) or need state the harness does not seed; the hover card step finds no link
 to hover; `.out` needs a runnable block.
+
+### Follow-up: harness reaches the selection toolbar, hover card, Run output (2026-11-02)
+
+Deviations per theme (dark / light) from master before this change to after: Extras 63/59 → 69/67, ReaderPlus
+162/164 → 197/199, Post 132/131 → 131/130. ReaderPlus and Extras rise because the harness now opens the
+selection toolbar, note popover, "Show changes" diff, Listen panel and a Run output, none of which were compared
+before; their style differences are real and now counted. Still missing in the app at this width: `.pbar`/`.nx`
+(the slim next-part bar is phone-only and hidden at 1440), `.done`/`.medal` (shown only after the last part of a
+series), `.lbx` (needs a click on a picture), `.mine` (needs three reads), `.sel-def` (needs a glossary term
+selected), `.ls-say` (needs playback), `.info` (needs an unseen change); the hover card step is timing-sensitive.

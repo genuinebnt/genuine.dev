@@ -1707,11 +1707,12 @@ if self.head.compare_exchange(head, next, Acquire, Relaxed).is_ok() {
     #[test]
     #[cfg(feature = "highlight")]
     fn highlighting_classifies_keywords_types_functions_macros_and_numbers() {
-        let md = "```rust\nlet a: Vec<u8> = 0;\nprintln!(\"{}\", a.load(Relaxed));\n```";
+        let md = "```rust\nlet a: Vec<usize> = 0;\nprintln!(\"{}\", a.load(Relaxed));\n```";
         let html = MarkdownRenderer::new().render(md, &NoLinkTargets).html;
         for expected in [
             r#"<span class="k-kw">let</span>"#,
             r#"<span class="k-ty">Vec</span>"#,
+            r#"<span class="k-ty">usize</span>"#,
             r#"<span class="k-fn">load</span>"#,
             r#"<span class="k-num">0</span>"#,
         ] {
