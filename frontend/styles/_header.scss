@@ -57,7 +57,17 @@ html.focus-mode .hd-prog { opacity: 0; }
 
 .hd-logo {
   display: flex; align-items: center; gap: 10px; flex: none; padding: 4px 6px; margin-left: -6px; border-radius: 8px;
+  transition: background 0.25s, transform 0.16s var(--ease);
   b { font: 500 13px var(--mono); }
+  &:hover { background: var(--panel); }
+  &:active { transform: scale(0.97); }
+}
+// The admin lockup: mark + wordmark, then a scope badge so the owner always knows which side they are on.
+.hd-logo .hd-word { letter-spacing: -0.01em; }
+.hd-scope {
+  padding: 2px 7px 3px; border: 1px solid color-mix(in srgb, var(--acc) 40%, transparent); border-radius: 6px;
+  background: color-mix(in srgb, var(--acc) 12%, transparent); color: var(--acc);
+  font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
 }
 .hd-mk {
   display: grid; grid-template-columns: repeat(2, 6px); gap: 2px; transition: transform 0.5s var(--ease);
@@ -274,7 +284,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   .hdr-r .hd-opt, .hdr-r > .thp-wrap, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
   .hdr-r > .hd-cta.go { height: 32px; padding: 0 12px; small { display: none; } }
   // Admin keeps the board's "+ New" and the bell; the page name says where you are.
-  .hd-logo b, .hdr-r > .hd-ib[href="/"], .hdr-r > span.hd-av { display: none; }
+  .hd-logo b, .hd-scope, .hdr-r > .hd-ib[href="/"], .hdr-r > span.hd-av { display: none; }
 
   .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior: contain; }
   .hdr:not(.phone-tabs) .hd-t2 { display: none; }

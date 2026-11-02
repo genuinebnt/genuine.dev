@@ -258,7 +258,12 @@ export default function Header() {
                 <span style={{ background: "var(--grn)" }} />
                 <span style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} />
               </span>
-              {admin && <b>admin</b>}
+              {admin && (
+                <>
+                  <b className="hd-word">genuine</b>
+                  <span className="hd-scope">Admin</span>
+                </>
+              )}
             </Link>
             {area !== "home" && <b className="hd-title">{place?.here ?? areaLabel(area, navigation)}</b>}
             <nav className="hd-areas" aria-label="Areas">
