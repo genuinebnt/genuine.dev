@@ -20,7 +20,6 @@ export {
   adminRevision,
   adminRevisions,
   adminSave,
-  adminSetSeriesParts,
   uploadImage,
 } from "./admin/client";
 export type { RenderDiagnostic } from "./admin/client";

@@ -160,6 +160,14 @@ impl SubscriberRepository for PgSubscriberRepository {
         )
     }
 
+    async fn count_pending(&self) -> Result<i64, AppError> {
+        Ok(
+            sqlx::query_scalar("select count(*) from subscribers where status = 'pending'")
+                .fetch_one(&self.pool)
+                .await?,
+        )
+    }
+
     async fn recipients_for(
         &self,
         document_slug: &str,

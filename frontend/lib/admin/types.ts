@@ -38,7 +38,8 @@ export type AdminItem = {
 };
 
 export type DocumentViews = {
-  documents: { slug: string; views: number; views_30d: number }[];
+  /** `read_to_end` is a whole percent of measured views, `null` before any view reports its depth. */
+  documents: { slug: string; views: number; views_30d: number; read_to_end: number | null }[];
   views_30d: number;
   views_previous_30d: number;
 };

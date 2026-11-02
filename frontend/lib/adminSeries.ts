@@ -1,83 +1,82 @@
 /**
- * Series-arrangement logic for the admin drag-and-drop UI.
- *
- * Grouping/moving are kept pure and separate from the DnD components so the
- * "what does a drop produce" logic has one source of truth, used by both
- * onDragOver (visual preview) and onDragEnd (committed result), and is
- * unit-testable without a DOM.
+ * The Library's Series collection (docs/redesign Library, rail "Series"): each
+ * series with its parts in reading order, the posts in no series, and the
+ * outcome cards the owner writes for the series page. Pure and DOM-free, so the
+ * drag and keyboard moves have one tested source of truth.
  */
 import type { AdminItem } from "./admin/types";
+import type { DiagramToken, SeriesOutcome, SeriesRecord } from "./series";
 
-export const UNASSIGNED = "__unassigned__";
+export type SeriesGroup<Row> = { series: SeriesRecord; parts: Row[] };
 
-export type SeriesPart = { slug: string; title: string; part: number; status: string };
-
-/** Groups AdminItem[] into {series slug -> ordered parts}; posts (kind==="post")
- *  in no series land under UNASSIGNED. Parts within a series are sorted
- *  ascending by their stored `part` (not renumbered — that only happens on move). */
-export function buildSeriesContainers(rows: AdminItem[]): Map<string, SeriesPart[]> {
-  const containers = new Map<string, SeriesPart[]>();
-  const unassigned: SeriesPart[] = [];
-
-  for (const row of rows) {
-    if (row.kind !== "post") continue;
-    const series = row.series;
-    const part: SeriesPart = { slug: row.slug, title: row.title, part: series?.part ?? 0, status: row.status };
-    if (!series) {
-      unassigned.push(part);
-      continue;
-    }
-    const arr = containers.get(series.slug) ?? [];
-    arr.push(part);
-    containers.set(series.slug, arr);
-  }
-
-  for (const arr of containers.values()) arr.sort((a, b) => a.part - b.part);
-  unassigned.sort((a, b) => a.title.localeCompare(b.title));
-  containers.set(UNASSIGNED, unassigned);
-
-  return containers;
+/** Each series with its parts as Library rows, in reading order, plus the posts
+ *  in no series (by title). A part the rows don't carry (deleted since) is skipped. */
+export function groupSeries<Row extends Pick<AdminItem, "slug" | "title" | "kind" | "series">>(
+  series: SeriesRecord[],
+  rows: Row[],
+): { groups: SeriesGroup<Row>[]; loose: Row[] } {
+  const bySlug = new Map(rows.map((r) => [r.slug, r]));
+  const groups = [...series]
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map((record) => ({
+      series: record,
+      parts: [...record.parts]
+        .sort((a, b) => a.part - b.part)
+        .flatMap((part) => bySlug.get(part.slug) ?? []),
+    }));
+  const loose = rows
+    .filter((r) => r.kind === "post" && r.series === null)
+    .sort((a, b) => a.title.localeCompare(b.title));
+  return { groups, loose };
 }
 
-/** Series slug -> display name, for the columns' headings. */
-export function seriesNames(rows: AdminItem[]): Map<string, string> {
-  const names = new Map<string, string>();
-  for (const row of rows) if (row.series) names.set(row.series.slug, row.series.name);
-  return names;
+/** `order` with `slug` moved (or added) just before `before`; `null` appends it. */
+export function placeBefore(order: string[], slug: string, before: string | null): string[] {
+  const rest = order.filter((s) => s !== slug);
+  const at = before === null ? -1 : rest.indexOf(before);
+  return at === -1 ? [...rest, slug] : [...rest.slice(0, at), slug, ...rest.slice(at)];
 }
 
-/** Pure: relocates `activeSlug` from container `fromId` to `toId` at `toIndex`,
- *  renumbering both affected containers' `part` fields contiguously (1..n).
- *  UNASSIGNED entries always carry `part: 0` (unused/display-only there).
- *  A no-op (same container, same index) returns the input map unchanged. */
-export function moveWithinOrAcross(
-  containers: Map<string, SeriesPart[]>,
-  activeSlug: string,
-  fromId: string,
-  toId: string,
-  toIndex: number,
-): Map<string, SeriesPart[]> {
-  const fromArr = containers.get(fromId);
-  if (!fromArr) return containers;
-  const fromIndex = fromArr.findIndex((p) => p.slug === activeSlug);
-  if (fromIndex === -1) return containers;
-
-  if (fromId === toId && fromIndex === toIndex) return containers;
-
-  const next = new Map(containers);
-  const nextFrom = [...fromArr];
-  const [moved] = nextFrom.splice(fromIndex, 1);
-
-  const nextTo = fromId === toId ? nextFrom : [...(containers.get(toId) ?? [])];
-  const clampedIndex = Math.max(0, Math.min(toIndex, nextTo.length));
-  nextTo.splice(clampedIndex, 0, moved);
-
-  const renumber = (arr: SeriesPart[], containerId: string): SeriesPart[] =>
-    containerId === UNASSIGNED
-      ? arr.map((p) => ({ ...p, part: 0 }))
-      : arr.map((p, i) => ({ ...p, part: i + 1 }));
-
-  next.set(fromId, renumber(nextFrom, fromId));
-  next.set(toId, renumber(nextTo, toId));
+/** `order` with `slug` one place earlier (-1) or later (+1); unchanged at either end. */
+export function shift(order: string[], slug: string, by: -1 | 1): string[] {
+  const from = order.indexOf(slug);
+  const to = from + by;
+  if (from === -1 || to < 0 || to >= order.length) return order;
+  const next = [...order];
+  [next[from], next[to]] = [next[to], next[from]];
   return next;
+}
+
+// The limits `domain::SeriesOutcome` checks, so the form can stop at them.
+export const OUTCOME_LIMITS = { outcomes: 6, label: 16, text: 140, box: 10, steps: 7 } as const;
+
+export const ARROW_GLYPHS = ["→", "←", "↔", "⇄"] as const;
+export type ArrowGlyph = (typeof ARROW_GLYPHS)[number];
+
+/** A new outcome card: one box, ready to name. */
+export function blankOutcome(part: number): SeriesOutcome {
+  return { label: "", part, text: "", diagram: [{ kind: "box", text: "", tone: "outline" }] };
+}
+
+/** The next step a diagram gains: an arrow after a box, a box after an arrow. */
+export function nextStep(diagram: DiagramToken[]): DiagramToken {
+  const last = diagram[diagram.length - 1];
+  return last?.kind === "box" ? { kind: "arrow", glyph: "→" } : { kind: "box", text: "", tone: "plain" };
+}
+
+/** Why an outcome card can't be saved yet, or `null` when the server will take it. */
+export function outcomeProblem(outcome: SeriesOutcome): string | null {
+  if (!outcome.label.trim()) return "Give it a label.";
+  if (!outcome.text.trim()) return "Say what the reader can do.";
+  if (outcome.diagram.length === 0) return "Add a step to the diagram.";
+  if (outcome.diagram.some((t) => t.kind === "box" && !t.text.trim())) return "Name every box.";
+  return null;
+}
+
+/** Planned part titles from the form's one-per-line text. */
+export function plannedFromText(text: string): string[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean);
 }
