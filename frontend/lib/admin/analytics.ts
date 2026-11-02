@@ -54,7 +54,15 @@ export interface Readers {
     pending: number;
     last_issue: { title: string; queued_at: string; recipients: number; delivered: number } | null;
   };
-  engagement: { likes: number; comments: number };
+  engagement: { reactions: ReactionCounts; comments: number };
+}
+
+/** Reactions in the window per kind (`like` is the heart; the rest are the reader's one pick). */
+export interface ReactionCounts {
+  like: number;
+  useful: number;
+  clear: number;
+  thought: number;
 }
 
 export interface RequestPoint {
@@ -139,6 +147,7 @@ export interface PostPerformance {
   referrer_hosts: { label: string; views: number }[];
   min_referrer_visits: number;
   subscribers_first_day: number | null;
+  reactions: ReactionCounts;
 }
 
 export async function fetchPostPerformance(

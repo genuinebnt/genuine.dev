@@ -462,17 +462,41 @@ impl AnalyticsRepository for PgAnalyticsRepository {
         &self,
         start: OffsetDateTime,
         end: OffsetDateTime,
-    ) -> Result<(i64, i64), AppError> {
-        let row = sqlx::query_as::<_, (i64, i64)>(
-            "select \
-                (select count(*) from reactions where created_at >= $1 and created_at < $2)::int8, \
-                (select count(*) from comments where created_at >= $1 and created_at < $2)::int8",
+    ) -> Result<(Vec<(String, i64)>, i64), AppError> {
+        let reactions = sqlx::query_as::<_, (String, i64)>(
+            "select kind, count(*)::int8 from reactions \
+             where created_at >= $1 and created_at < $2 group by kind",
+        )
+        .bind(start)
+        .bind(end)
+        .fetch_all(&self.pool)
+        .await?;
+        let comments = sqlx::query_scalar::<_, i64>(
+            "select count(*)::int8 from comments where created_at >= $1 and created_at < $2",
         )
         .bind(start)
         .bind(end)
         .fetch_one(&self.pool)
         .await?;
-        Ok(row)
+        Ok((reactions, comments))
+    }
+
+    async fn post_reactions(
+        &self,
+        slug: &str,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<Vec<(String, i64)>, AppError> {
+        Ok(sqlx::query_as::<_, (String, i64)>(
+            "select r.kind, count(*)::int8 from reactions r \
+             join documents d on d.id = r.document_id \
+             where d.slug = $1 and r.created_at >= $2 and r.created_at < $3 group by r.kind",
+        )
+        .bind(slug)
+        .bind(start)
+        .bind(end)
+        .fetch_all(&self.pool)
+        .await?)
     }
 
     async fn request_steps(

@@ -728,12 +728,19 @@ pub trait AnalyticsRepository {
     ) -> Result<NewsletterStats, AppError>;
     /// The most recent new-post email, `None` before the first.
     async fn last_newsletter_issue(&self) -> Result<Option<NewsletterIssue>, AppError>;
-    /// (likes, comments) over a window.
+    /// (reactions per kind, comments) over a window.
     async fn engagement(
         &self,
         start: OffsetDateTime,
         end: OffsetDateTime,
-    ) -> Result<(i64, i64), AppError>;
+    ) -> Result<(Vec<(String, i64)>, i64), AppError>;
+    /// One post's reactions per kind over a window.
+    async fn post_reactions(
+        &self,
+        slug: &str,
+        start: OffsetDateTime,
+        end: OffsetDateTime,
+    ) -> Result<Vec<(String, i64)>, AppError>;
 
     async fn request_steps(
         &self,

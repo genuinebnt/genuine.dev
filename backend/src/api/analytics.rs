@@ -286,9 +286,34 @@ struct NewsletterOut {
     last_issue: Option<IssueOut>,
 }
 
+/// Reactions in a window, one count per kind (the kinds `api::content` accepts).
+#[derive(Serialize, Default, Debug, PartialEq, Eq)]
+struct ReactionCounts {
+    like: i64,
+    useful: i64,
+    clear: i64,
+    thought: i64,
+}
+
+impl From<Vec<(String, i64)>> for ReactionCounts {
+    fn from(rows: Vec<(String, i64)>) -> Self {
+        let mut counts = Self::default();
+        for (kind, count) in rows {
+            match kind.as_str() {
+                "like" => counts.like = count,
+                "useful" => counts.useful = count,
+                "clear" => counts.clear = count,
+                "thought" => counts.thought = count,
+                _ => {}
+            }
+        }
+        counts
+    }
+}
+
 #[derive(Serialize)]
 struct Engagement {
-    likes: i64,
+    reactions: ReactionCounts,
     comments: i64,
 }
 
@@ -420,7 +445,7 @@ pub(crate) async fn load_readers(
         by_path,
         open,
         newsletter,
-        (likes, comments),
+        (reactions, comments),
         has_views,
     ) = tokio::try_join!(
         repo.reader_totals(&current),
@@ -550,7 +575,10 @@ pub(crate) async fn load_readers(
             pending: newsletter.pending,
             last_issue: newsletter.last_issue.map(IssueOut::from),
         },
-        engagement: Engagement { likes, comments },
+        engagement: Engagement {
+            reactions: reactions.into(),
+            comments,
+        },
     })
 }
 
@@ -699,6 +727,7 @@ pub struct PostPerformance {
     min_referrer_visits: i64,
     /// Subscribers confirmed in the 24 hours after publishing; `None` before it is live.
     subscribers_first_day: Option<i64>,
+    reactions: ReactionCounts,
 }
 
 /// The seconds a post's reading estimate covers.
@@ -740,7 +769,7 @@ pub async fn post_performance(
         .published_at()
         .filter(|published| *published < now)
         .map(|published| (published, published + time::Duration::hours(24)));
-    let (totals, steps, referrers, subscribers_first_day) = tokio::try_join!(
+    let (totals, steps, referrers, subscribers_first_day, reactions) = tokio::try_join!(
         repo.post_totals(&filter),
         repo.post_readers_by_step(&filter, range.bucket()),
         repo.post_referrers(&filter),
@@ -753,6 +782,7 @@ pub async fn post_performance(
                 None => Ok(None),
             }
         },
+        repo.post_reactions(&post.slug, start, now),
     )?;
 
     let readers_by_start: HashMap<OffsetDateTime, i64> = steps.into_iter().collect();
@@ -798,6 +828,7 @@ pub async fn post_performance(
         referrer_hosts: referrer_rows(referrers.hosts),
         min_referrer_visits: crate::domain::MIN_REFERRER_VISITS,
         subscribers_first_day,
+        reactions: reactions.into(),
     }))
 }
 
@@ -1053,6 +1084,24 @@ fn host_series(history: &[HostSample], start: OffsetDateTime, range: ServerRange
 mod tests {
     use super::*;
     use time::macros::datetime;
+
+    #[test]
+    fn reaction_rows_fill_their_kind_and_ignore_unknown_ones() {
+        let counts = ReactionCounts::from(vec![
+            ("like".to_owned(), 4),
+            ("clear".to_owned(), 2),
+            ("retired".to_owned(), 9),
+        ]);
+        assert_eq!(
+            counts,
+            ReactionCounts {
+                like: 4,
+                useful: 0,
+                clear: 2,
+                thought: 0
+            }
+        );
+    }
 
     #[test]
     fn daily_steps_start_at_midnight_and_cover_the_window() {

@@ -175,12 +175,24 @@ export default function AnalyticsReaders() {
             <Newsletter newsletter={data.newsletter} />
             <section className="k-pn">
               <h5 className="k-pnh">
-                <span>Likes and comments</span>
+                <span>Reactions and comments</span>
               </h5>
               <div className="k-kv ax-kv">
                 <div>
                   <span>Likes · {data.range}</span>
-                  <b>{data.engagement.likes.toLocaleString()}</b>
+                  <b>{data.engagement.reactions.like.toLocaleString()}</b>
+                </div>
+                <div>
+                  <span>Useful · {data.range}</span>
+                  <b>{data.engagement.reactions.useful.toLocaleString()}</b>
+                </div>
+                <div>
+                  <span>Clear · {data.range}</span>
+                  <b>{data.engagement.reactions.clear.toLocaleString()}</b>
+                </div>
+                <div>
+                  <span>Made me think · {data.range}</span>
+                  <b>{data.engagement.reactions.thought.toLocaleString()}</b>
                 </div>
                 <div>
                   <span>Comments · {data.range}</span>

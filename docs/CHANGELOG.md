@@ -15,6 +15,7 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Community: guestbook and reactions (K1)
 
+- **Analytics:** Readers' "Reactions and comments" panel and each post's performance panel now count likes, useful, clear and made-me-think separately (`engagement.reactions`, `reactions`); before, every kind counted as a like.
 - **`/guestbook`** (board `Community.dc.html`): a short form (name, optional email never shown, note) and the approved notes. Notes wait for the owner at **`/admin/guestbook`** (Show / Delete), each new one rings the bell; honeypot and a three-per-ten-minutes limit keep bots out. Migration 0074, ADR-092.
 - **Reactions:** beside the like, a reader picks one of Useful / Clear / Made me think; counts only. No schema change: the API allow-list grew, and a pick replaces the previous one.
 

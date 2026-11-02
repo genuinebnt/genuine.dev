@@ -118,6 +118,13 @@ function PostFigures({ data }: { data: PostPerformance }) {
           <strong>{data.subscribers_first_day === null ? "–" : data.subscribers_first_day}</strong>
           <small>{data.subscribers_first_day === null ? "not live yet" : "in the 24h after publishing"}</small>
         </div>
+        <div className="ax-kpi">
+          <em>Reactions</em>
+          <strong>{Object.values(data.reactions).reduce((sum, n) => sum + n, 0).toLocaleString()}</strong>
+          <small>
+            {data.reactions.like} liked · {data.reactions.useful} useful · {data.reactions.clear} clear · {data.reactions.thought} made me think
+          </small>
+        </div>
       </div>
 
       <h6 className="ax-post-sub">Readers per {data.bucket === "hour" ? "hour" : "day"}</h6>

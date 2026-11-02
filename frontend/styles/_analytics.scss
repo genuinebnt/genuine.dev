@@ -93,7 +93,7 @@ button.ax-tr { width: 100%; border-left: 0; border-right: 0; border-bottom: 0; b
 .ax-post {
   display: grid; gap: 14px;
   .ax-post-actions { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-  .ax-post-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .ax-post-kpis { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .ax-post-sub { margin: 0 0 8px; font: 600 10px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); }
   .ax-post-floor { margin: 8px 0 0; font-size: 11.5px; color: var(--dim); }
 }
