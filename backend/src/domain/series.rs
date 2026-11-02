@@ -53,7 +53,13 @@ pub struct Series {
     pub planned_parts: Vec<String>,
     /// "What you'll be able to do": the board's outcome cards, in the order shown.
     pub outcomes: Vec<SeriesOutcome>,
+    /// The completion card's sentence: what a reader can do once every part is read.
+    /// Empty when the owner hasn't written one.
+    pub completion: String,
 }
+
+/// One sentence on a card, not a paragraph.
+const MAX_COMPLETION: usize = 280;
 
 /// The board's grid holds two rows of three.
 const MAX_OUTCOMES: usize = 6;
@@ -94,6 +100,21 @@ impl Series {
             status,
             planned_parts,
             outcomes,
+            completion: String::new(),
+        })
+    }
+
+    /// The same series with its completion sentence, trimmed.
+    pub fn with_completion(self, completion: &str) -> Result<Self, DomainError> {
+        let completion = completion.trim();
+        if completion.chars().count() > MAX_COMPLETION {
+            return Err(DomainError::Validation(format!(
+                "the completion sentence is at most {MAX_COMPLETION} characters"
+            )));
+        }
+        Ok(Self {
+            completion: completion.to_owned(),
+            ..self
         })
     }
 }
@@ -250,6 +271,17 @@ mod tests {
         )
         .unwrap();
         assert_eq!(series.planned_parts, vec!["A Treiber stack".to_owned()]);
+    }
+
+    #[test]
+    fn trims_the_completion_sentence_and_rejects_a_paragraph() {
+        let series = Series::new("db", "", SeriesStatus::Complete, vec![], vec![]).unwrap();
+        let trimmed = series
+            .clone()
+            .with_completion("  You can now run it.  ")
+            .unwrap();
+        assert_eq!(trimmed.completion, "You can now run it.");
+        assert!(series.with_completion(&"x".repeat(281)).is_err());
     }
 
     #[test]

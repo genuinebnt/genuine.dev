@@ -305,6 +305,7 @@ html[data-notes="hover"] .px {
   &.on em { color: inherit; opacity: 0.8; }
 }
 .post-pnav { margin-top: 14px; }
+.endbar + .sr-done { margin-top: 14px; }
 .post-comments { margin-top: 48px; .k-sech { margin-bottom: 16px; } }
 .cm-list { padding: 6px 22px; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); }
 .cm {
@@ -388,12 +389,72 @@ html[data-notes="hover"] .px {
 // Hover previews (Extras board `.hc`): a page's card over a link to it.
 .hc {
   position: fixed; z-index: 45; width: min(340px, calc(100vw - 16px)); padding: 14px; pointer-events: auto;
-  border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px;
+  background: color-mix(in oklab, var(--panel) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
   box-shadow: 0 20px 44px -22px var(--shadow); animation: nt-in 0.25s var(--ease) both;
   font-family: var(--sans);
   h5 { margin: 6px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.3; color: var(--fg); }
   p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
   .rdbar { --c: var(--acc); margin-top: 10px; }
+}
+
+// Highlights and notes (ReaderPlus board): the marks, the selection bubble, the note
+// and the pill's "My highlights" panel. Popovers take the board's glass.
+.hl { border-radius: 2px; color: var(--fg); cursor: pointer; }
+.hl-y { background: color-mix(in oklab, var(--warn) 28%, transparent); box-shadow: 0 2px 0 color-mix(in oklab, var(--warn) 70%, transparent); }
+.hl-v { background: color-mix(in oklab, var(--vio) 26%, transparent); }
+.hl-g { background: color-mix(in oklab, var(--grn) 24%, transparent); }
+.hl[data-note] { text-decoration: underline dotted color-mix(in oklab, var(--fg) 45%, transparent); text-underline-offset: 3px; }
+
+.hl-pop {
+  position: fixed; z-index: 46; border: 1px solid color-mix(in oklab, var(--line) 80%, transparent); border-radius: 12px;
+  background: color-mix(in oklab, var(--panel) 82%, transparent);
+  -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
+  box-shadow: 0 24px 60px -20px var(--shadow), 0 0 0 1px color-mix(in oklab, var(--fg) 3%, transparent);
+  animation: nt-in 0.22s var(--ease) both; font-family: var(--sans);
+}
+.hl-bub {
+  display: flex; align-items: center; gap: 1px; padding: 4px;
+  button {
+    height: 30px; min-width: 30px; padding: 0 7px; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    border: 0; border-radius: 7px; background: none; color: var(--mut); font: 600 13px var(--sans); cursor: pointer;
+    &:hover { background: var(--raise); color: var(--fg); }
+  }
+  i { width: 1px; height: 18px; background: var(--line2); margin: 0 4px; }
+  .tx { font: 600 11.5px var(--mono); }
+}
+.hl-sw { width: 14px; height: 14px; border-radius: 50%; }
+.hl-note {
+  width: 300px; padding: 12px; display: grid; gap: 10px;
+  textarea { min-height: 64px; resize: vertical; }
+}
+.hl-note-acts { display: flex; gap: 8px; justify-content: flex-end; }
+
+.hl-panel { width: 340px; max-height: min(520px, 70dvh); grid-template-rows: auto minmax(0, 1fr); }
+.hl-sech {
+  display: flex; align-items: center; gap: 12px; font: 500 12px var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim);
+  &::after { content: ""; order: 1; flex: 1; height: 1px; background: var(--line2); }
+  button {
+    order: 2; padding: 0; border: 0; background: none; color: var(--dim); font: 400 12px var(--mono); letter-spacing: 0;
+    text-transform: none; white-space: nowrap; cursor: pointer;
+    &:hover { color: var(--fg); }
+  }
+}
+.hl-empty { margin: 0; font-size: 13px; color: var(--mut); }
+.hlist { display: grid; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
+.hitem {
+  display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 12px; padding: 12px 14px; border: 1px solid var(--line2);
+  border-radius: 12px; background: var(--panel); color: inherit; text-align: left; text-decoration: none; font: inherit; cursor: pointer;
+  &:hover { border-color: var(--line); }
+  i {
+    width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font: 800 16px/1 Georgia, serif; font-style: normal;
+    background: color-mix(in oklab, var(--c) 18%, transparent); color: var(--c);
+    &::before { content: "\201C"; }
+  }
+  q { font-size: 14px; line-height: 1.55; color: var(--fg); quotes: none; }
+  p { margin: 6px 0 0; font-size: 13px; color: var(--mut); }
+  small { display: block; margin-top: 6px; font: 500 11px var(--mono); color: var(--dim); }
 }
 
 // The contents sheet (Mobile board `.sheet`): the contents rail's stand-in where the rail doesn't fit.
@@ -477,10 +538,10 @@ html[data-zen-page="paper"] {
   .rdl { right: 16px; bottom: 16px; }
 }
 @media print {
-  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
+  .post-rail, .rdl, .zen-bar, .zprog, .endbar, .sr-done, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .rdl-sheet, .hc, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .rdl-sheet, .hc, .hl-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }

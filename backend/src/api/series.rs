@@ -43,6 +43,7 @@ pub struct SeriesOut {
     status: &'static str,
     planned_parts: Vec<String>,
     outcomes: Vec<SeriesOutcome>,
+    completion: String,
     parts: Vec<SeriesPartOut>,
 }
 
@@ -57,6 +58,7 @@ pub struct SeriesPartOut {
     status: &'static str,
     date: Option<String>,
     topic: Option<String>,
+    tags: Vec<String>,
 }
 
 impl From<SeriesPart> for SeriesPartOut {
@@ -71,6 +73,7 @@ impl From<SeriesPart> for SeriesPartOut {
             status: part.status.as_str(),
             date: part.published_at.map(|t| t.date().to_string()),
             topic: part.topic,
+            tags: part.tags,
         }
     }
 }
@@ -84,6 +87,7 @@ impl From<SeriesWithParts> for SeriesOut {
             status: found.series.status.as_str(),
             planned_parts: found.series.planned_parts,
             outcomes: found.series.outcomes,
+            completion: found.series.completion,
             parts: found.parts.into_iter().map(SeriesPartOut::from).collect(),
         }
     }
@@ -131,6 +135,8 @@ pub struct SeriesIn {
     /// Checked as it is read: `SeriesOutcome` only deserialises valid cards.
     #[serde(default)]
     outcomes: Vec<SeriesOutcome>,
+    #[serde(default)]
+    completion: String,
 }
 
 fn in_progress() -> String {
@@ -148,7 +154,8 @@ impl TryFrom<SeriesIn> for Series {
             status,
             input.planned_parts,
             input.outcomes,
-        )?)
+        )?
+        .with_completion(&input.completion)?)
     }
 }
 

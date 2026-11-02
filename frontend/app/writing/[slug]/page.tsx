@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getDoc, getPosts } from "../../../lib/api";
-import { fetchSeries } from "../../../lib/series";
+import { fetchSeries, fetchSeriesList } from "../../../lib/series";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { PostPage } from "../../../components/post/PostPage";
 import { SITE_URL } from "../../../lib/site";
@@ -61,6 +61,7 @@ export default async function Post({
   const { slug } = await params;
   const [doc, posts, profile] = await Promise.all([getDoc("posts", slug), getPosts(), fetchSiteProfile()]);
   if (!doc) notFound();
-  const series = doc.series ? await fetchSeries(doc.series.slug) : null;
-  return <PostPage doc={doc} posts={posts} series={series} commentsEnabled={profile.comments_enabled} />;
+  // The whole list only matters to the completion card's "Next:" under a series' last part.
+  const [series, seriesList] = doc.series ? await Promise.all([fetchSeries(doc.series.slug), fetchSeriesList()]) : [null, []];
+  return <PostPage doc={doc} posts={posts} series={series} seriesList={seriesList} commentsEnabled={profile.comments_enabled} />;
 }

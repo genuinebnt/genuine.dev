@@ -112,6 +112,7 @@ export const SHORTCUT_GROUPS: { title: string; rows: { label: string; keys: stri
       { label: "Contents / side panel", keys: ["⌘", "B", "or", "⌥", "⌘", "B"] },
       { label: "Like", keys: ["L"] },
       { label: "Copy link to section", keys: ["C"] },
+      { label: "Highlight the selection", keys: ["H"] },
       { label: "Step a diagram", keys: ["←", "→", "space"] },
     ],
   },

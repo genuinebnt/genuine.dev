@@ -34,6 +34,28 @@
   .sr-follow-msg { color: var(--warn); }
 }
 
+// The series completion card (ReaderPlus board `.done`).
+.sr-done {
+  position: relative; overflow: hidden; display: grid; gap: 12px; justify-items: center; padding: 28px; text-align: center;
+  border: 1px solid var(--line); border-radius: 16px;
+  background: radial-gradient(80% 120% at 50% 0%, var(--vio-bg), transparent 65%), var(--panel);
+  h3 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+  > p { margin: 0; max-width: 420px; font-size: 14px; color: var(--mut); }
+  .k-chips { justify-content: center; }
+}
+// The board spins the whole medal; only the ring turns here, so the count stays upright.
+.sr-medal {
+  position: relative; width: 72px; height: 72px; display: grid; place-items: center; border-radius: 50%;
+  &::before {
+    content: ""; position: absolute; inset: 0; border-radius: 50%;
+    background: conic-gradient(var(--acc), var(--vio), var(--fnc), var(--grn), var(--acc)); animation: sr-spin 8s linear infinite;
+  }
+  b { position: relative; width: 60px; height: 60px; display: grid; place-items: center; border-radius: 50%; background: var(--panel); font: 800 22px var(--sans); }
+}
+.sr-done-acts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+@keyframes sr-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .sr-medal::before { animation: none; } }
+
 @media (max-width: 900px) {
   .sr-hero-foot { grid-template-columns: minmax(0, 1fr); }
 }

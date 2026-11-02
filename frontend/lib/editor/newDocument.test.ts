@@ -9,7 +9,8 @@ const lockFree: SeriesRecord = {
   status: "in_progress",
   planned_parts: [],
   outcomes: [],
-  parts: [1, 2, 3].map((part) => ({ slug: `p${part}`, title: `Part ${part}`, summary: null, part, label: null, reading_min: 5, status: "published", date: null, topic: "rust" })),
+  completion: "",
+  parts: [1, 2, 3].map((part) => ({ slug: `p${part}`, title: `Part ${part}`, summary: null, part, label: null, reading_min: 5, status: "published", date: null, topic: "rust", tags: [] })),
 };
 
 describe("newDocument", () => {

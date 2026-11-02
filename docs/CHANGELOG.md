@@ -6,6 +6,36 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Redesign: series completion card (ReaderPlus board)
+
+- **Completion card:** once a reader has read every published part, the series page and the last part show
+  the board's card: the turning medal (3/3), "You finished <name>", the series' length and the author's
+  sentence, the parts' tags, "Next:" the next unfinished series, and Share.
+- **Backend:** migration 0035 adds `series.completion` (the author's "You can now…" sentence, empty by
+  default, ADR-066); the series API returns it and each part's tags. The lock-free seed series has one.
+
+## 2026-11-02 — Demo seed reaches production
+
+- **The backend seeds missing demo content on every start, production included** (ADR-065), so the seed posts,
+  series and pages reach the live site on the next deploy with nothing to run by hand. It only adds what is
+  missing: existing slugs are left as the owner edited them, and migration 0034 (`seeded_items`) records every
+  seeded item so one the owner deleted is never re-created. Fabricated analytics remain dev-only.
+## 2026-11-02 — Redesign: highlights and notes (ReaderPlus board)
+
+- **Highlights:** selecting text in a post or wiki page opens the board's bubble: three colours, Note, Copy
+  link (a text-fragment link that opens the page scrolled to the quote) and Share quote (the system share
+  sheet, else the quote and link copied). `H` highlights the selection in yellow. Clicking a highlight opens
+  its note (Delete, Save). A highlight with a note is underlined dotted.
+- **My highlights:** a new button on the reading pill lists every highlight (this page's first, in reading
+  order, then the rest newest first) with the board's quote cards, and exports them as Markdown. A
+  highlight whose quote a later edit removed stays in the list, marked "not in this version".
+- **Stays on the device:** highlights live in this browser's `localStorage` (`highlights`), never on the
+  server. Each is anchored to its block (¶), the quoted text and its offset, and found again by the
+  nearest occurrence of the quote, so edits elsewhere don't lose it (`lib/highlights.ts`, tested).
+- **Shared placement:** the hover card and the highlight popovers use one `lib/placement.ts` (`placeCard`
+  now takes a preferred side and can centre on its anchor). The hover card takes the board's glass.
+- A draft under review (`/r/…`) has no highlights; selecting there still starts a comment.
+
 ## 2026-11-01 — Editor rebuilt from the Editor and EditorParts boards
 
 - **`/admin/edit/[slug]` and `/admin/new` are 1:1 with the boards**: doc tabs, a doc bar, the format strip,
