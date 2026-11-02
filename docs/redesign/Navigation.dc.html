@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Navigation</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.nv-stage{display:grid;gap:28px;padding:40px;background:var(--bg);color:var(--fg);font-family:var(--sans)}
+.nv-fr{display:grid;gap:12px;max-width:980px}
+.nv-fr .lb2{font:600 10.5px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+.nv-bar{display:flex;align-items:center;gap:14px;height:44px;padding:0 20px;border:1px solid var(--line2);border-radius:12px;background:var(--panel)}
+.nv-bar a{color:inherit}
+.nv-pal{width:min(560px,100%);border:1px solid var(--line);border-radius:16px;background:var(--panel);padding:14px;display:grid;gap:6px}
+.nv-pal .g{font:600 10.5px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dim);padding:8px 8px 2px}
+.nv-pal .o{display:flex;align-items:center;gap:10px;padding:8px;border-radius:9px;font-size:13px;color:var(--mut)}
+.nv-pal .o.sel{background:var(--raise);color:var(--fg)}
+.nv-pal .o small{margin-left:auto;font:500 11px var(--mono);color:var(--dim)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="nv-stage">
+  <div class="nv-fr"><span class="lb2">Breadcrumb · area / topic / series / page (every step but the page is a link)</span>
+    <div class="nv-bar"><div class="hd-crumb"><a href="Writing.dc.html">Writing</a><i>/</i><a href="Topic.dc.html">Rust</a><i>/</i><a href="Series.dc.html">Async in depth</a><i>/</i><b>Pinning, explained</b></div></div>
+  </div>
+  <div class="nv-fr"><span class="lb2">⌘K · "On this page" lists the headings of the post being read; ↵ scrolls and focuses the heading</span>
+    <div class="nv-pal">
+      <span class="g">Recent · 3</span>
+      <div class="o">Pinning, explained<small>7 min</small></div>
+      <span class="g">On this page · 4</span>
+      <div class="o sel">Why pinning exists<small>section</small></div>
+      <div class="o">Unpin is a promise<small>subsection</small></div>
+      <div class="o">Projection<small>section</small></div>
+    </div>
+  </div>
+  <div class="nv-fr"><span class="lb2">Tooltip · label, then its shortcut (read from the shortcut list, 400 ms, instant on keyboard focus)</span>
+    <div class="k-tip" role="tooltip" style="position:static;width:max-content">Light mode: switch to dark · T</div>
+  </div>
+  <div class="nv-fr"><span class="lb2">Shortcut sheet · the page's own keys first (here: reading a post), then the ones that work everywhere</span>
+    <div class="keys">
+      <div><h4>Reading a post</h4><div><span>Next / previous section</span><span><kbd>J</kbd> <kbd>K</kbd></span></div><div><span>Like</span><kbd>L</kbd></div></div>
+      <div><h4>Anywhere</h4><div><span>Search</span><span><kbd>⌘</kbd> <kbd>K</kbd> or <kbd>/</kbd></span></div><div><span>This sheet</span><kbd>?</kbd></div></div>
+      <div><h4>Signed in</h4><div><span>Edit this page</span><kbd>E</kbd></div><div><span>New post</span><kbd>N</kbd></div></div>
+    </div>
+  </div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

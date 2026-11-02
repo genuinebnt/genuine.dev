@@ -1,8 +1,9 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { useSignedIn } from "../lib/auth/useSignedIn";
-import { SHORTCUT_GROUPS, isTyping, resolveShortcut, type PendingPrefix, type ShortcutAction } from "../lib/shortcuts";
+import { shortcutGroupsFor, isTyping, resolveShortcut, type PendingPrefix, type ShortcutAction } from "../lib/shortcuts";
 import { useRunAction } from "../lib/useRunAction";
 
 /**
@@ -14,6 +15,7 @@ export default function KeyboardShortcuts() {
   const pending = useRef<PendingPrefix>(null);
   const run = useRunAction();
   const signedIn = useSignedIn();
+  const pathname = usePathname();
 
   useEffect(() => {
     function perform(action: ShortcutAction) {
@@ -68,7 +70,7 @@ export default function KeyboardShortcuts() {
           </button>
         </div>
         <div className="sk-keys">
-          {SHORTCUT_GROUPS.map((group) => (
+          {shortcutGroupsFor(pathname, signedIn).map((group) => (
             <div key={group.title}>
               <h4>{group.title}</h4>
               {group.rows.map((row) => (

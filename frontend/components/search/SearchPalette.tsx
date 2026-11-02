@@ -6,6 +6,7 @@ import { SuggestTopic } from "./SuggestTopic";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
 import { paletteCommands } from "../../lib/search/commands";
+import { headingCommands, readPageHeadings, type PageHeading } from "../../lib/search/headings";
 import { fuzzyMatch, highlightRuns } from "../../lib/search/fuzzy";
 import { parseIntent } from "../../lib/search/intent";
 import {
@@ -20,6 +21,7 @@ import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
 import { frecency, readUsage, recordUse, topUsed, type UsageEntry } from "../../lib/search/usage";
 import { TypeaheadIndex, type TypeaheadHit } from "../../lib/search/typeahead";
 import { parseSnippet } from "../../lib/searchSnippet";
+import { readableSlug } from "../../lib/navigation";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
 import { AskPanel, type AskQuestion } from "./AskPanel";
@@ -185,6 +187,8 @@ export default function SearchPalette() {
   const [recent, setRecent] = useState<string[]>([]);
   // Read when the palette opens, with that moment, so ranking does not shift while it is open.
   const [usage, setUsage] = useState<{ entries: UsageEntry[]; now: number }>({ entries: [], now: 0 });
+  // Read from the page when the palette opens, so the list matches what is on screen.
+  const [headings, setHeadings] = useState<PageHeading[]>([]);
   const [question, setQuestion] = useState<AskQuestion | null>(null);
   // The type-ahead runs in the keystroke handler, where it can be timed.
   const [ahead, setAhead] = useState<{ query: string; hits: TypeaheadHit[]; ms: number }>({ query: "", hits: [], ms: 0 });
@@ -218,9 +222,16 @@ export default function SearchPalette() {
     setRecent(readRecentSearches());
     setUsage({ entries: readUsage(), now: Date.now() });
     setQuestion(null);
+    setHeadings(readableSlug(pathname) ? readPageHeadings() : []);
     getSearchIndex().then(setIndex, () => undefined);
     inputRef.current?.focus();
-  }, [state.open]);
+  }, [state.open, pathname]);
+
+  // Pages read are the palette's "Recent" before anything is typed, however the reader got there.
+  useEffect(() => {
+    const slug = readableSlug(pathname);
+    if (slug) recordUse(`doc:${slug}`);
+  }, [pathname]);
 
   useEffect(() => {
     if (!state.open || !query || scope === "ask" || scope === "cmd") return;
@@ -243,8 +254,11 @@ export default function SearchPalette() {
   const tagIndex = useMemo(() => new TypeaheadIndex(tags.map((t) => ({ id: t.tag, title: t.tag, tags: [] }))), [tags]);
   const topics = useMemo(() => [...new Set(documents.map(topicOf).filter(Boolean))].sort(), [documents]);
   const commands = useMemo(
-    () => paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href) }),
-    [signedIn, pathname, topics, run, router],
+    () => [
+      ...paletteCommands({ signedIn, pathname, topics, run, navigate: (href) => router.push(href) }),
+      ...headingCommands(headings),
+    ],
+    [signedIn, pathname, topics, run, router, headings],
   );
   const commandIndex = useMemo(
     () => new TypeaheadIndex(commands.map((c) => ({ id: c.id, title: c.label, tags: [c.sub ?? "", ...(c.keywords ?? [])].filter(Boolean) }))),

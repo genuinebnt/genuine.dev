@@ -6,6 +6,16 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Navigation and palette (package U2)
+
+- New Navigation board (`docs/redesign/Navigation.dc.html`): breadcrumb trail, the palette's "On this page" group, the shortcut tooltip and the per-page sheet.
+- Header crumb is a trail (`lib/breadcrumbs.ts`): area, then a post's topic and series as links, then the page. Pages pass `trail` to `HeaderPlace`.
+- ⌘K gains "On this page": the headings of the post or wiki page being read; Enter scrolls and focuses the heading. Pages read are recorded, so they head "Recent" even when not opened from the palette.
+- `?` lists the current page's own keys first (reading, editor, graph) and the owner's `E` only where there is something to edit; a test checks no two keys on a page share a job.
+- `Tip` component and `tipText` build tooltips from `SHORTCUT_HINTS` so the shown key cannot drift from `lib/shortcuts.ts`; the header's theme and edit buttons use them. Tooltip delay is 400 ms.
+- Scroll memory (`ScrollMemory`, `lib/scrollMemory.ts`): Back and Forward return to the remembered offset, waiting for client-loaded lists to grow tall enough; new visits and `#heading` links are untouched.
+- `useUrlState` (`lib/urlState.ts`): filter state in the query string, invalid values ignored. Not yet adopted by Writing, Library, Search, Graph and Calendar; each owner switches over in its own package.
+
 ## 2026-11-02 — Grammar check: no false warnings around inline code
 
 - Inline code and inline raw/math spans are now replaced by the noun `thing` in the text sent to harper (adjacent spans collapse to one), instead of being deleted, which left "Use  to run it" and made harper flag a double space and a missing object. Footnote references and images are removed together with the space before them. Issues overlapping a placeholder, and non-spelling issues on the word next to one (a/an, agreement, capitalisation), are dropped in `grammarMap.ts`; misspellings next to code are still shown.

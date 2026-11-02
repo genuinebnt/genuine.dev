@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { placeTip, type TipPlacement } from "@/lib/select";
 
-const SHOW_AFTER_MS = 350;
+const SHOW_AFTER_MS = 400;
 const TIP_ID = "k-tip";
 
 /**

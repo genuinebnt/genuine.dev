@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { adminList } from "../../lib/admin/client";
 import { API, getNavSummary, getNavigation } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
@@ -38,6 +38,9 @@ import Notifications from "./Notifications";
 import { Dock } from "./Dock";
 import { ReaderBar } from "./ReaderBar";
 import { ThemePicker } from "./ThemePicker";
+import { crumbSteps } from "../../lib/breadcrumbs";
+import { Tip } from "../ui/Tip";
+import { tipText } from "../../lib/shortcuts";
 
 /** How often the owner's header re-measures the API's round trip. */
 const LATENCY_POLL_MS = 30_000;
@@ -320,9 +323,11 @@ export default function Header() {
                     <path d="M9 2.5h4.5V7M13.5 2.5 7 9M11.5 9.5v3.5a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5h3.5" />
                   </svg>
                 </Link>
-                <button className="hd-ib" type="button" onClick={toggleMode} data-tip={`${modeTitle} · T`} aria-label={modeTitle}>
-                  {light ? <SunIcon /> : <MoonIcon />}
-                </button>
+                <Tip label={modeTitle} hint="theme">
+                  <button className="hd-ib" type="button" onClick={toggleMode}>
+                    {light ? <SunIcon /> : <MoonIcon />}
+                  </button>
+                </Tip>
                 {signedIn && <Notifications />}
                 <Link className="hd-cta go" href="/admin/new">
                   <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
@@ -345,21 +350,23 @@ export default function Header() {
                     className="hd-ib"
                     type="button"
                     onClick={() => window.dispatchEvent(new Event(OPEN_READING_SETTINGS_EVENT))}
-                    data-tip="Reading settings"
+                    data-tip={tipText("Reading settings")}
                     aria-label="Reading settings"
                   >
                     <span className="hd-aa">Aa</span>
                   </button>
                 )}
-                <button className="hd-ib" type="button" onClick={toggleMode} data-tip={`${modeTitle} · T`} aria-label={modeTitle}>
-                  {light ? <SunIcon /> : <MoonIcon />}
-                </button>
+                <Tip label={modeTitle} hint="theme">
+                  <button className="hd-ib" type="button" onClick={toggleMode}>
+                    {light ? <SunIcon /> : <MoonIcon />}
+                  </button>
+                </Tip>
                 {widgets.theme && <ThemePicker />}
                 {signedIn ? (
                   <>
                     <span className="hd-vsep" />
                     {edit && (
-                      <Link className="hd-ib" href={edit} data-tip="Edit this page · E" aria-label="Edit this page">
+                      <Link className="hd-ib" href={edit} data-tip={tipText("Edit this page", "edit")} aria-label="Edit this page">
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M10.5 2.5 13.5 5.5 6 13H3v-3z" />
                           <path d="M9 4l3 3" />
@@ -388,11 +395,18 @@ export default function Header() {
         {reading && <ReaderBar progress={progress} minutes={place?.minutes} title={place?.here} backHref={backHref} />}
 
         <div className="hd-t2">
-          <div className="hd-crumb">
-            <span>{areaLabel(area, navigation)}</span>
-            <i>/</i>
-            <b>{place?.here ?? current?.label ?? "Overview"}</b>
-          </div>
+          <nav className="hd-crumb" aria-label="Breadcrumb">
+            {crumbSteps(
+              area in PUBLIC_AREAS ? { label: areaLabel(area, navigation), href: PUBLIC_AREAS[area as PublicArea].href } : { label: areaLabel(area, navigation), href: "" },
+              place?.trail ?? [],
+              place?.here ?? current?.label ?? "Overview",
+            ).map((step, i) => (
+              <Fragment key={i}>
+                {i > 0 && <i>/</i>}
+                {step.href === null ? <b aria-current="page">{step.label}</b> : step.href ? <Link href={step.href}>{step.label}</Link> : <span>{step.label}</span>}
+              </Fragment>
+            ))}
+          </nav>
           <div className="hd-tabs" style={{ "--c": areaColor(area) } as CSSProperties}>
             {tabs.map((tab) => {
               const on = tab === current;

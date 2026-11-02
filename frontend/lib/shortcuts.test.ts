@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PREFIX_WINDOW_MS, resolveShortcut, type PendingPrefix, type ShortcutInput } from "./shortcuts";
+import { PREFIX_WINDOW_MS, resolveShortcut, shortcutGroupsFor, tipText, type PendingPrefix, type ShortcutInput } from "./shortcuts";
 
 const press = (key: string, extra: Partial<ShortcutInput> = {}): ShortcutInput => ({
   key,
@@ -39,5 +39,43 @@ describe("resolveShortcut", () => {
   it("keeps owner actions behind sign-in", () => {
     expect(resolveShortcut(press("e"), null).action).toBeNull();
     expect(resolveShortcut(press("N", { signedIn: true }), null).action).toEqual({ kind: "new-post" });
+  });
+});
+
+describe("shortcutGroupsFor", () => {
+  const titles = (path: string, signedIn = false) => shortcutGroupsFor(path, signedIn).map((g) => g.title);
+
+  it("lists a page's own keys before the global ones", () => {
+    expect(titles("/writing/some-post")[0]).toBe("Reading a post");
+    expect(titles("/graph")[0]).toBe("On the graph");
+    expect(titles("/admin/edit/some-post", true)[0]).toBe("In the editor");
+  });
+
+  it("leaves reading keys off pages that are not read", () => {
+    expect(titles("/series")).not.toContain("Reading a post");
+  });
+
+  it("offers Edit only where there is a document to edit", () => {
+    const rows = (path: string) => shortcutGroupsFor(path, true).flatMap((g) => g.rows.map((r) => r.label));
+    expect(rows("/writing/some-post")).toContain("Edit this page");
+    expect(rows("/series")).not.toContain("Edit this page");
+  });
+
+  it.each(["/", "/writing/some-post", "/wiki/book/page", "/graph", "/admin/new", "/admin/edit/x"])(
+    "gives no two keys on %s the same job",
+    (path) => {
+      // A G-prefixed jump reuses letters on purpose; it is a second key, not a shortcut of its own.
+      const single = shortcutGroupsFor(path, true)
+        .filter((g) => !g.title.startsWith("Jump"))
+        .flatMap((g) => g.rows.map((r) => r.keys.join(" ")));
+      expect(new Set(single).size).toBe(single.length);
+    },
+  );
+});
+
+describe("tipText", () => {
+  it("appends the shortcut for what the control does", () => {
+    expect(tipText("Search", "search")).toBe("Search · ⌘K");
+    expect(tipText("Close")).toBe("Close");
   });
 });

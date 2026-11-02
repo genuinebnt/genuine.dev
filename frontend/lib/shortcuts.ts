@@ -4,6 +4,8 @@
  * performs the actions.
  */
 
+import { editHref, readableSlug } from "./navigation";
+
 export type ShortcutAction =
   | { kind: "search" }
   | { kind: "help" }
@@ -82,45 +84,99 @@ export function resolveShortcut(
   }
 }
 
-/** The sheet's rows, grouped as on the board. Only shortcuts that work are listed. */
-export const SHORTCUT_GROUPS: { title: string; rows: { label: string; keys: string[] }[] }[] = [
-  {
-    title: "Anywhere",
-    rows: [
-      { label: "Search", keys: ["⌘", "K", "or", "/"] },
-      { label: "This sheet", keys: ["?"] },
-      { label: "Light / dark", keys: ["T"] },
-      { label: "Zen reading", keys: ["Z"] },
-      { label: "Close", keys: ["esc"] },
-    ],
-  },
-  {
-    title: "Jump · press G, then",
-    rows: [
-      { label: "Home", keys: ["H"] },
-      { label: "Articles", keys: ["W"] },
-      { label: "Series", keys: ["S"] },
-      { label: "Wiki", keys: ["K"] },
-      { label: "Graph · Discover", keys: ["G", "D"] },
-      { label: "Library · Analytics · Editor", keys: ["L", "A", "E"] },
-    ],
-  },
-  {
-    title: "Reading a post",
-    rows: [
-      { label: "Next / previous section", keys: ["J", "K"] },
-      { label: "Contents / side panel", keys: ["⌘", "B", "or", "⌥", "⌘", "B"] },
-      { label: "Like", keys: ["L"] },
-      { label: "Copy link to section", keys: ["C"] },
-      { label: "Highlight the selection", keys: ["H"] },
-      { label: "Step a diagram", keys: ["←", "→", "space"] },
-    ],
-  },
-  {
-    title: "Signed in",
-    rows: [
-      { label: "Edit this page", keys: ["E"] },
-      { label: "New post", keys: ["N"] },
-    ],
-  },
-];
+export type ShortcutRow = { label: string; keys: string[] };
+export type ShortcutGroup = { title: string; rows: ShortcutRow[] };
+
+/** Keys that work on every page. */
+const ANYWHERE: ShortcutGroup = {
+  title: "Anywhere",
+  rows: [
+    { label: "Search", keys: ["⌘", "K", "or", "/"] },
+    { label: "This sheet", keys: ["?"] },
+    { label: "Light / dark", keys: ["T"] },
+    { label: "Zen reading", keys: ["Z"] },
+    { label: "Close", keys: ["esc"] },
+  ],
+};
+
+const JUMP: ShortcutGroup = {
+  title: "Jump · press G, then",
+  rows: [
+    { label: "Home", keys: ["H"] },
+    { label: "Articles", keys: ["W"] },
+    { label: "Series", keys: ["S"] },
+    { label: "Wiki", keys: ["K"] },
+    { label: "Graph · Discover", keys: ["G", "D"] },
+    { label: "Library · Analytics · Editor", keys: ["L", "A", "E"] },
+  ],
+};
+
+const READING: ShortcutGroup = {
+  title: "Reading a post",
+  rows: [
+    { label: "Next / previous section", keys: ["J", "K"] },
+    { label: "Contents / side panel", keys: ["⌘", "B", "or", "⌥", "⌘", "B"] },
+    { label: "Like", keys: ["L"] },
+    { label: "Copy link to section", keys: ["C"] },
+    { label: "Highlight the selection", keys: ["H"] },
+    { label: "Step a diagram", keys: ["←", "→", "space"] },
+  ],
+};
+
+const EDITING: ShortcutGroup = {
+  title: "In the editor",
+  rows: [
+    { label: "Save now", keys: ["⌘", "S"] },
+    { label: "Toggle preview", keys: ["⌘", "P"] },
+    { label: "Publish", keys: ["⌘", "⇧", "P"] },
+  ],
+};
+
+const GRAPH: ShortcutGroup = {
+  title: "On the graph",
+  rows: [
+    { label: "Move to the nearest page", keys: ["←", "↑", "↓", "→"] },
+    { label: "Find a page", keys: ["/"] },
+  ],
+};
+
+/** Keys that work for the owner, so the sheet offers `E` only where there is something to edit. */
+function signedInGroup(pathname: string): ShortcutGroup {
+  const rows: ShortcutRow[] = [];
+  if (editHref(pathname)) rows.push({ label: "Edit this page", keys: ["E"] });
+  rows.push({ label: "New post", keys: ["N"] });
+  return { title: "Signed in", rows };
+}
+
+/**
+ * The sheet's groups for the page the reader is on: that page's own keys first, then the
+ * ones that work everywhere. Only shortcuts that work are listed.
+ */
+export function shortcutGroupsFor(pathname: string, signedIn: boolean): ShortcutGroup[] {
+  const own: ShortcutGroup[] = [];
+  if (readableSlug(pathname)) own.push(READING);
+  if (pathname.startsWith("/admin/edit") || pathname === "/admin/new") own.push(EDITING);
+  if (pathname === "/graph") own.push(GRAPH);
+  return [...own, ANYWHERE, JUMP, ...(signedIn ? [signedInGroup(pathname)] : [])];
+}
+
+/** How a shortcut is written in a tooltip, by the id of the thing it does. */
+export const SHORTCUT_HINTS = {
+  search: "⌘K",
+  help: "?",
+  theme: "T",
+  zen: "Z",
+  edit: "E",
+  newPost: "N",
+  save: "⌘S",
+  preview: "⌘P",
+  publish: "⌘⇧P",
+  contents: "⌘B",
+  like: "L",
+} as const;
+export type ShortcutHint = keyof typeof SHORTCUT_HINTS;
+
+/** A tooltip's text: the label, then its shortcut when it has one. */
+export function tipText(label: string, hint?: ShortcutHint): string {
+  return hint ? `${label} · ${SHORTCUT_HINTS[hint]}` : label;
+}
