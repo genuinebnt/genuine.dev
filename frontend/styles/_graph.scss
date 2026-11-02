@@ -17,7 +17,7 @@
   &.r { right: 12px; width: 320px; }
   &.l.gone { transform: translateX(calc(-100% - 24px)); opacity: 0; filter: blur(4px); pointer-events: none; }
   &.r.gone { transform: translateX(calc(100% + 24px)); opacity: 0; filter: blur(4px); pointer-events: none; }
-  .k-pn { background: color-mix(in oklab, var(--panel) 85%, transparent); }
+  .ly-pn { background: color-mix(in oklab, var(--panel) 85%, transparent); }
 }
 
 .gtop {
@@ -25,7 +25,7 @@
   .k-lay { border: 1px solid var(--line2); border-radius: 12px; padding: 3px; background: color-mix(in oklab, var(--bg) 88%, transparent); }
 }
 .gfind {
-  width: 340px; height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line2);
+  width: clamp(180px, 16vw, 280px); height: 36px; display: flex; align-items: center; gap: 10px; padding: 0 12px; border: 1px solid var(--line2);
   border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent); color: var(--dim);
   &:focus-within { border-color: var(--acc); }
   svg { width: 15px; height: 15px; flex: none; }
@@ -61,9 +61,9 @@
 }
 .gr-h { margin: 0; font-size: 16px; line-height: 1.3; font-weight: 700; color: var(--fg); }
 .gr-sim {
-  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; padding: 3px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2px; padding: 3px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
   button {
-    padding: 6px 0; border: 0; border-radius: 7px; background: none; color: var(--dim); font: 600 11.5px var(--sans); text-align: center; cursor: pointer;
+    min-width: 0; padding: 6px 0; border: 0; border-radius: 7px; background: none; color: var(--dim); font: 600 11px var(--sans); white-space: nowrap; text-align: center; cursor: pointer;
     &.on { background: color-mix(in oklab, var(--fnc) 12%, var(--bg)); color: var(--fg); }
     &:disabled { opacity: 0.4; cursor: not-allowed; }
   }
@@ -92,23 +92,37 @@
 
 // ── legend, controls, minimap ───────────────────────────────────────────────
 .gr-legend {
-  position: absolute; bottom: 12px; z-index: 3; display: grid; gap: 2px; padding: 10px; width: 206px;
+  position: absolute; top: 60px; z-index: 3; display: grid; gap: 2px; padding: 10px; width: 206px; max-height: calc(100% - 140px);
+  overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
   border: 1px solid var(--line2); border-radius: 12px; background: color-mix(in oklab, var(--bg) 88%, transparent);
   -webkit-backdrop-filter: blur(6px);
   backdrop-filter: blur(6px);
+  &::-webkit-scrollbar { display: none; }
 }
-.gr-count { padding: 0 2px 2px; b { color: var(--fg); } }
-.gr-lh { font: 600 9.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin: 6px 2px 2px; }
+.gr-lh { font: 600 9.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--dim); margin: 6px 2px 2px; &:first-child { margin-top: 0; } }
 .gr-li {
   display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 7px; align-items: center; padding: 3px 4px; border: 0; border-radius: 6px;
-  background: none; font: 400 11.5px var(--sans); color: var(--mut); text-align: left; white-space: nowrap; cursor: pointer;
+  background: none; font: 400 11.5px var(--sans); color: var(--mut); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer;
   &:hover { background: var(--raise); }
-  &.off { opacity: 0.4; text-decoration: line-through; }
-  &.static { cursor: default; &:hover { background: none; } }
+  &[aria-pressed="false"] { opacity: 0.4; text-decoration: line-through; }
+  &.is-key { cursor: default; &:hover { background: none; } }
   em { font: 500 10px var(--mono); font-style: normal; color: var(--dim); }
 }
-.gr-sw { width: 9px; height: 9px; border-radius: 50%; &.sq { border-radius: 2px; } &.di { border-radius: 2px; transform: rotate(45deg); } }
-.gr-esw { width: 12px; height: 0; border-top: 2px solid var(--mut); &.d { border-top-style: dashed; } &.s { border-color: var(--vio); } &.w { border-color: var(--grn); } &.m { border-color: var(--vio); border-top-style: dashed; } }
+.gr-sw { width: 9px; height: 9px; border-radius: 50%; }
+.gr-esw { width: 12px; height: 0; border-top: 2px solid var(--mut); &.d { border-top-style: dashed; } &.s { border-color: var(--vio); } &.w { border-color: var(--grn); } }
+.gr-hint { margin: 6px 2px 0; font-size: 11.5px; color: var(--fnc); }
+.gr-stat {
+  position: absolute; top: 60px; z-index: 3; padding: 4px 9px; border: 1px solid var(--line2); border-radius: 8px;
+  background: color-mix(in oklab, var(--bg) 88%, transparent); font: 500 11px var(--mono); color: var(--dim);
+  b { color: var(--fg); }
+}
+.gr-keys {
+  position: absolute; bottom: 58px; translate: -50% 0; z-index: 3; margin: 0; font-size: 11.5px; color: var(--dim); white-space: nowrap; pointer-events: none;
+  kbd { font: 600 10px var(--mono); border: 1px solid var(--line2); border-radius: 4px; padding: 0 4px; background: none; }
+}
+.gr-why { display: grid; gap: 2px; span::before { content: "· "; color: var(--dim); } }
+.gr-soon { padding: 10px 12px; border: 1px dashed var(--line); border-radius: 10px; }
+.gr-insp { display: grid; gap: 8px; }
 
 .gr-ctl {
   position: absolute; bottom: 12px; left: 50%; translate: -50% 0; z-index: 3; display: flex; align-items: center; gap: 2px; padding: 4px;
@@ -122,14 +136,7 @@
     &.on { color: var(--fg); background: var(--raise); }
   }
   i { width: 1px; height: 18px; background: var(--line2); margin: 0 4px; }
-  .k-cap { padding: 0 8px; b { color: var(--fg); } }
 }
-.gmini {
-  position: absolute; bottom: 12px; z-index: 3; width: 150px; height: 110px; border: 1px solid var(--line2); border-radius: 10px;
-  background: color-mix(in oklab, var(--bg) 88%, transparent); overflow: hidden;
-  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-}
-
 // Empty state: a two-dot preview above the shared empty card.
 .gempty { display: grid; place-items: center; }
 .gempty-card { position: relative; width: min(440px, calc(100% - 32px)); display: grid; gap: 4px; }
@@ -145,7 +152,7 @@
   .gside { width: min(290px, calc(100% - 24px)); }
   .gside.r { width: min(320px, calc(100% - 24px)); }
   .gfind { width: 220px; }
-  .gmini, .gr-legend { display: none; }
+  .gr-legend, .gr-keys { display: none; }
   .gr-ctl { left: 50% !important; }
 }
 // Phone-only pieces: the modes over the canvas and the sheet's grab bar.
