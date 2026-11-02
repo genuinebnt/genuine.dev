@@ -23,6 +23,8 @@ import {
 import { initialInteraction, interact, routeEnds } from "../../lib/graphInteraction";
 import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
+import { Typeahead } from "@/components/ui/Typeahead";
+import { graphNodeSuggestions } from "@/lib/search/suggestSources";
 import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
 
@@ -44,35 +46,15 @@ const COLOUR_BY: { id: ColourBy; label: string }[] = [
 ];
 const EDGE_SWATCH: Record<GraphEdgeKind, string> = { link: "", tag: "d", series: "s", wiki: "w" };
 const NEIGHBOURS_SHOWN = 8;
-/** Below this width the panels would cover the canvas, so only one is open at a time. */
-const NARROW = "(max-width: 900px)";
-
-/** How far a floating piece sits from the canvas edge when the panel beside it is open. */
-const LEFT_PANEL_EDGE = 314;
-const RIGHT_PANEL_EDGE = 344;
-const EDGE_GAP = 12;
-/** Width of the legend, which a fit frames around. */
-const LEGEND_WIDTH = 206;
-
 function isTyping(target: EventTarget | null) {
   const el = target as HTMLElement | null;
   return !!el && (el.tagName === "INPUT" || el.tagName === "TEXTAREA" || el.tagName === "SELECT" || el.isContentEditable);
 }
 
-function PanelIcon({ side }: { side: "left" | "right" }) {
+/** The Start / Looks like / Path switch. */
+function ModeSwitch({ mode, onPick }: { mode: GraphMode; onPick: (mode: GraphMode) => void }) {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-      <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
-      <rect className="fillp" x={side === "left" ? 2.5 : 9.5} y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none" />
-      <path d={side === "left" ? "M6.5 2.5v11" : "M9.5 2.5v11"} />
-    </svg>
-  );
-}
-
-/** The Start / Looks like / Path switch: in the left panel, or over the canvas on a phone. */
-function ModeSwitch({ mode, onPick, phone = false }: { mode: GraphMode; onPick: (mode: GraphMode) => void; phone?: boolean }) {
-  return (
-    <div className={`gr-modes${phone ? " gphone" : ""}`} role="tablist" aria-label="Modes">
+    <div className="gr-modes" role="tablist" aria-label="Modes">
       {MODES.map((m) => (
         <button key={m.id} type="button" role="tab" aria-selected={mode === m.id} className={mode === m.id ? "on" : ""} onClick={() => onPick(m.id)}>
           {m.label}
@@ -84,7 +66,7 @@ function ModeSwitch({ mode, onPick, phone = false }: { mode: GraphMode; onPick: 
 }
 
 /** A list card: a title with a short note, a bar for how strong it is, and a line of why. */
-function ListCard({ index, title, note, weight, colour, text, on, onClick }: { index: number; title: string; note: string; weight: number; colour: string; text: ReactNode; on?: boolean; onClick: () => void }) {
+function ListCard({ index, title, note, weight, colour, text, chips, on, onClick }: { index: number; title: string; note: string; weight: number; colour: string; text: ReactNode; chips?: ReactNode; on?: boolean; onClick: () => void }) {
   const style = { "--i": index, "--w": `${Math.max(0, Math.min(100, weight * 100))}%`, "--c": colour } as CSSProperties;
   return (
     <button type="button" className={`ly-it${on ? " on" : ""}`} style={style} onClick={onClick}>
@@ -94,6 +76,7 @@ function ListCard({ index, title, note, weight, colour, text, on, onClick }: { i
       </div>
       <i className="ly-itb" />
       <p>{text}</p>
+      {chips && <div className="ly-itm">{chips}</div>}
     </button>
   );
 }
@@ -132,14 +115,6 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [hiddenTopics, setHiddenTopics] = useState<Set<string>>(new Set());
   const [hiddenEdges, setHiddenEdges] = useState<Set<GraphEdgeKind>>(new Set());
   const [query, setQuery] = useState("");
-  const [left, setLeft] = useState(true);
-  const [right, setRight] = useState(true);
-  const leftRef = useRef(left);
-  const rightRef = useRef(right);
-  useEffect(() => {
-    leftRef.current = left;
-    rightRef.current = right;
-  }, [left, right]);
   const [read, setRead] = useState<Set<string>>(new Set());
   const [route, setRoute] = useState<ConnectRoute | null>(null);
   const [tracing, setTracing] = useState(false);
@@ -148,6 +123,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const bySlug = useMemo(() => new Map(graph.nodes.map((n) => [n.slug, n])), [graph.nodes]);
   const adjacency = useMemo(() => adjacencyOf(graph), [graph]);
   const seriesMembers = useMemo(() => seriesMembersOf(graph.edges), [graph.edges]);
+  const nodeSuggestions = useMemo(() => graphNodeSuggestions(graph.nodes), [graph.nodes]);
   const peakRank = useMemo(() => Math.max(...graph.nodes.map((n) => n.rank), Number.MIN_VALUE), [graph.nodes]);
 
   useEffect(() => {
@@ -244,64 +220,23 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     [colourBy, read, seriesMembers, visibleKinds, hiddenTopics, selected, lit, mode, pathNodes, route, semantic, askingMeaning, starts],
   );
 
-  const insets = useMemo(
-    () => ({ left: left ? LEFT_PANEL_EDGE + LEGEND_WIDTH : 0, right: right ? RIGHT_PANEL_EDGE : 0 }),
-    [left, right],
-  );
-
-  // The first fit assumed open panels; once the phone layout closes them, fit again.
-  useEffect(() => {
-    if (!refitRef.current) return;
-    refitRef.current = false;
-    canvasRef.current?.fit();
-  }, [insets]);
-
   // A traced route is the answer, so frame it.
   useEffect(() => {
     if (pathNodes) canvasRef.current?.fit(pathNodes);
   }, [pathNodes]);
 
-  // On a phone the canvas comes first: both panels start closed, and opening one closes the other.
-  const narrowRef = useRef(false);
-  const refitRef = useRef(false);
-  useEffect(() => {
-    narrowRef.current = window.matchMedia(NARROW).matches;
-    if (narrowRef.current) {
-      refitRef.current = true;
-      setLeft(false);
-      setRight(false);
-    }
-  }, []);
-  const showPanel = useCallback((side: "left" | "right", open: boolean) => {
-    (side === "left" ? setLeft : setRight)(open);
-    if (open && narrowRef.current) (side === "left" ? setRight : setLeft)(false);
-  }, []);
-
-  const select = useCallback(
-    (slug: string | null) => {
-      dispatch({ type: "select", slug });
-      if (slug) showPanel("right", true);
-    },
-    [showPanel],
-  );
+  const select = useCallback((slug: string | null) => dispatch({ type: "select", slug }), []);
 
   // `?node=slug` (from the search palette's "Show in the graph") opens on that page.
   const wanted = searchParams.get("node");
   useEffect(() => {
     if (!wanted || !bySlug.has(wanted)) return;
     dispatch({ type: "select", slug: wanted });
-    setRight(true);
   }, [wanted, bySlug]);
 
   // Keys, as anneal's graph: L start, S looks like, P path, / find, Esc clear.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "b") {
-        e.preventDefault();
-        if (e.altKey) showPanel("right", !rightRef.current);
-        else showPanel("left", !leftRef.current);
-        return;
-      }
       if (e.key === "Escape") {
         setQuery("");
         dispatch({ type: "clear" });
@@ -323,7 +258,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
     };
     window.addEventListener("keydown", onKey, { capture: true });
     return () => window.removeEventListener("keydown", onKey, { capture: true });
-  }, [showPanel]);
+  }, []);
 
   const toggle = <T,>(set: Set<T>, value: T) => {
     const next = new Set(set);
@@ -346,16 +281,37 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const counts = node ? linkCounts(graph.edges, node.slug) : null;
   const mix = node ? topicMix(neighbours.map(([slug]) => slug), bySlug) : [];
   const readCount = graph.nodes.filter((n) => read.has(n.slug)).length;
-  const centreLeft = `calc((${(left ? LEFT_PANEL_EDGE : EDGE_GAP)}px + 100% - ${right ? RIGHT_PANEL_EDGE : EDGE_GAP}px) / 2)`;
   const colourOfTopic = (topic: string) => topicColor(topic === "untagged" ? undefined : topic);
-  const openPick = () => {
-    dispatch({ type: "pick-route" });
-    showPanel("left", true);
-  };
+  const openPick = () => dispatch({ type: "pick-route" });
 
+  const startLead = starts[0];
   return (
-    <div className="gfull">
-      <aside className={`gside l${left ? "" : " gone"}`} aria-label="Graph modes" aria-hidden={!left}>
+    <div className="ly-page" style={{ "--c": "var(--fnc)" } as CSSProperties}>
+      <div className="ly-head">
+        <div className="ly-ttl">
+          <div className="ly-crumb">
+            <span><Link href="/discover">Explore</Link></span>
+            <i>/</i>
+            <span>Graph</span>
+          </div>
+          <h1 className="ly-h1">Graph</h1>
+          <p className="ly-sub">Everything this blog knows, and how it connects. Start where the graph points.</p>
+        </div>
+        <div className="ly-tiles">
+          <div className="ly-tl"><em>Pages</em><strong>{graph.nodes.length.toLocaleString()}</strong><small>posts, series parts, wiki pages</small></div>
+          <div className="ly-tl"><em>Links</em><strong>{graph.edges.length.toLocaleString()}</strong><small>written · shared tags · series · chapters</small></div>
+          {startLead && (
+            <button type="button" className="ly-tl hot" style={{ "--c": "var(--fnc)" } as CSSProperties} onClick={() => { select(startLead.slug); dispatch({ type: "mode", mode: "start" }); }}>
+              <em>Where to start</em>
+              <strong className="gr-tlead" data-tip={startLead.title}>{startLead.title}</strong>
+              <small>{startLead.degree} links</small>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="ly-lay gr-lay">
+        <aside className="ly-lp" aria-label="Graph modes">
         <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} />
 
         {mode === "start" && (
@@ -374,6 +330,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   colour={colourOfTopic(n.topic || "untagged")}
                   on={selected === n.slug}
                   onClick={() => select(n.slug)}
+                  chips={<><span className="ly-pat" style={{ "--c": colourOfTopic(n.topic || "untagged") } as CSSProperties}>{n.topic || "untagged"}</span><span className="gr-kind">{n.kind}</span></>}
                   text={
                     <span className="gr-why">
                       <span>{n.degree} link{n.degree === 1 ? "" : "s"}</span>
@@ -470,12 +427,30 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             <HowFound text="The fewest links between the two, through wikilinks, series, shared tags and similar meaning." />
           </>
         )}
-      </aside>
+        </aside>
 
-      <div className="gcanvas">
-        <GraphCanvas ref={canvasRef} graph={graph} paint={paint} onSelect={select} insets={insets} />
-
-        <div className="gr-legend gfloat" style={{ left: left ? LEFT_PANEL_EDGE : 12 }}>
+        <div className="ly-cp">
+          <div className="gr-bar">
+            <label className="gfind">
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
+                <circle cx="7" cy="7" r="4.5" />
+                <path d="M10.5 10.5 14 14" />
+              </svg>
+              <Typeahead ref={findRef} value={query} onChange={setQuery} items={nodeSuggestions} recentScope="graph" placeholder="Find a page on the graph…" aria-label="Find in the graph" />
+              <kbd>/</kbd>
+            </label>
+            <span className="gr-sp" />
+            <div className="k-seg" role="radiogroup" aria-label="Colour by">
+              {COLOUR_BY.map((c) => (
+                <button key={c.id} type="button" role="radio" aria-checked={colourBy === c.id} className={colourBy === c.id ? "on" : ""} onClick={() => setColourBy(c.id)}>
+                  {c.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="gr-wrap">
+            <GraphCanvas ref={canvasRef} graph={graph} paint={paint} onSelect={select} />
+        <div className="gr-legend">
           {colourBy !== "topic" && (
             <>
               <div className="gr-lh">{colourBy === "read" ? "My progress" : "Kind"}</div>
@@ -504,57 +479,26 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           {picking !== null && <p className="gr-hint">{picking === "from" ? "Click the first page" : "Now click the second page"}</p>}
         </div>
 
-        <div className="gr-stat gfloat" style={{ right: right ? RIGHT_PANEL_EDGE : 12 }}>
+        <div className="gr-stat">
           <b>{graph.nodes.length}</b> pages · <b>{graph.edges.length}</b> links
         </div>
 
-        <div className="gtop">
-          <div className="k-lay">
-            <button type="button" className={left ? "on" : ""} onClick={() => showPanel("left", !left)} aria-label="Toggle left panel" data-tip="Toggle left panel ⌘B">
-              <PanelIcon side="left" />
-            </button>
+
+            <div className="gr-ctl">
+              <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.2)}>+</button>
+              <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.2)}>−</button>
+              <i />
+              <button type="button" className="gr-opt" onClick={() => canvasRef.current?.reheat()}>Arrange</button>
+              <button type="button" className="gr-opt" onClick={() => canvasRef.current?.shake()}>Shake</button>
+              <button type="button" onClick={() => canvasRef.current?.fit()}>Fit view</button>
+            </div>
           </div>
-          <label className="gfind">
-            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
-              <circle cx="7" cy="7" r="4.5" />
-              <path d="M10.5 10.5 14 14" />
-            </svg>
-            <input ref={findRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a page on the graph…" aria-label="Find in the graph" />
-            <kbd>/</kbd>
-          </label>
-          <div className="k-seg" role="radiogroup" aria-label="Colour by">
-            {COLOUR_BY.map((c) => (
-              <button key={c.id} type="button" role="radio" aria-checked={colourBy === c.id} className={colourBy === c.id ? "on" : ""} onClick={() => setColourBy(c.id)}>
-                {c.label}
-              </button>
-            ))}
-          </div>
-          <div className="k-lay">
-            <button type="button" className={right ? "on" : ""} onClick={() => showPanel("right", !right)} aria-label="Toggle right panel" data-tip="Toggle right panel ⌥⌘B">
-              <PanelIcon side="right" />
-            </button>
-          </div>
+          <p className="gr-keys">
+            click a page to inspect · drag to pan or move · scroll to zoom · <kbd>/</kbd> find · <kbd>L</kbd> start · <kbd>S</kbd> looks like · <kbd>P</kbd> path · <kbd>Esc</kbd> clear
+          </p>
         </div>
 
-        {/* On a phone the modes sit over the canvas (Mobile2 board), not in the folded panel. */}
-        <ModeSwitch mode={mode} onPick={(m) => dispatch({ type: "mode", mode: m })} phone />
-
-        <div className="gr-ctl gfloat" style={{ left: centreLeft }}>
-          <button type="button" aria-label="Zoom in" onClick={() => canvasRef.current?.zoomBy(1.2)}>+</button>
-          <button type="button" aria-label="Zoom out" onClick={() => canvasRef.current?.zoomBy(1 / 1.2)}>−</button>
-          <i />
-          <button type="button" className="gr-opt" onClick={() => canvasRef.current?.reheat()}>Arrange</button>
-          <button type="button" className="gr-opt" onClick={() => canvasRef.current?.shake()}>Shake</button>
-          <button type="button" onClick={() => canvasRef.current?.fit()}>Fit view</button>
-        </div>
-        <p className="gr-keys gfloat" style={{ left: centreLeft }}>
-          click a page to inspect · drag to pan or move · scroll to zoom · <kbd>/</kbd> find · <kbd>L</kbd> start · <kbd>S</kbd> looks like · <kbd>P</kbd> path · <kbd>Esc</kbd> clear
-        </p>
-      </div>
-
-      <aside className={`gside r${right ? "" : " gone"}`} aria-label="Selected page" aria-hidden={!right}>
-        {/* On a phone this panel is a bottom sheet; its grab bar closes it. */}
-        <button type="button" className="gr-grab" aria-label="Close" onClick={() => showPanel("right", false)} />
+        <aside className="ly-rp" aria-label="Selected page">
         <section className="ly-pn">
           <h5 className="ly-pnh">
             <span>Selected</span>
@@ -563,17 +507,29 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           {!node || !counts ? (
             <p>Click a page in the graph to see its links, the topics around it and what to do next.</p>
           ) : (
-            <div className="gr-insp">
-              <span className="ly-lab">{node.kind}</span>
-              <h3 className="gr-h">{node.title}</h3>
-              <div className="gr-ird">
-                <div><span>Links</span><b>{neighbours.length}</b></div>
-                <div><span>State</span><b>{read.has(node.slug) ? "read" : "new"}</b></div>
-                <div><span>Tags</span><b>{node.tags.length}</b></div>
+            <div className="gr-insp" key={node.slug}>
+              <div className="gr-badges">
+                <span className="ly-pat" style={{ "--c": colourOfTopic(node.topic || "untagged") } as CSSProperties}>{node.topic || "untagged"}</span>
+                <span className="gr-kind">{node.kind}</span>
+                <span className={`gr-kind${read.has(node.slug) ? " is-read" : ""}`}>{read.has(node.slug) ? "read" : "not read yet"}</span>
               </div>
+              <h3 className="gr-h gr-title">{node.title}</h3>
+              {node.summary && <p className="gr-sum">{node.summary}</p>}
+              <div className="gr-ird">
+                <div><span>Links in</span><b>{counts.into}</b></div>
+                <div><span>Links out</span><b>{counts.out}</b></div>
+                <div><span>Read</span><b>{node.reading_min}m</b></div>
+              </div>
+              {node.tags.length > 0 && (
+                <div className="gr-tags">
+                  {node.tags.slice(0, 6).map((t) => (
+                    <button key={t} type="button" onClick={() => setQuery(t)}>#{t}</button>
+                  ))}
+                </div>
+              )}
               {mix.length > 0 && (
                 <>
-                  <span className="ly-lab">Topics around it</span>
+                  <span className="ly-lab">Topics around it · {neighbours.length}</span>
                   <div className="gr-mix">
                     {mix.map((m) => (
                       <i key={m.topic} data-tip={`${m.topic}: ${m.count}`} style={{ flex: m.count, background: colourOfTopic(m.topic) }} />
@@ -581,7 +537,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   </div>
                 </>
               )}
-              <span className="ly-lab">Neighbours</span>
+              {neighbours.length > 0 && <span className="ly-lab">Neighbours</span>}
               <ul className="gr-nb">
                 {neighbours.slice(0, NEIGHBOURS_SHOWN).map(([slug, kind]) => {
                   const other = bySlug.get(slug) as GraphNode | undefined;
@@ -597,19 +553,11 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   );
                 })}
               </ul>
+              {neighbours.length > NEIGHBOURS_SHOWN && <span className="gr-more">+ {neighbours.length - NEIGHBOURS_SHOWN} more on the graph</span>}
               <div className="gr-acts">
-                <Link className="k-btn xs" href={node.href}>Open</Link>
+                <Link className="k-btn go xs" href={node.href}>Open</Link>
                 <button type="button" className="k-btn xs" onClick={() => dispatch({ type: "mode", mode: "like" })}>Looks like</button>
-                <button
-                  type="button"
-                  className="k-btn xs"
-                  onClick={() => {
-                    dispatch({ type: "route-from", slug: node.slug });
-                    showPanel("left", true);
-                  }}
-                >
-                  Path from here
-                </button>
+                <button type="button" className="k-btn xs" onClick={() => dispatch({ type: "route-from", slug: node.slug })}>Path from here</button>
               </div>
             </div>
           )}
@@ -619,7 +567,8 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
           text="Every published page and how they connect: wikilinks, series order, book chapters and shared tags. Nothing is stored for the graph: it is drawn from the corpus and what you have read."
           rows={[["Pages", graph.nodes.length], ["Links", graph.edges.length], ["Read", readCount], ["Topics", topics.length]]}
         />
-      </aside>
+        </aside>
+      </div>
     </div>
   );
 }

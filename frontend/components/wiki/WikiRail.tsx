@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type CSSProperties } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import type { WikiBook } from "../../lib/api";
 import { useReadSlugs } from "../../lib/readHistory";
+import { wikiSuggestions } from "../../lib/search/suggestSources";
+import { Typeahead } from "../ui/Typeahead";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { filterShelf, readCount, wikiPagePath } from "../../lib/wiki";
 
@@ -20,6 +22,7 @@ export default function WikiRail({
   const read = useReadSlugs();
   const [query, setQuery] = useState("");
   const [openBook, setOpenBook] = useState(currentBook);
+  const suggestions = useMemo(() => wikiSuggestions(books), [books]);
   const shown = filterShelf(books, query);
   // Numbered by place in the whole book, so a filtered list keeps each page's number.
   const pageNumber = new Map(books.flatMap((book) => book.pages.map((page, i) => [page.slug, i + 1] as const)));
@@ -28,11 +31,12 @@ export default function WikiRail({
     <aside className="ly-lp rail" aria-label="Books">
       <div className="rail-head">
         <div className="rail-h">Wiki</div>
-        <input
+        <Typeahead
           className="rail-in"
-          type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={setQuery}
+          items={suggestions}
+          recentScope="wiki"
           placeholder="Filter books and pages…"
           aria-label="Filter books and pages"
         />

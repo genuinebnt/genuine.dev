@@ -33,7 +33,7 @@ export default function AppChrome({
  * Frame pages (Home, writing, posts, wiki, series, topics) draw the redesign's page
  * frame edge to edge. Discover and Settings sit in a frame capped at the owner's
  * "Index pages" width (Settings → Appearance → Layout, the boot script's
- * `--page-w-index`). The graph, the editor, Analytics and the Library boards are
+ * `--page-w-index`). The editor, Analytics and the Library boards are
  * canvases and fill the window. 404 uses the padded shell and footer.
  */
 function PageChrome({
@@ -58,11 +58,6 @@ function PageChrome({
     return <main id="main">{children}</main>;
   }
 
-  // The graph is a canvas edge to edge, with its panels floating over it.
-  if (path === "/graph") {
-    return <main id="main" className="graph-main">{children}</main>;
-  }
-
   // The Library, Calendar and Author tools boards are drawn edge to edge with no footer.
   if (isLibraryRoute(path)) {
     return <main id="main" className="board-main">{children}</main>;
@@ -76,6 +71,7 @@ function PageChrome({
     path.startsWith("/wiki") ||
     path === "/series" ||
     path.startsWith("/series/") ||
+    path === "/graph" ||
     path === "/topics" ||
     path.startsWith("/topics/");
   if (isFullWidthFramePage) {

@@ -2087,6 +2087,20 @@ mod diagnostic_tests {
     }
 
     #[test]
+    fn the_retired_home_layout_renders_none_of_its_directive_names() {
+        let html = MarkdownRenderer::new()
+            .render(
+                "Backend engineer.\n\n:::home-divider\n:::\n\n:::featured-articles\n:::\n\n:::featured-projects\n:::\n",
+                &NoLinkTargets,
+            )
+            .html;
+        for retired in ["home-divider", "featured-articles", "featured-projects"] {
+            assert!(!html.contains(retired), "{retired} leaked into: {html}");
+        }
+        assert!(html.contains("Backend engineer."));
+    }
+
+    #[test]
     fn an_unclosed_directive_is_reported() {
         // Without a closing fence the block eats the rest of the document.
         let diagnostics = diagnose("intro\n\n:::callout\nbody text\n\nmore prose\n");

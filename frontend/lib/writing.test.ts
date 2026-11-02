@@ -2,11 +2,13 @@ import { describe, expect, it } from "vitest";
 import type { PostItem } from "./api";
 import {
   DEFAULT_QUERY,
+  activityGrid,
+  activityTotal,
+  groupByMonth,
   groupByYear,
   paginate,
   parseWritingQuery,
   selectPosts,
-  startHerePath,
   writingHref,
   writingTiles,
 } from "./writing";
@@ -82,14 +84,32 @@ describe("writingTiles", () => {
   });
 });
 
-describe("startHerePath", () => {
-  it("takes a topic's first posts in writing order and marks the first unread one next", () => {
-    const steps = startHerePath(posts, { key: "rust", start_here: [] }, { skip: { percent: 100, updatedAt: 1 } });
-    expect(steps.map((s) => [s.post.slug, s.state])).toEqual([["skip", "done"], ["queue", "next"]]);
+describe("kind filter", () => {
+  const inSeries = { ...post("part", "2026-10-01", 5, { topic: "rust" }), series: { slug: "s", name: "S", part: 1, total: 2 } } as unknown as PostItem;
+  it("separates series parts from standalone posts", () => {
+    const all = [...posts, inSeries];
+    expect(selectPosts(all, { ...DEFAULT_QUERY, kind: "series" }, nobody).map((p) => p.slug)).toEqual(["part"]);
+    expect(selectPosts(all, { ...DEFAULT_QUERY, kind: "standalone" }, nobody)).toHaveLength(3);
   });
+});
 
-  it("follows the topic's picked posts when it has them", () => {
-    const steps = startHerePath(posts, { key: "rust", start_here: ["queue"] }, {});
-    expect(steps.map((s) => [s.post.slug, s.state])).toEqual([["queue", "next"]]);
+describe("groupByMonth", () => {
+  it("starts a group when the month changes", () => {
+    expect(groupByMonth(posts).map((g) => [g.month, g.posts.length])).toEqual([["2026-10", 2], ["2025-10", 1]]);
+  });
+});
+
+describe("activityGrid", () => {
+  const grid = activityGrid(posts, new Date("2026-11-02T10:00:00Z"));
+  it("ends on today with weeks starting Monday", () => {
+    expect(grid).toHaveLength(53);
+    expect(grid[0][0].date).toBe("2025-11-03");
+    const lastWeek = grid[52];
+    expect(lastWeek[lastWeek.length - 1].date).toBe("2026-11-02");
+    expect(lastWeek).toHaveLength(1);
+  });
+  it("counts posts on their day and drops those older than the grid", () => {
+    expect(grid.flat().find((c) => c.date === "2026-10-29")?.count).toBe(1);
+    expect(activityTotal(grid)).toBe(2);
   });
 });

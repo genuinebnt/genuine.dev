@@ -6,8 +6,44 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Graph page uses anneal's layout, panels polished
+
+- The graph is now anneal's page: a header with title and tiles (Pages, Links, Where to start), then three columns inside the page frame: modes and panels on the left, the find bar and bordered canvas (legend top-left, count badge top-right, controls bottom) in the middle with the keys line under it, the selected page on the right. The floating glass panels, panel toggles, minimap-era insets and the phone bottom sheet are gone; on a phone the canvas comes first and the panels stack below.
+- Side columns scroll inside the viewport with no visible scrollbar and `overscroll-behavior: contain`. Start cards carry topic and kind chips; the selected page shows topic, kind and read state, summary, links in/out and read time, tags (click to search), topics around it, up to eight neighbours, and Open as the primary action.
+
+## 2026-11-02 — Home directive text: the fix (#85) had not deployed
+
+- Prod still showed `home-divider:` / `featured-articles:` / `featured-projects:` because master CI has had no green run since #77, so the deploy job never shipped #85 (the renderer and seed code is correct). Added a regression test rendering the whole retired Home body. Prod needs nothing manual once a master commit goes green and deploys: the seed run on start replaces the stored home body.
+
+---
+
+## 2026-11-02 — Writing and Topic pages made distinct
+
+- **Topic is a curated landing, not a smaller Writing.** The topic rail, tag filters and full post table are gone; in their place: hero with a Start/Continue button and reading-time stat, a numbered reading path, series in the topic with progress, a mini "neighbourhood" graph of topics sharing tags (`TopicNeighbourhood`, static SVG), most read (last 30 days) and latest, posts-per-year bars, tags that link into Writing, and a chip row to hop to other topics. The exhaustive list lives on Writing (`/writing?topic=…`).
+- **Writing is the feed.** Added a year-long publishing heatmap, month-grouped list, a series/standalone filter, a roomy/compact density toggle (both in the URL), and "Recently revised" in place of "Start here" (which moved to Topic; `startHerePath` deleted).
+- Pure logic with tests: `activityGrid`, `groupByMonth`, `suggestPosts`, `recentlyRevised`, `relatedTopics`, `topicFacts`, `popularIn`. No board draws these additions; they follow the kit's panels, chips and rows. Not checked in a browser (parity harness needs a built backend).
+
+## 2026-11-02 — Native comments paused
+
+- **Comment boxes under posts are off** (`NATIVE_COMMENTS_ON` in `PostPage.tsx`) until GitHub Discussions replace them, at the owner's request. The queue page, API, table and the Settings switch stay; the queue's Library link and palette entry are hidden.
+
+## 2026-11-02 — Typeahead on the Library, Settings, editor file and media searches
+
+- Library search, Settings "Find a setting", the editor's Filter files and the media picker's search use `<Typeahead>`. The guard test's pending list is now `EXEMPT`: only Find/Replace in the document and the insert popover's block search stay raw, each with its reason. ADR 078.
+
+## 2026-11-02 — Board gaps: AI budget tile, save as reading list
+
+- **Notifications panel** shows the Notifications board's fourth tile, the share of the monthly AI cap spent, when a cap is set.
+- **Discover "Read first"** gets the board's "save as reading list": it bookmarks every step, which the Writing page lists under Saved (`saveAll` in `lib/savedPosts.ts`).
+- The Shortcuts board's highlight key (H) was already built; COVERAGE.md was wrong and is corrected.
+
+## 2026-11-02 — Typeahead on the reader-side search bars
+
+- **Wiki rail and shelf, Topic rail, Discover rail, Home Latest, Writing rail and the Graph find box** use `<Typeahead>` with suggestions from the data each page already holds (`lib/search/suggestSources.ts`: post titles + tags, book and page titles, topics and `#tags`, graph pages). Typeahead takes a `ref`, so the `/` shortcut still focuses Home's and the Graph's field.
+
 ## 2026-11-02 — Graph panel matches anneal's
 
+- **Parity harness matches renamed page-local classes** (`prefixes` per screen in `parity/screens.mjs`: `c-card` is compared with `cal-card`, and so on for Main, Writing, Series, Graph, Discover, Calendar, Library, AuthorTools and Post), so a renamed class is compared instead of counted missing. The baseline was re-measured on master after this and the other threads' merges (all 26 screens plus EditorParts): it is the starting line for the burn-down, and the CI job still only reports.
 - The graph's side panels, legend and controls now follow anneal's graph page (owner: keep it the same as anneal; this overrides the Graph board where they differ). Modes are Start / Looks like / Path with L, S, P keys; Start shows ranked list cards with an explanation; Looks like compares by shared tags, surroundings (neighbour overlap) or meaning (Discover); Path is one "Pick two pages" button and a stepped path. Right panel is "Selected" (kind, links/state/tags, topics around it, neighbours, Open / Looks like / Path from here) plus a "What the graph holds" fact box. Topics and Links legend sits top-left, a pages-and-links badge top-right, and the bottom bar is + − | Arrange Shake Fit view with anneal's keys line.
 - Removed what anneal does not have: the minimap, zoom percentage, full screen, Labels/Clusters toggles, Hide read, Depth, From/To selects, Shapes legend, and "What looks off" with its helpers (`looksOff`, `neighbourhood`, `edgeKindsFor`). Colour by moved to the top bar.
 - Added `.ly-how`/`.ly-dl` (anneal's fact box) to the reading kit; new tests for the two similarity rankings.
@@ -54,6 +90,7 @@ code changes both go here so the history is complete.
 - **`/glossary`:** "Terms, defined once", with a letter jump bar and one card per term.
 - **Hovercards in posts:** the first appearance of each term in an article is dotted; hovering or focusing it shows
   the definition and a "used in N posts" chip linking to the term. Code, links and headings are skipped.
+
 
 ## 2026-11-02 — Redesign: newsletter archive (Extras board)
 

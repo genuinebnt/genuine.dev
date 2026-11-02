@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { filterPosts, POST_SORTS, shortDate, SORT_LABELS, type PostSort, type TopicCount } from "../../lib/home";
@@ -12,6 +12,8 @@ import { readViewMode, writeViewMode, type ViewMode } from "../../lib/viewMode";
 import { Cover } from "./Cover";
 import { lookOf, topicStyle, type TopicLooks } from "./topics";
 import { Select } from "@/components/ui/Select";
+import { Typeahead } from "@/components/ui/Typeahead";
+import { postSuggestions } from "@/lib/search/suggestSources";
 
 /** How many posts the section shows before "Show all". */
 const SHOWN = 9;
@@ -40,6 +42,7 @@ export function LatestPosts({
   const saved = useSavedPosts();
 
   const filterRef = useRef<HTMLInputElement>(null);
+  const suggestions = useMemo(() => postSuggestions(posts), [posts]);
 
   useEffect(() => setView(readViewMode("home")), []);
 
@@ -83,11 +86,12 @@ export function LatestPosts({
             <circle cx="7" cy="7" r="4.5" />
             <path d="M10.5 10.5 14 14" />
           </svg>
-          <input
+          <Typeahead
             ref={filterRef}
-            type="text"
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={setQuery}
+            items={suggestions}
+            recentScope="latest"
             placeholder="Filter by title, tag or code…"
             aria-label="Filter posts"
           />

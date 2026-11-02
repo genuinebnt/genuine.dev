@@ -1,24 +1,83 @@
 @use "tokens" as *;
 
-// The Topic page (board `Topic`). Everything shared comes from `_reading-kit.scss`;
-// this holds only what the board sets inline on its own elements.
+// The Topic page: a curated landing (hero, reading path, series, neighbourhood), distinct from
+// the Writing feed. Panels, chips and rows come from `_reading-kit.scss`.
 
+.topic-hero { margin-bottom: 14px; }
+.topic-hero-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
 .topic-strip { margin-top: 22px; background: var(--bg); }
 .topic-strip .topic-read { color: var(--grn); }
 .topic-strip .topic-latest { font-size: 16px; }
+.topic-cap { font: 500 11px var(--mono); color: var(--dim); }
 
-.topic-tags { padding: 8px 10px; }
+.topic-switch { padding: 8px 10px; margin-bottom: 14px; }
+.topic-switch .k-chip { --c: var(--dim); }
+.topic-switch .k-chip .dot { background: var(--c); }
 
-.topic-posts .k-tr { grid-template-columns: 22px 70px minmax(0, 1fr) 150px 64px; }
-.topic-posts .topic-right { text-align: right; }
-.topic-posts .topic-none { margin: 16px; }
+.topic-lay {
+  display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 24vw, 360px); gap: 20px; align-items: start;
+}
+.topic-side { display: grid; gap: 12px; align-content: start; min-width: 0; position: sticky; top: calc(var(--nav-h) + 14px); }
+.topic-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.topic-rows { display: grid; gap: 2px; margin-top: 6px; }
+.topic-date { display: inline-block; width: 52px; }
+.topic-sech { margin: 4px 0 8px; }
 
-.topic-follow { display: flex; gap: 8px; }
+.topic-path { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 10px; }
+.topic-step {
+  display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 16px 18px;
+  border: 1px solid var(--line2); border-radius: 14px; background: var(--bg); color: inherit; text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+  &:hover { border-color: var(--c, var(--acc)); transform: translateY(-1px); }
+  &.cur { border-color: var(--c, var(--acc)); background: color-mix(in oklab, var(--c, var(--acc)) 7%, var(--bg)); }
+  &.done { opacity: 0.7; }
+  em { font: 600 10.5px var(--mono); letter-spacing: 0.14em; text-transform: uppercase; color: var(--c, var(--acc)); }
+}
+.topic-no {
+  display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%;
+  border: 1.5px solid var(--c, var(--acc)); font: 700 16px var(--mono); color: var(--c, var(--acc));
+}
+.topic-step.done .topic-no { background: var(--c, var(--acc)); color: var(--bg); }
+.topic-step-body { display: grid; gap: 4px; min-width: 0; }
+.topic-step-body b { font-size: 17px; letter-spacing: -0.01em; }
+.topic-step-body small { color: var(--mut); font-size: 13.5px; line-height: 1.5; }
+
+.topic-series { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+
+.topic-graph {
+  display: block; width: 100%; height: auto; margin-top: 6px;
+  line { stroke: color-mix(in oklab, var(--c) 45%, var(--line2)); }
+  g[style] circle { fill: color-mix(in oklab, var(--c) 22%, var(--panel)); stroke: var(--c); stroke-width: 1.5; transition: fill 0.15s; }
+  g[style] a:hover circle { fill: var(--c); }
+  text { font: 500 10px var(--mono); fill: var(--mut); }
+  .topic-graph-self circle { fill: var(--c); stroke: none; }
+  .topic-graph-self text { fill: var(--bg); font-weight: 700; }
+}
+.topic-related {
+  list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 2px;
+  a { display: grid; grid-template-columns: 8px auto minmax(0, 1fr); gap: 8px; align-items: center; padding: 6px 4px; border-radius: 8px; color: inherit; text-decoration: none; }
+  a:hover { background: var(--raise); }
+  .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--c); }
+  span { font: 500 11px var(--mono); color: var(--dim); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+}
+
+.topic-years {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 8px; align-items: end;
+  > div { display: grid; gap: 5px; text-align: center; }
+  i { display: block; min-height: 4px; height: calc(var(--n, 0) * 0.6px); border-radius: 4px; background: color-mix(in oklab, var(--c, var(--acc)) 70%, var(--line2)); }
+}
+
+.topic-follow { display: flex; flex-wrap: wrap; gap: 8px; }
 .topic-follow .k-btn { height: 32px; }
 
-// The board is drawn at 1440; at phone width the tags column gives way to the title.
+@media (max-width: 1100px) {
+  .topic-lay { grid-template-columns: minmax(0, 1fr); }
+  .topic-side { position: static; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+}
 @media (max-width: 700px) {
-  .topic-posts .k-tr { grid-template-columns: 18px 52px minmax(0, 1fr) 48px; padding: 8px 14px; gap: 0 10px; }
-  .topic-posts .k-tr > :nth-child(4) { display: none; }
+  .topic-two { grid-template-columns: minmax(0, 1fr); }
+  .topic-step { grid-template-columns: 36px minmax(0, 1fr); padding: 14px; gap: 12px; }
+  .topic-step em { display: none; }
+  .topic-no { width: 36px; height: 36px; font-size: 14px; }
   .topic-strip > div { padding: 16px 18px; }
 }

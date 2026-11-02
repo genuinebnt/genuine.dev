@@ -69,19 +69,32 @@ function sameValue(prop, a, b) {
 /** Board classes the kit names differently, by the naming contract in docs/redesign/IMPLEMENTATION.md. */
 const KIT_NAMES = { tblw: "k-tbl" };
 
-function appClass(appClasses, boardClass) {
-  return appClasses[boardClass] ?? appClasses[`k-${boardClass}`] ?? appClasses[KIT_NAMES[boardClass]];
+/**
+ * The app prefixes some boards' page-local classes (`c-card` is `cal-card`). `prefixes` lists the app prefixes a
+ * screen uses; a board class matches the app class with the same part after its own prefix. The match is
+ * reported in the diff, so a renamed class is compared instead of counted missing, and the rename itself is a
+ * naming-rule deviation to fix per screen.
+ */
+function appClass(appClasses, boardClass, prefixes = []) {
+  const direct = appClasses[boardClass] ?? appClasses[`k-${boardClass}`] ?? appClasses[KIT_NAMES[boardClass]];
+  if (direct || !prefixes.length) return direct;
+  const rest = boardClass.includes("-") ? boardClass.slice(boardClass.indexOf("-") + 1) : boardClass;
+  for (const appPrefix of prefixes) {
+    const match = appClasses[`${appPrefix}-${rest}`] ?? appClasses[`${appPrefix}-${boardClass}`];
+    if (match) return match;
+  }
+  return undefined;
 }
 
 /** Compares one extraction pair; returns the deviation keys and the two texts for the unified diff. */
-function compare(prefix, boardData, appData) {
+function compare(prefix, boardData, appData, prefixes) {
   const deviations = [];
   const details = [];
   const boardLines = [];
   const appLines = [];
   for (const [name, boardRecord] of Object.entries(boardData.classes).sort(([a], [b]) => a.localeCompare(b))) {
     if (IGNORED_CLASSES.has(name)) continue;
-    const appRecord = appClass(appData.classes, name);
+    const appRecord = appClass(appData.classes, name, prefixes);
     boardLines.push(`.${name} <${boardRecord.tag}>`);
     if (!appRecord) {
       deviations.push(`${prefix}|missing|.${name}`);
@@ -258,7 +271,7 @@ for (const screen of SCREENS) {
         boardSide(browser, screen, theme, boardViewport),
         collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, steps: screen.steps }),
       ]);
-      const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data);
+      const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data, screen.prefixes);
       // A page that errors is the worst deviation: the board shows a working screen.
       const expected = screen.expectStatus ?? 200;
       for (const step of app.data.failed ?? []) deviations.push(`${prefix}|step|${step}`);
