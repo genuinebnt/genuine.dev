@@ -37,6 +37,8 @@ export default function ImportCard({ onImported }: { onImported: () => void }) {
   const [error, setError] = useState<string | null>(null);
   const [imported, setImported] = useState<Imported | null>(null);
 
+  const [dropping, setDropping] = useState(false);
+
   const run = async (source: ImportSource, name: string) => {
     setBusy(true);
     setError(null);
@@ -84,7 +86,22 @@ export default function ImportCard({ onImported }: { onImported: () => void }) {
         Import
       </div>
       <h3>Start a draft from something you already wrote.</h3>
-      <div className="at-imp">
+      <div
+        className={`at-imp${dropping ? " drag" : ""}`}
+        onDragOver={(e) => {
+          if (busy) return;
+          e.preventDefault();
+          setDropping(true);
+        }}
+        onDragLeave={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDropping(false);
+        }}
+        onDrop={(e) => {
+          e.preventDefault();
+          setDropping(false);
+          if (!busy) void readFile(e.dataTransfer.files[0]);
+        }}
+      >
         <button type="button" disabled={busy} aria-expanded={gistOpen} onClick={() => setGistOpen((open) => !open)}>
           <b>GitHub gist</b>
           <small>Code files become code blocks with filenames.</small>

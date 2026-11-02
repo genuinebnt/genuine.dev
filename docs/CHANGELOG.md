@@ -6,6 +6,16 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Master CI green again, every merge gets a run
+
+- **CI concurrency**: master commits each get their own run group. One shared group let a new merge replace the queued run behind the running one, so with merges minutes apart nearly every master run was cancelled before it started and nothing deployed. The deploy job still ships one at a time and keeps the newest waiting commit.
+- **`parity:legacy` fixed** by deleting stylesheet rules nothing renders (`.prevnext`, `.art-pn*`, `.doc-discover-*`, `.backlinks-h/count/list`, `.toc-col`, `.now-toc`, `.*-shell` focus-mode block, `.ts-an-*`, `.code-copy`). The check had been failing on master since the Post page rework.
+
+---
+## 2026-11-02 — Search: suggest it as a topic
+
+- **Empty search shows the board's "Suggest it as a topic"** to everyone: `POST /api/search/suggestions` (5 a minute per address) stores the wording in `search_suggestions` (migration 0041) counting repeats, and the first ask of a wording rings the bell. Rust not compiled here.
+
 ## 2026-11-02 — Insert menu: describe it instead
 
 - **"✦ describe it instead"** in the editor's Insert menu: the typed text goes to the AI, which answers with one block of site Markdown, inserted after the cursor.
@@ -29,6 +39,11 @@ code changes both go here so the history is complete.
 - Prod still showed `home-divider:` / `featured-articles:` / `featured-projects:` because master CI has had no green run since #77, so the deploy job never shipped #85 (the renderer and seed code is correct). Added a regression test rendering the whole retired Home body. Prod needs nothing manual once a master commit goes green and deploys: the seed run on start replaces the stored home body.
 
 ---
+
+## 2026-11-02 — Topic and Writing boards updated; layout fixes from a browser check
+
+- **`Topic.dc.html` rewritten and `Writing.dc.html` extended** to match the shipped pages (curated landing; heatmap, kind/density row, Recently revised), so the boards stay the source of truth. Both carry their extra styles inline in the board.
+- Fixes found in a browser (headless Chrome, mock API): the Topic stat strip wrapped to two rows (now five columns, two on phones), the Recently revised rows overflowed the page width, and the neighbourhood labels sat on their lines (halo added).
 
 ## 2026-11-02 — Writing and Topic pages made distinct
 
