@@ -5,6 +5,10 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Mobile: touch targets on every key page
+- Touch screens (`pointer: coarse`) get an invisible 44px hit area around header controls, chips, small buttons, footer links, card titles, breadcrumbs and graph panel controls; the boards' look is unchanged. Text fields are 44px tall on touch.
+- Smoke: phone checks now run as a touch phone, count the hit area, and hold buttons and fields to 44px and links to 32px; `--only <text>` runs a subset of checks. Fixed a start-up crash in the phone checks.
+
 ## 2026-11-02 — Mobile: featured row, mobile parity, phone smoke checks
 - Home featured on phones: the lead title no longer overflows or clips (the card's grid column and the title link were sized by a nowrap inline-flex anchor), and the next three picks show as the Mobile board's rail rows instead of disappearing.
 - Settings → Featured on phones: the preview stacks, rows get 44px targets and up/down buttons replace drag handles (HTML5 drag does not work on touch).
