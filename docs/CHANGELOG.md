@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — anneal effects and accent ported site-wide
+
+- **Shared motion layer** (`_motion.scss`, `lib/motion.ts`, `lib/pressEffects.ts`, `components/ui/CountUp.tsx`): route fade, `.k-stag`, `.k-shine`, `.k-sheen`, `.k-bump`, `.k-halo`, `.k-hinted`, the press ripple and a time-based count-up, all from anneal and the folio motion block. Table in `docs/redesign/MOTION.md`.
+- **Accent everywhere like anneal**: `accent-color`, caret, selection, placeholder and field focus all follow `--acc`; hardcoded reds, pinks and tints in admin, components, editor and status partials now use the theme tokens.
+- **Old motion tokens removed** (`--dur-*`, `--ease-out`, `--ease-spring`, `.reveal`, `.route-fade`); `--spring` added.
+- **Check**: `lib/motionEffects.test.ts` fails on retired tokens or stray colour literals.
+
 ## 2026-11-02 — Error and state pages fill the window
 
 - **State pages (404, 401, 403, 410, 429, 500, 503, offline and the newsletter screens) are full width**: the card was capped at 1000px (newsletter ones 760px) and centred inside the "Index pages" shell, so it read as a small rectangle. It now fills the window with the page gutters and the height under the header, as the Errors board's cards do. The shell around a state page drops its width cap (`main.shell:has(.st-page)`) because a 404 can render at any path.

@@ -1,0 +1,28 @@
+# Motion and effects (anneal port)
+
+Source of truth: `genuinebnt/anneal` `web/src` (design.css, layout.css, kit.css, components/kit.tsx) and the motion block of `folio.css`. Everything is time-based (CSS durations, or elapsed-ms in JS), so it runs the same at 60, 120 and 144Hz. Reduced motion is honoured by the OS setting and by the reader's own "Reduce motion" switch (`html[data-motion="reduce"]`, `_motion.scss`).
+
+| anneal effect | Here | Where it lives |
+|---|---|---|
+| `--ease` decelerate curve | `--ease` | `_tokens.scss` |
+| Overshoot curve (pops, switch thumbs) | `--spring` (replaces `--ease-spring`) | `_tokens.scss` |
+| Old `--dur-*`, `--ease-out`, `.reveal`, `.route-fade` | removed; literals + `--ease`, `.k-rv`, `.k-route` | all partials |
+| Accent: `accent-color`, caret, `::selection`, `::placeholder`, focus ring, field focus border | one zero-specificity layer on `--acc` (so topic/page overrides recolour it) | `_motion.scss`, `_base.scss` |
+| Hardcoded reds/pinks/blues/greens in admin, components, editor, status pills | `--bad`, `--pink`, `--fnc`, `--vio`, `--grn`, `--warn` via `color-mix`; `--on-acc` for ink on fills | `_admin`, `_components`, `_editor-inline`, `_misc-pages` |
+| Route change fade | `.k-route` (opacity only, keeps fixed chrome) | `_motion.scss`, `AppChrome.tsx` |
+| Panel/tile rise stagger (`ly-rise`), `s-rise`, `cat-rise` | `.ly-page` stagger, `.k-rv`, `.k-stag` | `_reading-kit.scss`, `_motion.scss` |
+| CTA shine, `.shine` | `.k-shine`, `.k-btn.go` | `_motion.scss`, `_kit.scss` |
+| Text sheen | `.k-sheen` | `_motion.scss` |
+| Bump on change | `.k-bump` | `_motion.scss` |
+| Alert halo | `.k-halo` | `_motion.scss` |
+| Live ping, marquee, lift, grow | `.k-ping`, `.k-marq`, `.k-lift`, `.k-grow` | `_reading-kit.scss` |
+| Press ripple (`installPressEffects`) | `lib/pressEffects.ts`, installed by `SiteEnhancements`; hosts: `.k-btn`, `.k-cta`, `.k-shine`, `[data-ripple]` | `lib/`, `_motion.scss` |
+| Count-up (`CountUp`, 900ms ease-out cubic) | `components/ui/CountUp.tsx`, `countUpValue` in `lib/motion.ts`; first user: Analytics server tiles | `lib/motion.ts` |
+| Tooltip `hinted` | `.k-hinted[data-tip]` | `_motion.scss` |
+| RGB accent words | `.rgb` | `_motion.scss` |
+| Toast entrance, popover/palette `nt-in`/`hd-pop-in`, view transitions | already ported | `_kit`, `_notifications`, `_header`, `_post` |
+| Skeleton shimmer | `k-shim` | `_kit.scss` |
+
+Not ported: anneal's Graph page physics (another thread), Celebration confetti/seal (no matching board).
+
+Checks: `lib/motionEffects.test.ts` (easing is time-based, ripple geometry, no retired motion tokens, no colour literals outside theme definitions).

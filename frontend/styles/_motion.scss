@@ -22,6 +22,71 @@ html[data-accent-words="off"] .rgb { animation: none; }
   .rgb { animation: none; }
 }
 
+// ── Accent everywhere (anneal web/src/styles/design.css, "Every control follows the theme") ──
+// Native checkboxes, radios and ranges, the caret, the selection, placeholders and keyboard
+// focus all read the accent token, so a topic or page that overrides `--acc` recolours them.
+:root { accent-color: var(--acc); caret-color: var(--acc); }
+::selection { background: var(--acc-bg); color: var(--fg); }
+::placeholder { color: var(--dim); opacity: 1; }
+// :where keeps these at zero specificity so a component's own look wins.
+:where(input, textarea, select) { color-scheme: inherit; color: var(--fg); }
+:where(input, textarea, select):focus-visible { border-color: var(--acc); }
+
+// ── Page and panel entrances (board motion block; anneal layout.css) ─────────
+// Route change: opacity only, so position:fixed chrome keeps its containing block.
+.k-route { animation: k-fade 0.34s var(--ease) both; }
+@keyframes k-fade { from { opacity: 0; } to { opacity: 1; } }
+// A staggered group: set `--i` on each child.
+.k-stag > * { animation: k-cat-rise 0.45s var(--ease) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes k-cat-rise { from { opacity: 0; transform: translateY(14px); } }
+
+// ── Buttons and chrome (anneal design.css / kit.css) ────────────────────────
+// A light streak that crosses the control on hover; the host must clip it.
+.k-shine { position: relative; overflow: hidden; }
+.k-shine::after {
+  content: ""; position: absolute; top: 0; bottom: 0; width: 46px; left: -70px; pointer-events: none;
+  background: linear-gradient(100deg, transparent, color-mix(in oklab, var(--bg) 45%, transparent), transparent);
+  transform: skewX(-18deg);
+}
+.k-shine:hover::after { animation: k-shine-sweep 0.8s var(--ease); }
+@keyframes k-shine-sweep { to { left: 115%; } }
+
+// Text lit by a slow highlight that travels across it, in the page's accent.
+.k-sheen {
+  background: linear-gradient(100deg, var(--fg) 40%, var(--c, var(--acc)) 50%, var(--fg) 60%) 0 0 / 220% 100%;
+  -webkit-background-clip: text; background-clip: text; color: transparent; animation: k-sheen 6s linear infinite;
+}
+@keyframes k-sheen { to { background-position: -220% 0; } }
+
+// A count or badge that just changed: add the class, remove it on animationend.
+.k-bump { animation: k-bump 0.3s var(--ease); }
+@keyframes k-bump { 40% { transform: scale(1.22); color: var(--acc); } }
+
+// A ring that expands and fades around a thing that needs notice.
+.k-halo { position: absolute; inset: -6px; border-radius: inherit; border: 1.5px solid var(--c, var(--bad)); pointer-events: none; animation: k-halo 1.4s var(--ease) infinite; }
+@keyframes k-halo { 0% { opacity: 0.7; transform: scale(0.85); } 100% { opacity: 0; transform: scale(1.5); } }
+
+// Press ripple, added by lib/pressEffects.ts at the pointer; the host clips it.
+.fx-host { position: relative; overflow: hidden; }
+.fx-rip { position: absolute; border-radius: 50%; background: currentColor; opacity: 0.25; transform: scale(0); pointer-events: none; animation: fx-ripple 0.6s var(--ease) forwards; }
+@keyframes fx-ripple { to { transform: scale(1); opacity: 0; } }
+
+// Tooltip on any element with `data-tip`.
+.k-hinted { position: relative; cursor: help; text-decoration: underline dotted color-mix(in oklab, var(--dim) 60%, transparent); text-underline-offset: 4px; }
+.k-hinted::after {
+  content: attr(data-tip); position: absolute; z-index: 30; left: 0; top: calc(100% + 8px); width: max-content; max-width: 260px;
+  padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--panel); color: var(--fg);
+  box-shadow: 0 10px 30px -12px var(--shadow); font: 500 12px/1.45 var(--sans); letter-spacing: 0; text-transform: none;
+  opacity: 0; transform: translateY(-4px); pointer-events: none; transition: opacity 0.2s, transform 0.2s var(--ease);
+}
+.k-hinted:hover::after, .k-hinted:focus-visible::after { opacity: 1; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .k-route, .k-stag > *, .k-sheen, .k-halo, .fx-rip, .k-shine:hover::after { animation: none; }
+  .k-sheen { background-position: 30% 0; }
+  .k-hinted::after { transition: none; }
+}
+
 // The reader's own "Reduce motion" switch (Appearance popover): the same as the OS
 // setting, for every animation and transition on the site, view transitions included.
 html[data-motion="reduce"] {

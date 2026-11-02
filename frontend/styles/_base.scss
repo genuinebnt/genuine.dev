@@ -9,15 +9,9 @@
   border-radius: 4px;
 }
 :where(button) { font: inherit; }
-:where(button, a, summary, label[role="button"]) { transition: transform var(--dur-1) var(--ease-out); }
+:where(button, a, summary, label[role="button"]) { transition: transform .12s var(--ease); }
 :where(button:not(:disabled), a, summary):active { transform: translateY(0.5px); }
 
-@keyframes reveal-up { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
-@keyframes reveal-in { from { opacity: 0; } to { opacity: 1; } }
-// Entrance for content on mount (replays on client-side route changes → page transitions).
-.reveal { animation: reveal-up var(--dur-3) var(--ease-out) both; }
-// Route-level entrance — opacity only, so position:fixed chrome keeps its containing block.
-.route-fade { animation: reveal-in var(--dur-3) var(--ease-out) both; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *, *::before, *::after {
