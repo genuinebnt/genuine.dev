@@ -132,9 +132,18 @@ need the same `OPS_TOKEN`.
 * * * * * cd ~/genuine.dev && ./scripts/probe.sh >> backups/probe.log 2>&1
 ```
 
-**Restore drill** (run on a clean machine; date it here once done): copy a dump and `.env` over, `docker compose -f
-docker-compose.prod.yml up -d postgres`, load it with the `gunzip -c ... | psql` command below, then `up -d` the rest and
-open the site. Drill done: _not yet_.
+**Restore drill** (ADR-107): the app restores the newest GitHub content backup into a throwaway database, and the
+newest dump is restored on the host, on the 1st of each month and whenever Settings → Backup → "Run a drill now" is
+pressed. The host half needs one more cron line, which claims the drill the app queued and runs
+`scripts/restore-check.sh --drill <id>`; without it the dump drill shows as "queued" and the verdict turns to
+"stalled" after two days.
+
+```sh
+*/5 * * * * cd ~/genuine.dev && ./scripts/restore-drill.sh >> backups/backup.log 2>&1
+```
+
+`docs/DISASTER-RECOVERY.md` is the full rebuild-on-a-new-VM runbook; the drill proves its first steps. A drill on
+a truly clean machine is still worth doing once a year. Drill done: _not yet_.
 
 To restore one (stop the backend first so it doesn't write meanwhile):
 

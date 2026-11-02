@@ -28,6 +28,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
 | [DOCUMENT-GRAMMAR.md](DOCUMENT-GRAMMAR.md) | **Logical document grammar (v3, EBNF)** for the CRDT WYSIWYG editor — every block directive folded into a Notion-style block model, plus the CRDT-primitive mapping and semantic invariants. |
 | [CONTENT-BACKUP.md](CONTENT-BACKUP.md) | Sample-content switch and the GitHub content backup: layout, token scopes, restore steps. |
+| [DISASTER-RECOVERY.md](DISASTER-RECOVERY.md) | **One-page runbook** to rebuild the site on a new VM, and what the monthly restore drill proves. |
 | [RUNNABLE-CODE.md](RUNNABLE-CODE.md) | Runnable code blocks: how Run works, the sandbox runner, threat model, what is not built. |
 | [AI-PROD-CHECKLIST.md](AI-PROD-CHECKLIST.md) | Manual AI checks to run on production after a deploy. |
 | [COMPANION.md](COMPANION.md) | The movable reading pill and its Companion panel: AI helpers, reader tools, privacy, the public AI endpoint. |

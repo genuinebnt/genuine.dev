@@ -48,6 +48,12 @@ exists with different content keeps the database's copy; your document replaces 
 slug. Into a database with none of your writing yet, topics and settings are restored too. Importing twice
 adds nothing.
 
+## Restore drill
+
+Settings → Backup → **Restore drill** restores the newest backup into a throwaway database every month (and on
+demand) and shows what it proved: see `docs/DISASTER-RECOVERY.md` and ADR-107. It reads the repository like Import
+does and never changes the live database.
+
 ## Tests
 
 `cargo test --test sample_content_and_backup` (Docker, or set `TEST_DATABASE_SERVER_URL=postgres://…@host:port`

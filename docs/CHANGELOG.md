@@ -13,6 +13,14 @@ code changes both go here so the history is complete.
 - **Fix: `Caddyfile` had committed merge-conflict markers** (runnable-code merge) that would have stopped Caddy parsing on deploy; both sides are kept. `/draft-preview` alone may be framed by the site.
 - Found while verifying in a browser: an async server component (`GithubLinks`) inside a client-rendered `PostPage` hangs the page; `PostPage` takes `preview` and skips it.
 
+## 2026-11-02 — Monthly restore drill (ADR 107)
+- **Restore drills prove the backups restore** (Settings → Backup → Restore drill, board `Backup`; migration `0078_restore_drills`): the app restores the newest GitHub content backup into a throwaway database on the same server and checks it against the live one; the host restores the newest nightly dump into the `restore-check` container. Checks: the backup loads, no live document older than the backup is missing, every published document renders, slugs are unique, every `/uploads/` image the posts use exists. Live-against-restored row counts are shown. Nothing live is written.
+- **Monthly and on demand**: the app starts a drill on the 1st at 04:00 UTC and "Run a drill now" starts one at once. The content drill runs in the API; the dump drill is queued and claimed by the new `scripts/restore-drill.sh` (cron, every five minutes), which runs `scripts/restore-check.sh --drill <id>` (extended, not replaced) and reports through `/api/ops/restore-drills`.
+- **One verdict everywhere**: `ok`, `never proven`, `failing` (with the failed check's reason), `stale backup`, `overdue`, `stalled`. Shown on the public Status page (verdict only), the content health card (a failing or stale backup ranks above broken links) and Settings → Backup. A failed drill raises a notification.
+- **Disaster recovery runbook**: `docs/DISASTER-RECOVERY.md`, a one-page rebuild on a new VM (dump or GitHub content only, env vars, DNS, cron).
+- Tests: Postgres integration tests for a faithful backup, a missing image, a document missing from the backup, and the claim/report cycle (`tests/restore_drill.rs`); verdict rules, monthly slot and check wording as unit tests; the scripts were run end to end against a real API and Postgres.
+
+---
 ## 2026-11-02 — Search: typo tolerance, marks in the opened post, More like this (ADR-105)
 - `/api/search` falls back to trigram close matches when nothing matches exactly (`close_matches` flag; the palette says "No exact match … Showing close ones"). Why: a mistyped word returned nothing.
 - Opening a search result carries the typed words (`?hl=`); the post marks every match, scrolls to the first, and a find pill steps next/previous (Enter, Esc clears). Smooth scroll is off under reduced motion.
