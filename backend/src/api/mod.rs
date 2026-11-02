@@ -3,6 +3,7 @@
 mod admin;
 mod ai;
 mod analytics;
+mod analytics_live;
 pub mod auth;
 mod changes;
 mod content;
@@ -68,6 +69,7 @@ fn api_routes() -> Router<AppState> {
         .route("/popular", get(popular::get))
         .route("/series", get(series::list))
         .route("/series/{slug}", get(series::get))
+        .route("/series/{slug}/epub", get(series::epub))
         .route("/wiki", get(content::list_wiki))
         .route("/retired", get(content::list_retired))
         .route("/nav", get(content::nav_summary))
@@ -209,6 +211,7 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/comments/{id}", delete(admin::delete_comment))
         .route("/admin/analytics/readers", get(analytics::readers))
         .route("/admin/analytics/server", get(analytics::server))
+        .route("/admin/analytics/live", get(analytics_live::live))
         .route("/admin/analytics/ask", post(ai::ask_analytics))
         .route("/admin/notifications", get(notifications::list))
         .route(

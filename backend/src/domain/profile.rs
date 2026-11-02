@@ -7,7 +7,7 @@ use serde::{Deserialize, Serialize};
 use super::DomainError;
 
 fn default_brand() -> String {
-    "genuine.dev".to_owned()
+    "Genuine's blog".to_owned()
 }
 
 fn default_true() -> bool {
@@ -24,7 +24,7 @@ const MAX_TAGLINE_CHARS: usize = 140;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 pub struct SiteProfile {
     /// Shown in the nav brand, the hero typewriter animation, and page
-    /// metadata (title/OG/twitter) — the one hardcoded "genuine.dev" string
+    /// metadata (title/OG/twitter) — the one hardcoded brand string
     /// this settings blob exists to replace.
     #[serde(default = "default_brand")]
     pub brand: String,

@@ -2,7 +2,8 @@
  * Every board in docs/redesign and how it is checked against the app.
  *
  * `route` is the app page drawn from the board. A function resolves routes that need a real slug.
- * `press` opens a board that is an overlay (⌘K, ?, Z). `auth` signs in first. `status` explains
+ * `press` opens a board that is an overlay (⌘K, ?, Z). `steps` open a board's several overlays one after another
+ * (EditorParts), merging what each step shows. `auth` signs in first. `status` explains
  * boards with no route of their own, so no board in docs/redesign is left unlisted.
  */
 export const SCREENS = [
@@ -27,6 +28,21 @@ export const SCREENS = [
   { board: "Email", route: "/admin/settings/newsletter", auth: true },
   { board: "AuthorTools", route: "/admin/tools", auth: true },
   { board: "Editor", route: ({ slug }) => `/admin/edit/${slug}`, auth: true },
+  {
+    board: "EditorParts",
+    route: ({ slug }) => `/admin/edit/${slug}`,
+    auth: true,
+    // The board lays every dialog out on one sheet; the app opens them one at a time, so each step opens one,
+    // its classes are recorded, and Escape closes it. A step that cannot open its dialog is itself a deviation.
+    steps: [
+      { name: "insert", click: { role: "button", name: /^Insert/ } },
+      { name: "link", press: "Control+k", focusCanvas: true },
+      { name: "media", click: { role: "button", name: /^Media/ } },
+      { name: "publish", click: { role: "button", name: /^Publish/ } },
+      { name: "shortcuts", click: { role: "button", name: /shortcuts/ } },
+      { name: "new-document", click: { role: "button", name: /New document|^\+$/ } },
+    ],
+  },
   { board: "Errors", route: "/this-page-does-not-exist", expectStatus: 404 },
   { board: "States", route: "/offline" },
   { board: "Mobile", route: "/", viewport: { width: 390, height: 844 }, phoneFrame: true },
@@ -41,7 +57,6 @@ export const NOT_A_PAGE = {
   Footer: "drawn on every screen above, so compared there",
   Kit: "component sheet; its components are compared through the screens that use them",
   Empty: "empty states appear only on an empty site; covered by component tests",
-  EditorParts: "dialogs inside the editor; opened by interaction, not yet scripted",
   Notifications: "panel opened from the header bell; not yet scripted",
   Themes: "popover opened from the header; not yet scripted",
   Extras: "hover cards and runnable code inside posts; not yet scripted",

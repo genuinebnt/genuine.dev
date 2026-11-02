@@ -1,20 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// Clickable tags in the article rail.
-a.toc-tag { text-decoration: none; transition: border-color 0.12s, color 0.12s; }
-a.toc-tag:hover { border-color: var(--acc-border); color: var(--acc); }
-
-.related-posts { margin: 28px 0 8px; padding-top: 20px; border-top: 1px solid var(--line2); }
-.related-posts-h { font-family: var(--mono); font-size: 10px; color: var(--dim); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 10px; }
-.related-posts-list { display: grid; gap: 8px; }
-.related-post-card {
-  display: block; padding: 10px 12px; border: 1px solid var(--line2); border-radius: var(--radius);
-  background: var(--panel); text-decoration: none; color: var(--fg);
-}
-.related-post-card:hover { border-color: var(--line); background: var(--raise); }
-.related-post-title { font-size: 13px; }
-
 @media print {
   .hdr, .hdr-spacer, .ft2, .rdl, .sp-veil { display: none !important; }
   main.shell, .page, .article-col, .prose { max-width: none !important; padding: 0 !important; }

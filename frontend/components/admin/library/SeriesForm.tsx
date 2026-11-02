@@ -14,6 +14,7 @@ import {
 } from "../../../lib/adminSeries";
 import type { BoxTone, DiagramToken, SeriesOutcome, SeriesRecord } from "../../../lib/series";
 import { SeriesOutcomes } from "../../series/SeriesOutcomes";
+import { Select } from "@/components/ui/Select";
 
 const TONES: BoxTone[] = ["plain", "outline", "filled", "violet", "green", "bad", "dashed"];
 
@@ -126,18 +127,12 @@ export default function SeriesForm({
                   maxLength={OUTCOME_LIMITS.label}
                   onChange={(e) => editOutcome(i, { label: e.target.value })}
                 />
-                <select
-                  className="k-select"
-                  aria-label="From part"
-                  value={outcome.part}
-                  onChange={(e) => editOutcome(i, { part: Number(e.target.value) })}
-                >
-                  {Array.from({ length: Math.max(lastPart, outcome.part) }, (_, n) => (
-                    <option key={n + 1} value={n + 1}>
-                      Part {n + 1}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  ariaLabel="From part"
+                  value={String(outcome.part)}
+                  onChange={(part) => editOutcome(i, { part: Number(part) })}
+                  options={Array.from({ length: Math.max(lastPart, outcome.part) }, (_, n) => ({ value: String(n + 1), label: `Part ${n + 1}` }))}
+                />
                 <button type="button" className="k-btn ghost xs" onClick={() => setOutcomes((all) => all.filter((_, j) => j !== i))}>
                   Remove
                 </button>
@@ -163,28 +158,20 @@ export default function SeriesForm({
                           maxLength={OUTCOME_LIMITS.box}
                           onChange={(e) => editStep(i, k, { ...step, text: e.target.value })}
                         />
-                        <select
-                          className="k-select"
-                          aria-label={`Box ${k + 1} style`}
+                        <Select
+                          ariaLabel={`Box ${k + 1} style`}
                           value={step.tone}
-                          onChange={(e) => editStep(i, k, { ...step, tone: e.target.value as BoxTone })}
-                        >
-                          {TONES.map((tone) => (
-                            <option key={tone}>{tone}</option>
-                          ))}
-                        </select>
+                          onChange={(tone) => editStep(i, k, { ...step, tone: tone as BoxTone })}
+                          options={TONES.map((tone) => ({ value: tone, label: tone }))}
+                        />
                       </>
                     ) : (
-                      <select
-                        className="k-select"
-                        aria-label={`Arrow ${k + 1}`}
+                      <Select
+                        ariaLabel={`Arrow ${k + 1}`}
                         value={step.glyph}
-                        onChange={(e) => editStep(i, k, { kind: "arrow", glyph: e.target.value as ArrowGlyph })}
-                      >
-                        {ARROW_GLYPHS.map((glyph) => (
-                          <option key={glyph}>{glyph}</option>
-                        ))}
-                      </select>
+                        onChange={(glyph) => editStep(i, k, { kind: "arrow", glyph: glyph as ArrowGlyph })}
+                        options={ARROW_GLYPHS.map((glyph) => ({ value: glyph, label: glyph }))}
+                      />
                     )}
                     <button
                       type="button"

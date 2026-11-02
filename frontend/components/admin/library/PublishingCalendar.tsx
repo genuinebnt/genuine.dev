@@ -1,5 +1,6 @@
 "use client";
 
+import { DateTimeField } from "@/components/ui/DateTimeField";
 import { useCallback, useEffect, useMemo, useState, type CSSProperties } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -110,7 +111,7 @@ export default function PublishingCalendar() {
     setSelected(key);
   }
 
-  if (items === null) return <div className="cal-page" aria-busy="true" />;
+  if (items === null) return <div className="c-page" aria-busy="true" />;
 
   const monthStart = new Date(month.year, month.month, 1);
   const monthEnd = new Date(month.year, month.month + 1, 1);
@@ -136,50 +137,50 @@ export default function PublishingCalendar() {
   }
 
   return (
-    <div className="cal-page">
-      <div className="cal-wrap">
-        <div className="cal-title">
+    <div className="c-page">
+      <div className="c-wrap">
+        <div className="c-title">
           <div>
-            <div className="k-ly-crumb">
+            <div className="ly-crumb">
               <span>Library</span>
               <i>/</i>
               <span>Calendar</span>
             </div>
-            <h1 className="cal-h1">
+            <h1 className="c-h1">
               Publishing <em className="rgb">calendar.</em>
             </h1>
           </div>
-          <Link className="cal-link" href="/admin">
+          <Link className="c-link" href="/admin">
             Library →
           </Link>
         </div>
 
-        <div className="cal-sum">
-          <div className="cal-tile big">
+        <div className="c-sum">
+          <div className="c-tile big">
             <small>{MONTH.format(monthStart).toUpperCase()}</small>
             <b>
               {postsThisMonth} <i>post{postsThisMonth === 1 ? "" : "s"} out or scheduled</i>
             </b>
             <span>{streak > 0 ? `${streak}-month streak` : "No streak yet: publish one this month"}</span>
           </div>
-          <div className="cal-tile">
+          <div className="c-tile">
             <small>SCHEDULED</small>
             <b>{queue.length}</b>
             <span>{queue[0]?.scheduled_at ? `next ${slotLabel(queue[0].scheduled_at, today)}` : "nothing queued"}</span>
           </div>
-          <div className="cal-tile">
+          <div className="c-tile">
             <small>DRAFTS</small>
             <b>{drafts.length}</b>
             <span>{stale > 0 ? `${stale} untouched 14 d+` : "all touched this fortnight"}</span>
           </div>
-          <div className="cal-tile">
+          <div className="c-tile">
             <small>BEST SLOTS</small>
             {slots.length > 0 ? (
-              <div className="cal-tcs">
+              <div className="c-tcs">
                 {slots.map((slot) => {
                   const local = localSlot(slot);
                   return (
-                    <span key={`${slot.weekday}-${slot.hour}`} className="cal-tc">
+                    <span key={`${slot.weekday}-${slot.hour}`} className="c-tc">
                       <i />
                       {WEEKDAY_NAMES[local.weekday - 1]} {pad(local.hour)}:00 <b>+{slot.lift_percent}%</b>
                     </span>
@@ -193,21 +194,21 @@ export default function PublishingCalendar() {
           </div>
         </div>
 
-        <div className="cal-top">
+        <div className="c-top">
           <h2>{MONTH_YEAR.format(monthStart)}</h2>
-          <div className="cal-nav">
-            <button className="cal-nb" type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
+          <div className="c-nav">
+            <button className="c-nb" type="button" aria-label="Previous month" onClick={() => shiftMonth(-1)}>
               ‹
             </button>
-            <button className="cal-tb" type="button" onClick={goToday}>
+            <button className="c-tb" type="button" onClick={goToday}>
               Today
             </button>
-            <button className="cal-nb" type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>
+            <button className="c-nb" type="button" aria-label="Next month" onClick={() => shiftMonth(1)}>
               ›
             </button>
           </div>
           <span className="sp" />
-          <div className="cal-views">
+          <div className="c-views">
             {(["month", "week", "list"] as View[]).map((v) => (
               <button key={v} type="button" className={view === v ? "on" : ""} onClick={() => setView(v)}>
                 {v[0].toUpperCase() + v.slice(1)}
@@ -218,23 +219,23 @@ export default function PublishingCalendar() {
 
         {error && <p className="lb-err" role="alert">{error}</p>}
 
-        <div className="cal-layout">
-          <div className="cal-main">
+        <div className="c-layout">
+          <div className="c-main">
             {view === "list" ? (
               <MonthList weeks={weeks} onPick={setSelected} />
             ) : (
-              <div className="cal-grid" role="grid" aria-label={MONTH_YEAR.format(monthStart)}>
-                <div className="cal-row">
+              <div className="c-grid" role="grid" aria-label={MONTH_YEAR.format(monthStart)}>
+                <div className="c-row">
                   <span />
                   {WEEKDAYS.map((d) => (
-                    <span key={d} className="cal-dh">
+                    <span key={d} className="c-dh">
                       {d}
                     </span>
                   ))}
                 </div>
                 {shownWeeks.map((week) => (
-                  <div key={week.number} className="cal-row">
-                    <div className="cal-wk">
+                  <div key={week.number} className="c-row">
+                    <div className="c-wk">
                       <b>W{week.number}</b>
                       <span>
                         <i />
@@ -263,7 +264,7 @@ export default function PublishingCalendar() {
                 ))}
               </div>
             )}
-            <div className="cal-key">
+            <div className="c-key">
               <span className="sw pub" />
               <span>Published</span>
               <span className="sw sch" />
@@ -275,7 +276,7 @@ export default function PublishingCalendar() {
             </div>
           </div>
 
-          <div className="cal-rail">
+          <div className="c-rail">
             <DayCard
               dayKeyValue={selected}
               events={events.get(selected) ?? []}
@@ -323,7 +324,7 @@ function DayCell({
   const kindClass = event ? ({ published: " has pub", scheduled: " has sch", slot: " slot" } as const)[event.kind] : "";
   const label = `${day.date.toDateString()}${event ? `, ${KIND_LABEL[event.kind].toLowerCase()}${event.title ? `: ${event.title}` : ""}` : ""}`;
   const cls =
-    "cal-day" +
+    "c-day" +
     (day.inMonth ? "" : " out") +
     kindClass +
     (day.isToday ? " today" : "") +
@@ -404,8 +405,8 @@ function DayCard({
   const kind: DayEvent["kind"] | null = events[0]?.kind ?? (isSlot ? "slot" : null);
 
   return (
-    <div className="cal-card">
-      <div className="cal-dd">
+    <div className="c-card">
+      <div className="c-dd">
         <span
           className="chip"
           style={kind ? ({ color: KIND_COLOR[kind], borderColor: KIND_COLOR[kind] } as CSSProperties) : undefined}
@@ -421,14 +422,14 @@ function DayCard({
       </div>
 
       {events.slice(0, DETAILED_EVENTS).map((event) => (
-        <div key={event.slug} className="cal-dd">
+        <div key={event.slug} className="c-dd">
           <span style={{ fontSize: 15, fontWeight: 600 }}>{event.title}</span>
           <span style={{ fontSize: 13, color: "var(--mut)" }}>
             {event.kind === "published" ? "Live. Stats are in Analytics." : "Goes out automatically, then emails subscribers."}
           </span>
           {event.kind === "scheduled" && event.at && event.slug && (
             <>
-              <div className="k-kv">
+              <div className="ly-kv">
                 <div>
                   <span>Time</span>
                   <b>
@@ -438,7 +439,7 @@ function DayCard({
               </div>
               {rescheduling === event.slug ? (
                 <form
-                  className="cal-acts"
+                  className="c-acts"
                   onSubmit={(e) => {
                     e.preventDefault();
                     const at = isoFromLocalInput(when);
@@ -447,7 +448,7 @@ function DayCard({
                     void onChange(event.slug, "scheduled", at);
                   }}
                 >
-                  <input className="cal-when" type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} aria-label="New time" />
+                  <DateTimeField className="c-when" value={when} onChange={setWhen} ariaLabel="New time" />
                   <button className="k-btn xs go" type="submit">
                     Save
                   </button>
@@ -456,7 +457,7 @@ function DayCard({
                   </button>
                 </form>
               ) : (
-                <div className="cal-acts">
+                <div className="c-acts">
                   <Link className="k-btn go xs" href={`/admin/edit/${event.slug}`}>
                     Open draft
                   </Link>
@@ -478,7 +479,7 @@ function DayCard({
             </>
           )}
           {event.kind === "published" && event.slug && (
-            <div className="cal-acts">
+            <div className="c-acts">
               <Link className="k-btn xs" href={`/admin/edit/${event.slug}`}>
                 Open
               </Link>
@@ -490,7 +491,7 @@ function DayCard({
         </div>
       ))}
       {events.length > DETAILED_EVENTS && (
-        <ul className="cal-also" aria-label="Also on this day">
+        <ul className="c-also" aria-label="Also on this day">
           {events.slice(DETAILED_EVENTS).map((event) => (
             <li key={event.slug}>
               <Link href={`/admin/edit/${event.slug}`}>{event.title}</Link>
@@ -500,14 +501,14 @@ function DayCard({
       )}
 
       <div className="k-lab">Drag a card onto a day to schedule it; drafts in flight</div>
-      <div className="cal-drafts">
+      <div className="c-drafts">
         {drafts.length === 0 && <p className="k-cap">No drafts. Start one from New post.</p>}
         {drafts.map((draft) => {
           const topic = topicOf(draft);
           return (
             <div
               key={draft.slug}
-              className="k-it"
+              className="ly-it"
               style={{ "--c": topic ? topicColor(topic) : "var(--warn)" } as CSSProperties}
               draggable
               onDragStart={(e) => {
@@ -516,7 +517,7 @@ function DayCard({
               }}
               onDragEnd={onDragEnd}
             >
-              <div className="k-itt">
+              <div className="ly-itt">
                 <h5>{draft.title}</h5>
                 <span>{draft.reading_min} min</span>
               </div>
@@ -548,13 +549,13 @@ function MonthList({
     );
   }
   return (
-    <div className="cal-list">
+    <div className="c-list">
       {rows.map(({ day, event }) => (
         <div key={`${day.key}-${event.slug}`}>
           <button type="button" className="k-num lb-more" onClick={() => onPick(day.key)}>
             {LONG_DATE.format(day.date)}
           </button>
-          <span className="cal-k" style={{ font: "700 11px var(--mono)", letterSpacing: ".12em", color: KIND_COLOR[event.kind] }}>
+          <span className="c-k" style={{ font: "700 11px var(--mono)", letterSpacing: ".12em", color: KIND_COLOR[event.kind] }}>
             {KIND_LABEL[event.kind]}
           </span>
           <Link className="k-pt" href={`/admin/edit/${event.slug}`}>

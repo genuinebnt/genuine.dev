@@ -2,12 +2,12 @@
 
 import { usePathname } from "next/navigation";
 import { isLibraryRoute } from "../lib/library";
-import { isEditorPath } from "../lib/navigation";
+import { isEditorPath, isSeriesPrintPath } from "../lib/navigation";
 import { HeaderPlaceProvider } from "./header/HeaderPlace";
 
 const SIGN_IN_PATH = "/admin/login";
 
-/** The header and per-route page shell; sign-in is its own full screen (the Login board), with neither. */
+/** The header and per-route page shell; sign-in is its own full screen (the Login board), and the series print view is a bare book page, each with neither. */
 export default function AppChrome({
   children,
   header,
@@ -18,7 +18,7 @@ export default function AppChrome({
   footer: React.ReactNode;
 }) {
   const path = usePathname();
-  if (path === SIGN_IN_PATH) return <main id="main">{children}</main>;
+  if (path === SIGN_IN_PATH || isSeriesPrintPath(path)) return <main id="main">{children}</main>;
   return (
     <HeaderPlaceProvider>
       {header}
@@ -34,8 +34,7 @@ export default function AppChrome({
  * frame edge to edge. Discover and Settings sit in a frame capped at the owner's
  * "Index pages" width (Settings → Appearance → Layout, the boot script's
  * `--page-w-index`). The graph, the editor, Analytics and the Library boards are
- * canvases and fill the window. 404 uses the padded shell and footer; comments the
- * padded shell without one.
+ * canvases and fill the window. 404 uses the padded shell and footer.
  */
 function PageChrome({
   children,
@@ -48,12 +47,11 @@ function PageChrome({
 
   const isEditor = isEditorPath(path);
 
-  const isAdminList = path === "/admin/comments";
-
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.
   const isSettings = path.startsWith("/admin/settings");
-  const isWidthCappedFramePage = path === "/discover" || isSettings;
+  const isCommentQueue = path === "/admin/comments";
+  const isWidthCappedFramePage = path === "/discover" || isSettings || isCommentQueue;
 
   // Analytics is the board's own page frame, edge to edge with no footer.
   if (path.startsWith("/admin/analytics")) {
@@ -103,16 +101,8 @@ function PageChrome({
           <div key={path} className="k-route">{children}</div>
         </main>
         {/* Admin pages end at their content, as the boards draw them. */}
-        {isSettings ? null : footer}
+        {isSettings || isCommentQueue ? null : footer}
       </>
-    );
-  }
-
-  if (isAdminList) {
-    return (
-      <main id="main" className="shell page">
-        <div key={path} className="k-route">{children}</div>
-      </main>
     );
   }
 

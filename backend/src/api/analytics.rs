@@ -17,14 +17,15 @@ use uuid::Uuid;
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
 use crate::app::ports::{
-    AnalyticsRepository, ContentRepository, NewsletterIssue, OpenedView, ReaderTotals, ViewFilter,
-    VisitorStep,
+    AnalyticsRepository, ContentRepository, NewsletterIssue, OpenPage, OpenedView, ReaderTotals,
+    ViewFilter, VisitorStep,
 };
 use crate::domain::{
     Bucket, DepthCounts, ReadDepth, ReaderRange, ServerRange, average_by_step, best_reading_slot,
     post_path, post_topic,
 };
 use crate::infra::analytics::{classify_device, classify_referrer, visitor_hash};
+use crate::infra::analytics_live::{LiveEvent, LiveHub};
 use crate::infra::analytics_repo::PgAnalyticsRepository;
 use crate::infra::cache::SharedContentRepo;
 use crate::infra::ratelimit::{RateLimiter, client_ip};
@@ -60,6 +61,7 @@ pub enum Beacon {
 pub async fn collect(
     State(pool): State<PgPool>,
     State(limiter): State<Arc<RateLimiter>>,
+    State(live): State<LiveHub>,
     headers: HeaderMap,
     Json(beacon): Json<Beacon>,
 ) -> StatusCode {
@@ -91,16 +93,26 @@ pub async fn collect(
                 .get("cf-ipcountry")
                 .and_then(|v| v.to_str().ok())
                 .filter(|c| !c.is_empty() && *c != "XX");
-            repo.open_view(&OpenedView {
-                view_id,
-                path: &path,
-                referrer_class: &referrer_class,
-                referrer_host: referrer_host.as_deref(),
-                device: &device,
-                visitor_hash: &visitor,
-                country,
-            })
-            .await
+            let opened = repo
+                .open_view(&OpenedView {
+                    view_id,
+                    path: &path,
+                    referrer_class: &referrer_class,
+                    referrer_host: referrer_host.as_deref(),
+                    device: &device,
+                    visitor_hash: &visitor,
+                    country,
+                })
+                .await;
+            if opened.is_ok() {
+                live.emit(LiveEvent::View {
+                    path,
+                    country: country.map(str::to_owned),
+                    referrer: referrer_host
+                        .or(Some(referrer_class).filter(|class| class.as_str() != "direct")),
+                });
+            }
+            opened
         }
         Beacon::Close {
             view_id,
@@ -111,7 +123,14 @@ pub async fn collect(
             // any depth that isn't a whole quarter.
             let read_ms = read_ms.filter(|&ms| (0..6 * 60 * 60 * 1000).contains(&ms));
             let depth = depth.and_then(|d| ReadDepth::try_from(d).ok());
-            repo.close_view(view_id, read_ms, depth).await
+            repo.close_view(view_id, read_ms, depth).await.map(|path| {
+                if let (Some(path), Some(depth)) = (path, depth) {
+                    live.emit(LiveEvent::Read {
+                        path,
+                        depth: depth.percent(),
+                    });
+                }
+            })
         }
     };
     if let Err(err) = written {
@@ -218,12 +237,25 @@ struct ReadingHours {
 }
 
 #[derive(Serialize)]
-struct OpenPageOut {
-    title: String,
-    path: String,
-    topic: Option<String>,
-    readers: i64,
-    country: Option<String>,
+pub(crate) struct OpenPageOut {
+    pub(crate) title: String,
+    pub(crate) path: String,
+    pub(crate) topic: Option<String>,
+    pub(crate) readers: i64,
+    pub(crate) country: Option<String>,
+}
+
+/// The open pages with their titles and topics, as the Readers view and the live feed show them.
+pub(crate) fn reading_now(index: &PageIndex, open: Vec<OpenPage>) -> Vec<OpenPageOut> {
+    open.into_iter()
+        .map(|page| OpenPageOut {
+            title: index.title(&page.path),
+            topic: index.topic(&page.path),
+            path: page.path,
+            readers: page.readers,
+            country: page.country,
+        })
+        .collect()
 }
 
 /// The last new-post email, as Analytics and the Library's Newsletter panel show it.
@@ -282,17 +314,17 @@ pub struct Readers {
 }
 
 /// How long a view counts as being read without a closing report.
-const OPEN_FOR: time::Duration = time::Duration::minutes(5);
+pub(crate) const OPEN_FOR: time::Duration = time::Duration::minutes(5);
 const TOP_CONTENT: i64 = 5;
 const TREND_SEGMENTS: i32 = 8;
 
 /// What a published page is: its title and topic, by path.
-struct PageIndex {
+pub(crate) struct PageIndex {
     pages: HashMap<String, (String, Option<String>)>,
 }
 
 impl PageIndex {
-    async fn load(content_repo: &SharedContentRepo) -> Result<Self, ApiError> {
+    pub(crate) async fn load(content_repo: &SharedContentRepo) -> Result<Self, ApiError> {
         let mut pages = HashMap::new();
         for doc in content_repo.list_published_posts().await? {
             pages.insert(post_path(&doc.slug), (doc.title, post_topic(&doc.metadata)));
@@ -300,7 +332,7 @@ impl PageIndex {
         Ok(Self { pages })
     }
 
-    fn title(&self, path: &str) -> String {
+    pub(crate) fn title(&self, path: &str) -> String {
         if let Some((title, _)) = self.pages.get(path) {
             return title.clone();
         }
@@ -312,7 +344,7 @@ impl PageIndex {
         }
     }
 
-    fn topic(&self, path: &str) -> Option<String> {
+    pub(crate) fn topic(&self, path: &str) -> Option<String> {
         self.pages.get(path).and_then(|(_, topic)| topic.clone())
     }
 
@@ -512,16 +544,7 @@ pub(crate) async fn load_readers(
             best: best_reading_slot(&grid),
             grid,
         },
-        reading_now: open
-            .into_iter()
-            .map(|page| OpenPageOut {
-                title: index.title(&page.path),
-                topic: index.topic(&page.path),
-                path: page.path,
-                readers: page.readers,
-                country: page.country,
-            })
-            .collect(),
+        reading_now: reading_now(&index, open),
         newsletter: NewsletterOut {
             confirmed: newsletter.confirmed,
             pending: newsletter.pending,

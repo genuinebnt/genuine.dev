@@ -8,7 +8,7 @@
 
 .hdr-spacer { height: var(--nav-h); flex: none; }
 
-.hdr-skip {
+.k-skip {
   position: fixed; left: 12px; top: -60px; z-index: 100; padding: 10px 14px; border-radius: 10px;
   background: var(--fg); color: var(--bg); font: 600 13px var(--sans); text-decoration: none;
   transition: top 0.2s var(--ease);
@@ -37,7 +37,7 @@
 }
 .hd-prog-fill {
   position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--sp, 0));
-  transition: transform 0.16s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  transition: transform 0.16s var(--ease);
   background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn));
   box-shadow: 0 0 10px color-mix(in oklab, var(--tipc, var(--acc)) 55%, transparent);
   will-change: transform;
@@ -46,7 +46,7 @@
   position: absolute; left: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%;
   background: var(--tipc, var(--acc)); box-shadow: 0 0 8px var(--tipc, var(--acc));
   transform: translateX(calc(var(--sp, 0) * 100cqw));
-  transition: transform 0.16s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), background 0.3s, box-shadow 0.3s;
+  transition: transform 0.16s var(--ease), background 0.3s, box-shadow 0.3s;
   will-change: transform;
 }
 html.focus-mode .hd-prog { opacity: 0; }
@@ -55,16 +55,26 @@ html.focus-mode .hd-prog { opacity: 0; }
 .hd-t1 { height: 58px; display: flex; align-items: center; gap: 20px; padding: 0 20px; }
 .hd-l { display: flex; align-items: center; gap: 16px; min-width: 0; }
 
-.hd-logo {
+.k-logo {
   display: flex; align-items: center; gap: 10px; flex: none; padding: 4px 6px; margin-left: -6px; border-radius: 8px;
+  transition: background 0.25s, transform 0.16s var(--ease);
   b { font: 500 13px var(--mono); }
+  &:hover { background: var(--panel); }
+  &:active { transform: scale(0.97); }
 }
-.hd-mk {
+// The admin lockup: mark + wordmark, then a scope badge so the owner always knows which side they are on.
+.k-logo .hd-word { letter-spacing: -0.01em; }
+.hd-scope {
+  padding: 2px 7px 3px; border: 1px solid color-mix(in srgb, var(--acc) 40%, transparent); border-radius: 6px;
+  background: color-mix(in srgb, var(--acc) 12%, transparent); color: var(--acc);
+  font: 600 10px var(--mono); letter-spacing: 0.1em; text-transform: uppercase;
+}
+.k-mk {
   display: grid; grid-template-columns: repeat(2, 6px); gap: 2px; transition: transform 0.5s var(--ease);
   span { width: 6px; height: 6px; border-radius: 1px; transition: border-radius 0.3s; }
 }
-.hd-logo:hover .hd-mk { transform: rotate(90deg); }
-.hd-logo:hover .hd-mk span { border-radius: 50%; }
+.k-logo:hover .k-mk { transform: rotate(90deg); }
+.k-logo:hover .k-mk span { border-radius: 50%; }
 
 .hd-areas {
   position: relative; display: flex; padding: 3px; border: 1px solid var(--line2); border-radius: 12px;
@@ -132,7 +142,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   animation: hd-badge 0.5s var(--ease) both;
 }
 .hd-vsep { width: 1px; height: 22px; background: var(--line2); margin: 0 2px; flex: none; }
-.hd-av {
+.k-av {
   width: 34px; height: 34px; border-radius: 50%; border: 1px solid var(--acc); display: grid; place-items: center;
   font: 600 11px var(--mono); color: var(--acc); flex: none;
   transition: background 0.2s var(--ease), color 0.2s var(--ease), transform 0.2s var(--ease);
@@ -274,7 +284,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   .hdr-r .hd-opt, .hdr-r > .thp-wrap, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
   .hdr-r > .hd-cta.go { height: 32px; padding: 0 12px; small { display: none; } }
   // Admin keeps the board's "+ New" and the bell; the page name says where you are.
-  .hd-logo b, .hdr-r > .hd-ib[href="/"], .hdr-r > span.hd-av { display: none; }
+  .k-logo b, .hd-scope, .hdr-r > .hd-ib[href="/"], .hdr-r > span.k-av { display: none; }
 
   .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior: contain; }
   .hdr:not(.phone-tabs) .hd-t2 { display: none; }
@@ -312,7 +322,7 @@ html.focus-mode .hd-prog { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-prog-fill, .hd-prog-tip, .hd-mk, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
+  .hd-prog-fill, .hd-prog-tip, .k-mk, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
 }
 
 // ── optional widgets (Settings → Navigation) and notifications ──────────────

@@ -95,7 +95,7 @@ function Explorer({ session }: { session: EditorSession }) {
   const row = (doc: AdminItem, mark: string, badge: string, badgeColour?: string, indent = false) => {
     const current = doc.slug === tab;
     return (
-      <Link key={doc.slug} href={`/admin/edit/${encodeURIComponent(doc.slug)}`} title={`${doc.title}\n/${doc.slug}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`}>
+      <Link key={doc.slug} href={`/admin/edit/${encodeURIComponent(doc.slug)}`} data-tip={`${doc.title}\n/${doc.slug}`} className={`it${current ? " on" : ""}${indent ? " ind1" : ""}`}>
         <span className="k" style={{ color: doc.kind === "post" ? topicColor(deriveTopic(doc.metadata)) : doc.kind === "wiki" ? "var(--grn)" : undefined }}>
           {mark}
         </span>

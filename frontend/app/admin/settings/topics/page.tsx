@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/Checkbox";
+import { ColorField } from "@/components/ui/ColorField";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState } from "../../../../components/admin/settings/controls";
@@ -19,6 +21,7 @@ import {
   type TopicTone,
 } from "../../../../lib/topic";
 import { getPosts, type PostItem } from "../../../../lib/api";
+import { Select } from "@/components/ui/Select";
 
 /** How many posts a topic's "Start here" path holds (`domain::Topic`). */
 const START_HERE_MAX = 3;
@@ -153,7 +156,7 @@ export default function TopicSettingsPage() {
                     <button
                       type="button"
                       className="k-pill c k-st-draft"
-                      title={`Use ${suggestion}: the nearest shade that reads on every theme`}
+                      data-tip={`Use ${suggestion}: the nearest shade that reads on every theme`}
                       onClick={() => change(topic.key, { color: suggestion })}
                     >
                       fails {worst.ratio.toFixed(1)} · use {suggestion}
@@ -230,18 +233,12 @@ function TopicDetails({
       <TopicColourField topic={topic} onChange={onChange} />
       <div className="k-fld">
         <label htmlFor={`${id}-cover`}>Cover</label>
-        <select
+        <Select
           id={`${id}-cover`}
-          className="k-select"
           value={topic.cover}
-          onChange={(e) => onChange({ cover: e.target.value as TopicCover })}
-        >
-          {TOPIC_COVERS.map((cover) => (
-            <option key={cover} value={cover}>
-              {cover}
-            </option>
-          ))}
-        </select>
+          onChange={(cover) => onChange({ cover: cover as TopicCover })}
+          options={TOPIC_COVERS.map((cover) => ({ value: cover, label: cover }))}
+        />
       </div>
       <div className="k-fld wide">
         <label htmlFor={`${id}-description`}>Description</label>
@@ -279,21 +276,15 @@ function TopicColourField({ topic, onChange }: { topic: Topic; onChange: (patch:
             onClick={() => onChange({ tone, color: null })}
           />
         ))}
-        <label className="set-custom">
-          <input
-            id={`${id}-custom`}
-            type="checkbox"
-            checked={topic.color !== null}
-            onChange={(e) => onChange({ color: e.target.checked ? slotHex(topic.tone) : null })}
-          />
+        <Checkbox checked={topic.color !== null} onChange={(custom) => onChange({ color: custom ? slotHex(topic.tone) : null })}>
           Custom
-        </label>
+        </Checkbox>
         {topic.color !== null && (
-          <input
-            type="color"
+          <ColorField
             value={topic.color}
-            aria-label={`${topic.label} custom colour`}
-            onChange={(e) => onChange({ color: e.target.value })}
+            ariaLabel={`${topic.label} custom colour`}
+            swatches={TOPIC_TONES.map(slotHex)}
+            onChange={(color) => onChange({ color })}
           />
         )}
       </div>
@@ -347,20 +338,14 @@ function StartHere({
         </ol>
       )}
       {picked.length < START_HERE_MAX && (
-        <select
-          className="k-select"
-          aria-label="Add a post to Start here"
+        <Select
+          ariaLabel="Add a post to Start here"
           value=""
+          placeholder={choices.length === 0 ? "No other published posts in this topic" : "Add a post…"}
           disabled={choices.length === 0}
-          onChange={(e) => e.target.value && onChange([...picked, e.target.value])}
-        >
-          <option value="">{choices.length === 0 ? "No other published posts in this topic" : "Add a post…"}</option>
-          {choices.map((post) => (
-            <option key={post.slug} value={post.slug}>
-              {post.title}
-            </option>
-          ))}
-        </select>
+          onChange={(slug) => onChange([...picked, slug])}
+          options={choices.map((post) => ({ value: post.slug, label: post.title }))}
+        />
       )}
       <span className="k-help">Up to {START_HERE_MAX} posts, in the order a newcomer should read them.</span>
     </div>

@@ -66,8 +66,11 @@ function sameValue(prop, a, b) {
   return false;
 }
 
+/** Board classes the kit names differently, by the naming contract in docs/redesign/IMPLEMENTATION.md. */
+const KIT_NAMES = { tblw: "k-tbl" };
+
 function appClass(appClasses, boardClass) {
-  return appClasses[boardClass] ?? appClasses[`k-${boardClass}`];
+  return appClasses[boardClass] ?? appClasses[`k-${boardClass}`] ?? appClasses[KIT_NAMES[boardClass]];
 }
 
 /** Compares one extraction pair; returns the deviation keys and the two texts for the unified diff. */
@@ -127,7 +130,31 @@ async function login() {
   return response.ok ? (await response.json()).token : null;
 }
 
-async function collect(browser, { url, theme, viewport, token, press }) {
+/** Opens each overlay in turn, records what it shows and closes it; the first element seen for a class wins. */
+async function collectSteps(page, steps) {
+  const merged = { classes: {}, keyframes: {}, failed: [] };
+  const record = (data) => {
+    merged.classes = { ...data.classes, ...merged.classes };
+    merged.keyframes = { ...data.keyframes, ...merged.keyframes };
+  };
+  record(await page.evaluate(extractInPage));
+  for (const step of steps) {
+    try {
+      if (step.focusCanvas) await page.locator(".ProseMirror").first().click();
+      if (step.click) await page.getByRole(step.click.role, { name: step.click.name }).first().click({ timeout: 4000 });
+      if (step.press) await page.keyboard.press(step.press);
+      await page.waitForTimeout(700);
+      record(await page.evaluate(extractInPage));
+    } catch {
+      merged.failed.push(step.name);
+    }
+    await page.keyboard.press("Escape");
+    await page.waitForTimeout(300);
+  }
+  return merged;
+}
+
+async function collect(browser, { url, theme, viewport, token, press, steps }) {
   const context = await browser.newContext({ viewport, colorScheme: theme });
   await context.addInitScript(([mode, jwt]) => {
     try {
@@ -145,7 +172,7 @@ async function collect(browser, { url, theme, viewport, token, press }) {
   // Fonts decide text metrics; the rest is the boards' entry animations finishing.
   await page.evaluate(() => document.fonts.ready);
   await page.waitForTimeout(900);
-  const data = await page.evaluate(extractInPage);
+  const data = steps ? await collectSteps(page, steps) : await page.evaluate(extractInPage);
   const shot = withShots ? await page.screenshot() : null;
   await context.close();
   return { data, shot, status };
@@ -229,11 +256,12 @@ for (const screen of SCREENS) {
       const prefix = `${screen.board}|${theme}|${appViewport.width}`;
       const [board, app] = await Promise.all([
         boardSide(browser, screen, theme, boardViewport),
-        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press }),
+        collect(browser, { url: `${base}${route}`, theme, viewport: appViewport, token: screen.auth ? token : null, press: screen.press, steps: screen.steps }),
       ]);
       const { deviations, details, boardText, appText } = compare(prefix, board.data, app.data);
       // A page that errors is the worst deviation: the board shows a working screen.
       const expected = screen.expectStatus ?? 200;
+      for (const step of app.data.failed ?? []) deviations.push(`${prefix}|step|${step}`);
       if (app.status !== expected) deviations.push(`${prefix}|status|${route}|${app.status}`);
       deviations.forEach((d) => all.add(d));
       const name = `${screen.board}-${theme}-${appViewport.width}`;

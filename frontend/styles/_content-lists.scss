@@ -1,41 +1,7 @@
 @use "tokens" as *;
 @use "base" as *;
-.pt-title-row { display: flex; align-items: center; gap: 8px; margin-bottom: 3px; }
-// Title shrinks but doesn't grow, so the `new` badge sits right after the title text
-// instead of being pushed to the far edge of the (now fixed-width) title column.
-.pt-title-row .pt-title { margin-bottom: 0; flex: 0 1 auto; min-width: 0; }
-.pt-summary { font-size: 13px; color: var(--mut); line-height: 1.55; margin-bottom: 4px; }
-
-// ── post detail — TOC rail + article fills remaining panel width (mockup) ─────
-.post-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
-.toc-col { border-right: 1px solid color-mix(in srgb, var(--line2) 65%, transparent); background: transparent; padding: var(--panel-rail-pad); overflow-y: auto; min-height: 0; }
-.toc-head { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; margin-bottom: 14px; }
 .toc-link { display: block; font-size: var(--panel-rail-link); color: var(--mut); padding: 5px 0 5px 10px; border-left: 2px solid var(--line2); margin-bottom: 1px; cursor: pointer; text-decoration: none; transition: color 0.12s, border-color 0.12s; }
 .toc-link:hover { color: var(--fg); border-left-color: var(--line); }
 .toc-link.toc-cur, .toc-link.cur { color: var(--acc); border-left-color: var(--acc); }
-// Nested sub-headings: indent the whole child rail so h3s sit visually under their h2.
-.toc-nav { display: flex; flex-direction: column; }
-.toc-group { display: flex; flex-direction: column; }
-.toc-children { display: flex; flex-direction: column; margin-left: 9px; }
-.toc-link.toc-sub { padding-left: 12px; font-size: var(--panel-rail-label); }
-.toc-divider { margin: 14px 0; border: none; border-top: 1px solid var(--line2); }
-.toc-kv { margin-bottom: 8px; }
-.toc-kv-label { font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--dim); margin-bottom: 2px; }
-.toc-kv:has(.toc-tags) .toc-kv-label { margin-bottom: 7px; }
-.toc-kv-val { font-family: var(--mono); font-size: var(--panel-rail-label); color: var(--fg); }
-.toc-tags { display: flex; flex-wrap: wrap; gap: 4px; }
-.toc-tag { font-family: var(--mono); font-size: var(--panel-rail-meta); padding: 2px 7px; border-radius: 100px; background: var(--raise); border: 1px solid var(--line2); color: var(--dim); }
 
 .article-col { padding: 24px 28px 40px; min-width: 0; overflow-y: auto; }
-.art-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--acc); letter-spacing: 0.12em; text-transform: uppercase; margin-bottom: 10px; }
-.art-h1 {
-  font-size: 24px;
-  font-weight: 500;
-  letter-spacing: -0.02em;
-  line-height: 1.2;
-  margin-bottom: 12px;
-  overflow-wrap: break-word;
-  min-width: 0;
-}
-.art-meta { display: flex; gap: 14px; font-family: var(--mono); font-size: 11px; color: var(--dim); margin-bottom: 22px; padding-bottom: 16px; border-bottom: 1px solid var(--line2); flex-wrap: wrap; align-items: center; }
-.art-topic-pill { padding: 2px 8px; border-radius: 100px; font-family: var(--mono); font-size: 10px; }

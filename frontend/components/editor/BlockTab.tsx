@@ -9,6 +9,7 @@ import { selectedBlock } from "./extensions/blockFocus";
 import { CODE_LANGUAGES, TONE_COLOURS } from "./nodeViews";
 import { draftAlt, setImageAlt } from "./aiTasks";
 import type { EditorSession } from "./useEditorSession";
+import { Select } from "@/components/ui/Select";
 
 type Selected = { pos: number; index: number; count: number; node: Node };
 
@@ -198,13 +199,13 @@ export function BlockTab({ session }: { session: EditorSession }) {
           </div>
           <div className="k-fld">
             <label htmlFor="ins-lang">Language</label>
-            <select id="ins-lang" className="k-inp mono" value={String(attrs.language ?? "plaintext")} onChange={(event) => setAttrs(pos, { language: event.target.value })}>
-              {[...new Set([String(attrs.language ?? "plaintext"), ...CODE_LANGUAGES])].map((language) => (
-                <option key={language} value={language}>
-                  {language}
-                </option>
-              ))}
-            </select>
+            <Select
+              id="ins-lang"
+              mono
+              value={String(attrs.language ?? "plaintext")}
+              onChange={(language) => setAttrs(pos, { language })}
+              options={[...new Set([String(attrs.language ?? "plaintext"), ...CODE_LANGUAGES])].map((language) => ({ value: language, label: language }))}
+            />
           </div>
           <div className="k-fld">
             <label htmlFor="ins-hl">Highlighted lines</label>

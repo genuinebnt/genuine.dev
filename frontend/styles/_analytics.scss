@@ -103,6 +103,26 @@ a.ax-tr:hover b { color: var(--acc); }
   display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font: 500 11px var(--mono); text-transform: none; letter-spacing: 0;
   i { width: 7px; height: 7px; border-radius: 50%; background: var(--grn); animation: ax-pulse 2s infinite; }
 }
+.ax-live {
+  &.idle i, &.connecting i { background: var(--dim); animation: none; }
+  &.offline i { background: var(--bad); animation: none; }
+}
+// Last half hour of views; the path morphs when the window moves.
+.ax-pulse {
+  display: grid; gap: 4px; margin-bottom: 8px;
+  svg { display: block; width: 100%; height: 28px; }
+  path { fill: none; stroke: var(--grn); stroke-width: 1.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; transition: d 0.6s var(--ease); }
+  small { font: 500 11px var(--mono); color: var(--dim); }
+}
+.ax-feed {
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--line2);
+  div { animation: ax-feed-in 0.4s var(--ease); }
+  span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  small { color: var(--dim); }
+  .read em { color: var(--fnc); }
+  .subscribed em { color: var(--vio); }
+}
+@keyframes ax-feed-in { from { opacity: 0; transform: translateY(-4px); } }
 @keyframes ax-pulse { 50% { box-shadow: 0 0 0 5px color-mix(in oklab, var(--grn) 18%, transparent); } }
 .ax-log {
   display: grid; gap: 2px; font: 500 12px var(--mono);
@@ -144,7 +164,8 @@ a.ax-tr:hover b { color: var(--acc); }
 }
 @media (prefers-reduced-motion: reduce) {
   .ax-ch .l { animation: none; stroke-dashoffset: 0; }
-  .an-funnel u, .ax-live i { animation: none; }
+  .an-funnel u, .ax-live i, .ax-feed div { animation: none; }
+  .ax-pulse path { transition: none; }
 }
 
 // "Ask your analytics": the question is typed straight into the card.

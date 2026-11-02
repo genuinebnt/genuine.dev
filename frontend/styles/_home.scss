@@ -41,15 +41,15 @@
 }
 
 // ── Home (board Main) ───────────────────────────────────────────────────────
-.hm-page { padding-bottom: 64px; }
+.k-page { padding-bottom: 64px; }
 .hm-intro {
   display: flex; align-items: flex-end; justify-content: space-between; gap: 32px; flex-wrap: wrap; padding-top: 44px;
   > div:first-child { min-width: 0; max-width: 760px; }
   .k-h1 { margin-top: 16px; }
   .k-lead { margin-top: 18px; font-size: 17px; }
 }
-.hm-sec { padding-top: 64px; }
-.hm-sec + .hm-sec, .hm-sec.wide { padding-top: 80px; }
+.k-sec { padding-top: 64px; }
+.k-sec + .k-sec, .k-sec.wide { padding-top: 80px; }
 
 // Featured: the owner's pinned lead story and the next three.
 .hm-hero { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 20px; padding-top: 28px; }
@@ -106,7 +106,7 @@
 // Latest: filter bar and the grid / list of posts.
 .hm-latest {
   .k-kbar .k-chips { flex-wrap: nowrap; overflow-x: auto; }
-  .k-selbtn { min-width: 130px; height: 38px; }
+  .k-select { width: auto; min-width: 130px; height: 38px; }
 }
 .hm-count { margin: 12px 4px 14px; }
 .hm-more { display: flex; justify-content: center; margin-top: 22px; }
@@ -137,7 +137,7 @@
 .hm-year {
   display: grid; grid-template-columns: 170px minmax(0, 1fr) 150px; gap: 20px;
   b { display: block; font: 700 22px var(--mono); margin-top: 4px; }
-  .k-ax { margin-top: 6px; }
+  .an-ax { margin-top: 6px; }
   > .k-cap { text-align: right; align-self: center; }
 }
 

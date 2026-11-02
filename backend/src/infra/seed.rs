@@ -1118,6 +1118,9 @@ async fn seed_body_replaces(
         record_seed_body(pool, ledger_key, seed_markdown).await?;
         return Ok(false);
     }
+    if ledger_key == HOME_LEDGER_KEY && uses_retired_home_directives(&stored.body_markdown) {
+        return Ok(true);
+    }
     let (last_seeded_sha,): (Option<String>,) =
         sqlx::query_as("select content_sha from seeded_items where key = $1")
             .bind(ledger_key)
@@ -1136,6 +1139,22 @@ async fn seed_body_replaces(
             Ok(!saved_in_editor)
         }
     }
+}
+
+const HOME_LEDGER_KEY: &str = "document:home";
+
+/// Directives the Home page was once laid out with. The page is now the tagline plus one intro paragraph,
+/// so a stored body that still carries them is the old layout, never something the owner wants kept.
+const RETIRED_HOME_DIRECTIVES: [&str; 3] = [
+    ":::home-divider",
+    ":::featured-articles",
+    ":::featured-projects",
+];
+
+fn uses_retired_home_directives(markdown: &str) -> bool {
+    RETIRED_HOME_DIRECTIVES
+        .iter()
+        .any(|directive| markdown.contains(directive))
 }
 
 async fn sha_of(pool: &PgPool, text: &str) -> Result<String, AppError> {
@@ -4010,6 +4029,13 @@ question PACELC forces is which one you'd rather pay for.
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_old_home_layout_is_recognised_by_its_retired_directives() {
+        let old_home = "Focus Backend\n\n:::home-divider\n:::\n\n:::featured-articles\n:::\n";
+        assert!(uses_retired_home_directives(old_home));
+        assert!(!uses_retired_home_directives(HOME_MD));
+    }
 
     const ALL_WIKI_MD: &[&str] = &[
         RUST_PREP_INTRO_MD,

@@ -13,6 +13,7 @@ import {
   saveSiteLayout,
 } from "../../../../lib/siteTheme";
 import { SITE_THEME_FALLBACK, THEME_FAMILIES, persistSiteTheme, type SiteTheme } from "../../../../lib/theme";
+import { Select } from "@/components/ui/Select";
 
 const GREEN = { "--c": "var(--grn)" } as CSSProperties;
 
@@ -97,7 +98,7 @@ function AppearancePanel() {
                 style={on ? GREEN : undefined}
                 aria-pressed={on}
                 disabled={family.key === look.theme.theme}
-                title={family.key === look.theme.theme ? "The default theme is always offered" : undefined}
+                data-tip={family.key === look.theme.theme ? "The default theme is always offered" : undefined}
                 onClick={() => toggleReaderFamily(family.key)}
               >
                 {on && "✓ "}
@@ -110,23 +111,11 @@ function AppearancePanel() {
       <div className="k-g2" style={{ gap: 12 }}>
         <div className="k-fld">
           <label htmlFor="font-reading">Reading font</label>
-          <select id="font-reading" className="k-select" value={look.fonts.ui_font} onChange={(e) => setFonts({ ui_font: e.target.value })}>
-            {UI_FONTS.map((font) => (
-              <option key={font.key} value={font.key}>
-                {font.label}
-              </option>
-            ))}
-          </select>
+          <Select id="font-reading" value={look.fonts.ui_font} onChange={(ui_font) => setFonts({ ui_font })} options={UI_FONTS.map((font) => ({ value: font.key, label: font.label }))} />
         </div>
         <div className="k-fld">
           <label htmlFor="font-code">Code font</label>
-          <select id="font-code" className="k-select" value={look.fonts.code_font} onChange={(e) => setFonts({ code_font: e.target.value })}>
-            {CODE_FONTS.map((font) => (
-              <option key={font.key} value={font.key}>
-                {font.label}
-              </option>
-            ))}
-          </select>
+          <Select id="font-code" value={look.fonts.code_font} onChange={(code_font) => setFonts({ code_font })} options={CODE_FONTS.map((font) => ({ value: font.key, label: font.label }))} />
         </div>
       </div>
       <Switch on={look.fonts.ligatures_enabled} onChange={(on) => setFonts({ ligatures_enabled: on })}>

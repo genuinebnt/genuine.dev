@@ -410,7 +410,7 @@ function RequestBars({ data, range }: { data: Server; range: ServerRange }) {
             key={i}
             className={s.errors > 0 ? "err" : ""}
             style={{ height: `${(s.requests / top) * 100}%` }}
-            title={`${s.requests} requests${s.errors ? ` · ${s.errors} errors` : ""}`}
+            data-tip={`${s.requests} requests${s.errors ? ` · ${s.errors} errors` : ""}`}
           />
         ))}
       </div>

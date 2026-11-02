@@ -233,7 +233,7 @@ export default function Header() {
   return (
     <NavbarProviders>
       <div className="hdr-spacer" aria-hidden="true" />
-      <a className="hdr-skip" href="#main" onClick={skipToContent}>
+      <a className="k-skip" href="#main" onClick={skipToContent}>
         Skip to content
       </a>
       <header className={headerClass}>
@@ -251,14 +251,19 @@ export default function Header() {
         </div>
         <div className="hd-t1">
           <div className="hd-l">
-            <Link className="hd-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
-              <span className="hd-mk" aria-hidden="true">
+            <Link className="k-logo" href={admin ? "/admin" : "/"} aria-label={admin ? "Admin home" : "genuine.dev home"}>
+              <span className="k-mk" aria-hidden="true">
                 <span style={{ background: "var(--acc)" }} />
                 <span style={{ background: "var(--vio)" }} />
                 <span style={{ background: "var(--grn)" }} />
                 <span style={{ boxShadow: "inset 0 0 0 1px var(--line)" }} />
               </span>
-              {admin && <b>admin</b>}
+              {admin && (
+                <>
+                  <b className="hd-word">genuine</b>
+                  <span className="hd-scope">Admin</span>
+                </>
+              )}
             </Link>
             {area !== "home" && <b className="hd-title">{place?.here ?? areaLabel(area, navigation)}</b>}
             <nav className="hd-areas" aria-label="Areas">
@@ -313,12 +318,12 @@ export default function Header() {
                   </span>
                 )}
                 <span className="hd-vsep" />
-                <Link className="hd-ib" href="/" title="View the site" aria-label="View the site">
+                <Link className="hd-ib" href="/" data-tip="View the site" aria-label="View the site">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                     <path d="M9 2.5h4.5V7M13.5 2.5 7 9M11.5 9.5v3.5a.5.5 0 0 1-.5.5H3a.5.5 0 0 1-.5-.5V5a.5.5 0 0 1 .5-.5h3.5" />
                   </svg>
                 </Link>
-                <button className="hd-ib" type="button" onClick={toggleMode} title={`${modeTitle} · T`} aria-label={modeTitle}>
+                <button className="hd-ib" type="button" onClick={toggleMode} data-tip={`${modeTitle} · T`} aria-label={modeTitle}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </button>
                 {signedIn && <Notifications />}
@@ -328,11 +333,11 @@ export default function Header() {
                   </svg>
                   New post<small>N</small>
                 </Link>
-                <span className="hd-av" title="Signed in as admin" aria-label="Signed in as admin">{ADMIN_INITIALS}</span>
+                <span className="k-av" data-tip="Signed in as admin" aria-label="Signed in as admin">{ADMIN_INITIALS}</span>
               </>
             ) : (
               <>
-                <Link className="hd-ib hd-opt" href="/feeds" title="RSS and JSON feeds" aria-label="Feeds">
+                <Link className="hd-ib hd-opt" href="/feeds" data-tip="RSS and JSON feeds" aria-label="Feeds">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                     <path d="M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5A5.5 5.5 0 0 1 8.5 13" />
                     <circle cx="3.6" cy="12.4" r="1" fill="currentColor" />
@@ -343,13 +348,13 @@ export default function Header() {
                     className="hd-ib"
                     type="button"
                     onClick={() => window.dispatchEvent(new Event(OPEN_READING_SETTINGS_EVENT))}
-                    title="Reading settings"
+                    data-tip="Reading settings"
                     aria-label="Reading settings"
                   >
                     <span className="hd-aa">Aa</span>
                   </button>
                 )}
-                <button className="hd-ib" type="button" onClick={toggleMode} title={`${modeTitle} · T`} aria-label={modeTitle}>
+                <button className="hd-ib" type="button" onClick={toggleMode} data-tip={`${modeTitle} · T`} aria-label={modeTitle}>
                   {light ? <SunIcon /> : <MoonIcon />}
                 </button>
                 {widgets.theme && <ThemePicker />}
@@ -357,7 +362,7 @@ export default function Header() {
                   <>
                     <span className="hd-vsep" />
                     {edit && (
-                      <Link className="hd-ib" href={edit} title="Edit this page · E" aria-label="Edit this page">
+                      <Link className="hd-ib" href={edit} data-tip="Edit this page · E" aria-label="Edit this page">
                         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                           <path d="M10.5 2.5 13.5 5.5 6 13H3v-3z" />
                           <path d="M9 4l3 3" />
@@ -371,9 +376,9 @@ export default function Header() {
                   </a>
                 )}
                 <Link
-                  className="hd-av"
+                  className="k-av"
                   href={signedIn ? "/admin" : "/admin/login"}
-                  title={signedIn ? "Admin: Library, Analytics, Settings" : "Admin sign in"}
+                  data-tip={signedIn ? "Admin: Library, Analytics, Settings" : "Admin sign in"}
                   aria-label={signedIn ? "Open admin" : "Admin sign in"}
                 >
                   {ADMIN_INITIALS}

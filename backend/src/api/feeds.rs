@@ -45,9 +45,9 @@ enum FeedScope {
 impl FeedScope {
     fn title(&self) -> String {
         match self {
-            FeedScope::All => "genuine·folio".to_owned(),
-            FeedScope::Topic(key) => format!("genuine·folio · {key}"),
-            FeedScope::Series { name, .. } => format!("genuine·folio · {name} (series)"),
+            FeedScope::All => "Genuine's blog".to_owned(),
+            FeedScope::Topic(key) => format!("Genuine's blog · {key}"),
+            FeedScope::Series { name, .. } => format!("Genuine's blog · {name} (series)"),
         }
     }
 

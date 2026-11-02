@@ -348,8 +348,10 @@ pub struct Subscriber {
 /// What following a confirmation link did.
 #[derive(Debug, PartialEq, Eq)]
 pub enum ConfirmOutcome {
-    /// Confirmed now, or already confirmed (opening the link twice is harmless).
-    Confirmed,
+    /// Confirmed. `newly` is false when the link was opened a second time, which is harmless.
+    Confirmed {
+        newly: bool,
+    },
     /// The link is past its 24 hours; the address is returned so a fresh one can be offered.
     Expired {
         email: String,
@@ -619,13 +621,19 @@ pub struct DatabaseStats {
 pub trait AnalyticsRepository {
     /// Records a view as it opens. A repeated `view_id` is ignored.
     async fn open_view(&self, view: &OpenedView<'_>) -> Result<(), AppError>;
-    /// Records how long a view lasted and how far it was read. Unknown ids are ignored.
+    /// Records how long a view lasted and how far it was read. Unknown ids are
+    /// ignored; a known one returns the page it was on.
     async fn close_view(
         &self,
         view_id: Uuid,
         read_ms: Option<i32>,
         depth: Option<ReadDepth>,
-    ) -> Result<(), AppError>;
+    ) -> Result<Option<String>, AppError>;
+    /// Views per minute since `since`, for the live sparkline. Minutes without a view are absent.
+    async fn views_per_minute(
+        &self,
+        since: OffsetDateTime,
+    ) -> Result<Vec<(OffsetDateTime, i64)>, AppError>;
 
     /// Whether any page view was ever recorded: the board's empty state is for a
     /// site nobody has visited yet, not for a quiet day.

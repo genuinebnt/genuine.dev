@@ -510,7 +510,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
 
         <div className="gtop">
           <div className="k-lay">
-            <button type="button" className={left ? "on" : ""} onClick={() => showPanel("left", !left)} aria-label="Toggle left panel" title="Toggle left panel ⌘B">
+            <button type="button" className={left ? "on" : ""} onClick={() => showPanel("left", !left)} aria-label="Toggle left panel" data-tip="Toggle left panel ⌘B">
               <PanelIcon side="left" />
             </button>
           </div>
@@ -530,7 +530,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
             ))}
           </div>
           <div className="k-lay">
-            <button type="button" className={right ? "on" : ""} onClick={() => showPanel("right", !right)} aria-label="Toggle right panel" title="Toggle right panel ⌥⌘B">
+            <button type="button" className={right ? "on" : ""} onClick={() => showPanel("right", !right)} aria-label="Toggle right panel" data-tip="Toggle right panel ⌥⌘B">
               <PanelIcon side="right" />
             </button>
           </div>
@@ -576,7 +576,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
                   <span className="ly-lab">Topics around it</span>
                   <div className="gr-mix">
                     {mix.map((m) => (
-                      <i key={m.topic} title={`${m.topic}: ${m.count}`} style={{ flex: m.count, background: colourOfTopic(m.topic) }} />
+                      <i key={m.topic} data-tip={`${m.topic}: ${m.count}`} style={{ flex: m.count, background: colourOfTopic(m.topic) }} />
                     ))}
                   </div>
                 </>

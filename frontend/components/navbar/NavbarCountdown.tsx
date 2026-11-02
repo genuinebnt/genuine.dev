@@ -19,7 +19,7 @@ export default function NavbarCountdown() {
         className="nav-timer-preset"
         onClick={cyclePreset}
         disabled={running}
-        title="Cycle preset duration"
+        data-tip="Cycle preset duration"
       >
         {minutes}m
       </button>
@@ -28,7 +28,7 @@ export default function NavbarCountdown() {
         type="button"
         className="nav-mini-btn"
         onClick={toggleRun}
-        title={running ? "Pause" : "Start"}
+        data-tip={running ? "Pause" : "Start"}
         aria-label={running ? "Pause countdown" : "Start countdown"}
       >
         {running ? <PauseIcon /> : <PlayIcon />}
@@ -37,7 +37,7 @@ export default function NavbarCountdown() {
         type="button"
         className="nav-mini-btn"
         onClick={reset}
-        title="Reset"
+        data-tip="Reset"
         aria-label="Reset countdown"
       >
         <ResetIcon />

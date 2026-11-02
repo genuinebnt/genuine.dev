@@ -1,14 +1,15 @@
 "use client";
 
+import { useConfirm } from "@/components/ui/ConfirmDialog";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { adminComments, adminDeleteComment, getToken, type AdminComment } from "../../../lib/auth";
-import { PageHeader } from "../../../components/ui/PageHeader";
-import AdminLogout from "../../../components/AdminLogout";
+import { initials } from "../../../lib/avatar";
 import { postPath } from "../../../lib/cmsPages";
 
 export default function AdminCommentsPage() {
+  const confirm = useConfirm();
   const router = useRouter();
   const [rows, setRows] = useState<AdminComment[] | null>(null);
   const [err, setErr] = useState("");
@@ -29,7 +30,7 @@ export default function AdminCommentsPage() {
   }, []);
 
   async function remove(id: string) {
-    if (!confirm("Delete this comment? This cannot be undone.")) return;
+    if (!(await confirm({ title: "Delete this comment?", body: "This cannot be undone.", confirmLabel: "Delete", danger: true }))) return;
     try {
       await adminDeleteComment(id);
       setRows((prev) => prev?.filter((c) => c.id !== id) ?? null);
@@ -39,52 +40,55 @@ export default function AdminCommentsPage() {
   }
 
   return (
-    <div className="admin-page">
-      <PageHeader
-        eyebrow="Admin"
-        title={`Comments${rows ? ` · ${rows.length}` : ""}`}
-        action={
-          <div className="admin-toolbar">
-            <Link className="btn ghost" href="/admin">
-              ← Content
-            </Link>
-            <AdminLogout />
+    <div className="ly-page set-page">
+      <div className="ly-head">
+        <div className="ly-ttl">
+          <div className="ly-crumb">
+            <Link href="/admin">Library</Link>
+            <i>/</i>
+            <span>Comments</span>
           </div>
-        }
-      />
+          <h1 className="ly-h1">
+            Reader <em className="rgb">comments.</em>
+          </h1>
+        </div>
+        <span style={{ flex: 1 }} />
+        {rows && <span className="k-pill">{rows.length} comments</span>}
+      </div>
 
-      {err && <p className="form-error">{err}</p>}
+      {err && <p className="k-help err">{err}</p>}
 
       {rows === null ? (
-        <p className="muted">Loading…</p>
+        <p className="k-help">Loading…</p>
       ) : rows.length === 0 ? (
-        <p className="muted" style={{ fontFamily: "var(--mono)", fontSize: "12px" }}>
-          No comments yet.
-        </p>
+        <div className="k-empty">
+          <h4>No comments yet</h4>
+          <p>Comments left on posts show up here for review, and ring the bell when they arrive.</p>
+        </div>
       ) : (
-        <div className="cmt-mod-list">
+        <section className="ly-pn cm-list">
           {rows.map((c) => (
-            <div key={c.id} className="cmt-mod">
-              <div className="cmt-mod-av" aria-hidden>
-                {c.name.charAt(0).toUpperCase()}
-              </div>
-              <div className="cmt-mod-main">
-                <div className="cmt-mod-head">
-                  <span className="cmt-mod-name">{c.name}</span>
-                  <span className="cmt-mod-date">{c.date}</span>
-                  <span className="cmt-mod-on">on</span>
-                  <Link className="cmt-mod-post" href={postPath(c.post_slug)} target="_blank">
+            <div key={c.id} className="cm-row">
+              <span className="cm-av" aria-hidden>
+                {initials(c.name)}
+              </span>
+              <div className="cm-main">
+                <div className="cm-head">
+                  <b>{c.name}</b>
+                  <time>{c.date}</time>
+                  <span>on</span>
+                  <Link href={postPath(c.post_slug)} target="_blank">
                     {c.post_title}
                   </Link>
                 </div>
-                <div className="cmt-mod-text">{c.body}</div>
+                <p className="cm-text">{c.body}</p>
               </div>
-              <button type="button" className="ra del" onClick={() => remove(c.id)}>
-                delete
+              <button type="button" className="k-btn xs ghost" onClick={() => remove(c.id)}>
+                Delete
               </button>
             </div>
           ))}
-        </div>
+        </section>
       )}
     </div>
   );

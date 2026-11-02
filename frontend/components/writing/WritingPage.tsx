@@ -31,6 +31,7 @@ import {
   type WritingQuery,
 } from "../../lib/writing";
 import { HeaderPlace } from "../header/HeaderPlace";
+import { Select } from "@/components/ui/Select";
 
 const STATE_LABELS: [ReadState, string][] = [
   ["all", "All"],
@@ -415,13 +416,13 @@ function FilterBar({
           </button>
         ))}
       </div>
-      <select className="k-select wri-sort" value={query.sort} onChange={(e) => go({ sort: e.target.value as Sort })} aria-label="Sort">
-        {SORT_LABELS.map(([sort, label]) => (
-          <option key={sort} value={sort}>
-            {label}
-          </option>
-        ))}
-      </select>
+      <Select
+        className="wri-sort"
+        ariaLabel="Sort"
+        value={query.sort}
+        onChange={(sort) => go({ sort: sort as Sort })}
+        options={SORT_LABELS.map(([sort, label]) => ({ value: sort, label }))}
+      />
       <div className="k-seg" role="group" aria-label="View">
         {VIEW_LABELS.map(([view, label, key]) => (
           <button key={view} type="button" className={query.view === view ? "on" : ""} aria-pressed={query.view === view} onClick={() => go({ view })}>
@@ -572,7 +573,7 @@ function Timeline({ posts, lookup }: { posts: PostItem[]; lookup: TopicLookup })
           <div className="wri-months">
             {monthCounts(yearPosts).map((count, month) => (
               <div key={month}>
-                <i style={{ "--n": Math.min(count * 22, 90) } as CSSProperties} title={`${count} in ${MONTH_LETTERS[month]}`} />
+                <i style={{ "--n": Math.min(count * 22, 90) } as CSSProperties} data-tip={`${count} in ${MONTH_LETTERS[month]}`} />
                 <span className="wri-cap">{MONTH_LETTERS[month]}</span>
               </div>
             ))}
