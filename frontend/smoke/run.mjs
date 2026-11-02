@@ -102,6 +102,28 @@ const checks = [
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
+  ["a post at 390px keeps text-size-adjust off, code at its styled size, and the floats clear of each other", async (page) => {
+    await page.goto(base + "/writing");
+    const href = await page.locator("main a[href^='/writing/']").first().getAttribute("href");
+    await page.goto(base + href);
+    const measured = await page.evaluate(() => {
+      const rect = (selector) => document.querySelector(selector)?.getBoundingClientRect() ?? null;
+      const code = document.querySelector(".cb pre");
+      return {
+        sizeAdjust: getComputedStyle(document.documentElement).getPropertyValue("-webkit-text-size-adjust") || getComputedStyle(document.documentElement).getPropertyValue("text-size-adjust"),
+        codeSize: code ? parseFloat(getComputedStyle(code).fontSize) : null,
+        fab: rect(".rdl-fab"),
+        bar: rect(".pbar:not(.away)"),
+        viewportHeight: window.innerHeight,
+      };
+    });
+    assert(["100%", ""].includes(measured.sizeAdjust), `text-size-adjust is ${measured.sizeAdjust}, iOS would inflate code`);
+    if (measured.codeSize !== null) assert(measured.codeSize <= 13.5, `code font-size ${measured.codeSize}px, the board draws 13.5px`);
+    for (const [name, box] of [["contents pill", measured.fab], ["next-part bar", measured.bar]]) {
+      if (box) assert(measured.viewportHeight - box.bottom >= 16 - 0.5, `${name} sits ${measured.viewportHeight - box.bottom}px from the bottom, under the browser toolbar`);
+    }
+    if (measured.fab && measured.bar) assert(measured.bar.left >= measured.fab.right, "next-part bar overlaps the contents pill");
+  }],
   ...PHONE_PAGES.map((path) => [
     `${path} does not scroll sideways at ${PHONE.width}px`,
     async (page) => {

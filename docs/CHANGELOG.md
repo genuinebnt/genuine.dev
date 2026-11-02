@@ -4,6 +4,11 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-11-02 — Phone: code no longer inflated by iOS, post floats docked
+- **`text-size-adjust: 100%` on `html`** (`_tokens.scss`): iOS Safari was auto-inflating the wide, scrolling code blocks to about 1.3x (13.5px drawn at about 18px), so lines clipped after ~25 characters. Nothing set it before.
+- **Next-part bar and contents pill share one bottom row** (`_post.scss`): the bar floated 80px up, over the article text. Both now sit at 16px plus the safe-area inset, side by side, and the post frame pads its bottom so the last lines clear them.
+- **Smoke check** (`smoke/run.mjs`): a post at 390px asserts text-size-adjust, code font-size at most 13.5px, and the floats clear of each other and the bottom edge. WebKit itself could not be installed in this environment, so the inflation was diagnosed from the screenshot (18px measured vs 13.5px styled) and the check runs in Chromium.
+
 ## 2026-11-02 — Phone: topic names and avatar initials no longer blanked by the touch hit area
 - **Root cause:** the `(pointer: coarse)` rule in `_kit.scss` gave every control an invisible 44px hit area on `::before`. `a.k-tp` already draws its dot on `::before` and `.k-av` its initials on `::before`, so on touch screens the dot became a 44px topic-coloured blob painted over the topic name (Home topic cards) and the avatar lost its initials. Not WebKit-specific: any touch device hit it.
 - **Fix:** those two get their hit area on `::after` (`:is(.k-av, a.k-tp)` in the same media block); everything else is unchanged.

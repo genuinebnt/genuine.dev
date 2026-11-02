@@ -381,11 +381,13 @@ html.ambient:not([data-contrast="high"]) {
   html.ambient :is(.hdr, .post-rail, .rdl, .pbar, .ft2) { transition: none; }
 }
 
-// The slim "next part" bar for phones: sits above the reading pill, steps aside when the end card shows.
+// The slim "next part" bar for phones: sits beside the reading pill, steps aside when the end card shows.
 .pbar { display: none; }
 @media (max-width: 900px) {
   .pbar {
-    position: fixed; left: 16px; right: 16px; bottom: 80px; z-index: 19; display: flex; align-items: stretch;
+    // One row with the reading pill (`.rdl`, 54px wide at 16px from the edge) along the bottom edge, not floating
+    // above it in the middle of the article.
+    position: fixed; left: calc(16px + 54px + 8px); right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); z-index: 19; display: flex; align-items: stretch; min-height: 54px;
     border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
     background: color-mix(in oklab, var(--panel) 82%, transparent);
     -webkit-backdrop-filter: blur(14px) saturate(1.5); backdrop-filter: blur(14px) saturate(1.5);
@@ -407,6 +409,8 @@ html.ambient:not([data-contrast="high"]) {
     background: var(--panel); color: var(--mut); animation: part-hint 4.5s var(--ease) 0.6s both; pointer-events: none;
   }
   html.focus-mode .pbar { display: none; }
+  // The last lines of the article scroll clear of the two floats.
+  .post-frame { padding-bottom: calc(86px + env(safe-area-inset-bottom, 0px)); }
 }
 @keyframes part-hint { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 // What changed (ReaderPlus board): the callout above the body and the list under it.
@@ -687,7 +691,7 @@ html[data-zen-page="paper"] {
   .post-rail.l { display: none; }
   .rdl-panels { display: none; }
   .px .heading-anchor { display: none; }
-  .rdl { left: 16px; bottom: 16px; }
+  .rdl { left: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
 }
 @media print {
   .post-rail, .rdl, .pbar, .zen-bar, .zprog, .post-end, .endbar, .keep-reading, section.done, .post-pnav, .post-comments { display: none !important; }

@@ -337,6 +337,10 @@ html {
   // Chrome's scroll anchoring picks an "anchor" node heuristically to preserve
   // visual position on reflow, causing intermittent unprompted page jumps.
   overflow-anchor: none;
+  // iOS Safari otherwise inflates text in wide, horizontally scrolling blocks (code blocks drew ~1.3x the
+  // size they are styled at, clipping every line); the type sizes here are already chosen per breakpoint.
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
 }
 body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: 14px; line-height: 1.5; min-height: 100dvh; display: flex; flex-direction: column; transition: background 0.2s, color 0.2s; }
 // Flexbox "automatic minimum size": a flex item refuses to shrink below its
