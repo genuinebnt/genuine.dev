@@ -21,6 +21,7 @@ mod notifications;
 mod popular;
 mod profile;
 mod reviews;
+mod run;
 mod search;
 pub(crate) mod series;
 mod state;
@@ -82,6 +83,7 @@ fn api_routes() -> Router<AppState> {
         .route("/navigation", get(navigation::get))
         .route("/wiki/{slug}", get(content::get_doc))
         .route("/wiki/{slug}/history", get(content::wiki_history))
+        .route("/run", post(run::run_block))
         .route("/search", get(search::search))
         .route("/search/index", get(search::index))
         .route("/suggest", get(search::suggest))

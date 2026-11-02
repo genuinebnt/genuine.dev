@@ -59,7 +59,7 @@ Total: 1422 deviations per theme across 25 boards. None is at zero yet.
 | EditorParts | dialogs inside the editor | scripted in `screens.mjs` (`steps`: Insert, Link, Media, Publish, Shortcuts, New document); first numbers come with the next `just parity` run |
 | Notifications | bell panel | **not compared** |
 | Themes | header popover | **not compared** |
-| Extras | hover cards, runnable code in posts | **not compared**; runnable code is not built (see PROGRESS.md) |
+| Extras | hover cards, runnable code in posts | **not compared**; runnable code is built, not yet compared |
 | ReaderPlus | highlights, reader panels | **not compared** |
 
 ## Known gaps outside the numbers

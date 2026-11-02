@@ -73,3 +73,15 @@ pub fn github_discussions_token() -> Option<String> {
         .ok()
         .filter(|token| !token.trim().is_empty())
 }
+
+/// Where the sandbox runner listens and the secret it expects. Both must be set for runnable
+/// code blocks to work; without them the Run button answers that the runner is not set up.
+pub fn runner_endpoint() -> Option<(String, String)> {
+    let url = std::env::var("RUNNER_URL")
+        .ok()
+        .filter(|v| !v.trim().is_empty())?;
+    let token = std::env::var("RUNNER_TOKEN")
+        .ok()
+        .filter(|v| !v.trim().is_empty())?;
+    Some((url.trim_end_matches('/').to_owned(), token))
+}

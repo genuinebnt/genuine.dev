@@ -114,7 +114,17 @@ blog.{$DOMAIN} {
 
 	# Backend-served routes: JSON API, uploaded images, feeds (site-wide, per topic, per series), health. The pages
 	# newsletter emails link to (/newsletter/*) are Next.js routes that call the API.
+<<<<<<< HEAD
 	@backend path /api/* /uploads/* /feed.xml /feed.json /topics/*.xml /topics/*.json /series/*.xml /series/*.json /til.xml /til.json /sitemap.xml /healthz
+=======
+	# Runnable code streams its output line by line; flush each chunk instead of buffering the response.
+	@run path /api/run
+	reverse_proxy @run backend:3001 {
+		flush_interval -1
+	}
+
+	@backend path /api/* /uploads/* /feed.xml /feed.json /topics/*.xml /topics/*.json /series/*.xml /series/*.json /sitemap.xml /healthz
+>>>>>>> 09b63c9 (Runnable code blocks in a Docker sandbox)
 	reverse_proxy @backend backend:3001
 
 	# Everything else → Next.js frontend.

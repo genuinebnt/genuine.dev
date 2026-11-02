@@ -26,7 +26,7 @@ export function PostBody({
   useEffect(() => {
     const root = ref.current;
     if (!root) return;
-    const deactivate = activateRenderedDoc(root);
+    const deactivate = activateRenderedDoc(root, { runSlug: page?.slug });
     // `#L12` links to a line of code.
     highlightCodeLineFromHash();
     window.addEventListener("hashchange", highlightCodeLineFromHash);
@@ -34,7 +34,7 @@ export function PostBody({
       deactivate();
       window.removeEventListener("hashchange", highlightCodeLineFromHash);
     };
-  }, [html]);
+  }, [html, page?.slug]);
 
   return (
     <div className="px">

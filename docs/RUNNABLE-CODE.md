@@ -1,0 +1,64 @@
+# Runnable code blocks
+
+Readers press **▶ Run** on a code block and see the program's output below it (the `Extras` board's
+"Runnable code"). Decision record: ADR-080 in [ARCHITECTURE.md](ARCHITECTURE.md). Setup on the server:
+[DEPLOY.md](DEPLOY.md#runnable-code-optional).
+
+## How it works
+
+```
+browser ──POST /api/run {slug, block}──▶ API ──POST /run (bearer token)──▶ runner ──docker run──▶ sandbox container
+        ◀────────── NDJSON stream, relayed line by line ──────────────────────◀───────── stdout / stderr ──────┘
+```
+
+- **Authoring.** A fence marked `run="true"` (editor: Block tab → "Readers can run it", or the `run` switch in the
+  block header) is runnable. Languages: Rust, Python, JavaScript, Go, shell (`rs`, `py`, `js`, `golang`, `sh`, `bash`
+  and the like are accepted). The renderer draws the button, numbering runnable blocks in document order.
+- **What runs.** The client sends only `{slug, block}`. The API looks up the page's *published* Markdown and takes the
+  source of that block (`render::runnable_code_blocks`). Nothing a reader types is ever executed, so the sandbox
+  cannot be used for code the author did not publish. (The board also says readers can edit and re-run; that is
+  deliberately not built, see "Not built".)
+- **The runner** (`backend/crates/runner`, its own image and compose service) is the only component with the Docker
+  socket. It has one endpoint, guarded by a shared secret, and starts a container per request with a fixed argument
+  list (`sandbox.rs`). The source goes in on stdin and is written to the container's tmpfs, so it never appears in a
+  command line.
+- **Streaming.** The runner emits one JSON object per line (`stdout`, `stderr`, `finished` or `failed`). The API
+  relays the bytes untouched; Caddy flushes them (`flush_interval -1` on `/api/run`). Closing the page or pressing
+  **■ Stop** drops the connection, and the runner kills the container.
+
+## Threat model
+
+Assume a hostile reader with unlimited requests, who can make the published code do anything it can express
+(the author is trusted; a block can still be hostile code the owner pasted from elsewhere).
+
+| Threat | Control |
+|---|---|
+| Escape from the container to the host | Default Docker seccomp profile (never `unconfined`), `--cap-drop ALL`, `no-new-privileges`, non-root user `65534`, read-only root, no `--privileged`, no host mounts, no `--pid`/`--net host`, `--ipc none`. Kernel and runtime are patched with the host. |
+| Reaching the internet, the host or other services | `--network none`: the container has no interface but loopback. |
+| Fork bomb, CPU burn | `--pids-limit 128`, `--cpus 1`, per-language wall-clock budget (10 s; 30 s for Rust and Go, which compile), then `docker kill`. |
+| Memory exhaustion | `--memory` = `--memory-swap` (128–512 MB by language), so an over-limit program is OOM-killed, never swapped. |
+| Disk fill | Read-only root; `/tmp` is a 128 MB tmpfs gone with the container; `--log-driver none` so output is not also logged to disk. |
+| Output flood | The runner relays at most 64 KB across stdout and stderr, then kills the program. |
+| Many requests | API: 10 runs per minute per IP and 60 per minute site-wide (existing `RateLimiter`, keyed on Caddy's last `X-Forwarded-For` entry). Runner: at most `RUNNER_MAX_CONCURRENT` (2) containers; the rest get 503 "busy", never queue. Disconnects free the slot at once. |
+| Someone calls the runner directly | It listens only on the internal `runner` compose network (`internal: true`, no internet, shared with the API only) and requires `Authorization: Bearer RUNNER_TOKEN` (constant-time compare, 16+ characters or it refuses to start). |
+| Compromised API → host | The API holds no Docker access, only the token. A stolen token lets an attacker run the *same* sandboxed containers with their own code (bounded by the limits above), not arbitrary Docker commands. |
+| Compromised runner → host | **Accepted residual risk.** The Docker socket is root on the host. The runner is a small Rust binary that only ever builds the fixed `docker run` shape (user input is the stdin payload and a language enum, never an argument), in a read-only container with no capabilities and no internet. A socket proxy that only allows `containers/create|start|kill|delete` would shrink this further; it is the next step if the site ever hosts other people's code. |
+| Poisoned images | Images are pinned by tag in code and can be pinned by digest in `.env` (`RUNNER_IMAGE_*`); `--pull never` stops a run from fetching anything; `deploy.sh` pulls them in the background. |
+| Leftover containers after a crash | Every container is labelled `genuine.runner=1`; the runner removes strays at start. |
+
+## Verification
+
+- Unit tests (no Docker): the exact `docker run` flags per language (`sandbox.rs`: network none, read-only, caps
+  dropped, no mounts or host namespaces, the script never contains the source), the service (401 without the secret,
+  400 oversize, 503 when full, NDJSON framing), UTF-8 chunking, block lookup in the API, fence parsing and rendering.
+- `backend/crates/runner/tests/docker.rs` starts real containers and asserts the guarantees: no network, read-only
+  root, user 65534, time limit, output cap, memory kill. They are `#[ignore]` locally; CI runs them
+  (`cargo test -p genuine-runner --test docker -- --ignored --test-threads=1`).
+
+## Not built (decisions for the owner)
+
+- **Editing before re-running** (the board's caption). It means running reader-supplied code, which turns the sandbox
+  from "executes what the author published" into "free code execution for anyone", with the abuse and cost that
+  implies. Doable behind the same limits plus a per-IP daily budget; say the word.
+- **Compile-time status line** ("compiled in 0.8 s"): the single duration shown covers compile and run together.
+- Standard input, extra files, crates: a block is one self-contained file (Rust uses only `std`).

@@ -228,6 +228,7 @@ fn node(
                 highlight: attrs.optional("highlight"),
                 wrap: attrs.flag("wrap", false),
                 line_numbers: attrs.flag("lineNumbers", true),
+                runnable: attrs.flag("runnable", false),
             },
             content,
         },

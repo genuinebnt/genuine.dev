@@ -329,6 +329,7 @@ fn code_block(info: &str, literal: &str) -> EditorNode {
             highlight: fence_attr(info, "highlight"),
             wrap: fence_attr(info, "wrap").as_deref() == Some("true"),
             line_numbers: fence_attr(info, "linenos").as_deref() != Some("false"),
+            runnable: fence_attr(info, "run").as_deref() == Some("true"),
         },
         content: if text.is_empty() {
             vec![]

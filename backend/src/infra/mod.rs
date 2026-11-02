@@ -34,6 +34,7 @@ pub mod ratelimit;
 pub mod repo;
 pub mod rerender;
 pub mod reviews;
+pub mod runner;
 pub mod scheduler;
 pub mod search;
 pub mod search_text;

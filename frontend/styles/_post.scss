@@ -160,6 +160,15 @@ html.nolig .px { font-variant-ligatures: none; font-feature-settings: "kern" 1, 
     &:hover { color: var(--fg); border-color: var(--line); }
     &.is-copied { color: var(--grn); border-color: color-mix(in oklab, var(--grn) 45%, var(--line2)); }
   }
+  .crun { height: 26px; }
+  // Output of a Run (Extras board `.out`): a status line, then what the program printed.
+  .out {
+    padding: 10px 14px; border-top: 1px solid var(--line2); background: var(--panel); font: 400 12px/1.7 var(--mono-code); color: var(--mut);
+    max-height: 260px; overflow-y: auto; overscroll-behavior: contain;
+    .st { &.ok { color: var(--grn); } &.err { color: var(--bad); } &.meta { color: var(--dim); } }
+    .o { white-space: pre-wrap; overflow-wrap: anywhere; }
+    .o .err { color: var(--bad); }
+  }
   pre { margin: 0; padding: 14px 0; overflow-x: auto; overscroll-behavior: contain; font: 400 13.5px/1.72 var(--mono-code); color: var(--fg); background: none; border: 0; }
   // Lines are blocks, not flex rows: a flex row drops whitespace-only text, which eats indentation.
   .code-line { display: block; padding-right: 20px; white-space: pre; }
