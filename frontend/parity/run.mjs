@@ -217,6 +217,15 @@ async function ensureFixtures(token) {
   }
 }
 
+/** Waits for what a step opens; if it has not appeared, moves the pointer off and back on once (a hover card needs the first pointerover to find its data loaded). */
+async function awaitShown(page, step) {
+  const shown = () => page.waitForSelector(step.waitFor, { state: "visible", timeout: 2500 }).then(() => true, () => false);
+  if (await shown()) return;
+  await page.mouse.move(2, 2);
+  if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
+  if (!(await shown())) throw new Error(`${step.waitFor} did not appear`);
+}
+
 /** Opens each overlay in turn (a step can also move to another page of the app), records what it shows and closes it; the first element seen for a class wins. */
 async function collectSteps(page, steps) {
   const merged = { classes: {}, keyframes: {}, failed: [] };
@@ -231,10 +240,13 @@ async function collectSteps(page, steps) {
         await page.goto(new URL(step.goto, page.url()).href, { waitUntil: "networkidle" });
         await page.evaluate(() => document.fonts.ready);
       }
+      if (step.viewport) await page.setViewportSize(step.viewport);
       if (step.focusCanvas) await page.locator(".ProseMirror").first().click();
+      if (step.clickSelector) await page.locator(step.clickSelector).first().click({ timeout: 4000 });
       if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
       if (step.click) await page.getByRole(step.click.role, { name: step.click.name }).first().click({ timeout: 4000 });
       if (step.hover) await page.locator(step.hover).first().hover({ timeout: 4000 });
+      if (step.waitFor) await awaitShown(page, step);
       if (step.select) await page.evaluate(selectWords, step.select);
       if (step.then) await page.getByRole(step.then.role, { name: step.then.name }).first().click({ timeout: 4000 });
       if (step.press) await page.keyboard.press(step.press);

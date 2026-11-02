@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 (parity: more reader states reached)
+- Floating surfaces (`.ed-pop`, so the selection toolbar, note and popovers) now use the board's glass: 82% panel mix, blur, 80% border.
+- Rename: `.rdl-say` → `.ls-say`; the "updated since you read it" banner is `.callout.info` as on the board; `.diff .dh` 10.5px, `.diff` margin as drawn.
+- Parity harness: `viewport`, `clickSelector` and `waitFor` steps (the hover card waits for `.hc`, re-hovering once, instead of a fixed delay); ReaderPlus seeds a finished series and three reading-pace samples, then visits the series page, a part at phone width, the viewer, Listen playback and Define. Reached now: `.done`, `.medal`, `.pbar`, `.nx`, `.mine`, `.hc`. Still unreached: `.lbx` (the featured post has no picture), `.ls-say` (headless Chromium has no speech voices), `.sel-def` (selection is not a glossary term), `.info` (no unseen change note on the featured post).
+
 ## 2026-11-02 — ReaderPlus and Extras: board names for the series bar, completion card, viewer, feeds
 - Renamed to the boards' names where they are the same element: `part-bar`/`-step`/`-next` → `pbar`/`st`/`nx`, `sr-done`/`sr-medal` → `done`/`medal`, the image viewer's `img-lightbox`/`lb-btn` → `lbx`/`nav` (`x l r n cap pic`), `fd-row` → `feed`, the Up-next block gains `upn`, the Listen rows are `ls-row`, "My highlights" uses the kit `sech`.
 - Rust primitive types (`usize`, `u8`, …) are `k-ty`; the grammar scopes them like `let`, so the token's name decides.

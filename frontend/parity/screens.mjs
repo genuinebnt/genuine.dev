@@ -6,6 +6,17 @@
  * (EditorParts), merging what each step shows. `auth` signs in first. `status` explains
  * boards with no route of their own, so no board in docs/redesign is left unlisted.
  */
+const PARSER_PARTS = [
+  "crafting-a-parser-lexer",
+  "crafting-a-parser-recursive-descent",
+  "crafting-a-parser-ast",
+  "crafting-a-parser-pratt",
+  "crafting-a-parser-error-recovery",
+  "crafting-a-parser-ambiguity",
+  "crafting-a-parser-resilient-incremental",
+  "crafting-a-parser-testing-fuzzing",
+];
+
 export const SCREENS = [
   { board: "Main", prefixes: ["hm"], route: "/" },
   { board: "Writing", prefixes: ["wri"], route: "/writing" },
@@ -105,7 +116,7 @@ export const SCREENS = [
     board: "Extras",
     route: ({ featured }) => `/writing/${featured}`,
     steps: [
-      { name: "hover-card", hover: ".px a[href^='/writing/']", wait: 2000 },
+      { name: "hover-card", hover: ".px a[href^='/writing/']", waitFor: ".hc", wait: 400 },
       { name: "til", goto: "/til" },
       { name: "newsletter-archive", goto: "/newsletter" },
       { name: "run-output", goto: "/til/run-rust-snippets-in-place", click: { role: "button", name: /Run/ }, wait: 2000 },
@@ -121,6 +132,9 @@ export const SCREENS = [
         { id: "p1", slug, title, href: `/writing/${slug}`, block: 0, quote: "A highlight the reader made.", offset: 0, colour: "y", note: "Why it matters.", at: new Date().toISOString() },
         { id: "p2", slug: "elsewhere", title: "Another post", href: "/writing/elsewhere", block: 5, quote: "Marked in a different post.", offset: 0, colour: "v", note: "", at: "2026-10-27T10:00:00Z" },
       ]),
+      // A finished series (every part read) shows its completion card; three reads teach the personal reading time.
+      "folio-progress": JSON.stringify(Object.fromEntries(PARSER_PARTS.map((part) => [part, { percent: 100, updatedAt: Date.now() }]))),
+      "folio-pace": JSON.stringify(["a", "b", "c"].map((slug) => ({ slug, ratio: 0.6, at: Date.now() }))),
     }),
     steps: [
       { name: "highlights-panel", click: { role: "button", name: /My highlights/ } },
@@ -128,6 +142,12 @@ export const SCREENS = [
       { name: "note-popover", select: ".px-body > p", then: { role: "button", name: /^Note$/ } },
       { name: "show-changes", click: { role: "button", name: /Show changes/ }, wait: 1200 },
       { name: "listen", click: { role: "button", name: /^Listen$/ } },
+      { name: "listening", click: { role: "button", name: /^Play$/ }, wait: 1500 },
+      { name: "define", select: ".px-body > p", then: { role: "button", name: /^Define$/ } },
+      { name: "image-viewer", clickSelector: ".px img, .px figure img", wait: 900 },
+      { name: "series-done", goto: "/series/crafting-a-parser-in-rust" },
+      { name: "series-bar-phone", viewport: { width: 390, height: 844 }, goto: "/writing/crafting-a-parser-ast" },
+      { name: "restore-desktop", viewport: { width: 1440, height: 900 }, goto: "/series" },
       { name: "reading-settings", click: { role: "button", name: /Reading settings/ } },
       { name: "changelog", goto: "/changelog" },
       { name: "feeds", goto: "/feeds" },

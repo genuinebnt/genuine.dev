@@ -18,7 +18,7 @@ export function UpdatedSinceRead({ slug, changes }: { slug: string; changes: Cha
   }, [slug, changes]);
   if (unseen.length === 0) return null;
   return (
-    <div className="callout callout-info post-updated">
+    <div className="callout info post-updated">
       <div className="ctitle">Updated since you read it · {changeDay(unseen[0].date)}</div>
       <p>
         {unseen.map((change) => (
