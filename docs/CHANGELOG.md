@@ -7,6 +7,7 @@ code changes both go here so the history is complete.
 ---
 
 ## 2026-11-02
+- **Post: the right rail hides below 1360px (was 1180px)** so the article keeps a 65–75 character measure on laptops; the Series/Related content stays reachable from the contents sheet. Wider screens are unchanged: the board's 1360px frame and fixed rail tracks grow the margins, not the text.
 - Editor inspector fits its 330px panel: grid column is `minmax(0, 1fr)` and fields, SERP preview and chips shrink and wrap instead of overflowing.
 - Scrollbars hidden once in `_base.scss` (`*` + `::-webkit-scrollbar`); per-component rules and the `ui-scrollbar*` mixins removed.
 - Header progress line is compositor-driven: `--sp` written by ref per frame (no React state), `scaleX` fill and `translateX` tip with a time-based transition, reduced motion respected.
