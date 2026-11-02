@@ -1,25 +1,21 @@
 "use client";
 
 import { SmoothFill } from "../SmoothFill";
-import { DateTimeField } from "@/components/ui/DateTimeField";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { diffLines } from "diff";
-import { adminPublishingSlots, failureReason, uploadImage } from "../../lib/admin/client";
+import { failureReason, uploadImage } from "../../lib/admin/client";
 import { deleteMedia, formatBytes, IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem, listMedia, type MediaAsset } from "../../lib/admin/media";
 import type { RevisionDetail } from "../../lib/admin/types";
 import { INSERT_COLUMNS, INSERT_ITEMS, matchSlash, type InsertItem } from "../../lib/editor/blocks";
-import { publishChecklist, toFix } from "../../lib/editor/checks";
-import { nextSlot, shortWhen, toLocalInput } from "../../lib/editor/publishing";
 import { Popover } from "./Popover";
-import { useNow } from "./WorkspaceChrome";
 import type { EditorSession, Toast } from "./useEditorSession";
 
 /** A centred dialog over a scrim; Escape and a click on the scrim close it. */
-function Dialog({ title, aside, narrow, onClose, children, footer }: { title: ReactNode; aside?: ReactNode; narrow?: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+export function Dialog({ title, aside, narrow, onClose, children, footer }: { title: ReactNode; aside?: ReactNode; narrow?: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useFocusTrap(dialogRef);
@@ -50,127 +46,12 @@ function Dialog({ title, aside, narrow, onClose, children, footer }: { title: Re
   );
 }
 
-const Switch = ({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) => (
+export const Switch = ({ on, label, onChange }: { on: boolean; label: string; onChange: (on: boolean) => void }) => (
   <button type="button" role="switch" aria-checked={on} className="k-switch" onClick={() => onChange(!on)}>
     <span className="k-track" />
     {label}
   </button>
 );
-
-/**
- * Publish: what's ready and what isn't, now or at a time (with the readers' best slot one
- * click away), and what happens alongside (EditorParts, "Publish"). Wikilinks with no page
- * get a draft stub first, so the published post has no broken links.
- */
-export function PublishDialog({ session, initialMode, onClose }: { session: EditorSession; initialMode: "now" | "schedule"; onClose: () => void }) {
-  const { fields, setField, checks, stats, rendered, persist, createStub, notify } = session;
-  const [mode, setMode] = useState(initialMode);
-  const [at, setAt] = useState(() => fields.scheduleAt || toLocalInput(new Date(Date.now() + 24 * 3600 * 1000)));
-  const [slotNote, setSlotNote] = useState("✦ best slot for your readers");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const list = publishChecklist(checks, stats);
-  const blocking = toFix(checks.filter((check) => !check.id.startsWith("link-")));
-  const missing = [...new Set((rendered?.links ?? []).filter((link) => !link.resolved).map((link) => link.target))];
-  const now = useNow(30_000);
-  const past = mode === "schedule" && new Date(at).getTime() <= now;
-
-  const bestSlot = async () => {
-    try {
-      const slot = nextSlot(await adminPublishingSlots(), new Date());
-      if (slot) {
-        setAt(slot);
-        setSlotNote(`✦ ${shortWhen(slot)} is when most of your readers read`);
-      } else {
-        setSlotNote("Not enough reading data yet to pick a slot");
-      }
-    } catch {
-      setSlotNote("Couldn't load reading times");
-    }
-  };
-
-  const confirm = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      for (const target of missing) await createStub(target);
-    } catch {
-      setError("Couldn't create the missing pages; nothing was published");
-      setBusy(false);
-      return;
-    }
-    const ok = await persist(mode === "now" ? { status: "published", scheduleAt: "" } : { status: "scheduled", scheduleAt: at });
-    setBusy(false);
-    if (!ok) {
-      setError(session.save.kind === "failed" ? session.save.message : "Couldn't save; nothing was published");
-      return;
-    }
-    notify(
-      mode === "now"
-        ? { icon: "↑", tone: "var(--grn)", text: `Published “${fields.title}”`, detail: missing.length ? `${missing.length} stub page${missing.length === 1 ? "" : "s"} created` : undefined }
-        : { icon: "◷", tone: "var(--fnc)", text: `Scheduled for ${shortWhen(at)}`, detail: fields.title },
-    );
-    onClose();
-  };
-
-  return (
-    <Dialog
-      title={`Publish “${fields.title || "Untitled"}”`}
-      aside={
-        <span className={`k-pill c ${blocking ? "" : "st-pub"}`} style={{ marginLeft: "auto", "--c": blocking ? "var(--warn)" : "var(--grn)" } as CSSProperties}>
-          {blocking ? `${blocking} to fix` : "ready"}
-        </span>
-      }
-      onClose={onClose}
-      footer={
-        <>
-          <button className="k-btn sm" type="button" onClick={onClose}>
-            Cancel
-          </button>
-          <button className="k-btn go sm" type="button" disabled={busy || past || !fields.title.trim()} onClick={() => void confirm()}>
-            {busy ? "Publishing…" : mode === "now" ? "Publish now" : `Schedule for ${shortWhen(at)}`}
-          </button>
-        </>
-      }
-    >
-      <div style={{ display: "grid", gap: 8 }}>
-        {list.map((item) => (
-          <span key={item.text} className="ck" style={{ "--c": item.ok ? "var(--grn)" : "var(--warn)" } as CSSProperties}>
-            <i>{item.ok ? "✓" : "!"}</i>
-            {item.text}
-          </span>
-        ))}
-      </div>
-      <div className="g2">
-        <div className="k-fld">
-          <span className="k-fld-l">When</span>
-          <div className="k-seg" style={{ width: "100%" }}>
-            <button type="button" className={mode === "now" ? "on" : ""} onClick={() => setMode("now")}>
-              Now
-            </button>
-            <button type="button" className={mode === "schedule" ? "on" : ""} onClick={() => setMode("schedule")}>
-              Schedule
-            </button>
-          </div>
-          {mode === "schedule" && (
-            <>
-              <DateTimeField ariaLabel="Date" value={at} onChange={setAt} />
-              <button type="button" className={`k-help${past ? " err" : ""}`} style={{ textAlign: "left", color: past ? undefined : "var(--vio)" }} onClick={() => void bestSlot()}>
-                {past ? "That time has passed" : slotNote}
-              </button>
-            </>
-          )}
-        </div>
-        <div className="k-fld">
-          <span className="k-fld-l">Then</span>
-          {fields.kind === "post" && <Switch on={fields.emailSubscribers} label="Email subscribers" onChange={(on) => setField("emailSubscribers", on)} />}
-          <Switch on={fields.featured} label="Feature on home" onChange={(on) => setField("featured", on)} />
-        </div>
-      </div>
-      {error && <p className="err">{error}</p>}
-    </Dialog>
-  );
-}
 
 /** Two versions side by side, lines removed on the left and added on the right, and Restore. */
 export function CompareDialog({ session, revision, label, onClose }: { session: EditorSession; revision: RevisionDetail; label: string; onClose: () => void }) {

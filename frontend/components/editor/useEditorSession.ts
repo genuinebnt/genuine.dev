@@ -21,7 +21,7 @@ import type { AdminItem, EditDoc } from "../../lib/admin/types";
 import { useAiGate } from "../../lib/ai/useAiGate";
 import { aiErrorMessage } from "../../lib/editor/aiErrorMessage";
 import { documentStats, outboundLinks, runChecks, type Check } from "../../lib/editor/checks";
-import { buildDocMetadata, fieldsFromDoc, seriesFromFields, type EditorFields } from "../../lib/editor/formState";
+import { buildDocMetadata, fieldsFromDoc, seriesFromFields, toList, type EditorFields } from "../../lib/editor/formState";
 import {
   DEFAULT_LAYOUT,
   LAYOUT_STORAGE_KEY,
@@ -521,13 +521,15 @@ export function useEditorSession(initial: EditDoc) {
             summary: fields.summary,
             topic: fields.topic,
             hasCoverAnimation: fields.cover !== null,
+            coverImage: fields.coverImage,
+            tagCount: toList(fields.tags).length,
             kind: fields.kind,
             slugTaken,
             rendered,
             linkStates,
           })
         : [],
-    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.kind, slugTaken, editor, linkStates],
+    [rendered, fields.title, fields.slug, fields.summary, fields.topic, fields.cover, fields.coverImage, fields.tags, fields.kind, slugTaken, editor, linkStates],
   );
 
   // Ask the server about outbound links a moment after the render settles, only the ones not
@@ -546,7 +548,7 @@ export function useEditorSession(initial: EditDoc) {
     return () => window.clearTimeout(timer);
   }, [editor, rendered, linkStates]);
   const stats = useMemo(
-    () => (editor ? documentStats(editor.state.doc, rendered) : { words: 0, readingMinutes: 0, links: 0, brokenLinks: 0 }),
+    () => (editor ? documentStats(editor.state.doc, rendered) : { words: 0, readingMinutes: 0, links: 0, brokenLinks: 0, images: 0, headings: 0 }),
     [rendered, editor],
   );
 
