@@ -80,7 +80,7 @@ function ChangeRow({ slug, change }: { slug: string; change: ChangeEntry }) {
       </div>
       {open && diff?.status === "loading" && <p className="chg-note">Loading…</p>}
       {open && diff?.status === "none" && <p className="chg-note">No diff kept for this note.</p>}
-      {open && diff?.status === "failed" && <p className="chg-note">Could not load the changes. Try again in a moment.</p>}
+      {open && diff?.status === "failed" && <p className="chg-note">Couldn&apos;t load the changes. Try again in a moment.</p>}
       {open && diff?.status === "ready" && <DiffView slug={slug} diff={diff.diff} />}
     </>
   );

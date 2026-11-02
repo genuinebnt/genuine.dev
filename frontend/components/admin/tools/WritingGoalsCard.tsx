@@ -27,7 +27,7 @@ export default function WritingGoalsCard() {
   const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    writingStats().then(setStats, (err) => setError(failureReason(err, "Could not load the writing record.")));
+    writingStats().then(setStats, (err) => setError(failureReason(err, "Couldn't load the writing record. Try again.")));
   }, []);
 
   useEffect(load, [load]);
@@ -39,7 +39,7 @@ export default function WritingGoalsCard() {
       await saveWritingGoal(postsPerMonth);
       load();
     } catch (err) {
-      setError(failureReason(err, "Could not save the goal."));
+      setError(failureReason(err, "Couldn't save the goal. Try again."));
       load();
     }
   };

@@ -152,7 +152,7 @@ export function LatestPosts({
             const isSaved = saved.has(post.slug);
             return (
               <article key={post.slug} className="k-pc k-lift" style={topicStyle(look.color, i)}>
-                <Link className="cv" href={postPath(post.slug)} aria-label={post.title} tabIndex={-1}>
+                <Link className="cv" href={postPath(post.slug)} aria-hidden="true" tabIndex={-1}>
                   <span className="bdg k-tp">{look.label}</span>
                   {percent >= READ_PERCENT && <span className="rd">✓ read</span>}
                   <PostCover metadata={post.metadata} topicCover={look.cover} caption={glyphCaption(postGlyph(post.metadata))} />

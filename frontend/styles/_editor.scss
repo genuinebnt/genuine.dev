@@ -413,7 +413,7 @@
 .ed-ws .mdsrc {
   position: relative; font: 400 13px/1.75 var(--mono-code); color: var(--fg); padding: 14px 0; min-height: 100%;
   .ln { display: flex; white-space: pre; min-height: 1.75em; }
-  .ln .g { width: 46px; flex: none; text-align: right; padding-right: 14px; color: var(--dim); opacity: 0.7; user-select: none; }
+  .ln .g { width: 46px; flex: none; text-align: right; padding-right: 14px; color: var(--dim); user-select: none; } // physical: code gutters stay left-to-right
   .ln .tx { flex: 1; min-width: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
   .h { color: var(--fn, var(--fnc)); font-weight: 600; }
   .d { color: var(--vio); }
