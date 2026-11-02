@@ -48,7 +48,7 @@ const checks = [
     assert((await attr("data-zoom")) === "110", "zoom not restored");
     assert((await attr("data-contrast")) === "high", "contrast not restored");
   }],
-  ...["/", "/writing", "/wiki"].map((path) => [
+  ...["/", "/writing", "/wiki", "/til", "/changelog", "/glossary", "/topics", "/discover", "/graph", "/status", "/newsletter", "/admin/login"].map((path) => [
     `${path} has no serious or critical accessibility violations`,
     async (page) => {
       await page.goto(base + path);
@@ -57,6 +57,29 @@ const checks = [
       assert(blocking.length === 0, blocking.map((v) => `${v.id} (${v.nodes.length})`).join(", "));
     },
   ]),
+  ["a post page has no serious or critical accessibility violations", async (page) => {
+    await page.goto(base + "/writing");
+    const href = await page.locator("main a[href^='/writing/']").first().getAttribute("href");
+    await page.goto(base + href);
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    assert(blocking.length === 0, blocking.map((v) => `${v.id} (${v.nodes.length})`).join(", "));
+  }],
+  ["high contrast and the readable font keep Home free of serious violations", async (page) => {
+    await page.addInitScript(() => localStorage.setItem("comfortPrefs", JSON.stringify({ highContrast: true, readableFont: true })));
+    await page.goto(base + "/");
+    assert((await page.evaluate(() => document.documentElement.dataset.readable)) === "on", "readable font not applied");
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    assert(blocking.length === 0, blocking.map((v) => `${v.id} (${v.nodes.length})`).join(", "));
+  }],
+  ["the first Tab stop is the skip link and it jumps to the main content", async (page) => {
+    await page.goto(base + "/");
+    await page.keyboard.press("Tab");
+    assert((await page.evaluate(() => document.activeElement?.className)).includes("k-skip"), "first focus is not the skip link");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
+  }],
   ["focus moves to the page after a client-side navigation", async (page) => {
     await page.goto(base + "/");
     await page.locator("header a[href='/writing']").first().click();

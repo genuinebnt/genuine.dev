@@ -311,8 +311,8 @@ try{__applyRouteTheme();}catch(e){}
 try{matchMedia('(prefers-color-scheme: light)').addEventListener('change',function(){try{if(!document.documentElement.dataset.zenPage)__applyRouteTheme();}catch(e){}});}catch(e){}
 // Motion: the reader's own switches, else the owner's accent-words default (mirrors applyMotion).
 try{var __mp=JSON.parse(localStorage.getItem('${MOTION_PREFS_KEY}')||'{}');var __aw=typeof __mp.accentWords==='boolean'?__mp.accentWords:__site.accent_words;if(!__aw)document.documentElement.dataset.accentWords='off';if(__mp.reduceMotion===true)document.documentElement.dataset.motion='reduce';}catch(e){}
-// Comfort: page size and high contrast (mirrors applyComfort).
-try{var __cp=JSON.parse(localStorage.getItem('${COMFORT_PREFS_KEY}')||'{}');if(__cp.zoom==='110'||__cp.zoom==='125')document.documentElement.dataset.zoom=__cp.zoom;if(__cp.highContrast===true)document.documentElement.dataset.contrast='high';}catch(e){}
+// Comfort: page size, high contrast and readable font (mirrors applyComfort).
+try{var __cp=JSON.parse(localStorage.getItem('${COMFORT_PREFS_KEY}')||'{}');if(__cp.zoom==='110'||__cp.zoom==='125')document.documentElement.dataset.zoom=__cp.zoom;if(__cp.highContrast===true)document.documentElement.dataset.contrast='high';if(__cp.readableFont===true)document.documentElement.dataset.readable='on';}catch(e){}
 // Reading width/focus before first paint, so articles don't flash a wider column.
 try{var __rp=JSON.parse(localStorage.getItem('readingPrefs')||'{}');var __rd=document.documentElement;__rd.dataset.proseWidth=__rp.proseWidth||'standard';__rd.dataset.fontScale=__rp.fontScale||'default';__rd.dataset.fontFamily=__rp.fontFamily||'sans';__rd.dataset.lineSpacing=__rp.lineSpacing||'default';__rd.dataset.notes=__rp.notes||'side';if(__rp.ligatures===false)__rd.classList.add('nolig');if(__rp.focusMode)__rd.classList.add('focus-mode');if(__rp.focusParagraph!==false)__rd.classList.add('focus-para');if(__rp.hideImages)__rd.classList.add('hide-images');}catch(e){}
 // Owner-chosen fonts and page widths, before first paint. Inline styles on html win

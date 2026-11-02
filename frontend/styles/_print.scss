@@ -1,0 +1,9 @@
+// Paper: reading pages without the app around them. Posts and series have their own rules
+// (`_post.scss`, `_series.scss`); this covers the shared chrome and the other long-form pages.
+@media print {
+  .hdr-spacer, .k-skip, .hdr-spacer + header, .ft2, .cmp { display: none !important; }
+  body { background: #fff; color: #000; }
+  .prose a[href^="http"]::after { content: " (" attr(href) ")"; font-size: 0.85em; word-break: break-all; }
+  pre, figure, blockquote, table, img { break-inside: avoid; }
+  h1, h2, h3, h4 { break-after: avoid; }
+}

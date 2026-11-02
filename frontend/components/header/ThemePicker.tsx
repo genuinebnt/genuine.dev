@@ -58,7 +58,7 @@ const INITIAL: Look = {
   family: "genuine",
   accent: "theme",
   motion: { accentWords: null, reduceMotion: false },
-  comfort: { zoom: "100", highContrast: false },
+  comfort: { zoom: "100", highContrast: false, readableFont: false },
 };
 
 /** ⌘⇧L (Ctrl+Shift+L elsewhere), as the board's popover shows. */
@@ -84,7 +84,7 @@ export function ThemePicker() {
     const observer = new MutationObserver(sync);
     observer.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme", "data-accent", "data-accent-words", "data-motion", "data-zoom", "data-contrast"],
+      attributeFilter: ["data-theme", "data-accent", "data-accent-words", "data-motion", "data-zoom", "data-contrast", "data-readable"],
     });
     return () => observer.disconnect();
   }, [sync]);
@@ -252,6 +252,16 @@ export function ThemePicker() {
             >
               <span className="k-track" />
               High contrast
+            </button>
+            <button
+              type="button"
+              className="k-switch"
+              role="switch"
+              aria-checked={look.comfort.readableFont}
+              onClick={() => writeComfortPrefs({ readableFont: !look.comfort.readableFont })}
+            >
+              <span className="k-track" />
+              Readable font
             </button>
           </div>
         </div>

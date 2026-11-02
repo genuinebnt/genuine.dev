@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Accessibility package (Q1)
+
+- **Readable font** switch in Appearance → Comfort: self-hosted Atkinson Hyperlegible with slightly wider letter and word spacing, applied before first paint (`data-readable`, `styles/_a11y.scss`). Code stays monospace.
+- **Print** rules for the shared chrome (`styles/_print.scss`): header, footer and companion hidden, link URLs shown, no page breaks inside code, figures and tables.
+- **Smoke test** now runs axe on Home, Writing, Wiki, TIL, Changelog, Glossary, Topics, Discover, Graph, Status, Newsletter, sign-in, a post, and Home under high contrast + readable font; plus a skip-link keyboard check. Still non-blocking in CI until it has run green once.
 ## 2026-11-02 — Share images for every route and quote cards (E1)
 
 - Series, topic pages and the site (the default for every route without its own) now carry a 1200x630 `og:image`/`twitter:image` from `/social/series/<slug>`, `/social/topic/<key>` and `/social/home`, drawn by the same `SocialCardArt` as posts. Each link carries a hash of what the card draws from, so it is cached for good and changes only when the content does.
