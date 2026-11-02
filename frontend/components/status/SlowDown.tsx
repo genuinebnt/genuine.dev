@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { StatusFrame } from "./StatusFrame";
+import { pageTitle } from "@/lib/pageTitle";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
@@ -13,7 +14,7 @@ export function SlowDown({ retryAfter }: { retryAfter: number }) {
   const [left, setLeft] = useState(retryAfter);
 
   useEffect(() => {
-    document.title = "Slow down — genuine.dev";
+    document.title = pageTitle("Slow down");
     const tick = setInterval(() => setLeft((seconds) => Math.max(0, seconds - 1)), 1000);
     return () => clearInterval(tick);
   }, []);

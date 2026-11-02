@@ -59,13 +59,13 @@ export default function LibraryFirstRun() {
   const done = steps.filter((s) => s.done).length;
 
   return (
-    <div className="k-ly-page">
+    <div className="ly-page">
       <section className="lb-first">
         <div className="lb-eyebrow" style={{ "--c": "var(--grn)" } as CSSProperties}>
           <span className="hd-dot ping" />
           Welcome
         </div>
-        <h1 className="k-ly-h1">
+        <h1 className="ly-h1">
           Let&apos;s get the site <em className="rgb">ready.</em>
         </h1>
         <div className="k-rdbar" style={{ "--c": "var(--grn)" } as CSSProperties}>

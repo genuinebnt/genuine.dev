@@ -87,7 +87,6 @@ html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
 .prose h2:hover .heading-anchor, .prose h3:hover .heading-anchor, .prose h4:hover .heading-anchor { opacity: 1; }
 .heading-anchor:hover { color: var(--acc); }
 
-
 .img-lightbox {
   position: fixed; inset: 0; z-index: 9000;
   background: rgba(0,0,0,.88);
@@ -161,17 +160,4 @@ html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
 .ctf-diff-hard { color: var(--bad); border-color: color-mix(in srgb, var(--bad) 34%, transparent); }
 .ctf-diff-insane { color: var(--vio); border-color: color-mix(in srgb, var(--vio) 34%, transparent); }
 .ctf-diff .ctf-pill-k { color: inherit; opacity: 0.6; }
-
-.series-banner {
-  margin-bottom: 20px; padding: 12px 14px; border-radius: var(--radius);
-  background: var(--acc-bg); border: 1px solid var(--acc-border); color: var(--acc); font-size: 13px;
-}
-.series-banner-main { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
-.series-banner-label { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; }
-.series-banner-nav { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
-.series-banner-link { color: var(--acc); text-decoration: none; max-width: 45%; }
-.series-banner-link:hover { text-decoration: underline; }
-.series-banner-link-next { text-align: right; margin-left: auto; }
-.series-banner-name { color: inherit; font-weight: 600; text-decoration: none; }
-.series-banner-name:hover { text-decoration: underline; }
 

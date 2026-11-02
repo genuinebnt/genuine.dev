@@ -159,7 +159,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
     });
   }
 
-  if (items === null) return <div className="k-ly-page" aria-busy="true" />;
+  if (items === null) return <div className="ly-page" aria-busy="true" />;
   if (items.length === 0) return <LibraryFirstRun />;
 
   const tiles = libraryTiles(items, now);
@@ -170,36 +170,36 @@ export default function LibraryBoard({ collection }: { collection: Collection })
   const def = COLLECTIONS[collection];
 
   return (
-    <div className="k-ly-page">
-      <div className="k-ly-head">
-        <div className="k-ly-ttl">
-          <div className="k-ly-crumb">
+    <div className="ly-page">
+      <div className="ly-head">
+        <div className="ly-ttl">
+          <div className="ly-crumb">
             <span>Admin</span>
             <i>/</i>
             <span>{collection === "everything" ? "Library" : def.label}</span>
           </div>
-          <h1 className="k-ly-h1">
+          <h1 className="ly-h1">
             The <em className="rgb">library.</em>
           </h1>
         </div>
-        <div className="k-ly-tiles">
-          <div className="k-ly-tl">
+        <div className="ly-tiles">
+          <div className="ly-tl">
             <em>Published</em>
             <strong>{tiles.published}</strong>
             <small>+{tiles.publishedThisMonth} this month</small>
           </div>
-          <div className="k-ly-tl hot" style={{ "--c": "var(--warn)" } as CSSProperties}>
+          <div className="ly-tl hot" style={{ "--c": "var(--warn)" } as CSSProperties}>
             <em>Drafts</em>
             <strong>{tiles.drafts}</strong>
             <small>{tiles.staleDrafts} stale</small>
           </div>
-          <div className="k-ly-tl hot" style={{ "--c": "var(--vio)" } as CSSProperties}>
+          <div className="ly-tl hot" style={{ "--c": "var(--vio)" } as CSSProperties}>
             <em>Scheduled</em>
             <strong>{tiles.scheduled}</strong>
             <small>
               {tiles.nextScheduledAt ? (
                 <>
-                  <span className="k-ly-dotp" />
+                  <span className="ly-dotp" />
                   next {slotLabel(tiles.nextScheduledAt, now)}
                 </>
               ) : (
@@ -207,7 +207,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
               )}
             </small>
           </div>
-          <div className="k-ly-tl">
+          <div className="ly-tl">
             <em>Views · 30d</em>
             <strong>{views ? formatCount(views.views_30d) : "–"}</strong>
             <small>
@@ -223,10 +223,10 @@ export default function LibraryBoard({ collection }: { collection: Collection })
         </div>
       </div>
 
-      <div className="k-ly-lay">
+      <div className="ly-lay">
         <LibraryRail rows={rows} series={series} collection={collection} now={now} />
 
-        <div className="k-ly-cp">
+        <div className="ly-cp">
           <LibraryBrief />
           <div className="k-kbar" style={{ padding: "8px 10px" }}>
             <label className="k-srch" style={{ minWidth: 200 }}>
@@ -242,7 +242,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                 aria-label="Search the library"
               />
             </label>
-            <div className="lb-chips">
+            <div className="k-chips" style={{ flexWrap: "nowrap" }}>
               {STATUS_CHIPS.map((chip) => (
                 <button
                   key={chip.value}
@@ -252,7 +252,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
                   aria-pressed={status === chip.value}
                   onClick={() => setStatus(chip.value)}
                 >
-                  {chip.value !== "all" && <span className="lb-dot" />}
+                  {chip.value !== "all" && <span className="dot" />}
                   {chip.label}
                 </button>
               ))}
@@ -277,7 +277,7 @@ export default function LibraryBoard({ collection }: { collection: Collection })
           {error && <p className="lb-err" role="alert">{error}</p>}
 
           {selection.length > 0 && view === "list" && (
-            <div className="lb-bulk lb-row">
+            <div className="k-bulk lb-row">
               <b>{selection.length} selected</b>
               <span className="k-vr" />
               <button className="k-btn xs" type="button" onClick={() => setBulkScheduling(true)}>

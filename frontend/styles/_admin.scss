@@ -17,9 +17,16 @@
   color: var(--bg);
   font-weight: 600;
 }
-.ra { font-family: var(--mono); font-size: 10px; padding: 3px 9px; border-radius: 4px; border: 1px solid var(--line2); background: var(--raise); color: var(--mut); cursor: pointer; white-space: nowrap; text-decoration: none; appearance: none; line-height: inherit; display: inline-flex; align-items: center; }
-.ra:hover { color: var(--fg); border-color: var(--line); }
-.ra.del:hover { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 25%, transparent); }
+// Comment moderation list (/admin/comments)
+.cm-list { padding: 4px 16px; gap: 0; }
+.cm-row { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--line2); }
+.cm-row:first-child { border-top: 0; }
+.cm-av { width: 30px; height: 30px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--raise); border: 1px solid var(--line); font: 600 11px var(--mono); color: var(--mut); }
+.cm-main { flex: 1; min-width: 0; }
+.cm-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; font-size: 13px; }
+.cm-head time, .cm-head span { font: 500 11px var(--mono); color: var(--dim); }
+.cm-head a { font: 500 11px var(--mono); color: var(--mut); text-decoration: none; &:hover { color: var(--acc); } }
+.ly-pn .cm-text { color: var(--mut); line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
 .pagination {
   display: flex;
   align-items: center;
@@ -31,8 +38,6 @@
   border-top: 1px solid var(--line2);
 }
 // Admin content rows navigate to the editor on click (interactive cells stopPropagation).
-.pt-title { font-size: 13px; font-weight: 500; color: var(--fg); margin-bottom: 3px; }
-.pt-slug { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-top: -1px; margin-bottom: 4px; }
 
 // ── editor shell ───────────────────────────────────────────────────────────
 // The editor fills the viewport below the sticky nav (no footer); a flex column so its
