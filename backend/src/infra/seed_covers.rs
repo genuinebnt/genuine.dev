@@ -21,8 +21,8 @@ const SEED_COVERS: &[(&str, &str, u32)] = &[
     ),
     (
         "reclaiming-memory-hazard-pointers-vs-epochs",
-        "sec-uaf",
-        3907456001,
+        "conc-rcu",
+        3974870557,
     ),
     ("ssrf-to-internal-dashboards", "web-request", 1954157125),
     ("what-skip-locked-actually-does", "cloud-queue", 1011866473),
@@ -33,7 +33,11 @@ const SEED_COVERS: &[(&str, &str, u32)] = &[
     ),
     ("reading-postgres-explain-analyze", "db-planner", 1801186133),
     ("idor-via-predictable-ids", "cloud-iam", 11811998),
-    ("tokio-cooperative-scheduling", "rust-future", 340490018),
+    (
+        "tokio-cooperative-scheduling",
+        "conc-green-threads",
+        3708463071,
+    ),
     ("raft-leader-election-walkthrough", "dist-raft", 3156866983),
     (
         "rust-pin-and-self-referential-structs",
@@ -53,8 +57,8 @@ const SEED_COVERS: &[(&str, &str, u32)] = &[
     ),
     (
         "memory-ordering-in-practice",
-        "sys-out-of-order",
-        2194219014,
+        "conc-memory-ordering",
+        449203811,
     ),
     (
         "postgres-connection-pooling-pitfalls",
@@ -72,15 +76,19 @@ const SEED_COVERS: &[(&str, &str, u32)] = &[
     ("crafting-a-parser-error-recovery", "rust-tape", 4275044813),
     (
         "crafting-a-parser-ambiguity",
-        "alg-backtracking",
-        2209237950,
+        "cmp-shift-reduce",
+        1826561571,
     ),
     (
         "crafting-a-parser-resilient-incremental",
-        "idi-memoize",
-        1501433345,
+        "cmp-incremental-build",
+        2454133428,
     ),
-    ("crafting-a-parser-testing-fuzzing", "tip-tdd", 3875128884),
+    (
+        "crafting-a-parser-testing-fuzzing",
+        "test-fuzz-coverage",
+        2701438987,
+    ),
     (
         "real-terminal-output-not-paraphrased",
         "cmp-pipeline",
