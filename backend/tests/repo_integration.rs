@@ -1664,3 +1664,84 @@ async fn reseeding_keeps_owner_edits_and_deletions() {
     .unwrap();
     assert_eq!(restored_series, 0);
 }
+
+#[tokio::test]
+async fn demo_seed_runs_each_block_once_and_never_restores_deletions() {
+    use genuine_dev::infra::{seed, seed_demo};
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("content seed");
+    seed_demo::seed_demo(&pool).await.expect("first demo seed");
+
+    let count = |sql: &'static str| {
+        let pool = pool.clone();
+        async move {
+            sqlx::query_scalar::<_, i64>(sql)
+                .fetch_one(&pool)
+                .await
+                .unwrap()
+        }
+    };
+    let likes = count("select count(*) from reactions where is_demo").await;
+    assert_eq!(
+        count("select count(*) from notifications where is_demo").await,
+        7
+    );
+    assert!(likes > 0);
+    assert!(count("select count(*) from page_views where is_demo").await > 0);
+    assert_eq!(
+        count("select count(*) from documents where slug = 'oauth-redirect-bugs' and status = 'scheduled'").await,
+        1
+    );
+
+    sqlx::query("delete from notifications")
+        .execute(&pool)
+        .await
+        .unwrap();
+    seed_demo::seed_demo(&pool).await.expect("second demo seed");
+
+    assert_eq!(count("select count(*) from notifications").await, 0);
+    assert_eq!(
+        count("select count(*) from reactions where is_demo").await,
+        likes
+    );
+}
+
+#[tokio::test]
+async fn reseeding_fills_a_missing_glyph_once() {
+    use genuine_dev::infra::seed;
+
+    let pool = fresh_database().await;
+    seed::seed_missing(&pool).await.expect("first seed");
+    let strip_glyph = || async {
+        sqlx::query(
+            "update documents set metadata = metadata - 'glyph' \
+             where slug = 'what-skip-locked-actually-does'",
+        )
+        .execute(&pool)
+        .await
+        .unwrap();
+    };
+    let has_glyph = || async {
+        sqlx::query_scalar::<_, bool>(
+            "select metadata ? 'glyph' from documents where slug = 'what-skip-locked-actually-does'",
+        )
+        .fetch_one(&pool)
+        .await
+        .unwrap()
+    };
+
+    // A post that predates glyphs: never given one, so no ledger entry either.
+    strip_glyph().await;
+    sqlx::query("delete from seeded_items where key = 'glyph:what-skip-locked-actually-does'")
+        .execute(&pool)
+        .await
+        .unwrap();
+    seed::seed_missing(&pool).await.expect("backfill");
+    assert!(has_glyph().await);
+
+    // The owner removes it afterwards: it stays removed.
+    strip_glyph().await;
+    seed::seed_missing(&pool).await.expect("reseed");
+    assert!(!has_glyph().await);
+}

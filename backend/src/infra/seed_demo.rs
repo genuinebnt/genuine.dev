@@ -1,0 +1,490 @@
+//! Demo activity: the readers, comments, drafts and alerts the redesign boards
+//! show, so a site with no traffic yet still looks like the boards (ADR-067).
+//!
+//! Runs on every start, in production too, beside the content seed. Each block
+//! is recorded in the `seeded_items` ledger under a `demo:` key and runs once,
+//! ever: a start never adds a second copy, and nothing the owner deletes comes
+//! back. Rows that land in tables real readers also fill carry `is_demo`.
+//! Subscribers and AI spend are left out on purpose: a fake subscriber would be
+//! emailed on the next publish, and fake spend would count against the real
+//! monthly AI cap.
+
+use std::future::Future;
+
+use serde_json::json;
+use sqlx::PgPool;
+use time::{Duration, OffsetDateTime, Time, Weekday};
+use uuid::Uuid;
+
+use render::{MarkdownRenderer, NoLinkTargets, Renderer};
+
+use crate::app::ports::ContentRepository;
+use crate::domain::search::question_key;
+use crate::domain::{Document, Kind, Lifecycle, ReviewAccess, ReviewComment, ReviewExpiry, Slug};
+use crate::error::AppError;
+use crate::infra::repo::PgContentRepository;
+use crate::infra::reviews::PgReviewLinks;
+use crate::infra::seed::{already_seeded, record_seeded};
+use crate::infra::seed_analytics;
+
+const LOCKFREE_SLUG: &str = "writing-a-lock-free-queue-from-scratch";
+const DRAFT_SLUG: &str = "pacelc-in-practice";
+const SCHEDULED_SLUG: &str = "oauth-redirect-bugs";
+
+/// Adds whichever demo blocks this database has never had.
+pub async fn seed_demo(pool: &PgPool) -> Result<(), AppError> {
+    once(pool, "demo:analytics", seed_analytics::seed(pool)).await?;
+    once(pool, "demo:documents", seed_documents(pool)).await?;
+    once(pool, "demo:review-link", seed_review_link(pool)).await?;
+    once(pool, "demo:comments", seed_comments(pool)).await?;
+    once(pool, "demo:likes", seed_likes(pool)).await?;
+    once(pool, "demo:revisions", seed_revisions(pool)).await?;
+    once(
+        pool,
+        "demo:discover-questions",
+        seed_discover_questions(pool),
+    )
+    .await?;
+    once(pool, "demo:notifications", seed_notifications(pool)).await?;
+    Ok(())
+}
+
+async fn once(
+    pool: &PgPool,
+    key: &str,
+    block: impl Future<Output = Result<(), AppError>>,
+) -> Result<(), AppError> {
+    if already_seeded(pool, key).await? {
+        return Ok(());
+    }
+    block.await?;
+    record_seeded(pool, key).await?;
+    tracing::info!("seeded {key}");
+    Ok(())
+}
+
+/// The id of a seed document, or `None` when the owner has removed it, in
+/// which case the block that hangs off it is skipped rather than failing.
+async fn document_id(pool: &PgPool, slug: &str) -> Result<Option<Uuid>, AppError> {
+    Ok(
+        sqlx::query_scalar("select id from documents where slug = $1")
+            .bind(slug)
+            .fetch_optional(pool)
+            .await?,
+    )
+}
+
+/// A draft and a scheduled post, so the Library, Calendar and review-link
+/// screens have something in each state. The scheduled post never emails
+/// subscribers when the scheduler publishes it.
+async fn seed_documents(pool: &PgPool) -> Result<(), AppError> {
+    let repo = PgContentRepository::new(pool.clone());
+    let renderer = MarkdownRenderer::new();
+    let now = OffsetDateTime::now_utc();
+    create_unpublished(
+        &repo,
+        &renderer,
+        DRAFT_SLUG,
+        "PACELC in practice",
+        "What real databases choose when there is no partition, which is almost always.",
+        PACELC_MD,
+        json!({ "glyph": "P → A | C\nE → L | C", "topic": "distributed", "tags": ["distributed-systems"] }),
+        Lifecycle::Draft,
+    )
+    .await?;
+    create_unpublished(
+        &repo,
+        &renderer,
+        SCHEDULED_SLUG,
+        "OAuth redirect bugs",
+        "Three ways a redirect_uri check goes wrong, and the one rule that prevents all of them.",
+        OAUTH_MD,
+        json!({ "glyph": "redirect_uri=\nhttps://app.example.com.evil", "topic": "infosec", "tags": ["security", "bug-bounty"], "notify": false }),
+        Lifecycle::Scheduled {
+            at: next_weekday_at(now, Weekday::Thursday, 10),
+        },
+    )
+    .await
+}
+
+#[allow(clippy::too_many_arguments)]
+async fn create_unpublished(
+    repo: &PgContentRepository,
+    renderer: &MarkdownRenderer,
+    slug: &str,
+    title: &str,
+    summary: &str,
+    markdown: &str,
+    metadata: serde_json::Value,
+    lifecycle: Lifecycle,
+) -> Result<(), AppError> {
+    let slug = Slug::parse(slug).expect("demo slug is valid");
+    let ledger_key = format!("document:{slug}");
+    if repo.get_by_slug(&slug).await?.is_some() || already_seeded(repo.pool(), &ledger_key).await? {
+        return Ok(());
+    }
+    let rendered = renderer.render(markdown, &NoLinkTargets);
+    repo.create(&Document {
+        id: Uuid::now_v7(),
+        slug: slug.as_str().to_owned(),
+        kind: Kind::Post,
+        title: title.to_owned(),
+        summary: Some(summary.to_owned()),
+        body_markdown: markdown.to_owned(),
+        body_html: rendered.html,
+        reading_min: rendered.reading_min,
+        lifecycle,
+        cover_image: None,
+        series: None,
+        metadata,
+        updated_at: OffsetDateTime::now_utc(),
+    })
+    .await?;
+    record_seeded(repo.pool(), &ledger_key).await
+}
+
+/// The first slot on `weekday` at `hour`:00 UTC at least three days out, so a
+/// fresh deploy always shows it as upcoming.
+fn next_weekday_at(now: OffsetDateTime, weekday: Weekday, hour: u8) -> OffsetDateTime {
+    let mut day = now.date() + Duration::days(3);
+    while day.weekday() != weekday {
+        day = day.next_day().expect("date in range");
+    }
+    let at = Time::from_hms(hour, 0, 0).expect("valid hour");
+    day.with_time(at).assume_utc()
+}
+
+/// A reviewer's comment and the owner's reply on the draft, for Author tools.
+async fn seed_review_link(pool: &PgPool) -> Result<(), AppError> {
+    let Some(draft_id) = document_id(pool, DRAFT_SLUG).await? else {
+        return Ok(());
+    };
+    let links = PgReviewLinks::new(pool.clone());
+    let link = links
+        .create(
+            draft_id,
+            ReviewAccess::Comment,
+            ReviewExpiry::ThirtyDays,
+            OffsetDateTime::now_utc(),
+        )
+        .await?;
+    let thread = [
+        (
+            "Maya",
+            "Spanner sits on the PC/EC side",
+            "Worth a sentence on why Spanner pays the latency on every write: TrueTime's commit wait is the EC price made visible.",
+            false,
+        ),
+        (
+            "Genuine",
+            "Spanner sits on the PC/EC side",
+            "Good point. Adding it under the table, with the commit-wait numbers.",
+            true,
+        ),
+    ];
+    for (author, anchor, body, from_owner) in thread {
+        let comment = ReviewComment::new(author, anchor, body)?;
+        links.add_comment(link.id, &comment, from_owner).await?;
+    }
+    Ok(())
+}
+
+async fn seed_comments(pool: &PgPool) -> Result<(), AppError> {
+    let Some(post_id) = document_id(pool, LOCKFREE_SLUG).await? else {
+        return Ok(());
+    };
+    let now = OffsetDateTime::now_utc();
+    let comments = [
+        (
+            "Mira K.",
+            "The lagging-tail help step is the part every tutorial skips. Worth saying that `compare_exchange_weak` is fine inside the loop.",
+            Duration::hours(50),
+        ),
+        (
+            "Genuine",
+            "Good call. Added a note under step 4, and the diff is linked in the sidebar.",
+            Duration::hours(47),
+        ),
+        (
+            "Arun V.",
+            "Would love the same walkthrough for the dequeue side, especially the head/tail crossing case.",
+            Duration::hours(30),
+        ),
+    ];
+    for (name, body, age) in comments {
+        sqlx::query(
+            "insert into comments (id, document_id, name, body, created_at, is_demo) \
+             values ($1, $2, $3, $4, $5, true)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(post_id)
+        .bind(name)
+        .bind(body)
+        .bind(now - age)
+        .execute(pool)
+        .await?;
+    }
+    Ok(())
+}
+
+async fn seed_likes(pool: &PgPool) -> Result<(), AppError> {
+    let likes = [
+        (LOCKFREE_SLUG, 42),
+        ("raft-leader-election-walkthrough", 31),
+        ("ssrf-to-internal-dashboards", 27),
+        ("what-skip-locked-actually-does", 18),
+        ("memory-ordering-in-practice", 12),
+    ];
+    for (slug, count) in likes {
+        let Some(post_id) = document_id(pool, slug).await? else {
+            continue;
+        };
+        sqlx::query(
+            "insert into reactions (document_id, kind, reactor, is_demo) \
+             select $1, 'like', 'demo-' || n, true from generate_series(1, $2) as n",
+        )
+        .bind(post_id)
+        .bind(count)
+        .execute(pool)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Earlier versions of the lock-free post, for the editor's History panel.
+async fn seed_revisions(pool: &PgPool) -> Result<(), AppError> {
+    let Some(post_id) = document_id(pool, LOCKFREE_SLUG).await? else {
+        return Ok(());
+    };
+    let now = OffsetDateTime::now_utc();
+    let versions = [
+        ("A lock-free queue in Rust", "draft", Duration::days(6)),
+        ("Writing a lock-free queue", "draft", Duration::days(4)),
+        (
+            "Writing a lock-free queue from scratch",
+            "published",
+            Duration::days(2),
+        ),
+    ];
+    for (title, status, age) in versions {
+        sqlx::query(
+            "insert into document_revisions \
+               (id, document_id, title, summary, body_markdown, cover_image, status, metadata, created_at) \
+             select $1, id, $2, summary, body_markdown, cover_image, $3, metadata, $4 \
+             from documents where id = $5",
+        )
+        .bind(Uuid::now_v7())
+        .bind(title)
+        .bind(status)
+        .bind(now - age)
+        .bind(post_id)
+        .execute(pool)
+        .await?;
+    }
+    Ok(())
+}
+
+/// Questions asked on three different days each, so Discover's "Others asked"
+/// (shown from two visitor-days) lists them.
+async fn seed_discover_questions(pool: &PgPool) -> Result<(), AppError> {
+    let questions = [
+        (
+            "when is Relaxed ordering safe",
+            "memory-ordering-in-practice",
+        ),
+        (
+            "queue in postgres without redis",
+            "what-skip-locked-actually-does",
+        ),
+        (
+            "raft vs paxos in practice",
+            "raft-leader-election-walkthrough",
+        ),
+    ];
+    let now = OffsetDateTime::now_utc();
+    for (index, (question, nearest)) in questions.into_iter().enumerate() {
+        let Some(key) = question_key(question) else {
+            continue;
+        };
+        if document_id(pool, nearest).await?.is_none() {
+            continue;
+        }
+        for days_ago in 1..=3 {
+            let asked_at = now - Duration::days(days_ago);
+            sqlx::query(
+                "insert into discover_question_asks \
+                   (question_key, question, nearest_slug, visitor_hash, asked_on, asked_at, is_demo) \
+                 values ($1, $2, $3, $4, $5, $6, true) on conflict do nothing",
+            )
+            .bind(&key)
+            .bind(question)
+            .bind(nearest)
+            .bind(format!("demo-q{index}-{days_ago}"))
+            .bind(asked_at.date())
+            .bind(asked_at)
+            .execute(pool)
+            .await?;
+        }
+    }
+    Ok(())
+}
+
+/// What the Notifications board shows: four that need the owner, three read.
+async fn seed_notifications(pool: &PgPool) -> Result<(), AppError> {
+    let now = OffsetDateTime::now_utc();
+    let lockfree_href = format!("/writing/{LOCKFREE_SLUG}");
+    let review_href = format!("/admin/tools?doc={DRAFT_SLUG}");
+    let notifications = [
+        DemoNotification {
+            kind: "comment",
+            title: "3 new comments on \"Writing a lock-free queue from scratch\"",
+            body: "Discussion on the post",
+            href: Some(&lockfree_href),
+            slug: Some(LOCKFREE_SLUG),
+            age: Duration::hours(2),
+            read: false,
+        },
+        DemoNotification {
+            kind: "review_comment",
+            title: "Maya left a comment on your review link",
+            body: "\"PACELC in practice\"",
+            href: Some(&review_href),
+            slug: Some(DRAFT_SLUG),
+            age: Duration::hours(5),
+            read: false,
+        },
+        DemoNotification {
+            kind: "reindex_failed",
+            title: "Reindex stopped at 41 of 57 pages",
+            body: "Embedding provider rate limit · retry from AI settings",
+            href: Some("/admin/settings/ai"),
+            slug: None,
+            age: Duration::minutes(40),
+            read: false,
+        },
+        DemoNotification {
+            kind: "scheduled",
+            title: "\"OAuth redirect bugs\" is scheduled for Thursday 10:00",
+            body: "checks pass · subscribers will not be emailed",
+            href: Some("/admin/calendar"),
+            slug: Some(SCHEDULED_SLUG),
+            age: Duration::hours(1),
+            read: false,
+        },
+        DemoNotification {
+            kind: "published",
+            title: "\"Writing a lock-free queue from scratch\" published",
+            body: "Discussion opened",
+            href: Some(&lockfree_href),
+            slug: Some(LOCKFREE_SLUG),
+            age: Duration::days(2),
+            read: true,
+        },
+        DemoNotification {
+            kind: "newsletter_sent",
+            title: "Newsletter #24 sent",
+            body: "61% opened",
+            href: Some("/admin/analytics"),
+            slug: None,
+            age: Duration::days(4),
+            read: true,
+        },
+        DemoNotification {
+            kind: "backup",
+            title: "Backup took 4 min, longer than usual",
+            body: "41 MB · still fine",
+            href: None,
+            slug: None,
+            age: Duration::days(5),
+            read: true,
+        },
+    ];
+    for notification in notifications {
+        let created_at = now - notification.age;
+        sqlx::query(
+            "insert into notifications \
+               (id, kind, title, body, href, document_slug, read_at, created_at, is_demo) \
+             values ($1, $2, $3, $4, $5, $6, $7, $8, true)",
+        )
+        .bind(Uuid::now_v7())
+        .bind(notification.kind)
+        .bind(notification.title)
+        .bind(notification.body)
+        .bind(notification.href)
+        .bind(notification.slug)
+        .bind(notification.read.then(|| created_at + Duration::hours(1)))
+        .bind(created_at)
+        .execute(pool)
+        .await?;
+    }
+    Ok(())
+}
+
+struct DemoNotification<'a> {
+    kind: &'a str,
+    title: &'a str,
+    body: &'a str,
+    href: Option<&'a str>,
+    slug: Option<&'a str>,
+    age: Duration,
+    read: bool,
+}
+
+const PACELC_MD: &str = r#"CAP gets the attention, but it only describes the rare minutes a network is
+partitioned. PACELC adds the part that matters the rest of the time: **else**, when
+the network is fine, does the system favour **latency** or **consistency**?
+
+## The trade-off on every request
+
+A replicated write has to reach more than one machine before it is safe. Waiting for
+a quorum costs a round trip to the slowest replica in it; answering after the local
+write is fast, and a read on another replica may not see it yet. That choice is made
+on every request, not only during an outage.
+
+| System | Partition | Else | What it means day to day |
+|---|---|---|---|
+| Spanner | C | C | every commit waits out clock uncertainty |
+| DynamoDB (default) | A | L | reads can be stale for a moment |
+| Cassandra (`ONE`) | A | L | tunable per query, latency by default |
+| Postgres + sync replica | C | C | a commit waits for the standby |
+
+## Reading a system's choice from its knobs
+
+Most systems let you move along the axis per query. Cassandra's consistency level,
+DynamoDB's `ConsistentRead`, Postgres's `synchronous_commit`: each is the same
+question asked again. The useful habit is to name, for each read path, whether a
+stale answer is acceptable, and pick the cheapest setting that keeps it correct.
+
+## Still to write
+
+- Measured p99 for quorum versus local reads on a three-node cluster.
+- Where follower reads with bounded staleness fit.
+"#;
+
+const OAUTH_MD: &str = r#"Most account-takeover reports against OAuth logins are not about the protocol.
+They are about one string comparison: does this `redirect_uri` belong to the client?
+
+## Prefix matching
+
+A check that the URI *starts with* `https://app.example.com` also accepts
+`https://app.example.com.attacker.net/callback`. The authorization code is then
+delivered to the attacker's host, which trades it for a session.
+
+## Path traversal in an allowed host
+
+Matching the host but not the path lets `https://app.example.com/callback/../open-redirect?to=…`
+through. If any page on the allowed host redirects onward, the code leaks in the
+`Referer` or the next URL.
+
+## Parser disagreement
+
+The server validates the URI with one parser and the browser follows it with another.
+Backslashes, `@` in the authority, and percent-encoded dots are where they disagree:
+`https://app.example.com\@attacker.net` is one host to a lax validator and a different
+one to the browser.
+
+## The rule that prevents all three
+
+Register exact redirect URIs and compare them **byte for byte**, after no
+normalisation at all. Anything looser is a parser you now have to defend.
+"#;

@@ -33,6 +33,7 @@ pub mod search;
 pub mod search_text;
 pub mod seed;
 pub mod seed_analytics;
+pub mod seed_demo;
 pub mod series;
 pub mod site_status;
 pub mod storage;

@@ -4,10 +4,10 @@
 //! one mode that overwrites the owner's copy of seed pages.
 //!
 //! Flags:
-//!   (none)       seed content + analytics, skipping what already exists
+//!   (none)       seed content + demo activity, skipping what already exists
 //!   --content    seed content only (posts/pages/wiki)
-//!   --analytics  seed analytics only (dev builds only — fabricated traffic data
-//!                is never compiled into release builds; see infra/seed_analytics.rs)
+//!   --demo       seed demo activity only: analytics, notifications, drafts,
+//!                comments and the rest (infra/seed_demo.rs; each block runs once)
 //!   --landing    seed only the "home" page — no demo posts/wiki
 //!   --wiki       seed only the wiki entries — no demo posts/pages
 //!   --refresh    re-render and upsert every seed document (content group only)
@@ -25,13 +25,13 @@ async fn main() {
     let args: Vec<String> = env::args().collect();
     let refresh = args.iter().any(|a| a == "--refresh");
     let content_flag = args.iter().any(|a| a == "--content");
-    let analytics_flag = args.iter().any(|a| a == "--analytics");
+    let demo_flag = args.iter().any(|a| a == "--demo");
     let landing_flag = args.iter().any(|a| a == "--landing");
     let wiki_flag = args.iter().any(|a| a == "--wiki");
     // No group flag means "seed everything" — the common case for populating a fresh DB.
-    let any_specific = content_flag || analytics_flag || landing_flag || wiki_flag;
-    let (seed_content, seed_analytics) = if any_specific {
-        (content_flag, analytics_flag)
+    let any_specific = content_flag || demo_flag || landing_flag || wiki_flag;
+    let (seed_content, seed_demo) = if any_specific {
+        (content_flag, demo_flag)
     } else {
         (true, true)
     };
@@ -75,8 +75,9 @@ async fn main() {
         }
     }
 
-    if seed_analytics {
-        seed_analytics_if_available(&pool).await;
+    if seed_demo && let Err(e) = genuine_dev::infra::seed_demo::seed_demo(&pool).await {
+        eprintln!("seed_demo error: {e}");
+        std::process::exit(1);
     }
 
     if landing_flag && let Err(e) = genuine_dev::infra::seed::seed_landing_page(&pool).await {
@@ -91,25 +92,10 @@ async fn main() {
 
     tracing::info!(
         content = seed_content,
-        analytics = seed_analytics,
+        demo = seed_demo,
         landing = landing_flag,
         wiki = wiki_flag,
         refresh,
         "seed complete"
-    );
-}
-
-#[cfg(debug_assertions)]
-async fn seed_analytics_if_available(pool: &sqlx::PgPool) {
-    if let Err(e) = genuine_dev::infra::seed_analytics::seed_if_empty(pool).await {
-        eprintln!("seed_analytics error: {e}");
-        std::process::exit(1);
-    }
-}
-
-#[cfg(not(debug_assertions))]
-async fn seed_analytics_if_available(_pool: &sqlx::PgPool) {
-    eprintln!(
-        "--analytics is dev-only: fabricated traffic data is never compiled into release builds; ignoring"
     );
 }

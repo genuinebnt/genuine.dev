@@ -119,7 +119,7 @@ prod-import bundle:
     ./scripts/migrate-import.sh {{bundle}}
 
 # Seed demo/placeholder content into the running prod stack (backend/src/bin/seed.rs).
-# Flags: --content, --analytics, --landing, --wiki, --refresh (default with none: seed content + analytics).
+# Flags: --content, --demo, --landing, --wiki, --refresh (default with none: seed content + demo activity).
 prod-seed *flags:
     docker compose -f docker-compose.prod.yml exec backend /app/seed {{flags}}
 
