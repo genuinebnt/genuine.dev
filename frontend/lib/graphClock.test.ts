@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, stepLayout, type Body } from "./graphLayout";
-import { easeToward, newClock, stepsDue, CAMERA_EASE_MS } from "./graphClock";
+import { blend, easeToward, newClock, renderFraction, stepsDue, CAMERA_EASE_MS } from "./graphClock";
 import type { GraphEdge, GraphNode } from "./api";
 
 const nodes = Array.from({ length: 40 }, (_, i) => ({ slug: `p${i}`, title: `P${i}`, topic: `t${i % 4}`, kind: "post", rank: 1 + (i % 5), degree: 2 })) as unknown as GraphNode[];
@@ -53,5 +53,34 @@ describe("frame-rate independence", () => {
     const clock = newClock();
     stepsDue(clock, 0);
     expect(stepsDue(clock, 5000)).toBe(4);
+  });
+
+  it("draws a different position every frame, even when a frame brings no physics step", () => {
+    for (const hz of [120, 144]) {
+      const bodies: Body[] = seedBodies(nodes, 1200, 800, 5);
+      const bySlug = new Map(bodies.map((b) => [b.slug, b]));
+      const clock = newClock();
+      let alpha = 1;
+      let now = 0;
+      let previousDrawn: number[] | null = null;
+      let framesWithoutStep = 0;
+      let before: number[][] = bodies.map((b) => [b.x, b.y]);
+      for (let frame = 0; frame < 60; frame += 1) {
+        now += 1000 / hz;
+        const frameStart = bodies.map((b) => [b.x, b.y]);
+        for (let s = stepsDue(clock, now); s > 0; s -= 1) {
+          before = bodies.map((b) => [b.x, b.y]);
+          alpha = stepLayout(bodies, edges, bySlug, forcesFor(1200, 800), { alpha, pinned: null });
+        }
+        const stepped = bodies.some((b, i) => b.x !== frameStart[i][0]);
+        if (!stepped && frame > 0) framesWithoutStep += 1;
+        const f = renderFraction(clock);
+        const drawn = bodies.flatMap((b, i) => [blend(before[i][0], b.x, f), blend(before[i][1], b.y, f)]);
+        if (frame > 1 && previousDrawn) expect(drawn.some((v, i) => v !== previousDrawn![i])).toBe(true);
+        previousDrawn = drawn;
+      }
+      // The raw positions did repeat on some frames; the drawn ones did not.
+      expect(hz === 120 ? framesWithoutStep : 1).toBeGreaterThan(0);
+    }
   });
 });

@@ -3,7 +3,7 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useMemo, useRef } from "react";
 import type { CorpusGraph, GraphEdgeKind, GraphNode } from "../../lib/api";
 import { LAYOUT_ALPHA_MIN, forcesFor, seedBodies, shakeBodies, stepLayout, type Body } from "../../lib/graphLayout";
-import { CAMERA_EASE_MS, HOVER_EASE_MS, easeToward, newClock, resetClock, stepsDue } from "../../lib/graphClock";
+import { CAMERA_EASE_MS, blend, renderFraction, HOVER_EASE_MS, easeToward, newClock, resetClock, stepsDue } from "../../lib/graphClock";
 import type { NodeShape } from "../../lib/graphView";
 
 /** What the canvas should show; the workspace owns it, the canvas only draws it. */
@@ -138,7 +138,10 @@ export const GraphCanvas = forwardRef<
   const viewTargetRef = useRef({ k: 1, x: 0, y: 0 });
   const bornRef = useRef(0);
   const clockRef = useRef(newClock());
+  const hasStepped = useRef(false);
   const frameAtRef = useRef<number | null>(null);
+  // Positions before the latest physics step, so a frame between two steps can draw in between.
+  const previousRef = useRef<Float64Array | null>(null);
   const lastZoomPercentRef = useRef(-1);
   const hoverAmountRef = useRef(new Map<string, number>());
   const tooltipRef = useRef<HTMLDivElement>(null);
@@ -490,10 +493,36 @@ export const GraphCanvas = forwardRef<
       const elapsed = frameAtRef.current === null ? 16.7 : Math.min(now - frameAtRef.current, 100);
       frameAtRef.current = now;
       // Fixed physics steps by elapsed time: a 120 Hz display runs the same simulation, not a double-speed one.
-      if (simulating) for (let steps = stepsDue(clockRef.current, now); steps > 0; steps -= 1) tick();
-      else resetClock(clockRef.current);
+      const bodies = bodiesRef.current;
+      if (simulating) {
+        for (let steps = stepsDue(clockRef.current, now); steps > 0; steps -= 1) {
+          const before = previousRef.current?.length === bodies.length * 2 ? previousRef.current : (previousRef.current = new Float64Array(bodies.length * 2));
+          bodies.forEach((b, i) => {
+            before[i * 2] = b.x;
+            before[i * 2 + 1] = b.y;
+          });
+          tick();
+          hasStepped.current = true;
+        }
+      } else resetClock(clockRef.current);
       const easing = easeFrame(elapsed);
+      // Draw between the last two steps; the true positions are put back right after, as hit-testing and physics own them.
+      const before = previousRef.current;
+      const fraction = simulating ? renderFraction(clockRef.current) : 1;
+      const pinned = pressRef.current?.body;
+      const truth = fraction < 1 && hasStepped.current && before?.length === bodies.length * 2 ? bodies.map((b) => [b.x, b.y] as const) : null;
+      if (truth && before) {
+        bodies.forEach((b, i) => {
+          if (b === pinned) return;
+          b.x = blend(before[i * 2], b.x, fraction);
+          b.y = blend(before[i * 2 + 1], b.y, fraction);
+        });
+      }
       draw(now);
+      if (truth) bodies.forEach((b, i) => {
+        b.x = truth[i][0];
+        b.y = truth[i][1];
+      });
       const entering = !reducedMotion() && now - bornRef.current < 650 + graph.nodes.length * 14;
       const flowing = !reducedMotion() && (p.selected !== null || p.path !== null || p.halos.size > 0);
       if (simulating || easing || entering || flowing) {
@@ -588,6 +617,7 @@ export const GraphCanvas = forwardRef<
     bodyBySlugRef.current = new Map(bodiesRef.current.map((b) => [b.slug, b]));
     alphaRef.current = 1;
     bornRef.current = performance.now();
+    hasStepped.current = false;
     // The layout settles in front of the reader, as anneal's does, and frames itself once it has.
     wake();
     const framing = window.setTimeout(() => fit(), SETTLE_FIT_DELAY_MS);

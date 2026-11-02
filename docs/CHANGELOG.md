@@ -10,7 +10,7 @@ code changes both go here so the history is complete.
 
 - Fixed nodes painting black: topic colours arrive as `var(--t-x, var(--dim))` and the canvas colour resolver only understood a bare `var(--x)`, so the invalid value was dropped. It now follows fallbacks (this also restores the minimap dots).
 - Added the effects anneal's graph has: selecting a page lets non-neighbours recede, links of the selected page flow, node glow on dark themes, eased hover growth, staggered entrance, a hover tooltip, and cluster outlines drawn as hulls rather than circles.
-- Physics now advances in fixed 60 Hz steps from elapsed time and the camera/hover easing uses time constants (`lib/graphClock.ts`), so a 120 or 144 Hz display settles in the same time as 60 Hz; the zoom readout no longer re-renders React every frame. `prefers-reduced-motion` skips the entrance, flow and easing. Test: `lib/graphClock.test.ts`.
+- Physics now advances in fixed 60 Hz steps from elapsed time and the camera/hover easing uses time constants (`lib/graphClock.ts`), so a 120 or 144 Hz display settles in the same time as 60 Hz; the zoom readout no longer re-renders React every frame. The canvas draws between the last two physics steps (render interpolation), so every frame moves on a 120/144 Hz display. `prefers-reduced-motion` skips the entrance, flow and easing. Test: `lib/graphClock.test.ts`.
 
 ---
 

@@ -40,3 +40,14 @@ export function easeToward(current: number, goal: number, elapsedMs: number, tim
 /** Time constants matching the old per-frame factors (0.18 and 0.25 at 60 Hz). */
 export const CAMERA_EASE_MS = 84;
 export const HOVER_EASE_MS = 58;
+
+/**
+ * How far the picture is between the last two physics steps, 0 to 1. Drawing the blend of
+ * the previous and current step by this much keeps motion smooth on displays that refresh
+ * faster than the physics steps (at 120 Hz every other frame would otherwise repeat).
+ */
+export function renderFraction(clock: Clock): number {
+  return Math.min(1, Math.max(0, clock.carryMs / PHYSICS_STEP_MS));
+}
+
+export const blend = (previous: number, current: number, fraction: number): number => previous + (current - previous) * fraction;
