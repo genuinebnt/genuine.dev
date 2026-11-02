@@ -419,7 +419,7 @@
 .ed-ws .pbody { overflow-x: hidden; .k-fld, .k-inpw, .k-inp, .ed-serp { min-width: 0; max-width: 100%; } .k-inp { box-sizing: border-box; } }
 .ed-ws .ed-serp .t, .ed-ws .ed-serp .s { overflow-wrap: anywhere; }
 // Inspector folds: a header that stays put, with the fold's one-line summary beside it when closed.
-.ed-ws .ed-ins { gap: 0; }
+.ed-ws .ed-ins.ed-folds { gap: 0; }
 .ed-ws .ed-fold { border-top: 1px solid var(--line2); padding: 4px 0;
   &:first-child { border-top: 0; padding-top: 0; }
 }
@@ -435,9 +435,9 @@
 }
 .ed-ws .ed-fold-b { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; padding: 6px 0 14px; > * { min-width: 0; } }
 .ed-ws .ed-tags {
-  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 38px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 38px; box-sizing: border-box; width: 100%; min-width: 0; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg);
   &:focus-within { border-color: var(--acc); }
-  .k-chip { max-width: 100%; display: inline-flex; align-items: center; gap: 4px; > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } button { color: var(--dim); &:hover { color: var(--bad); } } }
+  .k-chip { max-width: 100%; min-width: 0; display: inline-flex; align-items: center; gap: 4px; > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } button { color: var(--dim); &:hover { color: var(--bad); } } }
   input { flex: 1; min-width: 80px; border: 0; outline: 0; background: none; color: var(--fg); font: 400 13px var(--sans); padding: 2px 0; }
 }
 .ed-ws .ed-ins-head {
