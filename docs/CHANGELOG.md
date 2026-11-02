@@ -6,6 +6,11 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02
+- Editor inspector fits its 330px panel: grid column is `minmax(0, 1fr)` and fields, SERP preview and chips shrink and wrap instead of overflowing.
+- Scrollbars hidden once in `_base.scss` (`*` + `::-webkit-scrollbar`); per-component rules and the `ui-scrollbar*` mixins removed.
+- Header progress line is compositor-driven: `--sp` written by ref per frame (no React state), `scaleX` fill and `translateX` tip with a time-based transition, reduced motion respected.
+
 ## 2026-11-02 — Discover histogram without embeddings
 
 - **Discover's right panel now shows the "all pages" histogram on the tag and full-text fallbacks too**: it was only drawn when embeddings exist, so a install with no embedding provider (prod today) never showed it. The fallback plots every page's tag-overlap or full-text score (best on the left, returned results accented); the API's `tags`/`words` internals gained `scores`. With embeddings it is still the true cosine-distance histogram.

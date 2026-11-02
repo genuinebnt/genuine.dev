@@ -254,10 +254,9 @@
 }
 .cal-rail { position: relative; min-height: 540px; }
 .cal-card {
-  position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain;
   border: 1px solid var(--line2); border-radius: 12px; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px;
   @include liquid-glass(var(--panel), 72%);
-  &::-webkit-scrollbar { display: none; }
 }
 .cal-dd {
   display: flex; flex-direction: column; gap: 6px;

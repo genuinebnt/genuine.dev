@@ -29,16 +29,25 @@
 :where(.hdr) a { color: inherit; text-decoration: none; }
 :where(.hdr) button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
 
+// Compositor-only: the fill scales and the tip translates, both easing on a time constant
+// so 60, 120 and 144 Hz displays all look the same. `--sp` is written by useScrollProgressLine.
 .hd-prog {
-  position: absolute; left: 0; bottom: -1px; height: 2px; z-index: 2; border-radius: 0 2px 2px 0;
-  transition: width 0.12s linear;
-  background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn)) 0 0 / 100vw 100% no-repeat;
+  position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; z-index: 2; pointer-events: none;
+  container-type: inline-size;
+}
+.hd-prog-fill {
+  position: absolute; inset: 0; transform-origin: left; transform: scaleX(var(--sp, 0));
+  transition: transform 0.16s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+  background: linear-gradient(90deg, var(--acc), var(--vio) 35%, var(--fnc) 65%, var(--grn));
   box-shadow: 0 0 10px color-mix(in oklab, var(--tipc, var(--acc)) 55%, transparent);
-  &::after {
-    content: ""; position: absolute; right: -1px; top: -2px; width: 6px; height: 6px; border-radius: 50%;
-    background: var(--tipc, var(--acc)); box-shadow: 0 0 8px var(--tipc, var(--acc));
-    transition: background 0.3s, box-shadow 0.3s;
-  }
+  will-change: transform;
+}
+.hd-prog-tip {
+  position: absolute; left: -3px; top: -2px; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--tipc, var(--acc)); box-shadow: 0 0 8px var(--tipc, var(--acc));
+  transform: translateX(calc(var(--sp, 0) * 100cqw));
+  transition: transform 0.16s var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), background 0.3s, box-shadow 0.3s;
+  will-change: transform;
 }
 html.focus-mode .hd-prog { opacity: 0; }
 
@@ -198,8 +207,7 @@ html.focus-mode .hd-prog { opacity: 0; }
 }
 .hd-tabs {
   position: relative; display: flex; align-items: center; height: 100%; gap: 4px; min-width: 0;
-  overflow-x: auto; scrollbar-width: none; overscroll-behavior: contain;
-  &::-webkit-scrollbar { display: none; }
+  overflow-x: auto; overscroll-behavior: contain;
   a {
     position: relative; display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 9px;
     font: 500 12px var(--mono); color: var(--dim); white-space: nowrap;
@@ -265,7 +273,7 @@ html.focus-mode .hd-prog { opacity: 0; }
   // Admin keeps the board's "+ New" and the bell; the page name says where you are.
   .hd-logo b, .hdr-r > .hd-ib[href="/"], .hdr-r > span.hd-av { display: none; }
 
-  .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior: contain; @include ui-scrollbar-hidden; }
+  .hd-t2 { height: 40px; padding: 0 14px; overflow-x: auto; overscroll-behavior: contain; }
   .hdr:not(.phone-tabs) .hd-t2 { display: none; }
 
   .hdr.reading .hd-t1 { display: none; }
@@ -301,7 +309,7 @@ html.focus-mode .hd-prog { opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hd-prog, .hd-mk, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
+  .hd-prog-fill, .hd-prog-tip, .hd-mk, .hd-dot.ping, .thp-pop, .hd-bell .hd-n-badge { animation: none !important; transition: none !important; }
 }
 
 // ── optional widgets (Settings → Navigation) and notifications ──────────────

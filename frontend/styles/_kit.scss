@@ -318,9 +318,8 @@
   &:focus { border-color: color-mix(in oklab, var(--acc) 45%, var(--line)); }
 }
 .k-rail-list {
-  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 14px 0 18px;
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 0 18px;
   mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 22px), transparent 100%);
-  &::-webkit-scrollbar { display: none; }
 }
 .k-rail-gh {
   display: flex; align-items: center; gap: 6px; padding: 0 0 6px; font: 500 9.5px var(--mono); letter-spacing: 0.08em;
