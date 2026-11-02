@@ -1,0 +1,100 @@
+# Coverage: app vs boards, both directions
+
+Audit of 2026-11-02 on master `12253ee`. Read with [STATUS.md](STATUS.md) (per-board parity numbers) and
+[PROGRESS.md](PROGRESS.md).
+
+**Evidence used.** `frontend/parity/baseline.txt` (the committed harness run, dark theme, 1440px), a
+class-level diff of every `*.dc.html` board against `frontend/` and `backend/crates/render`, a visible-copy diff
+(every sentence a board draws, searched for in the app), and a reachability scan of `frontend/components`,
+`hooks` and `lib`. The harness was **not re-run** for this audit (it needs a built backend with a database);
+`bounds` mode only covers screens that need no sign-in, and all of those are already inside Home/Post/Series/Errors
+threads' remit.
+
+**Caveat on class diffs.** Many "missing classes" in `baseline.txt` are naming, not missing elements: the app
+prefixes page-local classes (`cal-*` for the board's `c-*`, `lb-*`, `dsc-*`, `at-*`, `lg-*`, `wri-*`, `hm-*`,
+`sp-*`). That breaks the harness's class matching and also breaks the owner's "port the board class names" rule
+(see `reading-kit-naming`). It is the largest single cause of parity noise and is listed as its own row below.
+
+---
+
+## A. App surfaces with no board
+
+| Surface | Where | Finding | Recommendation |
+|---|---|---|---|
+| `/admin/comments` | `app/admin/comments/page.tsx` | Comment moderation queue. No board draws it (Notifications only rings the bell, Settings has an on/off). Built on the old `PageHeader`, `admin-page`, `btn ghost`, `cmt-mod-*`, `ra del`, `AdminLogout`. | **Restyle to kit** (this audit's PR 1). Separate owner question: if comments move wholly to GitHub Discussions the page, `comments` table and `/api/admin/comments` go. |
+| Rendered directive blocks: accordion, tabs, grid, service cards, stack, coverage grid, matrix, timeline, meta pills, signals, diagram, diagram sequence | `backend/crates/render/src/html.rs`, styles in `_misc-pages.scss`, `_reader.scss`, `_editor-inline.scss` | Live on posts, listed in the EditorParts Insert menu, but **no board draws how they read**. Kit "Content blocks" only draws callout, aside, quote, details, footnote, code. Their CSS is the old design (`svc-card`, `phase`, `concept-card`, `stack-item`, `cov-item`). Only `:::diagram-sequence` (Post's player) and callout/aside have board styling. | **Add a board** (a "Reading blocks" section on Kit), then restyle to it and delete the old classes. Needs the owner's design call: this is the biggest remaining old-style island. |
+| Other rendered directives: `:::ctf-*` banner (`CtfBanner.tsx`), `Mermaid` output classes | `components/CtfBanner.tsx`, `_reader.scss` | No board; CTF banner is old styled. | Owner call: keep the CTF banner? If yes, add to the same Kit section; if not, delete. |
+| Loading text | `admin/comments`, `editor/LeftPanels.tsx:305`, `editor/Dialogs.tsx:407` ("Loading…") | No loading-state pattern in the Kit board; Library and Home have bespoke skeletons, the rest print "Loading…". There is no `loading.tsx` anywhere in `app/`. | **Add to Kit/States**: one skeleton row (the Kit already draws `k-shim`), then use it. Not cheap, so not in the PRs. |
+| Editor "Opening the editor…" / "not found" states | `admin/edit/[slug]`, `admin/new` | `ed-state` text only; EditorParts has no empty/error state. | Add to EditorParts, low priority. |
+| `/wiki/[book]` | `app/wiki/[book]/page.tsx` | WikiIndex draws the shelf of books, Wiki draws a page. A book's own landing page is drawn by neither; the route reuses the page renderer with the book's slug. | Confirm with owner it is intentional; otherwise add a board. |
+| `/r/[token]` reader-side review page | `components/review/ReviewDraft.tsx` | AuthorTools draws the owner side (links, thread). The reviewer's own screen has no board. | Add a small board or fold into AuthorTools. |
+| Social card art | `app/social/[slug]`, `SocialCardArt.tsx` | AuthorTools draws the card preview; the route output itself is an image. | None; covered. |
+| Settings sections: appearance, navigation, topics, comments, site, AI, newsletter | `app/admin/settings/*` | All drawn by Settings/SettingsMore (copy diff: SettingsMore 0 of 13 sentences missing). | None. |
+| `/admin/pages`, `/posts`, `/series`, `/wiki`, `/admin/new` | thin wrappers over `LibraryBoard` / editor | Library views and the Editor "New document" menu. | None. |
+| `PanelDocPage`, `DocArticle`, `SeriesBanner`, `usePhaseAccordion`, `useScrollSpy`, `lib/pageToc`, `lib/calendar`, `lib/scheduleDateTime` | `frontend/components`, `hooks`, `lib` | **Dead code**: nothing imports them (the last two only from their own tests). They are the old About/Now/Uses panels, the old article shell, the old series banner and the pre-redesign calendar. | **Delete** (PR 1), with the `now-*`, `uses-*`, `panel-prose`, `series-banner*` CSS they alone used. |
+| Dead selectors | `_admin-extras.scss`, `_content-lists.scss` (`pt-*`), `_components.scss` (`divider5`, `link-danger`), `_misc-pages.scss` (`admin-s`), `_motion.scss` (`k-bump k-halo k-hinted k-sheen`), `_reading-kit.scss` (`cov-*`, `k-g4`, `k-rule3`, `k-st-arch`, `k-st-sched`, `ly-ring`, `ly-sub`) | Class names that appear in no TS, TSX or Rust. | Delete in PR 1, except the `_reading-kit` and `_motion` ones, which belong to the Home/Writing and Effects threads. |
+| Old classes still in use | `.chips`/`.chip` in `editor/BlockTab.tsx`, `editor/LeftPanels.tsx`, `admin/library/PublishingCalendar.tsx`; `.btn`, `.search`, `.ra` | Old-style names outside the kit. | Editor and Calendar threads own those files; hand them this row. |
+| Class prefixes that differ from the boards | `cal-*`, `lb-*`, `dsc-*`, `at-*`, `lg-*`, `wri-*`, `hm-*`, `sp-*`, `ft2-*`, `rdl-*` | Board names (`c-*`, `an-*`, `rail-*`...) were renamed, so the harness reports them as missing and a verbatim port is not verifiable. | Per-thread: rename to the board's class, or give the harness an alias map (`parity/screens.mjs`). Alias map is the cheaper way to get real numbers. |
+
+## B. Board elements not built
+
+Status key: **built** (verified in source), **partial**, **not built**, **by design** (owner removed it).
+"Owner" is the thread that has the area, from the project memory; "none" means nobody holds it today.
+
+| Board | Element | Status | Owner thread |
+|---|---|---|---|
+| Extras | Runnable code blocks (Run button, sandboxed runner output) | not built | Extras/ReaderPlus |
+| Extras | Hover previews on links, wikilinks, footnotes | built (`post/LinkPreview.tsx`) | n/a |
+| Extras | Glossary (A–Z page, hovercards) | not built | Extras/ReaderPlus |
+| Extras | TIL notes feed (and `/til.xml`) | not built | Extras/ReaderPlus |
+| Extras | Newsletter archive on the web | not built | Extras/ReaderPlus |
+| Extras | "Take it with you": series as EPUB / PDF / Print | not built | Extras/ReaderPlus |
+| ReaderPlus | Highlights, notes, export as Markdown, share quote | built | n/a |
+| ReaderPlus | What changed (note list, updated badge) | built (`post/WhatChanged.tsx`, `ChangeNotes`) | n/a |
+| ReaderPlus | Series completion | built (`series/SeriesDone.tsx`) | n/a |
+| ReaderPlus | Per-topic and per-series feeds page | built (`feeds/FeedsPage.tsx`); the TIL feed row waits on TIL | Extras/ReaderPlus |
+| Themes | Mode, theme list, accent, motion toggles, ⌘⇧L | built (`header/ThemePicker.tsx`) | n/a |
+| Notifications | Panel: summary tiles, Needs you, Earlier, links | built | n/a |
+| Notifications | 4th summary tile "34% AI budget" | not built (only new / scheduled / comments) | none |
+| Notifications | Footer link "Notification settings" | partial (link reads "Settings" and goes to the site section) | none |
+| Notifications | Row kinds: reindex stopped, backup took longer than usual, newsletter opened % | partial; backup and open-rate rows need backend events (the site does no open tracking, owner decision) | none |
+| EditorParts | Insert menu: Rainbow divider, Signal list (tagged), Portfolio hero, Case-study footer links | **by design**: removed with the project kind (DOCUMENT-GRAMMAR.md); the board still says "all 24 templates" and the menu has 20. Board needs updating. | none |
+| EditorParts | Insert menu "describe it instead" (AI block from a prompt) | not built | Editor |
+| EditorParts | Media library: "Delete 4 unused" | not built | Editor |
+| EditorParts | Toast "Merged edits from your phone, no conflicts" | not built (no cross-device merge) | Editor |
+| EditorParts | Publish dialog: "Open a GitHub Discussion" step | not built; waits on the Discussions token and the comments decision | Editor |
+| EditorParts | New document menu: "Next part of a series" | built (`Dialogs.tsx`) | n/a |
+| EditorParts | Link, image, table handles, diagram sequence, timeline, history compare, shortcuts, AI titles | built | n/a |
+| Empty | First-run checklist, empty Home, empty Analytics, graph with <3 pages, series with no parts, search with no result | built (`LibraryFirstRun`, `HomeEmpty`, `AnalyticsReaders`, `GraphEmpty`, `SeriesParts`, `SearchPalette`) | n/a |
+| Empty | Search "Suggest it as a topic" | not built | none |
+| Empty | Analytics "See a full example" | not built | none |
+| Kit | Component sheet. Skeleton / shimmer row, tooltip, avatars, ring, pagination | partial: `k-shim` exists but no skeleton component; avatars and rings are page-local | none |
+| Calendar | "Plan the month" action, goal and streak line, "Schedule Thu 13" suggestion, drag hint | partial; streak exists, the plan/suggestion copy does not | Library |
+| Library | Brief cards ("is ready", "readers asked 8×", "draft one from your notes?"), "Next Tue 09:00" | partial (`LibraryBrief`, `LibraryAside`); the readers-asked card needs search-miss data | Library |
+| Analytics | Newsletter "clicked through", GitHub comments, "awaiting your reply", requests per minute, "containers on the VPS" | partial. Containers: **by design** (Docker socket stays off the API). Others need counters. | Analytics |
+| Discover | "Save as reading list" | not built | Discover |
+| Discover | Similarity labels ("far, but related · 0.52", "different topic, same idea") | built (`SurpriseView`) | n/a |
+| Shortcuts | "Highlight selection" key | not built | none |
+| Email | New-post and confirm emails | built | n/a |
+| Email | TIL email, "Updated" email (what changed) | not built; wait on TIL and What-changed notify | Extras/ReaderPlus |
+| Errors | 401, 403, 404, 410, 429, 500, 503, offline | built (`admin/layout.tsx`, `forbidden`, `not-found`, `gone`, `slow-down`, `error.tsx`, `offline`). 503 "upgrading Postgres" with migration progress: not built (500/503 share the API-unreachable screen) | Errors |
+| Login | Left terminal panel live facts (`curl -s /api/health`, queue --scheduled), "preview a state" | partial | none |
+| Mobile, Mobile2 | Phone sheets for ToC, reading tools, explore, admin | measured in harness; 64 and 66 deviations | each page's thread |
+| Projects | Whole board | **by design** (ADR-052) | n/a |
+| Index | Board directory | not a product screen | n/a |
+| Header, Footer | Shared classes (`.av .dot .logo .mk .hd-vsep .bell .hd-ring .skip`) reported missing on every board | the app names them `hd-av hd-dot hd-logo hd-mk...`; same naming gap as above | Header |
+| Main, Writing, Series, Topic, Wiki, WikiIndex, Post, Zen, Search, Settings, Email | Class-level misses per `baseline.txt` | see STATUS.md; largely naming (rows above) plus the Post/Topic gaps already listed there | Post, Home, Series threads |
+
+## What this audit changes in code
+
+PR 1 (this thread): rebuild `/admin/comments` from the kit, delete the dead components, hooks, lib files and
+selectors named in section A. Nothing under Post, Home, Series, Library, editor panels, graph, analytics, palette
+or dropdown components is touched.
+
+## Questions for the owner
+
+1. Are native comments retired in favour of GitHub Discussions? If yes, `/admin/comments`, the `comments`
+   table and the admin API go too.
+2. Reading blocks (accordion, tabs, cards, grid, stack, timeline, matrix): add them to the Kit board so they can
+   be restyled? Until then they stay on the old design.
+3. Keep the CTF banner?

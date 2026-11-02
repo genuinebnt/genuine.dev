@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Coverage audit and old-design purge
+
+- **`docs/redesign/COVERAGE.md`**: app surfaces with no board, and board elements not built, with a recommendation or owner for each.
+- **`/admin/comments` rebuilt from the kit** (page frame, `k-pill`, `k-empty`, `k-btn`); no board draws it, so it follows the Library's pieces.
+- **Deleted unreachable old-design code**: `PageHeader`, `AdminLogout`, `DocArticle`, `PanelDocPage`, `SeriesBanner`, `usePhaseAccordion`, `useScrollSpy`, `lib/pageToc`, `lib/calendar`, `lib/scheduleDateTime` (the last two were only imported by their tests), plus the selectors they alone used (`admin-page`, `page-header`, `btn*`, `search`, `muted`, `form-error`, `cmt-mod-*`, `ra`, `pt-*`, `post-shell`, `toc-*`, `art-*`, `series-banner*`, `related-post*`).
+
 ## 2026-11-02 — Home intro no longer shows raw directive text
 
 - **An unknown `:::directive` renders only its body**, never its name: the old output was a blockquote reading `home-divider: …`, which is what the Home intro showed. The editor still gets the "unknown directive" diagnostic.

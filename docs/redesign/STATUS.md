@@ -74,6 +74,10 @@ Total: 1422 deviations per theme across 25 boards. None is at zero yet.
 - Feature work from the Extras line (what-changed, feeds, glossary, TIL, newsletter archive, EPUB/PDF,
   runnable code) is tracked in PROGRESS.md.
 
+## Coverage
+
+See [COVERAGE.md](COVERAGE.md) for app surfaces without a board and board elements not built.
+
 ## Next
 
 1. Fix the header classes once (removes the repeated missing classes everywhere).

@@ -7,7 +7,6 @@
 .svc-card.worker   { border-left: 2px solid var(--grn); }
 .svc-card.delivery { border-left: 2px solid var(--vio); }
 .svc-card.scheduler{ border-left: 2px solid var(--warn); }
-.svc-card.admin-s  { border-left: 2px solid var(--pink); }
 .svc-card.admin    { border-left: 2px solid var(--pink); }
 .svc-name { font-family: var(--mono); font-size: 13px; font-weight: 500; margin-bottom: 4px; }
 .svc-card.admin .svc-name { color: var(--pink); }
@@ -16,7 +15,6 @@
 .svc-card.worker .svc-name   { color: var(--grn); }
 .svc-card.delivery .svc-name { color: var(--vio); }
 .svc-card.scheduler .svc-name{ color: var(--warn); }
-.svc-card.admin-s .svc-name  { color: var(--pink); }
 /* Colour-named accents — the editor's card picker uses these so the label matches
    the swatch (the role names above stay for legacy NotiQ content). */
 .svc-card.blue   { border-left: 2px solid var(--fnc); }   .svc-card.blue .svc-name   { color: var(--fnc); }
@@ -62,25 +60,6 @@
 .stack-item { background: var(--panel); border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; }
 .stack-crate { font-family: var(--mono); font-size: 12px; color: var(--fg); margin-bottom: 4px; }
 .stack-role  { font-size: 11px; color: var(--mut); line-height: 1.6; }
-
-// ── /now page ─────────────────────────────────────────────────────────────────
-.now-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
-.now-toc { border-right: 1px solid var(--line2); background: var(--panel); padding: var(--panel-rail-pad); overflow-y: auto; min-height: 0; }
-.now-toc-h { font-family: var(--mono); font-size: var(--panel-rail-section); color: var(--dim); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 13px; }
-.now-toc-link { display: block; font-size: var(--panel-rail-link); color: var(--mut); padding: 5px 0 5px 10px; border-left: 2px solid var(--line2); margin-bottom: 1px; cursor: pointer; text-decoration: none; transition: color .12s, border-left-color .12s; }
-.now-toc-link:hover { color: var(--fg); border-left-color: var(--line); }
-.now-toc-link.now-cur { color: var(--acc); border-left-color: var(--acc); }
-.now-toc-sub { padding-left: 18px; font-size: calc(var(--panel-rail-link) - 1px); opacity: .92; }
-.now-toc-divider { margin: 26px 0 0; border: none; border-top: 1px solid var(--line2); }
-// The rule sits only under the *active* item in the mockup — a full-height rail
-// down every item competes with the sidebar's own edge.
-.now-toc-updated { font-family: var(--mono); font-size: var(--panel-rail-meta); color: var(--dim); line-height: 1.6; }
-.now-toc-updated strong { color: var(--mut); }
-.now-body { padding: 24px 28px 40px; overflow-y: auto; min-height: 0; }
-.now-eyebrow { font-family: var(--mono); font-size: 11px; color: var(--acc); letter-spacing: .12em; text-transform: uppercase; margin-bottom: 8px; }
-.now-h1 { font-size: 22px; font-weight: 500; margin-bottom: 5px; overflow-wrap: break-word; min-width: 0; }
-.now-meta { font-family: var(--mono); font-size: 11px; color: var(--dim); margin-bottom: 22px; padding-bottom: 14px; border-bottom: 1px solid var(--line2); }
-.now-p { font-size: 13px; color: var(--fg); opacity: .9; line-height: 1.75; margin-bottom: 12px; }
 .now-status-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 12px 0 16px; }
 .now-status-card { background: var(--raise); border: 1px solid var(--line2); border-radius: var(--radius); padding: 11px 13px; }
 .nsc-label { font-family: var(--mono); font-size: 9px; color: var(--dim); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 5px; }
@@ -114,13 +93,6 @@
 .nr-title { font-size: 12.5px; font-weight: 500; margin-bottom: 2px; }
 .nr-author { font-family: var(--mono); font-size: 10px; color: var(--dim); }
 .nr-progress { font-family: var(--mono); font-size: 10px; color: var(--mut); margin-top: 3px; }
-
-// ── /uses page ────────────────────────────────────────────────────────────────
-.uses-shell { display: grid; grid-template-columns: var(--panel-rail) 1fr; grid-template-rows: minmax(0, 1fr); height: 100%; overflow: hidden; width: 100%; }
-.uses-body { padding: 24px 28px 40px; overflow-y: auto; min-height: 0; }
-.now-body .panel-prose > h2,
-.uses-body .panel-prose > h2 { font-size: 16px; font-weight: 500; margin: 20px 0 10px; }
-.now-body .panel-prose > p { font-size: 13px; color: var(--fg); opacity: .9; line-height: 1.75; margin-bottom: 12px; }
 .uses-h2 { font-size: 15px; font-weight: 500; margin: 22px 0 12px; display: flex; align-items: center; gap: 8px; }
 .uses-h2-bar { width: 3px; height: 16px; border-radius: 2px; flex-shrink: 0; }
 .uses-item { display: flex; gap: 0; border-bottom: 1px solid var(--line2); padding: 10px 0; }

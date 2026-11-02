@@ -9,7 +9,6 @@ h1 span { color: var(--acc); }
 // full-bleed elements (the 5-colour divider, grids, list rows) span the shell.
 .hero { max-width: none; }
 .section-label { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 0.15em; text-transform: uppercase; margin: 34px 0 16px; }
-.post-title { font-size: 16px; font-weight: 500; margin-bottom: 6px; transition: color 0.15s; }
 
 .service-grid,
 .decision-grid,
@@ -51,46 +50,7 @@ article h1 { margin-bottom: 12px; }
 // A calm, on-brand text selection while reading.
 .prose ::selection { background: color-mix(in srgb, var(--acc) 22%, transparent); }
 
-.muted { color: var(--mut); }
-
 .hp-field { position: absolute; left: -9999px; top: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-.admin-page { padding-block: 8px 32px; max-width: 100%; min-width: 0; box-sizing: border-box; }
-
-// Shared page header (admin / editor / auth) — consistent with the public hero.
-// The zero here was a mistake: index pages re-add their own spacing below, but
-// every *other* PageHeader user (discover, graph, tags, admin settings) had its
-// title sitting directly on the next element.
-.page-header { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 24px; }
-.page-header .eyebrow { margin-bottom: 0; }
-.ph-title { font-size: 30px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin: 4px 0 0; }
-// Index and admin tops keep the shared header size — the mockups lead both with
-// the same 30px/700 title. Only the spacing is tightened here.
-.admin-page{
-  .page-header { align-items: center; margin-bottom: 18px; }
-  .eyebrow { margin-bottom: 4px; }
-}
-.page-header-action { flex: 1 1 auto; min-width: 0; display: flex; justify-content: flex-end; }
-.admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; width: 100%; max-width: 560px; }
-.admin-toolbar .btn { flex-shrink: 0; white-space: nowrap; }
-.form-error { color: var(--bad); font-size: 13px; margin-top: 12px; }
-
-// Reader controls speed-dial (width · focus · admin edit) — article pages.
-
-.btn { font-family: var(--mono); font-size: 12px; padding: 7px 14px; border-radius: var(--radius); border: 1px solid var(--acc-border); background: var(--acc-bg); color: var(--acc); text-decoration: none; cursor: pointer; }
-// Button variants — used by modals (publish, confirm dialogs).
-.btn.primary { background: var(--acc); border-color: var(--acc); color: var(--on-acc); font-weight: 500; }
-.btn.primary:hover { filter: brightness(1.06); }
-.btn.ghost { background: var(--raise); border-color: var(--line); color: var(--mut); }
-.btn.ghost:hover { color: var(--fg); border-color: var(--line); }
-.btn.danger { background: var(--bad-bg); border-color: var(--bad); color: var(--bad); }
-.btn.danger:hover { background: var(--bad); color: var(--on-acc); }
-.btn:disabled { opacity: 0.55; cursor: default; }
-.link-danger { background: none; border: none; color: var(--mut); font-family: var(--mono); font-size: 12px; cursor: pointer; }
-.link-danger:hover { color: var(--bad); }
-
-.search { width: 100%; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; color: var(--fg); font-family: var(--sans); font-size: 14px; margin-bottom: 18px; outline: none; }
-.search:focus { border-color: var(--acc-border); }
-.search::placeholder { color: var(--dim); }
 
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
@@ -102,8 +62,6 @@ article h1 { margin-bottom: 12px; }
 .meta-row { display: flex; gap: 8px; flex-wrap: wrap; }
 .meta-pill { font-family: var(--mono); font-size: 11px; color: var(--mut); background: var(--panel); border: 1px solid var(--line2); border-radius: 100px; padding: 4px 12px; }
 .meta-pill strong { color: var(--fg); font-weight: 500; }
-.divider5 { display: flex; height: 3px; overflow: hidden; margin: 30px 0; border-radius: 2px; }
-.divider5 div { flex: 1; }
 
 /* chips */
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
