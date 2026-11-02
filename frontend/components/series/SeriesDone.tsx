@@ -34,8 +34,8 @@ export function SeriesDone({ series, list }: { series: SeriesRecord; list: Serie
   };
 
   return (
-    <section className="sr-done" aria-label="Series finished">
-      <span className="sr-medal">
+    <section className="done" aria-label="Series finished">
+      <span className="medal">
         <b>
           {count}/{count}
         </b>
@@ -53,7 +53,7 @@ export function SeriesDone({ series, list }: { series: SeriesRecord; list: Serie
           ))}
         </div>
       )}
-      <div className="sr-done-acts">
+      <div style={{ display: "flex", flexWrap: "wrap", justifyContent: "center", gap: 8 }}>
         {next && (
           <Link className="k-btn go" href={`/series/${next.slug}`}>
             Next: {next.name}

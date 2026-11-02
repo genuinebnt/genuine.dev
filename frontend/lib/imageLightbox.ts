@@ -13,7 +13,7 @@ function pictureOf(img: HTMLImageElement): Picture {
 function button(label: string, glyph: string, className: string): HTMLButtonElement {
   const el = document.createElement("button");
   el.type = "button";
-  el.className = `lb-btn ${className}`;
+  el.className = `nav ${className}`;
   el.setAttribute("aria-label", label);
   el.textContent = glyph;
   return el;
@@ -32,7 +32,7 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
   let pan = { x: 0, y: 0 };
 
   const overlay = document.createElement("div");
-  overlay.className = "img-lightbox";
+  overlay.className = "lbx";
   overlay.setAttribute("role", "dialog");
   overlay.setAttribute("aria-modal", "true");
   overlay.setAttribute("aria-label", "Image viewer");
@@ -41,15 +41,16 @@ export function openImageLightbox(images: HTMLImageElement[], startAt: number) {
   stage.className = "lb-stage";
   const image = document.createElement("img");
   image.draggable = false;
+  image.className = "pic";
   stage.append(image);
 
   const caption = document.createElement("p");
-  caption.className = "lb-cap";
+  caption.className = "cap";
   const counter = document.createElement("span");
-  counter.className = "lb-count";
-  const close = button("Close", "✕", "lb-close");
-  const previous = button("Previous image", "‹", "lb-prev");
-  const next = button("Next image", "›", "lb-next");
+  counter.className = "n";
+  const close = button("Close", "✕", "x");
+  const previous = button("Previous image", "‹", "l");
+  const next = button("Next image", "›", "r");
   const controls = pictures.length > 1 ? [close, previous, next] : [close];
   overlay.append(stage, caption, ...(pictures.length > 1 ? [counter] : []), ...controls);
 

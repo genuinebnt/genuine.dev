@@ -45,10 +45,11 @@ export function HighlightsPanel({ slug, onPick }: { slug: string; onPick: () => 
 
   return (
     <div className="rdl-panel hl-panel" role="group" aria-label="My highlights">
-      <div className="hl-sech">
-        <span>My highlights · {all.length}</span>
+      <div className="k-sech">
+        <span className="t">My highlights · {all.length}</span>
+        <span className="rule" />
         {all.length > 0 && (
-          <button type="button" onClick={() => downloadMarkdown(all)}>
+          <button className="c" type="button" onClick={() => downloadMarkdown(all)}>
             export as markdown
           </button>
         )}

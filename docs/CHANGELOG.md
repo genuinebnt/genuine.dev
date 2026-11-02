@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — ReaderPlus and Extras: board names for the series bar, completion card, viewer, feeds
+- Renamed to the boards' names where they are the same element: `part-bar`/`-step`/`-next` → `pbar`/`st`/`nx`, `sr-done`/`sr-medal` → `done`/`medal`, the image viewer's `img-lightbox`/`lb-btn` → `lbx`/`nav` (`x l r n cap pic`), `fd-row` → `feed`, the Up-next block gains `upn`, the Listen rows are `ls-row`, "My highlights" uses the kit `sech`.
+- Rust primitive types (`usize`, `u8`, …) are `k-ty`; the grammar scopes them like `let`, so the token's name decides.
+- Harness: the selection toolbar and note popover open (the article body, not the lede, is the selectable root), the hover card waits for its index, and Run output is reached through a runnable TIL note added to the demo seed.
+
 ## 2026-11-02 — ReaderPlus and Extras: code block, selection toolbar, change dates
 - **Code blocks are the board's `.cb`** (ADR-102): `figure.cb` with `.cb-h`, `.fn`, `.lang`, `.sp`, `.cb-cp`, numbered `.ln > .g + .tx` lines and the kit's `k-kw/k-ty/k-fn/k-str/k-num/k-mac/k-lt/k-com` tokens. The renderer maps TextMate scopes to those kinds itself instead of emitting syntect's scope classes, so a line is well-formed alone and the span-replay code is gone. `_code-highlight.scss` and the `.code/.chead/.code-line` styles are deleted; the syntax colours are theme tokens in `_tokens.scss`. `RENDERER_VERSION` is 5, so stored posts re-render at start.
 - **Selection toolbar, note popover and definition are the editor's popover**: `ed-pop ed-bub`, `ed-pop note-pop` and `sel-def`, as ReaderPlus draws them; `.hl-pop/.hl-bub/.hl-note/.hl-def/.hl-sw` are deleted. `.ed-pop` gets the board's entry animation.
