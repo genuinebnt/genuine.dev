@@ -26,6 +26,8 @@ import { topicColor } from "../../lib/topic";
 import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
 import { Select } from "@/components/ui/Select";
+import { Typeahead } from "@/components/ui/Typeahead";
+import { graphNodeSuggestions } from "@/lib/search/suggestSources";
 
 const MODES: { id: GraphMode; label: string; key: string }[] = [
   { id: "start", label: "Start", key: "1" },
@@ -108,6 +110,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [tracing, setTracing] = useState(false);
   const [semantic, setSemantic] = useState<string[]>([]);
 
+  const nodeSuggestions = useMemo(() => graphNodeSuggestions(graph.nodes), [graph.nodes]);
   const bySlug = useMemo(() => new Map(graph.nodes.map((n) => [n.slug, n])), [graph.nodes]);
   const kinds = useMemo(() => edgeKindsFor(similarity), [similarity]);
   const adjacency = useMemo(() => adjacencyOf(graph, kinds), [graph, kinds]);
@@ -500,7 +503,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               <circle cx="7" cy="7" r="4.5" />
               <path d="M10.5 10.5 14 14" />
             </svg>
-            <input ref={findRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a page on the graph…" aria-label="Find a page" />
+            <Typeahead ref={findRef} value={query} onChange={setQuery} items={nodeSuggestions} recentScope="graph" placeholder="Find a page on the graph…" aria-label="Find a page" />
             <kbd>/</kbd>
           </label>
           <div className="k-lay">

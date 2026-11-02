@@ -6,6 +6,10 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Typeahead on the reader-side search bars
+
+- **Wiki rail and shelf, Topic rail, Discover rail, Home Latest, Writing rail and the Graph find box** use `<Typeahead>` with suggestions from the data each page already holds (`lib/search/suggestSources.ts`: post titles + tags, book and page titles, topics and `#tags`, graph pages). Typeahead takes a `ref`, so the `/` shortcut still focuses Home's and the Graph's field.
+
 ## 2026-11-02 — Shared Typeahead for search fields (first slice)
 
 - **`components/ui/Typeahead.tsx`**: one search/filter input with live suggestions (the `.k-menu` popover, ARIA combobox + listbox, arrows/Enter/Tab-to-complete/Escape, matched letters marked, per-field recent searches, "no suggestions" and "searching" states). Suggestions come from a stable local `items` list (instant, ranked by the ⌘K `TypeaheadIndex`: prefix, typo and word-order tolerant) and/or a debounced, abortable `fetchSuggestions`. No second search engine and no new endpoint: the browser already holds the published index (`/api/search/index`, titles, tags, topics), and a keystroke ranks 2,000 entries in well under a millisecond.
