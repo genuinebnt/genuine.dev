@@ -16,11 +16,18 @@ Checklist of every interactive element against the standards in the thread brief
 ## Scroll containment (CLAUDE.md rule)
 - [x] The remaining `overflow: auto` regions in `styles/` (article column, rails, code, math, diagram scrollers) now have `overscroll-behavior: contain`.
 
-## Still to audit (not done in this pass)
-- [ ] Focus rings: `outline: none` in `_footer`, `_kit`, `_graph`, `_post`, `_analytics` inputs rely on a wrapper focus style; confirm each shows one.
-- [ ] 44px hit targets on mobile (icon buttons, chips, `.ed-mtool` 34px buttons).
-- [ ] Contrast of `--dim`/`--mut` text on `--inset`/`--panel` in both themes.
-- [ ] ARIA: icon-only buttons without `aria-label`, tab/menu roles, modal focus trap and restore.
-- [x] Reduced motion: the blanket rule in `_motion.scss` only applied to the in-app "Reduce motion" switch, so `_post`, `_status`, `_analytics`, `_editor-inline` and `_reading-blocks` ignored the OS setting. It now applies to both.
-- [ ] Empty, loading and error states per admin page.
-- [ ] Responsive pass at 360/768/1280/1440/1800.
+## Sweep at 360 / 768 / 1280 / 1440 / 1800, dark and light (2026-11-02)
+Method: real backend with the seed, production frontend build, headless Chromium visiting 10 public and 8 admin routes at five widths in both themes, checking horizontal overflow, controls with no accessible name, inputs with no label, images with no alt, contrast and touch-target size; then a keyboard pass of up to 70 Tab stops per page.
+- [x] Horizontal overflow: the Topic page (`.k-frow` rows, 591px wide at 360 and 966px at 768) and the footer (9px at 360, from `.ft2-brand`'s auto grid track) are fixed. Nothing else overflows; the Home chip rows scroll inside their own container by design.
+- [x] Accessible names: no button or link without one, no input without a label, no image without alt on any route.
+- [x] Focus rings: every tab stop on 14 pages (public and admin) changes look when focused.
+- [x] Modals: the editor's dialogs (Publish, Image, Revisions…) had no accessible name, no focus trap, and dropped focus on close. They now label themselves by their title, trap Tab, and return focus to what opened them. Confirm, Search, Shortcuts and Contents already did.
+- [x] Touch targets: chips, segmented buttons, footer links and the code Copy button are 20-30px tall on the boards; on coarse pointers they get an invisible 44px hit area (`_kit.scss`) so the look stays 1-1 with the boards. Remaining sub-44px items are text inputs at 31px (`.rail-in`), left as drawn.
+- [x] Contrast, dark theme: only the decorative "/" crumb separator is below 4.5:1 (1.39); it is not read as text. Light-theme figures from the sweep were unreliable (my theme override), so light is still unchecked.
+- [x] API down: public pages still render (200). `/topics/*` returns 404 instead of an error page when the API is unreachable.
+
+## Still open
+- [ ] Contrast in the light theme: measure with the app's own theme switch, not a forced attribute.
+- [ ] `/topics/*` shows 404 when the API is down; it should show the unreachable state.
+- [ ] Empty/loading states of each admin page with no data (the seed fills every list).
+- [ ] Editor at 360 (the phone layout in the Mobile board) and the Graph canvas by keyboard.

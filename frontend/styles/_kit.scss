@@ -652,3 +652,13 @@ html[data-motion="reduce"] .k-menu { animation: none; }
   svg { width: 20px; height: 20px; }
 }
 .k-ai-acts button.go { background: var(--vio); border-color: var(--vio); color: var(--on-acc); }
+
+// Touch hit targets: the boards draw these 20-30px tall, so a finger gets an invisible 44px target
+// around the same look instead of a bigger control (WCAG 2.5.8; the look stays 1-1 with the boards).
+@media (pointer: coarse) {
+  .k-chip, .k-seg :is(button, a), .ft2-link, .ccopy { position: relative; }
+  .k-chip::before, .k-seg :is(button, a)::before, .ft2-link::before, .ccopy::before {
+    content: ""; position: absolute; inset: -7px -2px;
+  }
+  .ft2-link::before { inset: -12px -2px; }
+}

@@ -19,7 +19,7 @@
   display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 40px; align-items: start;
 }
 .ft2-brand {
-  display: grid; gap: 16px;
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0;
   h3 { margin: 0; font-size: 30px; line-height: 1.08; font-weight: 800; letter-spacing: -0.03em; max-width: 520px; }
 }
 .ft2-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

@@ -3,7 +3,8 @@
 import { SmoothFill } from "../SmoothFill";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import { Typeahead } from "@/components/ui/Typeahead";
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useFocusTrap } from "@/components/ui/useFocusTrap";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { diffLines } from "diff";
@@ -19,16 +20,26 @@ import type { EditorSession, Toast } from "./useEditorSession";
 
 /** A centred dialog over a scrim; Escape and a click on the scrim close it. */
 function Dialog({ title, aside, narrow, onClose, children, footer }: { title: ReactNode; aside?: ReactNode; narrow?: boolean; onClose: () => void; children: ReactNode; footer?: ReactNode }) {
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useFocusTrap(dialogRef);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => event.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  useEffect(() => {
+    // Focus moves into the dialog and returns to what opened it, so keyboard users keep their place.
+    const opener = document.activeElement as HTMLElement | null;
+    const root = dialogRef.current;
+    if (root && !root.contains(document.activeElement)) root.querySelector<HTMLElement>("input, textarea, button, [tabindex]")?.focus();
+    return () => opener?.focus?.();
+  }, []);
   return createPortal(
     <div className="ed-scrim" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className={`ed-dialog${narrow ? " narrow" : ""}`} role="dialog" aria-modal="true">
+      <div ref={dialogRef} className={`ed-dialog${narrow ? " narrow" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId}>
         <div className="mh">
-          <b>{title}</b>
+          <b id={titleId}>{title}</b>
           {aside}
         </div>
         <div className="mb">{children}</div>
