@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Typed CTF categories, LiveReading lint fix
+
+- **`Select` `creatable`**: typing text no option matches offers `Create "text"`; the CTF category field uses it, so custom categories work again.
+- **`useAnalyticsLive`** no longer calls `Date.now()` during render (react-hooks/purity); the snapshot clock is set on mount. `eslint .` is clean.
+- Range sliders stay as they are: the boards draw none and both (`k-rng`, `rdl-rng`) are already custom-styled.
+
 ## 2026-11-02 — One tooltip layer replaces native `title` bubbles
 
 - **`components/ui/TooltipLayer.tsx`** (mounted by `SiteEnhancements`, placement `placeTip` in `lib/select.ts`): any element with `data-tip` shows a board-style tip on hover (350ms) or keyboard focus, flips below near the top edge, stays in the viewport, skipped on touch, honours reduced motion.
