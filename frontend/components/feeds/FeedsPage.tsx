@@ -13,7 +13,7 @@ function FeedLine({ row }: { row: FeedRow }) {
     window.setTimeout(() => setCopied(false), 1600);
   };
   return (
-    <div className="fd-row">
+    <div className="feed">
       {row.kind === "topic" ? (
         <span className="k-tp" style={{ "--c": row.colour } as CSSProperties}>
           {row.label}

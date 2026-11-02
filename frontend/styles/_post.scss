@@ -365,20 +365,20 @@ html[data-notes="hover"] .px {
 // Ambient reading: chrome dims to 30%, fades further on the way down, returns on the way up or on hover/focus.
 // Prose is never touched, and high contrast turns the mode off.
 html.ambient:not([data-contrast="high"]) {
-  .hdr, .post-rail, .rdl, .part-bar:not(.away), .ft2 {
+  .hdr, .post-rail, .rdl, .pbar:not(.away), .ft2 {
     opacity: 0.3; transition: opacity 0.4s var(--ease);
     &:is(:hover, :focus-within) { opacity: 1; }
   }
-  &[data-ambient-scroll="down"] :is(.hdr, .post-rail, .rdl, .part-bar:not(.away), .ft2):not(:hover, :focus-within) { opacity: 0.08; }
+  &[data-ambient-scroll="down"] :is(.hdr, .post-rail, .rdl, .pbar:not(.away), .ft2):not(:hover, :focus-within) { opacity: 0.08; }
 }
 @media (prefers-reduced-motion: reduce) {
-  html.ambient :is(.hdr, .post-rail, .rdl, .part-bar, .ft2) { transition: none; }
+  html.ambient :is(.hdr, .post-rail, .rdl, .pbar, .ft2) { transition: none; }
 }
 
 // The slim "next part" bar for phones: sits above the reading pill, steps aside when the end card shows.
-.part-bar { display: none; }
+.pbar { display: none; }
 @media (max-width: 900px) {
-  .part-bar {
+  .pbar {
     position: fixed; left: 16px; right: 16px; bottom: 72px; z-index: 19; display: flex; align-items: stretch;
     border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
     background: color-mix(in oklab, var(--panel) 82%, transparent);
@@ -386,21 +386,21 @@ html.ambient:not([data-contrast="high"]) {
     box-shadow: 0 18px 40px -20px var(--shadow); transition: opacity 0.2s var(--ease), translate 0.2s var(--ease);
     &.away { opacity: 0; translate: 0 12px; pointer-events: none; }
   }
-  .part-bar-step {
+  .pbar .st {
     flex: none; width: 44px; display: grid; place-items: center; border-right: 1px solid var(--line2); color: var(--fg);
     font: 400 22px/1 var(--sans); text-decoration: none;
     &.off { color: var(--dim); opacity: 0.4; }
   }
-  .part-bar-next {
+  .pbar .nx {
     flex: 1; min-width: 0; display: grid; gap: 2px; padding: 8px 14px; color: inherit; text-decoration: none;
     small { font: 600 var(--fs-lab) var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--vio); }
     b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   }
-  .part-bar-hint {
+  .pbar-hint {
     position: absolute; inset: 0; display: grid; place-items: center; padding: 0 14px; font: 500 12px var(--sans); font-style: normal;
     background: var(--panel); color: var(--mut); animation: part-hint 4.5s var(--ease) 0.6s both; pointer-events: none;
   }
-  html.focus-mode .part-bar { display: none; }
+  html.focus-mode .pbar { display: none; }
 }
 @keyframes part-hint { 0%, 85% { opacity: 1; } 100% { opacity: 0; visibility: hidden; } }
 // What changed (ReaderPlus board): the callout above the body and the list under it.
@@ -498,7 +498,7 @@ html.ambient:not([data-contrast="high"]) {
   border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
   box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: bottom left;
 }
-.rdl-row {
+.rdl-row, .ls-row {
   display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center;
   .k-seg { width: 100%; }
   .k-seg button { padding: 0 6px; height: 28px; font-size: 11.5px; }
@@ -586,15 +586,7 @@ html.ambient:not([data-contrast="high"]) {
 .hl-note-acts { display: flex; gap: 8px; justify-content: flex-end; }
 
 .hl-panel { width: 340px; max-height: min(520px, 70dvh); grid-template-rows: auto minmax(0, 1fr); }
-.hl-sech {
-  display: flex; align-items: center; gap: 12px; font: 500 12px var(--mono); letter-spacing: 0.2em; text-transform: uppercase; color: var(--dim);
-  &::after { content: ""; order: 1; flex: 1; height: 1px; background: var(--line2); }
-  button {
-    order: 2; padding: 0; border: 0; background: none; color: var(--dim); font: 400 12px var(--mono); letter-spacing: 0;
-    text-transform: none; white-space: nowrap; cursor: pointer;
-    &:hover { color: var(--fg); }
-  }
-}
+.hl-panel .k-sech { margin-bottom: 0; button.c { padding: 0; border: 0; background: none; cursor: pointer; &:hover { color: var(--fg); } } }
 .hl-empty { margin: 0; font-size: 13px; color: var(--mut); }
 .hlist { display: grid; gap: 8px; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .hitem {
@@ -692,12 +684,12 @@ html[data-zen-page="paper"] {
   .rdl { left: 16px; bottom: 16px; }
 }
 @media print {
-  .post-rail, .rdl, .part-bar, .zen-bar, .zprog, .post-end, .endbar, .keep-reading, .sr-done, .post-pnav, .post-comments { display: none !important; }
+  .post-rail, .rdl, .pbar, .zen-bar, .zprog, .post-end, .endbar, .keep-reading, section.done, .post-pnav, .post-comments { display: none !important; }
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .part-bar, .part-bar-hint, .rdl-sheet, .hc, .ed-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
-  .part-bar-hint { display: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .pbar, .pbar-hint, .rdl-sheet, .hc, .ed-pop, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
+  .pbar-hint { display: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }
 

@@ -78,31 +78,31 @@ html[data-font-family="mono"] { #{$reader-prose} { font-family: var(--mono); } }
 .prose h2:hover .heading-anchor, .prose h3:hover .heading-anchor, .prose h4:hover .heading-anchor { opacity: 1; }
 .heading-anchor:hover { color: var(--acc); }
 
-.img-lightbox {
+.lbx {
   position: fixed; inset: 0; z-index: 9000; display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center;
   background: rgba(0,0,0,.88); padding: 24px 24px max(16px, env(safe-area-inset-bottom)); cursor: zoom-out;
   animation: nt-in 0.2s var(--ease) both;
   // Pinch, pan and swipe are read from pointer events, so the browser must not scroll or zoom the page itself.
   .lb-stage { width: 100%; min-height: 0; display: grid; place-items: center; overflow: hidden; touch-action: none; cursor: zoom-in; }
   &.zoomed .lb-stage { cursor: grab; }
-  .lb-stage img {
+  .pic {
     max-width: min(96vw, 1200px); max-height: 100%; border-radius: var(--radius); user-select: none; -webkit-user-drag: none;
     transition: transform 0.12s var(--ease);
   }
-  .lb-cap { margin: 12px 0 0; max-width: 720px; text-align: center; font-size: 13.5px; color: color-mix(in oklab, #fff 78%, transparent); }
-  .lb-count { position: absolute; top: 20px; left: 24px; font: 500 12px var(--mono); color: color-mix(in oklab, #fff 70%, transparent); }
-}
-.lb-btn {
-  position: absolute; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid color-mix(in oklab, #fff 22%, transparent);
-  border-radius: 50%; background: color-mix(in oklab, #000 55%, transparent); color: #fff; font: 400 22px/1 var(--sans); cursor: pointer;
-  &:hover { background: color-mix(in oklab, #fff 18%, transparent); }
-  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
-  &.lb-close { top: 16px; right: 16px; font-size: 16px; }
-  &.lb-prev { left: 16px; top: 50%; translate: 0 -50%; }
-  &.lb-next { right: 16px; top: 50%; translate: 0 -50%; }
+  .cap { margin: 12px 0 0; max-width: 720px; text-align: center; font-size: 13.5px; color: color-mix(in oklab, #fff 78%, transparent); }
+  .n { position: absolute; top: 20px; left: 24px; font: 500 12px var(--mono); color: color-mix(in oklab, #fff 70%, transparent); }
+  .nav {
+    position: absolute; width: 44px; height: 44px; display: grid; place-items: center; border: 1px solid color-mix(in oklab, #fff 22%, transparent);
+    border-radius: 50%; background: color-mix(in oklab, #000 55%, transparent); color: #fff; font: 400 22px/1 var(--sans); cursor: pointer;
+    &:hover { background: color-mix(in oklab, #fff 18%, transparent); }
+    &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+    &.x { top: 16px; right: 16px; font-size: 16px; }
+    &.l { left: 16px; top: 50%; translate: 0 -50%; }
+    &.r { right: 16px; top: 50%; translate: 0 -50%; }
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .img-lightbox { animation: none; .lb-stage img { transition: none; } }
+  .lbx { animation: none; .pic { transition: none; } }
 }
 
 .prose .service-grid, .prose .stack-grid, .prose .meta-row { margin: 16px 0 20px; }

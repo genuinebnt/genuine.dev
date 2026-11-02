@@ -189,6 +189,7 @@ function selectWords(selector) {
   selection.removeAllRanges();
   selection.addRange(range);
   document.dispatchEvent(new Event("selectionchange"));
+  element.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }));
 }
 
 /**
@@ -237,7 +238,7 @@ async function collectSteps(page, steps) {
       if (step.select) await page.evaluate(selectWords, step.select);
       if (step.then) await page.getByRole(step.then.role, { name: step.then.name }).first().click({ timeout: 4000 });
       if (step.press) await page.keyboard.press(step.press);
-      await page.waitForTimeout(700);
+      await page.waitForTimeout(step.wait ?? 700);
       record(await page.evaluate(extractInPage));
     } catch {
       merged.failed.push(step.name);

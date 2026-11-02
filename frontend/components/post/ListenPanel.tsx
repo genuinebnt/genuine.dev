@@ -8,7 +8,7 @@ export function ListenPanel({ listen }: { listen: ReadAloud }) {
   const started = listen.count > 0;
   const percent = started ? Math.round((listen.index / listen.count) * 100) : 0;
   return (
-    <div className="rdl-panel rdl-listen" role="group" aria-label="Listen">
+    <div className="rdl-panel rdl-listen ls" role="group" aria-label="Listen">
       <div className="ls-top">
         <button className="ls-play" type="button" aria-label={listen.playing ? "Pause" : "Play"} onClick={listen.toggle}>
           <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
@@ -23,7 +23,7 @@ export function ListenPanel({ listen }: { listen: ReadAloud }) {
       <div className="ls-bar" aria-hidden="true">
         <u style={{ width: `${percent}%` }} />
       </div>
-      <div className="rdl-row">
+      <div className="ls-row">
         <span className="k-lab">Speed</span>
         <span className="k-seg" role="group" aria-label="Speed">
           {SPEEDS.map((speed) => (
@@ -39,7 +39,7 @@ export function ListenPanel({ listen }: { listen: ReadAloud }) {
           ))}
         </span>
       </div>
-      <div className="rdl-row">
+      <div className="ls-row">
         <span className="k-lab">Skip</span>
         <span className="k-seg" role="group" aria-label="Skip">
           <button type="button" aria-label="Previous paragraph" disabled={!started} onClick={() => listen.skip(-1)}>
