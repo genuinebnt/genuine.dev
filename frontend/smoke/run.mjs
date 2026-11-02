@@ -7,6 +7,7 @@
  * Needs the site and API running (CI starts them for the parity job). Prints one line per check
  * and exits 1 if any fails.
  */
+import AxeBuilder from "@axe-core/playwright";
 import { chromium } from "playwright";
 
 const baseFlag = process.argv.indexOf("--base");
@@ -46,6 +47,21 @@ const checks = [
     const attr = (name) => page.evaluate((n) => document.documentElement.getAttribute(n), name);
     assert((await attr("data-zoom")) === "110", "zoom not restored");
     assert((await attr("data-contrast")) === "high", "contrast not restored");
+  }],
+  ...["/", "/writing", "/wiki"].map((path) => [
+    `${path} has no serious or critical accessibility violations`,
+    async (page) => {
+      await page.goto(base + path);
+      const { violations } = await new AxeBuilder({ page }).analyze();
+      const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+      assert(blocking.length === 0, blocking.map((v) => `${v.id} (${v.nodes.length})`).join(", "));
+    },
+  ]),
+  ["focus moves to the page after a client-side navigation", async (page) => {
+    await page.goto(base + "/");
+    await page.locator("header a[href='/writing']").first().click();
+    await page.waitForURL("**/writing");
+    await page.waitForFunction(() => document.activeElement?.id === "main", null, { timeout: 5000 });
   }],
 ];
 

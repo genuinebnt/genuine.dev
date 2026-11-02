@@ -6,6 +6,12 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — UI base layer (package U1)
+
+- New Skeletons board (`docs/redesign/Skeletons.dc.html`) and `components/ui/Skeleton.tsx` (list, article, table), shown by `loading.tsx` on the root, writing, topics, series, wiki, TIL and admin routes, so navigation no longer leaves a blank page. `.k-sk` is the board's `.sk`.
+- `showUndoToast` in `lib/toast.ts`: one shape for reversible actions; a failed undo says so.
+- `RouteFocus` moves focus to `<main>` after a client-side navigation.
+- Smoke script gains axe checks (serious and critical violations on Home, Writing, Wiki) and a focus-after-navigation check; still non-blocking in CI.
 ## 2026-11-02 — CI path filters
 
 - `changes` job now runs on pushes and PRs and outputs backend, frontend, parity and lockfile flags; the backend job runs only for `backend/**`, the frontend job for `frontend/**`, `backend/src/api/**` or boards, parity only on UI PRs. Unknown base commits run everything.

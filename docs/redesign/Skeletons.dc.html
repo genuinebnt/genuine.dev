@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Loading skeletons</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.sk-g{display:grid;gap:20px;padding:28px}
+.sk-fr{position:relative;padding:44px 0 8px;border:1px solid var(--line2);border-radius:18px;background:var(--bg);overflow:hidden}
+.sk-fr .lb2{position:absolute;top:14px;left:16px;font:600 10.5px var(--mono);letter-spacing:.15em;text-transform:uppercase;color:var(--dim)}
+.sk-fr .ly-page{padding-bottom:28px}
+.sk-fr .ly-lp,.sk-fr .ly-rp{position:static}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div class="sk-g">
+  <div class="sk-fr"><span class="lb2">Loading · list page (Writing, Topic, Series)</span>
+    <div class="ly-page" aria-busy="true"><div class="ly-head"><div class="ly-ttl"><span class="sk" style="width: 120px; height: 10px"></span><span class="sk" style="width: 320px; height: 34px; border-radius: 10px"></span></div></div>
+      <div class="ly-lay"><aside class="ly-lp"><section class="ly-pn"><span class="sk" style="width: 40%; height: 10px"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 0ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 80ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 160ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 240ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 320ms"></span></section><section class="ly-pn"><span class="sk" style="width: 40%; height: 10px"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 0ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 80ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 160ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 240ms"></span></section></aside>
+        <div class="ly-cp"><span class="sk" style="height: 84px; width: 100%; border-radius: 10px; animation-delay: 0ms"></span><span class="sk" style="height: 84px; width: 100%; border-radius: 10px; animation-delay: 80ms"></span><span class="sk" style="height: 84px; width: 100%; border-radius: 10px; animation-delay: 160ms"></span><span class="sk" style="height: 84px; width: 100%; border-radius: 10px; animation-delay: 240ms"></span><span class="sk" style="height: 84px; width: 100%; border-radius: 10px; animation-delay: 320ms"></span><span class="sk" style="height: 84px; width: 100%; border-radius: 10px; animation-delay: 400ms"></span></div>
+        <aside class="ly-rp"><section class="ly-pn"><span class="sk" style="width: 40%; height: 10px"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 0ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 80ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 160ms"></span></section></aside></div></div></div>
+
+  <div class="sk-fr"><span class="lb2">Loading · article (Post, Wiki page, TIL)</span>
+    <div class="ly-page" aria-busy="true">
+      <div class="ly-lay tworight"><div class="ly-cp">
+        <span class="sk" style="width: 140px; height: 10px"></span><span class="sk" style="width: 80%; height: 44px; border-radius: 10px"></span><span class="sk" style="width: 40%; height: 12px"></span>
+        <span class="sk" style="width: 100%; height: 13px"></span><span class="sk" style="width: 96%; height: 13px"></span><span class="sk" style="width: 100%; height: 13px"></span><span class="sk" style="width: 88%; height: 13px"></span><span class="sk" style="width: 100%; height: 13px"></span><span class="sk" style="width: 92%; height: 13px"></span><span class="sk" style="width: 70%; height: 13px"></span><span class="sk" style="height: 160px; border-radius: 14px"></span><span class="sk" style="width: 100%; height: 13px"></span><span class="sk" style="width: 94%; height: 13px"></span><span class="sk" style="width: 100%; height: 13px"></span><span class="sk" style="width: 60%; height: 13px"></span></div>
+        <aside class="ly-rp"><section class="ly-pn"><span class="sk" style="width: 40%; height: 10px"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 0ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 80ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 160ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 240ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 320ms"></span><span class="sk" style="height: 14px; width: 100%; border-radius: 10px; animation-delay: 400ms"></span></section></aside></div></div></div>
+
+  <div class="sk-fr"><span class="lb2">Loading · admin table (Library, Comments, Glossary)</span>
+    <div class="ly-page" aria-busy="true"><div class="ly-head"><div class="ly-ttl"><span class="sk" style="width: 120px; height: 10px"></span><span class="sk" style="width: 320px; height: 34px; border-radius: 10px"></span></div></div>
+      <section class="ly-pn"><span class="sk" style="width: 100%; height: 34px; border-radius: 9px"></span><span class="sk" style="height: 38px; width: 100%; border-radius: 10px; animation-delay: 0ms"></span><span class="sk" style="height: 38px; width: 100%; border-radius: 10px; animation-delay: 80ms"></span><span class="sk" style="height: 38px; width: 100%; border-radius: 10px; animation-delay: 160ms"></span><span class="sk" style="height: 38px; width: 100%; border-radius: 10px; animation-delay: 240ms"></span><span class="sk" style="height: 38px; width: 100%; border-radius: 10px; animation-delay: 320ms"></span><span class="sk" style="height: 38px; width: 100%; border-radius: 10px; animation-delay: 400ms"></span><span class="sk" style="height: 38px; width: 100%; border-radius: 10px; animation-delay: 480ms"></span><span class="sk" style="height: 38px; width: 100%; border-radius: 10px; animation-delay: 560ms"></span></section></div></div>
+</div>
+</div>
+</x-dc>
+</body>
+</html>

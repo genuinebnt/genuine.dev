@@ -1,0 +1,12 @@
+// Loading placeholders: the Skeletons board (docs/redesign/Skeletons.dc.html) and folio.css `.sk`.
+.k-sk {
+  display: block; height: 12px; border-radius: 7px;
+  background: linear-gradient(100deg, var(--inset) 30%, color-mix(in oklab, var(--acc) 14%, var(--inset)) 50%, var(--inset) 70%);
+  background-size: 300% 100%;
+  animation: k-sk-shim 1.6s var(--ease) infinite;
+}
+@keyframes k-sk-shim { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .k-sk { animation: none; } }
+.k-sk-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+// Focus lands here after a route change; the page itself is not a control, so no ring.
+#main:focus { outline: none; }

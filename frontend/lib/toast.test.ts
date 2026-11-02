@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { TOAST_LIMIT, TOAST_MS, TOAST_WITH_ACTION_MS, dismissToast, getToasts, showToast } from "./toast";
+import { TOAST_LIMIT, TOAST_MS, TOAST_WITH_ACTION_MS, dismissToast, getToasts, showToast, showUndoToast } from "./toast";
 
 describe("toasts", () => {
   beforeEach(() => vi.useFakeTimers());
@@ -20,5 +20,12 @@ describe("toasts", () => {
   it("drops the oldest when the stack is full", () => {
     const ids = Array.from({ length: TOAST_LIMIT + 1 }, (_, i) => showToast({ text: `n${i}` }));
     expect(getToasts().map((toast) => toast.id)).toEqual(ids.slice(1));
+  });
+
+  it("tells the visitor when an undo fails instead of staying silent", async () => {
+    const id = showUndoToast("Moved to trash", () => Promise.reject(new Error("offline")));
+    getToasts().find((toast) => toast.id === id)?.action?.run();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(getToasts().some((toast) => toast.tone === "error" && toast.text === "Couldn't undo that")).toBe(true);
   });
 });

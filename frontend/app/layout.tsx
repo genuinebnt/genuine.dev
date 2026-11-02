@@ -18,6 +18,7 @@ import { findUiFont, findCodeFont, googleFontsQuery } from "../lib/fonts";
 import SiteEnhancements from "../components/SiteEnhancements";
 import KeyboardShortcuts from "../components/KeyboardShortcuts";
 import ToastHost from "../components/ui/ToastHost";
+import RouteFocus from "../components/ui/RouteFocus";
 import Analytics from "../components/Analytics";
 import { SITE_URL } from "../lib/site";
 
@@ -111,6 +112,7 @@ export default async function RootLayout({
           </AppChrome>
         </ConfirmProvider>
         <ToastHost />
+        <RouteFocus />
         <SearchPalette />
         <KeyboardShortcuts />
         <Analytics />

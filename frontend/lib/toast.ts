@@ -45,3 +45,22 @@ export function showToast(input: ToastInput): number {
   setTimeout(() => dismissToast(id), input.action ? TOAST_WITH_ACTION_MS : TOAST_MS);
   return id;
 }
+
+/**
+ * "Moved to trash · Undo": the shape every reversible action reports in. If the undo itself fails
+ * the visitor is told, rather than left believing the thing came back.
+ */
+export function showUndoToast(text: string, undo: () => Promise<void> | void, detail?: string): number {
+  return showToast({
+    text,
+    detail,
+    action: {
+      label: "Undo",
+      run: () => {
+        Promise.resolve()
+          .then(undo)
+          .catch(() => showToast({ tone: "error", text: "Couldn't undo that", detail: "Reload the page to check where it stands." }));
+      },
+    },
+  });
+}
