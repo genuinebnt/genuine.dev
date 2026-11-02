@@ -24,11 +24,12 @@ code changes both go here so the history is complete.
 ---
 ## 2026-11-02 — Performance: image pipeline, read-ahead, fonts, budget (P1)
 
-- **Image pipeline (ADR-095):** uploads are decoded, measured and given WebP copies at 480/960/1600 px; the original's file name carries its size. Rendered `<img>`s get `width`/`height`, `srcset`/`sizes` and lazy loading (no layout shift, a phone fetches the 480 px copy). Deleting an upload removes its copies. Renderer version 4 re-renders stored posts once on start. A synthetic 2400×1500 JPEG of 425 KB is served to a phone as a 2.5 KB copy; real photographs shrink far less, so measure on real uploads.
+- **Image pipeline (ADR-095):** uploads are decoded, measured and given AVIF and WebP copies at 480/960/1600 px plus a 24 px blur-up placeholder; the original's file name carries its size. Rendered images become `<picture>` (AVIF, then WebP, then the original) with `width`/`height`, `sizes` and lazy loading, so there is no layout shift and a phone fetches the 480 px copy. AVIF is encoded at speed 10 and `rav1e` is built at opt-level 3 even in release (14 s for a 1600 px upload in a debug build; measure in release). Deleting an upload removes its copies. Renderer version 4 re-renders stored posts once on start. A synthetic 2400×1500 JPEG of 425 KB is served to a phone as a 2.5 KB copy; real photographs shrink far less, so measure on real uploads.
 - **Read-ahead:** past 70% of an article the next series part and the top related post are prefetched, skipped on Save-Data or a slow connection (`lib/readAhead.ts`).
 - **Fonts:** `preconnect` to `fonts.gstatic.com`, and Inter gets a size-adjusted Arial fallback so text does not jump when the web font swaps in.
 - **Checks:** `npm run perf` (LCP, CLS and script KB per page against `frontend/perf-budget.json`) and `npm run parity:shots` (board routes at 1440/820/390 in both themes against committed baselines) run as steps of the existing parity job, so they cost no extra build. The first run writes missing baselines; commit them from the job's output.
-- Not done: view transitions (the route fade in `_motion.scss` already covers page changes and shared-element morphs have no board), AVIF, blur-up placeholders, subsetting the Google fonts, a weekly run on master.
+- **Measured on a local production build** (390 px viewport): Home LCP 0.7 s, CLS 0.003, 200 KB script; Writing LCP 0.5 s, **CLS 0.12 → 0.0035** (the publishing-activity heatmap rendered nothing until mount, pushing the list down 194 px; it now holds its space); Post LCP 0.8 s, CLS 0.001. `perf-budget.json` is set from these with headroom for a CI runner (CLS 0.01, scripts 240–250 KB). A weekly run on master rides the existing Monday schedule.
+- Not done: view transitions (the route fade in `_motion.scss` already covers page changes and shared-element morphs have no board); font subsetting (Google's CSS already serves unicode-range subsets, and the Nerd Font icon files only load for private-use glyphs); screenshot baselines are written by the first CI run, because a baseline made here would differ from the runner's fonts and fail every run.
 
 ## 2026-11-02 — Content tools: tag cleanup, redirects, series templates, ideas lane, pins (C1)
 
@@ -93,6 +94,17 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Fix: the runner's docker-proxy crash-looped in production
+
+- The socket proxy (N1) was set `read_only: true`, but its entrypoint renders `haproxy.cfg` from a template in the same
+  directory on every start, so it exited at once and restarted forever. The runner talks to Docker only through it, so
+  **Run was down** in production while the runner container still reported healthy and the deploy's smoke test passed
+  (it checks the site, not the sandbox).
+- Reproduced locally with Docker, and checked the alternatives: a tmpfs over the config directory hides the template
+  and fails too. The fix is a writable filesystem with `cap_drop: [ALL]` and `no-new-privileges`. Checked through the
+  proxy: containers and images are allowed; starting an exec, builds, volumes, networks, swarm and info answer 403.
+- Not yet covered: a post-deploy check that the sandbox itself works, which would have caught this.
+
 ## 2026-11-02 — Housekeeping: one quality-gate recipe, a complete recipe table
 
 - Removed `just check`, an older, weaker subset of `just ci-local` (same fmt, clippy and tests, minus the workspace and
@@ -124,6 +136,10 @@ code changes both go here so the history is complete.
 
 ## 2026-11-02 — Accessibility package (Q1)
 
+- **Axe is blocking in CI.** Ran the full stack locally and fixed everything it flagged on 14 pages: header tag-count text and the post rails were too faint (opacity), the search button, admin avatar, graph zoom and post covers named themselves with text that did not match what is shown, status dots lacked a role, sideways-scrolling code blocks could not be focused, code line numbers were too faint, and the ghost numerals on wiki cards are now generated content. The smoke step lost `continue-on-error` (it also could not start on master: `PHONE_PAGES` was used before its declaration, now fixed; the 44px touch-target checks report as `warn` because the boards' own controls are 34px, until a board change settles it); axe runs after entrance animations settle.
+- **Appearance popover** is capped to the window height and scrolls inside (it overflowed short windows after Comfort grew).
+- **RTL groundwork:** `<html dir>` derives from the site language (`lib/direction.ts`); `scripts/check-logical-css.py` fails CI when a change adds `left/right`-style properties to the stylesheets (opt out per line with `// physical: why`). Existing files convert as they are touched.
+- **Microcopy:** `docs/VOICE.md` voice guide; admin errors now say "Couldn't … Try again.".
 - **Readable font** switch in Appearance → Comfort: self-hosted Atkinson Hyperlegible with slightly wider letter and word spacing, applied before first paint (`data-readable`, `styles/_a11y.scss`). Code stays monospace.
 - **Print** rules for the shared chrome (`styles/_print.scss`): header, footer and companion hidden, link URLs shown, no page breaks inside code, figures and tables.
 - **Smoke test** now runs axe on Home, Writing, Wiki, TIL, Changelog, Glossary, Topics, Discover, Graph, Status, Newsletter, sign-in, a post, and Home under high contrast + readable font; plus a skip-link keyboard check. Still non-blocking in CI until it has run green once.

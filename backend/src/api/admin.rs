@@ -521,7 +521,7 @@ pub async fn upload(
     Ok(Json(UploadOut { url }))
 }
 
-/// Stores the original and, for raster formats, its resized WebP copies. The original's file
+/// Stores the original and, for raster formats, its resized AVIF/WebP copies and blur-up placeholder. The original's file
 /// name carries its dimensions (see `render::uploads`) so rendered `<img>`s need no lookup.
 async fn store_upload(
     storage: &LocalDiskStorage,
@@ -542,11 +542,13 @@ async fn store_upload(
         height: processed.height,
         extension,
     };
-    for (width, bytes) in &processed.variants {
-        storage
-            .put_as(&original.variant_file_name(*width), bytes)
-            .await?;
+    for variant in &processed.variants {
+        let name = original.variant_file_name(variant.width, variant.format);
+        storage.put_as(&name, &variant.bytes).await?;
     }
+    storage
+        .put_as(&original.placeholder_file_name(), &processed.placeholder)
+        .await?;
     storage.put_as(&original.file_name(), data).await
 }
 

@@ -6,7 +6,7 @@
 
 use std::path::PathBuf;
 
-use render::uploads::UploadImage;
+use render::uploads::{UploadImage, VARIANT_FORMATS};
 use uuid::Uuid;
 
 use crate::app::ports::StorageBackend;
@@ -43,9 +43,13 @@ impl StorageBackend for LocalDiskStorage {
         self.remove_if_present(name).await?;
         if let Some(image) = UploadImage::parse(name) {
             for width in image.variant_widths() {
-                self.remove_if_present(&image.variant_file_name(width))
-                    .await?;
+                for format in VARIANT_FORMATS {
+                    self.remove_if_present(&image.variant_file_name(width, format))
+                        .await?;
+                }
             }
+            self.remove_if_present(&image.placeholder_file_name())
+                .await?;
         }
         Ok(())
     }
@@ -80,7 +84,8 @@ fn upload_file_name(url: &str) -> Option<&str> {
 
 #[cfg(test)]
 mod tests {
-    use super::upload_file_name;
+    use super::{LocalDiskStorage, upload_file_name};
+    use crate::app::ports::StorageBackend;
 
     #[test]
     fn accepts_a_plain_upload_filename() {
@@ -100,5 +105,27 @@ mod tests {
         ] {
             assert_eq!(upload_file_name(hostile), None, "should reject {hostile}");
         }
+    }
+
+    #[tokio::test]
+    async fn deleting_an_upload_removes_its_resized_copies() {
+        let root = std::env::temp_dir().join(format!("storage-test-{}", uuid::Uuid::now_v7()));
+        let storage = LocalDiskStorage::new(&root);
+        let original = storage.put_as("a-1000x500.png", b"o").await.unwrap();
+        for copy in [
+            "a-1000x500-480w.avif",
+            "a-1000x500-480w.webp",
+            "a-1000x500-960w.avif",
+            "a-1000x500-960w.webp",
+            "a-1000x500-lqip.webp",
+        ] {
+            storage.put_as(copy, b"c").await.unwrap();
+        }
+
+        storage.delete(&original).await.unwrap();
+
+        let mut left = tokio::fs::read_dir(&root).await.unwrap();
+        assert!(left.next_entry().await.unwrap().is_none());
+        tokio::fs::remove_dir_all(&root).await.unwrap();
     }
 }

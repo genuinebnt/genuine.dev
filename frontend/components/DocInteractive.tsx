@@ -332,6 +332,10 @@ export function highlightCodeLineFromHash() {
  * live preview pane needs on every debounced re-render.
  */
 export function activateRenderedDoc(root: HTMLElement, options: { runSlug?: string } = {}): () => void {
+  // Long code lines scroll sideways, and a scroll region has to be reachable from the keyboard.
+  root.querySelectorAll<HTMLElement>("pre:not(.mermaid)").forEach((block) => {
+    block.tabIndex = 0;
+  });
   const copyBtns = root.querySelectorAll<HTMLButtonElement>(".ccopy");
   const handleCopy = async (e: Event) => {
     const btn = e.currentTarget as HTMLButtonElement;

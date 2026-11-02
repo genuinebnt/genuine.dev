@@ -786,6 +786,6 @@ R1 → R2, S1. R3 → P1, X1. D1, D2 → U3. D2 → U4 (compare view). U1 → U2
 ### Status (tick in the PR that finishes the package)
 - [ ] R1 · [ ] R2 · [ ] R3 · [ ] D1 · [ ] D2 · [x] A1 · [x] A2
 - [ ] U1 · [x] U2 · [x] U3 · [ ] U4 · [ ] U5 · [~] H1 (placeholders, dictionary, rule switches, ignore done; WASM move and Checks list UI open)
-- [x] V1 · [x] V2 · [~] P1 (image pipeline, read-ahead, font fallback, budget and screenshot steps done; view transitions, AVIF, blur-up, font subsetting open) · [x] C1 · [x] S1 · [x] X1 · [x] E1 · [~] Q1 (readable font, print, axe coverage done; microcopy audit, RTL pass open) · [x] K1 · [x] N1 (gist/playground link waits on a board)
+- [x] V1 · [x] V2 · [x] P1 (view transitions skipped: no board; baselines come from the first CI run) · [x] C1 · [x] S1 · [x] X1 · [x] E1 · [x] Q1 (RTL: groundwork and lint only; full conversion waits for a second language, as planned) · [x] K1 · [x] N1 (gist/playground link waits on a board)
 
 Acceptance for each package is the **Accept** line of its plan section (2.1-2.3, 3.1-3.3, 4.1-4.4, 5.x, 6.x, 11.8).

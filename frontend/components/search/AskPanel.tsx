@@ -127,7 +127,7 @@ export function AskPanel({
         setMessages(detail.messages.filter((m) => m.role !== "system"));
         setHtml({});
       })
-      .catch(() => setError("Could not load that conversation."));
+      .catch(() => setError("Couldn't load that conversation. Try again."));
   }
 
   function deleteConversation(id: string, e: React.MouseEvent) {
@@ -208,7 +208,7 @@ export function AskPanel({
         onClose();
         router.push(`/admin/edit/${slug}`);
       })
-      .catch(() => setError("Could not create a draft from that message."));
+      .catch(() => setError("Couldn't create a draft from that message. Try again."));
   }
 
   if (messages.length === 0 && !sending) {

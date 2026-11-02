@@ -46,7 +46,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
       const open = currentLink(loaded);
       setComments(open ? await reviewLinkComments(open.token) : []);
     } catch (err) {
-      setError(failureReason(err, "Could not load the review links."));
+      setError(failureReason(err, "Couldn't load the review links. Try again."));
     }
   }, []);
 
@@ -64,7 +64,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
       await createReviewLink(slug, expires, access);
       await load(slug);
     } catch (err) {
-      setError(failureReason(err, "Could not make the link."));
+      setError(failureReason(err, "Couldn't make the link. Try again."));
     } finally {
       setBusy(false);
     }
@@ -77,7 +77,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
       await revokeReviewLink(link.token);
       await load(slug);
     } catch (err) {
-      setError(failureReason(err, "Could not revoke the link."));
+      setError(failureReason(err, "Couldn't revoke the link. Try again."));
     } finally {
       setBusy(false);
     }
@@ -217,7 +217,7 @@ function CommentThread({
       await setReviewCommentResolved(comment.id, !comment.resolved);
       onChange();
     } catch (err) {
-      onError(failureReason(err, "Could not update the comment."));
+      onError(failureReason(err, "Couldn't update the comment. Try again."));
     }
   };
 

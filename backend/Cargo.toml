@@ -86,8 +86,8 @@ opentelemetry_sdk = "0.33.1"
 tracing-opentelemetry = "0.34.0"
 opentelemetry-otlp = { version = "0.33.1", default-features = false, features = ["grpc-tonic", "trace"] }
 harper-core = "3"
-# Upload pipeline: decode PNG/JPEG/WebP, resize, and re-encode lossy WebP copies.
-image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp"] }
+# Upload pipeline: decode PNG/JPEG/WebP, resize, and re-encode AVIF and lossy WebP copies.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "avif"] }
 webp = { version = "0.3", default-features = false }
 scraper = { version = "0.29", default-features = false }
 zip = { version = "2", default-features = false, features = ["deflate"] }
@@ -116,6 +116,13 @@ strip = true      # drop symbols — biggest single size win
 
 # The editor's WASM build (`just render-wasm`): downloaded once per editor session, so size
 # matters more than build time.
+# The AVIF encoder (upload pipeline) is the one CPU-heavy dependency: unoptimised it takes tens of seconds
+# per image in tests, and at "s" it is several times slower than at 3.
+[profile.dev.package.rav1e]
+opt-level = 3
+[profile.release.package.rav1e]
+opt-level = 3
+
 [profile.wasm]
 inherits = "release"
 lto = "fat"

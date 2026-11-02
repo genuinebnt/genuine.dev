@@ -48,7 +48,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
         setCard(settings);
         setSaved(settings);
       },
-      (err) => setError(failureReason(err, "Could not load the post.")),
+      (err) => setError(failureReason(err, "Couldn't load the post. Try again.")),
     );
   }, [item]);
 
@@ -92,7 +92,7 @@ export default function SocialCardPanel({ item }: { item: AdminItem | null }) {
       setCard(stored);
       setSaved(stored);
     } catch (err) {
-      setError(failureReason(err, "Could not save the card."));
+      setError(failureReason(err, "Couldn't save the card. Try again."));
     } finally {
       setSaving(false);
     }

@@ -11,7 +11,7 @@ const BODY_EXCERPT = 1800;
 const REASON_LIMIT = 140;
 
 export const COVER_INSTRUCTION = [
-  "Choose the one cover animation that best illustrates the central idea this specific article explains, not just its subject area. The topic family (rust, dist, sec, db, sys) is only a hint; pick from any family.",
+  "Choose the one cover animation that best illustrates the central idea this specific article explains, not just its subject area. The topic family (rust, dist, sec, db, sys, cmp, alg, ds, hash) is only a hint; pick from any family.",
   "Options:",
   ...COVER_LIBRARY.map((entry) => `- ${entry.id}: ${entry.idea}`),
   'Answer with JSON only: {"motif": "<option>", "seed": <integer 0-4294967295>, "why": "<one short sentence naming the idea it shows>"}.',

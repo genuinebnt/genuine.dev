@@ -1,4 +1,4 @@
-export const COVER_FAMILIES = ["rust", "dist", "sec", "db", "sys"] as const;
+export const COVER_FAMILIES = ["rust", "dist", "sec", "db", "sys", "cmp", "alg", "ds", "hash"] as const;
 export type CoverFamily = (typeof COVER_FAMILIES)[number];
 
 export const FAMILY_LABELS: Record<CoverFamily, string> = {
@@ -7,6 +7,10 @@ export const FAMILY_LABELS: Record<CoverFamily, string> = {
   sec: "Security",
   db: "Databases",
   sys: "Systems",
+  cmp: "Compilers",
+  alg: "Algorithms",
+  ds: "Data structures",
+  hash: "Hashing",
 };
 
 export type CoverVariant = {
