@@ -17,6 +17,8 @@ export interface FontOption {
   family: string;
   /** Google Fonts `family=` query param, or `null` for a system/self-hosted-only face. */
   googleFont: string | null;
+  /** A local face tuned to this font's metrics (see `_tokens.scss`), shown until the web font arrives so text does not jump when it swaps in. */
+  metricFallback?: string;
   /** Whether this face has real ligature substitutions worth toggling. */
   hasLigatures: boolean;
   /** One line of prose shown in the UI-font preview. */
@@ -37,6 +39,7 @@ export const UI_FONTS: FontOption[] = [
     label: "Inter",
     family: "Inter",
     googleFont: "Inter:wght@400;500;600;700;800",
+    metricFallback: "Inter Fallback",
     hasLigatures: true, // arrow ligatures only (->,  =>) — not != (verified)
     previewText: "The quick brown fox jumps over the lazy dog.",
   },
@@ -178,7 +181,8 @@ export function findCodeFont(key: string): CodeFontOption {
 export function fontFamilyStack(font: FontOption, fallback: string): string {
   const primary = font.googleFont === null && !font.family.includes(",") ? font.family : `'${font.family}'`;
   const nerd = "nerdFontFamily" in font ? (font as CodeFontOption).nerdFontFamily : null;
-  return [primary, nerd ? `'${nerd}'` : null, fallback].filter(Boolean).join(", ");
+  const metric = font.metricFallback ? `'${font.metricFallback}'` : null;
+  return [primary, metric, nerd ? `'${nerd}'` : null, fallback].filter(Boolean).join(", ");
 }
 
 /** Field names match the JSON wire format directly (`domain::FontSettings` on

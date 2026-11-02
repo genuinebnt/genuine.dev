@@ -32,7 +32,12 @@ pub trait StorageBackend: Send + Sync {
     /// Persist `bytes` and return the public URL path (e.g. `/uploads/<name>.<ext>`).
     async fn put(&self, bytes: &[u8], extension: &str) -> Result<String, AppError>;
 
-    /// Remove the asset at a public URL path previously returned by `put`.
+    /// Persist `bytes` under exactly `file_name` (already collision-free) and return its URL path.
+    /// The image pipeline needs this to encode dimensions into the name.
+    async fn put_as(&self, file_name: &str, bytes: &[u8]) -> Result<String, AppError>;
+
+    /// Remove the asset at a public URL path previously returned by `put`, along with any resized
+    /// copies the image pipeline made for it.
     /// Succeeds when the asset is already gone — deletion is idempotent.
     async fn delete(&self, url: &str) -> Result<(), AppError>;
 }

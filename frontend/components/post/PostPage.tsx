@@ -17,6 +17,7 @@ import { PostContents } from "./PostContents";
 import { PostEndbar } from "./PostEndbar";
 import { PostFrame } from "./PostFrame";
 import { PartStepper } from "../series/PartStepper";
+import { ReadAhead } from "./ReadAhead";
 import { SeriesDone } from "../series/SeriesDone";
 import { SeriesPanel } from "./SeriesPanel";
 import { ChangesList, changeDay } from "./ChangeNotes";
@@ -267,6 +268,11 @@ export function PostPage({
           </div>
 
           {doc.changes.length > 0 && <ChangesList slug={doc.slug} changes={doc.changes} published={doc.date} />}
+          <ReadAhead
+            hrefs={[doc.series_next ? postPath(doc.series_next.slug) : null, related[0] ? postPath(related[0].post.slug) : null].filter(
+              (href): href is string => href !== null,
+            )}
+          />
           <PostEndbar title={doc.title} related={related} />
           {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
           <NextUp doc={doc} series={series} />

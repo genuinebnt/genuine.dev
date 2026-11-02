@@ -1086,6 +1086,11 @@ mod tests {
             Ok(format!("/uploads/{}.{extension}", stored.len()))
         }
 
+        async fn put_as(&self, file_name: &str, bytes: &[u8]) -> Result<String, AppError> {
+            self.stored.lock().unwrap().push(bytes.to_vec());
+            Ok(format!("/uploads/{file_name}"))
+        }
+
         async fn delete(&self, _url: &str) -> Result<(), AppError> {
             Ok(())
         }

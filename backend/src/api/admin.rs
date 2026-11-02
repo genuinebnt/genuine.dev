@@ -20,12 +20,15 @@ use crate::app::ports::{
     CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
 };
 use crate::domain::Document;
+use crate::error::AppError;
 use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
+use crate::infra::images;
 use crate::infra::links::load_slug_index;
 use crate::infra::notifications::{NotificationHub, insert_notification};
 use crate::infra::repo::{self, PgCommentRepository, PgMediaRepository, PgRevisionRepository};
 use crate::infra::storage::LocalDiskStorage;
+use render::uploads::UploadImage;
 use render::{Diagnostic, MarkdownRenderer, Renderer};
 
 /// One Library row. Times are RFC 3339 so the browser can show them in the
@@ -462,7 +465,7 @@ pub async fn upload(
         .ok_or_else(|| ApiError::BadRequest("unsupported image type".to_owned()))?;
 
     let storage = LocalDiskStorage::new(crate::config::upload_dir());
-    let url = storage.put(&data, extension).await?;
+    let url = store_upload(&storage, &data, extension).await?;
     PgMediaRepository::new(pool)
         .insert(
             &url,
@@ -472,6 +475,35 @@ pub async fn upload(
         )
         .await?;
     Ok(Json(UploadOut { url }))
+}
+
+/// Stores the original and, for raster formats, its resized WebP copies. The original's file
+/// name carries its dimensions (see `render::uploads`) so rendered `<img>`s need no lookup.
+async fn store_upload(
+    storage: &LocalDiskStorage,
+    data: &[u8],
+    extension: &'static str,
+) -> Result<String, AppError> {
+    if !images::is_processable(extension) {
+        return storage.put(data, extension).await;
+    }
+    let owned = data.to_vec();
+    let processed = tokio::task::spawn_blocking(move || images::process(&owned))
+        .await
+        .map_err(|_| AppError::Validation("image processing was interrupted".to_owned()))??;
+    let id = Uuid::now_v7().to_string();
+    let original = UploadImage {
+        id: &id,
+        width: processed.width,
+        height: processed.height,
+        extension,
+    };
+    for (width, bytes) in &processed.variants {
+        storage
+            .put_as(&original.variant_file_name(*width), bytes)
+            .await?;
+    }
+    storage.put_as(&original.file_name(), data).await
 }
 
 /// The client controls this string, so keep only the file's own name and cap it.

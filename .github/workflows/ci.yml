@@ -220,6 +220,14 @@ jobs:
       - name: Compare every screen with its board
         run: npm run parity
         working-directory: frontend
+      - name: Performance budget (LCP, layout shift, script size)
+        if: ${{ !cancelled() }}
+        run: npm run perf
+        working-directory: frontend
+      - name: Screenshots against their baselines
+        if: ${{ !cancelled() }}
+        run: npm run parity:shots
+        working-directory: frontend
       # Reports only until it has run green on CI; then drop continue-on-error so a broken page blocks the merge.
       - name: Browser smoke test
         if: ${{ !cancelled() }}
@@ -230,7 +238,9 @@ jobs:
         if: always()
         with:
           name: parity-diffs
-          path: frontend/parity/out
+          path: |
+            frontend/parity/out
+            frontend/parity/shots-out
 
   images:
     name: Build the images (${{ matrix.name }})

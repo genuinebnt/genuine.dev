@@ -13,6 +13,15 @@
 // the one matching the site's currently-selected coding font ever loads
 // (see the font-settings boot script). One per coding-font catalog option
 // that has one — see `lib/fonts.ts`'s `nerdFontFamily`.
+// Arial scaled to Inter's metrics: the text is laid out the same before and after the web font swaps in.
+@font-face {
+  font-family: 'Inter Fallback';
+  src: local('Arial'), local('Helvetica'), local('Liberation Sans');
+  size-adjust: 107.4%;
+  ascent-override: 90.2%;
+  descent-override: 22.5%;
+  line-gap-override: 0%;
+}
 @font-face {
   font-family: 'Lilex Nerd Font Mono';
   src: url('/fonts/LilexNerdFontMono-Regular.woff2') format('woff2');
@@ -145,7 +154,7 @@ $themes: (
   // A self-hosted Nerd Font supplies just the icon glyphs (see the @font-face below) so pasted
   // terminal/tool output with Nerd Font icons renders instead of showing tofu boxes.
   --mono-code: 'Fira Code', 'FiraCode Nerd Font Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --sans: 'Inter', system-ui, sans-serif;
+  --sans: 'Inter', 'Inter Fallback', system-ui, sans-serif;
   --radius: 6px;
   // ── Layout widths — change --shell-w to reshape reading caps (not page chrome) ─
   --shell-w: 1280px;

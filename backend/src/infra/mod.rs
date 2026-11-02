@@ -28,6 +28,7 @@ pub mod grammar_settings;
 pub mod graph;
 pub mod guestbook;
 pub mod health;
+pub mod images;
 pub mod linkcheck;
 pub mod links;
 pub mod login_guard;
