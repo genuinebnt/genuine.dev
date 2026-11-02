@@ -14,6 +14,9 @@ code changes both go here so the history is complete.
 - **Accent presets** are anneal's nine (red, teal, orange, blue, purple, yellow, copper, rose, sky) with its exact dark and light values, replacing violet and gold.
 
 ---
+## 2026-11-02 — Improvement plan
+
+- **Planning only**: `docs/IMPROVEMENT-PLAN.md` plans the next wave (discovery, author tools, reliability, reading, reach, UI/UX, the Harper false-positive fix) with a recommended sequence; ADR 081-084 added as proposed. Nothing built.
 
 ## 2026-11-02 — Deploying without CI
 
