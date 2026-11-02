@@ -11,7 +11,7 @@ use time::format_description::well_known::{Rfc2822, Rfc3339};
 use crate::api::ApiError;
 use crate::app::ports::ContentRepository;
 use crate::config::site_url;
-use crate::domain::Document;
+use crate::domain::{Document, Kind};
 use crate::domain::{WRITING_PATH, metadata_topic, post_path, topic_path};
 use crate::infra::cache::SharedContentRepo;
 
@@ -34,10 +34,11 @@ fn xml_escape(s: &str) -> String {
         .replace('>', "&gt;")
 }
 
-/// Which posts a feed carries: everything, one topic's (`/topics/{key}.xml`) or one
-/// series' parts (`/series/{slug}.xml`).
+/// Which posts a feed carries: everything, one topic's (`/topics/{key}.xml`), one
+/// series' parts (`/series/{slug}.xml`) or the TIL notes (`/til.xml`).
 enum FeedScope {
     All,
+    Til,
     Topic(String),
     Series { slug: String, name: String },
 }
@@ -46,6 +47,7 @@ impl FeedScope {
     fn title(&self) -> String {
         match self {
             FeedScope::All => "Genuine's blog".to_owned(),
+            FeedScope::Til => "Genuine's blog · TIL".to_owned(),
             FeedScope::Topic(key) => format!("Genuine's blog · {key}"),
             FeedScope::Series { name, .. } => format!("Genuine's blog · {name} (series)"),
         }
@@ -54,6 +56,7 @@ impl FeedScope {
     fn path(&self, format: FeedFormat) -> String {
         match self {
             FeedScope::All => format!("/feed.{}", format.extension()),
+            FeedScope::Til => format!("/til.{}", format.extension()),
             FeedScope::Topic(key) => format!("{}.{}", topic_path(key), format.extension()),
             FeedScope::Series { slug, .. } => format!("/series/{slug}.{}", format.extension()),
         }
@@ -97,9 +100,17 @@ async fn published_posts(content_repo: &SharedContentRepo) -> Vec<Document> {
         })
 }
 
+/// Where a feed item links: a TIL has its own address, everything else is a post.
+fn document_path(document: &Document) -> String {
+    match document.kind {
+        Kind::Til => format!("/til/{}", document.slug),
+        _ => post_path(&document.slug),
+    }
+}
+
 fn in_scope(posts: Vec<Document>, scope: &FeedScope) -> Vec<Document> {
     match scope {
-        FeedScope::All => posts,
+        FeedScope::All | FeedScope::Til => posts,
         FeedScope::Topic(key) => posts
             .into_iter()
             .filter(|post| metadata_topic(&post.metadata) == *key)
@@ -126,6 +137,30 @@ pub async fn feed(State(content_repo): State<SharedContentRepo>) -> impl IntoRes
 pub async fn feed_json(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
     let posts = published_posts(&content_repo).await;
     render_feed(&FeedScope::All, FeedFormat::Json, &posts)
+}
+
+/// `GET /til.xml`: the TIL notes, newest first. Empty rather than 404, since the page exists from day one.
+pub async fn til_feed(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+    let notes = content_repo
+        .list_published_by_kind(Kind::Til.as_str())
+        .await
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load TILs for feed, serving empty: {err}");
+            Vec::new()
+        });
+    render_feed(&FeedScope::Til, FeedFormat::Rss, &notes)
+}
+
+/// `GET /til.json`: the same notes as JSON Feed.
+pub async fn til_feed_json(State(content_repo): State<SharedContentRepo>) -> impl IntoResponse {
+    let notes = content_repo
+        .list_published_by_kind(Kind::Til.as_str())
+        .await
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load TILs for feed, serving empty: {err}");
+            Vec::new()
+        });
+    render_feed(&FeedScope::Til, FeedFormat::Json, &notes)
 }
 
 /// `GET /topics/{key}.xml` and `/topics/{key}.json`: one topic's posts. A topic with
@@ -200,7 +235,7 @@ fn rss(scope: &FeedScope, posts: &[Document]) -> String {
                 "<item><title>{}</title><link>{base}{path}</link><guid>{base}{path}</guid>\
                  <description>{desc}</description>{date}</item>",
                 xml_escape(&p.title),
-                path = post_path(&p.slug)
+                path = document_path(p)
             )
         })
         .collect();
@@ -218,7 +253,7 @@ fn json_feed(scope: &FeedScope, posts: &[Document]) -> String {
     let items: Vec<_> = posts
         .iter()
         .map(|p| {
-            let url = format!("{base}{}", post_path(&p.slug));
+            let url = format!("{base}{}", document_path(p));
             let mut item = json!({ "id": url, "url": url, "title": p.title });
             if let Some(summary) = &p.summary {
                 item["summary"] = json!(summary);
@@ -253,12 +288,19 @@ pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl Into
             tracing::error!("could not load posts for sitemap, omitting: {err}");
             Vec::new()
         });
+    let notes = content_repo
+        .list_published_by_kind(Kind::Til.as_str())
+        .await
+        .unwrap_or_else(|err| {
+            tracing::error!("could not load TILs for sitemap, omitting: {err}");
+            Vec::new()
+        });
     let base = site_url();
     // The public index routes, which is all of them that are not behind /admin.
     // Anything listed here has to actually resolve — a sitemap that advertises
     // a 404 is worse than one that omits the page.
     let mut urls = String::new();
-    for path in ["/", WRITING_PATH, "/series", "/wiki"] {
+    for path in ["/", WRITING_PATH, "/series", "/wiki", "/til"] {
         urls.push_str(&format!("<url><loc>{base}{path}</loc></url>"));
     }
     let topics: BTreeSet<String> = posts
@@ -273,6 +315,12 @@ pub async fn sitemap(State(content_repo): State<SharedContentRepo>) -> impl Into
         urls.push_str(&format!(
             "<url><loc>{base}{}</loc></url>",
             post_path(&p.slug)
+        ));
+    }
+    for note in &notes {
+        urls.push_str(&format!(
+            "<url><loc>{base}{}</loc></url>",
+            document_path(note)
         ));
     }
     let body = format!(

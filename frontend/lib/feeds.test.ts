@@ -10,8 +10,8 @@ const series = (slug: string, parts: number): SeriesRecord =>
   ({ slug, name: slug, parts: Array.from({ length: parts }) }) as unknown as SeriesRecord;
 
 describe("feedRows", () => {
-  it("lists everything first, then only topics and series with something published", () => {
+  it("lists everything and the TIL notes first, then only topics and series with something published", () => {
     const rows = feedRows([topic("rust"), topic("empty")], [post("rust")], [series("lock-free", 3), series("planned", 0)]);
-    expect(rows.map((r) => r.path)).toEqual(["/feed.xml", "/topics/rust.xml", "/series/lock-free.xml"]);
+    expect(rows.map((r) => r.path)).toEqual(["/feed.xml", "/til.xml", "/topics/rust.xml", "/series/lock-free.xml"]);
   });
 });

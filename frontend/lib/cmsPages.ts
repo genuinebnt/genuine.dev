@@ -12,6 +12,7 @@ export function postPath(slug: string): string {
 
 export function publicDocPath(item: { slug: string; kind: string; metadata?: DocMetadata }): string | null {
   if (item.kind === "post") return postPath(item.slug);
+  if (item.kind === "til") return `/til/${item.slug}`;
   if (item.kind === "page") return item.slug === "home" ? "/" : `/${item.slug}`;
   if (item.kind === "wiki") {
     const wiki = docWiki(item.metadata);

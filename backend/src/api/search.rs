@@ -174,6 +174,7 @@ fn location_of(kind: Kind, metadata: &JsonValue, series: Option<&str>) -> String
         Kind::Post => "Article",
         Kind::Page => "Page",
         Kind::Wiki => "Wiki",
+        Kind::Til => "TIL",
     }
     .to_owned()
 }
