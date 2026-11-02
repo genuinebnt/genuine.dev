@@ -134,7 +134,7 @@ export default function WritingPage({
 
   return (
     <div className="ly-page">
-      <HeaderPlace tab="All writing" />
+      <HeaderPlace tab="All articles" />
       <WritingHead posts={posts} reader={reader} />
       <ActivityHeatmap posts={posts} />
 
@@ -192,12 +192,12 @@ function WritingHead({ posts, reader }: { posts: PostItem[]; reader: ReaderState
     <div className="ly-head">
       <div className="ly-ttl">
         <div className="ly-crumb" style={{ "--c": "var(--acc)" } as CSSProperties}>
-          <span>Writing</span>
+          <span>Articles</span>
           <i>/</i>
-          <span>All writing</span>
+          <span>All articles</span>
         </div>
         <h1 className="ly-h1">
-          All <em className="rgb">writing.</em>
+          All <em className="rgb">articles.</em>
         </h1>
       </div>
       <div className="ly-tiles">
@@ -305,7 +305,7 @@ function WritingRail({
             style={{ "--c": "var(--fg)", "--w": share(allRead, posts.length), "--i": 0 } as CSSProperties}
           >
             <span className="rail-top">
-              <span className="rail-t">All writing</span>
+              <span className="rail-t">All articles</span>
               <span className="rail-m">{posts.length}</span>
             </span>
             <span className="rail-bar">

@@ -29,12 +29,12 @@ function startOfDay(date: Date): number {
   return Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
 }
 
-/** "Writing since 2024 · last post 3 days ago", or null before the first dated post. */
+/** "Articles since 2024 · last post 3 days ago", or null before the first dated post. */
 export function writingSinceLine(posts: PostItem[], now: Date): string | null {
   const dates = posts.map((p) => p.date).filter((d): d is string => d !== null).sort();
   if (dates.length === 0) return null;
   const first = new Date(dates[0]).getUTCFullYear();
-  return `Writing since ${first} · last post ${relativeDays(dates[dates.length - 1], now)}`;
+  return `Articles since ${first} · last post ${relativeDays(dates[dates.length - 1], now)}`;
 }
 
 export function postsInYear(posts: PostItem[], year: number): PostItem[] {

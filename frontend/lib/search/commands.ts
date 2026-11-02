@@ -111,7 +111,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate }: C
 
   commands.push(
     go("go-home", "Home", "/", "G H"),
-    go("go-writing", "Writing", "/writing", "G W", ["posts", "blog", "articles"]),
+    go("go-writing", "Articles", "/writing", "G W", ["posts", "blog", "articles"]),
     go("go-series", "Series", "/series", "G S", ["collections", "courses"]),
     go("go-wiki", "Wiki", "/wiki", "G K", ["notes", "reference", "books"]),
     go("go-graph", "Graph", "/graph", "G G", ["links", "map", "network"]),

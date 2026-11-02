@@ -17,6 +17,9 @@ code changes both go here so the history is complete.
 
 - Admin Server analytics: the VPS CPU KPI built its value as a template string containing `<CountUp …/>`, so the tile printed the markup (with a stray `$`). It is now real JSX. Memory, Load and Requests tiles were checked and are plain strings. `ServerKpis` has a render test.
 
+## 2026-11-02 — Writing renamed to Articles
+
+- Every visible "Writing" / "All writing" label is now "Articles" / "All articles" (nav, header tab, crumb, heading, footer, palette, shortcuts, page titles, meta descriptions, analytics, boards). Routes stay `/writing` so existing links keep working; "Writing goals" (author tool) is unchanged.
 
 ## 2026-11-02 — CI path filters
 

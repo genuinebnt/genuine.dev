@@ -9,7 +9,7 @@ import WritingPage from "../../components/writing/WritingPage";
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Writing",
+  title: "Articles",
   description: "Every post, by topic and series: as a list, a grid or a timeline.",
 };
 

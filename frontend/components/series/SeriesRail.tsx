@@ -50,7 +50,7 @@ export function SeriesRail({
               const total = series.parts.length;
               const topicKey = seriesTopic(series);
               const topic = labelFor(topics, topicKey);
-              const kind = series.status === "in_progress" ? " · writing" : reading.stage === "finished" ? " · read" : "";
+              const kind = series.status === "in_progress" ? " · in progress" : reading.stage === "finished" ? " · read" : "";
               const style = {
                 "--c": "var(--vio)",
                 "--w": `${total ? Math.round((reading.readCount / total) * 100) : 0}%`,

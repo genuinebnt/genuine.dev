@@ -43,7 +43,7 @@ type Props = {
 /**
  * One topic as a curated landing page: where to start, the series inside it, how it
  * connects to other topics, what readers return to, and the latest. The exhaustive,
- * filterable list of posts lives on Writing; this page links there instead of repeating it.
+ * filterable list of posts lives on Articles; this page links there instead of repeating it.
  */
 export default function TopicView({ rail, topic, posts, tags, path, series, related, popular, facts }: Props) {
   // Empty on the server and the first render, so the markup matches before hydration.
@@ -78,7 +78,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
             </Link>
           )}
           <Link className="k-btn" href={writingHref}>
-            All {posts.length} in Writing →
+            All {posts.length} in Articles →
           </Link>
         </div>
         <div className="k-strip topic-strip">
@@ -205,7 +205,7 @@ export default function TopicView({ rail, topic, posts, tags, path, series, rela
 
           {facts.perYear.length > 1 && (
             <section className="ly-pn">
-              <h5 className="ly-pnh"><span>Writing by year</span></h5>
+              <h5 className="ly-pnh"><span>Articles by year</span></h5>
               <div className="topic-years">
                 {facts.perYear.map(({ year, count }) => (
                   <div key={year} data-tip={`${count} in ${year}`}>

@@ -338,7 +338,7 @@ impl PageIndex {
         }
         match path {
             "/" => "Home".to_owned(),
-            crate::domain::WRITING_PATH => "Writing".to_owned(),
+            crate::domain::WRITING_PATH => "Articles".to_owned(),
             "/graph" => "Graph".to_owned(),
             other => other.to_owned(),
         }

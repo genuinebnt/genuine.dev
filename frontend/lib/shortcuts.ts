@@ -98,7 +98,7 @@ export const SHORTCUT_GROUPS: { title: string; rows: { label: string; keys: stri
     title: "Jump · press G, then",
     rows: [
       { label: "Home", keys: ["H"] },
-      { label: "Writing", keys: ["W"] },
+      { label: "Articles", keys: ["W"] },
       { label: "Series", keys: ["S"] },
       { label: "Wiki", keys: ["K"] },
       { label: "Graph · Discover", keys: ["G", "D"] },

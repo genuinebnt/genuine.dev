@@ -53,7 +53,7 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { key, label, description } = loaded.topic;
   return {
     title: label,
-    description: description || `Writing on ${label}.`,
+    description: description || `Articles on ${label}.`,
     alternates: {
       canonical: `/topics/${key}`,
       types: { "application/rss+xml": `/topics/${key}.xml`, "application/feed+json": `/topics/${key}.json` },

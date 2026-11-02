@@ -14,7 +14,7 @@ export default function Forbidden() {
       actions={
         <>
           <Link href="/" className="k-btn">Home</Link>
-          <Link href="/writing" className="k-btn ghost">All writing</Link>
+          <Link href="/writing" className="k-btn ghost">All articles</Link>
         </>
       }
     />

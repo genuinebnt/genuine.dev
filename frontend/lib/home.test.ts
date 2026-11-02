@@ -18,7 +18,7 @@ const NOW = new Date("2026-11-01T12:00:00Z");
 describe("writingSinceLine", () => {
   it("names the first year and how long ago the newest post went out", () => {
     const posts = [post("a", "2024-03-02"), post("b", "2026-10-29"), post("c", null)];
-    expect(writingSinceLine(posts, NOW)).toBe("Writing since 2024 · last post 3 days ago");
+    expect(writingSinceLine(posts, NOW)).toBe("Articles since 2024 · last post 3 days ago");
   });
 
   it("is absent before any dated post", () => {

@@ -23,7 +23,7 @@ import Analytics from "../components/Analytics";
 import { SITE_URL } from "../lib/site";
 
 const siteUrl = SITE_URL;
-const description = "Writing on Rust, systems, and security.";
+const description = "Articles on Rust, systems, and security.";
 
 export async function generateMetadata(): Promise<Metadata> {
   const profile = await fetchSiteProfile();

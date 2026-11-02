@@ -17,7 +17,7 @@ export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Discover",
-  description: "Find writing by meaning: ask a question or start from a page, and see the passages that answer it.",
+  description: "Find articles by meaning: ask a question or start from a page, and see the passages that answer it.",
 };
 
 const fnc = { "--c": "var(--fnc)" } as React.CSSProperties;
@@ -137,7 +137,7 @@ export default async function DiscoverPage({
         {!discovery ? (
           <div className="k-empty dsc-none">
             <h4>Nothing published yet</h4>
-            <p>Discover searches the published writing, and there isn&apos;t any.</p>
+            <p>Discover searches the published articles, and there isn&apos;t any.</p>
           </div>
         ) : (
           <div className="ly-lay dsc-lay">

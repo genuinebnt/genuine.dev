@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Writing</title>
+<title>Articles</title>
 <script src="./support.js"></script>
 <link rel="stylesheet" href="folio.css">
 </head>
@@ -18,12 +18,12 @@
 .wri-revised{display:grid;gap:2px;margin-top:6px}</style>
 </helmet>
 <div class="{{rootCls}}">
-<dc-import name="Header" area="writing" tab="All writing" theme="{{theme}}" hint-size="100%,103px"></dc-import>
+<dc-import name="Header" area="writing" tab="All articles" theme="{{theme}}" hint-size="100%,103px"></dc-import>
 <main class="ly-page">
   <div class="ly-head">
     <div class="ly-ttl">
-      <div class="ly-crumb" style="--c: var(--acc)"><span>Writing</span><i>/</i><span>All writing</span></div>
-      <h1 class="ly-h1">All <em class="rgb">writing.</em></h1>
+      <div class="ly-crumb" style="--c: var(--acc)"><span>Articles</span><i>/</i><span>All articles</span></div>
+      <h1 class="ly-h1">All <em class="rgb">articles.</em></h1>
     </div>
     <div class="ly-tiles">
       <div class="ly-tl"><em>Posts</em><strong>14</strong><small>since Mar 2024</small></div>
@@ -194,7 +194,7 @@ class Component extends DCLogic {
     const V = [['list', 'List', 'L'], ['grid', 'Grid', 'G'], ['time', 'Timeline', 'T']];
     const views = V.map(([id, label, k]) => ({ label, k, cls: id === this.state.view ? 'on' : '', go: () => this.setState({ view: id }) }));
     const RT = [
-      ['All writing', '14', 'var(--fg)', 36, 'Every post, series part and note, newest first.', '5 read', 'all'],
+      ['All articles', '14', 'var(--fg)', 36, 'Every post, series part and note, newest first.', '5 read', 'all'],
       ['Rust', '5', 'var(--acc)', 36, 'Atomics, async, unsafe, and the type system that makes them bearable.', '#atomics', 'topic · 5 read'],
       ['Distributed systems', '3', 'var(--vio)', 27, 'Consensus, gossip, partitioning, and what breaks at the edges.', '#raft', 'topic · 3 read'],
       ['Security', '3', 'var(--bad)', 20, 'Bug-bounty walkthroughs: SSRF, IDOR, logic bugs in money flows.', '#bug-bounty', 'topic · 2 read'],

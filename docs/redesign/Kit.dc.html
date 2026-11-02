@@ -32,7 +32,7 @@
   <div class="sech" style="margin: 0"><span class="t">Type</span><span class="rule"></span><span class="c">Inter · JetBrains Mono · Fira Code (ligatures in both)</span></div>
   <div class="kc ty">
     <div style="border: 0"><small>hero 44/800</small><span class="h-hero" style="margin: 0">Writing a lock-free <em class="rgb">queue.</em></span></div>
-    <div><small>page 30/700</small><span class="ly-h1">All writing</span></div>
+    <div><small>page 30/700</small><span class="ly-h1">All articles</span></div>
     <div><small>h2 26/700</small><span style="font-size: 26px; font-weight: 700; letter-spacing: -.02em">The ABA problem</span></div>
     <div><small>prose 17/1.78</small><span class="px" style="max-width: none">Enqueue never takes a lock: load -> check -> CAS -> retry, 2x faster.</span></div>
     <div><small>ui 14</small><span>Subscribe to new posts</span></div>
@@ -59,7 +59,7 @@
   <div class="sech" style="margin: 0"><span class="t">Navigation</span><span class="rule"></span></div>
   <div class="kg">
     <div class="kc"><h4>Tabs</h4><div class="tabs" style="padding: 0"><button type="button" class="on">Block</button><button type="button">Document</button><button type="button">Checks<span class="hd-n">3</span></button></div><div class="gr-modes"><button type="button" class="on">Start</button><button type="button">Neighbours</button><button type="button">Path</button></div></div>
-    <div class="kc"><h4>Pagination</h4><nav class="pg" aria-label="Pages"><a class="dis" href="#">←</a><a class="on" href="#">1</a><a href="#">2</a><a href="#">3</a><span>…</span><a href="#">8</a><a href="#">→</a></nav><h4>Crumb</h4><div class="ly-crumb"><span>Writing</span><i>/</i><span>Rust</span><i>/</i><span>#atomics</span></div></div>
+    <div class="kc"><h4>Pagination</h4><nav class="pg" aria-label="Pages"><a class="dis" href="#">←</a><a class="on" href="#">1</a><a href="#">2</a><a href="#">3</a><span>…</span><a href="#">8</a><a href="#">→</a></nav><h4>Crumb</h4><div class="ly-crumb"><span>Articles</span><i>/</i><span>Rust</span><i>/</i><span>#atomics</span></div></div>
     <div class="kc"><h4>Layout toggles</h4><div class="lay" style="border: 1px solid var(--line2); border-radius: 10px; margin: 0; width: max-content"><button type="button" class="on" aria-label="Left panel"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M6.5 2.5v11"></path></svg></button><button type="button" aria-label="Right panel"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1.5" y="2.5" width="13" height="11" rx="2"></rect><rect class="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none"></rect><path d="M9.5 2.5v11"></path></svg></button></div><h4>Keys</h4><div class="kt-row"><kbd>⌘K</kbd><kbd>/</kbd><kbd>Z</kbd><kbd>⇧?</kbd></div></div>
     <div class="kc"><h4>Tooltip</h4><span class="tipx">Read to the end · 46% of opens</span><span class="hinted" tabindex="0" data-tip="Readers who scrolled past the last paragraph." style="font-size: 13px; width: max-content">Hover me</span><h4>Avatars</h4><div class="kt-row"><span class="av">gb</span><span class="av sm">mb</span><span class="cm" style="all: unset"><span class="avi" style="--c: var(--vio); width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font: 700 11px var(--mono); color: var(--on-acc); background: var(--vio)">AK</span></span></div></div>
   </div>
@@ -128,7 +128,7 @@
 class Component extends DCLogic {
   renderVals() {
     const theme = this.props.theme ?? 'dark';
-    const S = [['bg', 'page'], ['panel', 'cards'], ['raise', 'active'], ['line', 'borders'], ['fg', 'text'], ['dim', 'labels'], ['acc', 'Writing · primary'], ['vio', 'Series · AI'], ['grn', 'Wiki · success'], ['fnc', 'Explore · info'], ['warn', 'draft · warn'], ['bad', 'error · Security']];
+    const S = [['bg', 'page'], ['panel', 'cards'], ['raise', 'active'], ['line', 'borders'], ['fg', 'text'], ['dim', 'labels'], ['acc', 'Articles · primary'], ['vio', 'Series · AI'], ['grn', 'Wiki · success'], ['fnc', 'Explore · info'], ['warn', 'draft · warn'], ['bad', 'error · Security']];
     return { rootCls: 'fx t-' + theme, sw: S.map(([n, u]) => ({ n: '--' + n, u, c: '--c: var(--' + n + ')' })) };
   }
 }

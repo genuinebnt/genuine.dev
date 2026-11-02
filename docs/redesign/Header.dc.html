@@ -150,7 +150,7 @@ class Component extends DCLogic {
     const progress = this.props.progress ?? 0;
     const admin = ['library', 'analytics', 'settings', 'editor'].includes(area);
     const PUB = [
-      { id: 'writing', label: 'Writing', small: '5/14', p: 36, c: 'var(--acc)', href: 'Writing.dc.html' },
+      { id: 'writing', label: 'Articles', small: '5/14', p: 36, c: 'var(--acc)', href: 'Writing.dc.html' },
       { id: 'series', label: 'Series', small: '1/4', p: 40, c: 'var(--vio)', href: 'Series.dc.html' },
       { id: 'wiki', label: 'Wiki', small: '3', p: 18, c: 'var(--grn)', href: 'Wiki.dc.html' },
       { id: 'explore', label: 'Explore', small: '', p: 0, c: 'var(--fnc)', href: 'Graph.dc.html', sep: true }
@@ -169,7 +169,7 @@ class Component extends DCLogic {
     }));
     const TABS = {
       home: [['Featured', 'Main.dc.html#featured'], ['Latest', 'Main.dc.html#latest', '14'], ['Continue reading', 'Main.dc.html#continue', '2'], ['Topics', 'Topic.dc.html', '5'], ['Projects', 'Main.dc.html#built', '4']],
-      writing: [['All writing', 'Writing.dc.html', '14'], ['Topics', 'Topic.dc.html', '5'], ['Saved', 'Writing.dc.html', '3'], ['Unread', 'Writing.dc.html', '9']],
+      writing: [['All articles', 'Writing.dc.html', '14'], ['Topics', 'Topic.dc.html', '5'], ['Saved', 'Writing.dc.html', '3'], ['Unread', 'Writing.dc.html', '9']],
       series: [['All series', 'Series.dc.html', '4'], ['In progress', 'Series.dc.html', '1'], ['Complete', 'Series.dc.html', '3']],
       wiki: [['Books', 'Wiki.dc.html', '3'], ['Recently changed', 'Wiki.dc.html'], ['Index A–Z', 'Wiki.dc.html']],
       explore: [['Graph', 'Graph.dc.html', '30'], ['Discover', 'Discover.dc.html']],
@@ -178,7 +178,7 @@ class Component extends DCLogic {
       analytics: [['Readers', 'Analytics.dc.html'], ['Content', 'Analytics.dc.html'], ['Newsletter', 'Analytics.dc.html'], ['Server', 'Analytics.dc.html']],
       settings: [['Site', 'Settings.dc.html'], ['Appearance', 'Settings.dc.html'], ['Navigation', 'Settings.dc.html'], ['Topics', 'Settings.dc.html'], ['AI', 'Settings.dc.html'], ['Newsletter', 'Settings.dc.html']]
     };
-    const AREA_LABEL = { home: 'Home', writing: 'Writing', series: 'Series', wiki: 'Wiki', explore: 'Explore', library: 'Library', editor: 'Library', analytics: 'Analytics', settings: 'Settings' };
+    const AREA_LABEL = { home: 'Home', writing: 'Articles', series: 'Series', wiki: 'Wiki', explore: 'Explore', library: 'Library', editor: 'Library', analytics: 'Analytics', settings: 'Settings' };
     const AREA_C = { home: 'var(--grn)', writing: 'var(--acc)', series: 'var(--vio)', wiki: 'var(--grn)', explore: 'var(--fnc)', library: 'var(--acc)', editor: 'var(--acc)', analytics: 'var(--fnc)', settings: 'var(--vio)' };
     const tabs = (TABS[area] || []).map(([label, href, n]) => ({ label, href, n: n || '', cls: label === tab ? 'on' : '', ncls: label === tab ? 'hd-n hot' : 'hd-n' }));
     const chips = admin

@@ -35,7 +35,7 @@ export type NavSummary = {
 type AreaDefinition = { label: string; href: string; color: string; routes: readonly string[] };
 
 export const PUBLIC_AREAS: Record<PublicArea, AreaDefinition> = {
-  writing: { label: "Writing", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics"] },
+  writing: { label: "Articles", href: "/writing", color: "var(--acc)", routes: ["/writing", "/topics"] },
   series: { label: "Series", href: "/series", color: "var(--vio)", routes: ["/series"] },
   wiki: { label: "Wiki", href: "/wiki", color: "var(--grn)", routes: ["/wiki"] },
   explore: { label: "Explore", href: "/graph", color: "var(--fnc)", routes: ["/graph", "/discover"] },
@@ -169,7 +169,7 @@ export function tabsFor(area: HeaderArea, summary: NavSummary | null, counts: Ta
       ];
     case "writing":
       return [
-        { label: "All writing", href: "/writing", count: count(summary?.writing.length) },
+        { label: "All articles", href: "/writing", count: count(summary?.writing.length) },
         { label: "Topics", href: "/topics", count: count(summary?.topics) },
       ];
     case "series":

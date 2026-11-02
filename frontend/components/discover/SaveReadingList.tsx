@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { saveAll } from "../../lib/savedPosts";
 
-/** The Read-first header's action: bookmarks every step, which the Writing page lists under Saved. */
+/** The Read-first header's action: bookmarks every step, which the Articles page lists under Saved. */
 export function SaveReadingList({ slugs }: { slugs: string[] }) {
   const [added, setAdded] = useState<number | null>(null);
   return (
