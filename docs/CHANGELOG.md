@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Graph page uses anneal's layout, panels polished
+
+- The graph is now anneal's page: a header with title and tiles (Pages, Links, Where to start), then three columns inside the page frame: modes and panels on the left, the find bar and bordered canvas (legend top-left, count badge top-right, controls bottom) in the middle with the keys line under it, the selected page on the right. The floating glass panels, panel toggles, minimap-era insets and the phone bottom sheet are gone; on a phone the canvas comes first and the panels stack below.
+- Side columns scroll inside the viewport with no visible scrollbar and `overscroll-behavior: contain`. Start cards carry topic and kind chips; the selected page shows topic, kind and read state, summary, links in/out and read time, tags (click to search), topics around it, up to eight neighbours, and Open as the primary action.
+
+---
+
 ## 2026-11-02 — Graph panel matches anneal's
 
 - The graph's side panels, legend and controls now follow anneal's graph page (owner: keep it the same as anneal; this overrides the Graph board where they differ). Modes are Start / Looks like / Path with L, S, P keys; Start shows ranked list cards with an explanation; Looks like compares by shared tags, surroundings (neighbour overlap) or meaning (Discover); Path is one "Pick two pages" button and a stepped path. Right panel is "Selected" (kind, links/state/tags, topics around it, neighbours, Open / Looks like / Path from here) plus a "What the graph holds" fact box. Topics and Links legend sits top-left, a pages-and-links badge top-right, and the bottom bar is + − | Arrange Shake Fit view with anneal's keys line.
