@@ -79,7 +79,12 @@ export const SCREENS = [
   // and the content-health rows with their lists (Author tools). The editor's link checks are compared on Editor.
   { board: "OpsExtras", route: "/admin/settings/site", auth: true, seedsError: true, steps: [{ name: "health", goto: "/admin/tools" }] },
   { board: "Extras", route: ({ slug }) => `/writing/${slug}` },
-  { board: "ReaderPlus", route: ({ slug }) => `/writing/${slug}` },
+  {
+    board: "ReaderPlus",
+    route: ({ slug }) => `/writing/${slug}`,
+    // The board is one sheet for features that live on different pages of the app.
+    steps: [{ name: "changelog", goto: "/changelog" }, { name: "feeds", goto: "/feeds" }, { name: "glossary", goto: "/glossary" }, { name: "til", goto: "/til" }],
+  },
   { board: "Errors", route: "/this-page-does-not-exist", expectStatus: 404 },
   { board: "States", route: "/offline" },
   { board: "Mobile", route: "/", viewport: { width: 390, height: 844 }, phoneFrame: true },

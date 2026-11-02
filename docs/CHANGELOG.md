@@ -28,6 +28,7 @@ code changes both go here so the history is complete.
 - The input's focus line is now the footer's animated RGB wave (time-based, still under reduced motion), on the Search boards too.
 
 ## 2026-11-02 — Mobile: touch targets on every key page
+- **Parity compares the closest element, not the first**: a class can sit on different elements on the board and in the app (a warning callout against an info callout), so the harness keeps up to eight distinct elements per class and matches the pair that differs least. The baseline was re-measured (1,821 down to about 1,400 in dark for the boards compared before) and ReaderPlus is also compared on the changelog, feeds, glossary and TIL pages. A full run is 76 comparisons.
 - Touch screens (`pointer: coarse`) get an invisible 44px hit area around header controls, chips, small buttons, footer links, card titles, breadcrumbs and graph panel controls; the boards' look is unchanged. Text fields are 44px tall on touch.
 - Smoke: phone checks now run as a touch phone, count the hit area, and hold buttons and fields to 44px and links to 32px; `--only <text>` runs a subset of checks. Fixed a start-up crash in the phone checks.
 
