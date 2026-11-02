@@ -20,7 +20,7 @@ export function YearGlance({ posts, year }: { posts: PostItem[]; year: number })
               <i key={week} style={{ "--o": o } as CSSProperties} />
             ))}
           </div>
-          <div className="k-ax">
+          <div className="an-ax">
             {MONTH_TICKS.map((m) => (
               <span key={m}>{m}</span>
             ))}
