@@ -10,6 +10,7 @@ code changes both go here so the history is complete.
 
 - **`frontend/parity` compares every board in `docs/redesign` with its route**: computed font, size, weight, line height, colour, spacing, radius, shadow and motion per class, board keyframes, and the page's HTTP status, in dark and light. It writes a unified diff per screen to `parity/out/` and fails on any deviation not in `parity/baseline.txt`. `just parity` runs it; CI runs it (reporting only until it has passed once there). `parity/legacy.mjs` fails CI on old-design code.
 - **Boards and anneal, not the old design**: body line height 1.5, the boards' tint alphas, `--on-acc` and `--bad`, header tier-two pill tabs, buttons that inherit line height, xs button 28px. Default and Ayu themes, `--teal`, and about 120 unused stylesheet classes are deleted.
+- **Only the board fonts remain**: Inter, Fira Code and JetBrains Mono. Lilex, Lilex Duo, Cascadia, Victor, Roboto, Open Sans, Lora, Georgia, Plex, Space Mono and the system options are deleted from the Settings catalog, the stylesheet and `public/fonts`. A stored value from a removed font reads as the default (`FontSettings::without_retired_fonts`); the stored row is not rewritten.
 - **Graph moves like anneal's**: written links pull tight (34 px) and tag links hold loosely (170 px), repulsion scales with node size and the stage, speed is capped, the layout settles in view and frames itself after 2.6 s, and Shake joins Reheat.
 
 ## 2026-11-02 — Old-design leftovers removed

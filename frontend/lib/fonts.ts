@@ -40,66 +40,9 @@ export const UI_FONTS: FontOption[] = [
     hasLigatures: true, // arrow ligatures only (->,  =>) — not != (verified)
     previewText: "The quick brown fox jumps over the lazy dog.",
   },
-  {
-    key: "lilex-duo",
-    label: "Lilex Duo",
-    family: "Lilex Duo",
-    googleFont: null, // not on Google Fonts — self-hosted
-    hasLigatures: true,
-    previewText: "The quick brown fox jumps over the lazy dog.",
-  },
-  {
-    key: "roboto",
-    label: "Roboto",
-    family: "Roboto",
-    googleFont: "Roboto:wght@400;500",
-    hasLigatures: false,
-    previewText: "The quick brown fox jumps over the lazy dog.",
-  },
-  {
-    key: "open-sans",
-    label: "Open Sans",
-    family: "Open Sans",
-    googleFont: "Open+Sans:wght@400;500",
-    hasLigatures: false,
-    previewText: "The quick brown fox jumps over the lazy dog.",
-  },
-  {
-    key: "georgia",
-    label: "Georgia",
-    family: "Georgia, 'Iowan Old Style', serif",
-    googleFont: null, // OS-installed serif — no hosting needed
-    hasLigatures: false,
-    previewText: "The quick brown fox jumps over the lazy dog.",
-  },
-  {
-    key: "lora",
-    label: "Lora",
-    family: "Lora",
-    googleFont: "Lora:wght@400;500",
-    hasLigatures: false,
-    previewText: "The quick brown fox jumps over the lazy dog.",
-  },
-  {
-    key: "system-ui",
-    label: "System UI",
-    family: "system-ui",
-    googleFont: null,
-    hasLigatures: false,
-    previewText: "The quick brown fox jumps over the lazy dog.",
-  },
 ];
 
 export const CODE_FONTS: CodeFontOption[] = [
-  {
-    key: "lilex",
-    label: "Lilex",
-    family: "Lilex",
-    googleFont: "Lilex:wght@400;500",
-    hasLigatures: true,
-    nerdFontFamily: "Lilex Nerd Font Mono",
-    previewText: "if x != y { ptr = ptr.wrapping_add(1) } // -> => === !important",
-  },
   {
     key: "fira-code",
     label: "Fira Code",
@@ -116,51 +59,6 @@ export const CODE_FONTS: CodeFontOption[] = [
     googleFont: "JetBrains+Mono:wght@400;500",
     hasLigatures: true,
     nerdFontFamily: "JetBrainsMono Nerd Font Mono",
-    previewText: "if x != y { ptr = ptr.wrapping_add(1) } // -> => === !important",
-  },
-  {
-    key: "cascadia-code",
-    label: "Cascadia Code",
-    family: "Cascadia Code",
-    googleFont: "Cascadia+Code:wght@400;500",
-    hasLigatures: true,
-    nerdFontFamily: "CascadiaCode Nerd Font Mono",
-    previewText: "if x != y { ptr = ptr.wrapping_add(1) } // -> => === !important",
-  },
-  {
-    key: "victor-mono",
-    label: "Victor Mono",
-    family: "Victor Mono",
-    googleFont: "Victor+Mono:wght@400;500",
-    hasLigatures: true,
-    nerdFontFamily: "VictorMono Nerd Font Mono",
-    previewText: "if x != y { ptr = ptr.wrapping_add(1) } // -> => === !important",
-  },
-  {
-    key: "ibm-plex-mono",
-    label: "IBM Plex Mono",
-    family: "IBM Plex Mono",
-    googleFont: "IBM+Plex+Mono:wght@400;500",
-    hasLigatures: false, // verified: zero calt/liga glyphs, even Nerd-Font-patched
-    nerdFontFamily: null,
-    previewText: "if x != y { ptr = ptr.wrapping_add(1) } // -> => === !important",
-  },
-  {
-    key: "space-mono",
-    label: "Space Mono",
-    family: "Space Mono",
-    googleFont: "Space+Mono:wght@400;500",
-    hasLigatures: false, // verified: no ligature glyphs — retro typewriter face
-    nerdFontFamily: null,
-    previewText: "if x != y { ptr = ptr.wrapping_add(1) } // -> => === !important",
-  },
-  {
-    key: "system-mono",
-    label: "System Monospace",
-    family: "ui-monospace",
-    googleFont: null,
-    hasLigatures: false, // varies by OS/browser default; not something to promise
-    nerdFontFamily: null,
     previewText: "if x != y { ptr = ptr.wrapping_add(1) } // -> => === !important",
   },
 ];

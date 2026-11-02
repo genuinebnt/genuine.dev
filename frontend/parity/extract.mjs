@@ -29,7 +29,7 @@ export function extractInPage() {
   };
   const family = (value) => {
     const first = value.split(",")[0].replace(/["']/g, "").trim();
-    return /^(JetBrains Mono|Fira Code|Lilex)$/.test(first) ? first : first;
+    return /^(JetBrains Mono|Fira Code)$/.test(first) ? first : first;
   };
   const classes = {};
   for (const el of document.querySelectorAll("[class]")) {
