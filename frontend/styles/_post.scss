@@ -385,6 +385,17 @@ html[data-notes="hover"] .px {
 }
 .rdl-lig { justify-content: flex-start; width: 100%; .k-cap { margin-left: auto; } }
 
+// Hover previews (Extras board `.hc`): a page's card over a link to it.
+.hc {
+  position: fixed; z-index: 45; width: min(340px, calc(100vw - 16px)); padding: 14px; pointer-events: auto;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--panel);
+  box-shadow: 0 20px 44px -22px var(--shadow); animation: nt-in 0.25s var(--ease) both;
+  font-family: var(--sans);
+  h5 { margin: 6px 0 0; font-size: 14.5px; font-weight: 700; line-height: 1.3; color: var(--fg); }
+  p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.5; color: var(--mut); }
+  .rdbar { --c: var(--acc); margin-top: 10px; }
+}
+
 // The contents sheet (Mobile board `.sheet`): the contents rail's stand-in where the rail doesn't fit.
 .rdl-sheet {
   position: fixed; inset: auto 0 0 0; z-index: 40; max-height: 72dvh;
@@ -470,6 +481,6 @@ html[data-zen-page="paper"] {
   .post-frame { display: block; padding: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .rdl-sheet, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
+  .post-frame, .post-rail, .rdl, .pl-say, .rdl-bar, .rdl-panel, .rdl-sheet, .hc, .zprog u, .hdr, .ft2 { transition: none; animation: none; }
   :is(.px-lede, .px-body > p, .prose > p) { transition: none; }
 }

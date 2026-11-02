@@ -283,7 +283,13 @@ Decisions:
   control bar. The bar centres in the free strip between the legend and the minimap, so at 1440 px with
   both panels open nothing overlaps (on the board they do).
 - **Graph, phones:** the panels start closed and open one at a time; small screens hide the labels,
-  clusters and reheat controls and the minimap.
+  clusters and reheat controls and the minimap. Below 600 px the modes sit over the canvas and the
+  selected page is a bottom sheet, as on Mobile2. The sheet keeps the panel's full content (summary,
+  topic mix, Similar by meaning, the connected list), scrolled, where the board shows its first block.
+- **Library, Analytics and Discover, phones:** Mobile2 draws a shortened phone page for each: Library is
+  the status chips, the ✦ card and the list; Analytics is four figures, Top today and the live log;
+  Discover is the question, the view switch and the results. The built pages stack their full desktop
+  content on a phone instead, so nothing is reachable only from a desk. Their phone headers follow the board.
 - **Graph, "meaning":** draws the selected page's Discover neighbours. A graph-wide meaning layout needs
   the per-chunk embeddings (§5.6).
 - **Shortcut sheet:** lists only shortcuts that work. "Reading a post" came with the post page (J/K, ⌘B,
@@ -368,6 +374,9 @@ Decisions:
 - **Post, phones:** below 1180 px the side rail gives way, below 900 px the contents rail too; the pill's
   Contents button (or the phone header's progress) then opens the Mobile board's contents sheet. Its grab
   bar is a button that closes it; the board's A−/A/A+ step the reading font size, and A resets it.
+- **Extras, hover previews:** links and wikilinks get the card. Footnotes keep the reading pill's Notes
+  setting (Side, Hover, End), which already shows a footnote on hover, so they don't get a second card. The
+  topic line shows the topic's key, as the topic chips do until the topic record lands.
 - **Themes, Appearance popover:** the board's nine-card grid shows the families the owner lets readers pick
   (Settings → Appearance), so Default and Ayu appear beside the board's seven and any the owner turned off
   don't. The board's "Paper" is the `marginal` family. Mode is System, Dark or Light: System follows the OS
