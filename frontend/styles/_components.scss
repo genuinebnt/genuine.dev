@@ -9,16 +9,6 @@ h1 span { color: var(--acc); }
 // full-bleed elements (the 5-colour divider, grids, list rows) span the shell.
 .hero { max-width: none; }
 .section-label { font-family: var(--mono); font-size: 10px; color: var(--dim); letter-spacing: 0.15em; text-transform: uppercase; margin: 34px 0 16px; }
-
-.service-grid,
-.decision-grid,
-.concept-grid,
-.coverage-grid,
-.stack-grid{
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--grid-min)), 1fr));
-  gap: var(--grid-gap);
-}
 .card { background: var(--panel); border: 1px solid var(--line2); border-left: 2px solid var(--acc); border-radius: var(--radius); padding: 16px; text-decoration: none; color: inherit; transition: border-color 0.15s, transform 0.15s; }
 .card:hover { transform: translateY(-2px); border-color: var(--acc-border); }
 .card h3 { font-family: var(--mono); font-size: 14px; font-weight: 500; color: var(--acc); margin-bottom: 7px; }
@@ -41,7 +31,7 @@ article h1 { margin-bottom: 12px; }
 .prose blockquote p:last-child { margin-bottom: 0; }
 .prose hr { border: none; border-top: 1px solid var(--line2); margin: 34px 0; }
 .prose img { max-width: 100%; height: auto; border-radius: var(--radius); display: block; margin: 22px auto; }
-.prose pre { border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; margin: 18px 0; font-size: 13px; }
+.prose pre { border: 1px solid var(--line2); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; overscroll-behavior: contain; margin: 18px 0; font-size: 13px; }
 .prose :not(pre) > code { font-family: var(--mono-code); font-size: 0.88em; background: var(--raise); border: 1px solid var(--line2); border-radius: 4px; padding: 1px 5px; }
 .prose pre code { font-family: var(--mono-code); }
 .prose table { border-collapse: collapse; width: 100%; margin: 18px 0; font-size: 13.5px; }
@@ -55,13 +45,6 @@ article h1 { margin-bottom: 12px; }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; scroll-behavior: auto !important; }
 }
-
-/* ── custom directives & layout components (Phase 4) ── */
-
-/* hero / meta */
-.meta-row { display: flex; gap: 8px; flex-wrap: wrap; }
-.meta-pill { font-family: var(--mono); font-size: 11px; color: var(--mut); background: var(--panel); border: 1px solid var(--line2); border-radius: 100px; padding: 4px 12px; }
-.meta-pill strong { color: var(--fg); font-weight: 500; }
 
 /* chips */
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }

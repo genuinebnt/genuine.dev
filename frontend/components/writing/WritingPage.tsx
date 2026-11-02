@@ -15,16 +15,22 @@ import { seriesTopic, type SeriesRecord } from "../../lib/series";
 import { isTyping } from "../../lib/shortcuts";
 import { deriveTopic, topicColor, type Topic } from "../../lib/topic";
 import {
+  activityGrid,
+  activityTotal,
   commonestTag,
+  groupByMonth,
   groupByYear,
   monthCounts,
   paginate,
   parseWritingQuery,
   readPercent,
   selectPosts,
-  startHerePath,
+  recentlyRevised,
   writingHref,
   writingTiles,
+  type Density,
+  type HeatCell,
+  type Kind,
   type Length,
   type ReadState,
   type ReaderState,
@@ -47,6 +53,15 @@ const LENGTH_LABELS: [Length, string][] = [
   ["any", "any"],
   ["long", "15m+"],
 ];
+const KIND_LABELS: [Kind, string][] = [
+  ["all", "All"],
+  ["series", "Series"],
+  ["standalone", "Standalone"],
+];
+const DENSITY_LABELS: [Density, string][] = [
+  ["comfortable", "Roomy"],
+  ["compact", "Compact"],
+];
 const SORT_LABELS: [Sort, string][] = [
   ["newest", "Newest"],
   ["oldest", "Oldest"],
@@ -61,6 +76,7 @@ const VIEW_LABELS: [View, string, string][] = [
 
 const shortDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const monthYear = new Intl.DateTimeFormat("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
+const monthLong = new Intl.DateTimeFormat("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
 function day(iso: string | null, format = shortDate): string {
@@ -120,6 +136,7 @@ export default function WritingPage({
     <div className="ly-page">
       <HeaderPlace tab="All writing" />
       <WritingHead posts={posts} reader={reader} />
+      <ActivityHeatmap posts={posts} />
 
       <div className="ly-lay">
         <WritingRail posts={posts} topics={topics} series={series} query={query} history={history} lookup={lookup} />
@@ -137,7 +154,7 @@ export default function WritingPage({
               )}
             </div>
           ) : query.view === "list" ? (
-            <PostTable posts={page.items} lookup={lookup} reader={reader} current={current} />
+            <PostTable posts={page.items} lookup={lookup} reader={reader} current={current} dense={query.density === "compact"} />
           ) : query.view === "grid" ? (
             <PostGrid posts={page.items} lookup={lookup} history={history} />
           ) : (
@@ -156,7 +173,7 @@ export default function WritingPage({
         </div>
 
         <aside className="ly-rp">
-          <StartHere posts={posts} current={current} history={history} />
+          <RecentlyRevised posts={posts} />
           {popular.length > 0 && <MostRead popular={popular} />}
           <Follow current={current} />
         </aside>
@@ -420,6 +437,13 @@ function FilterBar({
           </button>
         ))}
       </div>
+      <div className="k-seg" role="group" aria-label="Kind">
+        {KIND_LABELS.map(([kind, label]) => (
+          <button key={kind} type="button" className={query.kind === kind ? "on" : ""} aria-pressed={query.kind === kind} onClick={() => go({ kind })}>
+            {label}
+          </button>
+        ))}
+      </div>
       <Select
         className="wri-sort"
         ariaLabel="Sort"
@@ -427,6 +451,15 @@ function FilterBar({
         onChange={(sort) => go({ sort: sort as Sort })}
         options={SORT_LABELS.map(([sort, label]) => ({ value: sort, label }))}
       />
+      {query.view === "list" && (
+        <div className="k-seg" role="group" aria-label="Density">
+          {DENSITY_LABELS.map(([density, label]) => (
+            <button key={density} type="button" className={query.density === density ? "on" : ""} aria-pressed={query.density === density} onClick={() => go({ density })}>
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="k-seg" role="group" aria-label="View">
         {VIEW_LABELS.map(([view, label, key]) => (
           <button key={view} type="button" className={query.view === view ? "on" : ""} aria-pressed={query.view === view} onClick={() => go({ view })}>
@@ -460,15 +493,17 @@ function PostTable({
   lookup,
   reader,
   current,
+  dense,
 }: {
   posts: PostItem[];
   lookup: TopicLookup;
   reader: ReaderState;
   current: ReturnType<TopicLookup> | null;
+  dense: boolean;
 }) {
   const changedSinceRead = useChangedSinceRead();
   return (
-    <div className="k-tbl k-stag wri-table">
+    <div className={`k-tbl k-stag wri-table${dense ? " dense" : ""}`}>
       <div className="k-tr th">
         <span />
         <span>Date</span>
@@ -478,15 +513,15 @@ function PostTable({
         <span style={{ textAlign: "right" }}>Read</span>
         <span />
       </div>
-      {groupByYear(posts).map(({ year, posts: yearPosts }) => (
-        <Fragment key={year}>
-          <div className="k-tr yr">
-            <span>{year}</span>
+      {groupByMonth(posts).map(({ month, posts: monthPosts }) => (
+        <Fragment key={month}>
+          <div className="k-tr yr wri-mo">
+            <span>{month === "undated" ? "Undated" : day(`${month}-01`, monthLong)}</span>
             <span>
-              {yearPosts.length} {current ? `in ${current.label}` : yearPosts.length === 1 ? "post" : "posts"}
+              {monthPosts.length} {current ? `in ${current.label}` : monthPosts.length === 1 ? "post" : "posts"}
             </span>
           </div>
-          {yearPosts.map((post, i) => {
+          {monthPosts.map((post, i) => {
             const percent = readPercent(reader.history, post.slug);
             const topicKey = deriveTopic(post.metadata);
             const topic = topicKey ? lookup(topicKey) : null;
@@ -615,39 +650,60 @@ function Pagination({ query, page, pages }: { query: WritingQuery; page: number;
   );
 }
 
-function StartHere({
-  posts,
-  current,
-  history,
-}: {
-  posts: PostItem[];
-  current: ReturnType<TopicLookup> | null;
-  history: ReadHistory;
-}) {
-  const steps = startHerePath(posts, current, history);
-  if (steps.length === 0) return null;
+function RecentlyRevised({ posts }: { posts: PostItem[] }) {
+  const revised = recentlyRevised(posts);
+  if (revised.length === 0) return null;
   return (
     <section className="ly-pn">
       <h5 className="ly-pnh">
-        <span>Start here{current ? ` · ${current.label}` : ""}</span>
-        {current && <Link href={`/topics/${current.key}`}>topic →</Link>}
+        <span>Recently revised</span>
       </h5>
-      <ol className="ly-path" style={{ "--c": current?.color ?? "var(--acc)" } as CSSProperties}>
-        {steps.map(({ post, state }) => (
-          <li key={post.slug}>
-            <Link className={`ly-ps${state === "done" ? " done" : state === "next" ? " cur" : ""}`} href={postPath(post.slug)}>
-              <i />
-              <div>
-                <b>{post.title}</b>
-                <span>
-                  {post.reading_min} min{state === "done" ? " · read" : ""}
-                </span>
-              </div>
-              {state === "next" && <em>next</em>}
-            </Link>
-          </li>
+      <div className="wri-revised">
+        {revised.map((post) => (
+          <Link key={post.slug} href={postPath(post.slug)} className="k-frow">
+            <span>
+              <span className="badge-upd">● updated</span>
+              <span className="wri-tl-t">{post.title}</span>
+            </span>
+            <span>{post.reading_min} min</span>
+          </Link>
         ))}
-      </ol>
+      </div>
+    </section>
+  );
+}
+
+/** A year of publishing at a glance: one cell per day, shaded by how many posts went out. */
+function ActivityHeatmap({ posts }: { posts: PostItem[] }) {
+  // Built after mount: the grid ends on the visitor's today, which the server can't know.
+  const [today, setToday] = useState<Date | null>(null);
+  useEffect(() => setToday(new Date()), []);
+  if (!today) return null;
+  const grid = activityGrid(posts, today);
+  const total = activityTotal(grid);
+  const monthStarts = grid.map((week, i) => (i === 0 || week[0].date.slice(5, 7) !== grid[i - 1][0].date.slice(5, 7) ? week[0].date : ""));
+  return (
+    <section className="ly-pn wri-heat" aria-label="Publishing activity">
+      <h5 className="ly-pnh">
+        <span>Publishing activity</span>
+        <span className="wri-cap">
+          {total} {total === 1 ? "post" : "posts"} in the last year
+        </span>
+      </h5>
+      <div className="wri-heat-grid">
+        {grid.map((week) => (
+          <div key={week[0].date}>
+            {week.map((cell: HeatCell) => (
+              <i key={cell.date} style={{ "--n": Math.min(cell.count * 45, 90) } as CSSProperties} data-tip={`${cell.count} on ${day(cell.date)}`} />
+            ))}
+          </div>
+        ))}
+      </div>
+      <div className="wri-heat-months">
+        {monthStarts.map((date, i) => (
+          <span key={i}>{date ? MONTH_LETTERS[Number(date.slice(5, 7)) - 1] : ""}</span>
+        ))}
+      </div>
     </section>
   );
 }

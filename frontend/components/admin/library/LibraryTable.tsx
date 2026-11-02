@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../../SmoothFill";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import type { DocStatus } from "../../../lib/lifecycle";
@@ -80,7 +81,7 @@ export default function LibraryTable({
             <span className="k-best">{row.status === "published" ? formatCount(row.views) : "—"}</span>
             <span className="lb-rd rd5">
               <i>
-                <u style={{ width: `${row.readToEnd ?? 0}%` }} />
+                <SmoothFill percent={row.readToEnd ?? 0} />
               </i>
               {row.readToEnd === null ? "—" : `${row.readToEnd}%`}
             </span>

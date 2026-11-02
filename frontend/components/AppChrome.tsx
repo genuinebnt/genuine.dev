@@ -33,7 +33,7 @@ export default function AppChrome({
  * Frame pages (Home, writing, posts, wiki, series, topics) draw the redesign's page
  * frame edge to edge. Discover and Settings sit in a frame capped at the owner's
  * "Index pages" width (Settings → Appearance → Layout, the boot script's
- * `--page-w-index`). The graph, the editor, Analytics and the Library boards are
+ * `--page-w-index`). The editor, Analytics and the Library boards are
  * canvases and fill the window. 404 uses the padded shell and footer.
  */
 function PageChrome({
@@ -50,17 +50,12 @@ function PageChrome({
   // Pages built on the redesign's page frame (`.ly-page`), which brings its own
   // gutters: the shell around them only sets the width.
   const isSettings = path.startsWith("/admin/settings");
-  const isCommentQueue = path === "/admin/comments";
+  const isCommentQueue = path === "/admin/comments" || path === "/admin/glossary";
   const isWidthCappedFramePage = path === "/discover" || isSettings || isCommentQueue;
 
   // Analytics is the board's own page frame, edge to edge with no footer.
   if (path.startsWith("/admin/analytics")) {
     return <main id="main">{children}</main>;
-  }
-
-  // The graph is a canvas edge to edge, with its panels floating over it.
-  if (path === "/graph") {
-    return <main id="main" className="graph-main">{children}</main>;
   }
 
   // The Library, Calendar and Author tools boards are drawn edge to edge with no footer.
@@ -76,6 +71,7 @@ function PageChrome({
     path.startsWith("/wiki") ||
     path === "/series" ||
     path.startsWith("/series/") ||
+    path === "/graph" ||
     path === "/topics" ||
     path.startsWith("/topics/");
   if (isFullWidthFramePage) {

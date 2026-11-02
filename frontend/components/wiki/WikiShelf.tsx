@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../SmoothFill";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useState, type CSSProperties } from "react";
@@ -164,7 +165,7 @@ function BookCard({
           <b>{done === total ? "complete" : book.updated ? `updated ${shortDay(book.updated)}` : ""}</b>
         </div>
         <i>
-          <u style={{ width: `${total ? Math.round((done / total) * 100) : 0}%` }} />
+          <SmoothFill percent={total ? Math.round((done / total) * 100) : 0} />
         </i>
       </div>
     </div>

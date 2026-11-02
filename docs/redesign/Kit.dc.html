@@ -104,10 +104,27 @@
       <figure class="cb" style="margin: 0"><div class="cb-h"><span class="fn">main.rs</span><span class="lang">rust</span><span class="sp"></span><button class="cb-cp" type="button">Copy</button></div><pre><span class="ln hl"><span class="g">1</span><span class="k-kw">fn</span> <span class="k-fn">main</span>() { <span class="k-mac">println!</span>(<span class="k-str">"=&gt; ok"</span>); } <span class="k-com">// != Err</span></span></pre></figure>
     </div>
   </div>
+  <div class="sech" style="margin: 0"><span class="t">Reading blocks</span><span class="rule"></span><span class="c">what the editor's Insert menu renders on a post</span></div>
+  <div class="kg c2">
+    <div class="kc px rb" style="max-width: none; font-size: 15px">
+      <div class="phases" style="margin: 0">
+        <div class="phase open"><div class="phase-header"><div class="phase-num blue">01</div><div><div class="phase-title">Build accordion</div><div class="phase-sub">phases with their decisions</div></div></div><div class="phase-body"><div class="decision-grid"><div class="decision"><div class="decision-title">Head is a sentinel</div><p>The queue is never empty, so head and tail never race over null.</p></div></div></div></div>
+        <div class="phase"><div class="phase-header"><div class="phase-num purple">02</div><div><div class="phase-title">Reclaiming memory</div><div class="phase-sub">closed</div></div></div><div class="phase-body"></div></div>
+      </div>
+      <div class="tabs-wrap" style="margin: 0"><div class="tabs"><button class="tab active" type="button">Concept tabs</button><button class="tab" type="button">Memory</button></div><div class="tab-panel active"><div class="concept-grid"><div class="concept-card"><span class="concept-domain dist">dist</span><div class="concept-name">Linearizable</div><div class="concept-desc">Every operation appears to take effect at one instant.</div></div></div></div></div>
+      <div class="meta-row" style="margin: 0"><span class="meta-pill"><strong>Level</strong> advanced</span><span class="meta-pill"><strong>Language</strong> Rust</span></div>
+    </div>
+    <div class="kc px rb" style="max-width: none; font-size: 15px">
+      <div class="timeline" style="margin: 0"><div class="tl-item"><div class="tl-icon">◷</div><div class="tl-body"><div class="tl-top"><span class="tl-title">Michael and Scott publish the queue</span><span class="tl-year">1996</span></div><p class="tl-desc">The algorithm most libraries still use.</p></div></div><div class="tl-item current"><div class="tl-icon">◷</div><div class="tl-body"><div class="tl-top"><span class="tl-title">crossbeam-epoch 0.1</span><span class="tl-year">2017</span></div></div></div></div>
+      <div class="service-grid" style="margin: 0"><div class="svc-card worker"><div class="svc-name">worker</div><div class="svc-owns">owns the job loop</div><div class="svc-tags"><span class="svc-tag">tokio</span><span class="svc-tag">sqlx</span></div><div class="svc-details">Claims a row with SKIP LOCKED.</div></div><div class="stack-grid" style="margin: 0"><div class="stack-item"><div class="stack-crate">axum</div><div class="stack-role">HTTP API</div></div></div></div>
+      <div class="comm-matrix-wrap" style="margin: 0"><table><thead><tr><th>From</th><th>To</th></tr></thead><tbody><tr><td>api</td><td>worker</td></tr></tbody></table></div>
+      <div class="icard-stack" style="margin: 0"><div class="icard"><div class="icard-icon">▤</div><div class="icard-body"><h3 class="icard-title">Icon card</h3><p class="icard-desc">A focus area, one line.</p></div></div></div>
+    </div>
+  </div>
 </div>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":3900}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1440,"height":4700}}'>
 class Component extends DCLogic {
   renderVals() {
     const theme = this.props.theme ?? 'dark';

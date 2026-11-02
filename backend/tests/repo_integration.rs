@@ -680,6 +680,51 @@ async fn archive_numbers_every_email_and_lists_only_posts_still_published() {
 }
 
 #[tokio::test]
+async fn glossary_counts_published_posts_using_a_term_and_refuses_a_duplicate() {
+    use genuine_dev::domain::GlossaryEntry;
+    use genuine_dev::infra::glossary::PgGlossary;
+
+    let pool = fresh_database().await;
+    let repo = PgContentRepository::new(pool.clone());
+    let mut published = doc("uses-it", Kind::Post, Status::Published, "Uses it", "s");
+    published.body_markdown = "A Lock-Free queue, and C++ too.".to_owned();
+    let mut draft = doc("draft", Kind::Post, Status::Draft, "Draft", "s");
+    draft.body_markdown = "lock-free".to_owned();
+    let mut partial = doc("partial", Kind::Post, Status::Published, "Partial", "s");
+    partial.body_markdown = "a lock-freedom story".to_owned();
+    for document in [&published, &draft, &partial] {
+        repo.create(document).await.unwrap();
+    }
+
+    let glossary = PgGlossary::new(pool);
+    glossary
+        .add(&GlossaryEntry::parse("lock-free", "Someone always progresses.").unwrap())
+        .await
+        .unwrap();
+    glossary
+        .add(&GlossaryEntry::parse("C++", "A language.").unwrap())
+        .await
+        .unwrap();
+    let duplicate = glossary
+        .add(&GlossaryEntry::parse("LOCK-FREE", "Again.").unwrap())
+        .await;
+
+    assert!(duplicate.is_err(), "terms are unique whatever their case");
+    let counts: Vec<(String, i64)> = glossary
+        .list()
+        .await
+        .unwrap()
+        .into_iter()
+        .map(|term| (term.term, term.used_in))
+        .collect();
+    // "C++" ends in a non-word character, so the whole-word match cannot see it; only prose terms count.
+    assert_eq!(
+        counts,
+        vec![("C++".to_owned(), 0), ("lock-free".to_owned(), 1)]
+    );
+}
+
+#[tokio::test]
 async fn confirmed_subscriber_is_not_re_sent_a_confirmation() {
     use genuine_dev::app::ports::{ConfirmOutcome, SubscriberRepository};
     use genuine_dev::infra::subscribers::PgSubscriberRepository;

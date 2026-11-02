@@ -1,13 +1,14 @@
 "use client";
 
+import { SmoothFill } from "../SmoothFill";
 import { DateTimeField } from "@/components/ui/DateTimeField";
 import { Typeahead } from "@/components/ui/Typeahead";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { diffLines } from "diff";
-import { adminPublishingSlots, uploadImage } from "../../lib/admin/client";
-import { deleteMedia, formatBytes, listMedia, type MediaAsset } from "../../lib/admin/media";
+import { adminPublishingSlots, failureReason, uploadImage } from "../../lib/admin/client";
+import { deleteMedia, formatBytes, IMAGE_ACCEPT, IMAGE_LIMITS_HINT, imageFileProblem, listMedia, type MediaAsset } from "../../lib/admin/media";
 import type { RevisionDetail } from "../../lib/admin/types";
 import { INSERT_COLUMNS, INSERT_ITEMS, matchSlash, type InsertItem } from "../../lib/editor/blocks";
 import { publishChecklist, toFix } from "../../lib/editor/checks";
@@ -274,6 +275,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
   const [alt, setAlt] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmClean, setConfirmClean] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const refresh = () =>
@@ -291,20 +293,23 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
   };
 
   const upload = async (file: File) => {
+    const problem = imageFileProblem(file);
+    if (problem) return setError(problem);
     setError(null);
     setProgress({ name: file.name, size: file.size, fraction: 0 });
     try {
       const url = await uploadImage(file, (fraction) => setProgress({ name: file.name, size: file.size, fraction }));
       setPicked(url);
       await refresh();
-    } catch {
-      setError(`Couldn't upload ${file.name}`);
+    } catch (failure) {
+      setError(failureReason(failure, `Couldn't upload ${file.name}`));
     } finally {
       setProgress(null);
     }
   };
 
   const fileNames = useMemo(() => (assets ?? []).map((asset) => ({ value: asset.original_name })), [assets]);
+  const unused = (assets ?? []).filter((asset) => asset.unused);
   const shown = (assets ?? []).filter((asset) => asset.original_name.toLowerCase().includes(filter.toLowerCase()));
 
   return (
@@ -342,6 +347,24 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
               {confirmDelete ? "Delete for good?" : "Delete"}
             </button>
           )}
+          {mode === "library" && !picked && unused.length > 0 && (
+            <button
+              className="k-btn xs bad"
+              type="button"
+              style={{ marginRight: "auto" }}
+              onClick={() => {
+                if (!confirmClean) return setConfirmClean(true);
+                void Promise.all(unused.map((asset) => deleteMedia(asset.url)))
+                  .catch(() => setError("Couldn't delete them all"))
+                  .finally(() => {
+                    setConfirmClean(false);
+                    void refresh();
+                  });
+              }}
+            >
+              {confirmClean ? `Delete ${unused.length} for good?` : `Delete ${unused.length} unused`}
+            </button>
+          )}
           <button className="k-btn sm" type="button" onClick={onClose}>
             Cancel
           </button>
@@ -358,8 +381,8 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
               <span>
                 Uploading {progress.name} · {Math.round(progress.fraction * 100)}%
               </span>
-              <span className="ed-prog">
-                <u style={{ width: `${Math.round(progress.fraction * 100)}%` }} />
+              <span className="ed-prog" role="progressbar" aria-label={`Uploading ${progress.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
+                <SmoothFill percent={Math.round(progress.fraction * 100)} />
               </span>
             </div>
           ) : (
@@ -371,7 +394,9 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
                 event.preventDefault();
                 setDragging(true);
               }}
-              onDragLeave={() => setDragging(false)}
+              onDragLeave={(event) => {
+                if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+              }}
               onDrop={(event) => {
                 event.preventDefault();
                 setDragging(false);
@@ -385,12 +410,13 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
                 <path d="m3 12 3.5-3.5 2.5 2.5 2-2 2.5 2.5" />
               </svg>
               <b>{dragging ? "Drop to upload" : picked ? "Uploaded · drop another to replace" : "Drop an image, or click to choose"}</b>
+              <small>{IMAGE_LIMITS_HINT}</small>
             </button>
           )}
           <input
             ref={fileInput}
             type="file"
-            accept="image/*"
+            accept={IMAGE_ACCEPT}
             hidden
             onChange={(event) => {
               const file = event.target.files?.[0];
@@ -443,7 +469,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
 }
 
 /** Every template, in the board's five columns, searchable (EditorParts, "Insert"). */
-export function InsertMenu({ anchor, onInsert, onClose }: { anchor: HTMLElement; onInsert: (item: InsertItem) => void; onClose: () => void }) {
+export function InsertMenu({ anchor, onInsert, onDescribe, onClose }: { anchor: HTMLElement; onInsert: (item: InsertItem) => void; onDescribe: (description: string) => void; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => {
     if (!query.trim()) return new Set(INSERT_ITEMS.map((item) => item.id));
@@ -458,6 +484,16 @@ export function InsertMenu({ anchor, onInsert, onClose }: { anchor: HTMLElement;
           <path d="M10.5 10.5 14 14" />
         </svg>
         <input autoFocus placeholder="Search blocks…" aria-label="Search blocks" value={query} onChange={(event) => setQuery(event.target.value)} />
+        <button
+          type="button"
+          className="chip sm"
+          style={{ marginLeft: "auto", color: "var(--vio)" }}
+          disabled={!query.trim()}
+          data-tip="Type what you want, then let the AI write the block"
+          onClick={() => onDescribe(query.trim())}
+        >
+          ✦ describe it instead
+        </button>
       </div>
       <div className="ins">
         {INSERT_COLUMNS.map((groups) => (

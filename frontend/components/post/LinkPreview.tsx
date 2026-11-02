@@ -1,5 +1,6 @@
 "use client";
 
+import { SmoothFill } from "../SmoothFill";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { getSearchIndex, type IndexDocument } from "../../lib/api";
@@ -135,7 +136,7 @@ export function LinkPreview({ rootRef }: { rootRef: RefObject<HTMLElement | null
             <b>{progress}%</b>
           </div>
           <i>
-            <u style={{ width: `${progress}%` }} />
+            <SmoothFill percent={progress} />
           </i>
         </div>
       )}

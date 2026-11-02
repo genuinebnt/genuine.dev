@@ -91,6 +91,14 @@
   max-width: 760px; margin: 0 auto; padding-top: 24px; display: grid; gap: 16px;
   h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 }
+.gl { gap: 18px; }
+.gl-jump { display: flex; flex-wrap: wrap; gap: 6px; }
+.gl-group { display: grid; gap: 10px; scroll-margin-top: calc(var(--nav-h) + 14px); .k-sech { margin: 8px 0 0; } }
+.gl-term-card { cursor: default; &:hover { translate: none; box-shadow: none; } &:target { border-color: var(--vio); } }
+.gl-form { gap: 10px; textarea { height: auto; padding-top: 8px; resize: vertical; overscroll-behavior: contain; } }
+.gl-form-acts, .gl-row-acts { display: flex; gap: 8px; }
+.gl-list { padding: 6px 18px; }
+.gl-row { display: flex; justify-content: space-between; gap: 14px; align-items: flex-start; padding: 12px 0; border-top: 1px solid var(--line2); p { margin: 4px 0 0; font-size: 13px; color: var(--mut); } &:first-child { border-top: 0; } }
 .fd-list { padding: 6px 18px; }
 .fd-row {
   display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 0;

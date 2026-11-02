@@ -2,6 +2,7 @@
 
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useMemo, useReducer, useRef, useState, type CSSProperties } from "react";
+import { SuggestTopic } from "./SuggestTopic";
 import { getSearchIndex, searchSite, type SearchIndex, type SearchResponse } from "../../lib/api";
 import { useSignedIn } from "../../lib/auth/useSignedIn";
 import { paletteCommands } from "../../lib/search/commands";
@@ -498,11 +499,14 @@ export default function SearchPalette() {
                   <div className="k-empty sp-none">
                     <h4>Nothing on that yet</h4>
                     <p>{signedIn ? "Try a broader word, or ask: the answer cites the closest paragraphs it can find." : "Try a broader word."}</p>
-                    {signedIn && (
-                      <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
-                        ✦ Ask instead
-                      </button>
-                    )}
+                    <div style={{ display: "flex", gap: 8 }}>
+                      {signedIn && (
+                        <button type="button" className="k-btn" style={{ color: "var(--vio)" }} onClick={() => dispatch({ type: "scope", scope: "ask" })}>
+                          ✦ Ask instead
+                        </button>
+                      )}
+                      <SuggestTopic query={query} />
+                    </div>
                   </div>
                 </li>
               )}

@@ -1,0 +1,131 @@
+@use "tokens" as *;
+@use "base" as *;
+
+// Blocks the Rust renderer emits for the editor's directives (backend/crates/render/src/html.rs):
+// accordion, tabs, service cards, stack, coverage grid, signals, matrix, timeline, icon cards and
+// meta pills. Drawn on the Kit board's "Reading blocks" section: panel cards on a hairline, mono
+// labels, and one colour per card through `--c`.
+
+.service-grid, .decision-grid, .concept-grid, .coverage-grid, .stack-grid {
+  display: grid; gap: var(--grid-gap); margin: 18px 0;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--grid-min)), 1fr));
+}
+
+// ── cards ───────────────────────────────────────────────────────────────────
+.svc-card, .concept-card, .cov-item, .stack-item, .decision, .icard {
+  --c: var(--acc);
+  border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); padding: 16px 18px; min-width: 0;
+  transition: border-color 0.2s, transform 0.2s var(--ease);
+  &:hover { border-color: var(--line); }
+}
+.svc-card {
+  &.gateway, &.blue { --c: var(--fnc); }
+  &.queue { --c: var(--acc); }
+  &.worker, &.teal, &.green { --c: var(--grn); }
+  &.delivery, &.purple { --c: var(--vio); }
+  &.scheduler, &.amber { --c: var(--warn); }
+  &.admin, &.pink { --c: var(--pink); }
+  &:hover { transform: translateY(-1px); }
+}
+.svc-name { font: 600 13px var(--mono); color: var(--c); margin-bottom: 4px; }
+.svc-owns { font-size: 12px; color: var(--dim); margin-bottom: 10px; }
+.svc-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.svc-tag, .meta-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 100px; border: 1px solid var(--line2);
+  font: 500 11px var(--mono); color: var(--mut); background: var(--inset);
+}
+.svc-details, .concept-desc, .cov-impl, .stack-role, .decision p { font-size: 13px; color: var(--mut); line-height: 1.6; margin: 0; }
+.cov-service, .decision-title { font: 600 11px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--c); margin-bottom: 6px; }
+.concept-name { font-size: 14px; font-weight: 600; color: var(--fg); margin-bottom: 6px; }
+.concept-domain {
+  --c: var(--dim);
+  display: inline-block; margin-bottom: 8px; padding: 2px 9px; border-radius: 100px; font: 600 10.5px var(--mono); letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--c); border: 1px solid color-mix(in oklab, var(--c) 35%, var(--line2));
+  background: color-mix(in oklab, var(--c) 10%, transparent);
+  &.dist { --c: var(--fnc); }
+  &.micro { --c: var(--vio); }
+  &.rust { --c: var(--warn); }
+  &.perf { --c: var(--pink); }
+}
+.stack-crate { font: 600 12.5px var(--mono); color: var(--fg); margin-bottom: 4px; }
+.decision { background: var(--inset); }
+.meta-row { display: flex; gap: 8px; flex-wrap: wrap; margin: 14px 0; }
+.meta-pill strong { color: var(--fg); font-weight: 600; }
+
+// ── accordion: a phase opens to its decisions (DocInteractive toggles `.open`) ──
+.phases { display: flex; flex-direction: column; gap: 10px; }
+.phase {
+  --c: var(--acc);
+  border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); overflow: hidden; transition: border-color 0.2s;
+  &:hover, &.open { border-color: var(--line); }
+}
+.phase-header { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 14px; padding: 14px 18px; cursor: pointer; user-select: none; }
+.phase-num {
+  --c: var(--acc);
+  display: grid; place-items: center; height: 28px; border-radius: 6px; font: 600 11px var(--mono); color: var(--c);
+  border: 1px solid color-mix(in oklab, var(--c) 35%, var(--line2)); background: color-mix(in oklab, var(--c) 10%, transparent);
+  &.blue { --c: var(--fnc); }
+  &.purple { --c: var(--vio); }
+  &.pink { --c: var(--pink); }
+  &.green { --c: var(--grn); }
+  &.warn { --c: var(--warn); }
+}
+.phase-title { font-size: 14px; font-weight: 600; color: var(--fg); }
+.phase-sub { margin-top: 3px; font: 500 11px var(--mono); color: var(--dim); }
+.phase-body { display: none; padding: 16px 18px 18px; border-top: 1px solid var(--line2); }
+.phase.open .phase-body { display: block; }
+.phase-body .decision-grid { margin: 0; }
+
+// ── tabs ────────────────────────────────────────────────────────────────────
+.tabs-wrap { margin: 24px 0; }
+.tabs-wrap .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 14px; padding-bottom: 12px; border-bottom: 1px solid var(--line2); }
+.tabs-wrap .tab {
+  height: 28px; padding: 0 12px; border-radius: 6px; border: 1px solid transparent; background: none; color: var(--mut);
+  font: 600 11.5px var(--mono); cursor: pointer; transition: color 0.15s, background 0.15s, border-color 0.15s;
+  &:hover { color: var(--fg); background: var(--raise); }
+  &.active { color: var(--fg); background: var(--raise); border-color: var(--line); }
+}
+.tabs-wrap .tab-panel { display: none; &.active { display: block; animation: k-rise 0.3s var(--ease); } }
+.tabs-wrap .tab-panel .concept-grid { margin: 0; }
+
+// ── matrix: the communication table ─────────────────────────────────────────
+.comm-matrix-wrap {
+  margin: 20px 0; overflow-x: auto; overscroll-behavior: contain; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel);
+  table { width: 100%; border-collapse: collapse; margin: 0; font-size: 13px; }
+  th { padding: 9px 14px; text-align: left; font: 600 10.5px var(--mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--dim); border-bottom: 1px solid var(--line2); }
+  td { padding: 10px 14px; color: var(--mut); border-top: 1px solid var(--line2); }
+  tr:first-child td { border-top: 0; }
+  td:first-child { color: var(--fg); font: 600 12.5px var(--mono); white-space: nowrap; }
+}
+
+// ── timeline: dated entries, the current one in the accent ──────────────────
+.timeline { display: flex; flex-direction: column; margin: 14px 0; border: 1px solid var(--line2); border-radius: 8px; background: var(--panel); overflow: hidden; }
+.tl-item { display: flex; gap: 14px; padding: 14px 18px; border-top: 1px solid var(--line2); transition: background 0.2s; &:first-child { border-top: 0; } &:hover { background: var(--raise); } }
+.tl-icon {
+  flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; border: 1px solid var(--line2);
+  background: var(--inset); color: var(--dim);
+  svg { width: 16px; height: 16px; display: block; }
+}
+.tl-item.current .tl-icon { color: var(--acc); border-color: var(--acc-border); background: var(--acc-bg); }
+.tl-body { flex: 1; min-width: 0; }
+.tl-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.tl-title { font-size: 14.5px; font-weight: 600; }
+.tl-year { font: 500 11.5px var(--mono); color: var(--dim); }
+.tl-item.current .tl-year { color: var(--acc); }
+.tl-desc, .prose .tl-desc { margin: 3px 0 0; font-size: 13px; line-height: 1.55; color: var(--mut); }
+
+// ── icon cards ──────────────────────────────────────────────────────────────
+.icard-stack { display: flex; flex-direction: column; gap: 10px; margin: 14px 0; }
+.icard { --c: var(--grn); display: flex; gap: 16px; align-items: flex-start; padding: 16px 18px; }
+.icard-icon {
+  flex: none; box-sizing: border-box; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px;
+  color: var(--c); border: 1px solid color-mix(in oklab, var(--c) 35%, var(--line2)); background: color-mix(in oklab, var(--c) 10%, transparent);
+  svg { width: 16px; height: 16px; display: block; }
+}
+.icard-body { flex: 1; min-width: 0; }
+.icard-title, .prose .icard-title { margin: 0; font-size: 14px; font-weight: 600; line-height: 1.3; }
+.icard-desc, .prose .icard-desc { margin: 4px 0 0; font-size: 13px; line-height: 1.55; color: var(--mut); }
+.icard-stack.is-accent .icard { --c: var(--acc); padding: 20px 22px; border-color: var(--acc-border); background: linear-gradient(155deg, var(--acc-bg), transparent 60%); }
+.icard-stack.is-accent .icard-title { margin-bottom: 6px; font-size: 15px; }
+
+@media (prefers-reduced-motion: reduce) { .tabs-wrap .tab-panel.active { animation: none; } }

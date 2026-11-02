@@ -311,6 +311,13 @@ erDiagram
         timestamptz created_at
         boolean is_demo "seeded demo row (ADR-067)"
     }
+    glossary_terms {
+        uuid id PK
+        text term "unique, case aside"
+        text definition
+        timestamptz created_at
+        timestamptz updated_at
+    }
     document_changes {
         uuid id PK
         uuid document_id FK "cascade"
@@ -463,6 +470,7 @@ Newest first. Status: ✅ accepted · ⏳ proposed · ⛔ superseded.
 
 | # | Date | Decision | Status | Rationale |
 |---|---|---|---|---|
+| 078 | 2026-11-02 | **Glossary terms are their own table, matched in the reader's browser** | ✅ | The Extras board's glossary is an A–Z page plus a hovercard wherever a term appears. Migration 0040 adds `glossary_terms` (term, definition; one per term whatever its case), written from `/admin/glossary` (`domain::GlossaryEntry` folds whitespace and caps lengths). A term could have been a wiki page, but a definition is a sentence with no body, history or place in a book, so a page would carry fields it never uses. Finding terms in prose is done where the page is: after the article renders, `GlossaryTerms` walks its text nodes (skipping code, links, headings and the reader's highlights) and dots the first appearance of each term, so stored HTML never changes and a new term appears on every post at once with no re-render. Matching is whole-word and longest-first (`lib/glossary.ts`, tested). "Used in N posts" is counted by Postgres over published posts' markdown with the term's regex characters escaped and lookarounds for the word edges, so "C++" works. |
 | 077 | 2026-11-02 | **The newsletter archive is the emails already queued, not a table of issues** | ✅ | The Extras board's "Every issue, on the web" needs a list of what was sent. Every new-post email is already an `outbox` row (ADR-057), so `GET /api/newsletter/issues` reads them: one issue per post, numbered by when its first row was queued, counted before dropping posts that are no longer published so an unpublished post leaves a gap rather than renumbering the rest. A separate `issues` table would be a second record of the same send, free to disagree with the outbox. The board's "61% opened" and "2 TILs" are left out: nothing tracks opens (it would take a tracking pixel in every email) and there are no TILs yet; each email is one post, so the card says "1 post · N min read". The outbox stores two payload shapes (a post snapshot with `path`, and the older `slug` and `title`); `outbox::new_post_slug_sql!` reads both, which also repairs the Library's "last issue", which only understood the older one. No migration. |
 | 076 | 2026-11-02 | **A series downloads as an EPUB built on the server and a print view the browser saves as PDF** | ✅ | The Extras board's "A series as one download" has EPUB, PDF and Print. EPUB is a zip of XHTML, so `infra::epub` writes it with the `zip` crate and turns each part's stored `body_html` into XHTML with `scraper` (the HTML is already rendered, so no second render and nothing to keep in step with the reader). Scripts, buttons, images and inline styles are dropped: they need a browser or a network. A PDF library was the other option; it would add a heavy dependency and a second layout engine to keep matching the reading pages, so PDF and Print both open `/series/{slug}/print`, one book-style page printed through the browser's own dialog. The board's "62 pages" is left out because a page count is only known to the printer, and side notes are not turned into footnotes. |
 | 075 | 2026-11-02 | **Live Analytics is a WebSocket fed by an in-process `LiveHub`, not polling or SSE** | ✅ | The owner socket for notifications already existed (JWT in the query string because browsers cannot set WebSocket headers), so the live feed copies that shape: the beacon and newsletter confirm `emit` a `LiveEvent` (path, country, referrer class, depth; no IP, no visitor id), and `api::analytics_live` forwards each as a frame plus a debounced snapshot of open pages and per-minute views read from `page_views`. Single instance, so no Redis; a restart just reconnects with backoff. The client closes the socket while the tab is hidden. Search queries are not stored, so they are not part of the feed. |

@@ -410,6 +410,8 @@ pub struct MediaAsset {
     pub mime: String,
     pub byte_size: i64,
     pub created_at: OffsetDateTime,
+    /// No document, revision or cover refers to it, so deleting it breaks nothing.
+    pub unused: bool,
 }
 
 #[allow(async_fn_in_trait)]

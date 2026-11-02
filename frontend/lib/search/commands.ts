@@ -35,6 +35,7 @@ const AUTHOR_PAGES: [label: string, href: string, keywords: string[], keys?: str
   ["Analytics", "/admin/analytics", ["views", "traffic", "stats"], "G A"],
   ["Calendar", "/admin/calendar", ["schedule", "publishing"]],
   ["Author tools", "/admin/tools", ["import", "export", "maintenance"]],
+  ["Glossary", "/admin/glossary", ["terms", "definitions"]],
 ];
 
 function isEditor(pathname: string): boolean {

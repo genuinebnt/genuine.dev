@@ -75,3 +75,28 @@
 }
 // The ReaderPlus board's "● updated" badge: after the title in the archive, in a card's footer.
 .wri-table .pt .badge-upd { height: 20px; margin-left: 8px; vertical-align: 2px; }
+
+// Compact density: one line per post, summaries dropped, so a long archive scans quickly.
+.wri-table.dense {
+  .k-tr:not(.yr):not(.th) { padding-block: 5px; }
+  .pt small { display: none; }
+}
+.wri-mo { background: color-mix(in oklab, var(--panel) 60%, transparent); }
+
+// Publishing heatmap: one column per week, one cell per day.
+.wri-heat { padding: 14px 16px; }
+.wri-heat-grid {
+  display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin-top: 10px;
+  > div { display: grid; grid-template-rows: repeat(7, 1fr); gap: 3px; }
+  i {
+    display: block; aspect-ratio: 1; border-radius: 3px;
+    background: color-mix(in oklab, var(--acc) calc(var(--n, 0) * 1%), var(--line2));
+  }
+}
+.wri-heat-months { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 3px; margin-top: 6px; }
+.wri-heat-months span { font: 500 10px var(--mono); color: var(--dim); white-space: nowrap; overflow: visible; }
+
+.wri-revised { display: grid; gap: 2px; margin-top: 6px; }
+@media (max-width: 700px) {
+  .wri-heat-months { display: none; }
+}

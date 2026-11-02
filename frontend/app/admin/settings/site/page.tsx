@@ -3,7 +3,8 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState, Switch } from "../../../../components/admin/settings/controls";
-import { adminList, uploadImage } from "../../../../lib/admin/client";
+import { adminList, failureReason, uploadImage } from "../../../../lib/admin/client";
+import { IMAGE_ACCEPT, imageFileProblem } from "../../../../lib/admin/media";
 import { SITE_URL } from "../../../../lib/site";
 import {
   DEFAULT_SITE_PROFILE,
@@ -172,12 +173,14 @@ function ImageField({
   const [error, setError] = useState<string | null>(null);
 
   async function upload(file: File) {
+    const problem = imageFileProblem(file);
+    if (problem) return setError(problem);
     setBusy(true);
     setError(null);
     try {
       onChange(await uploadImage(file));
-    } catch {
-      setError("Upload failed.");
+    } catch (failure) {
+      setError(failureReason(failure, "Upload failed."));
     } finally {
       setBusy(false);
     }
@@ -204,7 +207,7 @@ function ImageField({
       <input
         ref={input}
         type="file"
-        accept="image/*"
+        accept={IMAGE_ACCEPT}
         hidden
         onChange={(e) => {
           const file = e.target.files?.[0];

@@ -1,6 +1,5 @@
 import type { GraphNode, PostItem, WikiBook } from "../api";
 import { postTags } from "../metadata";
-import type { TopicRailEntry } from "../topicPage";
 import type { Suggestion } from "./suggest";
 
 /** Post titles, found also by their tags. Memoize the result: the list identity keys the ranking index. */
@@ -14,10 +13,6 @@ export function wikiSuggestions(books: WikiBook[]): Suggestion[] {
     { value: book.title, detail: "book" },
     ...book.pages.map((page) => ({ value: page.title, detail: book.title })),
   ]);
-}
-
-export function topicSuggestions(rail: TopicRailEntry[]): Suggestion[] {
-  return rail.flatMap((entry) => [{ value: entry.label, keywords: entry.tags }, ...entry.tags.map((tag) => ({ value: `#${tag}`, detail: entry.label }))]);
 }
 
 export function graphNodeSuggestions(nodes: GraphNode[]): Suggestion[] {
