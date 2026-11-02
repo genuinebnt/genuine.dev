@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Featured on Home</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.fp2{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:20px;padding:28px}
+.fpr{display:grid;grid-template-columns:18px 64px minmax(0,1fr) 24px;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line2);border-radius:10px;background:var(--bg);margin-bottom:6px}
+.fpr .h{color:var(--dim);cursor:grab}
+.fpr .tg{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--dim)}
+.fpr .tg.on{color:var(--c)}
+.fpr .tt{display:flex;flex-direction:column;gap:2px;font-weight:600}
+.fpr .x{color:var(--dim)}
+.fpr.over{border-color:var(--acc)}
+.fpg{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:8px}
+.fps{display:grid;gap:8px;align-content:start}
+.fpc{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border:1px solid var(--line2);border-radius:10px;border-left:3px solid var(--c);background:var(--panel)}
+.fpc.lead{min-height:130px;justify-content:flex-end}
+.fpc.lead b{font-size:15px}
+.fpc b{font-size:12.5px;line-height:1.3}
+.fpc.auto{border-style:dashed;border-left-style:solid;opacity:.75}
+.fpc .sl{font:600 9.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--c)}
+</style>
+</helmet>
+<div class="fx t-dark">
+<dc-import name="Header" area="settings" tab="Appearance" theme="dark" hint-size="100%,103px"></dc-import>
+<div class="fp2">
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Featured on Home</span><span class="pill c st-pub">saved</span></h5>
+    <div class="lab" style="margin-bottom: 8px">Order · drag to reorder, first is the lead</div>
+    <div class="fpr" style="--c: var(--grn)"><span class="h">⋮⋮</span><span class="tg on">Lead</span><span class="tt">Writing a lock-free queue from scratch<span class="cap">Rust</span></span><span class="x">✕</span></div>
+    <div class="fpr over" style="--c: var(--vio)"><span class="h">⋮⋮</span><span class="tg on">Side 1</span><span class="tt">Reclaiming memory: hazard pointers vs epochs<span class="cap">Rust</span></span><span class="x">✕</span></div>
+    <div class="fpr" style="--c: var(--bad)"><span class="h">⋮⋮</span><span class="tg on">Side 2</span><span class="tt">How a bug bounty turned into SSRF<span class="cap">Infosec</span></span><span class="x">✕</span></div>
+    <div class="fld"><span class="lb">Add an article</span><input class="inp" placeholder="Search your published posts…" aria-label="Add a featured article"></div>
+  </section>
+  <section class="ly-pn" style="padding: 20px 22px">
+    <h5 class="ly-pnh"><span>Preview</span><span class="cap">open Home</span></h5>
+    <div class="fpg">
+      <div class="fpc lead" style="--c: var(--grn)"><span class="sl">Lead · picked</span><b>Writing a lock-free queue from scratch</b><span class="cap">Rust · 12 min</span></div>
+      <div class="fps">
+        <div class="fpc" style="--c: var(--vio)"><span class="sl">Side 1 · picked</span><b>Reclaiming memory: hazard pointers vs epochs</b><span class="cap">Rust · 9 min</span></div>
+        <div class="fpc" style="--c: var(--bad)"><span class="sl">Side 2 · picked</span><b>How a bug bounty turned into SSRF</b><span class="cap">Infosec · 7 min</span></div>
+        <div class="fpc auto" style="--c: var(--acc)"><span class="sl">Side 3 · newest</span><b>Raft in a weekend</b><span class="cap">Systems · 15 min</span></div>
+      </div>
+    </div>
+    <p class="help">The first article is the big lead card. With fewer than four picks Home fills the rest with your newest posts.</p>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":700}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

@@ -13,10 +13,11 @@ import {
   type AiProviderKind,
 } from "../../../lib/admin/client";
 import { fetchSiteTheme } from "../../../lib/siteTheme";
+import { fetchFeatured } from "../../../lib/featured";
 import { fetchSiteProfile } from "../../../lib/siteProfile";
 import { fetchTopics } from "../../../lib/topic";
 
-export type SettingsSection = "site" | "appearance" | "navigation" | "topics" | "ai" | "newsletter" | "comments";
+export type SettingsSection = "site" | "appearance" | "navigation" | "featured" | "topics" | "ai" | "newsletter" | "comments";
 
 type SectionDef = { id: SettingsSection; group: "Site" | "Services"; title: string; why: string; color: string };
 
@@ -25,6 +26,7 @@ const SECTIONS: SectionDef[] = [
   { id: "site", group: "Site", title: "Profile and SEO", why: "Name, tagline, canonical domain, social card.", color: "var(--fnc)" },
   { id: "appearance", group: "Site", title: "Appearance", why: "Default theme family, accents readers can pick, fonts.", color: "var(--acc)" },
   { id: "navigation", group: "Site", title: "Navigation", why: "Areas, tabs and header widgets.", color: "var(--acc)" },
+  { id: "featured", group: "Site", title: "Featured", why: "Which articles Home features, and their order.", color: "var(--acc)" },
   { id: "topics", group: "Site", title: "Topics", why: "Colour, description and start-here posts.", color: "var(--grn)" },
   { id: "ai", group: "Services", title: "AI", why: "Provider, embeddings and where AI shows up.", color: "var(--vio)" },
   { id: "newsletter", group: "Services", title: "Newsletter", why: "Sender, double opt-in copy, notify on publish.", color: "var(--grn)" },
@@ -44,10 +46,11 @@ type RailFacts = {
 };
 
 async function loadRailFacts(): Promise<RailFacts> {
-  const [theme, topics, profile, ai, embeddings, subscribers] = await Promise.all([
+  const [theme, topics, profile, featured, ai, embeddings, subscribers] = await Promise.all([
     fetchSiteTheme(),
     fetchTopics(),
     fetchSiteProfile(),
+    fetchFeatured(),
     adminGetAiSettings().catch(() => null),
     adminGetEmbeddingSettings().catch(() => null),
     adminNewsletterStats().catch(() => null),
@@ -57,6 +60,7 @@ async function loadRailFacts(): Promise<RailFacts> {
       site: "site",
       appearance: `${theme.reader_families.length} themes`,
       navigation: "header",
+      featured: String(featured.length),
       topics: String(topics.length),
       ai: ai?.api_key_masked ? "on" : "off",
       newsletter: subscribers ? subscribers.confirmed.toLocaleString() : "",

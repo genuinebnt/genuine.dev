@@ -58,6 +58,8 @@ export type EditDoc = {
   cover_image: string | null;
   series: SeriesPlacement | null;
   metadata: DocMetadata;
+  /** Whether Home's featured list holds the document. */
+  featured: boolean;
 };
 
 export type SaveReq = {
@@ -72,6 +74,8 @@ export type SaveReq = {
   /** The series is found or created by name; `part` inserts at that position. */
   series: { name: string; part: number; label: string | null } | null;
   metadata: DocMetadata;
+  /** The "Feature on home" switch; leave out to keep the featured list as it is. */
+  featured?: boolean;
 };
 
 export type AdminNotification = {

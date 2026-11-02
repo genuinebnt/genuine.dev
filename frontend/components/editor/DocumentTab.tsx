@@ -370,6 +370,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
       <div className="k-fld">
         {fields.kind === "post" && <Switch on={fields.emailSubscribers} label="Email subscribers" onChange={(on) => setField("emailSubscribers", on)} />}
         <Switch on={fields.featured} label="Feature on home" onChange={(on) => setField("featured", on)} />
+        {fields.featured && <a className="k-help" href="/admin/settings/featured" target="_blank" rel="noreferrer">Set its place on Home →</a>}
       </div>
       </Fold>
     </div>

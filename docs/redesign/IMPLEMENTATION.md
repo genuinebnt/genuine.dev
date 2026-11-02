@@ -97,6 +97,7 @@ wrong; fix it).
 | `Calendar` | `/admin/calendar` | `scheduleDateTime.ts`, `PublishModal.tsx` | Month grid (anneal's calendar), drag to reschedule. |
 | `Editor`, `EditorParts` | `/admin/edit/[slug]`, `/admin/new` | `EditorForm.tsx`, `components/editor/*` (TipTap) | One WYSIWYG canvas instead of the split view (below); activity bar, collapsible panels, block NodeViews per `DOCUMENT-GRAMMAR.md`, AI surfaces. Keep TipTap. |
 | `Analytics` | `/admin/settings/analytics` → `/admin/analytics` | `/admin/analytics*` APIs | Readers + Server (anneal's widgets); replace the `AnalyticsDashboard.tsx` grid per the widget layout rule below. |
+| `Featured` | `/admin/settings/featured` | `app/admin/settings/featured/page.tsx`, `FeaturedPreview.tsx`, `lib/featured.ts` | ✅ Built: pick, drag-reorder and remove the articles Home features (first = lead card), with a live preview from the same `featuredSlots` Home uses. The editor's "Feature on home" switch writes the same list (ADR-088). |
 | `Settings`, `SettingsMore` | `/admin/settings/*` | existing settings pages | ✅ Built: one rail page (Site, Appearance, Navigation, Topics, AI, Newsletter, Analytics and comments); AI feature switches, budget and usage log. |
 | `Notifications` | panel from the header | `notifications` table, `/admin/notifications/ws` | Restyle; more kinds (§5.8). |
 | `Email` | `/admin/settings/newsletter` | `lettre` mailer | ✅ Built: HTML + text emails, light/dark, one-click unsubscribe, per-topic subscriptions, preview and test send. |

@@ -19,6 +19,7 @@ export const BLANK_DOC: EditDoc = {
   cover_image: null,
   series: null,
   metadata: {},
+  featured: false,
 };
 
 export const csv = (value: unknown): string =>
@@ -78,7 +79,7 @@ export function fieldsFromDoc(doc: EditDoc): EditorFields {
     body: doc.body_markdown,
     coverImage: doc.cover_image,
     coverAlt: (md.coverAlt as string | undefined) ?? "",
-    featured: Boolean(md.featured),
+    featured: doc.featured,
     tags: csv(md.tags),
     topic: (md.topic as string | undefined) ?? "",
     glyph: (md.glyph as string | undefined) ?? "",
@@ -125,7 +126,7 @@ export function buildDocMetadata(
   base: DocMetadata,
   fields: Pick<
     EditorFields,
-    | "featured" | "topic" | "glyph" | "wordGoal" | "wikiBook" | "wikiParent"
+    | "topic" | "glyph" | "wordGoal" | "wikiBook" | "wikiParent"
     | "tags" | "kind"
     | "coverAlt" | "metaDescription" | "ogImage" | "canonical" | "noindex"
     | "ctfEvent" | "ctfCategory" | "ctfDifficulty" | "ctfPlatform" | "ctfPoints"
@@ -133,7 +134,8 @@ export function buildDocMetadata(
   >,
 ): DocMetadata {
   const next: DocMetadata = { ...base };
-  next.featured = fields.featured;
+  // Featuring moved to the ordered list (Settings → Featured); drop the retired pin.
+  delete next.featured;
   if (fields.topic) next.topic = fields.topic;
   else delete next.topic;
   if (fields.glyph.trim()) next.glyph = fields.glyph.trim();

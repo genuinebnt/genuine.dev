@@ -18,6 +18,7 @@ const BASE: EditDoc = {
   body_markdown: "Body",
   cover_image: null,
   series: null,
+  featured: false,
   metadata: {
     topic: "rust",
     tags: ["rust"],
@@ -52,7 +53,6 @@ describe("seriesFromFields", () => {
 describe("buildDocMetadata", () => {
   it("omits empty optional keys instead of storing blanks", () => {
     const md = buildDocMetadata(BASE.metadata, {
-      featured: false,
       topic: "",
       glyph: "",
       wordGoal: "",

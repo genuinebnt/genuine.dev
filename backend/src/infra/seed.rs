@@ -767,12 +767,27 @@ async fn run_seed(pool: &PgPool, mode: SeedMode) -> Result<(), AppError> {
     .await?;
 
     seed_series(pool, mode).await?;
+    seed_home_featured(pool).await?;
     // The link pass re-renders the whole corpus, the owner's pages included, so
     // a start that added nothing must not run it.
     if !skip_existing || repo.count().await? > documents_before {
         resolve_seed_links(pool).await?;
     }
 
+    Ok(())
+}
+
+/// Features the seed posts that carry the `featured` pin, newest first, unless the owner has
+/// already arranged Home's list (migration 0060 does the same for posts that predate the list).
+async fn seed_home_featured(pool: &PgPool) -> Result<(), AppError> {
+    sqlx::query(
+        "insert into site_settings (key, value) \
+         select 'home_featured', jsonb_build_object('slugs', coalesce(jsonb_agg(slug order by published_at desc nulls last), '[]'::jsonb)) \
+         from documents where kind = 'post' and status = 'published' and metadata->>'featured' = 'true' \
+         on conflict (key) do nothing",
+    )
+    .execute(pool)
+    .await?;
     Ok(())
 }
 

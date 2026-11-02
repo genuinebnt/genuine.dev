@@ -22,6 +22,7 @@ export function HomePage({
   tagline,
   leadHtml,
   posts,
+  featuredOrder,
   series,
   topics,
   leadStats,
@@ -31,12 +32,14 @@ export function HomePage({
   /** The intro paragraph: the rendered body of the `home` page. */
   leadHtml: string | null;
   posts: PostItem[];
+  /** Slugs the owner features, lead first (Settings → Featured). */
+  featuredOrder: string[];
   series: SeriesRecord[];
   topics: Topic[];
   leadStats: LeadStats | null;
   now: Date;
 }) {
-  const featured = featuredRow(posts);
+  const featured = featuredRow(posts, featuredOrder);
   if (!featured) {
     return (
       <div className="k-page">

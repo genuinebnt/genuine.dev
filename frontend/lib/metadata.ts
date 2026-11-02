@@ -12,11 +12,6 @@ export function adminMetadata(row: Pick<AdminItem, "metadata">): Record<string, 
   return docMetadata(row);
 }
 
-/** The owner pinned this document (`metadata.featured`); Home features pinned posts. */
-export function isFeatured(metadata?: Record<string, unknown>): boolean {
-  return metadata?.featured === true;
-}
-
 /**
  * The post's code glyph: a few short lines of code that stand for it (`metadata.glyph`), drawn
  * on its cover. The first line is the cover caption; covers without one show no caption.

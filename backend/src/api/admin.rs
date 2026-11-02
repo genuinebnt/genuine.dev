@@ -10,6 +10,7 @@ use uuid::Uuid;
 
 use crate::api::ApiError;
 use crate::api::auth::AuthUser;
+use crate::api::featured;
 use crate::api::series::SeriesPlacementOut;
 use crate::app::content_ordering::{ReorderBook, ReorderBookInput};
 use crate::app::document_use_cases::{
@@ -19,7 +20,7 @@ use crate::app::ports::{
     CommentRepository, ContentRepository, MediaRepository, RevisionRepository, StorageBackend,
 };
 use crate::domain::Document;
-use crate::infra::cache::SharedContentRepo;
+use crate::infra::cache::{SharedContentRepo, SharedSiteSettingsRepo};
 use crate::infra::document_index::PgDocumentIndexRepository;
 use crate::infra::links::load_slug_index;
 use crate::infra::notifications::{NotificationHub, insert_notification};
@@ -59,6 +60,8 @@ pub struct EditDoc {
     cover_image: Option<String>,
     series: Option<SeriesPlacementOut>,
     metadata: serde_json::Value,
+    /// Whether Home's featured list holds this document (the list, not metadata, is the record).
+    featured: bool,
 }
 
 #[derive(Deserialize)]
@@ -86,6 +89,9 @@ pub struct SaveReq {
     series: Option<SeriesIn>,
     #[serde(default)]
     metadata: serde_json::Value,
+    /// Home's "Feature on home" switch; absent leaves the featured list alone.
+    #[serde(default)]
+    featured: Option<bool>,
 }
 
 pub async fn list(
@@ -114,12 +120,15 @@ pub async fn list(
 pub async fn get(
     _user: AuthUser,
     State(content_repo): State<SharedContentRepo>,
+    State(settings): State<SharedSiteSettingsRepo>,
     Path(slug): Path<String>,
 ) -> Result<Json<EditDoc>, ApiError> {
     let slug = crate::api::parse_slug_or_404(&slug)?;
     let doc = content_repo.get_by_slug(&slug).await?;
+    let featured = featured::load(&settings).await?;
     doc.map(|d| {
         Json(EditDoc {
+            featured: featured.slugs.contains(&d.slug),
             slug: d.slug,
             kind: d.kind.as_str().to_owned(),
             title: d.title,
@@ -178,8 +187,10 @@ pub async fn save(
     State(pool): State<PgPool>,
     State(content_repo): State<SharedContentRepo>,
     State(hub): State<NotificationHub>,
+    State(settings): State<SharedSiteSettingsRepo>,
     Json(req): Json<SaveReq>,
 ) -> Result<Json<SaveOut>, ApiError> {
+    let featured = req.featured;
     let renderer = MarkdownRenderer::new();
     let revision_repo = PgRevisionRepository::new(pool.clone());
     let link_repo = PgDocumentIndexRepository::new(pool.clone());
@@ -207,6 +218,10 @@ pub async fn save(
         .await?;
 
     spawn_reembed(&pool, &hub, &saved.doc);
+
+    if let Some(featured) = featured {
+        featured::set_featured(&settings, &saved.doc.slug, featured).await?;
+    }
 
     if saved.went_live && saved.doc.emails_subscribers() {
         spawn_publish_notification(&pool, &saved.doc.slug);

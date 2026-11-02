@@ -1,5 +1,4 @@
 import type { PostItem } from "./api";
-import { isFeatured } from "./metadata";
 import { deriveTopic } from "./topic";
 
 /**
@@ -41,18 +40,32 @@ export function postsInYear(posts: PostItem[], year: number): PostItem[] {
   return posts.filter((p) => p.date !== null && new Date(p.date).getUTCFullYear() === year);
 }
 
+/** Cards in the featured row: one lead and three beside it. */
+export const HOME_FEATURED_SLOTS = 4;
+
+/** A card in the featured row and whether the owner picked it or Home filled the gap. */
+export type FeaturedSlot = { post: PostItem; picked: boolean };
+
 /**
- * The featured row: the owner's pinned posts (`metadata.featured`), newest first. The lead
- * is the newest pin; the side holds the next three. With fewer than four pins the side is
- * filled from the newest unpinned posts, so the row never shows a gap.
+ * The featured row as Home shows it: the owner's picks in the order they arranged
+ * (`order`, Settings → Featured), the first being the lead. With fewer than four published
+ * picks the rest is filled from the newest unpicked posts, so the row never shows a gap.
  */
-export function featuredRow(posts: PostItem[]): { lead: PostItem; side: PostItem[] } | null {
-  const sorted = newestFirst(posts);
-  const pinned = sorted.filter((p) => isFeatured(p.metadata));
-  const rest = sorted.filter((p) => !isFeatured(p.metadata));
-  const row = [...pinned, ...rest].slice(0, 4);
-  if (row.length === 0) return null;
-  return { lead: row[0], side: row.slice(1) };
+export function featuredSlots(posts: PostItem[], order: string[]): FeaturedSlot[] {
+  const bySlug = new Map(posts.map((p) => [p.slug, p]));
+  const picks = [...new Set(order)].flatMap((slug) => bySlug.get(slug) ?? []);
+  const pickedSlugs = new Set(picks.map((p) => p.slug));
+  const fillers = newestFirst(posts).filter((p) => !pickedSlugs.has(p.slug));
+  return [
+    ...picks.map((post) => ({ post, picked: true })),
+    ...fillers.map((post) => ({ post, picked: false })),
+  ].slice(0, HOME_FEATURED_SLOTS);
+}
+
+export function featuredRow(posts: PostItem[], order: string[]): { lead: PostItem; side: PostItem[] } | null {
+  const slots = featuredSlots(posts, order);
+  if (slots.length === 0) return null;
+  return { lead: slots[0].post, side: slots.slice(1).map((slot) => slot.post) };
 }
 
 export const WEEKS_IN_YEAR = 53;

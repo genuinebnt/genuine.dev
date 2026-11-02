@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { PostItem } from "./api";
 import {
   featuredRow,
+  featuredSlots,
   filterPosts,
   relativeDays,
   seriesCaption,
@@ -36,20 +37,42 @@ describe("relativeDays", () => {
 });
 
 describe("featuredRow", () => {
-  it("leads with the newest pinned post and fills the side from unpinned ones", () => {
-    const posts = [
-      post("new-unpinned", "2026-10-30"),
-      post("old-pin", "2026-01-01", { featured: true }),
-      post("new-pin", "2026-09-01", { featured: true }),
-      post("older", "2026-02-01"),
-    ];
-    const row = featuredRow(posts);
-    expect(row?.lead.slug).toBe("new-pin");
-    expect(row?.side.map((p) => p.slug)).toEqual(["old-pin", "new-unpinned", "older"]);
+  const posts = [
+    post("new-unpicked", "2026-10-30"),
+    post("old-pick", "2026-01-01"),
+    post("new-pick", "2026-09-01"),
+    post("older", "2026-02-01"),
+  ];
+
+  it("leads with the first pick in the owner's order, not the newest", () => {
+    const row = featuredRow(posts, ["old-pick", "new-pick"]);
+    expect(row?.lead.slug).toBe("old-pick");
+    expect(row?.side.map((p) => p.slug)).toEqual(["new-pick", "new-unpicked", "older"]);
+  });
+
+  it("marks which cards are picks and which the newest posts filled in", () => {
+    const slots = featuredSlots(posts, ["new-pick"]);
+    expect(slots.map((s) => [s.post.slug, s.picked])).toEqual([
+      ["new-pick", true],
+      ["new-unpicked", false],
+      ["older", false],
+      ["old-pick", false],
+    ]);
+  });
+
+  it("skips picks that are no longer published and repeated slugs", () => {
+    const row = featuredRow(posts, ["deleted-draft", "older", "older"]);
+    expect(row?.lead.slug).toBe("older");
+    expect(row?.side.map((p) => p.slug)).toEqual(["new-unpicked", "new-pick", "old-pick"]);
+  });
+
+  it("shows only the first four picks", () => {
+    const many = ["a", "b", "c", "d", "e"].map((slug) => post(slug, "2026-01-01"));
+    expect(featuredSlots(many, ["a", "b", "c", "d", "e"]).map((s) => s.post.slug)).toEqual(["a", "b", "c", "d"]);
   });
 
   it("is null with no posts, which is the empty Home", () => {
-    expect(featuredRow([])).toBeNull();
+    expect(featuredRow([], ["a"])).toBeNull();
   });
 });
 

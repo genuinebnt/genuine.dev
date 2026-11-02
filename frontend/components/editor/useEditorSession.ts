@@ -328,6 +328,7 @@ export function useEditorSession(initial: EditDoc) {
           cover_image: current.coverImage,
           series: seriesFromFields(current),
           metadata: buildDocMetadata(initial.metadata ?? {}, current),
+          featured: current.featured,
         });
         const at = Date.now();
         setFields((latest) => ({ ...latest, slug, status, scheduleAt: status === "scheduled" ? scheduleAt : "", body }));

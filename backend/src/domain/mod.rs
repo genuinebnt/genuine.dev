@@ -9,6 +9,7 @@ mod connect;
 mod document;
 mod embedding_settings;
 mod error;
+mod featured;
 mod fonts;
 mod glossary;
 mod goals;
@@ -51,6 +52,7 @@ pub use document::{
 };
 pub use embedding_settings::{EmbeddingProviderKind, EmbeddingSettings, EmbeddingSettingsView};
 pub use error::DomainError;
+pub use featured::{FeaturedPosts, MAX_FEATURED};
 pub use fonts::{CODE_FONT_KEYS, FontSettings, UI_FONT_KEYS};
 pub use glossary::GlossaryEntry;
 pub use goals::{

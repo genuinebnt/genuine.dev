@@ -5,6 +5,15 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Choose and order the featured articles on Home
+
+- **Ordered list** (`site_settings.home_featured`, `domain::FeaturedPosts`, migration 0060 seeds it from the old `metadata.featured` pins newest first): the first slug fills Home's lead card, the next three the side; fewer than four published picks are filled with the newest posts (`featuredSlots` in `lib/home.ts`). The old metadata key is no longer read or written.
+- **API**: public `GET /api/featured`; `PUT /api/admin/featured` replaces the order, `PUT /api/admin/featured/{slug}` flips one article. The admin document read returns `featured` and the save accepts it, so the editor's "Feature on home" switch and Settings never disagree.
+- **Settings → Featured** (`Featured.dc.html` board): drag or arrow-key reorder, remove, typeahead to add, slot names (Lead, Side 1-3, Spare) and a live preview of the Home row.
+- Tests: list validation and toggle (Rust), `featuredSlots`/`featuredRow`, `moveEntry`, `slotName` (Vitest).
+
+---
+
 
 ## 2026-11-02 — What-changed diff and public changelog
 
@@ -18,7 +27,7 @@ code changes both go here so the history is complete.
 
 - The reading pill drags (or ←/→) between the two bottom corners and remembers where; the right rail now stops short of it like the left (`useDock`, `lib/companion/dock.ts`).
 - New Companion panel on the pill: progress and time left, section jump, ask about the post, TL;DR so far, explain a selection, define glossary terms, highlight and note, listen, focus timer, next in series (`components/companion/`, `docs/COMPANION.md`).
-- New public `POST /api/ai/companion` streams answers (NDJSON) from the post's own text with `[§ section]` citations; `GET` reports off, ready or paused. Opt-in per Settings → AI ("Reading companion"), bounded by the monthly cap and per-IP limits (ADR-086).
+- New public `POST /api/ai/companion` streams answers (NDJSON) from the post's own text with `[§ section]` citations; `GET` reports off, ready or paused. Opt-in per Settings → AI ("Reading companion"), bounded by the monthly cap and per-IP limits (ADR-088).
 - `infra::ai::stream` adds streamed completions beside `complete`.
 
 ---

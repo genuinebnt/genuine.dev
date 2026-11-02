@@ -1,6 +1,7 @@
 import { getComments, getDoc, getPosts, getReactions, LIKE_KIND } from "../lib/api";
 import { featuredRow, type LeadStats } from "../lib/home";
 import { HomePage } from "../components/home/HomePage";
+import { fetchFeatured } from "../lib/featured";
 import { fetchSeriesList } from "../lib/series";
 import { fetchSiteProfile } from "../lib/siteProfile";
 import { fetchTopics } from "../lib/topic";
@@ -8,14 +9,15 @@ import { fetchTopics } from "../lib/topic";
 export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [profile, intro, posts, topics, series] = await Promise.all([
+  const [profile, intro, posts, topics, series, featuredOrder] = await Promise.all([
     fetchSiteProfile(),
     getDoc("pages", "home"),
     getPosts(),
     fetchTopics(),
     fetchSeriesList(),
+    fetchFeatured(),
   ]);
-  const lead = featuredRow(posts)?.lead;
+  const lead = featuredRow(posts, featuredOrder)?.lead;
   const leadStats = lead ? await loadLeadStats(lead.slug) : null;
 
   return (
@@ -23,6 +25,7 @@ export default async function Home() {
       tagline={profile.tagline}
       leadHtml={intro?.body_html ?? null}
       posts={posts}
+      featuredOrder={featuredOrder}
       series={series}
       topics={topics}
       leadStats={leadStats}

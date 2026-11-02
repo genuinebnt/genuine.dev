@@ -9,6 +9,7 @@ mod changes;
 mod content;
 mod error;
 mod explore;
+pub(crate) mod featured;
 mod feeds;
 mod glossary;
 mod grammar;
@@ -60,6 +61,7 @@ fn api_routes() -> Router<AppState> {
         .route("/fonts", get(theme::get_fonts))
         .route("/layout", get(theme::get_layout))
         .route("/profile", get(profile::get))
+        .route("/featured", get(featured::get))
         .route("/status", get(status::get))
         .route("/ops/backups", post(ops::record_backup))
         .route(
@@ -196,6 +198,8 @@ fn api_routes() -> Router<AppState> {
         .route("/admin/newsletter/test", post(newsletter::send_test))
         .route("/admin/navigation", put(navigation::put))
         .route("/admin/profile", put(profile::put))
+        .route("/admin/featured", put(featured::put))
+        .route("/admin/featured/{slug}", put(featured::put_one))
         .route(
             "/admin/docs/{slug}/review-links",
             get(reviews::list_links).post(reviews::create_link),
