@@ -633,3 +633,12 @@
   > :not(.ed-here) { opacity: 0.35; }
 }
 @media (prefers-reduced-motion: reduce) { .ed-ws.typewriter .px-body > * { transition: none; } }
+
+// ── More like this (docs/redesign/SearchInPost.dc.html) ─────────────────────
+.ed-more {
+  display: grid; gap: 4px;
+  .row { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 10px; &:hover { background: var(--hover); } }
+  .row div { flex: 1; min-width: 0; }
+  .row b { display: block; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row span { font: 500 10.5px var(--mono); color: var(--dim); }
+}

@@ -24,6 +24,7 @@ import { readRecentSearches, rememberSearch } from "../../lib/search/recent";
 import { frecency, readUsage, recordUse, topUsed, type UsageEntry } from "../../lib/search/usage";
 import { TypeaheadIndex, type TypeaheadHit } from "../../lib/search/typeahead";
 import { parseSnippet } from "../../lib/searchSnippet";
+import { findTerms } from "../../lib/search/findInText";
 import { readableSlug } from "../../lib/navigation";
 import { deriveTopic, topicColor } from "../../lib/topic";
 import { useRunAction } from "../../lib/useRunAction";
@@ -55,6 +56,12 @@ function Snippet({ text }: { text: string }) {
       {parseSnippet(text).map((segment, i) => (segment.match ? <mark key={i}>{segment.text}</mark> : <span key={i}>{segment.text}</span>))}
     </>
   );
+}
+
+/** Carries the typed words to the opened page, which marks them (see FindInPost). */
+function withSearchMarks(href: string, typed: string): string {
+  if (findTerms(typed).length === 0) return href;
+  return `${href}${href.includes("?") ? "&" : "?"}hl=${encodeURIComponent(typed.trim())}`;
 }
 
 function SearchIcon() {
@@ -398,7 +405,7 @@ export default function SearchPalette() {
     rememberSearch(state.query);
     if (item.type === "doc") recordUse(`doc:${item.doc.slug}`);
     const href =
-      item.type === "doc" ? item.doc.href : item.type === "code" ? item.hit.href : `/writing?tag=${encodeURIComponent(item.tag)}`;
+      item.type === "doc" ? withSearchMarks(item.doc.href, state.query) : item.type === "code" ? item.hit.href : `/writing?tag=${encodeURIComponent(item.tag)}`;
     close();
     if (newTab) window.open(href, "_blank", "noopener");
     else router.push(href);
@@ -573,6 +580,11 @@ export default function SearchPalette() {
                   </ul>
                 </li>
               ))}
+              {server?.query === query && server.response.close_matches && items.length > 0 && (
+                <li role="presentation">
+                  <small className="sp-close">No exact match for “{query}”. Showing close ones.</small>
+                </li>
+              )}
               {query && items.length === 0 && (
                 <li role="presentation">
                   <div className="k-empty sp-none">

@@ -5,6 +5,12 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Search: typo tolerance, marks in the opened post, More like this (ADR-105)
+- `/api/search` falls back to trigram close matches when nothing matches exactly (`close_matches` flag; the palette says "No exact match … Showing close ones"). Why: a mistyped word returned nothing.
+- Opening a search result carries the typed words (`?hl=`); the post marks every match, scrolls to the first, and a find pill steps next/previous (Enter, Esc clears). Smooth scroll is off under reduced motion.
+- Editor, Document tab: "More like this" lists close published posts (`GET /api/admin/docs/{slug}/related`, vector then tags) with a Link button that inserts a `[[wikilink]]`.
+- Board: `docs/redesign/SearchInPost.dc.html`. Audit found snippets in results and the post's Related block (rail and end bar, tag fallback) already shipped, so they are unchanged.
+
 ## 2026-11-02 (editor AI errors)
 - Editor "AI request failed" now shows the server's own reason (feature switched off, monthly cap spent, provider error) instead of always blaming the API key; gateway timeouts and network drops get their own copy. Why: with a working key, a 403 from the Rewrite/Continue switch or the cap read as a key problem.
 

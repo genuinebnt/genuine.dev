@@ -14,7 +14,7 @@ use sqlx::PgPool;
 use std::sync::Arc;
 
 use crate::api::error::ApiError;
-use crate::domain::search::{guess_from_path, prefix_tsquery};
+use crate::domain::search::{fuzzy_phrase, guess_from_path, prefix_tsquery};
 use crate::domain::{Kind, public_path};
 use crate::infra::notifications::{NotificationHub, PgNotificationRepository, insert_notification};
 use crate::infra::ratelimit::{RateLimiter, client_ip};
@@ -76,6 +76,8 @@ pub struct SearchOut {
     /// `None` when meaning search isn't available (no embedding provider, or this
     /// reader has used their share for the minute).
     meaning: Option<Vec<MeaningItem>>,
+    /// `text` holds close spellings, because nothing matched what was typed exactly.
+    close_matches: bool,
 }
 
 pub async fn search(
@@ -94,9 +96,15 @@ pub async fn search(
             )
             .is_ok();
     let text = async {
-        match prefix_tsquery(typed) {
-            Some(tsquery) => search::full_text(&pool, &tsquery).await,
-            None => Ok(Vec::new()),
+        let exact = match prefix_tsquery(typed) {
+            Some(tsquery) => search::full_text(&pool, &tsquery).await?,
+            None => Vec::new(),
+        };
+        match fuzzy_phrase(typed) {
+            Some(phrase) if exact.is_empty() => {
+                Ok((search::close_matches(&pool, &phrase).await?, true))
+            }
+            _ => Ok((exact, false)),
         }
     };
     let code = async {
@@ -113,10 +121,13 @@ pub async fn search(
             None
         }
     };
-    let (text, code, meaning) = tokio::join!(text, code, meaning);
+    let (text, code, meaning): (Result<(Vec<search::TextHit>, bool), ApiError>, _, _) =
+        tokio::join!(text, code, meaning);
+    let (text, close_matches) = text?;
 
     Ok(Json(SearchOut {
-        text: text?.into_iter().filter_map(text_item).collect(),
+        text: text.into_iter().filter_map(text_item).collect(),
+        close_matches,
         code: code?
             .into_iter()
             .filter_map(|hit| {

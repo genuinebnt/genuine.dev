@@ -74,6 +74,32 @@ pub async fn full_text(pool: &PgPool, tsquery: &str) -> Result<Vec<TextHit>, App
     Ok(hits)
 }
 
+/// Below this word similarity a "close match" is a different word, not a typo.
+const CLOSE_MATCH_MIN_SIMILARITY: f32 = 0.4;
+
+/// Documents whose title or text contains something *like* the phrase (`pg_trgm`
+/// word similarity), for a search that found nothing exactly: "retrey lop" still
+/// finds "retry loop". Title similarity ranks first. Never carries a snippet, as
+/// the text that matched is not the text typed.
+pub async fn close_matches(pool: &PgPool, phrase: &str) -> Result<Vec<TextHit>, AppError> {
+    Ok(sqlx::query_as::<_, TextHit>(
+        "select slug, kind, title, summary, reading_min, metadata, published_at, \
+                (select s.name from series s where s.id = documents.series_id) as series_name, \
+                false as title_match, null::text as snippet \
+         from documents, \
+              lateral (select word_similarity($1, lower(title)) as in_title, \
+                              word_similarity($1, lower(search_text)) as in_text) sim \
+         where status = 'published' and greatest(sim.in_title, sim.in_text) >= $2 \
+         order by sim.in_title desc, sim.in_text desc, published_at desc \
+         limit $3",
+    )
+    .bind(phrase)
+    .bind(CLOSE_MATCH_MIN_SIMILARITY)
+    .bind(TEXT_LIMIT)
+    .fetch_all(pool)
+    .await?)
+}
+
 /// A line of published code that contains what was typed.
 pub struct CodeHit {
     pub slug: String,
