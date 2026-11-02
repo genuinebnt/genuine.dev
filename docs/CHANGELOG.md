@@ -10,6 +10,12 @@ code changes both go here so the history is complete.
 
 - **An unknown `:::directive` renders only its body**, never its name: the old output was a blockquote reading `home-divider: …`, which is what the Home intro showed. The editor still gets the "unknown directive" diagnostic.
 - **A stored `home` page that still uses `:::home-divider`, `:::featured-articles` or `:::featured-projects` is replaced by the seed's intro** on a seed run, even if the owner saved it in the editor (those directives no longer exist, so there is nothing to keep). Other pages keep the owner-edit rule (ADR 073).
+## 2026-11-02 — Graph mode tabs no longer overflow
+
+- The Start / Neighbours / Path tabs used `1fr` columns, which grow to their content, so "Neighbours" was 92px against 80px for the others and its pill crowded the track. Columns are now `minmax(0, 1fr)` (equal, 84px at the 288px panel), the tab font is 12px, and the key hints are plain text instead of a third nested box. Measured at 1280, 1440 and 1800px: no button content wider than its box and no horizontal scroll in the panel.
+
+---
+
 ## 2026-11-02 — Smarter ⌘K palette
 
 - **Recent group and frecency** (`lib/search/usage.ts`): documents opened and commands run from the palette are remembered in the browser and lead the empty palette; past use breaks ties in command ranking.
