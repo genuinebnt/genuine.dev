@@ -80,7 +80,7 @@ export default function WritingGoalsCard() {
         <div className="k-lab at-lab">Last 26 weeks · published · drafted · missed</div>
         <div className="at-goal" role="img" aria-label={stripLabel(stats?.weeks ?? [])}>
           {(stats?.weeks ?? []).map((mark, i) => (
-            <i key={i} className={MARK_CLASS[mark]} title={MARK_LABEL[mark]} />
+            <i key={i} className={MARK_CLASS[mark]} data-tip={MARK_LABEL[mark]} />
           ))}
         </div>
       </div>
