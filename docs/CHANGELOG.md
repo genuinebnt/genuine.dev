@@ -44,6 +44,10 @@ code changes both go here so the history is complete.
 - Scroll memory (`ScrollMemory`, `lib/scrollMemory.ts`): Back and Forward return to the remembered offset, waiting for client-loaded lists to grow tall enough; new visits and `#heading` links are untouched.
 - `useUrlState` (`lib/urlState.ts`): filter state in the query string, invalid values ignored. Not yet adopted by Writing, Library, Search, Graph and Calendar; each owner switches over in its own package.
 
+## 2026-11-02 — Editor: typewriter mode
+
+- ⌘K → "Toggle typewriter mode": the caret line stays centred on the page (smooth scroll, instant under reduced motion) and the other blocks fade. Remembered in localStorage. Also swaps the word-goal tooltip's native `title` for `data-tip` (the native-controls test caught it).
+
 ## 2026-11-02 — Editor: writing-quality checks
 
 - The Checks tab (and its status bar count) now also notes: title over 70 characters, paragraphs over 150 words, sentences over 45 words, long posts with no headings, link text like "here", and warns on `http://` links. Computed from the editor document, no new input.

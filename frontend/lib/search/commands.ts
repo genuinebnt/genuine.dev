@@ -103,6 +103,7 @@ export function paletteCommands({ signedIn, pathname, topics, run, navigate }: C
     commands.push(
       { id: "editor-save", section: "page", label: "Save now", keys: "⌘S", run: () => sendEditorCommand("save") },
       { id: "editor-preview", section: "page", label: "Toggle preview", keys: "⌘P", run: () => sendEditorCommand("preview") },
+      { id: "editor-typewriter", section: "page", label: "Toggle typewriter mode", keywords: ["focus", "center", "dim", "writing"], run: () => sendEditorCommand("typewriter") },
       { id: "editor-publish", section: "page", label: "Publish", sub: "make it public now", keys: "⌘⇧P", keywords: ["release", "ship", "go live"], run: () => sendEditorCommand("publish") },
       { id: "editor-schedule", section: "page", label: "Schedule publishing", sub: "pick a date and time", keywords: ["later", "queue"], run: () => sendEditorCommand("schedule") },
       { id: "editor-unpublish", section: "page", label: "Unpublish", sub: "move it back to drafts", keywords: ["draft", "hide", "take down"], run: () => sendEditorCommand("unpublish") },

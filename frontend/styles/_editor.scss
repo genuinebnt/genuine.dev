@@ -615,3 +615,12 @@
 @media (prefers-reduced-motion: reduce) {
   .ed-ws .vs, .ed-ws .vs .pane > .inner { transition: none; }
 }
+
+// Typewriter mode: the block being written stays bright, the rest fades; room below so the
+// last line can still reach the middle of the page.
+.ed-ws.typewriter .px-body {
+  padding-bottom: 45vh;
+  > * { transition: opacity 0.2s linear; }
+  > :not(.ed-here) { opacity: 0.35; }
+}
+@media (prefers-reduced-motion: reduce) { .ed-ws.typewriter .px-body > * { transition: none; } }

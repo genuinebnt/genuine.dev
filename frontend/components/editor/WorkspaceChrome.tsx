@@ -296,7 +296,7 @@ export function StatusBar({ session, where, revisions, onShortcuts }: { session:
         {revisions > 0 ? ` · v${revisions}` : ""}
       </span>
       {goal ? (
-        <span className="goal" title={`${Math.round((stats.words / goal) * 100)}% of the ${goal.toLocaleString()}-word goal`}>
+        <span className="goal" data-tip={`${Math.round((stats.words / goal) * 100)}% of the ${goal.toLocaleString()}-word goal`}>
           <b>{stats.words.toLocaleString()}</b> / {goal.toLocaleString()} words
           <span className="ed-prog" role="progressbar" aria-label="Word goal" aria-valuemin={0} aria-valuemax={goal} aria-valuenow={Math.min(stats.words, goal)}>
             <u style={{ width: `${Math.min(100, (stats.words / goal) * 100)}%` }} className={stats.words >= goal ? "met" : undefined} />
