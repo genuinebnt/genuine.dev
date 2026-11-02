@@ -1,5 +1,6 @@
 "use client";
 
+import { pageTitle } from "@/lib/pageTitle";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { StatusFrame } from "../../components/status/StatusFrame";
@@ -12,7 +13,7 @@ export default function OfflinePage() {
   const [read, setRead] = useState<Set<string>>(new Set());
 
   useEffect(() => {
-    document.title = "Offline — genuine.dev";
+    document.title = pageTitle("Offline");
     setRead(readSlugs());
     listSavedPosts().then(setSaved).catch(() => undefined);
   }, []);

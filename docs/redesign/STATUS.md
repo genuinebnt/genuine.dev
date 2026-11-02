@@ -56,7 +56,7 @@ Total: 1422 deviations per theme across 25 boards. None is at zero yet.
 | Header, Footer | drawn on every screen | compared on every screen above; the shared header classes are the biggest repeated gap |
 | Kit | component sheet | compared through the screens that use each component |
 | Empty | empty states | not scripted; they only show on an empty site |
-| EditorParts | dialogs inside the editor | **not compared**, needs interaction scripting |
+| EditorParts | dialogs inside the editor | scripted in `screens.mjs` (`steps`: Insert, Link, Media, Publish, Shortcuts, New document); first numbers come with the next `just parity` run |
 | Notifications | bell panel | **not compared** |
 | Themes | header popover | **not compared** |
 | Extras | hover cards, runnable code in posts | **not compared**; runnable code is not built (see PROGRESS.md) |

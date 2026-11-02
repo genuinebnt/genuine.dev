@@ -22,7 +22,7 @@ export function TopicCards({
 }) {
   const sorted = newestFirst(posts);
   return (
-    <section className="hm-sec wide">
+    <section className="k-sec wide">
       <div className="k-sech">
         <span className="t">Topics</span>
         <span className="rule" />

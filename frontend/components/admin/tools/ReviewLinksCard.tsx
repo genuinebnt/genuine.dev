@@ -98,7 +98,7 @@ export default function ReviewLinksCard({ slug }: { slug: string | null }) {
       </div>
       <h3>Send a draft, collect comments, no accounts.</h3>
 
-      <div className="k-pn">
+      <div className="ly-pn">
         <div className="k-fld">
           <span className="k-fld-l">Link</span>
           <div className="k-inpw" style={{ "--pr": link ? "148px" : "96px" } as CSSProperties}>

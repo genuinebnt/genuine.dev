@@ -1,5 +1,6 @@
 "use client";
 
+import { pageTitle } from "@/lib/pageTitle";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect } from "react";
@@ -11,7 +12,7 @@ export default function NotFound() {
   const path = usePathname();
 
   useEffect(() => {
-    document.title = "404 — genuine.dev";
+    document.title = pageTitle("404");
   }, []);
 
   return (

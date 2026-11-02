@@ -66,14 +66,14 @@ export function RailToggles() {
   const { left, right, toggleLeft, toggleRight } = useRails();
   return (
     <span className="k-lay">
-      <button type="button" className={left ? "on" : ""} onClick={toggleLeft} aria-pressed={left} aria-label="Toggle contents" title="Toggle contents ⌘B">
+      <button type="button" className={left ? "on" : ""} onClick={toggleLeft} aria-pressed={left} aria-label="Toggle contents" data-tip="Toggle contents ⌘B">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
           <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
           <rect className="fillp" x="2.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none" />
           <path d="M6.5 2.5v11" />
         </svg>
       </button>
-      <button type="button" className={right ? "on" : ""} onClick={toggleRight} aria-pressed={right} aria-label="Toggle side panel" title="Toggle side panel ⌥⌘B">
+      <button type="button" className={right ? "on" : ""} onClick={toggleRight} aria-pressed={right} aria-label="Toggle side panel" data-tip="Toggle side panel ⌥⌘B">
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
           <rect x="1.5" y="2.5" width="13" height="11" rx="2" />
           <rect className="fillp" x="9.5" y="3.5" width="4" height="9" rx="1" fill="currentColor" stroke="none" />

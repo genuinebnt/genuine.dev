@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
 /** Source files under app/ and components/, as [relative path, text]. */
@@ -29,9 +30,33 @@ describe("no browser-default controls", () => {
     expect(offenders(/<(select|datalist)[\s>]/)).toEqual([]);
   });
 
+  it("uses DateTimeField, ColorField, Checkbox and NumberField, not native input types", () => {
+    expect(offenders(/type=["'](date|time|datetime-local|month|week|color|number|checkbox|radio)["']/)).toEqual([]);
+  });
+
   it("uses useConfirm, not window dialogs", () => {
     const definesOwnConfirm = (_: string, text: string) => /(function|const) confirm\b/.test(text);
     expect(offenders(/(?<![\w.])(alert|prompt)\(|window\.(alert|confirm|prompt)\(/)).toEqual([]);
     expect(offenders(/(?<![\w.])confirm\(/, definesOwnConfirm)).toEqual([]);
+  });
+
+  it("uses data-tip, not the native title bubble, on elements and links", () => {
+    const found = sources().flatMap(([path, text]) => {
+      const file = ts.createSourceFile(path, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
+      const hits: string[] = [];
+      const visit = (node: ts.Node) => {
+        if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
+          const tag = node.tagName.getText();
+          // An iframe's title is its accessible name, not a tooltip.
+          const isElement = (/^[a-z]/.test(tag) && tag !== "iframe") || tag === "Link";
+          const hasTitle = node.attributes.properties.some((attribute) => ts.isJsxAttribute(attribute) && attribute.name.getText() === "title");
+          if (isElement && hasTitle) hits.push(`${path}:${file.getLineAndCharacterOfPosition(node.getStart()).line + 1}`);
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(file);
+      return hits;
+    });
+    expect(found).toEqual([]);
   });
 });

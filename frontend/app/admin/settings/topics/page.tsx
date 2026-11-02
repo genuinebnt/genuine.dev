@@ -1,5 +1,7 @@
 "use client";
 
+import { Checkbox } from "@/components/ui/Checkbox";
+import { ColorField } from "@/components/ui/ColorField";
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState } from "../../../../components/admin/settings/controls";
@@ -154,7 +156,7 @@ export default function TopicSettingsPage() {
                     <button
                       type="button"
                       className="k-pill c k-st-draft"
-                      title={`Use ${suggestion}: the nearest shade that reads on every theme`}
+                      data-tip={`Use ${suggestion}: the nearest shade that reads on every theme`}
                       onClick={() => change(topic.key, { color: suggestion })}
                     >
                       fails {worst.ratio.toFixed(1)} · use {suggestion}
@@ -274,21 +276,15 @@ function TopicColourField({ topic, onChange }: { topic: Topic; onChange: (patch:
             onClick={() => onChange({ tone, color: null })}
           />
         ))}
-        <label className="set-custom">
-          <input
-            id={`${id}-custom`}
-            type="checkbox"
-            checked={topic.color !== null}
-            onChange={(e) => onChange({ color: e.target.checked ? slotHex(topic.tone) : null })}
-          />
+        <Checkbox checked={topic.color !== null} onChange={(custom) => onChange({ color: custom ? slotHex(topic.tone) : null })}>
           Custom
-        </label>
+        </Checkbox>
         {topic.color !== null && (
-          <input
-            type="color"
+          <ColorField
             value={topic.color}
-            aria-label={`${topic.label} custom colour`}
-            onChange={(e) => onChange({ color: e.target.value })}
+            ariaLabel={`${topic.label} custom colour`}
+            swatches={TOPIC_TONES.map(slotHex)}
+            onChange={(color) => onChange({ color })}
           />
         )}
       </div>

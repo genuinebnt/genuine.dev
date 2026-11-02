@@ -1,5 +1,6 @@
 "use client";
 
+import { NumberField } from "@/components/ui/NumberField";
 import { useMemo, useRef, useState, type CSSProperties } from "react";
 import { uploadImage } from "../../lib/admin/client";
 import { adminMetadata, docWiki, postTags, CTF_DIFFICULTIES } from "../../lib/metadata";
@@ -110,7 +111,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
   };
 
   return (
-    <div className="ed-ins">
+    <div className="ed-ins ed-folds">
       <Fold id="address" title="Address" hint={`${prefix}${fields.slug || "…"}`}>
       <div className="k-fld">
         <label htmlFor={fieldId("slug")}>Slug</label>
@@ -178,7 +179,7 @@ export function DocumentTab({ session }: { session: EditorSession }) {
           </button>
           {fields.seriesName && (
             <div style={{ display: "flex", gap: 6 }}>
-              <input className="k-inp mono" type="number" min={1} aria-label="Part" style={{ width: 72 }} value={fields.seriesPart} onChange={(event) => setField("seriesPart", event.target.value)} />
+              <NumberField ariaLabel="Part" min={1} width={72} value={fields.seriesPart} onChange={(part) => setField("seriesPart", part)} />
               <input className="k-inp" placeholder="Part label, e.g. reclaim" aria-label="Part label" value={fields.seriesLabel} onChange={(event) => setField("seriesLabel", event.target.value)} />
             </div>
           )}
@@ -318,12 +319,13 @@ export function DocumentTab({ session }: { session: EditorSession }) {
               <div style={{ display: "flex", gap: 6 }}>
                 <Select
                   ariaLabel="CTF category"
+                  creatable
                   placeholder="Category"
                   value={fields.ctfCategory}
                   onChange={(category) => setField("ctfCategory", category)}
-                  options={[...new Set([...(fields.ctfCategory ? [fields.ctfCategory] : []), ...CTF_CATEGORIES])].map((category) => ({ value: category, label: category }))}
+                  options={CTF_CATEGORIES.map((category) => ({ value: category, label: category }))}
                 />
-                <input className="k-inp mono" type="number" min={0} placeholder="pts" aria-label="Points" style={{ width: 80 }} value={fields.ctfPoints} onChange={(event) => setField("ctfPoints", event.target.value)} />
+                <NumberField ariaLabel="Points" placeholder="pts" width={80} value={fields.ctfPoints} onChange={(points) => setField("ctfPoints", points)} />
               </div>
               
               <div style={{ display: "flex", gap: 6 }}>

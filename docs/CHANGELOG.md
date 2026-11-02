@@ -10,7 +10,60 @@ code changes both go here so the history is complete.
 
 - **`docs/redesign/COVERAGE.md`**: app surfaces with no board, and board elements not built, with a recommendation or owner for each.
 - **`/admin/comments` rebuilt from the kit** (page frame, `k-pill`, `k-empty`, `k-btn`); no board draws it, so it follows the Library's pieces.
-- **Deleted unreachable old-design code**: `PageHeader`, `AdminLogout`, `DocArticle`, `PanelDocPage`, `SeriesBanner`, `usePhaseAccordion`, `useScrollSpy`, `lib/pageToc`, `lib/calendar`, `lib/scheduleDateTime` (the last two were only imported by their tests), plus the selectors they alone used (`admin-page`, `page-header`, `btn*`, `search`, `muted`, `form-error`, `cmt-mod-*`, `ra`, `pt-*`, `post-shell`, `toc-*`, `art-*`, `series-banner*`, `related-post*`).
+- **Deleted unreachable old-design code**: `PageHeader`, `AdminLogout`, `DocArticle`, `PanelDocPage`, `SeriesBanner`, `usePhaseAccordion`, `useScrollSpy`, `lib/pageToc`, `lib/scheduleDateTime` (only imported by its test), plus the selectors they alone used (`admin-page`, `page-header`, `btn*`, `search`, `muted`, `form-error`, `cmt-mod-*`, `ra`, `pt-*`, `post-shell`, `toc-*`, `art-*`, `series-banner*`, `related-post*`).
+## 2026-11-02 — Default site name is "Genuine's blog"
+
+- **Tab title, OG/site name, RSS/JSON feed title, web manifest and client-side state pages (404, offline, 429, error) now default to "Genuine's blog"** instead of the hostname/"genuine.dev". The owner-set brand in Settings > Site still wins; `lib/pageTitle.ts` holds the default and the `<Page> · <brand>` helper.
+## 2026-11-02 — Typed CTF categories, LiveReading lint fix
+
+- **`Select` `creatable`**: typing text no option matches offers `Create "text"`; the CTF category field uses it, so custom categories work again.
+- **`useAnalyticsLive`** no longer calls `Date.now()` during render (react-hooks/purity); the snapshot clock is set on mount. `eslint .` is clean.
+- Range sliders stay as they are: the boards draw none and both (`k-rng`, `rdl-rng`) are already custom-styled.
+
+## 2026-11-02 — Home page frame uses the board's class names
+
+- **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
+- **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+## 2026-11-02 — Redesign: Take it with you (Extras board)
+
+- **EPUB:** `GET /api/series/{slug}/epub` builds the published parts as one EPUB 3 book (`infra/epub.rs`, the `zip`
+  crate): a stored `mimetype` first, a navigation document, one chapter per part. Each part's rendered HTML is
+  re-serialised as XHTML through `scraper`, dropping what needs a browser (scripts, buttons, images, inline styles).
+  A series with no published part is a 404. No migration.
+- **PDF and Print:** both open `/series/{slug}/print`, a bare book page (no header or footer) with a title page and
+  each part on its own page, which opens the browser's print dialog; Save as PDF makes the file. No PDF library.
+- **Series page:** the board's download card under the parts, with a cover tile and "N parts · M min".
+
+## 2026-11-02 — One tooltip layer replaces native `title` bubbles
+
+- **`components/ui/TooltipLayer.tsx`** (mounted by `SiteEnhancements`, placement `placeTip` in `lib/select.ts`): any element with `data-tip` shows a board-style tip on hover (350ms) or keyboard focus, flips below near the top edge, stays in the viewport, skipped on touch, honours reduced motion.
+- All 50 `title=` attributes on elements and links became `data-tip`; the iframe keeps `title` as its accessible name. Removed the unused `.k-hinted` CSS-only tooltip.
+- `lib/nativeControls.test.ts` now fails on a `title` attribute on a lowercase element or `Link`.
+
+## 2026-11-02 — Settings unsaved-changes guard
+
+- **Settings warns before losing edits**: any panel whose save control shows unsaved changes now makes the browser warn on tab close or reload, and the section rail asks to confirm (shared confirm dialog) before navigating away. Panels report through `SaveState`, so every section got it without per-page changes.
+
+## 2026-11-02 — Anneal port survey
+
+- Survey of what else anneal offers: docs/redesign/ANNEAL-PORT.md.
+- The 503 page polls `/healthz` and reloads when the server is back (`lib/useServerRecovery.ts`), so readers mid-deploy don't have to click Try again.
+- ConfirmDialog keeps Tab inside the dialog (`components/ui/useFocusTrap.ts`).
+
+## 2026-11-02 — State pages checked against the Errors and States boards
+
+- 401, 410, 500 and 503 carry the board's wording, buttons and reference lines already; the only gap found was the States board's centred cards, which use 40px padding where the Errors cards use 44px. `.st-centre` now uses 40px.
+
+## 2026-11-02 — Custom date/time, checkbox, colour and number fields
+
+- **Post: article optically centred, rails quiet by default** (owner request; the board left-aligns the column and draws the rails at full strength). The column is as wide as the owner's measure and centred in its track, shifted 16px to offset the unequal rails (236/268px), so text sits at the page's centre on wide screens. The rails sit at 86% opacity and return to full on hover or focus.
+- **`components/ui/DateTimeField.tsx`** (logic `lib/dateTime.ts`): month grid with arrow/PageUp/PageDown/Home/End, typed 24-hour time (Arrow Up/Down step). Replaces the four `datetime-local` inputs (publish dialog, schedule prompt, calendar reschedule).
+- **`Checkbox`**, **`ColorField`** (hex field + topic swatches, `lib/colorField.ts`), **`NumberField`** (digits only, arrow stepping): replace the topic Custom checkbox/colour input and the editor's Part and Points number inputs. Popovers share `useFloatingMenu` with `Select`.
+- `lib/nativeControls.test.ts` now also bans native date/time/colour/number/checkbox/radio input types. Hidden `type="file"` inputs behind our own buttons and the board-styled range sliders stay.
+
+## 2026-11-02 — Admin header lockup
+
+- **The admin header's left label is now a lockup**: the logo mark, the `genuine` wordmark and an accent-tinted `ADMIN` scope badge in mono caps, all one link to `/admin` with the shared hover and press motion. The public header is unchanged; the badge and wordmark hide on phones like the old label.
 
 ## 2026-11-02 — Home intro no longer shows raw directive text
 
@@ -36,6 +89,8 @@ code changes both go here so the history is complete.
 - **Page-aware commands in sections** (`lib/search/commands.ts`): This page, Go to, Reading, Author, Settings, Site; reader actions (contents, reading settings, text size, fonts, Markdown link, RSS) and, signed in, new post, author pages, every settings section, and Publish / Schedule / Unpublish / Preview / Save in the editor (`lib/editor/commands.ts`). Removed the AI commands that no code listened to.
 
 ## 2026-11-02
+- Parity harness: `steps` in `screens.mjs` open a board's several overlays one after another, and EditorParts is now scripted (Insert, Link, Media, Publish, Shortcuts, New document); a step that can't open its dialog is a deviation.
+- Editor inspector: tag box stays inside the panel (long tags truncate), Block and AI tabs keep their spacing.
 - Header: the rightmost pill is now an "Ad" avatar that always links to the admin (`/admin` when signed in, `/admin/login` when not) with hover/press motion; it no longer shows the brand initials. Signed-out visitors previously had no way in.
 - Editor panels: inspector fields grouped into persisted collapsible folds (Address, Describe, Tags and cover, Wiki, CTF, Search engines, Publish) with the closed fold's value as a hint; tags are chips with remove, Enter/comma to add and suggestions filtered as you type; meta description counter.
 - Editor Explorer: groups fold (remembered), show counts, rows carry a title/slug tooltip, arrow/Home/End keys walk the tree, filter empty state names the query.
@@ -74,6 +129,12 @@ code changes both go here so the history is complete.
 - **Series part rows are `.k-part`** (the board's `.part`; was `sr-part`), so the parity check finds them.
 - **The seeded "Crafting a parser" and "Caching algorithms" series have outcome cards** (Series board, "What you'll be able to do"); an existing series the owner edited is not touched.
 - **The cover link on a post card has no underline**, as on the board's `.pc .cv` (parity: two Main deviations removed from the baseline).
+
+## 2026-11-02 — Library, Calendar and header use the board's class names
+
+- **Library and Calendar draw with the reading kit's board names** (`ly-page`, `ly-lay`, `rail*`, `ly-pn`, `ly-ps`, `ly-kv`, `ly-it`): the duplicate `k-ly-*`, `k-pn`, `k-rail*` set is no longer used by them. The Calendar's `cal-*` classes are the board's `c-*`. Bulk bar, row checkbox and chip row take the board names (`k-bulk`, `k-rowck`, `k-chips`).
+- **Header**: logo, mark, avatar and skip link are `k-logo`, `k-mk`, `k-av`, `k-skip`, the names the parity check finds on every screen.
+- **Parity**: the check knows the board's `.tblw` is the kit's `k-tbl`.
 
 ## 2026-11-02 — Library Discussions panel
 

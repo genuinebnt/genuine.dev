@@ -59,7 +59,7 @@ export default function LibraryTable({
           <div key={row.slug} className={`k-tr lb-tr lb-row${on ? " cur" : ""}`}>
             <button
               type="button"
-              className={`lb-ck${on ? " on" : ""}`}
+              className={`k-rowck${on ? " on" : ""}`}
               onClick={() => onToggle(row.slug)}
               aria-pressed={on}
               aria-label={`Select ${row.title}`}
