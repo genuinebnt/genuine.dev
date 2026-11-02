@@ -1,0 +1,55 @@
+# Sample content and content backup
+
+Two Settings sections under **Content** (boards `SampleContent`, `Backup`; ADR-103, ADR-104).
+
+## Sample content
+
+The demo posts, wiki books, series and fake traffic the site ships with are rows marked
+`origin = 'seed'`. Everything the owner writes is `origin = 'owner'`.
+
+- **Hide:** Settings → Sample content → switch off. A preview shows counts first. Sample items a reader
+  commented on or liked stay and become yours; the rest are removed with the demo activity. Home's
+  featured list loses them (and gets them back when you show the sample again).
+- **Show:** switch on. The ordinary seed runs and skips any slug you use, so your version always wins and
+  nothing is duplicated.
+- **Editing** a sample post makes it yours immediately; nothing you edited is ever removed.
+- Unset means on, so existing installs behave as before until you choose. The choice survives restarts: a
+  restart with the sample hidden does not bring it back.
+
+## Backup to GitHub
+
+Settings → Backup. Create a **private** repository, then a fine-grained personal access token limited to
+that one repository with **Contents: Read and write** and nothing else. Paste `owner/name` and the token.
+The token is encrypted with `SETTINGS_SECRET_KEY` (default: the JWT secret; rotating it means entering the
+token again), is never shown again, and is not part of any backup. Public repositories are refused: drafts
+are included.
+
+**Back up now** or a daily or weekly schedule (03:00 UTC). Each run is listed with its result and commit;
+a failed scheduled run raises a notification and an audit event.
+
+Layout (deterministic, so no change means no commit):
+
+```
+content/posts/<slug>.md       front matter (JSON between --- fences) + Markdown body
+content/wiki/<slug>.md  content/til/<slug>.md  content/pages/<slug>.md
+content/series.json  topics.json  tags.json  tag-aliases.json  glossary.json  redirects.json  ideas.json
+content/settings.json         site profile, theme, navigation, featured, writing goal (no secrets)
+content/media.json            uploaded images are listed, not copied
+content/manifest.json
+```
+
+Sample content is not backed up. Database dumps stay with `scripts/backup.sh` (ADR-085).
+
+## Restore
+
+Settings → Backup → **Import from backup…** shows a preview, then **Import**. Import only adds:
+documents the database lacks, and missing series, glossary terms, redirects and so on. A document that
+exists with different content keeps the database's copy; your document replaces a sample one with the same
+slug. Into a database with none of your writing yet, topics and settings are restored too. Importing twice
+adds nothing.
+
+## Tests
+
+`cargo test --test sample_content_and_backup` (Docker, or set `TEST_DATABASE_SERVER_URL=postgres://…@host:port`
+to use a server you started): hide and show without clashes, export → import → export identity, import
+never overwriting.

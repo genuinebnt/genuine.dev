@@ -233,3 +233,22 @@
   span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .bad { color: var(--bad); }
 }
+// A count row in a preview: what it is, and how many.
+.set-count {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 8px 0;
+  border-top: 1px solid var(--line2); font-size: 13px;
+  &:first-child { border-top: 0; }
+  b { font: 600 13px var(--mono); text-align: right; }
+}
+.set-sub { letter-spacing: 0; text-transform: none; font-weight: 500; }
+
+// One backup run: when, whether it worked, and what happened.
+.set-run {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center;
+  padding: 9px 0; border-top: 1px solid var(--line2); font-size: 13px;
+  &:first-of-type { border-top: 0; }
+  small { grid-column: 1 / -1; color: var(--dim); font-size: 12px; overflow-wrap: anywhere; }
+  a { color: var(--acc); }
+}
+
+.set-actions { display: flex; flex-wrap: wrap; gap: 8px; }
