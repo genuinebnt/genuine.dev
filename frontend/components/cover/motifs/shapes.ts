@@ -2,9 +2,10 @@ import type { Draw } from "./draw";
 import type { Point } from "./script";
 
 /** A node of a drawn tree, in preorder; `parent` is an index into the same list (-1 for the root). */
-export type TreeNode = Point & { parent: number; depth: number };
+export type TreeNode = Point & { parent: number; depth: number; mark: boolean };
 
-type Shape = { children: Shape[] };
+/** A tree to draw; `mark` flags a node the story treats specially (a cache hit, say). */
+export type Shape = { children: Shape[]; mark?: boolean };
 
 /** A random tree at most `depth` levels deep; internal nodes branch `fanout` ways with chance `chance`. */
 function randomShape(float: Draw["float"], depth: number, fanout: number, chance: number, level = 0): Shape {
@@ -12,18 +13,20 @@ function randomShape(float: Draw["float"], depth: number, fanout: number, chance
   return { children: branches ? Array.from({ length: fanout }, () => randomShape(float, depth, fanout, chance, level + 1)) : [] };
 }
 
-/** Lays a random tree out between `left` and `right`, leaves evenly spaced and parents centred over their children. */
-export function randomTree(draw: Draw, depth: number, fanout: number, chance: number, area: { left: number; right: number; top: number; gap: number }): TreeNode[] {
-  const root = randomShape(draw.float, depth, fanout, chance);
+type TreeArea = { left: number; right: number; top: number; gap: number };
+
+/** Lays a tree out between `left` and `right`, leaves evenly spaced and parents centred over their children; nodes come out in preorder. */
+export function layoutShape(root: Shape, area: TreeArea): TreeNode[] {
   const leaves = (shape: Shape): number => (shape.children.length ? shape.children.reduce((sum, child) => sum + leaves(child), 0) : 1);
-  const slot = (area.right - area.left) / Math.max(1, leaves(root) - 1 || 1);
+  const total = leaves(root);
+  const slot = total > 1 ? (area.right - area.left) / (total - 1) : 0;
   const nodes: TreeNode[] = [];
   let nextLeaf = 0;
   const place = (shape: Shape, parent: number, level: number): number => {
     const index = nodes.length;
-    nodes.push({ x: 0, y: area.top + level * area.gap, parent, depth: level });
+    nodes.push({ x: 0, y: area.top + level * area.gap, parent, depth: level, mark: Boolean(shape.mark) });
     if (shape.children.length === 0) {
-      nodes[index].x = leaves(root) === 1 ? (area.left + area.right) / 2 : area.left + nextLeaf++ * slot;
+      nodes[index].x = total === 1 ? (area.left + area.right) / 2 : area.left + nextLeaf++ * slot;
     } else {
       const childXs = shape.children.map((child) => nodes[place(child, index, level + 1)].x);
       nodes[index].x = (Math.min(...childXs) + Math.max(...childXs)) / 2;
@@ -33,6 +36,8 @@ export function randomTree(draw: Draw, depth: number, fanout: number, chance: nu
   place(root, -1, 0);
   return nodes;
 }
+
+export const randomTree = (draw: Draw, depth: number, fanout: number, chance: number, area: TreeArea): TreeNode[] => layoutShape(randomShape(draw.float, depth, fanout, chance), area);
 
 /** Indices of the tree's nodes in post-order (children before their parent). */
 export function postOrder(nodes: TreeNode[]): number[] {
