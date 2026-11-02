@@ -178,12 +178,8 @@ $themes: (
   --panel-rail-meta: 11px;
   --grid-min: 260px; // auto-fit card grids
   --grid-gap: 10px;
-  // ── Motion system — one easing/duration vocabulary shared across the app ──────
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   // decelerate — hovers, reveals
-  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1); // slight overshoot — pops, arrows
-  --dur-1: 0.12s;  // micro (color/border)
-  --dur-2: 0.18s;  // standard (hover lift, background)
-  --dur-3: 0.34s;  // entrances, larger moves
+  // anneal's overshoot curve (web/src/styles/design.css): pops, switch thumbs, arrows. `--ease` above is its decelerate.
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   // ── Liquid glass — the material floating chrome is made of ────────────────────
   // Blur + saturation lifts the colour of whatever scrolls beneath; the inset top
   // highlight is the specular edge that makes it read as a physical pane rather

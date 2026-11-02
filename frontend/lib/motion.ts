@@ -53,3 +53,22 @@ export function writeMotionPrefs(change: Partial<MotionPrefs>, siteAccentWords: 
   }
   applyMotion(next, siteAccentWords);
 }
+
+/** Ease-out cubic: the curve anneal's count-ups use. `progress` is elapsed / duration, clamped to 0–1. */
+export function easeOutCubic(progress: number): number {
+  const clamped = Math.min(1, Math.max(0, progress));
+  return 1 - (1 - clamped) ** 3;
+}
+
+/**
+ * The value a count-up shows `elapsedMs` after it started. Driven by elapsed time, never by
+ * frames, so it takes the same wall-clock time at 60, 120 and 144Hz.
+ */
+export function countUpValue(from: number, to: number, elapsedMs: number, durationMs: number): number {
+  return Math.round(from + (to - from) * easeOutCubic(elapsedMs / durationMs));
+}
+
+export function motionIsReduced(): boolean {
+  if (typeof window === "undefined") return false;
+  return document.documentElement.dataset.motion === "reduce" || matchMedia("(prefers-reduced-motion: reduce)").matches;
+}
