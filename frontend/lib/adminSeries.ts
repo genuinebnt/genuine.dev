@@ -49,6 +49,8 @@ export function shift(order: string[], slug: string, by: -1 | 1): string[] {
 
 // The limits `domain::SeriesOutcome` checks, so the form can stop at them.
 export const OUTCOME_LIMITS = { outcomes: 6, label: 16, text: 140, box: 10, steps: 7 } as const;
+/** `domain::Series` caps the completion card's sentence at this many characters. */
+export const COMPLETION_LIMIT = 280;
 
 export const ARROW_GLYPHS = ["→", "←", "↔", "⇄"] as const;
 export type ArrowGlyph = (typeof ARROW_GLYPHS)[number];

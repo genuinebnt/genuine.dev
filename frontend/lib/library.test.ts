@@ -75,8 +75,8 @@ describe("filter and sort", () => {
     ],
     {
       documents: [
-        { slug: "raft", views: 2914, views_30d: 300 },
-        { slug: "queue", views: 1874, views_30d: 120 },
+        { slug: "raft", views: 2914, views_30d: 300, read_to_end: 41 },
+        { slug: "queue", views: 1874, views_30d: 120, read_to_end: null },
       ],
       views_30d: 420,
       views_previous_30d: 380,

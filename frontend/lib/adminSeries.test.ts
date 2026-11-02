@@ -17,6 +17,7 @@ function record(slug: string, parts: [string, number][]): SeriesRecord {
     status: "in_progress",
     planned_parts: [],
     outcomes: [],
+    completion: "",
     parts: parts.map(([part, n]) => ({
       slug: part,
       title: part,
@@ -27,6 +28,7 @@ function record(slug: string, parts: [string, number][]): SeriesRecord {
       status: "draft",
       date: null,
       topic: null,
+      tags: [],
     })),
   };
 }

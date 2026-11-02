@@ -295,7 +295,7 @@ export const adminListSeries = async (): Promise<SeriesRecord[]> =>
 
 /** What the owner edits on a series; the slug follows the name. An update
  *  replaces every field, outcomes included. */
-export type SeriesFields = Pick<SeriesRecord, "name" | "description" | "status" | "planned_parts" | "outcomes">;
+export type SeriesFields = Pick<SeriesRecord, "name" | "description" | "status" | "planned_parts" | "outcomes" | "completion">;
 
 export const adminCreateSeries = async (fields: SeriesFields): Promise<SeriesRecord> =>
   (await authed("/api/admin/series", { method: "POST", body: JSON.stringify(fields) })).json();

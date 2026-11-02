@@ -4,6 +4,7 @@ import { useState } from "react";
 import type { SeriesFields } from "../../../lib/admin/client";
 import {
   ARROW_GLYPHS,
+  COMPLETION_LIMIT,
   type ArrowGlyph,
   OUTCOME_LIMITS,
   blankOutcome,
@@ -18,9 +19,10 @@ const TONES: BoxTone[] = ["plain", "outline", "filled", "violet", "green", "bad"
 
 /**
  * A series' own fields, as the series page shows them: name, description,
- * whether it's finished, the parts still to write, and up to six "what you'll be
- * able to do" cards, each with a small diagram of boxes and arrows. The preview
- * under the cards is the series page's own component.
+ * whether it's finished, the parts still to write, the completion card's
+ * sentence, and up to six "what you'll be able to do" cards, each with a small
+ * diagram of boxes and arrows. The preview under the cards is the series page's
+ * own component.
  */
 export default function SeriesForm({
   initial,
@@ -40,6 +42,7 @@ export default function SeriesForm({
   const [description, setDescription] = useState(initial?.description ?? "");
   const [status, setStatus] = useState<SeriesRecord["status"]>(initial?.status ?? "in_progress");
   const [planned, setPlanned] = useState((initial?.planned_parts ?? []).join("\n"));
+  const [completion, setCompletion] = useState(initial?.completion ?? "");
   const [outcomes, setOutcomes] = useState<SeriesOutcome[]>(initial?.outcomes ?? []);
   const [saving, setSaving] = useState(false);
 
@@ -56,7 +59,7 @@ export default function SeriesForm({
     e.preventDefault();
     if (!ready) return;
     setSaving(true);
-    await onSave({ name, description, status, planned_parts: plannedFromText(planned), outcomes });
+    await onSave({ name, description, status, planned_parts: plannedFromText(planned), outcomes, completion });
     setSaving(false);
   }
 
@@ -91,6 +94,19 @@ export default function SeriesForm({
       <div className="k-fld">
         <label htmlFor="sf-planned">Planned parts · one title a line</label>
         <textarea id="sf-planned" className="k-inp lb-ta" rows={2} value={planned} onChange={(e) => setPlanned(e.target.value)} />
+      </div>
+
+      <div className="k-fld">
+        <label htmlFor="sf-done">When finished · one sentence for the completion card</label>
+        <textarea
+          id="sf-done"
+          className="k-inp lb-ta"
+          rows={2}
+          placeholder="You can now build a queue, …"
+          value={completion}
+          maxLength={COMPLETION_LIMIT}
+          onChange={(e) => setCompletion(e.target.value)}
+        />
       </div>
 
       <div className="k-fld">
