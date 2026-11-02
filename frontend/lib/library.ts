@@ -7,7 +7,7 @@ import type { DocStatus } from "./lifecycle";
 import { docWiki } from "./metadata";
 import { deriveTopic } from "./topic";
 
-export type Collection = "everything" | "posts" | "series" | "wiki" | "pages";
+export type Collection = "everything" | "posts" | "series" | "wiki" | "pages" | "til";
 
 type CollectionDefinition = {
   label: string;
@@ -30,9 +30,10 @@ export const COLLECTIONS: Record<Collection, CollectionDefinition> = {
   },
   wiki: { label: "Wiki", href: "/admin/wiki", color: "var(--grn)", kinds: ["wiki"], why: "Reorder chapters by drag." },
   pages: { label: "Pages", href: "/admin/pages", color: "var(--fnc)", kinds: ["page"], why: "" },
+  til: { label: "TIL", href: "/admin/til", color: "var(--acc)", kinds: ["til"], why: "Short notes between posts." },
 };
 
-export const COLLECTION_ORDER: Collection[] = ["everything", "posts", "series", "wiki", "pages"];
+export const COLLECTION_ORDER: Collection[] = ["everything", "posts", "series", "wiki", "pages", "til"];
 
 export const CALENDAR_HREF = "/admin/calendar";
 export const AUTHOR_TOOLS_HREF = "/admin/tools";

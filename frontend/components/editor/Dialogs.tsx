@@ -277,6 +277,7 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmClean, setConfirmClean] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
+  const cancelUpload = useRef<AbortController | null>(null);
 
   const refresh = () =>
     listMedia()
@@ -297,12 +298,14 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
     if (problem) return setError(problem);
     setError(null);
     setProgress({ name: file.name, size: file.size, fraction: 0 });
+    const controller = new AbortController();
+    cancelUpload.current = controller;
     try {
-      const url = await uploadImage(file, (fraction) => setProgress({ name: file.name, size: file.size, fraction }));
+      const url = await uploadImage(file, (fraction) => setProgress({ name: file.name, size: file.size, fraction }), controller.signal);
       setPicked(url);
       await refresh();
     } catch (failure) {
-      setError(failureReason(failure, `Couldn't upload ${file.name}`));
+      if (!controller.signal.aborted) setError(failureReason(failure, `Couldn't upload ${file.name}`));
     } finally {
       setProgress(null);
     }
@@ -384,6 +387,9 @@ export function MediaDialog({ session, initialMode, onClose }: { session: Editor
               <span className="ed-prog" role="progressbar" aria-label={`Uploading ${progress.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress.fraction * 100)}>
                 <SmoothFill percent={Math.round(progress.fraction * 100)} />
               </span>
+              <button type="button" className="k-btn xs" onClick={() => cancelUpload.current?.abort()}>
+                Cancel upload
+              </button>
             </div>
           ) : (
             <button

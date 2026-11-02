@@ -174,7 +174,7 @@ export async function getSearchIndex(): Promise<SearchIndex> {
 }
 
 export async function getDoc(
-  kind: "posts" | "pages" | "wiki",
+  kind: "posts" | "pages" | "wiki" | "til",
   slug: string,
 ): Promise<PostDetail | null> {
   let res: Response;

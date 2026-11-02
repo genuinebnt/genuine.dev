@@ -70,7 +70,7 @@
   .bk-title { padding: 30vh 0 0; break-after: page; }
   .bk-ch { border-top: 0; padding-top: 0; break-before: page; }
   .bk-ch:first-of-type { break-before: auto; }
-  .bk .px { --px-w: none; button, .code-copy { display: none; } pre { white-space: pre-wrap; break-inside: avoid; } }
+  .bk .px { --px-w: none; button { display: none; } pre { white-space: pre-wrap; break-inside: avoid; } }
 }
 
 @keyframes sr-spin { to { transform: rotate(360deg); } }
@@ -91,6 +91,17 @@
   max-width: 760px; margin: 0 auto; padding-top: 24px; display: grid; gap: 16px;
   h1 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
 }
+// TIL (Extras board): one dated row per note.
+.til-list { padding: 8px 16px; }
+.til {
+  display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line2);
+  color: inherit; text-decoration: none; &:first-of-type { border-top: 0; }
+  .num { font: 500 11px var(--mono); color: var(--dim); padding-top: 2px; }
+  b { font-size: 13.5px; color: var(--fg); }
+  small { display: block; font-size: 12px; color: var(--dim); }
+  &:hover b { color: var(--acc); }
+}
+.til-note h1 { font-size: 26px; }
 .gl { gap: 18px; }
 .gl-jump { display: flex; flex-wrap: wrap; gap: 6px; }
 .gl-group { display: grid; gap: 10px; scroll-margin-top: calc(var(--nav-h) + 14px); .k-sech { margin: 8px 0 0; } }

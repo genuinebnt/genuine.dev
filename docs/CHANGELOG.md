@@ -11,6 +11,12 @@ code changes both go here so the history is complete.
 - **`GET /api/search/index`** documents now include `series` (name) and `headings` (h2/h3 text, parsed from the stored HTML on a blocking thread). ⌘K's typeahead ranks them with the tags, so a section or series is found by name.
 - **The editor's tag field** is a `<Typeahead>` over the known tags not yet used; Enter, a click or a comma still adds a chip, Tab completes.
 
+## 2026-11-02 — Master CI green again, every merge gets a run
+
+- **CI concurrency**: master commits each get their own run group. One shared group let a new merge replace the queued run behind the running one, so with merges minutes apart nearly every master run was cancelled before it started and nothing deployed. The deploy job still ships one at a time and keeps the newest waiting commit.
+- **`parity:legacy` fixed** by deleting stylesheet rules nothing renders (`.prevnext`, `.art-pn*`, `.doc-discover-*`, `.backlinks-h/count/list`, `.toc-col`, `.now-toc`, `.*-shell` focus-mode block, `.ts-an-*`, `.code-copy`). The check had been failing on master since the Post page rework.
+
+---
 ## 2026-11-02 — Search: suggest it as a topic
 
 - **Empty search shows the board's "Suggest it as a topic"** to everyone: `POST /api/search/suggestions` (5 a minute per address) stores the wording in `search_suggestions` (migration 0041) counting repeats, and the first ask of a wording rings the bell. Rust not compiled here.
@@ -38,6 +44,11 @@ code changes both go here so the history is complete.
 - Prod still showed `home-divider:` / `featured-articles:` / `featured-projects:` because master CI has had no green run since #77, so the deploy job never shipped #85 (the renderer and seed code is correct). Added a regression test rendering the whole retired Home body. Prod needs nothing manual once a master commit goes green and deploys: the seed run on start replaces the stored home body.
 
 ---
+
+## 2026-11-02 — Topic and Writing boards updated; layout fixes from a browser check
+
+- **`Topic.dc.html` rewritten and `Writing.dc.html` extended** to match the shipped pages (curated landing; heatmap, kind/density row, Recently revised), so the boards stay the source of truth. Both carry their extra styles inline in the board.
+- Fixes found in a browser (headless Chrome, mock API): the Topic stat strip wrapped to two rows (now five columns, two on phones), the Recently revised rows overflowed the page width, and the neighbourhood labels sat on their lines (halo added).
 
 ## 2026-11-02 — Writing and Topic pages made distinct
 
@@ -105,6 +116,15 @@ code changes both go here so the history is complete.
 
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
 - **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+## 2026-11-02 — Redesign: TIL (Extras board)
+
+- **`til` document kind** (ADR-079): written in the editor's kind picker like a post or wiki page, published or scheduled
+  the same way, and kept out of everything that means "posts", the new-post email included. No migration.
+- **`/til`:** "Short notes, between posts", one dated row per note, newest first; each opens at `/til/{slug}`.
+  `GET /api/til`, and the feeds `/til.xml` and `/til.json` (Caddy and the dev proxy send them to the backend).
+- **Graph, search, sitemap, Library:** notes are graph nodes (own colour and legend row), show in search and the
+  sitemap, and the Library has a TIL collection. The feeds page's TIL row is back.
+
 ## 2026-11-02 — Redesign: glossary (Extras board)
 
 - **Terms:** migration 0040 `glossary_terms`; `GET /api/glossary` (public, A–Z, with "used in N posts") and the owner's

@@ -28,15 +28,6 @@ html.focus-mode[data-prose-width="standard"] {
   .now-body,
   .uses-body { @include read-column-host; }
 }
-
-html.focus-mode {
-  .toc-col,
-  .now-toc { display: none; }
-
-  .post-shell,
-  .now-shell,
-  .uses-shell { grid-template-columns: 1fr; }
-}
 // Reader typography — the "Aa" panel in `ReadingTools`. Targets both the
 // rendered article body (`.prose`) and the admin editor's live WYSIWYG
 // surface (`.ed-ws .ProseMirror`), since both read from the same

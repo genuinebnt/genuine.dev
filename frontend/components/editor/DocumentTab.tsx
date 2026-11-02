@@ -17,6 +17,7 @@ import { Select } from "@/components/ui/Select";
 const SUMMARY_LIMIT = 160;
 const KINDS = [
   { id: "post", label: "Post" },
+  { id: "til", label: "TIL" },
   { id: "wiki", label: "Wiki" },
   { id: "page", label: "Page" },
 ] as const;
@@ -24,7 +25,7 @@ const CTF_CATEGORIES = ["pwn", "web", "crypto", "reversing", "forensics", "misc"
 
 /** The address a document is read at, before its slug. */
 export function pathPrefix(kind: string): string {
-  return kind === "post" ? "/writing/" : kind === "wiki" ? "/wiki/" : "/";
+  return kind === "post" ? "/writing/" : kind === "wiki" ? "/wiki/" : kind === "til" ? "/til/" : "/";
 }
 
 const slugify = (text: string) =>

@@ -1,21 +1,6 @@
 @use "tokens" as *;
 @use "base" as *;
 
-// The Post page's way into Discover.
-.doc-discover-cta { margin-top: 28px; }
-.doc-discover-link {
-  display: inline-block;
-  padding: 7px 13px;
-  border: 1px solid var(--acc-border);
-  border-radius: var(--radius);
-  background: var(--acc-bg);
-  color: var(--acc);
-  font-size: 13px;
-  text-decoration: none;
-
-  &:hover { border-color: var(--acc); }
-}
-
 // ── [[wikilinks]] in prose, and the backlinks they produce ──────────────────────
 .prose .wikilink {
   border-bottom: 1px solid var(--acc-border);
@@ -33,25 +18,6 @@
 }
 
 .backlinks { margin-top: 32px; border-top: 1px solid var(--line2); padding-top: 18px; }
-.backlinks-h {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--dim);
-  margin-bottom: 10px;
-}
-.backlinks-count {
-  font-size: 10px;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--raise);
-  color: var(--mut);
-}
-.backlinks-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 4px; }
 .backlink {
   display: block;
   padding: 6px 10px;

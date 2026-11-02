@@ -43,6 +43,8 @@ pub fn router() -> Router<AppState> {
         .route("/feed.xml", get(feeds::feed))
         .route("/feed.json", get(feeds::feed_json))
         .route("/sitemap.xml", get(feeds::sitemap))
+        .route("/til.xml", get(feeds::til_feed))
+        .route("/til.json", get(feeds::til_feed_json))
         .route("/topics/{file}", get(feeds::topic_feed))
         .route("/series/{file}", get(feeds::series_feed))
         .nest("/api", api_routes())
@@ -58,6 +60,8 @@ fn api_routes() -> Router<AppState> {
         .route("/status", get(status::get))
         .route("/posts", get(content::list_posts))
         .route("/posts/{slug}", get(content::get_doc))
+        .route("/til", get(content::list_til))
+        .route("/til/{slug}", get(content::get_doc))
         .route(
             "/posts/{slug}/comments",
             get(content::list_comments).post(content::create_comment),

@@ -78,7 +78,7 @@ html[data-accent-words="off"] .rgb { animation: none; }
 
 // The reader's own "Reduce motion" switch (Appearance popover): the same as the OS
 // setting, for every animation and transition on the site, view transitions included.
-html[data-motion="reduce"] {
+@mixin reduced-motion {
   scroll-behavior: auto;
   *, *::before, *::after {
     animation-duration: 0.01ms !important;
@@ -88,3 +88,6 @@ html[data-motion="reduce"] {
   &::view-transition-group(*), &::view-transition-old(*), &::view-transition-new(*) { animation: none !important; }
   .rgb { animation: none !important; }
 }
+html[data-motion="reduce"] { @include reduced-motion; }
+// The OS setting gets the same blanket rule, so a stylesheet without its own block is still covered.
+@media (prefers-reduced-motion: reduce) { html { @include reduced-motion; } }

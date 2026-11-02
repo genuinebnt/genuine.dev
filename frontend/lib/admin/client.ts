@@ -385,7 +385,7 @@ export const adminReorderBook = (book: string, nodes: { slug: string; parent: st
 
 /** Uploads an image and returns its public URL. XHR rather than fetch: only XHR reports
  *  upload progress, which the editor's media dialog shows. */
-export function uploadImage(file: File, onProgress?: (fraction: number) => void): Promise<string> {
+export function uploadImage(file: File, onProgress?: (fraction: number) => void, signal?: AbortSignal): Promise<string> {
   return new Promise((resolve, reject) => {
     const form = new FormData();
     form.append("file", file);
@@ -402,6 +402,8 @@ export function uploadImage(file: File, onProgress?: (fraction: number) => void)
       else reject(new ApiRequestError(`/api/admin/upload → ${request.status}`, request.status, body?.error ?? null));
     };
     request.onerror = () => reject(new Error("Upload failed: the connection dropped"));
+    request.onabort = () => reject(new DOMException("Upload cancelled", "AbortError"));
+    signal?.addEventListener("abort", () => request.abort(), { once: true });
     request.send(form);
   });
 }
