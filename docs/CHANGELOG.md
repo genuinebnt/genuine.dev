@@ -5,7 +5,7 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ## 2026-11-02 — Sample posts get cover animations
-- **All 25 sample posts have a catalogue cover** instead of falling back to their topic's animation. Each pick was chosen by hand from the editor's suggestion scores (`infra/seed_covers.rs`): the lock-free queue draws compare-and-swap, hazard pointers draw a use-after-free, SKIP LOCKED a message queue, the eight parser parts eight different animations.
+- **All 25 sample posts have a catalogue cover** instead of falling back to their topic's animation. Each pick was chosen by hand from the editor's suggestion scores (`infra/seed_covers.rs`): the lock-free queue draws compare-and-swap, hazard pointers draw read-copy-update, memory ordering the store-buffer animation, Tokio's scheduler green threads, SKIP LOCKED a message queue, the eight parser parts eight different animations.
 - **Reaches prod without touching the owner's writing**: each pick is its own `cover:<slug>` ledger key, applied once and only to a post still `origin = 'seed'` with no cover; an owner edit (which relabels the post) or a cover they chose is never overwritten. Hiding the sample clears the keys with the posts. A dev refresh (`seed_refresh`) no longer drops a post's cover.
 - A frontend test reads the table and fails if a motif is renamed or a seed differs from what the editor would offer.
 
