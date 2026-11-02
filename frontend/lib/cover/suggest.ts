@@ -28,13 +28,15 @@ export type CoverContext = {
 export type CoverSuggestion = { spec: CoverSpec; reason: string };
 
 export const LANGUAGE_HINTS: Record<string, CoverMotif> = {
-  sql: "db-planner", asm: "sys-pipeline", c: "sys-malloc", bash: "sys-pipeline", sh: "sys-pipeline", shell: "sys-pipeline", http: "sys-http-multiplexing", diff: "rust-branch",
+  sql: "db-planner", asm: "sys-pipeline", c: "sys-malloc", bash: "sys-pipeline", sh: "sys-pipeline", shell: "sys-pipeline", http: "web-http-versions", diff: "tip-git-branch",
 };
 
 /** Weight of a match by where it was found: the title says more than a body mention. */
 const FIELD_WEIGHT = { title: 4, heading: 2.5, tag: 2.5, summary: 1.5, language: 2, body: 0.4 };
 const BODY_MENTION_CAP = 3;
 const TOPIC_HINT = 0.6;
+/** A longer matched term is a more specific claim, so it breaks ties against a generic one ("hash" vs "hash table"). */
+const SPECIFICITY_CAP = 20;
 
 const termPatterns = new Map<string, RegExp>();
 
@@ -73,7 +75,7 @@ export function scoreMotifs(context: CoverContext): Scored[] {
       for (const [text, weight] of fields) if (countMentions(text, term) > 0) termScore += weight;
       termScore += Math.min(countMentions(body, term), BODY_MENTION_CAP) * FIELD_WEIGHT.body;
       if (termScore > 0) matched.push(term);
-      score += termScore;
+      score += termScore * (1 + Math.min(term.length, SPECIFICITY_CAP) / 100);
     }
     for (const language of context.codeLanguages) {
       if (LANGUAGE_HINTS[language.toLowerCase()] === motif) {
@@ -99,8 +101,9 @@ export function suggestCovers(context: CoverContext, count = 4, round = 0): Cove
   const ranked = scoreMotifs(context).sort((a, b) => b.score - a.score);
   const matches = ranked.filter((entry) => entry.matched.length > 0);
   const rest = ranked.filter((entry) => !matches.includes(entry));
+  // Without a content match the topic's own family comes first, then a stable per-post shuffle.
   const shuffled = [...rest].sort(
-    (a, b) => hashText(`${context.slug}|${a.motif}|${round}`) - hashText(`${context.slug}|${b.motif}|${round}`),
+    (a, b) => b.score - a.score || hashText(`${context.slug}|${a.motif}|${round}`) - hashText(`${context.slug}|${b.motif}|${round}`),
   );
   return [...matches, ...shuffled].slice(0, count).map((entry) => ({
     spec: { motif: entry.motif, seed: seedFor(context, entry.motif, round) },

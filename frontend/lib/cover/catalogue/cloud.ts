@@ -9,15 +9,14 @@ export const CLOUD_CATALOGUE: CoverVariant[] = [
   cloud("cloud-iam", "IAM policy", "requests crossing a policy gate; allowed ones pass, denied ones stop", ["iam", "policy", "least privilege", "role", "permission", "access control", "authorization", "service account"]),
   cloud("cloud-queue", "Message queue", "producers filling a queue that consumers drain", ["sqs", "queue", "pub/sub", "producer", "consumer", "dead letter", "visibility timeout", "message broker"]),
   cloud("cloud-serverless", "Serverless functions", "events spinning up short-lived function instances", ["serverless", "lambda", "cloud functions", "cloud run", "cold start", "faas", "scale to zero", "event-driven"]),
-  cloud("cloud-object-store", "Object storage", "objects uploaded into a bucket", ["s3", "gcs", "bucket", "object storage", "blob", "presigned url", "upload"]),
-  cloud("cloud-load-balancer", "Load balancer", "requests spread across backends, one marked unhealthy", ["load balancer", "alb", "elb", "round robin", "health check", "backend", "reverse proxy", "target group"]),
+  cloud("cloud-object-store", "Object storage", "objects uploaded into a bucket", ["s3", "gcs", "object storage", "blob", "presigned url", "upload", "s3 bucket", "bucket policy"]),
+  cloud("cloud-load-balancer", "Load balancer", "requests spread across backends, one marked unhealthy", ["load balancer", "alb", "elb", "round robin", "health check", "backend", "reverse proxy", "target group", "nginx", "haproxy", "sticky session", "load balancing"]),
   cloud("cloud-autoscale", "Autoscaling", "load rising and instances being added and removed", ["autoscaling", "auto scaling", "scale out", "scale in", "instance group", "horizontal scaling", "capacity", "target tracking"]),
-  cloud("cloud-cdn", "CDN edge", "users served from nearby edge caches that fetch from one origin", ["cdn", "cloudfront", "edge", "cache hit", "origin", "latency", "point of presence", "cache miss"]),
   cloud("cloud-regions", "Regions and zones", "replication across regions with one failing over", ["region", "availability zone", "multi-region", "failover", "disaster recovery", "high availability", "replication"]),
   cloud("cloud-pubsub", "Pub/Sub fan-out", "one topic fanning each message out to many subscribers", ["sns", "pubsub", "topic", "fan-out", "subscriber", "publisher", "event bus", "eventbridge"]),
   cloud("cloud-storage-tiers", "Storage tiers", "objects sinking from hot to cold storage", ["glacier", "cold storage", "lifecycle", "storage class", "tiering", "archive", "retention"]),
 
-  devops("devops-pipeline", "CI/CD pipeline", "a commit travelling through build, test and deploy stages", ["ci/cd", "pipeline", "continuous integration", "continuous delivery", "github actions", "jenkins", "build", "deploy"]),
+  devops("devops-pipeline", "CI/CD pipeline", "a commit travelling through build, test and deploy stages", ["ci/cd", "pipeline", "continuous integration", "continuous delivery", "github actions", "jenkins", "deploy", "build pipeline"]),
   devops("devops-container", "Containers", "containers sharing image layers on one host", ["container", "docker", "image layer", "dockerfile", "oci", "runtime", "namespace", "cgroup"]),
   devops("devops-scheduler", "Kubernetes scheduling", "pods queued and placed into free node slots", ["kubernetes", "k8s", "pod", "scheduler", "node", "kubelet", "bin packing", "taint", "affinity"]),
   devops("devops-blue-green", "Blue/green deploy", "traffic switching between two identical environments", ["blue/green", "blue-green", "zero downtime", "cutover", "switch traffic", "rollback"]),
@@ -26,7 +25,6 @@ export const CLOUD_CATALOGUE: CoverVariant[] = [
   devops("devops-iac", "Infrastructure as code", "code being planned into resources that appear", ["infrastructure as code", "iac", "terraform", "pulumi", "cloudformation", "plan", "apply", "declarative"]),
   devops("devops-gitops", "GitOps reconcile", "a controller pulling the cluster back to the state in git", ["gitops", "argocd", "flux", "reconcile", "drift", "desired state", "controller"]),
   devops("devops-rolling", "Rolling update", "pods replaced one after another while traffic keeps flowing", ["rolling update", "rolling deploy", "max surge", "max unavailable", "readiness", "deployment"]),
-  devops("devops-branches", "Git branching", "feature branches forking from and merging back into main", ["git", "branch", "merge", "pull request", "trunk-based", "rebase", "release branch"]),
   devops("devops-chaos", "Chaos engineering", "random instances killed while the fleet keeps serving", ["chaos", "chaos monkey", "fault injection", "resilience", "game day", "failure testing", "self-healing"]),
 
   microservices("micro-mesh", "Service mesh", "sidecar proxies carrying service traffic under a control plane", ["service mesh", "sidecar", "istio", "envoy", "linkerd", "mtls", "control plane", "data plane"]),
@@ -39,6 +37,5 @@ export const CLOUD_CATALOGUE: CoverVariant[] = [
   microservices("micro-bulkhead", "Bulkhead", "separate pools so one overloaded pool cannot sink the rest", ["bulkhead", "isolation", "thread pool", "resource pool", "blast radius", "noisy neighbour"]),
   microservices("micro-retry-backoff", "Retry with backoff", "attempts spaced by exponentially growing, jittered delays", ["retry", "exponential backoff", "jitter", "idempotent", "idempotency", "timeout", "thundering herd"]),
   microservices("micro-cqrs", "CQRS", "commands writing one model and events feeding a separate read model", ["cqrs", "command query", "read model", "write model", "materialized view", "eventual consistency"]),
-  microservices("micro-token-bucket", "Token bucket", "requests spending tokens that refill at a steady rate", ["token bucket", "leaky bucket", "rate limiting", "throttle", "quota", "burst"]),
   microservices("micro-strangler", "Strangler fig", "traffic and features migrating from a monolith to new services", ["strangler", "monolith", "migration", "legacy", "decompose", "modular monolith", "facade"]),
 ];

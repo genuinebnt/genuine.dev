@@ -134,24 +134,3 @@ export const distQuorum: MotifDraw = ({ int, secs }) => {
     </>
   );
 };
-
-export const distMesh: MotifDraw = ({ int, secs }) => {
-  const cols = int(7, 10);
-  const rows = int(4, 5);
-  const gapX = 200 / (cols - 1);
-  const gapY = 100 / (rows - 1);
-  const origin = { c: int(0, cols - 1), r: int(0, rows - 1) };
-  const pulse = secs(2.4, 3.6);
-  return range(cols * rows).map((i) => {
-    const c = i % cols;
-    const r = Math.floor(i / cols);
-    return (
-      <g key={i}>
-        {c < cols - 1 && (i + r) % 3 !== 0 && <line className="ln faint" x1={20 + c * gapX} y1={25 + r * gapY} x2={20 + (c + 1) * gapX} y2={25 + r * gapY} />}
-        {r < rows - 1 && (i + c) % 2 === 0 && <line className="ln faint" x1={20 + c * gapX} y1={25 + r * gapY} x2={20 + c * gapX} y2={25 + (r + 1) * gapY} />}
-        <circle className="hot a-pulse" cx={20 + c * gapX} cy={25 + r * gapY} r={3.2} style={{ ...pulse, animationDelay: `${Math.hypot(c - origin.c, r - origin.r) * 0.18}s` }} />
-      </g>
-    );
-  });
-};
-

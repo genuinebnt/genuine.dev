@@ -1,0 +1,15 @@
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { CoverArt } from "../components/cover/CoverArt";
+import { COVER_LIBRARY, FAMILY_LABELS } from "../lib/cover/library";
+
+/** HTML for every catalogue animation, grouped by family, for the contact sheet (`render.mjs`). */
+export function sheetMarkup(seed: number, only?: string[]): string {
+  const entries = COVER_LIBRARY.filter((entry) => !only || only.includes(entry.id));
+  return entries
+    .map((entry) => {
+      const art = renderToStaticMarkup(createElement(CoverArt, { spec: { motif: entry.id, seed } }));
+      return `<figure data-family="${entry.family}"><div class="k-pc"><div class="cv" style="--c:var(--acc)">${art}</div></div><figcaption><b>${entry.id}</b><span>${FAMILY_LABELS[entry.family]} · ${entry.label}</span></figcaption></figure>`;
+    })
+    .join("");
+}

@@ -41,6 +41,13 @@ code changes both go here so the history is complete.
 - **Backup to a private GitHub repository** (Settings → Backup, board `Backup`): "Back up now" and a daily or weekly schedule export all writing as Markdown with front matter plus JSON collections and push one commit only when something changed. Token sealed with `secret_box`, public repositories refused, runs in `content_backup_runs`, failures notify and are audited. Import (preview, apply) adds what is missing and never overwrites. See `docs/CONTENT-BACKUP.md`.
 - New shared modules `infra::github_repo` (one-commit client) and `infra::secret_box` (sealed credentials), reused by Publish.
 - Tests: front matter round trip, slot scheduling, import verdicts, secret box; Postgres tests for hide/show without clashes, export → import → export identity, and import never overwriting (`tests/sample_content_and_backup.rs`, set `TEST_DATABASE_SERVER_URL` to run without Docker).
+## 2026-11-02 — Cover polish: 245 → 237 animations, bugs fixed, suggestions tuned
+- **Removed 8 near-duplicates**: `devops-branches`, `rust-branch` (→ `tip-git-branch`), `cloud-cdn` (→ `cache-cdn`), `web-load-balancer` (→ `cloud-load-balancer`), `micro-token-bucket` (→ `web-rate-limit`), `sys-http-multiplexing` (→ `web-http-versions`), `dist-mesh` (→ `dist-gossip`), `sec-hash` (→ `hash-avalanche`). Their keywords moved to the survivor, and `RETIRED_MOTIFS` maps old ids so a post that pinned one keeps a cover.
+- **Redrew** GitOps (drift → operator notices → git's version applied) and git branch/merge (fork, feature commits, merge commit) as sequenced scripts; the fragment shader is one sweeping band instead of 84 blinking cells.
+- **Fixed three covers** whose SVG `transform` was overridden by the cover animation CSS (`tip-focus` ring, `rust-cas` head, `sys-clock-replacement` highlight): positions are drawn directly now.
+- **Cost**: dropped the animated `drop-shadow` on `.trace`, `contain: layout paint style` on `.cva`, smaller knapsack table.
+- **Suggestions**: longer matched terms win ties; unmatched posts offer their topic's own family first; removed generic keywords (`explain`, `lock`, `build`, `bucket`); added Postgres/MySQL/SQLite, Rust error-handling and hash-digest terms. Tests cover 10 realistic titles, the retired-id mapping and the topic fallback.
+- **Contact sheet**: `frontend/cover-sheet/` (`render`, `analyze`, `perf`), documented in `COVER-CONTACT-SHEET.md`.
 
 ---
 ## 2026-11-02 — ReaderPlus and Extras: board names for the series bar, completion card, viewer, feeds

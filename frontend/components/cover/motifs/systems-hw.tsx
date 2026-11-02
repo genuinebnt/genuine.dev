@@ -200,11 +200,19 @@ export const sysRayTrace: MotifDraw = ({ int, float }) => {
   );
 };
 
-export const sysShader: MotifDraw = ({ int }) => {
+export const sysShader: MotifDraw = ({ int, float }) => {
   const columns = 12;
   const rows = 7;
-  const focus = [int(0, columns - 1), int(0, rows - 1)];
-  return <>{grid(columns, rows, 18, 20, 204, 108, () => "fl lit a-blink", (r, c) => cycle(3.2, Math.hypot(c - focus[0], (r - focus[1]) * 1.4) * 0.14), 3)}</>;
+  const focus = { x: int(2, columns - 3), y: int(1, rows - 2) };
+  const seconds = float(3, 4);
+  return (
+    <>
+      {grid(columns, rows, 18, 20, 204, 108, () => "fl", () => undefined, 3)}
+      {/* One band sweeping across the quad replaces a blinking cell each: a single animated element instead of 84. */}
+      <rect className="band a-sweepx" x={6} y={18} width={22} height={112} rx={8} style={cycle(seconds)} />
+      <circle className="hot a-ping" cx={18 + (focus.x + 0.5) * 17} cy={20 + (focus.y + 0.5) * 15.4} r={4} style={cycle(seconds / 2)} />
+    </>
+  );
 };
 
 export const sysGpuPipeline: MotifDraw = () => {

@@ -65,8 +65,8 @@ const sequenceOf = (length: number, int: (a: number, b: number) => number) => ra
 /** Each cell picks the better of skipping an item or taking it and falling back to what the remaining capacity allowed. */
 export const dpKnapsack: MotifDraw = ({ int, float }) => {
   const script = new Script(float(10, 13));
-  const items = range(int(4, 5)).map(() => ({ weight: int(1, 4), value: int(2, 9) }));
-  const capacity = int(8, 10);
+  const items = range(4).map(() => ({ weight: int(1, 3), value: int(2, 9) }));
+  const capacity = int(6, 7);
   const best: number[][] = [range(capacity + 1).map(() => 0)];
   const took: boolean[][] = [range(capacity + 1).map(() => false)];
   items.forEach(({ weight, value }, i) => {

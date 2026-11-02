@@ -25,6 +25,7 @@ into a feature-rich CMS (rich embeds, theming, comments, AI, more — see roadma
 | [REACT-MIGRATION.md](REACT-MIGRATION.md) | **Migration record (ADR-013).** Leptos → Rust JSON API + React/Next. M1–M7 ✅ complete. |
 | [PHASE4-UI-PARITY.md](PHASE4-UI-PARITY.md) | UI/UX target (the mockup's features) — now built on React per the migration plan. |
 | [CHANGELOG.md](CHANGELOG.md) | Dated timeline of everything added to the project. |
+| [COVER-CONTACT-SHEET.md](COVER-CONTACT-SHEET.md) | **Cover animation contact sheet** — render, check and time every cover (`frontend/cover-sheet/`). |
 | [WIKILINKS-AND-DISCOVERY.md](WIKILINKS-AND-DISCOVERY.md) | **`[[wikilinks]]`, backlinks, `/graph`, `/discover`** — the syntax, the four graph edge kinds, and how Discover measures its own recall (ADR-032/033). |
 | [DOCUMENT-GRAMMAR.md](DOCUMENT-GRAMMAR.md) | **Logical document grammar (v3, EBNF)** for the CRDT WYSIWYG editor — every block directive folded into a Notion-style block model, plus the CRDT-primitive mapping and semantic invariants. |
 | [CONTENT-BACKUP.md](CONTENT-BACKUP.md) | Sample-content switch and the GitHub content backup: layout, token scopes, restore steps. |
