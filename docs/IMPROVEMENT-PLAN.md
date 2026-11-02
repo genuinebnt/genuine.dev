@@ -50,6 +50,7 @@ The owner named Discovery, Author tools and Reliability as priorities, so they c
 | 11 | 6.x Reach (OG, quote cards, Bluesky replies) | M each | After the site has readers. |
 | 12 | 7.x Polish and the ideas list, section 8b groups | S–M | Opportunistic. |
 | any | 10 UI/UX quick wins (empty states, skeletons, error pattern) | S | Cheap, touches every screen. |
+| any | 10b performance, content, community, security ideas (image pipeline, redirects, passkeys, audit log first) | S–M | Pick per theme; redirects and audit log are the safest. |
 | any | 11 Harper false-positive fix: spike, fallback, placeholders | S then M | Independent; the fallback ships in a day. |
 
 **Top 5 for the owner** (value over effort): (1) backups with a restore check, (2) CI cost cuts, (3) related posts from vectors,
@@ -256,8 +257,8 @@ post; a forged webmention is rejected; hidden mentions never render.
 - **Offline reading for saved posts — M.** `sw.js` caches pages visited; add "Save offline" on the bookmark that pre-fetches the
   rendered HTML and images, and a Saved list that works with no network. Cap the cache (say 30 posts), version it, and show a
   size/clear control in comfort settings. Risks: stale content after an edit (revalidate on reconnect).
-- **Date/time and pomodoro, like anneal.** A thread is already building this; it was not in the thread list when this was
-  written, so the coordinator should link it here. Precedent for whoever owns it: anneal `focusStore.ts` (shared store, state in
+- **Date/time and pomodoro, like anneal.** Built in the thread "Header: anneal's clock and focus timer" (commit d6b6d2c, `lib/focusTimer.ts`, which ports anneal's
+  `focusStore.ts`); two leftovers (tab-title time, custom accent colour) are planned in 10.8. Precedent for whoever owns it: anneal `focusStore.ts` (shared store, state in
   the browser only, only chosen lengths persisted) and `FocusTimer.tsx`. Keep time-based motion (rAF with real timestamps).
 - **Runner follow-ups (ADR-080, `docs/RUNNABLE-CODE.md`) — S each.** Reader-editable code before re-run (not built), a
   socket-proxy in front of the Docker socket, per-IP run quotas, a Rust playground-style "copy as gist" link, and a nightly
@@ -412,6 +413,84 @@ styles. "Today" is what master has now (checked by search, not by memory); "none
 5. Admin: Today card, saved filters, bulk undo, onboarding checklist and tour.
 6. Polish: density, tables, forms, data-viz, microcopy, print, theme transitions.
 Accessibility checks (axe in CI on Home and Post) ride with step 1 so later steps cannot regress them.
+
+### 10.8 Added at the owner's request (all planned, none built)
+These extend 10.6; sizes and precedents as there.
+- **First-run tour, command-palette actions, empty-state artwork, density modes, better tables and forms, print stylesheet,
+  microcopy audit, dark/light/auto transitions, focus on route change** — all in 10.6 above; they are part of the plan, not
+  optional extras.
+- **Time in the tab title while the focus timer runs — S.** The header clock and focus timer shipped (`lib/focusTimer.ts`,
+  anneal's `focusStore.ts`); this one was left out. While a phase runs the title reads `18:42 · Focus — <page title>`, and
+  returns to the normal title when it stops or finishes. Rules: update once per second only while running (not in a hidden-tab
+  throttle storm: use the timer's clock-based remaining time, not a counter), restore the title the page set (including
+  after route changes: keep the page title as the source and prefix it), respect the "tab title" thread's default
+  ("Genuine's blog"), and add a chime-on-finish tie-in. Accept: switching routes mid-timer keeps the prefix; finishing
+  restores the exact title; a unit test covers prefix/restore with a mocked clock.
+- **Custom-colour accent — S.** The accent presets are anneal's nine; add a "Custom" swatch with a colour field (the site
+  already has `ColorField.tsx` and `lib/colorField.ts`, with contrast helpers in `lib/contrast.ts`). The accent tints are
+  derived from one rule (`--acc-bg`, `--sel`), so a custom colour needs only the base value. Guard: refuse or auto-adjust a
+  colour that fails contrast against both themes' backgrounds (show the ratio), store in the browser like the presets, and
+  never let it override the per-topic fixed-hex accents. Accept: any hex gives readable text on the accent in dark and
+  light; tints stay in step with presets.
+
+## 10b. Another round of ideas beyond everything above
+
+### Performance
+- **View transitions between pages — S–M.** Use the browser's View Transitions API with a short cross-fade and a shared
+  element for the post title/card (progressive: no transition where unsupported, none under reduced motion). Risk: interacts
+  with scroll memory (10.2), so ship after it.
+- **Prefetching — S.** Prefetch the next series part and the top related post (2.1) when the reader passes 70% of the
+  article, on fast connections only (`navigator.connection` saveData/effectiveType check); hover-prefetch on desktop.
+- **Image pipeline with AVIF/WebP — M.** Media uploads get responsive variants (480/960/1600 px) in AVIF and WebP at upload
+  time (worker, content-addressed names so they cache forever), `srcset`/`sizes` and `width`/`height` in rendered HTML to
+  stop layout shift, blur-up placeholders from a 16 px thumbnail, lazy loading below the fold. Storage is behind
+  `StorageBackend` already. Risk: CPU spike on upload (queue it); keep the original. Accept: Lighthouse CLS 0 on image posts.
+- **Font loading — S.** Self-hosted fonts already live in `public/fonts`; add `font-display: swap`, preload only the two
+  faces used above the fold, subset to Latin plus used glyphs, and size-adjust fallbacks so text does not jump.
+- **Budget watch — S.** Tie these to the performance budget job in 8b so each win is held.
+
+### Privacy and analytics
+- **Privacy-friendly analytics sharing — M.** A public, read-only "open stats" page (opt-in per metric) showing total reads,
+  top posts and referrers by class with the same small-count suppression as 3.2; plus a shareable monthly snapshot link.
+  Precedent: Plausible/Fathom public dashboards. Daily salted visitor hashes stay; no cookies. Accept: hidden metrics are
+  absent from the API response, not just the UI.
+
+### Content
+- **Tag taxonomy cleanup — M.** An admin screen listing tags with counts, near-duplicates (case, plural, hyphen: `rust` vs
+  `Rust` vs `rustlang`), merge/rename/delete with a preview of affected posts, and an alias table so old tag URLs redirect.
+  Data: `tag_aliases(alias, tag)` additive; renames rewrite `metadata.tags` in one transaction. Accept: merging updates every
+  post, feed and tag page, and the old URL redirects.
+- **Canonical and redirect manager — M.** When a slug changes today the old URL should keep working: a `redirects(from_path,
+  to_path, kind, created_at)` table written automatically on slug change, plus a manual editor in Settings, 301s served at the
+  edge of the frontend (and listed in `sitemap`), loop detection, a `canonical` field per post for cross-posted articles.
+  Accept: renaming a post keeps old links alive and Discover/search show the new slug only.
+- **Content calendar — S.** The publishing calendar exists; add an ideas lane (unscheduled idea cards with a topic and a
+  target date), a cadence indicator ("last post 9 days ago, usual rhythm 7"), and drag from idea to a scheduled draft.
+- **Series templates — S.** "New series from template": pre-made part outlines (tutorial in 5 parts, deep-dive in 3, project
+  log) that create the series, the draft parts with headings and placeholders, and the part labels (0030). Accept: creating
+  one produces correctly ordered drafts and nothing is published.
+
+### Community
+- **Guestbook — S–M.** A short public note wall on a page of its own ("say hello"), moderated before showing, with
+  honeypot + rate limit + optional email (never shown). Fits the personal-site feel; reuses the comment moderation queue.
+  Decide against it if mentions (6.3) already give enough interaction.
+- **Reactions — S.** Likes exist (`post/Like.tsx`, migration 0008). Add a small fixed set of reactions (e.g. useful, clear,
+  made me think) counted per post with one reaction per visitor hash per post; shown on the post and in 3.2.
+  Privacy: counts only, no list of who.
+
+### Security
+- **Passkeys and 2FA for the admin — M.** WebAuthn passkeys as the primary login (the `webauthn-rs` crate), TOTP as fallback,
+  recovery codes shown once, a "trusted devices" list with revoke. Today auth is a stateless JWT with login-guard rate
+  limiting (`infra/login_guard.rs`). Risk: lockout, so recovery codes and the existing `just prod-reset-password` stay.
+  **ADR needed** (a session table may be wanted for revocation; the app is deliberately stateless today).
+- **Audit log — S–M.** Append-only `audit_events(at, actor, action, target, detail jsonb, ip_hash)` for logins, publishes,
+  deletes, setting changes, token creation, backup restores; admin list with filters; the UX audit already keeps a note log,
+  so reuse its shape. Accept: every destructive admin action writes one row; rows cannot be edited through the API.
+- **Rate-limit dashboard — S.** `infra/ratelimit.rs` blocks silently (and trusts `X-Forwarded-For` unconditionally, noted in
+  ROADMAP §13); count blocks by route and reason, show the top offenders (hashed), and a "currently blocked" list with release.
+  Fix the header trust at the same time: only trust the proxy's header when the request came from the Caddy address.
+- **Security headers and CSP report-only — S.** A strict CSP in report-only first with a `/api/csp-report` sink feeding the
+  error list (8b), then enforced; `Referrer-Policy`, `Permissions-Policy`, HSTS already via Caddy (verify).
 
 ## 11. Harper in the WYSIWYG editor: what exists, what is wrong, how to fix it
 
