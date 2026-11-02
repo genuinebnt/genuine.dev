@@ -77,7 +77,11 @@ export default function WikiPage({
               {history.length > 0 && ` · ${history.length} ${history.length === 1 ? "edit" : "edits"}`}
             </span>
           </div>
-          <PostBody lede={doc.summary} html={doc.body_html} />
+          <PostBody
+            lede={doc.summary}
+            html={doc.body_html}
+            page={{ slug: doc.slug, title: doc.title, href: wikiPagePath(book.slug, doc.slug) }}
+          />
           {(prev || next) && (
             <nav className="k-pnav" aria-label="Pages">
               {prev ? (
