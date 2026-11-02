@@ -343,11 +343,9 @@ html[data-notes="hover"] .px {
 }
 
 // ── the reading pill ─────────────────────────────────────────────────────────
-// Docks beside the right rail while it is open instead of covering it.
+// Sits at the bottom-left, over the empty margin and the left rail's foot, so it never covers the article or the right rail.
 .rdl {
-  position: fixed; right: 24px; bottom: 24px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px;
-  transition: right 0.5s var(--ease);
-  &.docked { right: calc(max(24px, (100vw - 1360px) / 2 + 24px) + 268px + 11px); }
+  position: fixed; left: 16px; bottom: 24px; z-index: 20; display: flex; flex-direction: column; align-items: center; gap: 10px;
 }
 .rdl-fab {
   width: 46px; height: 46px; border-radius: 999px; display: grid; place-items: center; color: var(--acc); cursor: pointer;
@@ -381,9 +379,9 @@ html[data-notes="hover"] .px {
 }
 .rdl-sep { width: 18px; height: 1px; background: var(--line); }
 .rdl-panel {
-  position: absolute; right: calc(100% + 14px); bottom: 0; width: 286px; padding: 14px; display: grid; gap: 12px; border: 1px solid var(--line);
+  position: absolute; left: calc(100% + 14px); bottom: 0; width: 286px; padding: 14px; display: grid; gap: 12px; border: 1px solid var(--line);
   border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: bottom right;
+  box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: bottom left;
 }
 .rdl-row {
   display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center;
@@ -542,14 +540,13 @@ html[data-zen-page="paper"] {
 @media (max-width: 1180px) {
   .post-frame { --rail-r: 0px; }
   .post-rail.r { display: none; }
-  .rdl.docked { right: 24px; }
 }
 @media (max-width: 900px) {
   .post-frame { --rail-l: 0px; --rail-gap: 0px; padding: 20px 16px 48px; }
   .post-rail.l { display: none; }
   .post-meta .k-lay { display: none; }
   .px .heading-anchor { display: none; }
-  .rdl { right: 16px; bottom: 16px; }
+  .rdl { left: 16px; bottom: 16px; }
 }
 @media print {
   .post-rail, .rdl, .zen-bar, .zprog, .endbar, .sr-done, .post-pnav, .post-comments, .post-meta .k-lay, .post-meta .k-seg { display: none !important; }
