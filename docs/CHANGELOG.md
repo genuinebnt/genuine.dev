@@ -5,6 +5,11 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 (parity: every ReaderPlus state reached)
+- Demo seed: `reading-a-queue-diagram` (two pictures, for the image viewer), `demo:change-diff` (a change note whose two kept versions differ — the earlier note swapped text the post never held, so "Show changes" drew nothing), and `forty-five-edited-paragraphs` (more changed paragraphs than the view shows, one added paragraph).
+- Parity harness: fake speech voice (headless Chromium has none, so Listen's highlight never showed), text-exact selection, `top`/`viewport`/`clickSelector`/`waitFor` steps, a glossary term and read history for the unseen-change banner; `PARITY_VERBOSE=1` prints why a step failed and screenshots it.
+- Reached now: `.lbx`, `.ls-say`, `.sel-def`, `.info`, `.mine`, `.add`, `.ch`, `.hk`, `.flag`, `.gap`. ReaderPlus has no board class missing from the app. Extras still lacks `.k-ty` (its runnable sample has no type annotation), `.why`, `.wl`, `.xg` (sheet scaffolding).
+
 ## 2026-11-02 — Writing flow: reader preview, publish checks, share step (ADR-107)
 - **Preview is the site's post page** in a frame (`/draft-preview`, `PreviewPane`), live from the draft, at Phone 390, Tablet 820 or Desktop 1180 and in dark or light; both choices are remembered. Replaces the old title-and-body preview, which could not show breakpoints, rails, cover or series.
 - **Publish dialog rebuilt as checks, then share** (board `WritingFlow`): Must fix / Worth a look / Notes / Looks good, a search snippet and share-card preview, and a button on each row that closes the dialog and jumps to the field or block. Only an empty title, empty body or taken slug blocks; missing alt text and dead links are advice (alt text was an error before). New checks: empty body, no cover picture, no tags. A wikilink with no page is no longer reported twice.
