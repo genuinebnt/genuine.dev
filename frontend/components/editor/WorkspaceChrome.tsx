@@ -9,7 +9,7 @@ import { NEW_DOCUMENT_TAB, tabHref } from "../../lib/editor/openTabs";
 import { toFix } from "../../lib/editor/checks";
 import type { EditorSession } from "./useEditorSession";
 
-const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts", wiki: "wiki", page: "pages" };
+const KIND_COLLECTION: Record<string, keyof typeof COLLECTIONS> = { post: "posts", wiki: "wiki", page: "pages", til: "til" };
 
 /** The colour a document's tab and Explorer row carry: its collection's. */
 export function kindColour(kind: string | undefined): string {

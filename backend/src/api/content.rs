@@ -210,6 +210,17 @@ pub async fn list_posts(
     ))
 }
 
+/// Every published TIL, newest first.
+pub async fn list_til(
+    State(content_repo): State<SharedContentRepo>,
+) -> Result<Json<Vec<PostItem>>, ApiError> {
+    let mut notes = content_repo
+        .list_published_by_kind(Kind::Til.as_str())
+        .await?;
+    notes.sort_by_key(|note| std::cmp::Reverse(note.published_at()));
+    Ok(Json(notes.into_iter().map(item).collect()))
+}
+
 /// What the footer shows: confirmed readers, recent publishing pace, and the newest post.
 #[derive(Serialize)]
 pub struct FooterSummary {

@@ -10,6 +10,7 @@ import { deriveTopic, topicInk, type Topic } from "./topic";
 
 export type FeedRow =
   | { kind: "all"; label: string; path: string }
+  | { kind: "til"; label: string; path: string }
   | { kind: "topic"; label: string; path: string; colour: string }
   | { kind: "series"; label: string; path: string };
 
@@ -17,6 +18,7 @@ export function feedRows(topics: Topic[], posts: PostItem[], series: SeriesRecor
   const withPosts = new Set(posts.map((post) => deriveTopic(post.metadata)));
   return [
     { kind: "all", label: "Everything", path: "/feed.xml" },
+    { kind: "til", label: "TIL", path: "/til.xml" },
     ...topics
       .filter((topic) => withPosts.has(topic.key))
       .map((topic): FeedRow => ({ kind: "topic", label: topic.label, path: `/topics/${topic.key}.xml`, colour: topicInk(topic) })),

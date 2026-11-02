@@ -396,8 +396,10 @@ Decisions:
   and the newest note is later than their last progress and last look at the notes; it is worked out in the
   browser. The archive shows the badge in the list and the grid.
 - **ReaderPlus, feeds:** the board draws a section, not a page or popover, so it is `/feeds`, opened by the
-  header's feeds icon. Left out for now: the TIL row (there are no TIL notes yet; it comes with them) and the
-  "Email" chip (subscribing is the header's Subscribe button; a chip that only pointed at it would add nothing).
+  header's feeds icon. The TIL row came with TILs. Left out for now: the "Email" chip (subscribing is the header's Subscribe button; a chip that only pointed at it would add nothing).
+- **Extras, TIL:** the board draws only the list. A note opens at `/til/{slug}` as a bare article (title, day, body),
+  and the Library gets a TIL collection so notes can be found and edited. The list's second line is the note's
+  summary and topic, as the board's "--retries 2 · Rust" shows.
 - **Extras, glossary:** the board draws the hovercard and describes an A–Z page. The page is `/glossary`, and the
   owner edits terms on `/admin/glossary` (no board, so it uses the comments page's frame and the kit's inputs). Only a
   term's first appearance in an article is dotted, so a term used often doesn't turn the prose into links.
