@@ -533,6 +533,8 @@
   text-align: center; color: var(--dim); font-size: 13px;
   &.drag { border-color: var(--acc); background: var(--acc-bg); color: var(--acc); }
   b { color: inherit; }
+  small { font: 500 11px var(--mono); color: var(--mut); }
+  &:focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
 }
 .ed-dialog .ed-prog { width: 220px; height: 4px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); } }
 .ed-dialog .k-btn.bad { color: var(--bad); border-color: color-mix(in oklab, var(--bad) 45%, var(--line)); }
