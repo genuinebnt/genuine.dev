@@ -21,6 +21,7 @@ main() {
   fi
 
   log() { echo "deploy: $*"; }
+  local started_at; started_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
   compose() { FOLIO_TAG=$1 docker compose -f docker-compose.prod.yml "${@:2}"; }
 
   # The runner (runnable code blocks) is opt-in: the owner adds COMPOSE_PROFILES=runner to `.env`.
@@ -52,6 +53,7 @@ main() {
     if ! compose "$tag" run --rm --no-deps -T caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile; then
       log "Caddyfile is invalid; restoring the previous checkout, nothing was replaced"
       git reset -q --hard "$previous_commit"
+      report_deploy "$tag" "$started_at" false false
       exit 1
     fi
   fi
@@ -68,8 +70,7 @@ main() {
 
   log "starting"
   if ! compose "$tag" up -d --remove-orphans --wait --wait-timeout 180 $services; then
-    roll_back "$previous_commit" "$previous_tag"
-    exit 1
+    fail_deploy "$tag" "$started_at" "$previous_commit" "$previous_tag"
   fi
   case "$services" in *runner*) pull_sandbox_images "$tag" ;; esac
 
@@ -82,6 +83,17 @@ main() {
     compose "$tag" up -d --no-deps caddy
   fi
 
+  # Containers being healthy does not mean pages render; a build once passed every check while all posts returned 500.
+  if ! smoke_test; then
+    fail_deploy "$tag" "$started_at" "$previous_commit" "$previous_tag"
+  fi
+
+  # `just rollback` goes back to exactly this release rather than guessing from image ages.
+  if [ -n "$previous_tag" ] && [ "$previous_tag" != "$tag" ]; then
+    mkdir -p backups
+    echo "$previous_tag" > backups/previous-release
+  fi
+  report_deploy "$tag" "$started_at" true false
   prune_images "$tag" "$previous_tag"
   log "done: $(compose "$tag" ps --format '{{.Service}} {{.Status}}' | tr '\n' ' ')"
 }
@@ -95,18 +107,62 @@ pull_sandbox_images() {
     nohup xargs -r -n1 docker pull -q >/dev/null 2>&1 &
 }
 
+site_url() { grep -E '^SITE_URL=' .env 2>/dev/null | head -1 | cut -d= -f2- | tr -d "\"'" || true; }
+
+# Fetches the pages that exercise the whole stack: the API's health, the home page and the newest post.
+smoke_test() {
+  local site; site=$(site_url)
+  if [ -z "$site" ]; then
+    log "SITE_URL is not set in .env; skipping the smoke test"
+    return 0
+  fi
+  local fetch=(curl -fsS -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors)
+  local path
+  for path in /healthz /; do
+    "${fetch[@]}" "$site$path" || { log "smoke test failed on $path"; return 1; }
+  done
+  local post
+  post=$(curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$site/writing" |
+    { grep -oE 'href="/writing/[a-z0-9-]+"' || true; } | head -1 | sed -E 's/href="(.*)"/\1/')
+  if [ -n "$post" ] && ! "${fetch[@]}" "$site$post"; then
+    log "smoke test failed on $post"
+    return 1
+  fi
+  log "smoke test passed against $site"
+}
+
+# Tells the app how the deploy ended, for /status. Best effort: a deploy must not fail because the report could not
+# be delivered (the API may be exactly what just broke).
+report_deploy() {
+  local tag=$1 started=$2 ok=$3 rolled_back=$4 sha
+  sha=$(git rev-parse HEAD)
+  [ "$tag" = latest ] || sha=$tag
+  # shellcheck source=scripts/lib-ops.sh
+  . scripts/lib-ops.sh
+  load_ops_env
+  ops_post /deploys "{\"sha\":\"${sha}\",\"started_at\":\"${started}\",\"finished_at\":\"$(iso_now)\",\"ok\":${ok},\"rolled_back\":${rolled_back}}" > /dev/null || true
+}
+
+# Rolls back when it is safe to, reports the outcome and ends the deploy as failed.
+fail_deploy() {
+  local tag=$1 started=$2 previous_commit=$3 previous_tag=$4 rolled_back=false
+  if roll_back "$previous_commit" "$previous_tag"; then rolled_back=true; fi
+  report_deploy "$tag" "$started" false "$rolled_back"
+  exit 1
+}
+
 # The backend applies migrations on start, and an older binary refuses to start against a database that has a
 # migration it doesn't know. So rolling back is only safe when this release added none; otherwise the pre-deploy
-# backup is the way back, and that is a decision for a person.
+# backup is the way back, and that is a decision for a person. Returns non-zero when it did not roll back.
 roll_back() {
   local previous_commit=$1 previous_tag=$2
   if [ -z "$previous_tag" ]; then
     log "new version is unhealthy and the previous tag is unknown; leaving it for a person (see docs/DEPLOY.md)"
-    return
+    return 1
   fi
   if ! git diff --quiet "$previous_commit" HEAD -- backend/migrations; then
     log "new version is unhealthy and it added migrations; not rolling back automatically (see docs/DEPLOY.md)"
-    return
+    return 1
   fi
   log "new version is unhealthy; rolling back to ${previous_tag}"
   git reset -q --hard "$previous_commit"

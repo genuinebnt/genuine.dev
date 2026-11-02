@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Status</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="folio.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;family=Fira+Code:wght@400;500&amp;display=swap">
+<style>body{margin:0;background:#0d1015}
+.su{display:grid;gap:14px;align-content:start}
+.su-lede{margin:0;color:var(--mut);font-size:14px}
+.su-strip{display:grid;grid-template-columns:repeat(90,minmax(0,1fr));gap:2px;height:44px;align-items:end}
+.su-strip i{display:block;height:var(--h);border-radius:2px;background:var(--grn)}
+.su-strip i.bad{background:var(--bad)}.su-strip i.none{background:var(--line2)}
+.su-tr{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) 70px}
+.su-inc{display:grid;gap:4px;padding:12px 0;border-top:1px solid var(--line2)}
+.su-inc:first-of-type{border-top:0}
+.su-inc p{margin:0;font-size:13px;color:var(--mut)}
+.su-inch{display:flex;justify-content:space-between;align-items:center}
+.su-inch time{font:500 11px var(--mono);color:var(--dim)}
+.su-none{padding:22px}
+</style>
+</helmet>
+<div class="fx t-dark">
+<div style="display: grid; gap: 20px; padding: 28px">
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Public · /status · all good</span>
+    <div class="ly-page su">
+      <div class="eyebrow" style="--c: var(--grn)"><span class="dot ping"></span>Status</div>
+      <h1 class="ly-h1">All systems <em class="rgb">operational.</em></h1>
+      <p class="su-lede">Checked every minute from outside the server. Last check 12 seconds ago.</p>
+      <div class="ax-kpis">
+        <div class="ax-kpi"><em>Uptime · 30 days</em><strong>99.98%</strong><small>1 failed check in 43,200</small></div>
+        <div class="ax-kpi"><em>Uptime · 90 days</em><strong>99.94%</strong><small>2 short incidents</small></div>
+        <div class="ax-kpi"><em>Response</em><strong>42 ms</strong><small>last check, database 3 ms</small></div>
+        <div class="ax-kpi"><em>Running</em><strong>031eef1</strong><small>deployed 2 days ago</small></div></div>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Last 90 days</span><span class="ax-leg"><i style="background: var(--grn)"></i>up <i style="background: var(--bad)"></i>down</span></h5>
+        <div class="su-strip" role="img" aria-label="Daily uptime for the last 90 days"><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i class="bad" style="--h: 38%" title="97.2%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i class="bad" style="--h: 38%" title="97.2%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i></div>
+        <div class="ax-ax"><span>90 days ago</span><span>today</span></div>
+      </section>
+      <div class="ax-grid">
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Deploys</span><span class="ax-leg">latest first</span></h5>
+          <div class="ax-tbl" role="table" aria-label="Deploys">
+            <div class="ax-tr th su-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span></div>
+<div class="ax-tr su-tr"><b>031eef1</b><span class="ax-mono">2 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">48 s</span></div>
+<div class="ax-tr su-tr"><b>b89b0fd</b><span class="ax-mono">6 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">52 s</span></div>
+<div class="ax-tr su-tr"><b>9c20d4a</b><span class="ax-mono">9 days ago</span><span><em class="ax-st exited">Rolled back</em></span><span class="ax-mono ax-dim">1 m 31 s</span></div>
+<div class="ax-tr su-tr"><b>7e1f553</b><span class="ax-mono">9 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">49 s</span></div>
+          </div>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Incidents</span><span class="ax-leg">last 90 days</span></h5>
+          <div class="empty su-none"><h4>No incidents</h4><p>The site has answered every check for the last 90 days.</p></div>
+        </section>
+      </div>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Backups</span></h5>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Last dump</span><b style="color: var(--grn)">03:00 · today</b></div><div><span>Restore check</span><b style="color: var(--grn)">passed · 03:04</b></div></div>
+      </section>
+    </div>
+  </section>
+
+  <section style="position: relative; border: 1px solid var(--line2); border-radius: 18px; background: var(--bg); overflow: hidden">
+    <span style="position: absolute; top: 14px; right: 16px; font: 600 10.5px var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--dim)">Public · /status · site down</span>
+    <div class="ly-page su">
+      <div class="eyebrow" style="--c: var(--bad)"><span class="dot ping"></span>Status</div>
+      <h1 class="ly-h1">The site is <em class="rgb">not answering.</em></h1>
+      <p class="su-lede">Two checks in a row failed. This page stays up and updates when the site answers again.</p>
+      <div class="ax-kpis">
+        <div class="ax-kpi"><em>Uptime · 30 days</em><strong style="color: var(--bad)">99.71%</strong><small>down since 14:02</small></div>
+        <div class="ax-kpi"><em>Uptime · 90 days</em><strong>99.86%</strong><small>3 incidents</small></div>
+        <div class="ax-kpi"><em>Response</em><strong style="color: var(--bad)">no reply</strong><small>last answered 14:01</small></div>
+        <div class="ax-kpi"><em>Running</em><strong>031eef1</strong><small>deployed 2 days ago</small></div></div>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Last 90 days</span><span class="ax-leg"><i style="background: var(--grn)"></i>up <i style="background: var(--bad)"></i>down</span></h5>
+        <div class="su-strip" role="img" aria-label="Daily uptime for the last 90 days"><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i class="bad" style="--h: 38%" title="97.2%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i class="bad" style="--h: 38%" title="97.2%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i style="--h: 100%"></i><i class="bad" style="--h: 38%" title="97.2%"></i></div>
+        <div class="ax-ax"><span>90 days ago</span><span>today</span></div>
+      </section>
+      <div class="ax-grid">
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Deploys</span><span class="ax-leg">latest first</span></h5>
+          <div class="ax-tbl" role="table" aria-label="Deploys">
+            <div class="ax-tr th su-tr" role="row"><span>Build</span><span>When</span><span>Result</span><span>Took</span></div>
+<div class="ax-tr su-tr"><b>031eef1</b><span class="ax-mono">2 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">48 s</span></div>
+<div class="ax-tr su-tr"><b>b89b0fd</b><span class="ax-mono">6 days ago</span><span><em class="ax-st running">Live</em></span><span class="ax-mono ax-dim">52 s</span></div>
+<div class="ax-tr su-tr"><b>9c20d4a</b><span class="ax-mono">9 days ago</span><span><em class="ax-st exited">Rolled back</em></span><span class="ax-mono ax-dim">1 m 31 s</span></div>
+          </div>
+        </section>
+        <section class="ly-pn"><h5 class="ly-pnh"><span>Incidents</span><span class="ax-leg">last 90 days</span></h5>
+          <div class="su-inc open"><div class="su-inch"><em class="ax-st exited">Ongoing</em><time>since 14:02</time></div><b>Site not answering</b><p>Two checks in a row failed. Opened automatically; it closes itself when the site answers again.</p></div>
+          <div class="su-inc"><div class="su-inch"><em class="ax-st running">Resolved</em><time>Oct 21 · 6 min</time></div><b>Site not answering</b><p>Two checks in a row failed during a deploy.</p></div>
+        </section>
+      </div>
+      <section class="ly-pn"><h5 class="ly-pnh"><span>Backups</span></h5>
+        <div class="ly-kv" style="font-size: 12.5px"><div><span>Last dump</span><b style="color: var(--grn)">03:00 · today</b></div><div><span>Restore check</span><b style="color: var(--grn)">passed · 03:04</b></div></div>
+      </section>
+    </div>
+  </section>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":2300}}'>
+class Component extends DCLogic { renderVals() { return {}; } }
+</script>
+</body>
+</html>

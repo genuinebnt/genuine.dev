@@ -117,7 +117,7 @@ deploy-manual *sha:
     deploy/deploy-manual.sh {{sha}}
 
 # Go back to the release before the current one, from the images still on this box.
-deploy-rollback:
+rollback:
     deploy/deploy-manual.sh rollback
 
 # Tail logs for all services (or one: `just prod-logs backend`)

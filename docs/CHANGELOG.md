@@ -7,6 +7,16 @@ code changes both go here so the history is complete.
 ---
 ## 2026-11-02 — Choose and order the featured articles on Home
 
+## 2026-11-02 — Public status page, uptime probe, deploy history (R2)
+
+- **`/status`** (board `Status.dc.html`): 30/90-day uptime, a 90-day strip, deploy history, incidents and backup health, with down and no-recent-check states. Public, so only a 7-character sha, times and outcomes.
+- **`scripts/probe.sh`** (cron, every minute) checks the home page and `/healthz` from the VM and posts to `/api/ops/probes`; undeliverable checks queue and go out later so an outage the API could not hear about is still recorded. Two failures in a row open an incident and a notification; the next success closes it.
+- **`deploy/deploy.sh`** now runs a post-deploy smoke test (health, home, newest post) that fails the deploy and rolls back, reports each outcome to `/api/ops/deploys`, and records the replaced release in `backups/previous-release`. `just deploy-rollback` is now `just rollback` and reads that file instead of guessing from image ages; `deploy-manual.sh`'s own smoke test is gone.
+- Migrations 0045 `uptime_probes`, 0046 `deploys`, 0047 `incidents`. ADR-089.
+
+---
+
+
 - **Ordered list** (`site_settings.home_featured`, `domain::FeaturedPosts`, migration 0060 seeds it from the old `metadata.featured` pins newest first): the first slug fills Home's lead card, the next three the side; fewer than four published picks are filled with the newest posts (`featuredSlots` in `lib/home.ts`). The old metadata key is no longer read or written.
 - **API**: public `GET /api/featured`; `PUT /api/admin/featured` replaces the order, `PUT /api/admin/featured/{slug}` flips one article. The admin document read returns `featured` and the save accepts it, so the editor's "Feature on home" switch and Settings never disagree.
 - **Settings → Featured** (`Featured.dc.html` board): drag or arrow-key reorder, remove, typeahead to add, slot names (Lead, Side 1-3, Spare) and a live preview of the Home row.

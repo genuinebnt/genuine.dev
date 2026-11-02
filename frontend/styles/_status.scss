@@ -101,3 +101,30 @@ main.shell:has(.st-page) { max-width: none; padding-inline: 0; }
   span { min-width: 44px; padding: 8px 0; border: 1px solid var(--line2); border-radius: 10px; background: var(--panel); text-align: center; font: 700 18px var(--mono); font-variant-numeric: tabular-nums; }
   small { display: block; font: 500 9px var(--mono); color: var(--dim); letter-spacing: 0.1em; }
 }
+
+// The public status page (docs/redesign Status board). Widgets are the Analytics board's `ax-*` set; only the
+// 90-day strip, the deploy row grid and the incident list are specific to this page.
+.su { display: grid; gap: 14px; align-content: start; }
+.su-lede { margin: 0; color: var(--mut); font-size: 14px; }
+.su-strip {
+  display: grid; grid-template-columns: repeat(90, minmax(0, 1fr)); gap: 2px; height: 44px; align-items: end;
+  i { display: block; height: var(--h); border-radius: 2px; background: var(--grn); }
+  i.bad { background: var(--bad); }
+  i.none { background: var(--line2); }
+}
+.su-tr { grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) minmax(0, 1fr) 70px; }
+.su-inc {
+  display: grid; gap: 4px; padding: 12px 0; border-top: 1px solid var(--line2);
+  &:first-of-type { border-top: 0; }
+  p { margin: 0; font-size: 13px; color: var(--mut); }
+}
+.su-inch { display: flex; justify-content: space-between; align-items: center; time { font: 500 11px var(--mono); color: var(--dim); } }
+.su-none { padding: 22px; }
+.su-kv { font-size: 12.5px; }
+.ax-st {
+  font: 600 10px var(--mono); font-style: normal; letter-spacing: 0.08em; text-transform: uppercase; padding: 3px 8px;
+  border-radius: 6px; color: var(--dim); background: color-mix(in oklab, var(--dim) 14%, transparent);
+  &.running { color: var(--grn); background: color-mix(in oklab, var(--grn) 14%, transparent); }
+  &.exited { color: var(--bad); background: color-mix(in oklab, var(--bad) 14%, transparent); }
+}
+@media (max-width: 760px) { .su-tr { min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; > :last-child { display: none; } } }

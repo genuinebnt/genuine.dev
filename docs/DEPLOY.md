@@ -102,6 +102,16 @@ the latest state. Offsite upload is not automated yet (ADR-082); copy `backups/`
 0 3 * * * cd ~/genuine.dev && ./scripts/backup.sh nightly >> backups/backup.log 2>&1 && ./scripts/restore-check.sh >> backups/backup.log 2>&1
 ```
 
+**Uptime probe and deploy history:** `scripts/probe.sh` checks the home page and `/healthz` from the box and posts the result
+to `/api/ops/probes`; a check it cannot deliver waits in `backups/probe-queue.jsonl` and goes out with the next one, so an outage
+the API could not hear about is still recorded afterwards. Two failed checks in a row open an incident and a notification; the
+next success closes it. `deploy/deploy.sh` posts each deploy's outcome to `/api/ops/deploys`. Both feed the public `/status` page and
+need the same `OPS_TOKEN`.
+
+```sh
+* * * * * cd ~/genuine.dev && ./scripts/probe.sh >> backups/probe.log 2>&1
+```
+
 **Restore drill** (run on a clean machine; date it here once done): copy a dump and `.env` over, `docker compose -f
 docker-compose.prod.yml up -d postgres`, load it with the `gunzip -c ... | psql` command below, then `up -d` the rest and
 open the site. Drill done: _not yet_.
@@ -141,7 +151,7 @@ When GitHub Actions can't run (billing, an outage) the VM can build and ship mas
 ```sh
 just deploy-manual            # fetch origin/master, build the images here, back up, deploy, smoke test
 just deploy-manual <sha>      # the same for one commit
-just deploy-rollback          # back to the previous release's images, still on the box
+just rollback          # back to the previous release's images, still on the box
 ```
 
 Without `just`: `deploy/deploy-manual.sh`, `deploy/deploy-manual.sh <sha>`, `deploy/deploy-manual.sh rollback`.
@@ -151,7 +161,7 @@ Dockerfiles and tags CI uses, then runs `deploy/deploy.sh` with `FOLIO_SKIP_PULL
 That script takes the pre-deploy backup, starts the stack (the backend applies migrations), and rolls back itself if
 the backend never becomes healthy. The smoke test then fetches `/healthz`, `/` and the first post from `SITE_URL`.
 Nothing from `.env` is printed. The first build takes several minutes; later ones reuse Docker's layer cache. The
-release a deploy replaces is kept, which is what `deploy-rollback` starts. As with CI, a rollback across a release that
+release a deploy replaces is kept, which is what `rollback` starts. As with CI, a rollback across a release that
 added a migration needs the backup instead (see "Keeping data safe").
 
 ## Forgot the passphrase

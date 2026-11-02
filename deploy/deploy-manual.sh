@@ -17,19 +17,6 @@ log() { echo "deploy-manual: $*"; }
 
 site_url() { grep -E '^SITE_URL=' .env | head -1 | cut -d= -f2- | tr -d "\"'"; }
 
-smoke_test() {
-  local site; site=$(site_url)
-  [ -n "$site" ] || { log "SITE_URL is not set in .env; skipping the smoke test"; return; }
-  for path in /healthz /; do
-    curl -fsS -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors "$site$path"
-  done
-  local post
-  post=$(curl -fsS --retry 5 --retry-delay 3 --retry-all-errors "$site/writing" \
-    | { grep -oE 'href="/writing/[a-z0-9-]+"' || true; } | head -1 | sed -E 's/href="(.*)"/\1/')
-  if [ -n "$post" ]; then curl -fsS -o /dev/null --retry 5 --retry-delay 3 --retry-all-errors "$site$post"; fi
-  log "smoke test passed against $site"
-}
-
 build_images() {
   local sha=$1 site; site=$(site_url)
   [ -n "$site" ] || { echo "deploy-manual: SITE_URL missing from .env (the frontend inlines it at build time)" >&2; exit 1; }
@@ -46,18 +33,13 @@ build_images() {
   fi
 }
 
-# The newest backend image that is not the one running now.
-previous_release() {
-  local running; running=$(docker inspect --format '{{index .Config.Labels "org.opencontainers.image.revision"}}' \
-    "$(docker compose -f docker-compose.prod.yml ps -q backend)" 2>/dev/null || true)
-  docker images "$prefix-backend" --format '{{.CreatedAt}}|{{.Tag}}' | sort -r | cut -d'|' -f2 \
-    | grep -E '^[0-9a-f]{40}$' | grep -vx "$running" | head -1
-}
-
 case "${1:-master}" in
   rollback)
-    sha=$(previous_release)
-    [ -n "$sha" ] || { echo "deploy-manual: no earlier release is stored on this box" >&2; exit 1; }
+    # deploy.sh records the release it replaced; the images are still on the box unless pruned by hand.
+    sha=$(cat backups/previous-release 2>/dev/null || true)
+    [ -n "$sha" ] || { echo "deploy-manual: no earlier release is recorded on this box" >&2; exit 1; }
+    docker image inspect "$prefix-backend:$sha" >/dev/null 2>&1 ||
+      { echo "deploy-manual: the images for ${sha:0:12} are no longer on this box" >&2; exit 1; }
     log "rolling back to ${sha:0:12}. If the newer release added a migration, the older backend will refuse to"
     log "start; restore the pre-deploy backup instead (docs/DEPLOY.md, Keeping data safe)."
     ;;
@@ -76,5 +58,4 @@ if [ "${1:-master}" != rollback ]; then
   build_images "$sha"
 fi
 FOLIO_SKIP_PULL=1 deploy/deploy.sh "$sha"
-smoke_test
 log "live: ${sha:0:12}"

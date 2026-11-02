@@ -385,6 +385,15 @@
       "title": "First run and empty states",
       "page": "system",
       "expand": "fill"
+    },
+    "Status.dc.html": {
+      "x": 0,
+      "y": 5620,
+      "w": 1440,
+      "h": 2300,
+      "title": "Status",
+      "page": "system",
+      "expand": "fill"
     }
   },
   "order": [
@@ -425,7 +434,8 @@
     "Calendar.dc.html",
     "Notifications.dc.html",
     "Email.dc.html",
-    "Empty.dc.html"
+    "Empty.dc.html",
+    "Status.dc.html"
   ],
   "notes": {
     "t_pub1": {

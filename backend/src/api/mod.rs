@@ -63,6 +63,9 @@ fn api_routes() -> Router<AppState> {
         .route("/profile", get(profile::get))
         .route("/featured", get(featured::get))
         .route("/status", get(status::get))
+        .route("/status/history", get(status::history))
+        .route("/ops/probes", post(status::record_probes))
+        .route("/ops/deploys", post(status::record_deploy))
         .route("/ops/backups", post(ops::record_backup))
         .route(
             "/ops/backups/{id}/restore-check",

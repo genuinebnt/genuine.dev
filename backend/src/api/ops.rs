@@ -17,7 +17,7 @@ use crate::infra::notifications::NotificationHub;
 
 const BACKUPS_SHOWN: i64 = 30;
 
-fn require_ops_token(headers: &HeaderMap) -> Result<(), ApiError> {
+pub(crate) fn require_ops_token(headers: &HeaderMap) -> Result<(), ApiError> {
     let expected = crate::config::ops_token().ok_or(ApiError::Unauthorized)?;
     let presented = headers
         .get(header::AUTHORIZATION)

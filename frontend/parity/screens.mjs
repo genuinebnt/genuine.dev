@@ -19,6 +19,7 @@ export const SCREENS = [
   { board: "Search", route: "/", press: "Control+k" },
   { board: "Shortcuts", route: "/", press: "?" },
   { board: "Zen", route: ({ slug }) => `/writing/${slug}`, press: "z" },
+  { board: "Status", prefixes: ["su"], route: "/status" },
   { board: "Login", route: "/admin/login" },
   { board: "Library", prefixes: ["lb"], route: "/admin", auth: true },
   { board: "Calendar", prefixes: ["cal"], route: "/admin/calendar", auth: true },
