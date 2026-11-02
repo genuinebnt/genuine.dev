@@ -18,6 +18,9 @@ code changes both go here so the history is complete.
 
 - **State pages (404, 401, 403, 410, 429, 500, 503, offline and the newsletter screens) are full width**: the card was capped at 1000px (newsletter ones 760px) and centred inside the "Index pages" shell, so it read as a small rectangle. It now fills the window with the page gutters and the height under the header, as the Errors board's cards do. The shell around a state page drops its width cap (`main.shell:has(.st-page)`) because a 404 can render at any path.
 - **`parity/bounds.mjs` (`node parity/bounds.mjs`)**: measures each screen's content band at 1280, 1440 and 1800px against its board. Errors is gated; other screens print for review.
+## 2026-11-02 — Home post-card cover
+
+- **The cover link on a post card has no underline**, as on the board's `.pc .cv` (parity: two Main deviations removed from the baseline).
 
 ## 2026-11-02 — Library Discussions panel
 
