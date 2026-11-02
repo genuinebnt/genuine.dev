@@ -20,6 +20,8 @@ import { ChangesList, changeDay } from "./ChangeNotes";
 import { UpdatedSinceRead } from "./WhatChanged";
 import { WidthSeg } from "./WidthSeg";
 
+const NATIVE_COMMENTS_ON = false;
+
 const longDate = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 
 function formatDate(iso: string | null): string | null {
@@ -249,7 +251,8 @@ export function PostPage({
           <PostEndbar title={doc.title} />
           {series && position === series.parts.length && <SeriesDone series={series} list={seriesList} />}
           <NextUp doc={doc} series={series} />
-          {commentsEnabled && (
+          {/* Native comments are off until GitHub Discussions replace them (owner, 2026-11-02): drop NATIVE_COMMENTS_ON to bring them back. */}
+          {NATIVE_COMMENTS_ON && commentsEnabled && (
             <PostCommentsProvider slug={doc.slug}>
               <Comments />
             </PostCommentsProvider>

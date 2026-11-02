@@ -6,6 +6,9 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Native comments paused
+
+- **Comment boxes under posts are off** (`NATIVE_COMMENTS_ON` in `PostPage.tsx`) until GitHub Discussions replace them, at the owner's request. The queue page, API, table and the Settings switch stay; the queue's Library link and palette entry are hidden.
 ## 2026-11-02 — Typeahead on the Library, Settings, editor file and media searches
 
 - Library search, Settings "Find a setting", the editor's Filter files and the media picker's search use `<Typeahead>`. The guard test's pending list is now `EXEMPT`: only Find/Replace in the document and the insert popover's block search stay raw, each with its reason. ADR 078.

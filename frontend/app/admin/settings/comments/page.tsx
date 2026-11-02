@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import SettingsFrame from "../../../../components/admin/settings/SettingsFrame";
 import { SaveState, Switch } from "../../../../components/admin/settings/controls";
 import { DEFAULT_SITE_PROFILE, fetchSiteProfile, saveSiteProfile, type SiteProfile } from "../../../../lib/siteProfile";
@@ -46,13 +45,12 @@ export default function CommentsSettingsPage() {
         <div className="set-row">
           <div>
             <b>Readers can comment</b>
-            <small>A comment box under every post. New comments wait for you in the comment queue.</small>
+            <small>Comment boxes are paused for now, until GitHub Discussions take over. This switch takes effect when they return.</small>
           </div>
           <Switch on={profile.comments_enabled} label="Readers can comment" onChange={(on) => void setComments(on)} />
         </div>
         <span className="k-help">
-          Bots are caught by a hidden field: a filled one is accepted and quietly dropped.{" "}
-          <Link href="/admin/comments">Open the comment queue</Link>
+          Bots are caught by a hidden field: a filled one is accepted and quietly dropped.
         </span>
       </section>
       <section className="ly-pn set-pn">
