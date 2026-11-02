@@ -148,6 +148,7 @@ export default function AnalyticsReaders() {
                 </span>
               </h5>
               <VisitorsChart
+                key={`${data.range}-${data.compare}`}
                 points={data.visitors.map((v) => ({
                   label: dayLabel(v.at, data.bucket),
                   value: v.visitors,
@@ -209,12 +210,11 @@ function Axis({ labels }: { labels: string[] }) {
 
 function ReaderKpis({ data, liveViews }: { data: Readers; liveViews: number }) {
   const { visitors, views, read_to_end, subscribers, subscribers_this_week } = data.kpis;
-  const share = (v: number | null) => (v === null ? "–" : `${v}%`);
   return (
     <div className="ax-kpis">
       <Kpi
         label="Visitors"
-        value={compactNumber(visitors.value)}
+        value={<CountUp value={visitors.value} format={compactNumber} />}
         spark={visitors.spark}
         color="var(--acc)"
         note={changeText(visitors.value, visitors.previous) ?? `in ${data.range}`}
@@ -228,14 +228,14 @@ function ReaderKpis({ data, liveViews }: { data: Readers; liveViews: number }) {
       />
       <Kpi
         label="Read to end"
-        value={share(read_to_end.value)}
+        value={read_to_end.value === null ? "–" : <CountUp value={read_to_end.value} format={(n) => `${Math.round(n)}%`} />}
         spark={read_to_end.spark}
         color="var(--grn)"
         note={read_to_end.value === null ? "needs a few reads" : (pointsText(read_to_end.value, read_to_end.previous) ?? "of measured views")}
       />
       <Kpi
         label="Subscribers"
-        value={subscribers.value.toLocaleString()}
+        value={<CountUp value={subscribers.value} format={(n) => Math.round(n).toLocaleString()} />}
         spark={subscribers.spark}
         color="var(--vio)"
         note={`+${subscribers_this_week} in ${data.range}`}

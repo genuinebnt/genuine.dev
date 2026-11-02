@@ -57,6 +57,13 @@
   .vline { position: absolute; top: 0; bottom: 0; border-left: 1px dashed var(--line); pointer-events: none; }
 }
 @keyframes ax-draw { to { stroke-dashoffset: 0; } }
+.ax-ch .a { animation: ax-fade 0.8s var(--ease) 0.3s both; }
+@keyframes ax-fade { from { opacity: 0; } }
+
+// Sparklines and the Server line charts wipe in left to right; a clip is used rather than a
+// dash offset because `vector-effect: non-scaling-stroke` makes dash lengths depend on the screen.
+.ax-spark, .ax-spk, .ax-ln svg { animation: ax-wipe 0.9s var(--ease) both; }
+@keyframes ax-wipe { from { clip-path: inset(-4px 100% -4px -4px); } to { clip-path: inset(-4px -4px -4px -4px); } }
 
 // Small line charts on the Server view.
 .ax-ln {
@@ -85,19 +92,19 @@ a.ax-tr:hover b { color: var(--acc); }
 .ax-bar {
   display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center;
   &::before { content: ""; grid-area: 1 / 1; height: 4px; border-radius: 2px; background: var(--line2); }
-  i { grid-area: 1 / 1; display: block; height: 4px; border-radius: 2px; min-width: 2px; }
+  i { grid-area: 1 / 1; display: block; height: 4px; border-radius: 2px; min-width: 2px; transform-origin: left; animation: an-grow 0.9s var(--ease) both; transition: width 0.6s var(--ease); }
 }
 .ax-bar small, .ax-mono { font: 500 11.5px var(--mono); color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ax-dim { color: var(--dim); }
 
 .ax-bars {
   display: flex; align-items: flex-end; gap: 1px; height: 120px;
-  i { flex: 1; min-width: 1px; border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--acc) 65%, var(--line2)); }
+  i { flex: 1; min-width: 1px; border-radius: 2px 2px 0 0; background: color-mix(in oklab, var(--acc) 65%, var(--line2)); transform-origin: bottom; animation: ax-rise 0.7s var(--ease) both; transition: height 0.6s var(--ease); }
   i.err { background: var(--bad); }
 }
 .ax-disk {
   height: 8px; border-radius: 4px; background: var(--line2); overflow: hidden;
-  i { display: block; height: 100%; background: var(--acc); border-radius: 4px; }
+  i { display: block; height: 100%; background: var(--acc); border-radius: 4px; transform-origin: left; animation: an-grow 0.9s var(--ease) both; transition: width 0.6s var(--ease); }
 }
 .ax-live {
   display: inline-flex; align-items: center; gap: 6px; color: var(--dim); font: 500 11px var(--mono); text-transform: none; letter-spacing: 0;
@@ -152,6 +159,7 @@ a.ax-tr:hover b { color: var(--acc); }
 }
 .an-heat-rows { display: grid; gap: 3px; }
 @keyframes an-grow { from { transform: scaleX(0); } }
+@keyframes ax-rise { from { transform: scaleY(0); } }
 
 @media (max-width: 1100px) {
   .ax-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }

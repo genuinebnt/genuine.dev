@@ -21,6 +21,9 @@ code changes both go here so the history is complete.
 - Inline code and inline raw/math spans are now replaced by the noun `thing` in the text sent to harper (adjacent spans collapse to one), instead of being deleted, which left "Use  to run it" and made harper flag a double space and a missing object. Footnote references and images are removed together with the space before them. Issues overlapping a placeholder, and non-spelling issues on the word next to one (a/an, agreement, capitalisation), are dropped in `grammarMap.ts`; misspellings next to code are still shown.
 - Backend builds the curated lint group once (`OnceLock`) instead of per request.
 - Spike: harper-core 3 has a Markdown parser but does not know wikilinks, directives, math or footnotes, so the WYSIWYG tab keeps extracting prose from the editor tree (ADR-084 accepted). Still open under H1: WASM move, personal dictionary, per-rule switches, ignore-once.
+## 2026-11-02 — Admin analytics charts animate everywhere
+
+- KPI sparklines, row sparklines and the Server line charts wipe in (clip-path, time-based); bar tracks, disk bar and request bars grow in and ease to new values; the visitors area fades in. Charts re-key on range change so the draw replays. Every KPI figure counts up (`CountUp`), not just Page views. Reduced motion is covered by the global `_motion.scss` rule.
 
 ## 2026-11-02 — Editor menus stay clear of the active block
 

@@ -124,6 +124,7 @@ export default function AnalyticsServer() {
                   </span>
                 </h5>
                 <LineChart
+                  key={range}
                   label="CPU and load"
                   max={100}
                   series={[
@@ -143,6 +144,7 @@ export default function AnalyticsServer() {
                   </span>
                 </h5>
                 <LineChart
+                  key={range}
                   label="Memory and swap"
                   max={100}
                   series={[
@@ -327,7 +329,7 @@ export function ServerKpis({ data }: { data: Server }) {
       />
       <Kpi
         label="Memory"
-        value={now ? `${pct(now.mem_used_bytes, now.mem_total_bytes)}%` : "–"}
+        value={now ? <><CountUp value={pct(now.mem_used_bytes, now.mem_total_bytes)} />%</> : "–"}
         spark={numbers(series.mem_pct)}
         color="var(--vio)"
         note={memNote}
@@ -341,7 +343,7 @@ export function ServerKpis({ data }: { data: Server }) {
       />
       <Kpi
         label="Requests"
-        value={compactNumber(requests.total)}
+        value={<CountUp value={requests.total} format={(n) => compactNumber(Math.round(n))} />}
         spark={requests.steps.map((s) => s.requests)}
         color="var(--acc)"
         note={`${requests.errors} errors · ${Math.round(requests.avg_ms)} ms avg`}
@@ -487,6 +489,7 @@ function ResponseTime({ data, range }: { data: Server; range: ServerRange }) {
         </span>
       </h5>
       <LineChart
+        key={range}
         label="Response time percentiles"
         max={max}
         budget={BUDGET_MS}
