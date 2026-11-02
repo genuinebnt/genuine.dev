@@ -717,10 +717,9 @@ async fn glossary_counts_published_posts_using_a_term_and_refuses_a_duplicate() 
         .into_iter()
         .map(|term| (term.term, term.used_in))
         .collect();
-    // "C++" ends in a non-word character, so the whole-word match cannot see it; only prose terms count.
     assert_eq!(
         counts,
-        vec![("C++".to_owned(), 0), ("lock-free".to_owned(), 1)]
+        vec![("C++".to_owned(), 1), ("lock-free".to_owned(), 1)]
     );
 }
 
