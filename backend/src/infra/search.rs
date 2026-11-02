@@ -179,12 +179,16 @@ pub struct IndexEntry {
     pub reading_min: i32,
     pub metadata: JsonValue,
     pub published_at: Option<OffsetDateTime>,
+    pub series_name: Option<String>,
+    /// Rendered body, read only for its headings.
+    pub body_html: String,
 }
 
 /// Every published document, newest first, and how many code blocks they hold.
 pub async fn index(pool: &PgPool) -> Result<(Vec<IndexEntry>, i64), AppError> {
     let entries = sqlx::query_as::<_, IndexEntry>(
-        "select slug, kind, title, summary, reading_min, metadata, published_at \
+        "select slug, kind, title, summary, reading_min, metadata, published_at, body_html, \
+                (select s.name from series s where s.id = documents.series_id) as series_name \
          from documents where status = 'published' \
          order by published_at desc nulls last",
     )
