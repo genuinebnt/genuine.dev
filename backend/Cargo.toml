@@ -101,7 +101,7 @@ rig-core = { version = "0.46", features = ["reqwest"] }
 rig-agent = "0.46"
 futures-util = "0.3"
 sysinfo = "0.40.1"
-similar = "2"
+similar = "3"
 
 [dev-dependencies]
 divan = "0.1.21"
