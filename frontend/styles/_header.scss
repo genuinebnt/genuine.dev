@@ -291,7 +291,7 @@ html.focus-mode .hd-prog { opacity: 0; }
     span, kbd { display: none; }
   }
   // The board keeps search and mode; the rest is on the dock, the footer or the reading pill.
-  .hdr-r .hd-opt, .hdr-r > .thp-wrap, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
+  .hdr-r .hd-widget, .hdr-r > .thp-wrap, .hdr-r > .hd-cta:not(.go), .hdr-r .hd-ib:has(.hd-aa), .hdr-r .hd-ib[href^="/admin/edit"] { display: none; }
   .hdr-r > .hd-cta.go { height: 32px; padding: 0 12px; small { display: none; } }
   // Admin keeps the board's "+ New" and the bell; the page name says where you are.
   .k-logo b, .hd-scope, .hdr-r > .hd-ib[href="/"], .hdr-r > span.k-av { display: none; }

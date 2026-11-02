@@ -4,7 +4,7 @@
 .eyebrow { font-family: var(--mono); font-size: 11px; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 14px; }
 h1 { font-size: 30px; font-weight: 500; letter-spacing: -0.025em; line-height: 1.15; margin-bottom: 14px; }
 h1 span { color: var(--acc); }
-.lead { color: var(--mut); font-size: 15px; max-width: 620px; line-height: 1.75; margin-bottom: 26px; }
+.lead { margin: 28px 0 0; max-width: 640px; font-size: 18px; line-height: 1.65; color: var(--mut); text-wrap: pretty; }
 // Hero block: cap the intro *copy* at a comfortable reading width, but let
 // full-bleed elements (the 5-colour divider, grids, list rows) span the shell.
 .hero { max-width: none; }

@@ -162,7 +162,7 @@ export default function SecuritySettingsPage() {
         <div className="sec-filter">
           <Segmented value={filter} options={FILTERS} onChange={setFilter} label="Audit log filter" />
         </div>
-        <div className="sec-log">
+        <div className="an-log sec-log">
           {events.map((event) => {
             const row = describeEvent(event);
             return (

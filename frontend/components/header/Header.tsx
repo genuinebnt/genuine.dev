@@ -306,13 +306,13 @@ export default function Header() {
           )}
 
           <div className="hdr-r">
-            {widgets.clock && <span className="hd-opt"><HeaderClock /></span>}
-            {widgets.pomodoro && <span className="hd-opt"><HeaderTimer /></span>}
+            {widgets.clock && <span className="hd-widget"><HeaderClock /></span>}
+            {widgets.pomodoro && <span className="hd-widget"><HeaderTimer /></span>}
 
             {admin ? (
               <>
                 {latency !== null && (
-                  <span className="hd-chip hd-opt">
+                  <span className="hd-chip hd-widget">
                     <span className="hd-dot ping" />
                     API <b>{latency} ms</b>
                   </span>
@@ -339,7 +339,7 @@ export default function Header() {
               </>
             ) : (
               <>
-                <Link className="hd-ib hd-opt" href="/feeds" data-tip="RSS and JSON feeds" aria-label="Feeds">
+                <Link className="hd-ib hd-widget" href="/feeds" data-tip="RSS and JSON feeds" aria-label="Feeds">
                   <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden="true">
                     <path d="M3 3.5a9.5 9.5 0 0 1 9.5 9.5M3 7.5A5.5 5.5 0 0 1 8.5 13" />
                     <circle cx="3.6" cy="12.4" r="1" fill="currentColor" />

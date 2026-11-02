@@ -92,7 +92,7 @@
 
 // Recent AI calls: time, what, cost.
 .set-log {
-  display: grid; font: 400 11px/1 var(--code);
+  display: grid; font: 400 11px/1 var(--mono-code);
   div {
     display: grid; grid-template-columns: 52px minmax(0, 1fr) 46px; gap: 10px; align-items: center;
     height: 28px; padding: 0 6px; border-radius: 5px; color: var(--mut); white-space: nowrap;
@@ -199,16 +199,20 @@
 }
 
 // Settings → Security (docs/redesign `Security`): the audit log rows and the right-rail lists.
-.sec-log {
-  font: 400 11.5px/1 var(--code); display: grid;
+// `.an-log` is the board's shared log table (folio.css); `.sec-log` only narrows its columns.
+.an-log {
+  font: 400 11.5px/1 var(--mono-code); display: grid;
   > div {
-    display: grid; grid-template-columns: 92px 74px minmax(0, 1fr) 54px 36px; gap: 10px; align-items: center; height: 28px; padding: 0 6px;
+    display: grid; grid-template-columns: 66px 44px 42px minmax(0, 1fr) 60px 70px; gap: 10px; align-items: center; height: 28px; padding: 0 6px;
     border-radius: 5px; color: var(--mut); white-space: nowrap;
     &:hover { background: var(--raise); }
     span { overflow: hidden; text-overflow: ellipsis; }
   }
-  .act { color: var(--fg); }
   .s2 { color: var(--grn); } .s3 { color: var(--fnc); } .s4 { color: var(--warn); } .s5 { color: var(--bad); }
+}
+.sec-log {
+  > div { grid-template-columns: 92px 74px minmax(0, 1fr) 54px 36px; }
+  .act { color: var(--fg); }
 }
 .sec-filter { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
 .sec-row {
@@ -223,7 +227,7 @@
 .pub-note { letter-spacing: 0; text-transform: none; font-weight: 500; }
 .pub-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .pub-tree {
-  font: 400 12.5px/1.7 var(--code); padding: 12px 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
+  font: 400 12.5px/1.7 var(--mono-code); padding: 12px 14px; border: 1px solid var(--line2); border-radius: 10px; background: var(--bg);
   max-height: 300px; overflow: auto; overscroll-behavior: contain; scrollbar-width: none;
   &::-webkit-scrollbar { display: none; }
   > div { display: flex; gap: 10px; justify-content: space-between; color: var(--dim); }
@@ -233,7 +237,7 @@
   em { font-style: normal; flex: none; }
 }
 .pub-runs {
-  font: 400 11px/1 var(--code); display: grid;
+  font: 400 11px/1 var(--mono-code); display: grid;
   > div { display: grid; grid-template-columns: 52px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line2); color: var(--mut); }
   > div:first-child { border-top: 0; }
   span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

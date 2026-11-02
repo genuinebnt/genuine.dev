@@ -9,6 +9,13 @@ code changes both go here so the history is complete.
 - **Reaches prod without touching the owner's writing**: each pick is its own `cover:<slug>` ledger key, applied once and only to a post still `origin = 'seed'` with no cover; an owner edit (which relabels the post) or a cover they chose is never overwritten. Hiding the sample clears the keys with the posts. A dev refresh (`seed_refresh`) no longer drops a post's cover.
 - A frontend test reads the table and fails if a motif is renamed or a seed differs from what the editor would offer.
 
+## 2026-11-02 — Parity: class collisions and a broken font token
+- **`var(--code)` was never defined in the app**, so the Settings audit log, the other `--code` mono tables and code panels fell back to Inter 14px (the declaration was invalid). They now use the app's `--mono-code` (Fira Code), as the boards do.
+- Security audit log uses the board's `an-log` base with `sec-log` only narrowing the columns.
+- Removed the old global `.lead` (15px) that leaked onto `.fpc.lead`; the board's own `.lead` (folio.css) is in its place.
+- Header optional widgets renamed `hd-opt` → `hd-widget`, freeing `hd-opt` for the board's palette row.
+- Finding: at 390px the desktop boards (Writing, Post…) have no phone rules, so comparing them there only measures the board shrinking; the phone design lives in the `Mobile`/`Mobile2` boards, which the app follows.
+
 ## 2026-11-02 — Parity: board `.cap` caption restored
 - Added the board's plain `.cap` (400 weight mono caption, `folio.css`) to `_base.scss`; the app had only scoped variants and no base class. Writing's "Showing x–y", year count and month letters now use `.cap` as the board does and keep `.wri-cap` (500) only where the board does. Writing 29 → 26 deviations per theme.
 - Checked the other open items against the boards and found no code fault: the 9.5px `COLLECTIONS`/`CONTENT` rail labels are the board's own size; Extras' `.xg`/`.why` are the board's showcase scaffolding and `.k-ty`/`.wl` exist in the app's CSS but the compared post has no type token or wikilink in view.

@@ -29,7 +29,7 @@ inventory in this folder. Read it with [PROGRESS.md](PROGRESS.md) and `frontend/
 | Graph | `/graph` | 85 | 28 | .big .book .cap .dot .dt .gcanvas .gfloat .gfull |
 | Calendar | `/admin/calendar` | 77 | 16 | .ai-acts .ai-card .bell .dot .drag .drop .due .g |
 | Extras |  | 74 | 22 | .cap .cb .cb-h .eyebrow .fn .g .go .hc |
-| Search | `⌘K overlay` | 69 | 18 | .behind .ct .hd-grp .hd-hint .hd-main .hd-pal .hd-prev .hd-sel |
+| Search | `⌘K overlay` | 57 | 18 | .behind .ct .hd-grp .hd-hint .hd-main .hd-pal .hd-prev .hd-sel |
 | OpsExtras |  | 66 | 14 | .at-health-list .ax-leg .ax-st .e .ed-diag .exited .i .ox |
 | Analytics | `/admin/analytics` | 65 | 43 | .ai-acts .ai-card .an-funnel .an-heat .ax-ax .ax-bar .ax-grid .ax-kpi |
 | AuthorTools | `/admin/tools` | 65 | 40 | .act .at .avi .cap .chip .chips .e .ed-cm |
@@ -39,15 +39,15 @@ inventory in this folder. Read it with [PROGRESS.md](PROGRESS.md) and `frontend/
 | Mobile2 | `/graph at 390px` | 49 | 37 | .ai-acts .ai-card .ax-kpi .ax-live .ax-log .c .chip .chips |
 | Library | `/admin` | 44 | 16 | .ai-acts .ai-card .an-dl .bad .bell .bulk .dis .h |
 | Zen | `Z on a post` | 41 | 16 | .cap .cur .dim .fnref .lab .rdl-panel .rdl-row .rng |
-| Status |  | 39 | 30 | .ax-ax .ax-dim .ax-grid .ax-kpi .ax-kpis .ax-leg .ax-mono .ax-st |
+| Status |  | 24 | 30 | .ax-ax .ax-dim .ax-grid .ax-kpi .ax-kpis .ax-leg .ax-mono .ax-st |
 | SettingsMore | `/admin/settings/site` | 37 | 19 | .bell .chip .chips .dot .h .hd-ring .lab .lb |
 | Topic | `/topics/rust` | 37 | 17 | .cap .done .hd-vsep .tp-acts .tp-body .tp-lay .tp-main .tp-no |
 | Series | `/series` | 36 | 19 | .a .ar .body .bx .card .cur .d .dia |
-| Featured |  | 35 | 21 | .bell .c .dot .fp2 .fpc .fpg .fpr .fps |
+| Featured |  | 31 | 21 | .bell .c .dot .fp2 .fpc .fpg .fpr .fps |
 | Wiki | `/wiki/[book]/[slug]` | 35 | 18 | .cb .cb-cp .cb-h .dot .fn .g .hd-vsep .hl |
-| Settings | `/admin/settings/ai` | 32 | 18 | .an-log .bell .cap .cr .dot .grow .hd-ring .hot |
+| Settings | `/admin/settings/ai` | 33 | 18 | .an-log .bell .cap .cr .dot .grow .hd-ring .hot |
 | Writing | `/writing` | 26 | 13 | .badge-upd .chip .dot .frow .ghost .h .hd-vsep .selbtn |
-| Security |  | 26 | 15 | .act .an-log .bell .btn .dot .hd-ring .hot .ly-dotp |
+| Security |  | 25 | 15 | .act .an-log .bell .btn .dot .hd-ring .hot .ly-dotp |
 | Notifications | bell panel (signed in) | 25 | 9 | .bell .card .er .g3 .hd-ring .n .nt-behind .nt-stage |
 | Errors | `404 page` | 24 | 17 | .acts .cd .code .dis .ef .eg .eyebrow .ghost |
 | Login | `/admin/login` | 23 | 17 | .btn .chip .dot .ed-caret .eyebrow .focus .go .inp |
