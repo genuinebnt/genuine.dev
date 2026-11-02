@@ -5,6 +5,14 @@ Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
 ---
+## 2026-11-02 — Browser-only reading features (V1)
+
+- **Continue reading** (5.1) was already on Home (`ContinueStrip`): finished posts (≥90%) drop out and a deleted post never appears, so nothing was added.
+- **Your reading time** (`lib/readingPace.ts`, `useReadingPace`, `post/PersonalReadingTime.tsx`): the reader's pace is timed from scroll progress (idle gaps over 45s, jumps and scrolling back are not counted) and, after three reads, the post meta line adds "~N min for you" beside the stock estimate. Samples live in `localStorage` (`folio-pace`), never leave the browser, and "Clear history" forgets them.
+- **Listen** (`lib/readAloud.ts`, `post/useReadAloud.ts`, `post/ListenPanel.tsx`): read-aloud with `speechSynthesis` from a headphones button in the reading pill: play/pause, speed, previous/next paragraph, the paragraph being read tinted and kept in view. Code blocks are replaced by "Code block omitted", inline code is read as "code", footnote marks and the notes list are silent. Playback stops when the page is left; the button is hidden where the browser has no speech. Board: two new sections in `ReaderPlus.dc.html`.
+
+---
+
 ## 2026-11-02 — Community: guestbook and reactions (K1)
 
 - **`/guestbook`** (board `Community.dc.html`): a short form (name, optional email never shown, note) and the approved notes. Notes wait for the owner at **`/admin/guestbook`** (Show / Delete), each new one rings the bell; honeypot and a three-per-ten-minutes limit keep bots out. Migration 0074, ADR-092.

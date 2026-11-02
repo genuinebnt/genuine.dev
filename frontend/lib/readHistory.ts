@@ -7,6 +7,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { clearPace } from "./readingPace";
 
 /** Scrolled through this much of a document, it counts as read. */
 export const READ_PERCENT = 90;
@@ -121,6 +122,7 @@ export function clearReadHistory() {
   } catch {
     return;
   }
+  clearPace();
   store({});
 }
 

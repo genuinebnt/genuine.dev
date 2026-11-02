@@ -55,6 +55,15 @@
 .lbx .nav,.lbx .x{position:absolute;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.55);color:#fff;display:grid;place-items:center;font-size:20px}
 .lbx .x{top:12px;right:12px;font-size:15px}.lbx .l{left:12px;top:50%;translate:0 -50%}.lbx .r{right:12px;top:50%;translate:0 -50%}.lbx .n{position:absolute;top:18px;left:18px;font:500 12px var(--mono);color:#bbb}
 .amb{display:grid;gap:10px}.amb .row{display:flex;gap:10px;align-items:center}.amb .chrome{opacity:.3;padding:8px 12px;border:1px solid var(--line2);border-radius:10px;font:500 12px var(--mono);color:var(--dim)}.amb .chrome.down{opacity:.08}
+.lt-meta{display:flex;gap:14px;flex-wrap:wrap;font:500 12px var(--mono);color:var(--dim)}.lt-meta .mine{color:var(--grn)}
+.rdl-bar{display:flex;align-items:center;gap:4px;padding:6px;border-radius:999px;border:1px solid var(--line);background:var(--panel);justify-self:start}
+.rdl-b{width:30px;height:30px;border-radius:999px;display:grid;place-items:center;border:1px solid var(--line2);background:var(--raise);color:var(--mut)}.rdl-b.on{background:var(--acc-bg);border-color:color-mix(in oklab,var(--acc) 45%,transparent);color:var(--acc)}.rdl-b svg{width:16px;height:16px}
+.ls{display:grid;gap:12px;width:286px;padding:14px;border:1px solid var(--line);border-radius:16px;background:var(--panel)}
+.ls-top{display:flex;align-items:center;gap:12px}.ls-play{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:var(--on-acc)}.ls-play svg{width:16px;height:16px}
+.ls-now{display:grid;gap:2px;min-width:0}.ls-now b{font:700 13px var(--mono);color:var(--fg)}.ls-now span{font:500 11px var(--mono);color:var(--dim)}
+.ls-bar{height:3px;border-radius:2px;background:var(--line2);overflow:hidden}.ls-bar u{display:block;height:100%;background:var(--acc)}
+.ls-row{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center}
+.ls-say{border-radius:6px;background:var(--acc-bg);box-shadow:0 0 0 6px var(--acc-bg)}
 </style>
 </helmet>
 <div class="fx t-dark">
@@ -165,6 +174,30 @@
       <div class="row"><span class="chrome down">header · rails · pill</span><span class="cap">scrolling down: 8%, back on scroll up or hover</span></div>
       <div class="chips"><span class="chip sm on">Ambient</span><span class="cap">a switch in the Aa panel; off under high contrast, hidden by Zen</span></div>
     </div>
+  </section>
+
+  <section>
+    <div class="lbl"><span class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Your reading time</span></div>
+    <h3>The estimate learns your pace, on this device.</h3>
+    <div class="lt-meta"><span>Oct 29</span><span>7 min read</span><span class="mine">~5 min for you</span></div>
+    <div class="cap">Appears after three reads and sits beside the stock estimate; it never replaces it. Time away from the page is not counted. Your pace is kept in this browser only, and clearing reading history forgets it.</div>
+  </section>
+
+  <section>
+    <div class="lbl"><span class="eyebrow" style="--c: var(--acc)"><span class="dot"></span>Listen</span></div>
+    <h3>Read aloud in your device's voice.</h3>
+    <div class="rdl-bar">
+      <span class="rdl-b"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z"/></svg></span>
+      <span class="rdl-b on"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z"/></svg></span>
+    </div>
+    <div class="ls">
+      <div class="ls-top"><span class="ls-play"><svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5h3v11H4zM9 2.5h3v11H9z"/></svg></span><span class="ls-now"><b>¶ 6 of 41</b><span>about 5 min left</span></span></div>
+      <div class="ls-bar"><u style="width: 15%"></u></div>
+      <div class="ls-row"><span class="lab">Speed</span><span class="seg"><button type="button">0.8×</button><button class="on" type="button">1×</button><button type="button">1.25×</button><button type="button">1.5×</button></span></div>
+      <div class="ls-row"><span class="lab">Skip</span><span class="seg"><button type="button">‹ ¶</button><button type="button">¶ ›</button></span></div>
+    </div>
+    <div class="px" style="font-size: 16px; margin: 0"><p style="margin: 0">If <code>tail.next</code> is not null, someone linked a node and has not moved tail yet. <span class="ls-say">We help: CAS tail forward and retry.</span> No thread waits for another.</p></div>
+    <div class="cap">The paragraph being read is tinted and kept in view. Code blocks are skipped with "code block omitted"; inline code is read as "code"; footnote marks are silent. It keeps going while you open another panel, stops when you leave the page, and has no sound until you press play (iOS needs that). Hidden when the browser has no speech voices.</div>
   </section>
 </div>
 </div>

@@ -6,12 +6,15 @@ import { OPEN_CONTENTS_EVENT, OPEN_READING_SETTINGS_EVENT } from "../lib/navigat
 import { sectionStates } from "../lib/postOutline";
 import { FONT_SCALES, readReadingPrefs, writeReadingPrefs, type ReadingPrefs } from "../lib/siteExtras";
 import { isLightTheme } from "../lib/theme";
+import { useReadingPace } from "../lib/useReadingPace";
 import { useCurrentSection } from "../lib/useReadingPosition";
 import { useReadingPrefs } from "./post/useReadingPrefs";
 import { RailToggles } from "./post/PostFrame";
 import { HighlightsPanel } from "./post/HighlightsPanel";
 import { ZenMode } from "./post/ZenMode";
 import { CompanionPanel } from "./companion/CompanionPanel";
+import { ListenPanel } from "./post/ListenPanel";
+import { useReadAloud } from "./post/useReadAloud";
 import { useArticleSelection } from "./companion/useArticleSelection";
 import { useDock } from "./companion/useDock";
 
@@ -255,12 +258,15 @@ export function ReadingTools({
   const prefs = useReadingPrefs();
   const [open, setOpen] = useState(true);
   // At most one of the pill's panels is open.
-  const [panel, setPanel] = useState<"settings" | "highlights" | "companion" | null>(null);
+  const [panel, setPanel] = useState<"settings" | "highlights" | "companion" | "listen" | null>(null);
   const [outline, setOutline] = useState(false);
   const [copied, setCopied] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const dock = useDock(wrapRef);
   const selection = useArticleSelection();
+  // Lives here, above the panel, so the voice keeps going when the panel is closed.
+  const listen = useReadAloud();
+  useReadingPace(slug, readingMin);
 
   // On a phone the open column would sit over the prose, so it starts folded.
   useEffect(() => {
@@ -366,6 +372,20 @@ export function ReadingTools({
               </svg>
               <span className="tl">Highlights · H</span>
             </button>
+            {listen.supported && (
+              <button
+                className={`rdl-b${panel === "listen" || listen.playing ? " on" : ""}`}
+                type="button"
+                aria-label="Listen"
+                aria-expanded={panel === "listen"}
+                onClick={() => setPanel((p) => (p === "listen" ? null : "listen"))}
+              >
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                  <path d="M3 10V8a5 5 0 0 1 10 0v2M3 10h2v3H3zM11 10h2v3h-2z" />
+                </svg>
+                <span className="tl">Listen</span>
+              </button>
+            )}
             <button
               className={`rdl-b${panel === "companion" ? " on" : ""}`}
               type="button"
@@ -404,6 +424,7 @@ export function ReadingTools({
             onMove={dock.moveTo}
           />
         )}
+        {open && panel === "listen" && <ListenPanel listen={listen} />}
         {open && panel === "highlights" && <HighlightsPanel slug={slug} onPick={() => setPanel(null)} />}
         <button
           className={`rdl-fab${open ? " open" : ""}`}

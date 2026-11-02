@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { PersonalReadingTime } from "./PersonalReadingTime";
 import type { Backlink, PostDetail, PostItem } from "../../lib/api";
 import { postPath } from "../../lib/cmsPages";
 import { postCtf, postTags } from "../../lib/metadata";
@@ -247,6 +248,7 @@ export function PostPage({
             )}
             {published && <span>{published}</span>}
             <span>{doc.reading_min} min read</span>
+            <PersonalReadingTime readingMin={doc.reading_min} />
             <LikeCount />
           </div>
 

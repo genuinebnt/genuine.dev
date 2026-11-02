@@ -65,6 +65,7 @@ html.focus-mode[data-prose-width="wide"] .post-main { width: min(100%, calc(var(
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 18px;
   font: 500 12px var(--mono); color: var(--dim);
 }
+.post-meta .mine { color: var(--grn); }
 .post-cover { margin-top: 26px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line2); img { display: block; width: 100%; height: auto; } }
 
 // ── contents rail ────────────────────────────────────────────────────────────
@@ -505,6 +506,23 @@ html.ambient:not([data-contrast="high"]) {
   &::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); }
 }
 .rdl-lig { justify-content: flex-start; width: 100%; .k-cap { margin-left: auto; } }
+
+// Listen (ReaderPlus board): the read-aloud player and the paragraph it is on.
+.rdl-listen { gap: 12px; }
+.ls-top { display: flex; align-items: center; gap: 12px; }
+.ls-play {
+  flex: none; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 0; cursor: pointer;
+  background: var(--acc); color: var(--on-acc); transition: transform 0.15s var(--ease);
+  &:hover { transform: scale(1.06); }
+  svg { width: 16px; height: 16px; }
+}
+.ls-now {
+  display: grid; gap: 2px; min-width: 0;
+  b { font: 700 13px var(--mono); color: var(--fg); }
+  span { font: 500 11px var(--mono); color: var(--dim); }
+}
+.ls-bar { height: 3px; border-radius: 2px; background: var(--line2); overflow: hidden; u { display: block; height: 100%; background: var(--acc); transition: width 0.3s var(--ease); } }
+.rdl-say { border-radius: 6px; background: var(--acc-bg); box-shadow: 0 0 0 6px var(--acc-bg); transition: background 0.2s var(--ease), box-shadow 0.2s var(--ease); }
 
 // Hover previews (Extras board `.hc`): a page's card over a link to it.
 .hc {
