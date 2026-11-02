@@ -6,6 +6,13 @@ code changes both go here so the history is complete.
 
 ---
 
+## 2026-11-02 — Graph extras restored on anneal's page
+
+- Added back, as quiet extras around anneal's layout: the minimap (bottom-right of the canvas), zoom percentage, full screen, Labels and Clusters toggles in the control bar, a View panel (Reach 1/2/3 hops, Labels for every page, Hide pages I've read), From/To pickers under "Pick two pages", a Shapes legend, "What looks off" under the selected page, and on a phone a Panel drawer for the left column and a bottom sheet for the selected page.
+- Reach replaces the fixed one-hop recession: a selection keeps its neighbourhood bright out to the chosen hops (default 1, as anneal). `neighbourhood` and `looksOff` are restored with tests.
+
+---
+
 ## 2026-11-02 — Header clock, focus timer and accent tints from anneal
 
 - **Clock and focus timer** replace the old navbar widgets. `lib/focusTimer.ts` is anneal's `focusStore` (pomodoro with a long break after four sessions, countdown, stopwatch; clock-based so a throttled tab catches up; optional two-note chime). `HeaderClock` shows the time over the short date; `HeaderTimer` is the ring/time/reset pill with anneal's card (mode, lengths, chime, session summary) under the time. Lengths and chime persist in this browser (`genuine:focus.cfg`); nothing goes to the server.
@@ -44,6 +51,7 @@ code changes both go here so the history is complete.
 - **`parity:legacy` fixed** by deleting stylesheet rules nothing renders (`.prevnext`, `.art-pn*`, `.doc-discover-*`, `.backlinks-h/count/list`, `.toc-col`, `.now-toc`, `.*-shell` focus-mode block, `.ts-an-*`, `.code-copy`). The check had been failing on master since the Post page rework.
 
 ---
+
 ## 2026-11-02 — Search: suggest it as a topic
 
 - **Empty search shows the board's "Suggest it as a topic"** to everyone: `POST /api/search/suggestions` (5 a minute per address) stores the wording in `search_suggestions` (migration 0041) counting repeats, and the first ask of a wording rings the bell. Rust not compiled here.
@@ -61,10 +69,13 @@ code changes both go here so the history is complete.
 - **Kit board gets a "Reading blocks" section** (accordion, tabs, concept cards, service and stack cards, matrix, timeline, icon cards, meta pills) and `folio.css` its rules, scoped under `.rb` because the board already uses `.phase` and `.tabs`.
 - **`_reading-blocks.scss`** is the app side: panel cards on a hairline, mono labels, one colour per card through `--c`. The markup the renderer emits is unchanged. The duplicate old rules in `_editor-inline`, `_misc-pages`, `_components` and `_responsive` are deleted.
 - **EditorParts board** lists the 20 templates the Insert menu has (rainbow divider, signal list, portfolio hero and case-study links went with the project kind).
+
 ## 2026-11-02 — Graph page uses anneal's layout, panels polished
 
 - The graph is now anneal's page: a header with title and tiles (Pages, Links, Where to start), then three columns inside the page frame: modes and panels on the left, the find bar and bordered canvas (legend top-left, count badge top-right, controls bottom) in the middle with the keys line under it, the selected page on the right. The floating glass panels, panel toggles, minimap-era insets and the phone bottom sheet are gone; on a phone the canvas comes first and the panels stack below.
 - Side columns scroll inside the viewport with no visible scrollbar and `overscroll-behavior: contain`. Start cards carry topic and kind chips; the selected page shows topic, kind and read state, summary, links in/out and read time, tags (click to search), topics around it, up to eight neighbours, and Open as the primary action.
+
+---
 
 ## 2026-11-02 — Home directive text: the fix (#85) had not deployed
 
@@ -143,6 +154,7 @@ code changes both go here so the history is complete.
 
 - **Home's page and section frames are `.k-page` and `.k-sec`** (board `.page` and `.sec`; were `hm-page`, `hm-sec`), and the month ticks under the year strip are `.an-ax` as on the board (was `k-ax`). Parity (Main): 87 / 89 deviations, from 91 / 93. The Home intro was checked against a database holding the old home layout: a seed run replaced it with the intro paragraph.
 - **The boards draw no sheen, halo or count-up on Home or Series**, only the staggered rise (`k-stag`) and the sweep on `.btn.go`, both already used; nothing else was added.
+
 ## 2026-11-02 — Redesign: TIL (Extras board)
 
 - **`til` document kind** (ADR-079): written in the editor's kind picker like a post or wiki page, published or scheduled
