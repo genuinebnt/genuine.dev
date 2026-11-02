@@ -25,6 +25,8 @@ import { READ_HISTORY_EVENT, readSlugs } from "../../lib/readHistory";
 import { topicColor } from "../../lib/topic";
 import GraphEmpty, { MIN_GRAPH_PAGES } from "./GraphEmpty";
 import { GraphCanvas, type GraphCanvasHandle, type GraphPaint } from "./GraphCanvas";
+import { Typeahead } from "@/components/ui/Typeahead";
+import { graphNodeSuggestions } from "@/lib/search/suggestSources";
 
 // Copy, panels and controls follow anneal's graph page (anneal.genuinebasil.dev/dsa/graph) as closely as the data allows.
 const MODES: { id: GraphMode; label: string; key: string }[] = [
@@ -145,6 +147,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
   const [tracing, setTracing] = useState(false);
   const [semantic, setSemantic] = useState<DiscoverResult[]>([]);
 
+  const nodeSuggestions = useMemo(() => graphNodeSuggestions(graph.nodes), [graph.nodes]);
   const bySlug = useMemo(() => new Map(graph.nodes.map((n) => [n.slug, n])), [graph.nodes]);
   const adjacency = useMemo(() => adjacencyOf(graph), [graph]);
   const seriesMembers = useMemo(() => seriesMembersOf(graph.edges), [graph.edges]);
@@ -519,7 +522,7 @@ export default function GraphWorkspace({ graph }: { graph: CorpusGraph }) {
               <circle cx="7" cy="7" r="4.5" />
               <path d="M10.5 10.5 14 14" />
             </svg>
-            <input ref={findRef} value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Find a page on the graph…" aria-label="Find in the graph" />
+            <Typeahead ref={findRef} value={query} onChange={setQuery} items={nodeSuggestions} recentScope="graph" placeholder="Find a page on the graph…" aria-label="Find in the graph" />
             <kbd>/</kbd>
           </label>
           <div className="k-seg" role="radiogroup" aria-label="Colour by">

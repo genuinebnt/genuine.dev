@@ -1,6 +1,8 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { topicSuggestions } from "../../lib/search/suggestSources";
+import { Typeahead } from "../ui/Typeahead";
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -149,17 +151,19 @@ export default function TopicView({ rail, topic, posts, tags, path, series }: Pr
 function TopicRail({ rail, current, history }: { rail: TopicRailEntry[]; current: string; history: ReadHistory }) {
   const [query, setQuery] = useState("");
   const shown = useMemo(() => filterRail(rail, query), [rail, query]);
+  const suggestions = useMemo(() => topicSuggestions(rail), [rail]);
   return (
     <aside className="ly-lp rail" aria-label="Topics">
       <div className="rail-head">
         <div className="rail-h">Topics</div>
-        <input
+        <Typeahead
           className="rail-in"
-          type="search"
           placeholder="Filter topics and tags…"
           aria-label="Filter topics"
           value={query}
-          onChange={(event) => setQuery(event.target.value)}
+          onChange={setQuery}
+          items={suggestions}
+          recentScope="topics"
         />
       </div>
       <div className="rail-list">

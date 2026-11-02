@@ -9,13 +9,6 @@ import { describe, expect, it } from "vitest";
  */
 const ROOT = join(__dirname, "..", "..");
 const PENDING = new Set([
-    "components/graph/GraphWorkspace.tsx",
-    "components/wiki/WikiShelf.tsx",
-    "components/wiki/WikiRail.tsx",
-    "components/discover/DiscoverRail.tsx",
-    "components/home/LatestPosts.tsx",
-    "components/topic/TopicView.tsx",
-    "components/writing/WritingPage.tsx",
     "components/admin/library/LibraryBoard.tsx",
     "components/admin/settings/SettingsFrame.tsx",
     "components/editor/LeftPanels.tsx",
