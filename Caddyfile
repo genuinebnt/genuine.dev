@@ -10,6 +10,7 @@
 #   marginal.genuinebasil.dev        -> the project page (the app was shut down 2026-09-28)
 #   anneal.genuinebasil.dev             anneal, the Rust interview-prep app (genuinebnt/learn-rust)
 #   cairn.genuinebasil.dev           -> the project page, until the app exists
+#   sentinel.genuinebasil.dev           Sentinel console + API (genuinebnt/sentinel, own compose stack on the edge network)
 #
 # Apex pages come from a read-only bind mount of genuinebnt/landing at /srv,
 # laid out to mirror these URLs. Caddy reads them per request, so publishing a
@@ -164,4 +165,14 @@ cv.{$DOMAIN} {
 cairn.{$DOMAIN} {
 	import hardening
 	redir https://{$DOMAIN}/projects/cairn 302
+}
+
+# Sentinel runs as its own compose stack (genuinebnt/sentinel) whose API container joins the edge network as
+# sentinel-api (deploy/compose.edge.yaml there). One service serves the console and the API behind a bearer token.
+# Only the API port is proxied: the intercepting proxy (8081) is never published beyond host loopback.
+# No operator login or rate limit exists yet (sentinel docs/DEPLOY.md), so add a `remote_ip` allowlist here if the
+# token alone is not enough.
+sentinel.{$DOMAIN} {
+	import hardening
+	reverse_proxy sentinel-api:8080
 }
