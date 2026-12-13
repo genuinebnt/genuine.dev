@@ -20,6 +20,7 @@
 .cp-h b{font-size:14px;font-weight:700;letter-spacing:-.01em;color:var(--fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cp-h .lab{white-space:nowrap}
 .cp-h .sp{flex:1}
+.cp-h .cp-x svg{width:15px;height:15px}
 .cp-body{display:grid;grid-template-columns:var(--tw,224px) minmax(0,1fr);height:var(--h,440px);transition:grid-template-columns .35s var(--ease)}
 .cp-tree{min-height:0;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;padding:8px;border-right:1px solid var(--line2);background:var(--panel)}
 .cp-tree::-webkit-scrollbar{display:none}
@@ -47,6 +48,12 @@
 .cp-code .ln{display:flex;min-width:max-content;padding-right:20px;white-space:pre;transition:opacity .3s,background .3s,box-shadow .3s}
 .cp-code .g{width:46px;flex:none;text-align:right;padding-right:16px;color:var(--dim);opacity:.7;user-select:none}
 .cp-code .ln.hl{background:var(--sel);box-shadow:inset 3px 0 0 var(--acc)}
+.cp-code .ln.add{background:var(--grn-bg);box-shadow:inset 3px 0 0 var(--grn)}
+.cp-code .ln.del{background:var(--bad-bg);box-shadow:inset 3px 0 0 var(--bad)}
+.cp-code .ln.del .tx{opacity:.75}
+.cp-code .g{position:relative}
+.cp-code .g .sg{position:absolute;left:8px;font-weight:700}
+.cp-code .ln.add .sg{color:var(--grn)}.cp-code .ln.del .sg{color:var(--bad)}
 .cp-code.lit .ln{opacity:.5}
 .cp-code.lit .ln.foc{opacity:1;background:linear-gradient(90deg,color-mix(in oklab,var(--c) 18%,transparent),transparent 88%);box-shadow:inset 3px 0 0 var(--c)}
 .cp-empty{flex:1;display:grid;place-content:center;gap:6px;padding:24px;text-align:center;color:var(--dim);font-size:13px}
@@ -64,6 +71,8 @@
 .cp-con-b .err{color:var(--bad)}.cp-con-b .dim{color:var(--dim)}
 .cp-con-b a{color:var(--acc);text-decoration:underline;text-decoration-color:color-mix(in oklab,var(--acc) 40%,transparent);text-underline-offset:3px}
 .cp-x{width:26px;height:26px;display:grid;place-items:center;border-radius:6px;color:var(--dim);transition:background .15s,color .15s}
+.cp-x.hinted,.cx-ib.hinted{text-decoration:none;cursor:pointer}
+.cp-h .cp-x.hinted::after{left:auto;right:0}
 .cp-x:hover{background:var(--raise);color:var(--fg)}
 .cp-narr{border-top:1px solid var(--line2);background:var(--panel);outline-offset:-2px}
 .cp-narr .pl-say{margin:12px 16px 0}
@@ -108,6 +117,8 @@
 
   <div class="cp-h">
     <b>msqueue</b><span class="lab">code project · 4 files · rust</span><span class="sp"></span>
+    <button class="cp-x hinted" type="button" onClick="{{copyAll}}" data-tip="{{copyAllTip}}" aria-label="Copy all files"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5"/><path d="M10.5 5.5v-2a1 1 0 0 0-1-1h-6a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2"/></svg></button>
+    <button class="cp-x hinted" type="button" data-tip="Download project (.zip)" aria-label="Download project as a zip"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 2v8M5 7.25 8 10.25l3-3M2.5 11v2.5h11V11"/></svg></button>
     <button class="{{runCls}}" type="button" onClick="{{run}}" data-tip="Runs src/main.rs in the sandbox">{{runLabel}}</button>
   </div>
 
@@ -124,7 +135,7 @@
       </div>
       <sc-if value="{{hasFile}}">
         <div class="cp-path"><span>{{pathHead}}</span><b>{{pathLeaf}}</b><span class="sp"></span><span>{{langName}}</span><button class="{{copyCls}}" type="button" onClick="{{copy}}">{{copyLabel}}</button></div>
-        <div class="{{codeCls}}" id="{{uid}}-code" tabindex="0" role="tabpanel" aria-label="{{codeLabel}}"><sc-for list="{{lines}}" as="l"><div class="{{l.cls}}"><span class="g">{{l.n}}</span><span class="tx"><sc-for list="{{l.toks}}" as="t"><span class="{{t.c}}">{{t.t}}</span></sc-for></span></div></sc-for></div>
+        <div class="{{codeCls}}" id="{{uid}}-code" tabindex="0" role="tabpanel" aria-label="{{codeLabel}}"><sc-for list="{{lines}}" as="l"><div class="{{l.cls}}"><span class="g"><span class="sr">{{l.sr}}</span>{{l.n}}<span class="sg">{{l.sign}}</span></span><span class="tx"><sc-for list="{{l.toks}}" as="t"><span class="{{t.c}}">{{t.t}}</span></sc-for></span></div></sc-for></div>
       </sc-if>
       <sc-if value="{{noFile}}"><div class="cp-empty"><b>No file open</b><span>Pick one from the file list.</span></div></sc-if>
     </div>
@@ -166,7 +177,7 @@
 </figure>
 </div>
 </x-dc>
-<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"height":{"editor":"text","default":"440"},"run":{"editor":"enum","options":["idle","ok"],"default":"idle"},"step":{"editor":"text","default":"0"},"sheet":{"editor":"enum","options":["closed","open"],"default":"closed"},"$preview":{"width":1040,"height":760}}'>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"height":{"editor":"text","default":"440"},"run":{"editor":"enum","options":["idle","ok"],"default":"idle"},"step":{"editor":"text","default":"0"},"file":{"editor":"text","default":""},"sheet":{"editor":"enum","options":["closed","open"],"default":"closed"},"$preview":{"width":1040,"height":760}}'>
 const FILES = {
   'Cargo.toml': [
     '[package]', 'name = "msqueue"', 'version = "0.1.0"', 'edition = "2024"', '', '[dependencies]', '# std only: the sandbox has no network'
@@ -198,12 +209,15 @@ const FILES = {
   ],
   'tests/two_threads.rs': [
     'use msqueue::Queue;', '', '#[test]', 'fn every_value_comes_out_once() {', '    let queue = Queue::new();', '    for n in 0..100 {',
-    '        queue.enqueue(n);', '    }', '    let mut seen: Vec<_> = std::iter::from_fn(|| queue.dequeue()).collect();', '    seen.sort();',
+    '        queue.enqueue(n);', '    }', '    let mut seen = Vec::new();', '    while let Some(v) = queue.dequeue() { seen.push(v); }',
+    '    let mut seen: Vec<_> = std::iter::from_fn(|| queue.dequeue()).collect();', '    seen.sort();',
     '    assert_eq!(seen, (0..100).collect::<Vec<_>>());', '}'
   ]
 };
-// Lines the author marked with highlight="…" on the fence: static, always on, unlike a step's focus.
-const HL = { 'tests/two_threads.rs': [11] };
+// Lines the author marked on the fence (highlight=, ins=, del=): static and always on, unlike a step's focus.
+const HL = {};
+const INS = { 'tests/two_threads.rs': [11] };
+const DEL = { 'tests/two_threads.rs': [9, 10] };
 const STEPS = [
   { file: 'src/queue.rs', lines: [[4, 7]], say: 'A node is a value and an atomic next pointer. Nothing else is shared between threads.' },
   { file: 'src/queue.rs', lines: [[15, 18]], say: 'new() allocates the dummy node. Head and tail both point at it, so an empty queue still has one node.' },
@@ -253,7 +267,7 @@ class Component extends DCLogic {
     super(props);
     this.uid = 'cp' + Math.random().toString(36).slice(2, 7);
     const step = Number(props.step) || 0;
-    this.state = { file: STEPS[step].file, open: ['src/queue.rs', 'src/main.rs'], step, playing: false, closed: {}, sheet: props.sheet === 'open', run: props.run || 'idle', copied: false, conOpen: (props.run || 'idle') !== 'idle' };
+    this.state = { file: props.file || STEPS[step].file, open: [...new Set(['src/queue.rs', 'src/main.rs', ...(props.file ? [props.file] : [])])], step, playing: false, closed: {}, sheet: props.sheet === 'open', run: props.run || 'idle', copied: false, copiedAll: false, conOpen: (props.run || 'idle') !== 'idle' };
     this.timer = null; this.runTimer = null;
   }
   componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.runTimer); }
@@ -304,7 +318,9 @@ class Component extends DCLogic {
     const focus = (n) => lit && step.lines.some(([a, b]) => n >= a && n <= b);
     const lines = file ? FILES[file].map((text, i) => ({
       n: i + 1,
-      cls: 'ln' + (focus(i + 1) ? ' foc' : '') + ((HL[file] || []).includes(i + 1) ? ' hl' : ''),
+      cls: 'ln' + (focus(i + 1) ? ' foc' : '') + ((HL[file] || []).includes(i + 1) ? ' hl' : '') + ((INS[file] || []).includes(i + 1) ? ' add' : '') + ((DEL[file] || []).includes(i + 1) ? ' del' : ''),
+      sr: (INS[file] || []).includes(i + 1) ? 'added, ' : (DEL[file] || []).includes(i + 1) ? 'removed, ' : '',
+      sign: (INS[file] || []).includes(i + 1) ? '+' : (DEL[file] || []).includes(i + 1) ? '−' : '',
       toks: tokens(text, kind)
     })) : [];
     const stepCount = (path) => STEPS.filter((x) => x.file === path).length;
@@ -338,6 +354,7 @@ class Component extends DCLogic {
       pathHead: pathHead ? 'msqueue › ' + pathHead : 'msqueue › ', pathLeaf,
       langName: LANG[kind] || '', lineCount: file ? FILES[file].length : 0,
       codeCls: 'cp-code' + (lit ? ' lit' : ''), codeLabel: file ? `${base(file)}, ${LANG[kind]}, ${FILES[file].length} lines` : '',
+      copyAllTip: s.copiedAll ? 'Copied all 4 files' : 'Copy all files', copyAll: () => { this.setState({ copiedAll: true }); setTimeout(() => this.setState({ copiedAll: false }), 1600); },
       copyCls: s.copied ? 'cb-cp ok' : 'cb-cp', copyLabel: s.copied ? '✓ Copied' : 'Copy file',
       copy: () => { this.setState({ copied: true }); setTimeout(() => this.setState({ copied: false }), 1600); },
       conCls: 'cp-con' + (s.conOpen ? ' open' : ''),

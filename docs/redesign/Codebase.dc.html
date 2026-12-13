@@ -97,6 +97,7 @@
 .cx-ph{display:flex;align-items:center;gap:2px}
 .cx-ph .lab{margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cx-ib{position:relative;width:28px;height:28px;flex:none;display:grid;place-items:center;border-radius:7px;color:var(--dim);transition:background .15s,color .15s}
+.cx-ib.hinted{text-decoration:none;cursor:pointer}
 .cx-ib:hover{background:var(--raise);color:var(--fg)}
 .cx-ib svg{width:15px;height:15px}
 .cx-panel .inp{height:32px;font-size:13px}
@@ -173,7 +174,7 @@
   <section class="w3">
     <div class="eyebrow" style="--c: var(--vio)"><span class="dot"></span>Reader · in a post</div>
     <h3>A code project: files, tabs, and a walkthrough</h3>
-    <p class="why">The author writes one <b>:::codebase</b> block with a fence per file and a few <b>:::step</b> lines. The reader gets the file list, tabs and a status line from the anneal workspace, and the same Back / Next / Play player the diagram sequences use. Press <b>Next</b> or <b>Play</b>: each step opens its file, scrolls to its lines and dims the rest. Press <b>Run</b> to run <b>src/main.rs</b> with every file in place. The block is wider than the reading column, like the player.</p>
+    <p class="why">The author writes one <b>:::codebase</b> block with a fence per file and a few <b>:::step</b> lines. The reader gets the file list, tabs and a status line from the anneal workspace, and the same Back / Next / Play player the diagram sequences use. Press <b>Next</b> or <b>Play</b>: each step opens its file, scrolls to its lines and dims the rest. Press <b>Run</b> to run <b>src/main.rs</b> with every file in place, or copy or download the whole project from the header. The block is wider than the reading column, like the player.</p>
     <div class="cb-post">
       <div class="px">
         <p>Everything in the queue hangs off one idea, so it is worth reading the code in one piece rather than as snippets. Here is the whole crate. Step through it, or poke at the files yourself.</p>
@@ -432,6 +433,21 @@
     </ul></div>
   </section>
 
+  <!-- 4d. change markers, copy all, zip -->
+  <section class="w3">
+    <div class="eyebrow" style="--c: var(--grn)"><span class="dot"></span>Change markers · copy all · zip</div>
+    <h3>Show what changed, and let readers take the whole project</h3>
+    <div style="display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 22px; align-items: start">
+      <div class="fx t-dark" style="min-height: 0; background: transparent"><dc-import name="CodebaseBlock" theme="dark" file="tests/two_threads.rs" height="360" hint-size="800px,640px"></dc-import></div>
+      <div class="cb-notes"><ul>
+        <li><b>Change markers are the fence's own</b>, the same ones the planned code diff markers (IMPROVEMENT-PLAN §10d) give a single block: <span class="m">ins="11"</span> and <span class="m">del="9-10"</span>. A project file takes them with no new syntax, so the two features share one set of markup, parser and styles (<span class="m">.add</span>, <span class="m">.del</span> on the board's code block). Removed lines stay in the source, struck by tint and a bar; they are not run.</li>
+        <li><b>Not by colour alone</b>: a <span class="m">+</span> or <span class="m">−</span> sits in the gutter and screen readers hear "added, line 11" and "removed, line 9".</li>
+        <li><b>A step can walk through a change</b>: lit lines on a file that carries markers just show the diff inside the lit range. There is no separate diff step.</li>
+        <li><b>Copy all</b> (header, before the download) copies every file as plain text under its path, each separated by a line of its name. <b>Download</b> builds a real zip of the files in the browser from the page's own text, with the project folder name as its root, so it works offline and costs the server nothing. Both buttons are icon buttons with tooltips and say what they did ("Copied all 4 files") in the live region.</li>
+      </ul></div>
+    </div>
+  </section>
+
   <!-- 5. markdown source -->
   <section class="w2">
     <div class="eyebrow" style="--c: var(--fn)"><span class="dot"></span>How it is stored</div>
@@ -447,7 +463,7 @@
       <div class="ln"><span class="g">8</span><span class="c">```</span><span class="h">rust</span> <span class="a">filename=</span><span class="q">"src/queue.rs"</span></div>
       <div class="ln"><span class="g">9</span><span class="el">use std::ptr::{self, null_mut}; … 62 lines</span></div>
       <div class="ln"><span class="g">10</span><span class="c">```</span></div>
-      <div class="ln"><span class="g">11</span><span class="c">```</span><span class="h">rust</span> <span class="a">filename=</span><span class="q">"tests/two_threads.rs"</span> <span class="a">highlight=</span><span class="q">"11"</span></div>
+      <div class="ln"><span class="g">11</span><span class="c">```</span><span class="h">rust</span> <span class="a">filename=</span><span class="q">"tests/two_threads.rs"</span> <span class="a">ins=</span><span class="q">"11"</span> <span class="a">del=</span><span class="q">"9-10"</span></div>
       <div class="ln"><span class="g">12</span><span class="el">use msqueue::Queue; …</span></div>
       <div class="ln"><span class="g">13</span><span class="c">```</span></div>
       <div class="ln"><span class="g">14</span><span class="d">:::step</span> <span class="a">src/queue.rs</span> <span class="q">4-7</span></div>
