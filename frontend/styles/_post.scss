@@ -481,11 +481,12 @@ html.ambient:not([data-contrast="high"]) {
 }
 
 // ── the reading pill ─────────────────────────────────────────────────────────
-// Sits under the left rail (the contents column) as a row, so it never covers the article or the right rail. The
-// rail stops short of it; its panels open upward. On narrow screens the rail is gone and it stacks in the corner.
+// By default it sits under the left rail (the contents column), clear of the article. The reader can drag it anywhere
+// (`usePlacement`), which then sets left and top inline. The wrapper is only the round button's box: the bar and the
+// panel are positioned against it, at offsets `usePlacement` writes as `--bar-*` and `--pnl-*` so they open on the
+// side that fits the viewport. The fallbacks are the default corner's: the bar to the right, the panel above.
 .rdl {
-  position: fixed; left: max(24px, calc((100vw - 1360px) / 2 + 24px)); bottom: 16px; z-index: 20;
-  display: flex; flex-direction: row-reverse; align-items: center; gap: 8px;
+  position: fixed; left: max(24px, calc((100vw - 1360px) / 2 + 24px)); bottom: 16px; z-index: 20; width: 54px; height: 54px;
 }
 .rdl-fab {
   width: 54px; height: 54px; border-radius: 999px; display: grid; place-items: center; color: var(--acc); cursor: pointer;
@@ -499,9 +500,10 @@ html.ambient:not([data-contrast="high"]) {
   &.open svg { transform: rotate(90deg); }
 }
 .rdl-bar {
+  position: absolute; left: var(--bar-l, calc(100% + 8px)); top: var(--bar-t, 4px); width: max-content; max-width: calc(100vw - 16px);
   display: flex; flex-direction: row; align-items: center; gap: 4px; padding: 6px; border-radius: 999px;
   background: color-mix(in oklab, var(--panel) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  border: 1px solid var(--line); box-shadow: 0 14px 36px -16px var(--shadow); transform-origin: bottom center;
+  border: 1px solid var(--line); box-shadow: 0 14px 36px -16px var(--shadow); transform-origin: var(--bar-o, left center);
   animation: rdl-in 0.26s cubic-bezier(0.34, 1.4, 0.64, 1) both;
 }
 .rdl-b {
@@ -519,9 +521,13 @@ html.ambient:not([data-contrast="high"]) {
 }
 .rdl-sep { width: 1px; height: 18px; background: var(--line); }
 .rdl-panel {
-  position: absolute; left: 0; bottom: calc(100% + 12px); width: 286px; padding: 14px; display: grid; gap: 12px; border: 1px solid var(--line);
+  position: absolute; left: var(--pnl-l, 0px); top: var(--pnl-t, auto); bottom: var(--pnl-b, calc(100% + 12px));
+  width: 286px; max-width: calc(100vw - 16px); max-height: min(var(--pnl-max, 72dvh), 600px); overflow-y: auto; overscroll-behavior: contain;
+  // One column that may shrink below its widest row; the implicit `auto` column grew to the longest unwrapped line
+  // (a switch's caption) and pushed every row past the panel's right edge.
+  padding: 14px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; border: 1px solid var(--line);
   border-radius: 16px; background: color-mix(in oklab, var(--panel) 90%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
-  box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: bottom left;
+  box-shadow: 0 24px 60px -22px var(--shadow); animation: nt-in 0.22s var(--ease) both; transform-origin: var(--pnl-o, 27px 100%);
 }
 .rdl-row, .ls-row {
   display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 10px; align-items: center;
@@ -529,15 +535,12 @@ html.ambient:not([data-contrast="high"]) {
   .k-seg button { padding: 0 6px; height: 28px; font-size: 11.5px; }
   .k-lay { justify-self: start; border: 1px solid var(--line2); border-radius: 10px; padding: 2px; }
 }
-.rdl-rng {
-  width: 100%; height: 28px; margin: 0; background: none; appearance: none; -webkit-appearance: none; cursor: pointer;
-  --v: 50%;
-  &::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--acc) var(--v), var(--line2) 0); }
-  &::-moz-range-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--acc) var(--v), var(--line2) 0); }
-  &::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); }
-  &::-moz-range-thumb { width: 12px; height: 12px; border-radius: 50%; background: var(--panel); border: 2px solid var(--acc); box-shadow: 0 2px 6px var(--shadow); }
+.rdl-reset { justify-self: start; &:disabled { opacity: 0.45; cursor: default; transform: none; border-color: var(--line); } }
+.rdl-lig {
+  justify-content: flex-start; width: 100%; min-width: 0;
+  // The caption gives way (and ends in an ellipsis) before the row can outgrow the panel.
+  .k-cap { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 }
-.rdl-lig { justify-content: flex-start; width: 100%; .k-cap { margin-left: auto; } }
 
 // Listen (ReaderPlus board): the read-aloud player and the paragraph it is on.
 .rdl-listen { gap: 12px; }

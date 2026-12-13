@@ -4,6 +4,12 @@ Dated timeline of everything added to the project. Newest first.
 Format: each entry is `what` (+ `why` when not obvious). Planning artifacts and
 code changes both go here so the history is complete.
 
+## 2026-12-13 — Reading panel fixed; the reading pill moves anywhere
+- **Aa panel no longer overflows**: the panel's single grid column grew to the Ambient caption's width, so Width, Font, Lines and Notes ran past the right edge. One `minmax(0, 1fr)` column, a truncating caption ("dim the page") and a viewport-capped, scrollable panel fix it at every width.
+- **Size is a drawn slider** (`components/ui/Slider.tsx`, `.k-rng`): visible track, fill and thumb, drag, tap, arrow, Page and Home/End keys; the native range input (no track in some browsers) is gone, and the Appearance width sliders use it too.
+- **Free placement** (ADR-113): drag the pill anywhere (mouse, pen, touch), arrow keys (Shift for bigger steps), Home or Reset position to put it back. Kept per browser, clamped inside the window, and the bar and panel open on the side that fits. Replaces the two-corner dock (`useDock`, `dock.ts`, the right-rail reserve and the corner buttons).
+- Tests: `placement.test.ts`, `slider.test.ts`, a smoke check for the panel and dragging.
+
 ## 2026-12-14 — Code projects added to the improvement plan
 - **`docs/IMPROVEMENT-PLAN.md` §10e and work package CP**: the multi-file code block (ADR-111) is planned as six ordered steps: fence change markers, fenced code as a parser node, the reader, the editor with its file explorer, VS Code project import, and Run for projects. It shares its change markers with the 10d diff-markers item, so they are built once. Design stays in `docs/redesign/CODEBASE.md`.
 
