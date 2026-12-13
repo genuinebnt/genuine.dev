@@ -191,6 +191,7 @@ receive tabs and players with every panel in the DOM, so they behave the same; v
 
 ## Build order
 
+0. Fence change markers (`ins=`, `del=`, numbered callouts, wrap) in the single-block renderer, from IMPROVEMENT-PLAN §10d, because projects reuse them.
 1. Parser: `Node::Code`, fence length, move rendering into `render_nodes`, delete the pre-pass (unit and proptest; no visible change; ships alone).
 2. `:::codebase` / `:::step` rendering, limits, diagnostics, code search over files, `RENDERER_VERSION` bump so stored posts re-render.
 3. Reader: `lib/codeProject.ts` state machine plus wiring, `cp-*` styles in `_reading-kit.scss`, parity screen for the board.
@@ -198,14 +199,24 @@ receive tabs and players with every panel in the DOM, so they behave the same; v
 5. Runner: multi-file protocol, API unit numbering, Docker tests (`#[ignore]` locally, run in CI as today).
 6. Docs: DOCUMENT-GRAMMAR, ARCHITECTURE ADR, RUNNABLE-CODE, COVERAGE rows, CHANGELOG.
 
-Steps 1 to 3 are a complete reading feature (view and walkthrough) and can ship before the editor and runner work.
+Steps 0 to 3 are a complete reading feature (view, walkthrough, copy, download) and can ship before the editor and runner work. The import's GitHub reader comes last.
 
-## Open questions
+## Scope (owner, 2026-12-14: "we can add all")
 
-1. **Syntax.** `:::codebase "title"` with fences inside and positional `:::step <file> <lines>`: acceptable?
-2. **Run for projects in the first version, or view-only first?** Run needs the runner protocol change (one image rebuild, new Docker tests). Recommended: ship the reading feature first, Run right after.
-3. **Download.** Add **Copy all** or **Download .zip** to the header? The board has neither, so it needs your yes and a mockup first. Recommended: a zip (it makes a real project easy to try locally).
-4. **Limits.** 24 files and 64 KB per project: too tight, too loose?
-5. **Walkthrough optional.** Recommended yes (no steps, no strip). Autoplay stays off.
-6. **Importing a VS Code folder or zip** is designed (above). In the first editor version, or typed and pasted files first? Recommended: explorer and typed files first, import right after. The GitHub-address option is the part I would hold back until you want it.
-7. **Diff steps** (added and removed lines, using the board's existing `.add` / `.del`): leave out of v1, add later as `:::step <file> <lines> diff`?
+Everything proposed above and below is in scope; none of the optional parts is cut. What each optional part became:
+
+- **Run for projects**: in scope (multi-file runner protocol above).
+- **Download and Copy all**: two icon buttons in the block header (tooltips, polite live-region confirmation). Copy all puts every file on the clipboard as plain
+  text under its path. Download builds a zip in the browser from the page's own text (project name as the root folder), so it works offline and costs the server nothing. Board: "Change markers · copy all · zip".
+- **Change markers**: not a step type. They are the fence's own `ins="11"` and `del="9-10"`, the markup the planned *code diff and annotation markers* feature
+  (IMPROVEMENT-PLAN §10d) adds for single blocks, so a project file gets them with no extra syntax and the two features share one parser and one style
+  (`.add` / `.del` from the board's code block, plus a `+` or `−` in the gutter and "added" / "removed" for screen readers). Build them once, in the fence renderer, before the project block.
+- **Optional walkthrough** (no steps, no strip), autoplay off: in scope as designed.
+- **Import**: folder, `.zip` and `.code-workspace`, plus the optional public GitHub address: all in scope. The GitHub reader fetches through the server's GitHub API client,
+  public repositories only, with the same filters, a size cap and the existing rate limiting.
+- **Explorer**: in scope as designed (Project panel, context menu, Move to…, undo).
+
+## Still to confirm
+
+1. The 24 file and 64 KB limits (raise them if your real examples are bigger; the only cost is page weight and run time).
+2. The syntax (`:::codebase "title"`, positional `:::step <file> <lines>`) was approved by "looks good" on the board; say so if you want it changed before the parser is written.
